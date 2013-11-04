@@ -350,7 +350,6 @@ java_library_static {
         "overlayable_policy_aidl-java",
         "SettingsLibDisplayUtils",
         "SettingsLibDeviceStateRotationLock",
-        "SurfaceFlingerProperties",
         "com.android.sysprop.watchdog",
         "securebox",
         "apache-commons-math",
