@@ -399,6 +399,7 @@ public:
     void setInputDeviceEnabled(uint32_t deviceId, bool enabled);
     void setShowTouchesEnabled(bool enabled);
     void setForceShowTouchesOnDisplay(ui::LogicalDisplayId displayId, bool enabled);
+    void setVolumeKeysRotation(int mode);
     void reloadCalibration();
     void reloadPointerIcons();
     void requestPointerCapture(const sp<IBinder>& windowToken, PointerCaptureMode mode);
@@ -546,6 +547,9 @@ private:
 
         // The latest request to enable or disable Pointer Capture.
         PointerCaptureRequest pointerCaptureRequest{};
+
+        // Volume keys rotation mode (0 - off, 1 - phone, 2 - tablet)
+        int32_t volumeKeysRotationMode{0};
 
         // Sprite controller singleton, created on first use.
         std::shared_ptr<SpriteController> spriteController{};
@@ -939,6 +943,8 @@ void NativeInputManager::getReaderConfiguration(InputReaderConfiguration* outCon
                 ? 1
                 : exp2f(mLocked.mouseScrollingSpeed * POINTER_SPEED_EXPONENT);
         outConfig->pointerGesturesEnabled = mLocked.pointerGesturesEnabled;
+
+        outConfig->volumeKeysRotationMode = mLocked.volumeKeysRotationMode;
 
         outConfig->pointerCaptureRequest = mLocked.pointerCaptureRequest;
 
@@ -1906,6 +1912,22 @@ void NativeInputManager::setForceShowTouchesOnDisplay(ui::LogicalDisplayId displ
 void NativeInputManager::requestPointerCapture(const sp<IBinder>& windowToken,
                                                PointerCaptureMode mode) {
     mInputManager->getDispatcher().requestPointerCapture(windowToken, mode);
+}
+
+void NativeInputManager::setVolumeKeysRotation(int mode) {
+    { // acquire lock
+        std::scoped_lock _l(mLock);
+
+        if (mLocked.volumeKeysRotationMode == mode) {
+            return;
+        }
+
+        ALOGI("Volume keys: rotation mode set to %d.", mode);
+        mLocked.volumeKeysRotationMode = mode;
+    } // release lock
+
+    mInputManager->getReader().requestRefreshConfiguration(
+            InputReaderConfiguration::Change::VOLUME_KEYS_ROTATION);
 }
 
 void NativeInputManager::reloadCalibration() {
@@ -3003,6 +3025,12 @@ static void nativeSetForceShowTouchesOnDisplay(JNIEnv* env, jobject nativeImplOb
     im->setForceShowTouchesOnDisplay(ui::LogicalDisplayId{displayId}, enabled);
 }
 
+static void nativeSetVolumeKeysRotation(JNIEnv* env, jobject nativeImplObj, int mode) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+
+    im->setVolumeKeysRotation(mode);
+}
+
 static void nativeSetNonInteractiveDisplays(JNIEnv* env, jobject nativeImplObj,
                                             jintArray displayIds) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
@@ -3778,6 +3806,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"setTouchpadsEnabled", "(Z)V", (void*)nativeSetTouchpadsEnabled},
         {"setShowTouchesEnabled", "(Z)V", (void*)nativeSetShowTouchesEnabled},
         {"setForceShowTouchesOnDisplay", "(IZ)V", (void*)nativeSetForceShowTouchesOnDisplay},
+        {"setVolumeKeysRotation", "(I)V", (void*)nativeSetVolumeKeysRotation},
         {"setNonInteractiveDisplays", "([I)V", (void*)nativeSetNonInteractiveDisplays},
         {"reloadCalibration", "()V", (void*)nativeReloadCalibration},
         {"vibrate", "(I[J[III)V", (void*)nativeVibrate},
