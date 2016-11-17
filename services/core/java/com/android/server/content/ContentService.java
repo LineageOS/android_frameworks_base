@@ -19,6 +19,7 @@ package com.android.server.content;
 import android.Manifest;
 import android.accounts.Account;
 import android.app.ActivityManager;
+import android.app.ActivityManagerInternal;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -45,6 +46,8 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseIntArray;
+
+import com.android.server.LocalServices;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -185,6 +188,19 @@ public final class ContentService extends IContentService.Stub {
             }
         }
 
+        // Ensure that the caller has some level of access to the underlying provider.
+        // Cross-user access has already been verified above, so USER_ALL is checked
+        // against the caller's own user.
+        final String msg = LocalServices.getService(ActivityManagerInternal.class)
+                .checkContentProviderAccess(uri.getAuthority(),
+                        userHandle == UserHandle.USER_ALL
+                                ? UserHandle.getCallingUserId() : userHandle);
+        if (msg != null) {
+            Log.w(TAG, "Ignoring content changes for " + uri + " from "
+                    + Binder.getCallingUid() + ": " + msg);
+            return;
+        }
+
         synchronized (mRootNode) {
             mRootNode.addObserverLocked(uri, observer, notifyForDescendants, mRootNode,
                     Binder.getCallingUid(), Binder.getCallingPid(), userHandle);
@@ -241,6 +257,18 @@ public final class ContentService extends IContentService.Stub {
         }
 
         final int uid = Binder.getCallingUid();
+
+        // Ensure that the caller has some level of access to the underlying provider.
+        // Cross-user access has already been verified above, so USER_ALL is checked
+        // against the caller's own user.
+        final String msg = LocalServices.getService(ActivityManagerInternal.class)
+                .checkContentProviderAccess(uri.getAuthority(),
+                        userHandle == UserHandle.USER_ALL ? callingUserHandle : userHandle);
+        if (msg != null) {
+            Log.w(TAG, "Ignoring notify for " + uri + " from " + uid + ": " + msg);
+            return;
+        }
+
         // This makes it so that future permission checks will be in the context of this
         // process rather than the caller's process. We will restore this before returning.
         long identityToken = clearCallingIdentity();
