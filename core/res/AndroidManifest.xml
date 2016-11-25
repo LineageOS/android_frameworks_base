@@ -886,6 +886,11 @@
     <protected-broadcast android:name="android.os.action.USER_ADMIN_STATUS_CHANGED" />
     <protected-broadcast android:name="android.display.action.SCREEN_BRIGHTNESS_USER_CHANGE_ACTION" />
 
+    <!-- LineageOS additions -->
+
+    <!-- Used to launch a common app (FlipFlap) for devices with flip cover. -->
+    <protected-broadcast android:name="lineageos.intent.action.LID_STATE_CHANGED" />
+
     <!-- ====================================================================== -->
     <!--                          RUNTIME PERMISSIONS                           -->
     <!-- ====================================================================== -->
