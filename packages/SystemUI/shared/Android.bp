@@ -75,6 +75,7 @@ android_library {
         "jsr330",
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
+        "org.lineageos.platform.internal",
     ],
     resource_dirs: [
         "res",
