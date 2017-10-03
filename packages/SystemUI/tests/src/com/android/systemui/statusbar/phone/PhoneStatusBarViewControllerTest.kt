@@ -52,6 +52,7 @@ import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.ui.view.WindowRootView
+import com.android.systemui.shade.QQSGestureListener
 import com.android.systemui.shade.ShadeControllerImpl
 import com.android.systemui.shade.ShadeLogger
 import com.android.systemui.shade.ShadeViewController
@@ -110,6 +111,7 @@ class PhoneStatusBarViewControllerTest(flags: FlagsParameterization) : SysuiTest
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val mStatusBarConfigurationController = kosmos.mockStatusBarConfigurationController
     private val windowRootView = mock<WindowRootView>()
+    private val qqsGestureListener = mock<QQSGestureListener>()
     private val statusBarContentInsetsProvider = kosmos.mockStatusBarContentInsetsProvider
     private val resources = kosmos.mainResources
 
@@ -846,6 +848,7 @@ class PhoneStatusBarViewControllerTest(flags: FlagsParameterization) : SysuiTest
                 shadeExpansionTargetDisplayInteractor,
                 { shadeDisplayRepository },
                 statusBarWindowControllerStore,
+                qqsGestureListener,
             )
             .create(view)
             .also { it.init() }
