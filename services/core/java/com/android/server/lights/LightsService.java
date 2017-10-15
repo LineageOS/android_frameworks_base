@@ -1,4 +1,5 @@
 /* Copyright (C) 2008 The Android Open Source Project
+ * Copyright (C) 2015 The CyanogenMod Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -698,6 +699,14 @@ public class LightsService extends SystemService {
         }
 
         @Override
+        public void setModes(int brightnessLevel) {
+            synchronized (this) {
+                mBrightnessLevel = brightnessLevel;
+                mModesUpdate = true;
+            }
+        }
+
+        @Override
         public void pulse() {
             pulse(0x00ffffff, 7);
         }
@@ -755,7 +764,7 @@ public class LightsService extends SystemService {
             }
 
             if (!mInitialized || color != mColor || mode != mMode || onMS != mOnMS ||
-                    offMS != mOffMS || mBrightnessMode != brightnessMode) {
+                    offMS != mOffMS || mBrightnessMode != brightnessMode || mModesUpdate) {
                 if (DEBUG) {
                     Slog.v(TAG, "setLight #" + mHwLight.id + ": color=#"
                             + Integer.toHexString(color) + ": brightnessMode=" + brightnessMode);
@@ -767,6 +776,7 @@ public class LightsService extends SystemService {
                 mOnMS = onMS;
                 mOffMS = offMS;
                 mBrightnessMode = brightnessMode;
+                mModesUpdate = false;
 
                 // Only send the new configuration if the light is not muted.
                 if (!mMuted) {
@@ -782,7 +792,16 @@ public class LightsService extends SystemService {
             try {
                 if (mVintfLights != null) {
                     HwLightState lightState = new HwLightState();
-                    lightState.color = color;
+                    if (mBrightnessLevel > 0 && mBrightnessLevel <= 0xFF) {
+                        int colorAlpha = color >>> 24;
+                        if (colorAlpha == 0x00) {
+                            colorAlpha = 0xFF;
+                        }
+                        colorAlpha = (colorAlpha * mBrightnessLevel) / 0xFF;
+                        lightState.color = (colorAlpha << 24) + (color & 0x00FFFFFF);
+                    } else {
+                        lightState.color = color;
+                    }
                     lightState.flashMode = (byte) mode;
                     lightState.flashOnMs = onMS;
                     lightState.flashOffMs = offMS;
@@ -879,6 +898,7 @@ public class LightsService extends SystemService {
         private int mMode;
         private int mOnMS;
         private int mOffMS;
+        private int mBrightnessLevel;
         private boolean mFlashing;
         private int mBrightnessMode;
         private int mLastBrightnessMode;
@@ -887,6 +907,8 @@ public class LightsService extends SystemService {
         private boolean mUseLowPersistenceForVR;
         private boolean mInitialized;
         private boolean mMuted;
+        private boolean mLocked;
+        private boolean mModesUpdate;
     }
 
     public LightsService(Context context) {
