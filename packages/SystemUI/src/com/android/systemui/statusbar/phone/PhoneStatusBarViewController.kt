@@ -86,6 +86,7 @@ private constructor(
     private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
     private val lazyShadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
     private val statusBarWindowControllerStore: StatusBarWindowControllerStore,
+    private val statusBarBrightnessTouchHandlerFactory: StatusBarBrightnessTouchHandler.Factory,
 ) : ViewController<PhoneStatusBarView>(view) {
 
     private lateinit var clock: Clock
@@ -201,6 +202,7 @@ private constructor(
         if (!StatusBarEventForwardingModernization.isEnabled) {
             mView.setLongPressGestureDetector(statusBarLongPressGestureDetector.get())
         }
+        brightnessTouchHandler?.start()
         progressProvider?.setReadyToHandleTransition(true)
         configurationController.addCallback(configurationListener)
     }
@@ -260,9 +262,24 @@ private constructor(
         removeDarkReceivers()
         startSideContainer.setOnHoverListener(null)
         endSideContainer.setOnHoverListener(null)
+        brightnessTouchHandler?.stop()
         progressProvider?.setReadyToHandleTransition(false)
         configurationController.removeCallback(configurationListener)
     }
+
+    private val brightnessTouchHandler =
+        if (
+            StatusBarEventForwardingModernization.isEnabled ||
+                mView.context.displayId != DEFAULT_DISPLAY
+        ) {
+            null
+        } else {
+            statusBarBrightnessTouchHandlerFactory.create(
+                mView,
+                PhoneStatusBarViewTouchHandler(),
+                ::onTouch,
+            )
+        }
 
     init {
         // These should likely be done in `onInit`, not `init`.
@@ -270,7 +287,7 @@ private constructor(
             if (StatusBarEventForwardingModernization.isEnabled) {
                 null
             } else {
-                PhoneStatusBarViewTouchHandler()
+                brightnessTouchHandler ?: PhoneStatusBarViewTouchHandler()
             }
         )
         statusBarContentInsetsProvider?.let {
@@ -471,6 +488,7 @@ private constructor(
         private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
         private val lazyShadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
         private val statusBarWindowControllerStore: StatusBarWindowControllerStore,
+        private val statusBarBrightnessTouchHandlerFactory: StatusBarBrightnessTouchHandler.Factory,
     ) {
         fun create(view: PhoneStatusBarView): PhoneStatusBarViewController {
             return PhoneStatusBarViewController(
@@ -496,6 +514,7 @@ private constructor(
                 shadeExpansionTargetDisplayInteractor,
                 lazyShadeDisplaysRepository,
                 statusBarWindowControllerStore,
+                statusBarBrightnessTouchHandlerFactory,
             )
         }
     }

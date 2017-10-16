@@ -847,6 +847,7 @@ class PhoneStatusBarViewControllerTest(flags: FlagsParameterization) : SysuiTest
                 shadeExpansionTargetDisplayInteractor,
                 { shadeDisplayRepository },
                 statusBarWindowControllerStore,
+                mock<StatusBarBrightnessTouchHandler.Factory>(),
             )
             .create(view)
             .also { it.init() }
