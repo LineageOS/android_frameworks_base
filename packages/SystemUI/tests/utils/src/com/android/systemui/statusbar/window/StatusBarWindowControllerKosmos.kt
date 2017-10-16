@@ -25,6 +25,7 @@ import com.android.systemui.statusbar.layout.statusBarContentInsetsProvider
 import com.android.systemui.statusbar.multiDisplayStatusBarLogger
 import com.android.systemui.statusbar.policy.mockStatusBarConfigurationController
 import java.util.Optional
+import org.mockito.kotlin.mock
 
 val Kosmos.fakeStatusBarWindowController by Kosmos.Fixture { FakeStatusBarWindowController() }
 
@@ -43,6 +44,7 @@ val Kosmos.statusBarWindowControllerImpl by
             logcatLogBuffer(name = "StatusBarWindowControllerImpl"),
             statusBarWindowControllerImplDisplayId,
             multiDisplayStatusBarLogger,
+            mock<StatusBarBrightnessTouchHandler.Factory>(),
         )
     }
 

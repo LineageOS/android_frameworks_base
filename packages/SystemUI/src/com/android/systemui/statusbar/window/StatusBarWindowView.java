@@ -23,6 +23,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.util.AttributeSet;
 import android.view.DisplayCutout;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
@@ -47,6 +48,7 @@ public class StatusBarWindowView extends FrameLayout {
     private int mTopInset = 0;
 
     @Nullable private StatusBarConfigurationController mConfigurationController;
+    @Nullable private StatusBarBrightnessTouchHandler mBrightnessTouchHandler;
 
     public StatusBarWindowView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -74,6 +76,18 @@ public class StatusBarWindowView extends FrameLayout {
     public void setStatusBarConfigurationController(
             @NonNull StatusBarConfigurationController configurationController) {
         mConfigurationController = configurationController;
+    }
+
+    void setBrightnessTouchHandler(@Nullable StatusBarBrightnessTouchHandler touchHandler) {
+        mBrightnessTouchHandler = touchHandler;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (mBrightnessTouchHandler == null) {
+            return super.dispatchTouchEvent(ev);
+        }
+        return mBrightnessTouchHandler.dispatchTouchEvent(ev, super::dispatchTouchEvent);
     }
 
     @Override

@@ -48,6 +48,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.animation.ActivityTransitionAnimator;
@@ -89,6 +90,7 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
     private boolean mIsAttached;
 
     private final StatusBarWindowView mStatusBarWindowView;
+    @Nullable private final StatusBarBrightnessTouchHandler mBrightnessTouchHandler;
     // The container in which we should run launch animations started from the status bar and
     //   expanding into the opening window.
     private final ViewGroup mLaunchAnimationContainer;
@@ -115,7 +117,8 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
             Optional<UnfoldTransitionProgressProvider> unfoldTransitionProgressProvider,
             @StatusBarWindowLog LogBuffer logBuffer,
             @Assisted int displayId,
-            MultiDisplayStatusBarLogger multiDisplayLogger) {
+            MultiDisplayStatusBarLogger multiDisplayLogger,
+            StatusBarBrightnessTouchHandler.Factory brightnessTouchHandlerFactory) {
         mContext = context;
         mDisplayId = displayId;
         mWindowManager = windowManager;
@@ -127,6 +130,9 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         mStatusBarWindowView = statusBarWindowViewInflater.inflate(context);
         mLaunchAnimationContainer = mStatusBarWindowView.findViewById(
                 R.id.status_bar_launch_animation_container);
+        mBrightnessTouchHandler = displayId == Display.DEFAULT_DISPLAY
+                ? brightnessTouchHandlerFactory.create(mStatusBarWindowView) : null;
+        mStatusBarWindowView.setBrightnessTouchHandler(mBrightnessTouchHandler);
         mLpChanged = new WindowManager.LayoutParams();
 
         if (mBarHeight < 0) {
@@ -190,6 +196,9 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
         mContentInsetsProvider.addCallback(this::calculateStatusBarLocationsForAllRotations);
         calculateStatusBarLocationsForAllRotations();
+        if (mBrightnessTouchHandler != null) {
+            mBrightnessTouchHandler.start();
+        }
         mIsAttached = true;
         apply(mCurrentState);
     }
@@ -208,6 +217,9 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
             Log.e(TAG, "Failed to remove View from WindowManager. View was not attached", e);
         }
         mStatusBarConfigurationController.removeCallback(mConfigurationListener);
+        if (mBrightnessTouchHandler != null) {
+            mBrightnessTouchHandler.stop();
+        }
     }
 
     @Override
