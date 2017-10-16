@@ -29,14 +29,18 @@ interface StatusBarWindowViewInflater {
     fun inflate(context: Context): StatusBarWindowView
 }
 
-class StatusBarWindowViewInflaterImpl @Inject constructor() : StatusBarWindowViewInflater {
+class StatusBarWindowViewInflaterImpl @Inject constructor(
+    private val brightnessTouchHandlerFactory: StatusBarBrightnessTouchHandler.Factory,
+) : StatusBarWindowViewInflater {
 
     override fun inflate(context: Context): StatusBarWindowView {
         val layoutInflater = LayoutInflater.from(context)
-        return layoutInflater.inflate(R.layout.super_status_bar, /* root= */ null)
+        val view = layoutInflater.inflate(R.layout.super_status_bar, /* root= */ null)
             as StatusBarWindowView?
             ?: throw IllegalStateException(
                 "R.layout.super_status_bar could not be properly inflated"
             )
+        view.setBrightnessTouchHandler(brightnessTouchHandlerFactory.create(view))
+        return view
     }
 }
