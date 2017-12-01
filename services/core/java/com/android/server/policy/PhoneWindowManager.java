@@ -4657,7 +4657,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             }
 
             if (isWakeKey) {
-                wakeUpFromWakeKey(event, targetDisplayId);
+                wakeUpFromWakeKey(event, targetDisplayId, true);
             }
             return result;
         }
@@ -5095,7 +5095,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
 
         if (isWakeKey) {
-            wakeUpFromWakeKey(event, targetDisplayId);
+            // Check proximity only on wake key
+            wakeUpFromWakeKey(event, targetDisplayId,
+                    event.getKeyCode() == KeyEvent.KEYCODE_WAKEUP);
         }
 
         // If the key event is targeted to a specific display, then the user is interacting with
@@ -5681,7 +5683,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         return sleepDurationRealtime > mWakeUpToLastStateTimeout;
     }
 
+    private void wakeUpFromWakeKey(KeyEvent event) {
+        wakeUpFromWakeKey(event, event.getDisplayId(), false);
+    }
+
     private void wakeUpFromWakeKey(KeyEvent event, int targetDisplayId) {
+        wakeUpFromWakeKey(event, targetDisplayId, false);
+    }
+
+    private void wakeUpFromWakeKey(KeyEvent event, int targetDisplayId,
+            boolean withProximityCheck) {
         if (!isKeyEventForCurrentUser(
                 targetDisplayId, event.getKeyCode(), "wakeUpFromWakeKey")) {
             return;
@@ -5691,13 +5702,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 event.getEventTime(),
                 event.getKeyCode(),
                 event.getAction() == KeyEvent.ACTION_DOWN,
-                event.getFlags());
+                event.getFlags(),
+                withProximityCheck);
+    }
+
+    private void wakeUpFromWakeKey(KeyEvent event, boolean withProximityCheck) {
+        wakeUpFromWakeKey(event, event.getDisplayId(), withProximityCheck);
     }
 
     private void wakeUpFromWakeKey(
             int displayId, long eventTime, int keyCode, boolean isDown, int keyEventFlags) {
+        wakeUpFromWakeKey(displayId, eventTime, keyCode, isDown, keyEventFlags, false);
+    }
+
+    private void wakeUpFromWakeKey(
+            int displayId, long eventTime, int keyCode, boolean isDown, int keyEventFlags,
+            boolean withProximityCheck) {
         if (mWindowWakeUpPolicy.wakeUpFromKey(
-                displayId, eventTime, keyCode, isDown, keyEventFlags)) {
+                displayId, eventTime, keyCode, isDown, keyEventFlags, withProximityCheck)) {
             final boolean keyCanLaunchHome = keyCode == KEYCODE_HOME || keyCode == KEYCODE_POWER
                     || keyCode == KEYCODE_STEM_CROWN;
             // Start HOME with "reason" extra if sleeping for more than mWakeUpToLastStateTimeout
