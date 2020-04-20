@@ -686,6 +686,7 @@ android_library {
         "view_capture",
         "wifi_aconfig_flags_lib",
         "wm_shell_protolog-groups",
+        "vendor.lineage.powershare-V1-java",
     ],
     enable_ksp: true,
     // Declares the relative path containing checked-in historical Room schemas,
@@ -1034,6 +1035,7 @@ systemui_tests_common_static_libs = [
     "testables",
     "tracinglib-platform",
     "usertypelib",
+    "vendor.lineage.powershare-V1-java",
 ]
 
 android_library {
