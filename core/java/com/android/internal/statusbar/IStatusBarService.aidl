@@ -270,4 +270,9 @@ interface IStatusBarService
 
     /** Requests the current on-screen bounds of the agent state icon for the given display via callback. */
     void getAgentStateScreenLocation(String packageName, int userId, int displayId, in AndroidFuture future /* T=Rect */);
+
+    /**
+     * Starts the default assistant app.
+     */
+    void startAssist(in Bundle args);
 }
