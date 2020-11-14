@@ -34,6 +34,7 @@ public record RecordingUiParameters(
         @NonNull BooleanSetting touches,
         @NonNull BooleanSetting micAudio,
         @NonNull BooleanSetting deviceAudio,
+        @NonNull BooleanSetting lowQuality,
         boolean isScreenshotAllowed,
         boolean shouldShowPostRecording,
         @NonNull Set<Integer> recordingTargets,
@@ -45,6 +46,7 @@ public record RecordingUiParameters(
     public RecordingUiParameters(
     ) {
         this(
+                new BooleanSetting(),
                 new BooleanSetting(),
                 new BooleanSetting(),
                 new BooleanSetting(),
@@ -64,6 +66,7 @@ public record RecordingUiParameters(
         Objects.requireNonNull(touches, "touches setting can't be null");
         Objects.requireNonNull(micAudio, "micAudio setting can't be null");
         Objects.requireNonNull(deviceAudio, "deviceAudio setting can't be null");
+        Objects.requireNonNull(lowQuality, "lowQuality setting can't be null");
         require(!recordingTargets.isEmpty(),
                 "At least one recording target must be available for recording");
         require(defaultRecordingTarget == null || recordingTargets.contains(defaultRecordingTarget),
@@ -72,6 +75,7 @@ public record RecordingUiParameters(
 
     private RecordingUiParameters(Parcel parcel) {
         this(
+                readBooleanSetting(parcel),
                 readBooleanSetting(parcel),
                 readBooleanSetting(parcel),
                 readBooleanSetting(parcel),
@@ -120,6 +124,7 @@ public record RecordingUiParameters(
         dest.writeParcelable(touches, flags);
         dest.writeParcelable(micAudio, flags);
         dest.writeParcelable(deviceAudio, flags);
+        dest.writeParcelable(lowQuality, flags);
         dest.writeBoolean(isScreenshotAllowed);
         dest.writeBoolean(shouldShowPostRecording);
         int[] targetsArray = new int[recordingTargets.size()];

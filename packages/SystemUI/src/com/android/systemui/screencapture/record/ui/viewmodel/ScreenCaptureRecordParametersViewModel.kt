@@ -83,6 +83,8 @@ constructor(
             interactor.shouldShowFrontCamera = value
         }
 
+    val lowQuality: Boolean by interactor::lowQuality
+
     var shouldRecordDevice: Boolean
         get() =
             with(interactor) {
@@ -142,6 +144,9 @@ constructor(
     val canUseShowTouches: Boolean
         get() = interactor.areTouchesAllowed
 
+    val canUseLowQuality: Boolean
+        get() = interactor.isLowQualityAllowed
+
     val canUseFrontCamera: Boolean by
         if (interactor.isSelfieAllowed) {
                 combine(
@@ -164,6 +169,10 @@ constructor(
 
     suspend fun onCameraHintShown() {
         screenCaptureCameraHintInteractor.onHintShown()
+    }
+
+    fun setLowQuality(lowQuality: Boolean) {
+        interactor.lowQuality = lowQuality
     }
 
     @AssistedFactory

@@ -2318,6 +2318,7 @@ public final class MediaProjectionManagerService extends SystemService
                 /* touches= */ defaultBooleanSetting,
                 /* micAudio= */ defaultBooleanSetting,
                 /* deviceAudio= */ defaultBooleanSetting,
+                /* lowQuality= */ defaultBooleanSetting,
                 /* isScreenshotAllowed= */ false,
                 /* shouldShowPostRecording= */ false,
                 /* recordingTargets= */ recordingTargets,
