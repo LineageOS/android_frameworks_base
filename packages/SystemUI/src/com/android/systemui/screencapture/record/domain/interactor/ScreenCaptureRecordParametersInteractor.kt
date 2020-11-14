@@ -54,6 +54,8 @@ constructor(
 
     val areTouchesAllowed: Boolean = recordingUiParameters.touches.isAllowed
 
+    val isLowQualityAllowed: Boolean = recordingUiParameters.lowQuality.isAllowed
+
     var audioSource: ScreenRecordingAudioSource
         set(value) {
             if (canChangeAudioSource.value) {
@@ -79,6 +81,13 @@ constructor(
             repository.shouldShowFrontCamera = value
         }
         get() = repository.shouldShowFrontCamera
+
+    var lowQuality: Boolean
+        set(value) {
+            if (!isLowQualityAllowed) return
+            repository.lowQuality = value
+        }
+        get() = repository.lowQuality
 
     val canChangeAudioSource: StateFlow<Boolean> =
         serviceInteractor.status
