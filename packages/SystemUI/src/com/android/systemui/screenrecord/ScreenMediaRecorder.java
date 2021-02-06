@@ -105,6 +105,8 @@ public class ScreenMediaRecorder {
     private final int mDisplayId;
     private final AtomicBoolean mIsStarted = new AtomicBoolean();
 
+    private int mMaxRefreshRate;
+
     private final Context mContext;
     private final ScreenMediaRecorderListener mListener;
     private final MediaProjectionCallback mMediaProjectionCallback;
@@ -131,6 +133,8 @@ public class ScreenMediaRecorder {
                 mListener, mHandler, mContext.getUserId());
         AudioManager audioManager = context.getSystemService(AudioManager.class);
         mAudioHelper = new ScreenRecordAudioHelper(audioManager);
+        mMaxRefreshRate = mContext.getResources().getInteger(
+                com.android.systemui.res.R.integer.config_screenRecorderMaxFramerate);
     }
 
     private void prepare() throws IOException, RemoteException, RuntimeException {
@@ -175,6 +179,7 @@ public class ScreenMediaRecorder {
         Display display = dm.getDisplay(mDisplayId);
         display.getRealMetrics(metrics);
         int refreshRate = (int) display.getRefreshRate();
+        if (mMaxRefreshRate != 0 && refreshRate > mMaxRefreshRate) refreshRate = mMaxRefreshRate;
         VideoParameters videoParameters = getSupportedSize(metrics.widthPixels,
                 metrics.heightPixels, refreshRate);
         mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
