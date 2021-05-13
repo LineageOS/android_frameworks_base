@@ -242,6 +242,7 @@ open class ScreenRecordingService : ComponentService() {
                             parameters.outputUri,
                             screenMediaRecorderListener,
                             parameters.lowQuality,
+                            parameters.longerDuration,
                         ),
                 )
             context.startRecording()

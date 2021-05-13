@@ -324,6 +324,7 @@ constructor(
         val audioSource = recordDetailsParametersViewModel.audioSource
         val target = captureTargetModel?.currentTargetModel?.screenCaptureTarget ?: return
         val lowQuality = recordDetailsParametersViewModel.lowQuality
+        val longerDuration = recordDetailsParametersViewModel.longerDuration
         when (target) {
             is ScreenCaptureTarget.Fullscreen -> {
                 val shouldShowTaps = recordDetailsParametersViewModel.shouldShowTaps
@@ -335,6 +336,7 @@ constructor(
                         audioSource = audioSource,
                         outputUri = recordDetailsParametersViewModel.outputUri,
                         lowQuality = lowQuality,
+                        longerDuration = longerDuration,
                     )
                 )
             }
@@ -373,6 +375,7 @@ constructor(
                         audioSource = audioSource,
                         outputUri = recordDetailsParametersViewModel.outputUri,
                         lowQuality = lowQuality,
+                        longerDuration = longerDuration,
                     )
                 )
             }

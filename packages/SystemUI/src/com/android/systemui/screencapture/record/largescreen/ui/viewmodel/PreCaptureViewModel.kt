@@ -377,6 +377,7 @@ constructor(
                 shouldShowTaps = toolbarViewModel.recordParametersViewModel.shouldShowTaps,
                 outputUri = toolbarViewModel.recordParametersViewModel.outputUri,
                 lowQuality = toolbarViewModel.recordParametersViewModel.lowQuality,
+                longerDuration = toolbarViewModel.recordParametersViewModel.longerDuration,
             )
         )
         hideUi()
