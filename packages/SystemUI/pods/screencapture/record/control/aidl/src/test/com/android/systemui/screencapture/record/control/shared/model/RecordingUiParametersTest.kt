@@ -59,6 +59,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
                 /*  micAudio= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
                 /* deviceAudio= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
                 /* lowQuality= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+                /* longerDuration= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
                 /* isScreenshotAllowed= */ false,
                 /* shouldShowPostRecording= */ false,
                 /* recordingTargets= */ setOf(
@@ -90,6 +91,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
             /* micAudio= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
             /* deviceAudio= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
             /* lowQuality= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+            /* longerDuration= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
             /* isScreenshotAllowed= */ false,
             /* shouldShowPostRecording= */ false,
             /* recordingTargets= */ setOf(RecordingTarget.ENTIRE_SCREEN),
@@ -108,6 +110,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
             /* micAudio= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
             /* deviceAudio= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
             /* lowQuality= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+            /* longerDuration= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
             /* isScreenshotAllowed= */ false,
             /* shouldShowPostRecording= */ false,
             /* recordingTargets= */ setOf(),

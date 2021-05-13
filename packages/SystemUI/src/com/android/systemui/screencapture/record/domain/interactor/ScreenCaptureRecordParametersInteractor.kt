@@ -56,6 +56,8 @@ constructor(
 
     val isLowQualityAllowed: Boolean = recordingUiParameters.lowQuality.isAllowed
 
+    val isLongerDurationAllowed: Boolean = recordingUiParameters.longerDuration.isAllowed
+
     var audioSource: ScreenRecordingAudioSource
         set(value) {
             if (canChangeAudioSource.value) {
@@ -88,6 +90,13 @@ constructor(
             repository.lowQuality = value
         }
         get() = repository.lowQuality
+
+    var longerDuration: Boolean
+        set(value) {
+            if (!isLongerDurationAllowed) return
+            repository.longerDuration = value
+        }
+        get() = repository.longerDuration
 
     val canChangeAudioSource: StateFlow<Boolean> =
         serviceInteractor.status

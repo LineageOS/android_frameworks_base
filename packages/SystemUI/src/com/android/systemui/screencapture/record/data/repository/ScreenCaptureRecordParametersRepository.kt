@@ -49,4 +49,5 @@ constructor(@ScreenCapture parameters: ScreenCaptureUiParameters.Record) {
     var shouldShowTaps: Boolean by mutableStateOf(recordingUiParameters.touches.isEnabled)
     var shouldShowFrontCamera: Boolean by mutableStateOf(recordingUiParameters.selfie.isEnabled)
     var lowQuality: Boolean by mutableStateOf(recordingUiParameters.lowQuality.isEnabled)
+    var longerDuration: Boolean by mutableStateOf(recordingUiParameters.longerDuration.isEnabled)
 }
