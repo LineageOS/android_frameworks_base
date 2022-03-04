@@ -370,6 +370,7 @@ class PhoneStatusBarPolicyTest : SysuiTestCase() {
 
     private fun createStatusBarPolicy(): PhoneStatusBarPolicy {
         return PhoneStatusBarPolicy(
+            context,
             kosmos.packageManager,
             iconController,
             commandQueue,
