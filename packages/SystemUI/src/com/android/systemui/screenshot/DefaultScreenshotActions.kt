@@ -83,7 +83,7 @@ constructor(
             screenshotLogger.log(SCREENSHOT_PREVIEW_TAPPED, request)
             defer { result ->
                 actionExecutor.startSharedTransition(
-                    actionIntentCreator.createEdit(result.uri),
+                    actionIntentCreator.createView(result.uri),
                     result.user,
                 )
             }
