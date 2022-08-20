@@ -88,6 +88,7 @@ import com.android.systemui.biometrics.udfps.NormalizedTouchData;
 import com.android.systemui.biometrics.udfps.SinglePointerTouchProcessor;
 import com.android.systemui.biometrics.udfps.TouchProcessor;
 import com.android.systemui.biometrics.udfps.TouchProcessorResult;
+import com.android.systemui.biometrics.ui.view.UdfpsTouchOverlay;
 import com.android.systemui.biometrics.ui.viewmodel.DefaultUdfpsTouchOverlayViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlayViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.PromptUdfpsTouchOverlayViewModel;
@@ -394,7 +395,8 @@ public class PhoneUdfpsController implements UdfpsController {
                         return;
                     }
                     mAcquiredReceived = true;
-                    unconfigureDisplay();
+                    final View view = mOverlay.getTouchOverlay();
+                    unconfigureDisplay(view);
                     tryAodSendFingerUp();
                 });
             }
@@ -664,6 +666,7 @@ public class PhoneUdfpsController implements UdfpsController {
                 }
                 mAttemptedToDismissKeyguard = false;
                 onFingerUp(requestId,
+                        mOverlay.getTouchOverlay(),
                         data.getPointerId(),
                         data.getX(),
                         data.getY(),
@@ -936,7 +939,8 @@ public class PhoneUdfpsController implements UdfpsController {
 
         if (mOverlay != null) {
             // Reset the controller back to its starting state.
-            onFingerUp(mOverlay.getRequestId());
+            final View oldView = mOverlay.getTouchOverlay();
+            onFingerUp(mOverlay.getRequestId(), oldView);
             final boolean removed = mOverlay.hide();
             mKeyguardViewManager.hideAlternateBouncer(
                     /* updateScrim */ true,
@@ -951,12 +955,12 @@ public class PhoneUdfpsController implements UdfpsController {
         mOrientationListener.disable();
     }
 
-    private void unconfigureDisplay() {
-        if (!isOptical()) {
+    private void unconfigureDisplay(View view) {
+        if (!isOptical() || !(view instanceof UdfpsTouchOverlay udfpsView)) {
             return;
         }
-        if (mUdfpsDisplayMode != null) {
-            mUdfpsDisplayMode.disable(null);
+        if (udfpsView.isDisplayConfigured()) {
+            udfpsView.unconfigureDisplay();
         }
     }
 
@@ -1067,7 +1071,8 @@ public class PhoneUdfpsController implements UdfpsController {
         }
         cancelAodSendFingerUpAction();
         final long requestId = mOverlay != null ? mOverlay.getRequestId() : -1;
-        onFingerUp(requestId);
+        final View view = mOverlay != null ? mOverlay.getTouchOverlay() : null;
+        onFingerUp(requestId, view);
     }
 
     /**
@@ -1165,11 +1170,11 @@ public class PhoneUdfpsController implements UdfpsController {
         Trace.endAsyncSection("UdfpsController.e2e.onPointerDown", 0);
 
         final View view = mOverlay.getTouchOverlay();
-        if (view != null && isOptical()) {
+        if (isOptical() && view instanceof UdfpsTouchOverlay udfpsView) {
             if (mIgnoreRefreshRate) {
                 dispatchOnUiReady(requestId);
             } else {
-                mUdfpsDisplayMode.enable(() -> dispatchOnUiReady(requestId));
+                udfpsView.configureDisplay(() -> dispatchOnUiReady(requestId));
             }
         }
 
@@ -1180,9 +1185,10 @@ public class PhoneUdfpsController implements UdfpsController {
         }
     }
 
-    private void onFingerUp(long requestId) {
+    private void onFingerUp(long requestId, @Nullable View view) {
         onFingerUp(
                 requestId,
+                view,
                 MotionEvent.INVALID_POINTER_ID /* pointerId */,
                 0f /* x */,
                 0f /* y */,
@@ -1196,6 +1202,7 @@ public class PhoneUdfpsController implements UdfpsController {
 
     private void onFingerUp(
             long requestId,
+            View view,
             int pointerId,
             float x,
             float y,
@@ -1218,7 +1225,7 @@ public class PhoneUdfpsController implements UdfpsController {
             }
         }
         mOnFingerDown = false;
-        unconfigureDisplay();
+        unconfigureDisplay(view);
         cancelAodSendFingerUpAction();
     }
 }
