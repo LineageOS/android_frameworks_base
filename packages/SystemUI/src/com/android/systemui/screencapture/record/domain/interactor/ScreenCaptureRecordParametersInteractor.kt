@@ -58,6 +58,8 @@ constructor(
 
     val isLongerDurationAllowed: Boolean = recordingUiParameters.longerDuration.isAllowed
 
+    val isHevcAllowed: Boolean = recordingUiParameters.hevc.isAllowed
+
     var audioSource: ScreenRecordingAudioSource
         set(value) {
             if (canChangeAudioSource.value) {
@@ -97,6 +99,13 @@ constructor(
             repository.longerDuration = value
         }
         get() = repository.longerDuration
+
+    var hevc: Boolean
+        set(value) {
+            if (!isHevcAllowed) return
+            repository.hevc = value
+        }
+        get() = repository.hevc
 
     val canChangeAudioSource: StateFlow<Boolean> =
         serviceInteractor.status

@@ -87,6 +87,8 @@ constructor(
 
     val longerDuration: Boolean by interactor::longerDuration
 
+    val hevc: Boolean by interactor::hevc
+
     var shouldRecordDevice: Boolean
         get() =
             with(interactor) {
@@ -152,6 +154,9 @@ constructor(
     val canUseLongerDuration: Boolean
         get() = interactor.isLongerDurationAllowed
 
+    val canUseHevc: Boolean
+        get() = interactor.isHevcAllowed
+
     val canUseFrontCamera: Boolean by
         if (interactor.isSelfieAllowed) {
                 combine(
@@ -182,6 +187,10 @@ constructor(
 
     fun setLongerDuration(longerDuration: Boolean) {
         interactor.longerDuration = longerDuration
+    }
+
+    fun setHevc(hevc: Boolean) {
+        interactor.hevc = hevc
     }
 
     @AssistedFactory

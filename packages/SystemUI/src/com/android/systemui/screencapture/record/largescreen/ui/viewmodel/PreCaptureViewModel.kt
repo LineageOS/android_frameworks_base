@@ -378,6 +378,7 @@ constructor(
                 outputUri = toolbarViewModel.recordParametersViewModel.outputUri,
                 lowQuality = toolbarViewModel.recordParametersViewModel.lowQuality,
                 longerDuration = toolbarViewModel.recordParametersViewModel.longerDuration,
+                hevc = toolbarViewModel.recordParametersViewModel.hevc,
             )
         )
         hideUi()
