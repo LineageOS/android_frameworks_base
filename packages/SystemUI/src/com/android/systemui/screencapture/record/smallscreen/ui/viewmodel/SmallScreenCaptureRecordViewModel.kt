@@ -325,6 +325,7 @@ constructor(
         val target = captureTargetModel?.currentTargetModel?.screenCaptureTarget ?: return
         val lowQuality = recordDetailsParametersViewModel.lowQuality
         val longerDuration = recordDetailsParametersViewModel.longerDuration
+        val hevc = recordDetailsParametersViewModel.hevc
         when (target) {
             is ScreenCaptureTarget.Fullscreen -> {
                 val shouldShowTaps = recordDetailsParametersViewModel.shouldShowTaps
@@ -337,6 +338,7 @@ constructor(
                         outputUri = recordDetailsParametersViewModel.outputUri,
                         lowQuality = lowQuality,
                         longerDuration = longerDuration,
+                        hevc = hevc,
                     )
                 )
             }
@@ -376,6 +378,7 @@ constructor(
                         outputUri = recordDetailsParametersViewModel.outputUri,
                         lowQuality = lowQuality,
                         longerDuration = longerDuration,
+                        hevc = hevc,
                     )
                 )
             }
