@@ -22,6 +22,7 @@ import static android.view.Display.Mode.INVALID_MODE_ID;
 import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.hardware.display.DeviceProductInfo;
+import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayViewport;
 import android.util.DisplayMetrics;
 import android.view.Display;
@@ -201,6 +202,14 @@ final class DisplayDeviceInfo {
      */
     @Hide
     public static final int FLAG_ALLOWS_CONTENT_MODE_SWITCH = 1 << 20;
+
+    /**
+     * Flag: Indicates that the display can mirror another display.
+     *
+     * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
+     * @hide
+     */
+    public static final int FLAG_AUTO_MIRROR = 1 << 21;
 
     /**
      * Touch attachment: Display does not receive touch.
@@ -834,6 +843,9 @@ final class DisplayDeviceInfo {
         }
         if ((flags & FLAG_STEAL_TOP_FOCUS_DISABLED) != 0) {
             msg.append(", FLAG_STEAL_TOP_FOCUS_DISABLED");
+        }
+        if ((flags & FLAG_AUTO_MIRROR) != 0) {
+            msg.append(", FLAG_AUTO_MIRROR");
         }
         return msg.toString();
     }

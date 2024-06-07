@@ -35,6 +35,7 @@ import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
 
+import com.android.server.display.feature.flags.Flags;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -167,8 +168,17 @@ public class KeyguardDisplayManager {
         }
         display.getDisplayInfo(mTmpDisplayInfo);
         if ((mTmpDisplayInfo.flags & Display.FLAG_PRIVATE) != 0) {
-            Log.i(TAG, "Do not show KeyguardPresentation on a private display");
-            return false;
+            if (Flags.showLockScreenOnPrivateMirrorDisplays()) {
+                if ((mTmpDisplayInfo.flags & Display.FLAG_AUTO_MIRROR) == 0) {
+                    Log.i(TAG,
+                            "Do not show KeyguardPresentation on a private display that does not "
+                                    + "mirror another display");
+                    return false;
+                }
+            } else {
+                Log.i(TAG, "Do not show KeyguardPresentation on a private display");
+                return false;
+            }
         }
         if ((mTmpDisplayInfo.flags & Display.FLAG_ALWAYS_UNLOCKED) != 0) {
             Log.i(TAG, "Do not show KeyguardPresentation on an unlocked display");

@@ -250,11 +250,9 @@ public final class DisplayManager {
      * </p>
      *
      * <p>
-     * A private virtual display belongs to the application that created it.  Only the a owner of a
-     * private virtual display and the apps that are already on that display are allowed to place
-     * windows upon it.  The private virtual display also does not participate in display mirroring:
-     * it will neither receive mirrored content from another display nor allow its own content to be
-     * mirrored elsewhere.  More precisely, the only processes that are allowed to enumerate or
+     * A private virtual display belongs to the application that created it. Only the owner
+     * of a private virtual display and the apps that are already on that display are allowed
+     * to place windows upon it. More precisely, the only processes that are allowed to enumerate or
      * interact with the private display are those that have the same UID as the application that
      * originally created the private virtual display or as the activities that are already on that
      * display.
@@ -369,6 +367,11 @@ public final class DisplayManager {
      *
      * Alternatively, an appropriate {@link MediaProjection} may be used to create an
      * auto-mirroring virtual display.
+     * </p>
+     *
+     * <p>
+     * A private mirroring virtual display will still have its own lock screen, unless
+     * {@link #VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED} is set.
      * </p>
      *
      * @see #createVirtualDisplay

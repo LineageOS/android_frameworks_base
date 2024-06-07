@@ -537,6 +537,9 @@ final class LogicalDisplay {
                     && mDevicePosition != Layout.Display.POSITION_REAR) {
                 mBaseDisplayInfo.flags |= Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
             }
+            if ((deviceInfo.flags & DisplayDeviceInfo.FLAG_AUTO_MIRROR) != 0) {
+                mBaseDisplayInfo.flags |= Display.FLAG_AUTO_MIRROR;
+            }
 
             int currentWidth = deviceInfo.width;
             int currentHeight = deviceInfo.height;
