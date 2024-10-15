@@ -328,6 +328,7 @@ public class PhoneUdfpsController implements UdfpsController {
                     () ->
                             PhoneUdfpsController.this.showUdfpsOverlay(
                                     new UdfpsControllerOverlay(
+                                            mContext,
                                             mInflater,
                                             mWindowManager,
                                             mAccessibilityManager,
@@ -342,6 +343,7 @@ public class PhoneUdfpsController implements UdfpsController {
                                             mDeviceEntryUdfpsTouchOverlayViewModel,
                                             mDefaultUdfpsTouchOverlayViewModel,
                                             mPromptUdfpsTouchOverlayViewModel,
+                                            mShadeInteractor,
                                             mUdfpsOverlayInteractor,
                                             mPowerInteractor,
                                             mScope,
