@@ -33,7 +33,9 @@ import android.view.NotificationHeaderView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
 import androidx.compose.ui.platform.ComposeView;
+
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.ColorUtils;
 import com.android.internal.util.ContrastColorUtil;
@@ -41,7 +43,6 @@ import com.android.internal.widget.CachingIconView;
 import com.android.systemui.statusbar.CrossFadeHelper;
 import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.notification.NmSummarizationAllFlag;
-import com.android.systemui.statusbar.notification.NotificationFadeAware;
 import com.android.systemui.statusbar.notification.TransformState;
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -420,8 +421,6 @@ public abstract class NotificationViewWrapper implements TransformableView {
      * contents render precisely.
      */
     public void setNotificationFaded(boolean faded) {
-        NotificationFadeAware.setLayerTypeForFaded(getIcon(), faded);
-        NotificationFadeAware.setLayerTypeForFaded(getExpandButton(), faded);
     }
 
     /**

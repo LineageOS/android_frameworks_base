@@ -254,4 +254,9 @@ public class NotificationExpandButton extends FrameLayout {
             updateNumber();
         }
     }
+
+    @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
 }
