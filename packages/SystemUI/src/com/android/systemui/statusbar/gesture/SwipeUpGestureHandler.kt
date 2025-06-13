@@ -34,7 +34,7 @@ abstract class SwipeUpGestureHandler(
     displayTracker: DisplayTracker,
     private val logger: SwipeUpGestureLogger,
     private val loggerTag: String,
-) : GenericGestureDetector(SwipeUpGestureHandler::class.simpleName!!, context.displayId) {
+) : GenericGestureDetector(SwipeUpGestureHandler::class.simpleName!!, context.displayId, context) {
 
     private var startY: Float = 0f
     private var startTime: Long = 0L

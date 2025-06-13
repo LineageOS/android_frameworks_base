@@ -94,7 +94,7 @@ constructor(
     private val edgeBackPlugin = createEdgeBackPlugin(backCallback)
     private val excludeRegion = Region()
 
-    private val inputMonitorCompat = InputMonitorCompat("edge-swipe", displayId)
+    private val inputMonitorCompat = InputMonitorCompat("edge-swipe", displayId, context)
     private val inputEventReceiver: InputChannelCompat.InputEventReceiver =
         inputMonitorCompat.getInputReceiver(
             uiThreadContext.looper,

@@ -43,7 +43,11 @@ import javax.inject.Inject
  */
 class GesturePointerEventListener @Inject constructor(context: Context) :
     CoreStartable,
-    GenericGestureDetector(GesturePointerEventListener::class.java.simpleName, context.displayId) {
+    GenericGestureDetector(
+        GesturePointerEventListener::class.java.simpleName,
+        context.displayId,
+        context,
+    ) {
     private val mContext: Context = checkNull("context", context)
     private val mHandler = Handler(Looper.getMainLooper())
     private var mFlingGestureDetector: GestureDetector? = null

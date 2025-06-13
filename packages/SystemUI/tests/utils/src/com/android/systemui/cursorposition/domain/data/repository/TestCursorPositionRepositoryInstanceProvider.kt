@@ -16,6 +16,7 @@
 
 package com.android.systemui.cursorposition.domain.data.repository
 
+import android.content.Context
 import android.os.Handler
 import com.android.app.displaylib.PerDisplayInstanceProviderWithTeardown
 import com.android.systemui.cursorposition.data.repository.InputEventListenerBuilder
@@ -27,6 +28,7 @@ class TestCursorPositionRepositoryInstanceProvider(
     private val handler: Handler,
     private val listenerBuilder: InputEventListenerBuilder,
     private val inputMonitorBuilder: InputMonitorBuilder,
+    private val context: Context,
 ) : PerDisplayInstanceProviderWithTeardown<SingleDisplayCursorPositionRepository> {
 
     override fun destroyInstance(instance: SingleDisplayCursorPositionRepository) {
@@ -36,6 +38,7 @@ class TestCursorPositionRepositoryInstanceProvider(
     override fun createInstance(displayId: Int): SingleDisplayCursorPositionRepository {
         return SingleDisplayCursorPositionRepositoryImpl(
             displayId,
+            context,
             handler,
             listenerBuilder,
             inputMonitorBuilder,

@@ -1,5 +1,6 @@
 package com.android.systemui.statusbar.gesture
 
+import android.content.Context
 import android.testing.TestableLooper
 import android.view.InputEvent
 import android.view.MotionEvent
@@ -23,7 +24,7 @@ class GenericGestureDetectorTest : SysuiTestCase() {
     @Before
     fun setUp() {
         displayTracker = FakeDisplayTracker(mContext)
-        gestureDetector = TestGestureDetector()
+        gestureDetector = TestGestureDetector(mContext)
     }
 
     @Test
@@ -105,8 +106,8 @@ class GenericGestureDetectorTest : SysuiTestCase() {
         assertThat(oldCallbackNotified).isFalse()
     }
 
-    inner class TestGestureDetector :
-        GenericGestureDetector("fakeTag", displayTracker.defaultDisplayId) {
+    inner class TestGestureDetector(context: Context) :
+        GenericGestureDetector("fakeTag", displayTracker.defaultDisplayId, context) {
         var isGestureListening = false
 
         override fun onInputEvent(ev: InputEvent) {
