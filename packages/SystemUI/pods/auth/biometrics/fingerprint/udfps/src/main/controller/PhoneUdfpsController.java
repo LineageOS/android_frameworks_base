@@ -94,6 +94,7 @@ import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlay
 import com.android.systemui.biometrics.ui.viewmodel.PromptUdfpsTouchOverlayViewModel;
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor;
+import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -222,6 +223,8 @@ public class PhoneUdfpsController implements UdfpsController {
     @NonNull
     private final PowerInteractor mPowerInteractor;
     @NonNull
+    private final BrightnessMirrorShowingInteractor mBrightnessMirrorShowingInteractor;
+    @NonNull
     private final CoroutineScope mScope;
     @NonNull
     private final InputManager mInputManager;
@@ -346,6 +349,7 @@ public class PhoneUdfpsController implements UdfpsController {
                                             mShadeInteractor,
                                             mUdfpsOverlayInteractor,
                                             mPowerInteractor,
+                                            mBrightnessMirrorShowingInteractor,
                                             mScope,
                                             mLegacySceneInteractorLazy,
                                             mUdfpsUiHandler,
@@ -750,6 +754,7 @@ public class PhoneUdfpsController implements UdfpsController {
             Lazy<PromptUdfpsTouchOverlayViewModel> promptUdfpsTouchOverlayViewModel,
             @NonNull UdfpsOverlayInteractor udfpsOverlayInteractor,
             @NonNull PowerInteractor powerInteractor,
+            @NonNull BrightnessMirrorShowingInteractor brightnessMirrorShowingInteractor,
             @Application CoroutineScope scope,
             UserActivityNotifier userActivityNotifier,
             Lazy<WakefulnessLifecycle> wakefulnessLifecycle,
@@ -797,6 +802,7 @@ public class PhoneUdfpsController implements UdfpsController {
         mAlternateBouncerInteractor = alternateBouncerInteractor;
         mUdfpsOverlayInteractor = udfpsOverlayInteractor;
         mPowerInteractor = powerInteractor;
+        mBrightnessMirrorShowingInteractor = brightnessMirrorShowingInteractor;
         mScope = scope;
         mInputManager = inputManager;
         mSelectedUserInteractor = selectedUserInteractor;
