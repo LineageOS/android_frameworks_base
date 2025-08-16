@@ -910,7 +910,8 @@ public final class HotwordDetectedResult implements Parcelable {
         int personalizedScore = in.readInt();
         int hotwordPhraseId = in.readInt();
         List<HotwordAudioStream> audioStreams = new ArrayList<>();
-        in.readParcelableList(audioStreams, HotwordAudioStream.class.getClassLoader());
+        in.readParcelableList(audioStreams, HotwordAudioStream.class.getClassLoader(),
+                HotwordAudioStream.class);
         PersistableBundle extras = (PersistableBundle) in.readTypedObject(PersistableBundle.CREATOR);
         int backgroundAudioPower = in.readInt();
 
