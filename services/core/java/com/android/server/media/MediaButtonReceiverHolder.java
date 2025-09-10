@@ -383,6 +383,11 @@ final class MediaButtonReceiverHolder {
             // We're not interested in content provider.
             return null;
         }
+        if (componentInfo.packageName != null && componentInfo.name != null
+                && componentInfo.packageName.length() + componentInfo.name.length() + 1 > 1024) {
+            // The name is written into the settings of the system.
+            return null;
+        }
         // Code borrowed from ComponentInfo#getComponentName().
         try {
             return new ComponentName(componentInfo.packageName, componentInfo.name);
