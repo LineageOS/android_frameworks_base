@@ -48,12 +48,12 @@ data class LayoutDefinition(
         private val children = mutableListOf<LayoutDefinition>()
 
         /**
-         * Adds a node to the layout.
+         * Adds a branch node to the layout.
          *
          * @param weight The proportional weight of the node.
          * @param node The node to add.
          */
-        fun addNode(weight: Float, node: LayoutDefinition): Builder {
+        fun addBranch(weight: Float, node: LayoutDefinition): Builder {
             node.weight = weight
             children.add(node)
             totalWeight += weight
@@ -61,12 +61,12 @@ data class LayoutDefinition(
         }
 
         /**
-         * Adds a task to the layout.
+         * Adds a leaf node (task) to the layout.
          *
          * @param weight The proportional weight of the task.
          * @param taskInfo The task to add.
          */
-        fun addTask(weight: Float, taskInfo: RunningTaskInfo): Builder {
+        fun addLeaf(weight: Float, taskInfo: RunningTaskInfo): Builder {
             val leaf = LayoutDefinition(taskInfo = taskInfo, weight = weight)
             children.add(leaf)
             totalWeight += weight
