@@ -35,11 +35,20 @@ public class LocalImageResolver {
     private static final String TAG = LocalImageResolver.class.getSimpleName();
 
     private static final int MAX_SAFE_ICON_SIZE_PX = 480;
+    /** An image larger than this is not decoded at all. */
+    private static final int DECODE_HARD_LIMIT_PX = 4096;
 
     @Nullable
     public static Drawable resolveImage(Uri uri, Context context) throws IOException {
         BitmapFactory.Options onlyBoundsOptions = getBoundsOptionsForImage(uri, context);
         if ((onlyBoundsOptions.outWidth == -1) || (onlyBoundsOptions.outHeight == -1)) {
+            return null;
+        }
+        if (onlyBoundsOptions.outWidth > DECODE_HARD_LIMIT_PX
+                || onlyBoundsOptions.outHeight > DECODE_HARD_LIMIT_PX) {
+            // Larger than what we can reasonably expect to decode without filling up the memory.
+            Log.e(TAG, "image of " + onlyBoundsOptions.outWidth + "x"
+                    + onlyBoundsOptions.outHeight + " is too large");
             return null;
         }
 
