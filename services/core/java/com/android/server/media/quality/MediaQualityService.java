@@ -127,7 +127,7 @@ public class MediaQualityService extends SystemService {
     private final BiMap<Long, String> mPictureProfileTempIdMap;
     private final BiMap<Long, String> mSoundProfileTempIdMap;
     private final Map<String, Long> mPackageDefaultPictureProfileHandleMap = new HashMap<>();
-    private IMediaQuality mMediaQuality;
+    private volatile IMediaQuality mMediaQuality;
     private PictureProfileAdjustmentListenerImpl mPictureProfileAdjListener;
     private SoundProfileAdjustmentListenerImpl mSoundProfileAdjListener;
     private IPictureProfileChangedListener mPpChangedListener;
@@ -1881,7 +1881,6 @@ public class MediaQualityService extends SystemService {
             return mMediaQuality != null;
         }
 
-        @GuardedBy("mPictureProfileLock")
         @Override
         public void setAutoPictureQualityEnabled(boolean enabled, int userId) {
             int callingUid = Binder.getCallingUid();
@@ -1892,12 +1891,12 @@ public class MediaQualityService extends SystemService {
                             null, PictureProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
                     return;
                 }
-                synchronized (mPictureProfileLock) {
+                IMediaQuality localHal = mMediaQuality;
+
+                if (localHal != null) {
                     try {
-                        if (mMediaQuality != null) {
-                            if (mMediaQuality.isAutoPqSupported()) {
-                                mMediaQuality.setAutoPqEnabled(enabled);
-                            }
+                        if (localHal.isAutoPqSupported()) {
+                            localHal.setAutoPqEnabled(enabled);
                         }
                     } catch (RemoteException e) {
                         Slog.e(TAG, "Failed to set auto picture quality", e);
@@ -1906,24 +1905,21 @@ public class MediaQualityService extends SystemService {
             });
         }
 
-        @GuardedBy("mPictureProfileLock")
         @Override
         public boolean isAutoPictureQualityEnabled(int userId) {
-            synchronized (mPictureProfileLock) {
+            IMediaQuality localHal = mMediaQuality;
+            if (localHal != null) {
                 try {
-                    if (mMediaQuality != null) {
-                        if (mMediaQuality.isAutoPqSupported()) {
-                            return mMediaQuality.getAutoPqEnabled();
-                        }
+                    if (localHal.isAutoPqSupported()) {
+                        return localHal.getAutoPqEnabled();
                     }
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to get auto picture quality", e);
                 }
-                return false;
             }
+            return false;
         }
 
-        @GuardedBy("mPictureProfileLock")
         @Override
         public void setSuperResolutionEnabled(boolean enabled, int userId) {
             int callingUid = Binder.getCallingUid();
@@ -1934,12 +1930,11 @@ public class MediaQualityService extends SystemService {
                             null, PictureProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
                     return;
                 }
-                synchronized (mPictureProfileLock) {
+                IMediaQuality localHal = mMediaQuality;
+                if (localHal != null) {
                     try {
-                        if (mMediaQuality != null) {
-                            if (mMediaQuality.isAutoSrSupported()) {
-                                mMediaQuality.setAutoSrEnabled(enabled);
-                            }
+                        if (localHal.isAutoSrSupported()) {
+                            localHal.setAutoSrEnabled(enabled);
                         }
                     } catch (RemoteException e) {
                         Slog.e(TAG, "Failed to set super resolution", e);
@@ -1948,24 +1943,21 @@ public class MediaQualityService extends SystemService {
             });
         }
 
-        @GuardedBy("mPictureProfileLock")
         @Override
         public boolean isSuperResolutionEnabled(int userId) {
-            synchronized (mPictureProfileLock) {
+            IMediaQuality localHal = mMediaQuality;
+            if (localHal != null) {
                 try {
-                    if (mMediaQuality != null) {
-                        if (mMediaQuality.isAutoSrSupported()) {
-                            return mMediaQuality.getAutoSrEnabled();
-                        }
+                    if (localHal.isAutoSrSupported()) {
+                        return localHal.getAutoSrEnabled();
                     }
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to get super resolution", e);
                 }
-                return false;
             }
+            return false;
         }
 
-        @GuardedBy("mSoundProfileLock")
         @Override
         public void setAutoSoundQualityEnabled(boolean enabled, int userId) {
             int callingUid = Binder.getCallingUid();
@@ -1978,13 +1970,12 @@ public class MediaQualityService extends SystemService {
                             + "no permission to set auto sound quality enabled");
                     return;
                 }
+                IMediaQuality localHal = mMediaQuality;
 
-                synchronized (mSoundProfileLock) {
+                if (localHal != null) {
                     try {
-                        if (mMediaQuality != null) {
-                            if (mMediaQuality.isAutoAqSupported()) {
-                                mMediaQuality.setAutoAqEnabled(enabled);
-                            }
+                        if (localHal.isAutoAqSupported()) {
+                            localHal.setAutoAqEnabled(enabled);
                         }
                     } catch (RemoteException e) {
                         Slog.e(TAG, "Failed to set auto sound quality", e);
@@ -1993,21 +1984,19 @@ public class MediaQualityService extends SystemService {
             });
         }
 
-        @GuardedBy("mSoundProfileLock")
         @Override
         public boolean isAutoSoundQualityEnabled(int userId) {
-            synchronized (mSoundProfileLock) {
+            IMediaQuality localHal = mMediaQuality;
+            if (localHal != null) {
                 try {
-                    if (mMediaQuality != null) {
-                        if (mMediaQuality.isAutoAqSupported()) {
-                            return mMediaQuality.getAutoAqEnabled();
-                        }
+                    if (localHal.isAutoAqSupported()) {
+                        return localHal.getAutoAqEnabled();
                     }
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to get auto sound quality", e);
                 }
-                return false;
             }
+            return false;
         }
 
         @Override
