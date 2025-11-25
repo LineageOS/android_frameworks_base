@@ -150,6 +150,9 @@
     <!-- Global Actions Menu -->
     <item type="id" name="global_actions_view" />
 
+    <!-- Inline Power Menu for large screens -->
+    <item type="id" name="large_screen_power_menu" />
+
     <!-- NotificationPanelView -->
     <item type="id" name="notification_panel" />
 
