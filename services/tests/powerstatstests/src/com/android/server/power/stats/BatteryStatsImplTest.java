@@ -40,6 +40,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
+import android.app.usage.NetworkStatsManager;
 import android.bluetooth.BluetoothActivityEnergyInfo;
 import android.bluetooth.UidTraffic;
 import android.content.Context;
@@ -56,6 +57,8 @@ import android.os.HandlerThread;
 import android.os.Parcel;
 import android.os.WakeLockStats;
 import android.os.WorkSource;
+import android.os.connectivity.WifiActivityEnergyInfo;
+import android.os.connectivity.WifiBatteryStats;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.ravenwood.RavenwoodRule;
 import android.util.SparseArray;
@@ -1373,6 +1376,36 @@ public class BatteryStatsImplTest {
         long storeSize = powerStatsStore.getStorageSize();
         assertThat(storeSize).isGreaterThan(0L);
         assertThat(bsi.getPowerStatsStoreSize()).isEqualTo(storeSize);
+    }
+
+    @Test
+    public void testUpdateWifiState_negativeDurationsAreClamped() {
+        mBatteryStatsImpl.setOnBatteryInternal(true);
+        mBatteryStatsImpl.updateTimeBasesLocked(true, Display.STATE_OFF, 0, 0);
+
+        WifiActivityEnergyInfo info = new WifiActivityEnergyInfo(
+                /* timestamp= */ mMockClock.realtime,
+                /* stackState= */ WifiActivityEnergyInfo.STACK_STATE_STATE_ACTIVE,
+                /* controllerTxTimeMs= */ -100L,
+                /* controllerRxTimeMs= */ -200L,
+                /* controllerScanTimeMs= */ -300L,
+                /* controllerIdleTimeMs= */ -400L,
+                /* controllerEnergyUsed= */ -500L);
+
+        NetworkStatsManager networkStatsManager = mock(NetworkStatsManager.class);
+        when(networkStatsManager.getWifiUidStats()).thenReturn(null);
+
+        mBatteryStatsImpl.updateWifiState(
+                info, mMockClock.realtime, mMockClock.uptime, networkStatsManager);
+
+        WifiBatteryStats stats = mBatteryStatsImpl.getWifiBatteryStats();
+        // Since durations are clamped to 0, txTime, rxTime, idleTime, scanTime should all be 0.
+        assertThat(stats.getTxTimeMillis()).isEqualTo(0);
+        assertThat(stats.getRxTimeMillis()).isEqualTo(0);
+        assertThat(stats.getIdleTimeMillis()).isEqualTo(0);
+        assertThat(stats.getScanTimeMillis()).isEqualTo(0);
+        // controller energy should also be 0 as clamped.
+        assertThat(stats.getEnergyConsumedMaMillis()).isEqualTo(0);
     }
 
     private void awaitCompletion() {
