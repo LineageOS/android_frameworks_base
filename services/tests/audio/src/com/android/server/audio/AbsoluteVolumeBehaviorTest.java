@@ -78,6 +78,7 @@ public class AbsoluteVolumeBehaviorTest {
     private Resources mResources;
     private String mPackageName;
     private AudioSystemAdapter mSpyAudioSystem;
+    private AudioStatsLogAdapter mAudioStats;
     private SystemServerAdapter mSystemServer;
     private SettingsAdapter mSettingsAdapter;
     private AudioVolumeGroupHelperBase mAudioVolumeGroupHelper;
@@ -108,12 +109,13 @@ public class AbsoluteVolumeBehaviorTest {
                  .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
+        mAudioStats = mock(AudioStatsLogAdapter.class);
         mSystemServer = new NoOpSystemServerAdapter();
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
 
         mAudioService = new AudioService(mContext, mSpyAudioSystem, mSystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
                 mTestLooper.getLooper(), mock(AppOpsManager.class), mock(PermissionEnforcer.class),
                 mock(AudioServerPermissionProvider.class), r -> r.run()) {
             @Override

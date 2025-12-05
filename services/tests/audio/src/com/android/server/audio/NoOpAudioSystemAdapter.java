@@ -47,6 +47,8 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
     private SparseIntArray mMaxVolumeGroupValues = new SparseIntArray();
     private int mPlatformType = AudioSystem.PLATFORM_DEFAULT;
 
+    private boolean mSetPhoneStateFails = false;
+
     public void configureIsMicrophoneMuted(boolean muted) {
         mIsMicMuted = muted;
     }
@@ -207,6 +209,24 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
 
     @Override
     public int setVolumeIndexForGroup(int groupId, int uid, int index, boolean muted, int device) {
+        return AudioSystem.AUDIO_STATUS_OK;
+    }
+
+    /**
+     * Configures this adapter to fail when calling {@link #setPhoneState(int, int)}.
+     * @param fail true to fail, false otherwise
+     */
+    public void configureSetPhoneStateToFail(boolean fail) {
+        mSetPhoneStateFails = fail;
+    }
+
+    /**
+     * @see AudioSystem#setPhoneState(int, int)
+     */
+    public int setPhoneState(int state, int uid) {
+        if (mSetPhoneStateFails) {
+            return AudioSystem.AUDIO_STATUS_ERROR;
+        }
         return AudioSystem.AUDIO_STATUS_OK;
     }
 

@@ -59,6 +59,7 @@ public class AudioDeviceVolumeManagerTest {
     private String mPackageName;
     private AudioSystemAdapter mSpyAudioSystem;
     private SystemServerAdapter mSystemServer;
+    private AudioStatsLogAdapter mAudioStats;
     private SettingsAdapter mSettingsAdapter;
     private AudioVolumeGroupHelperBase mAudioVolumeGroupHelper;
     private TestLooper mTestLooper;
@@ -82,12 +83,13 @@ public class AudioDeviceVolumeManagerTest {
                 AudioTestUtils.getMinGroupValues(productStrategies, audioManager),
                 AudioTestUtils.getMaxGroupValues(productStrategies, audioManager));
         mSpyAudioSystem = spy(noOpAudioSystem);
+        mAudioStats = mock(AudioStatsLogAdapter.class);
 
         mSystemServer = new NoOpSystemServerAdapter();
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
         mAudioService = new AudioService(mContext, mSpyAudioSystem, mSystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mAudioPolicyMock,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mAudioPolicyMock,
                 mTestLooper.getLooper(), mock(AppOpsManager.class), mock(PermissionEnforcer.class),
                 mock(AudioServerPermissionProvider.class), r -> r.run()) {
             @Override

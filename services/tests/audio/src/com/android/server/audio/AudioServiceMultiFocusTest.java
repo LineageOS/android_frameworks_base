@@ -74,8 +74,9 @@ public class AudioServiceMultiFocusTest {
 
         mAudioService = new AudioService(mContext, new NoOpAudioSystemAdapter(),
                 new NoOpSystemServerAdapter(), new NoOpSettingsAdapter(),
-                new AudioVolumeGroupHelperBase(), mock(AudioPolicyFacade.class),
-                testLooper.getLooper(), mock(AppOpsManager.class), mock(PermissionEnforcer.class),
+                mock(AudioStatsLogAdapter.class), new AudioVolumeGroupHelperBase(),
+                mock(AudioPolicyFacade.class), testLooper.getLooper(), mock(AppOpsManager.class),
+                mock(PermissionEnforcer.class),
                 mock(AudioServerPermissionProvider.class), Runnable::run);
         mAudioService.setMultiAudioFocusEnabled(false);
 
