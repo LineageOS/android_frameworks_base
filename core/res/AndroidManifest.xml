@@ -10656,6 +10656,15 @@
         android:protectionLevel="signature"
         android:featureFlag="android.companion.message_receiver" />
 
+    <!-- Permission to allow installing and updating apps as a registered app store.
+         @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+         <p> Protection level: role
+    -->
+    <permission android:name="android.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE"
+        android:protectionLevel="internal|role"
+        android:featureFlag="android.permission.flags.registered_app_store">
+    </permission>
+
     <!-- Attribution for Geofencing service. -->
     <attribution android:tag="GeofencingService" android:label="@string/geofencing_service"/>
     <!-- Attribution for Country Detector. -->
