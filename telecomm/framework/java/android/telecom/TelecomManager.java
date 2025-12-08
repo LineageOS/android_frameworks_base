@@ -71,8 +71,25 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * Provides access to information about active calls and registration/call-management functionality.
- * Apps can use methods in this class to determine the current call state.
+ * The Android Telecom framework manages audio and video calls on an Android device. It acts as a
+ * central switchboard, connecting applications that provide calling capabilities (like
+ * SIM-based/telephony calls or VoIP apps) with applications that provide the user interface for
+ * calls (like the default Phone app). Key functions include routing calls, managing call states,
+ * and integrating various calling services into a consistent user experience. It allows developers
+ * to create replacements for the default phone app or integrate their own calling solutions
+ * (e.g., VoIP) into the native Android calling system.
+ * <p>
+ * Note: The operation of the Telecom framework (this manager class, and other APIs such as
+ * {@link InCallService}, {@link ConnectionService}) is gated by
+ * {@link android.content.pm.PackageManager#FEATURE_TELECOM}.  It is expected that the Telecom
+ * framework is available on ALL devices where "calls" may take place.  A call is defined generally
+ * as any communication using a microphone and audio output device.  This broadly includes phones,
+ * tablets, wearables such as watches, and integrated automotive OSes.
+ * <p>
+ * Common configurations include phones which will have both
+ * {@link android.content.pm.PackageManager#FEATURE_TELEPHONY_CALLING} and
+ * {@link android.content.pm.PackageManager#FEATURE_TELECOM} and tablets which will only have
+ * {@link android.content.pm.PackageManager#FEATURE_TELECOM}.
  * <p>
  * Apps do not instantiate this class directly; instead, they retrieve a reference to an instance
  * through {@link Context#getSystemService Context.getSystemService(Context.TELECOM_SERVICE)}.
