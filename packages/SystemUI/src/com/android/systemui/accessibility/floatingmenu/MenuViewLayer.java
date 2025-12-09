@@ -142,6 +142,7 @@ class MenuViewLayer extends FrameLayout implements
     private BroadcastReceiver mNotificationActionReceiver;
     private NavigationModeController mNavigationModeController;
     private NavigationModeController.ModeChangedListener mNavigationModeChangedListender;
+    private ViewTreeObserver.OnGlobalLayoutListener mGlobalLayoutListener;
 
     @IntDef({
             LayerIndex.MENU_VIEW,
@@ -244,6 +245,7 @@ class MenuViewLayer extends FrameLayout implements
         mStatusBarManager = context.getSystemService(StatusBarManager.class);
         mNavigationModeController = navigationModeController;
         mNavigationModeChangedListender = (mode -> mMenuView.onPositionChanged());
+        mGlobalLayoutListener = mMenuView::onPositionChanged;
         mDragToInteractAnimationController = new DragToInteractAnimationController(
                 mDragToInteractView, mMenuView);
 
@@ -362,7 +364,11 @@ class MenuViewLayer extends FrameLayout implements
                 mMigrationTooltipObserver);
         mMessageView.setUndoListener(view -> undo());
         getContext().registerComponentCallbacks(this);
-        mNavigationModeController.addListener(mNavigationModeChangedListender);
+        if (!Flags.floatingMenuLayoutUpdate()) {
+            mNavigationModeController.addListener(mNavigationModeChangedListender);
+        } else {
+            getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
+        }
     }
 
     @Override
@@ -379,6 +385,7 @@ class MenuViewLayer extends FrameLayout implements
         mHandler.removeCallbacksAndMessages(/* token= */ null);
         getContext().unregisterComponentCallbacks(this);
         mNavigationModeController.removeListener(mNavigationModeChangedListender);
+        getViewTreeObserver().removeOnGlobalLayoutListener(mGlobalLayoutListener);
     }
 
     @Override
