@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -53,6 +54,8 @@ import com.android.server.am.UserState;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Set;
@@ -97,6 +100,36 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
      */
     public static final int APP_TRANSITION_RECENTS_ANIM =
             AppProtoEnums.APP_TRANSITION_RECENTS_ANIM; // 5
+
+    @IntDef(prefix = { "APP_LOCK_TASK_VISIBILITY_" }, value = {
+            APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS,
+            APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED,
+            APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY,
+            APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES,
+            APP_LOCK_TASK_VISIBILITY_UNLOCKED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AppLockTaskVisibility {}
+
+    /** There are no visible tasks belonging to the App Lock enabled package. */
+    public static final int APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS = 0;
+    /**
+     * All the visible non-overlay activities belonging to the App Lock enabled package can be shown
+     * when locked.
+     */
+    public static final int APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED = 1;
+    /** All App Lock enabled package tasks have an App Lock overlay. */
+    public static final int APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY = 2;
+    /**
+     * There are activities in the task belonging to the package, but they are neither visible to
+     * the user (on top) or the owner of the task.
+     */
+    public static final int APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES = 3;
+    /**
+     * There are already unlocked activities belonging to the App Lock enabled package that are
+     * visible, so the package is unlocked.
+     */
+    public static final int APP_LOCK_TASK_VISIBILITY_UNLOCKED = 4;
 
     /**
      * The id of the task source of assist state.
@@ -183,6 +216,36 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
      */
     @NonNull
     public abstract Set<String> getPackagesWithVisibleAppLockOverlay(int userId);
+
+    /**
+     * Returns the task visibility state of the given package for App Lock.
+     *
+     * <p>The state is determined by evaluating all visible tasks with an activity in the task that
+     * belongs to the package as follows:
+     * <ul>
+     *   <li> {@link #APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS} is returned if there are no visible
+     *   tasks associated with the package.</li>
+     *   <li> {@link #APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY} is returned if all the
+     *   visible tasks associated with the package have the App Lock overlay.</li>
+     *   <li> {@link #APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED} is returned if
+     *   all the visible tasks associated with the package are non-overlay and can be shown when
+     *   locked.</li>
+     *   <li> {@link #APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES} is returned
+     *   if there exists activities belonging to the package, but they are neither the top nor the
+     *   owning activity.</li>
+     *   <li> {@link #APP_LOCK_TASK_VISIBILITY_UNLOCKED} is returned if there are visible tasks
+     *   where either the top activity or the owning activity is associated with the package, and at
+     *   least one of them is a non-overlay activity that cannot be shown when locked. This
+     *   indicates that the package is currently unlocked.</li>
+     * </ul>
+     *
+     * @param packageName The package name of the package
+     * @param userId      The userId for the task
+     * @return An {@link AppLockTaskVisibility} state that indicates the visibility of the App
+     * Lock enabled package's tasks
+     */
+    public abstract @AppLockTaskVisibility int getAppLockTaskVisibilityState(
+            @NonNull String packageName, int userId);
 
     /**
      * Returns whether {@code uid} has any resumed activity.

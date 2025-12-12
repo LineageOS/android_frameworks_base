@@ -74,7 +74,6 @@ import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.UserManagerInternal;
-import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
 
@@ -171,10 +170,6 @@ public class AppLockLocalServiceTest {
     @Mock
     private ActivityTaskManagerInternal mActivityTaskManagerInternal;
     @Mock
-    private ActivityAssistInfo mActivityAssistInfo;
-    @Mock
-    private ActivityAssistInfo mActivityAssistInfo2;
-    @Mock
     private ActivityInfo mActivityInfo;
     @Mock
     private ActivityInfo mActivityInfo2;
@@ -221,12 +216,8 @@ public class AppLockLocalServiceTest {
         LocalServices.addService(AppLockInternal.class, mAppLockLocalService);
         mAppLockLocalService.registerPackageLockedStateListener(mListener);
 
-        when(mActivityAssistInfo.getUserId()).thenReturn(TEST_USER_ID_1);
-        when(mActivityAssistInfo.getComponentName()).thenReturn(TEST_COMPONENT);
-        when(mActivityAssistInfo2.getUserId()).thenReturn(TEST_USER_ID_1);
-        when(mActivityAssistInfo2.getComponentName()).thenReturn(TEST_COMPONENT_2);
-
         when(mRemoteListener.asBinder()).thenReturn(mock(IBinder.class));
+
         // Set up App Lock Enabled users and packages
         mUserInfos.add(TEST_USER_FULL_1);
         mUserInfos.add(TEST_USER_FULL_2);
@@ -303,7 +294,10 @@ public class AppLockLocalServiceTest {
     @Test
     public void isPackageLocked_neverAuthenticatedNoVisibleActivitiesAndInBackground_true() {
         mAppLockLocalService.systemServicesReady();
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
         when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_1), anyLong(),
                 eq(TEST_USER_ID_1))).thenReturn(TEST_UID);
         when(mPackageManagerInternal.getSystemUiServiceComponent()).thenReturn(TEST_COMPONENT);
@@ -416,60 +410,131 @@ public class AppLockLocalServiceTest {
     }
 
     @Test
-    public void isPackageLocked_activityHasVisibleTaskWithShowWhenLocked_true() throws Exception {
+    public void isPackageLocked_visibleTasksUnlocked_returnsFalse() {
         mAppLockLocalService.systemServicesReady();
-        when(mPackageManager.isPackageAppLockEnabled(eq(TEST_PACKAGE_1),
-                eq(TEST_USER_ID_1))).thenReturn(true);
+        // GIVEN the package has a visible task that is unlocked
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
 
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(
-                List.of(mActivityAssistInfo));
-        mActivityInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
-        when(mPackageManagerInternal.getActivityInfo(eq(TEST_COMPONENT), anyLong(), anyInt(),
-                eq(TEST_USER_ID_1))).thenReturn(mActivityInfo);
+        // THEN isPackageLocked returns false
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
+    }
 
+    @Test
+    public void isPackageLocked_visibleTasksHaveOverlay_returnsTrue() {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package has visible tasks but they are all covered by the App Lock overlay
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
+
+        // THEN isPackageLocked returns true
         assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isTrue();
     }
 
     @Test
-    public void isPackageLocked_activityHasVisibleTaskWithoutShowWhenLocked_false() {
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(
-                List.of(mActivityAssistInfo));
-        when(mPackageManagerInternal.getActivityInfo(eq(TEST_COMPONENT), anyLong(), anyInt(),
-                eq(TEST_USER_ID_1))).thenReturn(mActivityInfo);
-
-        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
-    }
-
-    @Test
-    public void isPackageLocked_activityMultipleVisibleTasksWithoutShowWhenLocked_false() {
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(
-                List.of(mActivityAssistInfo, mActivityAssistInfo));
-        when(mPackageManagerInternal.getActivityInfo(eq(TEST_COMPONENT), anyLong(), anyInt(),
-                eq(TEST_USER_ID_1))).thenReturn(mActivityInfo);
-
-        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
-    }
-
-    @Test
-    public void isPackageLocked_activityMultipleVisibleTasksOneWithShowWhenLocked_false()
+    public void isPackageLocked_visibleTasksShowWhenLocked_lastStateLocked_returnsTrue()
             throws Exception {
-        when(mPackageManager.isPackageAppLockEnabled(eq(TEST_PACKAGE_1),
-                eq(TEST_USER_ID_1))).thenReturn(true);
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package is currently in a locked state (e.g. background, no visible tasks)
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+        setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
 
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(
-                List.of(mActivityAssistInfo, mActivityAssistInfo2));
-        mActivityInfo2.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
-        when(mPackageManagerInternal.getActivityInfo(eq(TEST_COMPONENT), anyLong(), anyInt(),
-                eq(TEST_USER_ID_1))).thenReturn(mActivityInfo);
-        when(mPackageManagerInternal.getActivityInfo(eq(TEST_COMPONENT_2), anyLong(), anyInt(),
-                eq(TEST_USER_ID_1))).thenReturn(mActivityInfo2);
+        // Trigger state update to LOCKED
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
 
+        // WHEN the visibility changes to 'Show When Locked' (e.g. incoming call)
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal
+                        .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+
+        // THEN isPackageLocked returns true (preserves the previous locked state)
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isTrue();
+    }
+
+    @Test
+    public void isPackageLocked_visibleTasksShowWhenLocked_lastStateUnlocked_returnsFalse()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package is currently in an unlocked state
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+
+        // Trigger state update to UNLOCKED via UID change
+        UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
+        mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
+                PROCESS_STATE_TOP);
+        mTestHandler.executeRunnables();
+
+        // WHEN the visibility changes to 'Show When Locked'
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+
+        // THEN isPackageLocked returns false (preserves the previous unlocked state)
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void isPackageLocked_visibleTasksIntermediateActivities_lastStateLocked_returnsTrue()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package is currently in a locked state (e.g. background, no visible tasks)
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+        setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
+
+        // Trigger state update to LOCKED
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // WHEN the visibility changes to 'Show When Locked' (e.g. incoming call)
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal
+                        .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES);
+
+        // THEN isPackageLocked returns true (preserves the previous locked state)
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isTrue();
+    }
+
+    @Test
+    public void isPackageLocked_visibleTasksIntermediateActivities_lastStateUnlocked_returnsFalse()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package is currently in an unlocked state
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+
+        // Trigger state update to UNLOCKED via UID change
+        UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
+        mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
+                PROCESS_STATE_TOP);
+        mTestHandler.executeRunnables();
+
+        // WHEN the visibility changes to 'Show When Locked'
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES);
+
+        // THEN isPackageLocked returns false (preserves the previous unlocked state)
         assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
     }
 
     @Test
     public void isPackageLocked_packageIsInForegroundWithoutVisibleTasks_false() {
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
 
         setupProcessAndUidRecord(PROCESS_STATE_TOP);
 
@@ -478,7 +543,10 @@ public class AppLockLocalServiceTest {
 
     @Test
     public void isPackageLocked_lockJobQueued_false() {
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
         setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
 
         mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
@@ -549,7 +617,10 @@ public class AppLockLocalServiceTest {
 
     @Test
     public void handleUidChangeLocked_enqueuedChangedNotProcessRelevant_noUpdate() {
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
 
         mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, 0, 0);
@@ -561,7 +632,10 @@ public class AppLockLocalServiceTest {
 
     @Test
     public void handleUidChangeLocked_noPackagesWithAppLockEnabled_noUpdate() {
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
 
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
 
@@ -592,7 +666,10 @@ public class AppLockLocalServiceTest {
         CountDownLatch latch = new CountDownLatch(1);
         latch.await(SHORT_WAIT_MS, TimeUnit.MILLISECONDS);
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
 
         mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
                 PROCESS_STATE_IMPORTANT_BACKGROUND);
@@ -612,7 +689,10 @@ public class AppLockLocalServiceTest {
         CountDownLatch latch = new CountDownLatch(1);
         latch.await(SHORT_WAIT_MS, TimeUnit.MILLISECONDS);
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
 
         mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
                 PROCESS_STATE_IMPORTANT_BACKGROUND);
@@ -650,7 +730,10 @@ public class AppLockLocalServiceTest {
         CountDownLatch latch = new CountDownLatch(1);
         latch.await(SHORT_WAIT_MS, TimeUnit.MILLISECONDS);
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
         mTestHandler.executeRunnables();
 
         mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
@@ -682,7 +765,10 @@ public class AppLockLocalServiceTest {
 
         // Move the package to the background
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
         mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
                 PROCESS_STATE_IMPORTANT_BACKGROUND);
 
@@ -695,7 +781,10 @@ public class AppLockLocalServiceTest {
     public void handleUidChangeLocked_alreadyLocked_noOp() throws Exception {
         mAppLockLocalService.systemServicesReady();
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
 
         // 1. Move package to background and let it become locked.
         mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
@@ -734,6 +823,11 @@ public class AppLockLocalServiceTest {
                 TEST_PACKAGE_1)).isFalse();
 
         mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1))).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
         CountDownLatch latch = new CountDownLatch(1);
         latch.await(SHORT_WAIT_MS, TimeUnit.MILLISECONDS);
@@ -760,13 +854,10 @@ public class AppLockLocalServiceTest {
 
         // 2. Simulate the app becoming visible (but NOT calling handleUidChangeLocked).
         // For example, it might be visible in split screen.
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(
-                List.of(mActivityAssistInfo));
-        when(mPackageManagerInternal.getActivityInfo(eq(TEST_COMPONENT), anyLong(), anyInt(),
-                eq(TEST_USER_ID_1))).thenReturn(mActivityInfo);
-        // Ensure showWhenLocked is false, so isPackageLocked will return false (unlocked)
-        // because there's a visible activity.
-        mActivityInfo.flags &= ~ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
+        // This ensures isPackageLocked returns false (unlocked) because there's a visible activity.
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1))).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
 
         // 3. Execute the queued lock runnable.
         mTestHandler.executeRunnables();
@@ -870,7 +961,10 @@ public class AppLockLocalServiceTest {
     public void handleAppLockEnabled_alreadyLocked_notifiesImmediately() throws Exception {
         mAppLockLocalService.systemServicesReady();
         // 1. Mock package in background/not visible
-        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        // GIVEN there are no visible tasks for the package
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
         setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
 
         // 2. Enable App Lock

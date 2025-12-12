@@ -6867,6 +6867,18 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
 
         @Override
+        public @AppLockTaskVisibility int getAppLockTaskVisibilityState(
+                @NonNull String packageName, int userId) {
+            if (mWindowManager.mAppLockController == null) {
+                return ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS;
+            }
+            synchronized (mGlobalLock) {
+                return mWindowManager.mAppLockController.getAppLockTaskVisibilityState(packageName,
+                        userId);
+            }
+        }
+
+        @Override
         public boolean hasResumedActivity(int uid) {
             return mVisibleActivityProcessTracker.hasResumedActivity(uid);
         }
