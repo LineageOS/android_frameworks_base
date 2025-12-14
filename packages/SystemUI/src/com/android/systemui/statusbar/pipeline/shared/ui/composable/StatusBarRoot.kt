@@ -143,7 +143,7 @@ import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.phone.ui.DarkIconManager
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
-import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
+import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithPercent
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarIconBlockListBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarTouchExclusionRegionBinder
@@ -867,7 +867,7 @@ fun chipsMaxWidth(
     return (widthInPx / density).dp
 }
 
-/** Create a new [UnifiedBattery] and add it to the end of the system_icons container */
+/** Create a new [BatteryWithPercent] and add it to the end of the system_icons container */
 private fun addBatteryComposable(
     phoneStatusBarView: PhoneStatusBarView,
     statusBarViewModel: HomeStatusBarViewModel,
@@ -875,15 +875,15 @@ private fun addBatteryComposable(
     val batteryComposeView =
         ComposeView(phoneStatusBarView.context).apply {
             setContent {
-                val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
                 val viewModel =
                     rememberViewModel(traceName = "UnifiedBattery") {
                         statusBarViewModel.unifiedBatteryViewModel.create()
                     }
-                UnifiedBattery(
-                    modifier = Modifier.sysUiResTagContainer().height(height).wrapContentWidth(),
+                BatteryWithPercent(
+                    modifier = Modifier.sysUiResTagContainer().wrapContentSize(),
                     viewModel = viewModel,
                     isDarkProvider = { statusBarViewModel.areaDark },
+                    showPercent = viewModel.isBatteryPercentSettingEnabled,
                 )
             }
         }
@@ -958,11 +958,11 @@ fun SystemStatusIconsContainer(
             systemStatusIconBlocklistInteractor = systemStatusIconBlockListInteractor,
         )
 
-        val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
-        UnifiedBattery(
+        BatteryWithPercent(
             viewModel = batteryViewModel,
             isDarkProvider = { isDark },
-            modifier = Modifier.height(height).wrapContentWidth(),
+            modifier = Modifier.wrapContentSize(),
+            showPercent = viewModel.isBatteryPercentSettingEnabled,
         )
     }
 }
