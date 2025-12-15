@@ -50,6 +50,7 @@ import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.graphics.Rect;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -99,6 +100,7 @@ import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
+import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.draganddrop.DragAndDropController;
 import com.android.wm.shell.draganddrop.SplitDragPolicy;
 import com.android.wm.shell.packageupdate.PackageUpdateController;
@@ -115,6 +117,7 @@ import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
@@ -216,12 +219,15 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     private final SplitState mSplitState;
     private final RootDisplayAreaOrganizer mRootDisplayAreaOrganizer;
     private final IActivityTaskManager mActivityTaskManager;
+    private final FocusTransitionObserver mFocusTransitionObserver;
+    private final Optional<DesksController> mDesksController;
     private final SplitScreenShellCommandHandler mSplitScreenShellCommandHandler;
     private final DesktopState mDesktopState;
     private final MSDLPlayer mMSDLPlayer;
     private final Optional<BubbleController> mBubbleController;
     private final Optional<ClientFullscreenRequestController> mClientFullscreenRequestController;
     private final Optional<PackageUpdateController> mPackageUpdateController;
+    private final InputManager mInputManager;
 
     @VisibleForTesting
     StageCoordinator mStageCoordinator;
@@ -263,7 +269,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             MSDLPlayer msdlPlayer,
             Optional<BubbleController> bubbleController,
             Optional<ClientFullscreenRequestController> clientFullscreenRequestController,
-            Optional<PackageUpdateController> packageUpdateController) {
+            Optional<PackageUpdateController> packageUpdateController,
+            FocusTransitionObserver focusTransitionObserver,
+            InputManager inputManager,
+            Optional<DesksController> desksController) {
         mShellCommandHandler = shellCommandHandler;
         mShellController = shellController;
         mTaskOrganizer = shellTaskOrganizer;
@@ -290,12 +299,15 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mSplitState = splitState;
         mRootDisplayAreaOrganizer = rootDisplayAreaOrganizer;
         mActivityTaskManager = activityTaskManager;
+        mFocusTransitionObserver = focusTransitionObserver;
+        mDesksController = desksController;
         mSplitScreenShellCommandHandler = new SplitScreenShellCommandHandler(this);
         mDesktopState = desktopState;
         mMSDLPlayer = msdlPlayer;
         mBubbleController = bubbleController;
         mClientFullscreenRequestController = clientFullscreenRequestController;
         mPackageUpdateController = packageUpdateController;
+        mInputManager = inputManager;
         // TODO(b/238217847): Temporarily add this check here until we can remove the dynamic
         //                    override for this controller from the base module
         if (ActivityTaskManager.supportsSplitScreenMultiWindow(context)) {
@@ -339,6 +351,16 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mClientFullscreenRequestController.ifPresent(c -> {
             new SplitScreenFullscreenRequestHandler(mTaskOrganizer, mStageCoordinator, c);
         });
+
+        // We don't do anything w/ this var, but we want to instantiate for the init to run
+        SplitKeyGestureHandler splitKeyGestureHandler = new SplitKeyGestureHandler(
+                mStageCoordinator,
+                mDesktopTasksController,
+                mDesksController,
+                mInputManager,
+                mFocusTransitionObserver,
+                mTaskOrganizer
+        );
     }
 
     protected StageCoordinator createStageCoordinator() {

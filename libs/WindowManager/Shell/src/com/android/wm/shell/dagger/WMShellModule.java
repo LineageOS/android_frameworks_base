@@ -591,7 +591,10 @@ public abstract class WMShellModule {
             MSDLPlayer msdlPlayer,
             Optional<BubbleController> bubbleController,
             Optional<ClientFullscreenRequestController> clientFullscreenRequestController,
-            Optional<PackageUpdateController> packageUpdateController) {
+            Optional<PackageUpdateController> packageUpdateController,
+            FocusTransitionObserver focusTransitionObserver,
+            InputManager inputManager,
+            Optional<DesksController> desksController) {
         return new SplitScreenController(
                 context,
                 shellInit,
@@ -623,7 +626,10 @@ public abstract class WMShellModule {
                 msdlPlayer,
                 bubbleController,
                 clientFullscreenRequestController,
-                packageUpdateController);
+                packageUpdateController,
+                focusTransitionObserver,
+                inputManager,
+                desksController);
     }
 
     //
