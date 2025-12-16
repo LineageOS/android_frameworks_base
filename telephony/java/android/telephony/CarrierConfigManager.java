@@ -11043,6 +11043,23 @@ public class CarrierConfigManager {
             "carrier_default_2g_protection_enabled_bool";
 
     /**
+     * Boolean indicating whether 2G is re-enabled within Android for the carrier for emergency
+     * calls. Intended for use by carriers who cannot consistently support emergency calls without
+     * a 2G fallback being available.
+     *
+     * <p>When {@code true}, 2G will be enabled upon an emergency call being placed even if the
+     * user has disabled 2G in settings. Normally, this setting is not needed, as the modem handles
+     * re-enabling 2G as needed during emergencies, but for certain carrier configurations this may
+     * not be possible. This setting does not impact the user’s ability to change the 2G toggle
+     * state in their device settings.
+     *
+     * <p>The default value is {@code false}.
+     *
+     * @hide
+     */
+    public static final String KEY_ENABLE_2G_FOR_EMERGENCY_CALL = "enable_2g_for_emergency_call";
+
+    /**
      * Indicates the allowed APN types that can be used for LTE initial attach. The order of APN
      * types in the configuration is the order of APN types that will be used for initial attach.
      * Empty list indicates that no APN types are allowed for initial attach.
@@ -12536,6 +12553,7 @@ public class CarrierConfigManager {
         sDefaults.putBoolean(KEY_STORE_SIM_PIN_FOR_UNATTENDED_REBOOT_BOOL, true);
         sDefaults.putBoolean(KEY_HIDE_ENABLE_2G, false);
         sDefaults.putBoolean(KEY_CARRIER_DEFAULT_2G_PROTECTION_ENABLED_BOOL, false);
+        sDefaults.putBoolean(KEY_ENABLE_2G_FOR_EMERGENCY_CALL, false);
         sDefaults.putStringArray(KEY_ALLOWED_INITIAL_ATTACH_APN_TYPES_STRING_ARRAY,
                 new String[]{"ia", "default"});
         sDefaults.putBoolean(KEY_CARRIER_PROVISIONS_WIFI_MERGED_NETWORKS_BOOL, false);
