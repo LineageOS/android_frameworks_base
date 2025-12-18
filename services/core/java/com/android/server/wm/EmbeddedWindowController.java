@@ -40,6 +40,7 @@ import com.android.server.input.InputManagerService;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 
 /**
  * Keeps track of embedded windows.
@@ -90,6 +91,14 @@ class EmbeddedWindowController {
                     mWindowsByWindowToken.remove(windowToken);
                 }
             }, 0);
+
+            // If a new embedded window is added, notify drag and drop so that we can report the
+            // right drag-lifecycle events if necessary
+            final DragDropController dragDropController =
+                    mAtmService.mWindowManager.mDragDropController;
+            if (dragDropController.dragDropActiveLocked()) {
+                dragDropController.sendDragStartedIfNeededLocked(window.getWindowToken());
+            }
         } catch (RemoteException e) {
             // The caller has died, remove from the map
             mWindows.remove(inputToken);
@@ -145,6 +154,16 @@ class EmbeddedWindowController {
             if (ew.getAttachedToTask() == container) {
                 ew.setAttachedToWindowContainer(null);
             }
+        }
+    }
+
+    /**
+     * Runs the given callback for every embedded window.
+     */
+    void forAllEmbeddedWindows(Consumer<EmbeddedWindow> callback) {
+        for (int i = mWindows.size() - 1; i >= 0; i--) {
+            EmbeddedWindow ew = mWindows.valueAt(i);
+            callback.accept(ew);
         }
     }
 
@@ -284,6 +303,7 @@ class EmbeddedWindowController {
         final String mInputHandleName;
         final int mOwnerUid;
         final int mOwnerPid;
+        final String mOwnerPackage;
         final WindowManagerService mWmService;
         final int mDisplayId;
         public Session mSession;
@@ -327,13 +347,15 @@ class EmbeddedWindowController {
          */
         EmbeddedWindow(Session session, WindowManagerService service, IBinder clientToken,
                        @Nullable WindowState hostWindowState, int ownerUid, int ownerPid,
-                       int windowType, int displayId, InputTransferToken inputTransferToken,
-                       String inputHandleName, boolean isFocusable) {
+                       String ownerPackage, int windowType, int displayId,
+                       InputTransferToken inputTransferToken, String inputHandleName,
+                       boolean isFocusable) {
             mSession = session;
             mWmService = service;
             mClient = clientToken;
             mOwnerUid = ownerUid;
             mOwnerPid = ownerPid;
+            mOwnerPackage = ownerPackage;
             mWindowType = windowType;
             mDisplayId = displayId;
             mInputTransferToken = inputTransferToken;
@@ -444,6 +466,11 @@ class EmbeddedWindowController {
         @Override
         public int getUid() {
             return mOwnerUid;
+        }
+
+        @NonNull
+        public String getPackage() {
+            return mOwnerPackage;
         }
 
         InputTransferToken getInputTransferToken() {

@@ -660,7 +660,7 @@ final class InputMonitor {
             // If there's a drag in progress and 'child' is a potential drop target,
             // make sure it's been told about the drag
             if (mInDrag && w.isVisible() && w.getDisplayContent().isDefaultDisplay) {
-                mService.mDragDropController.sendDragStartedIfNeededLocked(w);
+                mService.mDragDropController.sendDragStartedIfNeededLocked(w.mClient.asBinder());
             }
 
             // register key interception info

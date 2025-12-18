@@ -929,7 +929,8 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         final long identity = Binder.clearCallingIdentity();
         try {
             sanitizeInputChannelParams(params);
-            return mService.grantInputChannel(this, mUid, mPid, params);
+            final String pkgName = mProcess.mInfo.packageName;
+            return mService.grantInputChannel(this, mUid, mPid, pkgName, params);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }

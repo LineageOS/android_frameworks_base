@@ -596,23 +596,48 @@ public class WindowlessWindowManager implements IWindowSession {
             android.view.SurfaceControl surface, int touchSource, int touchDeviceId,
             int touchPointerId, int metaState, float touchX, float touchY,
             float thumbCenterX, float thumbCenterY, android.content.ClipData data) {
-        return null;
+        try {
+            return mRealWm.performDrag(window, flags, surface, touchSource, touchDeviceId,
+                    touchPointerId, metaState, touchX, touchY, thumbCenterX, thumbCenterY, data);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     @Override
     public void reportDropResult(android.view.IWindow window, boolean consumed) {
+        try {
+            mRealWm.reportDropResult(window, consumed);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     @Override
     public void cancelDragAndDrop(android.os.IBinder dragToken, boolean skipAnimation) {
+        try {
+            mRealWm.cancelDragAndDrop(dragToken, skipAnimation);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     @Override
     public void dragRecipientEntered(android.view.IWindow window) {
+        try {
+            mRealWm.dragRecipientEntered(window);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     @Override
     public void dragRecipientExited(android.view.IWindow window) {
+        try {
+            mRealWm.dragRecipientExited(window);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     @Override
@@ -743,7 +768,11 @@ public class WindowlessWindowManager implements IWindowSession {
 
     @Override
     public boolean dropForAccessibility(IWindow window, int x, int y) {
-        return false;
+        try {
+            return mRealWm.dropForAccessibility(window, x, y);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     public void setInsetsState(InsetsState state) {

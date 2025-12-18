@@ -43,8 +43,9 @@ public final class EmbeddedWindowControllerTest extends WindowTestsBase {
         final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
                 new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
                         null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
-                        TYPE_APPLICATION_OVERLAY, mDefaultDisplay.mDisplayId,
-                        mock(InputTransferToken.class), "inputHandleName", true /* isFocusable */);
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
         embeddedWindow.setAttachedToWindowContainer(task.getOrCreateRemoteToken().toWindowContainerToken());
         assertEquals(task, embeddedWindow.getAttachedToTask());
 
