@@ -55,6 +55,7 @@ import android.hardware.ICameraService;
 import android.hardware.ICameraServiceListener;
 import android.hardware.TorchStatus;
 import android.hardware.camera2.CameraDevice.StateCallback;
+import android.hardware.camera2.ICameraInjectionToken;
 import android.hardware.camera2.impl.CameraDeviceImpl;
 import android.hardware.camera2.impl.CameraDeviceSetupImpl;
 import android.hardware.camera2.impl.CameraInjectionSessionImpl;
@@ -2255,6 +2256,48 @@ public final class CameraManager {
     }
 
     /**
+     * Cache and injects session params into the given packageName, clientUserId, cameraId
+     * combination in the CameraService.
+     *
+     * <p> This method caches session parameters for subsequent camera sessions for the given
+     * {packageName, clientUserId, cameraId} combination. If a client with the given combination
+     * is active and has the same {pacakgeName, clientUserId, cameraId} combination,
+     * the current session will have the cached session parameters injected into them.
+     *
+     * Cached session parameters are cleared for a particular {packageName, clientUserId, cameraId}
+     * combination by passing an empty sessionParams parameter to this method.</p>
+     *
+     * @param packageName    The package name of the client to inject session params into.
+     *                       If no such client exists for packageName, the injection will be stored
+     *                       and applied when the client opens the camera.
+     *
+     * @param clientUserId   The user id of the client to inject session params into.
+     *
+     * @param cameraId       The camera id of client to inject session params into.
+     *                       If no such client exists for cameraId, no injection will
+     *                       take place, however the session parameters will be cached for
+     *                       injection into the next session for the {cameraId, clientUserId
+     *                       packageName} combination.
+     *
+     * @param sessionParams  A {@link CaptureRequest} object containing
+     *                       the sessionParams to inject into the client.
+     *
+     * @throws CameraAccessException    {@link CameraAccessException#CAMERA_DISCONNECTED} will be
+     *                                  thrown if camera service is not available.
+
+     * @throws SecurityException        If the caller does not have permission to inject session
+     *                                  params
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
+    public void injectSessionParams(@NonNull String packageName, int clientUserId,
+            @NonNull String cameraId, @NonNull CaptureRequest sessionParams)
+            throws CameraAccessException, SecurityException {
+        CameraManagerGlobal.get().injectSessionParams(packageName, clientUserId, cameraId,
+                sessionParams);
+    }
+
+    /**
      * Injects session params into existing clients in the CameraService.
      *
      * @param cameraId       The camera id of client to inject session params into.
@@ -2269,6 +2312,7 @@ public final class CameraManager {
      *                                  {@link CameraAccessException#CAMERA_ERROR} will be thrown.
      * @throws SecurityException        If the caller does not have permission to inject session
      *                                  params
+     *
      */
     @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
@@ -2370,6 +2414,9 @@ public final class CameraManager {
         private final ArrayMap<TorchCallback, Executor> mTorchCallbackMap = new ArrayMap<>();
 
         private final Object mLock = new Object();
+
+        private final ICameraInjectionToken mCameraInjectionToken =
+                new CameraInjectionToken();
 
         // Access only through getCameraService to deal with binder death
         private ICameraService mCameraService;
@@ -2563,6 +2610,13 @@ public final class CameraManager {
             }
         }
 
+        // This class is needed as a binder to send into cameraserver with the
+        // injectSessionParams() call in the case that session parameters are cached.
+        // Cameraserver uses it to call IBinder.linkToDeath() on and can clear cached
+        // injected session parameters when a client that injected session params dies.
+        private class CameraInjectionToken extends ICameraInjectionToken.Stub {
+        }
+
         /** Injects session params into an existing client for cameraid. */
         public void injectSessionParams(@NonNull String cameraId,
                 @NonNull CaptureRequest sessionParams)
@@ -2576,7 +2630,38 @@ public final class CameraManager {
                 }
 
                 try {
-                    cameraService.injectSessionParams(cameraId, sessionParams.getNativeMetadata());
+                    cameraService.injectSessionParams(cameraId,
+                            sessionParams.getNativeMetadata());
+                } catch (ServiceSpecificException e) {
+                    throw ExceptionUtils.throwAsPublicException(e);
+                } catch (RemoteException e) {
+                    throw new CameraAccessException(
+                            CameraAccessException.CAMERA_DISCONNECTED,
+                            "Camera service is currently unavailable.");
+                }
+            }
+        }
+
+        /** Injects session params into an existing client for cameraid. */
+        public void injectSessionParams(@NonNull String packageName,
+                int clientUserId,
+                @NonNull String cameraId,
+                @NonNull CaptureRequest sessionParams)
+                throws CameraAccessException, SecurityException {
+            synchronized (mLock) {
+                ICameraService cameraService = getCameraService();
+                if (cameraService == null) {
+                    throw new CameraAccessException(
+                            CameraAccessException.CAMERA_DISCONNECTED,
+                            "Camera service is currently unavailable.");
+                }
+
+                try {
+                    cameraService.injectSessionParamsN(packageName,
+                            clientUserId,
+                            cameraId,
+                            sessionParams.getNativeMetadata(),
+                            mCameraInjectionToken);
                 } catch (ServiceSpecificException e) {
                     throw ExceptionUtils.throwAsPublicException(e);
                 } catch (RemoteException e) {
