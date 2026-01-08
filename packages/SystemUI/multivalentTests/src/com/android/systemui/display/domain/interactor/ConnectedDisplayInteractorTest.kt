@@ -16,7 +16,8 @@
 
 package com.android.systemui.display.domain.interactor
 
-import android.companion.virtual.VirtualDeviceManager
+import android.platform.test.annotations.RequiresFlagsDisabled
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.TestableLooper
 import android.view.Display
 import android.view.Display.TYPE_EXTERNAL
@@ -39,8 +40,8 @@ import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
-import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
+import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -289,6 +290,7 @@ class ConnectedDisplayInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_EXTERNAL_DISPLAY_CONNECTION_WHILE_LOCKED)
     fun onPendingDisplay_keyguardShowing_returnsPendingDisplay() =
         testScope.runTest {
             fakeKeyguardRepository.setKeyguardShowing(true)
@@ -303,6 +305,7 @@ class ConnectedDisplayInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_EXTERNAL_DISPLAY_CONNECTION_WHILE_LOCKED)
     fun onPendingDisplay_keyguardShowing_returnsNull() =
         testScope.runTest {
             fakeKeyguardRepository.setKeyguardShowing(false)
@@ -314,6 +317,36 @@ class ConnectedDisplayInteractorTest : SysuiTestCase() {
             fakeKeyguardRepository.setKeyguardShowing(true)
 
             assertThat(pendingDisplay).isNull()
+        }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXTERNAL_DISPLAY_CONNECTION_WHILE_LOCKED)
+    fun onPendingDisplay_keyguardShowingWithFlag_returnsPendingDisplay() =
+        testScope.runTest {
+            fakeKeyguardRepository.setKeyguardShowing(true)
+            val pendingDisplay by lastPendingDisplay()
+
+            fakeDisplayRepository.emit(createPendingDisplay())
+            assertThat(pendingDisplay).isNotNull()
+
+            fakeKeyguardRepository.setKeyguardShowing(false)
+
+            assertThat(pendingDisplay).isNotNull()
+        }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXTERNAL_DISPLAY_CONNECTION_WHILE_LOCKED)
+    fun onPendingDisplay_keyguardNotShowingWithFlag_returnsPendingDisplay() =
+        testScope.runTest {
+            fakeKeyguardRepository.setKeyguardShowing(false)
+            val pendingDisplay by lastPendingDisplay()
+
+            fakeDisplayRepository.emit(createPendingDisplay())
+            assertThat(pendingDisplay).isNotNull()
+
+            fakeKeyguardRepository.setKeyguardShowing(true)
+
+            assertThat(pendingDisplay).isNotNull()
         }
 
     @Test
