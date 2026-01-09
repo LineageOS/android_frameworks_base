@@ -1,0 +1,12 @@
+package: "com.android.server.storage.flags"
+container: "system"
+
+flag {
+    name: "retry_external_storage_service_binding"
+    namespace: "storage"
+    description: "Retry binding to ExternalStorageService on failure to prevent vold resets on HSUM unlock"
+    bug: "302585741"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
