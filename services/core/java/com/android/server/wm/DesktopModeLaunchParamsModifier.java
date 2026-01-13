@@ -129,6 +129,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             if (activity != null) {
                 WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
                         .setBaseActivity(activity.mActivityComponent)
+                        .setTopActivity(activity.mActivityComponent)
                         .setIsTopActivityNoDisplay(activity.isNoDisplay())
                         .setIsActivityStackTransparent(!activity.occludesParent())
                         .setNumActivities(1)
@@ -214,6 +215,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             });
             WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
                     .setBaseActivity(targetActivity.mActivityComponent)
+                    .setTopActivity(targetActivity.mActivityComponent)
                     .setIsTopActivityNoDisplay(targetActivity.isNoDisplay())
                     .setIsActivityStackTransparent(isActivityStackTransparent)
                     .setNumActivities(numActivities.get())
@@ -456,6 +458,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         if (isFullscreenRelaunch) {
             WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
                     .setBaseActivity(source.mActivityComponent)
+                    .setTopActivity(source.mActivityComponent)
                     .setIsTopActivityNoDisplay(source.isNoDisplay())
                     .setIsActivityStackTransparent(!source.occludesParent())
                     .setNumActivities(task.getNonFinishingActivityCount())
