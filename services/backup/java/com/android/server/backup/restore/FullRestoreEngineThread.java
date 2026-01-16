@@ -24,19 +24,6 @@ class FullRestoreEngineThread implements Runnable {
         mMustKillAgent = false;
     }
 
-    //for adb restore
-    FullRestoreEngineThread(FullRestoreEngine engine, InputStream inputStream) {
-        mEngine = engine;
-        engine.setRunning(true);
-        mEngineStream = inputStream;
-        // philippov: in adb agent is killed after restore.
-        mMustKillAgent = true;
-    }
-
-    public boolean isRunning() {
-        return mEngine.isRunning();
-    }
-
     public int waitForResult() {
         return mEngine.waitForResult();
     }
@@ -45,9 +32,7 @@ class FullRestoreEngineThread implements Runnable {
     public void run() {
         try {
             while (mEngine.isRunning()) {
-                mEngine.restoreOneFile(mEngineStream, mMustKillAgent, mEngine.mBuffer,
-                        mEngine.mOnlyPackage, mEngine.mAllowApks, mEngine.mEphemeralOpToken,
-                        mEngine.mMonitor);
+                mEngine.restoreOneFile(mEngineStream);
             }
         } finally {
             // Because mEngineStream adopted its underlying FD, this also

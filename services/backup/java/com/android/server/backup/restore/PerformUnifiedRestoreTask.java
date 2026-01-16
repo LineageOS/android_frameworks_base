@@ -1120,12 +1120,9 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                             backupManagerService,
                             mOperationStorage,
                             /* monitorTask= */ this,
-                            /* observer= */ null,
                             mBackupManagerMonitorEventSender.getMonitor(),
                             mCurrentPackage,
-                            /* allowApks= */ false,
                             mEphemeralOpToken,
-                            /* isAdbRestore= */ false,
                             mBackupEligibilityRules);
             mEngineThread = new FullRestoreEngineThread(mEngine, mEnginePipes[0]);
 
