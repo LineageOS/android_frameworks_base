@@ -10665,6 +10665,17 @@
         android:featureFlag="android.permission.flags.registered_app_store">
     </permission>
 
+    <!-- Allows only the default PackageInstaller app to check if an installation session is for
+         a registered app store or to get registered app store details.
+         @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+         @SystemApi
+         @hide
+         <p>Protection level: internal|installer
+    -->
+    <permission android:name="android.permission.GET_REGISTERED_APP_STORE_INFO"
+        android:protectionLevel="internal|installer"
+        android:featureFlag="android.permission.flags.registered_app_store" />
+
     <!-- Attribution for Geofencing service. -->
     <attribution android:tag="GeofencingService" android:label="@string/geofencing_service"/>
     <!-- Attribution for Country Detector. -->
