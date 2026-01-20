@@ -38,6 +38,7 @@ import android.hardware.input.IVirtualMouse;
 import android.hardware.input.IVirtualNavigationTouchpad;
 import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
+import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager.InputDeviceListener;
@@ -76,6 +77,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -97,6 +99,7 @@ class VirtualInputDeviceController {
     static final String PHYS_TYPE_GAMEPAD = "Gamepad";
     static final String PHYS_TYPE_MOUSE = "Mouse";
     static final String PHYS_TYPE_TOUCHSCREEN = "Touchscreen";
+    static final String PHYS_TYPE_TOUCHPAD = "Touchpad";
     static final String PHYS_TYPE_NAVIGATION_TOUCHPAD = "NavigationTouchpad";
     static final String PHYS_TYPE_STYLUS = "Stylus";
     static final String PHYS_TYPE_ROTARY_ENCODER = "RotaryEncoder";
@@ -106,6 +109,7 @@ class VirtualInputDeviceController {
             PHYS_TYPE_GAMEPAD,
             PHYS_TYPE_MOUSE,
             PHYS_TYPE_TOUCHSCREEN,
+            PHYS_TYPE_TOUCHPAD,
             PHYS_TYPE_NAVIGATION_TOUCHPAD,
             PHYS_TYPE_STYLUS,
             PHYS_TYPE_ROTARY_ENCODER,
@@ -189,6 +193,22 @@ class VirtualInputDeviceController {
                     () -> mNativeWrapper.openUinputGamepad(deviceName, vendorId, productId, phys,
                             registerTriggerAxes));
             return new VirtualGamepadDevice(device, registerTriggerAxes);
+        } catch (DeviceCreationException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    IVirtualTouchpad createVirtualTouchpad(@NonNull String deviceName, int vendorId,
+            int productId, @NonNull IBinder deviceToken, int displayId, int height, int width,
+            int densityXDpi, int densityYDpi) {
+        final String phys = createPhys(PHYS_TYPE_TOUCHPAD);
+        try {
+            final InputDeviceDescriptor device = createDeviceInternal(
+                    InputDeviceDescriptor.TYPE_TOUCHPAD, deviceName, vendorId, productId,
+                    deviceToken, displayId, phys, null /* viewBehaviorConfig */,
+                    () -> mNativeWrapper.openUinputTouchpad(deviceName, vendorId, productId,
+                            phys, height, width, densityXDpi, densityYDpi));
+            return new VirtualTouchpadDevice(device);
         } catch (DeviceCreationException e) {
             throw new IllegalArgumentException(e);
         }
@@ -348,6 +368,8 @@ class VirtualInputDeviceController {
             String phys);
     private static native long nativeOpenUinputTouchscreen(String deviceName, int vendorId,
             int productId, String phys, int height, int width);
+    private static native long nativeOpenUinputTouchpad(String deviceName, int vendorId,
+            int productId, String phys, int height, int width, int densityXDpi, int densityYDpi);
     private static native long nativeOpenUinputStylus(String deviceName, int vendorId,
             int productId, String phys, int height, int width);
     private static native long nativeOpenUinputRotaryEncoder(String deviceName, int vendorId,
@@ -368,6 +390,10 @@ class VirtualInputDeviceController {
     private static native boolean nativeWriteTouchEvent(long ptr, int pointerId, int toolType,
             int action, float locationX, float locationY, float pressure, float majorAxisSize,
             long eventTimeNanos);
+    private static native boolean nativeWriteTouchpadEvent(long ptr, int pointerId, int toolType,
+            int action, float locationX, float locationY, float pressure, float majorAxisSize,
+            long eventTimeNanos);
+    private static native boolean nativeWriteSyncTouchpadEvent(long ptr, long eventTimeNanos);
     private static native boolean nativeWriteRelativeEvent(long ptr, float relativeX,
             float relativeY, long eventTimeNanos);
     private static native boolean nativeWriteScrollEvent(long ptr, float xAxisMovement,
@@ -405,6 +431,13 @@ class VirtualInputDeviceController {
                 int productId, String phys, int height, int width) {
             return nativeOpenUinputTouchscreen(deviceName, vendorId, productId, phys, height,
                     width);
+        }
+
+        long openUinputTouchpad(String deviceName, int vendorId,
+                int productId, String phys, int height, int width, int densityXDpi,
+                int densityYDpi) {
+            return nativeOpenUinputTouchpad(deviceName, vendorId, productId, phys, height,
+                    width, densityXDpi, densityYDpi);
         }
 
         public long openUinputStylus(String deviceName, int vendorId, int productId, String phys,
@@ -454,6 +487,17 @@ class VirtualInputDeviceController {
                     pressure, majorAxisSize, eventTimeNanos);
         }
 
+        public boolean writeTouchpadEvent(long ptr, int pointerId, int toolType, int action,
+                float locationX, float locationY, float pressure, float majorAxisSize,
+                long eventTimeNanos) {
+            return nativeWriteTouchpadEvent(ptr, pointerId, toolType,
+                    action, locationX, locationY, pressure, majorAxisSize, eventTimeNanos);
+        }
+
+        public boolean writeSyncTouchpadEvent(long ptr, long eventTimeNanos) {
+            return nativeWriteSyncTouchpadEvent(ptr, eventTimeNanos);
+        }
+
         public boolean writeRelativeEvent(long ptr, float relativeX, float relativeY,
                 long eventTimeNanos) {
             return nativeWriteRelativeEvent(ptr, relativeX, relativeY, eventTimeNanos);
@@ -496,6 +540,7 @@ class VirtualInputDeviceController {
         static final int TYPE_STYLUS = 6;
         static final int TYPE_ROTARY_ENCODER = 7;
         static final int TYPE_GAMEPAD = 8;
+        static final int TYPE_TOUCHPAD = 9;
         @IntDef(prefix = { "TYPE_" }, value = {
                 TYPE_KEYBOARD,
                 TYPE_MOUSE,
@@ -505,6 +550,7 @@ class VirtualInputDeviceController {
                 TYPE_STYLUS,
                 TYPE_ROTARY_ENCODER,
                 TYPE_GAMEPAD,
+                TYPE_TOUCHPAD,
         })
         @Retention(RetentionPolicy.SOURCE)
         @interface Type {
@@ -949,6 +995,75 @@ class VirtualInputDeviceController {
                         + " for axis " + MotionEvent.axisToString(axis)
                         + " sent to virtual gamepad " + mDevice.mName);
             }
+        }
+    }
+
+    /** A wrapper for an IVirtualInputDevice that exposes it as an IVirtualTouchpad. */
+    private final class VirtualTouchpadDevice extends IVirtualTouchpad.Stub {
+        private final InputDeviceDescriptor mDevice;
+
+        VirtualTouchpadDevice(@NonNull InputDeviceDescriptor device) {
+            mDevice = Objects.requireNonNull(device, "device cannot be null");
+        }
+
+        @RequiresNoPermission
+        @Override
+        public boolean sendTouchEvents(VirtualTouchEvent[] events) {
+            Objects.requireNonNull(events, "events cannot be null");
+            if (events.length == 0) {
+                throw new IllegalArgumentException("events cannot be empty");
+            }
+            if (events[0] == null) {
+                throw new IllegalArgumentException("events[0] cannot be null");
+            }
+            final long timestampNanos = events[0].getEventTimeNanos();
+
+            // All events in a single batch must share the same timestamp because they are processed
+            // together as a single synchronized frame of movement (e.g. both fingers in a pinch
+            // gesture moving at the exact same moment).
+            for (int i = 1; i < events.length; i++) {
+                if (events[i] == null) {
+                    throw new IllegalArgumentException("events[" + i + "] cannot be null");
+                }
+                if (events[i].getEventTimeNanos() != timestampNanos) {
+                    throw new IllegalArgumentException(
+                            "Event at index " + i + " has timestamp "
+                                    + events[i].getEventTimeNanos()
+                                    + ", which does not match the first event's timestamp "
+                                    + timestampNanos);
+                }
+            }
+            return mDevice.injectInput(
+                    () -> {
+                        boolean allEventsWritten = true;
+                        for (int i = 0; i < events.length; i++) {
+                            VirtualTouchEvent event = events[i];
+                            if (!mNativeWrapper.writeTouchpadEvent(
+                                    mDevice.getNativePointerLocked(),
+                                    event.getPointerId(),
+                                    event.getToolType(),
+                                    event.getAction(),
+                                    event.getX(),
+                                    event.getY(),
+                                    event.getPressure(),
+                                    event.getMajorAxisSize(),
+                                    event.getEventTimeNanos())) {
+                                allEventsWritten = false;
+                            }
+                        }
+                        // Even if some coordinate writes failed, we still attempt a best-effort
+                        // sync to ensure any partial state is flushed. This prevents "ghost"
+                        // finger coordinates from lingering and causing jumps in future frames.
+                        boolean syncEventWritten = mNativeWrapper.writeSyncTouchpadEvent(
+                                mDevice.getNativePointerLocked(), timestampNanos);
+                        return allEventsWritten && syncEventWritten;
+                    });
+        }
+
+        @RequiresNoPermission
+        @Override
+        public void close() {
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
     }
 

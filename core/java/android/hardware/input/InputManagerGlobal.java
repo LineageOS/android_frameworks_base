@@ -1734,6 +1734,24 @@ public final class InputManagerGlobal {
     }
 
     /**
+     * @see InputManager#createVirtualTouchpad(VirtualTouchpadConfig)
+     */
+    @NonNull
+    @RequiresPermission(Manifest.permission.INJECT_EVENTS)
+    public VirtualTouchpad createVirtualTouchpad(@NonNull VirtualTouchpadConfig config) {
+        Objects.requireNonNull(config, "config must not be null");
+        try {
+            // Pass a token to the server so that the server can be notified when the calling
+            // process has died and therefore clean up the virtual device.
+            final IBinder token = new Binder("android.hardware.input.VirtualTouchpad:"
+                    + config.name);
+            return new VirtualTouchpad(config, mIm.createVirtualTouchpad(token, config));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * @see InputManager#createVirtualKeyboard(VirtualKeyboardConfig)
      */
     @NonNull
