@@ -44,6 +44,8 @@ import android.util.Log;
 import android.util.SparseArray;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
+import androidx.core.util.Consumer;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
@@ -68,7 +70,9 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSEvent;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QSGlobalLock;
 import com.android.systemui.qs.logging.QSLogger;
+import com.android.systemui.qs.pipeline.shared.TileSpec;
 
 import java.io.PrintWriter;
 import java.util.Objects;
@@ -77,7 +81,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Base quick-settings tile, extend this to create a new tile.
- *
  * State management done on a looper provided by the host.  Tiles should update state in
  * handleUpdateState.  Callbacks affecting state should use refreshState to trigger another
  * state update pass on tile looper.
@@ -142,7 +145,6 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Handles clicks by the user.
-     *
      * Calls to the controller should be made here to set the new state of the device.
      *
      * @param expandable {@link Expandable} that was clicked.
@@ -151,19 +153,17 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Update state of the tile based on device state
-     *
      * Called whenever the state of the tile needs to be updated, either after user
      * interaction or from callbacks from the controller. It populates {@code state} with the
      * information to display to the user.
      *
      * @param state {@link TState} to populate with information to display
-     * @param arg additional arguments needed to populate {@code state}
+     * @param arg   additional arguments needed to populate {@code state}
      */
     abstract protected void handleUpdateState(TState state, Object arg);
 
     /**
      * Declare the category of this tile.
-     *
      * Categories are defined in {@link com.android.internal.logging.nano.MetricsProto.MetricsEvent}
      * by editing frameworks/base/proto/src/metrics_constants.proto.
      *
@@ -177,7 +177,6 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Performs initialization of the tile
-     *
      * Use this to perform initialization of the tile. Empty by default.
      */
     protected void handleInitialize() {
@@ -376,7 +375,6 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Schedules initialization of the tile.
-     *
      * Should be called upon creation of the tile, before performing other operations
      */
     public final void initialize() {
@@ -416,7 +414,6 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Handles secondary click on the tile.
-     *
      * Defaults to {@link QSTileImpl#handleClick}
      *
      * @param expandable {@link Expandable} that was clicked.
@@ -582,13 +579,14 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Provides a default label for the tile.
+     *
      * @return default label for the tile.
      */
     public abstract CharSequence getTileLabel();
 
     /**
      * @return {@code true} if the tile has refreshed state at least once after having set its
-     *         lifecycle to {@link Lifecycle.State#RESUMED}.
+     * lifecycle to {@link Lifecycle.State#RESUMED}.
      */
     @Override
     public boolean isTileReady() {
@@ -636,16 +634,29 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
                         mActivityStarter.postStartActivityDismissingKeyguard(intent, 0);
                     } else {
                         mQSLogger.logHandleClick(mTileSpec, msg.arg1);
-                        handleClick((Expandable) msg.obj);
+                        if (QSGlobalLock.isEnabled()) {
+                            handleExpandableAction(msg, QSTileImpl.this::handleClick);
+                        } else {
+                            handleClick((Expandable) msg.obj);
+                        }
                     }
                 } else if (msg.what == SECONDARY_CLICK) {
                     name = "handleSecondaryClick";
                     mQSLogger.logHandleSecondaryClick(mTileSpec, msg.arg1);
-                    handleSecondaryClick((Expandable) msg.obj);
+                    if (QSGlobalLock.isEnabled()) {
+                        handleExpandableAction(msg, QSTileImpl.this::handleSecondaryClick);
+                    } else {
+                        handleSecondaryClick((Expandable) msg.obj);
+                    }
+
                 } else if (msg.what == LONG_CLICK) {
                     name = "handleLongClick";
                     mQSLogger.logHandleLongClick(mTileSpec, msg.arg1);
-                    handleLongClick((Expandable) msg.obj);
+                    if (QSGlobalLock.isEnabled()) {
+                        handleExpandableAction(msg, QSTileImpl.this::handleLongClick);
+                    } else {
+                        handleLongClick((Expandable) msg.obj);
+                    }
                 } else if (msg.what == REFRESH_STATE) {
                     name = "handleRefreshState";
                     handleRefreshState(msg.obj);
@@ -670,6 +681,23 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
             } catch (Throwable t) {
                 final String error = "Error in " + name;
                 Log.w(TAG, error, t);
+            }
+        }
+
+        /**
+         * Safely click the tile. Will open bouncer if lock is enabled.
+         *
+         * @param msg    can contain an expandable
+         * @param action a click action
+         */
+        @WorkerThread
+        private void handleExpandableAction(Message msg, Consumer<Expandable> action) {
+            final Expandable e = (Expandable) msg.obj;
+            if (mHost.isTileClickDisallowed(getCurrentTileUser(), TileSpec.create(mTileSpec))) {
+                mActivityStarter.postQSRunnableDismissingKeyguard(
+                        () -> this.post(() -> action.accept(e)));
+            } else {
+                action.accept(e);
             }
         }
     }
@@ -827,12 +855,12 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
 
     /**
      * Dumps the state of this tile along with its name.
-     *
      * This may be used for CTS testing of tiles.
      */
     @Override
     public void dump(PrintWriter pw, String[] args) {
         pw.print(this.getClass().getSimpleName() + ":");
-        pw.print("    "); pw.println(getState());
+        pw.print("    ");
+        pw.println(getState());
     }
 }

@@ -12610,6 +12610,16 @@ public final class Settings {
         public static final String QS_TILES = "sysui_qs_tiles";
 
         /**
+         * Whether QS tiles should restrict clicks and toggles when locked.
+         *
+         * If true (1), clicking on a tile requires unlocking device, if false (0) or non-existent
+         * (legacy), it doesn't require unlock.
+         *
+         * @hide
+         */
+        public static final String QS_TILES_DISALLOW_LOCKED = "sysui_qs_tiles_disallow_locked";
+
+        /**
          * Whether this user has enabled Quick controls.
          *
          * 0 indicates disabled and 1 indicates enabled. A non existent value should be treated as
