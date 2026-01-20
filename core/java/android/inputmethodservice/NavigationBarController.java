@@ -530,6 +530,7 @@ public final class NavigationBarController implements Window.DecorCallback,
             return;
         }
 
+        final int prevAppearance = mAppearance;
         mAppearance = appearance;
 
         if (mNavigationBarFrame == null) {
@@ -538,6 +539,11 @@ public final class NavigationBarController implements Window.DecorCallback,
 
         final float targetDarkIntensity = calculateTargetDarkIntensity(mAppearance,
                 mDrawLegacyNavigationBarBackground);
+        if (prevAppearance == 0) {
+            // Skip animation for the first appearance update after creating the window.
+            setIconTintInternal(targetDarkIntensity);
+            return;
+        }
 
         if (mTintAnimator != null) {
             mTintAnimator.cancel();
