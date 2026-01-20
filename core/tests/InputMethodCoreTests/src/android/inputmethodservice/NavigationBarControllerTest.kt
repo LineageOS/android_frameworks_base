@@ -40,12 +40,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 
 /**
  * Unit tests for {@link NavigationBarController}.
@@ -87,6 +89,7 @@ class NavigationBarControllerTest {
 
         mockWindow = mock<Window> {
             on { decorView } doReturn mockDecorView
+            on { getSystemBarAppearance() } doReturn 0
         }
 
         delegate = mock<NavigationBarController.Delegate> {
@@ -120,6 +123,22 @@ class NavigationBarControllerTest {
 
     private fun runOnMainSync(runnable: () -> Unit) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(runnable)
+    }
+
+    @Test
+    fun testOnSystemBarAppearanceChanged_firstTime_skipsAnimation() {
+        runOnMainSync {
+            // Initial appearance is 0 (set in setUp). Change appearance to light navigation bars.
+            controller.onSystemBarAppearanceChanged(APPEARANCE_LIGHT_NAVIGATION_BARS)
+        }
+
+        // Verify setDarkIntensity is called exactly once with 1.0f (direct call, no animation).
+        verify(navigationBarView, times(1)).setDarkIntensity(1.0f)
+
+        // Wait for any potential animator to run (there shouldn't be any).
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        verify(navigationBarView, times(1)).setDarkIntensity(any())
     }
 
     @Test
