@@ -54,6 +54,7 @@ final class TestGraphElements {
         private final boolean mHasForegroundServices;
         private final boolean mHasNonShortForegroundServices;
         private final boolean mCachedCompatChangeCameraMicrophoneCapability;
+        private final boolean mCachedCompatChangeProcessCapability;
         private final boolean mIsCurAllowListed;
         private final boolean mHasForegroundActivities;
         private final boolean mHasExecutingServices;
@@ -67,7 +68,8 @@ final class TestGraphElements {
 
         private TestProcessNode(boolean isProcessRunning, boolean hasActiveInstrumentation,
                 boolean hasForegroundServices, boolean hasNonShortForegroundServices,
-                boolean cachedCompatChangeCameraMicrophoneCapability, boolean isCurAllowListed,
+                boolean cachedCompatChangeCameraMicrophoneCapability,
+                boolean cachedCompatChangeProcessCapability, boolean isCurAllowListed,
                 boolean hasForegroundActivities, boolean hasExecutingServices,
                 boolean isReceivingBroadcast, boolean hasIntrinsicImplicitCpuTime, int maxAdj,
                 @ProcessState int curProcState, ArrayList<TestServiceRecord> services) {
@@ -78,6 +80,7 @@ final class TestGraphElements {
             mHasNonShortForegroundServices = hasNonShortForegroundServices;
             mCachedCompatChangeCameraMicrophoneCapability =
                     cachedCompatChangeCameraMicrophoneCapability;
+            mCachedCompatChangeProcessCapability = cachedCompatChangeProcessCapability;
             mIsCurAllowListed = isCurAllowListed;
             mHasForegroundActivities = hasForegroundActivities;
             mHasExecutingServices = hasExecutingServices;
@@ -129,6 +132,11 @@ final class TestGraphElements {
         @Override
         boolean getCachedCompatChangeCameraMicrophoneCapability() {
             return mCachedCompatChangeCameraMicrophoneCapability;
+        }
+
+        @Override
+        boolean getCachedCompatChangeProcessCapability() {
+            return mCachedCompatChangeProcessCapability;
         }
 
         @Override
@@ -194,6 +202,7 @@ final class TestGraphElements {
             private boolean mHasForegroundServices = false;
             private boolean mHasNonShortForegroundServices = false;
             private boolean mCachedCompatChangeCameraMicrophoneCapability = false;
+            private boolean mCachedCompatChangeProcessCapability = false;
             private boolean mIsCurAllowListed = false;
             private boolean mHasForegroundActivities = false;
             private boolean mHasExecutingServices = false;
@@ -225,6 +234,11 @@ final class TestGraphElements {
 
             Builder withCachedCompatChangeCameraMicrophoneCapability(boolean enabled) {
                 mCachedCompatChangeCameraMicrophoneCapability = enabled;
+                return this;
+            }
+
+            Builder withCachedCompatChangeProcessCapability(boolean enabled) {
+                mCachedCompatChangeProcessCapability = enabled;
                 return this;
             }
 
@@ -271,7 +285,8 @@ final class TestGraphElements {
             TestProcessNode build() {
                 return new TestProcessNode(mIsProcessRunning, mHasActiveInstrumentation,
                         mHasForegroundServices, mHasNonShortForegroundServices,
-                        mCachedCompatChangeCameraMicrophoneCapability, mIsCurAllowListed,
+                        mCachedCompatChangeCameraMicrophoneCapability,
+                        mCachedCompatChangeProcessCapability, mIsCurAllowListed,
                         mHasForegroundActivities, mHasExecutingServices, mIsReceivingBroadcast,
                         mHasIntrinsicImplicitCpuTime, mMaxAdj, mCurProcState, mServices);
             }
@@ -425,10 +440,15 @@ final class TestGraphElements {
      */
     static class TestServiceBindingEdge extends ServiceBindingEdge {
         private final @CpuTimeTransmissionType int mCpuTimeTransmissionType;
+        private final long mFlags;
+        private final ProcessNode mSource;
 
-        private TestServiceBindingEdge(@CpuTimeTransmissionType int cpuTimeTransmissionType) {
+        private TestServiceBindingEdge(@CpuTimeTransmissionType int cpuTimeTransmissionType,
+                long flags, ProcessNode source) {
             super(buildMockConnectionRecord());
             mCpuTimeTransmissionType = cpuTimeTransmissionType;
+            mFlags = flags;
+            mSource = source;
         }
 
         private static ConnectionRecordInternal buildMockConnectionRecord() {
@@ -444,9 +464,27 @@ final class TestGraphElements {
             return mCpuTimeTransmissionType;
         }
 
+        @Override
+        boolean hasFlags(long flags) {
+            return (mFlags & flags) != 0;
+        }
+
+        @Override
+        long getFlags() {
+            return mFlags;
+        }
+
+        @Override
+        @NonNull
+        ProcessNode getSource() {
+            return mSource;
+        }
+
         static class Builder {
             private @CpuTimeTransmissionType int mCpuTimeTransmissionType =
                     CPU_TIME_TRANSMISSION_NONE;
+            private long mFlags;
+            private ProcessNode mSource = new TestProcessNode.Builder().build();
 
             Builder withCpuTimeTransmissionType(
                     @CpuTimeTransmissionType int cpuTimeTransmissionType) {
@@ -454,8 +492,23 @@ final class TestGraphElements {
                 return this;
             }
 
+            Builder withFlags(int flags) {
+                mFlags = Integer.toUnsignedLong(flags);
+                return this;
+            }
+
+            Builder withFlags(long flags) {
+                mFlags = flags;
+                return this;
+            }
+
+            Builder withSource(ProcessNode source) {
+                mSource = source;
+                return this;
+            }
+
             TestServiceBindingEdge build() {
-                return new TestServiceBindingEdge(mCpuTimeTransmissionType);
+                return new TestServiceBindingEdge(mCpuTimeTransmissionType, mFlags, mSource);
             }
         }
     }

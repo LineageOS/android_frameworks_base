@@ -59,6 +59,7 @@ import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_UID_OBSERVE
 import static com.android.server.am.ActivityManagerService.TAG_BACKUP;
 import static com.android.server.am.ActivityManagerService.TAG_OOM_ADJ;
 import static com.android.server.am.ActivityManagerService.TAG_UID_OBSERVERS;
+import static com.android.server.am.psc.CapabilityController.getFilterForBindIncludeCapabilities;
 import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_MIN_ADJ;
@@ -1933,10 +1934,10 @@ public class OomAdjusterImpl extends OomAdjuster {
         capability |= getAudioCapabilitiesFromClient(client);
 
         if (cr.notHasFlag(Context.BIND_WAIVE_PRIORITY)) {
-            if (cr.hasFlag(Context.BIND_INCLUDE_CAPABILITIES)) {
-                capability |= client.getCurCapability();
-            }
+            capability |= getFilterForBindIncludeCapabilities(cr.getFlags())
+                    & client.getCurCapability();
 
+            // LINT.IfChange(bindNetworkCapabilities)
             // If an app has network capability by default
             // (by having procstate <= BFGS), then the apps it binds to will get
             // elevated to a high enough procstate anyway to get network unless they
@@ -1962,6 +1963,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                     }
                 }
             }
+            // LINT.ThenChange(CapabilityController.java:evaluateNetworkPolicy)
 
             if (clientProcState >= PROCESS_STATE_CACHED_ACTIVITY) {
                 // If the other app is cached for any reason, for purposes here
@@ -2128,10 +2130,12 @@ public class OomAdjusterImpl extends OomAdjuster {
                     // flag, and this is already considered in preceding code, so within this
                     // specific block we only need to consider the case when the compat change is
                     // disabled.
+                    // LINT.IfChange(bindTopClient)
                     if (!client.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY)) {
                         // TOP process passes all capabilities to the service.
                         capability |= client.getCurCapability();
                     }
+                    // LINT.ThenChange(CapabilityController.java:evaluateTopSourcePolicy)
                 }
             } else if (cr.notHasFlag(Context.BIND_IMPORTANT_BACKGROUND)) {
                 if (clientProcState < PROCESS_STATE_TRANSIENT_BACKGROUND) {

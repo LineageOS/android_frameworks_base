@@ -59,6 +59,26 @@ class ServiceBindingEdge extends GraphEdge {
         return mConn.getService().isSdkSandbox && mConn.getAttributedClient() != null;
     }
 
+    /**
+     * Checks if any of specific flags (int) is set for this connection.
+     */
+    final boolean hasFlags(int flags) {
+        return hasFlags(Integer.toUnsignedLong(flags));
+    }
+
+    /**
+     * Checks if any of specific flags (long) is set for this connection.
+     *
+     * @see ConnectionRecordInternal#hasFlag(long)
+     */
+    boolean hasFlags(long flags) {
+        return mConn.hasFlag(flags);
+    }
+
+    long getFlags() {
+        return mConn.getFlags();
+    }
+
     @CpuTimeTransmissionType
     int getCpuTimeTransmissionType() {
         return mConn.cpuTimeTransmissionType();

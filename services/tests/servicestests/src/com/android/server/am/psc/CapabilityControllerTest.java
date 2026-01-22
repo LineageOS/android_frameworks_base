@@ -30,6 +30,7 @@ import static android.app.ActivityManager.PROCESS_CAPABILITY_POWER_RESTRICTED_NE
 import static android.app.ActivityManager.PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
@@ -63,6 +64,7 @@ import static org.junit.Assert.assertEquals;
 import android.annotation.NonNull;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
+import android.content.Context;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -499,6 +501,28 @@ public class CapabilityControllerTest {
     }
 
     @Test
+    public void testEvaluateServiceBindingEdge_WaivePriority_GrantsOnlyDefault() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_TOP)
+                .withCachedCompatChangeProcessCapability(false)
+                .build();
+
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                // Context.BIND_INCLUDE_CAPABILITIES and network flags should have no effect.
+                .withFlags(Context.BIND_WAIVE_PRIORITY
+                        | Context.BIND_INCLUDE_CAPABILITIES
+                        | Context.BIND_BYPASS_POWER_NETWORK_RESTRICTIONS
+                        | Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
+                // The top source should have no effect.
+                .withSource(source)
+                .build();
+        final TestServiceBindingEdge defaultEdge = new TestServiceBindingEdge.Builder().build();
+
+        assertThat(edge.evaluateCapabilityFilter())
+                .isEqualTo(defaultEdge.evaluateCapabilityFilter());
+    }
+
+    @Test
     public void testEvaluateServiceBindingCpuTimePolicy_TransmissionTypes() {
         final TestServiceBindingEdge edge1 = new TestServiceBindingEdge.Builder()
                 .withCpuTimeTransmissionType(CPU_TIME_TRANSMISSION_NORMAL)
@@ -515,6 +539,152 @@ public class CapabilityControllerTest {
                 .build();
         FlagAssert.assertThat(edge3.evaluateCapabilityFilter()).hasNotSet(
                 ALL_CPU_TIME_CAPABILITIES);
+    }
+
+    @Test
+    public void testEvaluateBindIncludeCapabilitiesPolicy_HasFlag_GrantsAll() {
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withFlags(Context.BIND_INCLUDE_CAPABILITIES)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter()).isEqualTo(PROCESS_CAPABILITY_ALL);
+    }
+
+    @Test
+    public void testEvaluateTopSourcePolicy_TopSourceNoCompatChange_GrantsAll() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_TOP)
+                .withCachedCompatChangeProcessCapability(false)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter()).isEqualTo(PROCESS_CAPABILITY_ALL);
+    }
+
+    @Test
+    public void testEvaluateTopSourcePolicy_TopSourceWithCompatChange_NotAll() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_TOP)
+                .withCachedCompatChangeProcessCapability(true)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter()).isNotEqualTo(PROCESS_CAPABILITY_ALL);
+    }
+
+    @Test
+    public void testEvaluateTopSourcePolicy_TopSourceNotForeground_NotAll() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_TOP)
+                .withCachedCompatChangeProcessCapability(false)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withFlags(Context.BIND_NOT_FOREGROUND)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter()).isNotEqualTo(PROCESS_CAPABILITY_ALL);
+    }
+
+    @Test
+    public void testEvaluateTopSourcePolicy_TopSourceImportantBackground_NotAll() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_TOP)
+                .withCachedCompatChangeProcessCapability(false)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withFlags(Context.BIND_IMPORTANT_BACKGROUND)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter()).isNotEqualTo(PROCESS_CAPABILITY_ALL);
+    }
+
+    @Test
+    public void testevaluateNetworkPolicy_HasPowerNetworkFlag_GrantsPowerNetwork() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withFlags(Context.BIND_BYPASS_POWER_NETWORK_RESTRICTIONS)
+                .build();
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+                PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK);
+    }
+
+    @Test
+    public void testevaluateNetworkPolicy_NoPowerNetworkFlag_NoPowerNetwork() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .build();
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+                PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK);
+    }
+
+    @Test
+    public void testevaluateNetworkPolicy_ImportantSourceHasUserNetworkFlag_GrantsUserNetwork() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withFlags(Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
+                .build();
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+                PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
+    }
+
+    @Test
+    public void testevaluateNetworkPolicy_UnimportantSource_NoUserNetwork() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                // CAC (16) > IMPF (6)
+                .withCurProcState(PROCESS_STATE_CACHED_ACTIVITY)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                // The flag should have no effect.
+                .withFlags(Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
+                .build();
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+                PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
+    }
+
+    @Test
+    public void testevaluateNetworkPolicy_NoUserNetworkFlag_NoUserNetwork() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .build();
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+                PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
+    }
+
+    @Test
+    public void testevaluateNetworkPolicy_MultipleFlags_GrantsCombinedCapabilities() {
+        final TestProcessNode source = new TestProcessNode.Builder()
+                // FGS (4) < IMPF (6)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withFlags(Context.BIND_BYPASS_POWER_NETWORK_RESTRICTIONS
+                        | Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
+                .build();
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+                PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK
+                        | PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
     }
 
     @Test

@@ -25,9 +25,12 @@ import static android.app.ActivityManager.PROCESS_CAPABILITY_FOREGROUND_MICROPHO
 import static android.app.ActivityManager.PROCESS_CAPABILITY_IMPLICIT_CPU_TIME;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_INSTRUMENTATION_DEFAULTS;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
+import static android.app.ActivityManager.PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK;
+import static android.app.ActivityManager.PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
@@ -56,6 +59,7 @@ import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
+import android.content.Context;
 import android.net.NetworkPolicyManager;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
@@ -310,8 +314,12 @@ final class CapabilityController {
      * Evaluates a filter by combining all the policies of a {@link ServiceBindingEdge}.
      */
     static @ProcessCapability int evaluateFilter(@NonNull ServiceBindingEdge edge) {
-        // TODO: b/476905700 - Add more policies.
-        return evaluateBfslPolicy(edge) | evaluateAudioPolicy(edge) | evaluateCpuTimePolicy(edge);
+        return evaluateBfslPolicy(edge)
+                | evaluateAudioPolicy(edge)
+                | evaluateCpuTimePolicy(edge)
+                | evaluateBindIncludeCapabilitiesPolicy(edge)
+                | evaluateTopSourcePolicy(edge)
+                | evaluateNetworkPolicy(edge);
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates BFSL. */
@@ -334,6 +342,80 @@ final class CapabilityController {
                 ? PROCESS_CAPABILITY_NONE : ALL_CPU_TIME_CAPABILITIES;
         // LINT.ThenChange(OomAdjuster.java:getCpuCapabilitiesFromTransmissionType)
     }
+
+    /** Evaluates a filter based on BIND_INCLUDE_CAPABILITIES flag. */
+    private static @ProcessCapability int evaluateBindIncludeCapabilitiesPolicy(
+            @NonNull ServiceBindingEdge edge) {
+        final long flags = edge.getFlags();
+        if ((flags & Integer.toUnsignedLong(Context.BIND_WAIVE_PRIORITY)) != 0) {
+            return PROCESS_CAPABILITY_NONE;
+        }
+        return getFilterForBindIncludeCapabilities(flags);
+    }
+
+    /**
+     * Returns the capabilities propagated by {@link Context#BIND_INCLUDE_CAPABILITIES} from the
+     * service client to the host.
+     *
+     * @param flags The binding flags.
+     * @return The capabilities propagated.
+     */
+    // TODO: b/490952311 - Revisit the capabilities propagated by BIND_INCLUDE_CAPABILITIES.
+    //  It currently propagates PROCESS_CAPABILITY_ALL, which can conflict with flags intended to
+    //  reduce capabilities (e.g., BIND_ALLOW_FREEZE).
+    static @ProcessCapability int getFilterForBindIncludeCapabilities(long flags) {
+        if ((flags & Integer.toUnsignedLong(Context.BIND_INCLUDE_CAPABILITIES)) != 0) {
+            return PROCESS_CAPABILITY_ALL;
+        }
+        return PROCESS_CAPABILITY_NONE;
+    }
+
+    /** Evaluates a filter based on the source process being a TOP process. */
+    // LINT.IfChange(evaluateTopSourcePolicy)
+    private static @ProcessCapability int evaluateTopSourcePolicy(
+            @NonNull ServiceBindingEdge edge) {
+        if (edge.hasFlags(Context.BIND_WAIVE_PRIORITY)) {
+            return PROCESS_CAPABILITY_NONE;
+        }
+
+        final ProcessNode source = edge.getSource();
+        if (source.getCurProcState() == PROCESS_STATE_TOP
+                && !source.getCachedCompatChangeProcessCapability()
+                && !edge.hasFlags(
+                Context.BIND_NOT_FOREGROUND | Context.BIND_IMPORTANT_BACKGROUND)) {
+            return PROCESS_CAPABILITY_ALL;
+        }
+        return PROCESS_CAPABILITY_NONE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:bindTopClient)
+
+    /**
+     * Evaluates whether network capabilities are propagated to a job (and its reachables).
+     */
+    // LINT.IfChange(evaluateNetworkPolicy)
+    private static @ProcessCapability int evaluateNetworkPolicy(
+            @NonNull ServiceBindingEdge edge) {
+        if (edge.hasFlags(Context.BIND_WAIVE_PRIORITY)) {
+            return PROCESS_CAPABILITY_NONE;
+        }
+
+        @ProcessCapability int filter = PROCESS_CAPABILITY_NONE;
+        // The BIND_BYPASS_* flags are only used by the system for jobs.
+        // TODO: b/498442317 - Revisit how BIND_BYPASS_POWER_NETWORK_RESTRICTIONS affects
+        //  PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK propagation to the job.
+        if (edge.hasFlags(Context.BIND_BYPASS_POWER_NETWORK_RESTRICTIONS)) {
+            filter |= PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK;
+        }
+
+        final @ProcessState int sourceProcState = edge.getSource().getCurProcState();
+        if (edge.hasFlags(Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
+                && sourceProcState != PROCESS_STATE_UNKNOWN
+                && sourceProcState <= PROCESS_STATE_IMPORTANT_FOREGROUND) {
+            filter |= PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK;
+        }
+        return filter;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:bindNetworkCapabilities)
 
     /** Evaluates output capabilities of an edge based on its filter and source input. */
     @VisibleForTesting
