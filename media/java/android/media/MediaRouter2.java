@@ -37,8 +37,11 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.AppOpsManager;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.media.session.MediaSession;
 import android.os.Bundle;
 import android.os.Handler;
@@ -224,8 +227,7 @@ public final class MediaRouter2 {
     private RouteListingPreference mRouteListingPreference;
 
     @GuardedBy("mLock")
-    @Nullable
-    private Map<String, List<SuggestedDeviceInfo>> mSuggestedDeviceInfo = new HashMap<>();
+    private final Map<String, List<SuggestedDeviceInfo>> mSuggestedDeviceInfo = new HashMap<>();
 
     /**
      * Stores an auxiliary copy of {@link #mFilteredRoutes} at the time of the last route callback
@@ -904,7 +906,14 @@ public final class MediaRouter2 {
      */
     @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void setDeviceSuggestions(@NonNull List<SuggestedDeviceInfo> suggestedDeviceInfo) {
-        mImpl.setDeviceSuggestions(suggestedDeviceInfo);
+        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+            updateDeviceSuggestions(
+                    mContext.getPackageName(),
+                    List.copyOf(suggestedDeviceInfo),
+                    /* setWithService= */ true);
+        } else {
+            mImpl.setDeviceSuggestions(suggestedDeviceInfo);
+        }
     }
 
     /**
@@ -918,7 +927,11 @@ public final class MediaRouter2 {
      */
     @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void clearDeviceSuggestions() {
-        mImpl.setDeviceSuggestions(null);
+        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+            updateDeviceSuggestions(mContext.getPackageName(), null, /* setWithService= */ true);
+        } else {
+            mImpl.setDeviceSuggestions(null);
+        }
     }
 
     /**
@@ -929,7 +942,21 @@ public final class MediaRouter2 {
     @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @NonNull
     public Map<String, List<SuggestedDeviceInfo>> getDeviceSuggestions() {
-        return mImpl.getDeviceSuggestions();
+        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+            synchronized (mLock) {
+                return getDeviceSuggestionsLocked();
+            }
+        } else {
+            return mImpl.getDeviceSuggestions();
+        }
+    }
+
+    @GuardedBy("mLock")
+    private Map<String, List<SuggestedDeviceInfo>> getDeviceSuggestionsLocked() {
+        return mSuggestedDeviceInfo.entrySet().stream()
+                .collect(
+                        Collectors.toUnmodifiableMap(
+                                Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
     }
 
     /**
@@ -1805,6 +1832,28 @@ public final class MediaRouter2 {
         for (RouteListingPreferenceCallbackRecord record : mListingPreferenceCallbackRecords) {
             record.mExecutor.execute(
                     () -> record.mRouteListingPreferenceCallback.accept(preference));
+        }
+    }
+
+    private void updateDeviceSuggestions(
+            @NonNull String suggestingPackageName,
+            @Nullable List<SuggestedDeviceInfo> suggestedDeviceInfo,
+            boolean setWithService) {
+        synchronized (mLock) {
+            if (Objects.equals(
+                    mSuggestedDeviceInfo.get(suggestingPackageName), suggestedDeviceInfo)) {
+                Log.i(TAG, "Ignoring the same suggestions.");
+                return;
+            }
+            if (setWithService) {
+                mImpl.setDeviceSuggestions(suggestedDeviceInfo);
+            }
+            if (suggestedDeviceInfo != null) {
+                mSuggestedDeviceInfo.put(suggestingPackageName, suggestedDeviceInfo);
+            } else {
+                mSuggestedDeviceInfo.remove(suggestingPackageName);
+            }
+            notifyDeviceSuggestionsUpdated(suggestingPackageName, suggestedDeviceInfo);
         }
     }
 
@@ -3065,10 +3114,11 @@ public final class MediaRouter2 {
                 String suggestingPackageName, @Nullable List<SuggestedDeviceInfo> suggestions) {
             mHandler.sendMessage(
                     obtainMessage(
-                            MediaRouter2::notifyDeviceSuggestionsUpdated,
+                            MediaRouter2::updateDeviceSuggestions,
                             MediaRouter2.this,
                             suggestingPackageName,
-                            suggestions));
+                            suggestions,
+                            /* setWithService= */ false));
         }
 
         @Override
@@ -4173,14 +4223,19 @@ public final class MediaRouter2 {
             if (!TextUtils.equals(getClientPackageName(), packageName)) {
                 return;
             }
-            synchronized (mLock) {
-                if (Objects.equals(
-                        mSuggestedDeviceInfo.get(suggestingPackageName), suggestedDeviceInfo)) {
-                    return;
+            if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+                updateDeviceSuggestions(
+                        suggestingPackageName, suggestedDeviceInfo, /* setWithService= */ false);
+            } else {
+                synchronized (mLock) {
+                    if (Objects.equals(
+                            mSuggestedDeviceInfo.get(suggestingPackageName), suggestedDeviceInfo)) {
+                        return;
+                    }
+                    mSuggestedDeviceInfo.put(suggestingPackageName, suggestedDeviceInfo);
                 }
-                mSuggestedDeviceInfo.put(suggestingPackageName, suggestedDeviceInfo);
+                notifyDeviceSuggestionsUpdated(suggestingPackageName, suggestedDeviceInfo);
             }
-            notifyDeviceSuggestionsUpdated(suggestingPackageName, suggestedDeviceInfo);
         }
 
         private void notifyDeviceSuggestionRequestedHandler() {
@@ -4501,13 +4556,24 @@ public final class MediaRouter2 {
                     // Nothing changed. We return early to save a call to the system server.
                     return;
                 }
-                mRouteListingPreference = preference;
-                try {
-                    registerRouterStubIfNeededLocked();
-                    mMediaRouterService.setRouteListingPreference(mStub, mRouteListingPreference);
-                } catch (RemoteException ex) {
-                    ex.rethrowFromSystemServer();
+                if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+                    validateRouteListingPreference(preference);
+                    if (mStub != null) {
+                        try {
+                            mMediaRouterService.setRouteListingPreference(mStub, preference);
+                        } catch (RemoteException ex) {
+                            ex.rethrowFromSystemServer();
+                        }
+                    }
+                } else {
+                    try {
+                        registerRouterStubIfNeededLocked();
+                        mMediaRouterService.setRouteListingPreference(mStub, preference);
+                    } catch (RemoteException ex) {
+                        ex.rethrowFromSystemServer();
+                    }
                 }
+                mRouteListingPreference = preference;
                 notifyRouteListingPreferenceUpdated(preference);
             }
         }
@@ -4515,11 +4581,23 @@ public final class MediaRouter2 {
         @Override
         public void setDeviceSuggestions(@Nullable List<SuggestedDeviceInfo> deviceSuggestions) {
             synchronized (mLock) {
-                try {
-                    registerRouterStubIfNeededLocked();
-                    mMediaRouterService.setDeviceSuggestionsWithRouter2(mStub, deviceSuggestions);
-                } catch (RemoteException ex) {
-                    ex.rethrowFromSystemServer();
+                if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+                    try {
+                        if (mStub != null) {
+                            mMediaRouterService.setDeviceSuggestionsWithRouter2(
+                                    mStub, deviceSuggestions);
+                        }
+                    } catch (RemoteException ex) {
+                        ex.rethrowFromSystemServer();
+                    }
+                } else {
+                    try {
+                        registerRouterStubIfNeededLocked();
+                        mMediaRouterService.setDeviceSuggestionsWithRouter2(
+                                mStub, deviceSuggestions);
+                    } catch (RemoteException ex) {
+                        ex.rethrowFromSystemServer();
+                    }
                 }
             }
         }
@@ -4785,6 +4863,16 @@ public final class MediaRouter2 {
             if (mStub == null) {
                 MediaRouter2Stub stub = new MediaRouter2Stub();
                 mMediaRouterService.registerRouter2(stub, mPackageName);
+                if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+                    if (mSuggestedDeviceInfo.containsKey(mPackageName)) {
+                        mMediaRouterService.setDeviceSuggestionsWithRouter2(
+                                stub, mSuggestedDeviceInfo.get(mPackageName));
+                    }
+                    if (mRouteListingPreference != null) {
+                        mMediaRouterService.setRouteListingPreference(
+                                stub, mRouteListingPreference);
+                    }
+                }
                 mStub = stub;
             }
         }
@@ -4799,6 +4887,49 @@ public final class MediaRouter2 {
                 mMediaRouterService.unregisterRouter2(mStub);
                 mStub = null;
             }
+        }
+
+        // TODO(b/504991701): Consolidate the shared validation logic between the client and the
+        // service.
+        private void validateRouteListingPreference(@Nullable RouteListingPreference preference) {
+            if (preference == null) {
+                return;
+            }
+            ComponentName linkedItemLandingComponent = preference.getLinkedItemComponentName();
+            verifyActivityComponentName(
+                    linkedItemLandingComponent, RouteListingPreference.ACTION_TRANSFER_MEDIA);
+
+            ComponentName resolveMissingPermissionsComponent =
+                    preference.getMissingPermissionsComponentName();
+            verifyActivityComponentName(
+                    resolveMissingPermissionsComponent,
+                    RouteListingPreference.ACTION_RESOLVE_MISSING_PERMISSIONS);
+        }
+
+        private void verifyActivityComponentName(ComponentName componentName, String action) {
+            if (componentName == null) {
+                return;
+            }
+            String packageName = componentName.getPackageName();
+            if (TextUtils.isEmpty(packageName) || !packageName.equals(mContext.getPackageName())) {
+                throw new IllegalArgumentException(
+                        "packageName must be the same as the calling package and may not be empty");
+            }
+            if (!isValidActivityComponentName(componentName, action)) {
+                throw new IllegalArgumentException(
+                        "Unable to resolve "
+                                + componentName
+                                + " to a valid activity for "
+                                + action);
+            }
+        }
+
+        private boolean isValidActivityComponentName(ComponentName componentName, String action) {
+            Intent intent = new Intent(action);
+            intent.setComponent(componentName);
+            List<ResolveInfo> resolveInfos =
+                    mContext.getPackageManager().queryIntentActivities(intent, /* flags= */ 0);
+            return !resolveInfos.isEmpty();
         }
     }
 

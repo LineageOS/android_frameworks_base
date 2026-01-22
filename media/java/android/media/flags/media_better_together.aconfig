@@ -14,6 +14,16 @@ flag {
 }
 
 flag {
+    name: "disable_router_registrations_in_local_media_router_2"
+    namespace: "media_better_together"
+    description: "Prevents the registration of local media routers when setting device suggestions or RLP."
+    bug: "478094231"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "disable_set_bluetooth_ad2p_on_calls"
     namespace: "media_better_together"
     description: "Prevents calls to AudioService.setBluetoothA2dpOn(), known to cause incorrect audio routing to the built-in speakers."
