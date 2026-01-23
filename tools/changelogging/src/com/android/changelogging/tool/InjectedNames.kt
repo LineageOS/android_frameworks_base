@@ -1,0 +1,44 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.changelogging.tool
+
+object InjectedNames {
+    const val WRITER_CLASS_FQN = "android.tracing.ChangeLoggingWriter"
+    const val WRITER_VARIABLE = "\$ChangeLog_writer"
+    const val FORCE_DIRTY_VARIABLE = "\$ChangeLog_forceDirty"
+    const val BITSET_VARIABLE = "\$ChangeLog_bitset"
+    const val LOOP_VARIABLE = "\$ChangeLog_i"
+
+    const val ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD = "\$ChangeLog_updateDirtyState"
+    const val ENTRYPOINT_LOG_ALL_METHOD = "\$ChangeLog_logAll"
+    const val ENTRYPOINT_LOG_CHANGES_METHOD = "\$ChangeLog_logChanges"
+
+    fun setDirtyMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_setDirty"
+
+    fun updateDirtyStateMethod(classFqn: String) =
+        "\$ChangeLog_${flatFqn(classFqn)}_updateDirtyState"
+
+    fun logAllMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_logAll"
+
+    fun logChangesMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_logChanges"
+
+    fun scopeVariable(counter: Int) = "\$ChangeLog_scope_$counter"
+
+    fun backupVariable(counter: Int) = "\$ChangeLog_oldValue_$counter"
+
+    private fun flatFqn(fqn: String) = fqn.substringBefore('<').replace('.', '$')
+}

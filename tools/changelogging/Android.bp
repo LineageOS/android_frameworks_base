@@ -1,0 +1,40 @@
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_windowing_tools",
+}
+
+java_library_host {
+    name: "changelogging-lib",
+    srcs: [
+        "src/com/android/changelogging/tool/**/*.kt",
+    ],
+    static_libs: [
+        "lint-classpath",
+    ],
+}
+
+java_binary_host {
+    name: "changelogging",
+    manifest: "manifest.txt",
+    static_libs: [
+        "changelogging-lib",
+    ],
+}
+
+java_test_host {
+    name: "changelogging-tests",
+    test_suites: ["general-tests"],
+    srcs: [
+        "tests/**/*.kt",
+    ],
+    test_options: {
+        unit_test: true,
+    },
+    static_libs: [
+        "changelogging-lib",
+        "framework-annotations-lib",
+        "junit",
+        "kotlin-test",
+        "truth",
+    ],
+}

@@ -1,0 +1,1654 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.changelogging.tool
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class DeclarationsInjectorTest : TestBase() {
+    @Test
+    fun simpleFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField0",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField1",
+                    1,
+                    "String",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_1"),
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mField0;
+                String mField1;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0); break;
+                        case 1: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x3;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun nestedFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField2",
+                    0,
+                    "com.example.AnotherClass",
+                    true,
+                    proto = listOf("com.protos.MyClass.FIELD_2"),
+                    nullable = true,
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                AnotherClass mField2;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                boolean ${'$'}ChangeLog_forceDirty_mField2 = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
+                if (mField2 != null && mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(${'$'}ChangeLog_forceDirty_mField2)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                if (mField2 != null) {
+                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                    mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                    ${'$'}ChangeLog_writer.endSection();
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            if (mField2 != null) {
+                                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                                mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logChanges(${'$'}ChangeLog_writer);
+                                ${'$'}ChangeLog_writer.endSection();
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun inlineProtoFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField3",
+                    0,
+                    "com.example.AnotherClass",
+                    true,
+                    proto = emptyList(),
+                    isProtoInlined = true,
+                    nullable = true,
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                AnotherClass mField3;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                boolean ${'$'}ChangeLog_forceDirty_mField3 = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
+                if (mField3 != null && mField3.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(${'$'}ChangeLog_forceDirty_mField3)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                if (mField3 != null) {
+                    mField3.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            if (mField3 != null) {
+                                mField3.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logChanges(${'$'}ChangeLog_writer);
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun entryPointProto() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mAnimation",
+                    0,
+                    "com.example.AnimationAdapter",
+                    true,
+                    proto = emptyList(),
+                    isPolymorphic = true,
+                    nullable = true,
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                AnimationAdapter mAnimation;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                boolean ${'$'}ChangeLog_forceDirty_mAnimation = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
+                if (mAnimation != null && mAnimation.${'$'}ChangeLog_updateDirtyState(${'$'}ChangeLog_forceDirty_mAnimation)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                if (mAnimation != null) {
+                    mAnimation.${'$'}ChangeLog_logAll(${'$'}ChangeLog_writer);
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            if (mAnimation != null) {
+                                mAnimation.${'$'}ChangeLog_logChanges(${'$'}ChangeLog_writer);
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun repeatedFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mList",
+                    0,
+                    "com.example.AnotherClass",
+                    true,
+                    collectionType = CollectionType.LIST,
+                    proto = listOf("com.protos.MyClass.LIST"),
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mArray",
+                    1,
+                    "com.example.AnotherClass",
+                    true,
+                    collectionType = CollectionType.ARRAY,
+                    proto = listOf("com.protos.MyClass.ARRAY"),
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mSparseArray",
+                    2,
+                    "com.example.AnotherClass",
+                    true,
+                    collectionType = CollectionType.SPARSE_ARRAY,
+                    proto = listOf("com.protos.MyClass.SPARSE_ARRAY"),
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                java.util.List<AnotherClass> mList;
+                AnotherClass[] mArray;
+                android.util.SparseArray<AnotherClass> mSparseArray;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x7; }
+                if (mList != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                        if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
+                            ${'$'}ChangeLog_bitset |= (1 << 0);
+                        }
+                    }
+                }
+                if (mArray != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
+                        if (mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
+                            ${'$'}ChangeLog_bitset |= (1 << 1);
+                        }
+                    }
+                }
+                if (mSparseArray != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mSparseArray.size(); ++${'$'}ChangeLog_i) {
+                        if (mSparseArray.valueAt(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
+                            ${'$'}ChangeLog_bitset |= (1 << 2);
+                        }
+                    }
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                if (mList != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                        ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
+                        mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                        ${'$'}ChangeLog_writer.endSection();
+                    }
+                }
+                if (mArray != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
+                        ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.ARRAY);
+                        mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                        ${'$'}ChangeLog_writer.endSection();
+                    }
+                }
+                if (mSparseArray != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mSparseArray.size(); ++${'$'}ChangeLog_i) {
+                        ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.SPARSE_ARRAY);
+                        mSparseArray.valueAt(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                        ${'$'}ChangeLog_writer.endSection();
+                    }
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            if (mList != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
+                                    mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                                    ${'$'}ChangeLog_writer.endSection();
+                                }
+                            }
+                            break;
+                        case 1:
+                            if (mArray != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.ARRAY);
+                                    mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                                    ${'$'}ChangeLog_writer.endSection();
+                                }
+                            }
+                            break;
+                        case 2:
+                            if (mSparseArray != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mSparseArray.size(); ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.SPARSE_ARRAY);
+                                    mSparseArray.valueAt(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                                    ${'$'}ChangeLog_writer.endSection();
+                                }
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x7;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun miscFieldTypes() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField0",
+                    0,
+                    "int",
+                    isNested = false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField1",
+                    1,
+                    "String",
+                    isNested = false,
+                    proto = listOf("com.protos.MyClass.FIELD_1"),
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField2",
+                    2,
+                    "com.example.AnotherClass",
+                    isNested = true,
+                    proto = listOf("com.protos.MyClass.FIELD_2"),
+                    nullable = true,
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mList",
+                    3,
+                    "com.example.AnotherClass",
+                    isNested = true,
+                    collectionType = CollectionType.LIST,
+                    proto = listOf("com.protos.MyClass.LIST"),
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mField0;
+                String mField1;
+                AnotherClass mField2;
+                List<AnotherClass> mList;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0xf; }
+                boolean ${'$'}ChangeLog_forceDirty_mField2 = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 2)) != 0);
+                if (mField2 != null && mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(${'$'}ChangeLog_forceDirty_mField2)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 2);
+                }
+                if (mList != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                        if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
+                            ${'$'}ChangeLog_bitset |= (1 << 3);
+                        }
+                    }
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1);
+                if (mField2 != null) {
+                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                    mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                    ${'$'}ChangeLog_writer.endSection();
+                }
+                if (mList != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                        ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
+                        mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                        ${'$'}ChangeLog_writer.endSection();
+                    }
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0); break;
+                        case 1: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1); break;
+                        case 2:
+                            if (mField2 != null) {
+                                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                                mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logChanges(${'$'}ChangeLog_writer);
+                                ${'$'}ChangeLog_writer.endSection();
+                            }
+                            break;
+                        case 3:
+                            if (mList != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
+                                    mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                                    ${'$'}ChangeLog_writer.endSection();
+                                }
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0xf;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun outerAndInnerClass() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField",
+                    0,
+                    "int",
+                    isNested = false,
+                    proto = listOf("com.protos.MyClass.FIELD"),
+                ),
+                TrackedField(
+                    "com.example.MyClass.MyNestedClass",
+                    "mField",
+                    0,
+                    "int",
+                    isNested = false,
+                    proto = listOf("com.protos.MyNestedClass.FIELD"),
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mField;
+
+                static class MyNestedClass {
+                    int mField;
+                    // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+                }
+
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedInnerInjectedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyNestedClass.FIELD, mField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyNestedClass.FIELD, mField); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        val expectedOuterInjectedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD, mField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD, mField); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(
+            originalCode,
+            fields,
+            emptyList(),
+            listOf(expectedInnerInjectedCode, expectedOuterInjectedCode),
+        )
+    }
+
+    @Test
+    fun nestedClassOnly() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass.MyNestedClass",
+                    "mField",
+                    0,
+                    "int",
+                    isNested = false,
+                    proto = listOf("com.protos.MyNestedClass.FIELD"),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                static class MyNestedClass {
+                    int mField;
+                    // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+                }
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyNestedClass.FIELD, mField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyNestedClass.FIELD, mField); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun parentClassWithoutTrackedFields() {
+        val fields = emptyList<TrackedField>()
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    id = 0,
+                    parentProto = listOf("com.protos.ChildClass.PROTO"),
+                    entryPointProto = emptyList(),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ParentClass {
+                int mField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                return false;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            }
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun parentClassWithTrackedFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    containingClassFqn = "com.example.ParentClass",
+                    fieldName = "mField0",
+                    id = 0,
+                    fieldTypeFqn = "int",
+                    isNested = false,
+                    proto = listOf("com.protos.ParentClass.FIELD_0"),
+                )
+            )
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    id = 0,
+                    parentProto = listOf("com.protos.ChildClass.PROTO"),
+                    entryPointProto = emptyList(),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ParentClass {
+                int mField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.ParentClass.FIELD_0, mField0);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.ParentClass.FIELD_0, mField0); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun childClassWithoutTrackedFields() {
+        val fields = emptyList<TrackedField>()
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    id = 0,
+                    parentProto = listOf("com.protos.ChildClass.PARENT"),
+                    entryPointProto = emptyList(),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ChildClass extends ParentClass {
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
+                super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
+                            super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(${'$'}ChangeLog_writer);
+                            ${'$'}ChangeLog_writer.endSection();
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun childClassWithTrackedFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    containingClassFqn = "com.example.ChildClass",
+                    fieldName = "mField0",
+                    id = 0,
+                    fieldTypeFqn = "int",
+                    isNested = false,
+                    proto = listOf("com.protos.ChildClass.FIELD_0"),
+                )
+            )
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    id = 1,
+                    parentProto = listOf("com.protos.ChildClass.PARENT"),
+                    entryPointProto = emptyList(),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ChildClass extends ParentClass {
+                int mField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 1);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
+                super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mField0);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mField0); break;
+                        case 1:
+                            ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
+                            super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(${'$'}ChangeLog_writer);
+                            ${'$'}ChangeLog_writer.endSection();
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x3;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun childClassWithInlineParent() {
+        val fields = emptyList<TrackedField>()
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    id = 0,
+                    parentProto = emptyList(),
+                    isParentProtoInlined = true,
+                    entryPointProto = emptyList(),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ChildClass extends ParentClass {
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(${'$'}ChangeLog_writer);
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun arrayOfProtoFields() {
+        val code =
+            """
+            package com.example;
+            class MyClass {
+                int mSimpleField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mSimpleField0",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.WRAP", "com.protos.MyClass.FIELD_0"),
+                )
+            )
+
+        val classes =
+            listOf(
+                TrackedType(
+                    "com.example.MyClass",
+                    "com.example.ParentClass",
+                    1,
+                    emptyList(),
+                    listOf("com.protos.MyClass.PARENT_WRAP1", "com.protos.MyClass.PARENT_WRAP2"),
+                )
+            )
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
+                    ${'$'}ChangeLog_bitset |= (1 << 1);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP1);
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP2);
+                super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.WRAP);
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mSimpleField0);
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.WRAP);
+                            ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mSimpleField0);
+                            ${'$'}ChangeLog_writer.endSection();
+                            break;
+                        case 1:
+                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP1);
+                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP2);
+                            super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(${'$'}ChangeLog_writer);
+                            ${'$'}ChangeLog_writer.endSection();
+                            ${'$'}ChangeLog_writer.endSection();
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x3;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(code, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun entryPointProtoWithSingleField() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField0",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                )
+            )
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.MyClass",
+                    entryPointProto = listOf("com.protos.MyClass.PROTO"),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            /** @hide */
+            public boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(${'$'}ChangeLog_forceDirty);
+            }
+            /** @hide */
+            public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO);
+                ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            /** @hide */
+            public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO);
+                ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun entryPointProtoWithMultipleFields() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField0",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                )
+            )
+        val classes =
+            listOf(
+                TrackedType(
+                    classFqn = "com.example.MyClass",
+                    entryPointProto =
+                        listOf("com.protos.MyClass.PROTO_WRAPPER", "com.protos.MyClass.PROTO_INNER"),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            /** @hide */
+            public boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(${'$'}ChangeLog_forceDirty);
+            }
+            /** @hide */
+            public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_WRAPPER);
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_INNER);
+                ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            /** @hide */
+            public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_WRAPPER);
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_INNER);
+                ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, classes, expectedGeneratedCode)
+    }
+
+    @Test
+    fun interfaceTest() {
+        val originalCode =
+            """
+            package com.android.server.wm;
+
+            import android.tracing.TrackedType;
+
+            @TrackedType
+            interface ITracked {
+               // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */ default boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) { return false; };
+            /** @hide */ default void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {};
+            /** @hide */ default void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {};
+            """
+                .trimIndent()
+
+        val classes = listOf(TrackedType(classFqn = "com.android.server.wm.ITracked"))
+
+        checkGeneratedCode(originalCode, emptyList(), classes, listOf(expectedGeneratedCode))
+    }
+
+    @Test
+    fun transformIdentityHashCode() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mObject",
+                    0,
+                    "com.example.Object",
+                    true,
+                    proto = listOf("com.protos.MyClass.OBJECT"),
+                    transform = TransformType.IDENTITY_HASH_CODE,
+                    nullable = true,
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mArray",
+                    1,
+                    "com.example.Object",
+                    true,
+                    collectionType = CollectionType.ARRAY,
+                    proto = listOf("com.protos.MyClass.ARRAY"),
+                    transform = TransformType.IDENTITY_HASH_CODE,
+                    nullable = true,
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                Object mObject;
+                Object[] mArray;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                if (mObject != null) {
+                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
+                }
+                if (mArray != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
+                        ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.ARRAY, System.identityHashCode(mArray[${'$'}ChangeLog_i]));
+                    }
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            if (mObject != null) {
+                                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
+                            }
+                            break;
+                        case 1:
+                            if (mArray != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.ARRAY, System.identityHashCode(mArray[${'$'}ChangeLog_i]));
+                                }
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x3;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, expectedGeneratedCode)
+    }
+
+    @Test
+    fun intAndLongBitsetTypes() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.ClassIntBitset",
+                    "mField",
+                    31,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.ClassIntBitset.FIELD"),
+                ),
+                TrackedField(
+                    "com.example.ClassLongBitset",
+                    "mField",
+                    32,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.ClassLongBitset.FIELD"),
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ClassIntBitset {
+                int mField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+
+            class ClassLongBitset {
+                int mField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val generatedCodeIntBitset =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x80000000; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.ClassIntBitset.FIELD, mField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 31: ${'$'}ChangeLog_writer.logChange(com.protos.ClassIntBitset.FIELD, mField); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x80000000;
+            """
+                .trimIndent()
+
+        val generatedCodeLongBitset =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x100000000L; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1L << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.logChange(com.protos.ClassLongBitset.FIELD, mField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Long.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 32: ${'$'}ChangeLog_writer.logChange(com.protos.ClassLongBitset.FIELD, mField); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private long ${'$'}ChangeLog_bitset = 0x100000000L;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(
+            originalCode,
+            fields,
+            emptyList(),
+            listOf(generatedCodeIntBitset, generatedCodeLongBitset),
+        )
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun bitsetLargerThan64BitsIsNotSupported() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.Class65BitsBitset",
+                    "mField",
+                    64,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.ClassIntBitset.FIELD"),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class Class65BitsBitset {
+                int mField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, emptyList(), listOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun missingAutogenPlaceholderCommentThrows() {
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField0",
+                    0,
+                    "int",
+                    isNested = false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mField0;
+            }
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, "")
+    }
+
+    private fun checkGeneratedCode(
+        originalCode: String,
+        fields: List<TrackedField>,
+        expectedGeneratedCode: String,
+    ) {
+        checkGeneratedCode(originalCode, fields, emptyList(), listOf(expectedGeneratedCode))
+    }
+
+    private fun checkGeneratedCode(
+        originalCode: String,
+        fields: List<TrackedField>,
+        types: List<TrackedType>,
+        expectedGeneratedCode: String,
+    ) {
+        checkGeneratedCode(originalCode, fields, types, listOf(expectedGeneratedCode))
+    }
+
+    private fun checkGeneratedCode(
+        originalCode: String,
+        fields: List<TrackedField>,
+        classes: List<TrackedType>,
+        expectedGeneratedCode: List<String>,
+    ) {
+        try {
+            val psiFile = setUpTestEnvironment(originalCode)
+
+            val changes = DeclarationsInjector(fields, classes).inject(psiFile)
+            val sortedChanges = changes.sortedBy { it.startOffset }
+
+            assertThat(sortedChanges.size).isEqualTo(expectedGeneratedCode.size)
+            for (i in sortedChanges.indices) {
+                val actual = normalizeWhitespace(sortedChanges[i].newText)
+                val expected = normalizeWhitespace(expectedGeneratedCode[i])
+                assertThat(actual).isEqualTo(expected)
+            }
+        } finally {
+            cleanUpTestEnvironment()
+        }
+    }
+
+    private fun normalizeWhitespace(text: String): String {
+        return text.replace(Regex("\\s+"), " ").trim()
+    }
+}
