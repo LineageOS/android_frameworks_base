@@ -57,10 +57,6 @@ android_test {
         "android.test.runner.stubs.system",
     ],
 
-    data: [
-        ":SimpleTestIme",
-    ],
-
     certificate: "platform",
     platform_apis: true,
     test_suites: ["device-tests"],
