@@ -15,6 +15,7 @@
  */
 package android.telephony.euicc;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -96,9 +97,7 @@ public final class DownloadableSubscription implements Parcelable {
         carrierName = in.readString();
         accessRules = new ArrayList<UiccAccessRule>();
         in.readTypedList(accessRules, UiccAccessRule.CREATOR);
-        if (Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-            carrierIdentifier = in.readParcelable(null, CarrierIdentifier.class);
-        }
+        carrierIdentifier = in.readParcelable(null, CarrierIdentifier.class);
     }
 
     private DownloadableSubscription(String encodedActivationCode, String confirmationCode,
@@ -143,13 +142,8 @@ public final class DownloadableSubscription implements Parcelable {
          */
         @NonNull
         public DownloadableSubscription build() {
-            if (Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-                return new DownloadableSubscription(encodedActivationCode, confirmationCode,
-                        carrierName, accessRules, carrierIdentifier);
-            } else {
-                return new DownloadableSubscription(encodedActivationCode, confirmationCode,
-                        carrierName, accessRules);
-            }
+            return new DownloadableSubscription(encodedActivationCode, confirmationCode,
+                    carrierName, accessRules, carrierIdentifier);
         }
 
         /**
@@ -204,11 +198,9 @@ public final class DownloadableSubscription implements Parcelable {
          */
         @Hide
         @NonNull
+        @SystemApi
+        @FlaggedApi(Flags.FLAG_DOWNLOADABLE_SUBSCRIPTION_INCLUDE_CARRIER_IDENTIFIER)
         public Builder setCarrierIdentifier(@NonNull CarrierIdentifier value) {
-            if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-                throw new UnsupportedOperationException(
-                        "Naughty attempt to access setCarrierIdentifier");
-            }
             carrierIdentifier = value;
             return this;
         }
@@ -297,13 +289,10 @@ public final class DownloadableSubscription implements Parcelable {
      * those created with {@link #forActivationCode}). May be populated with
      * {@link EuiccManager#getDownloadableSubscriptionMetadata}.
      */
-    @Hide
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_DOWNLOADABLE_SUBSCRIPTION_INCLUDE_CARRIER_IDENTIFIER)
     @Nullable
     public CarrierIdentifier getCarrierIdentifier() {
-        if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-            throw new UnsupportedOperationException(
-                    "Naughty attempt to access getCarrierIdentifier");
-        }
         return carrierIdentifier;
     }
 
@@ -333,9 +322,7 @@ public final class DownloadableSubscription implements Parcelable {
         dest.writeString(confirmationCode);
         dest.writeString(carrierName);
         dest.writeTypedList(accessRules);
-        if (Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-            dest.writeParcelable(carrierIdentifier, flags);
-        }
+        dest.writeParcelable(carrierIdentifier, flags);
     }
 
     @Override

@@ -46,7 +46,6 @@ import android.compat.annotation.EnabledAfter;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -3824,34 +3823,13 @@ public class SubscriptionManager {
     @Hide
     public boolean canManageSubscriptionAsUser(@NonNull SubscriptionInfo info,
             @NonNull String packageName, @NonNull UserHandle user) {
-        if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-            if (info == null || info.getAccessRules() == null || packageName == null) {
-                return false;
-            }
-            PackageManager pm = getContextAsUser(user).getPackageManager();
-            PackageInfo packageInfo;
-            try {
-                packageInfo = pm.getPackageInfo(packageName,
-                        PackageManager.GET_SIGNING_CERTIFICATES);
-            } catch (PackageManager.NameNotFoundException e) {
-                logd("Unknown package: " + packageName);
-                return false;
-            }
-            for (UiccAccessRule rule : info.getAccessRules()) {
-                if (rule.getCarrierPrivilegeStatus(packageInfo)
-                        == TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS) {
-                    return true;
-                }
-            }
-        } else {
-            ISub iSub = TelephonyManager.getSubscriptionService();
-            if (iSub == null) return false; // this should possibly throw
-            try {
-                return iSub.canManageSubscriptionAsUser(info, packageName, user);
-            } catch (RemoteException ex) {
-                loge("canManageSubscription RemoteException=" + ex);
-                ex.rethrowFromSystemServer();
-            }
+        ISub iSub = TelephonyManager.getSubscriptionService();
+        if (iSub == null) return false; // this should possibly throw
+        try {
+            return iSub.canManageSubscriptionAsUser(info, packageName, user);
+        } catch (RemoteException ex) {
+            loge("canManageSubscription RemoteException=" + ex);
+            ex.rethrowFromSystemServer();
         }
         return false;
     }
