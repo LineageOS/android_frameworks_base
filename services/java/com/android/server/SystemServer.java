@@ -2979,11 +2979,9 @@ public final class SystemServer implements Dumpable {
         t.traceEnd();
 
         // Log atoms to statsd from binder services.
-        if (BinderObserverConfig.ENABLED) {
-            t.traceBegin("BinderStatsConsumerService");
-            mSystemServiceManager.startService(BinderStatsConsumerService.Lifecycle.class);
-            t.traceEnd();
-        }
+        t.traceBegin("BinderStatsConsumerService");
+        mSystemServiceManager.startService(BinderStatsConsumerService.Lifecycle.class);
+        t.traceEnd();
 
         // Incidentd and dumpstated helper
         t.traceBegin("StartIncidentCompanionService");
