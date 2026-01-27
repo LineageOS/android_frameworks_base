@@ -201,6 +201,7 @@ static struct {
     jfieldID    mCriteria;
     jfieldID    mAllowPrivilegedPlaybackCapture;
     jfieldID    mVoiceCommunicationCaptureAllowed;
+    jfieldID    mIsBatchCapture;
     // other fields unused by JNI
 } gAudioMixingRuleFields;
 
@@ -2247,7 +2248,8 @@ static jint nativeAudioMixToJavaAudioMixingRule(JNIEnv *env, const AudioMix &nAu
     *jAudioMixingRule = env->NewObject(gAudioMixingRuleClass, gAudioMixingRuleCstor,
                                        nAudioMix.mMixType, jAudioMixMatchCriterionList,
                                        nAudioMix.mAllowPrivilegedMediaPlaybackCapture,
-                                       nAudioMix.mVoiceCommunicationCaptureAllowed);
+                                       nAudioMix.mVoiceCommunicationCaptureAllowed,
+                                       nAudioMix.mIsBatchCapture);
     return AUDIO_JAVA_SUCCESS;
 }
 
@@ -2299,6 +2301,8 @@ static jint convertAudioMixToNative(JNIEnv *env, AudioMix *nAudioMix, const jobj
             env->GetBooleanField(jRule, gAudioMixingRuleFields.mAllowPrivilegedPlaybackCapture);
     nAudioMix->mVoiceCommunicationCaptureAllowed =
             env->GetBooleanField(jRule, gAudioMixingRuleFields.mVoiceCommunicationCaptureAllowed);
+    nAudioMix->mIsBatchCapture =
+            env->GetBooleanField(jRule, gAudioMixingRuleFields.mIsBatchCapture);
 
     jobject jToken = env->GetObjectField(jAudioMix, gAudioMixFields.mToken);
 
@@ -3824,7 +3828,7 @@ int register_android_media_AudioSystem(JNIEnv *env)
     jclass audioMixingRuleClass = FindClassOrDie(env, "android/media/audiopolicy/AudioMixingRule");
     gAudioMixingRuleClass = MakeGlobalRefOrDie(env, audioMixingRuleClass);
     gAudioMixingRuleCstor = GetMethodIDOrDie(env, audioMixingRuleClass, "<init>",
-                                                 "(ILjava/util/Collection;ZZ)V");
+                                                 "(ILjava/util/Collection;ZZZ)V");
     gAudioMixingRuleFields.mCriteria = GetFieldIDOrDie(env, audioMixingRuleClass, "mCriteria",
                                                        "Ljava/util/ArrayList;");
     gAudioMixingRuleFields.mAllowPrivilegedPlaybackCapture =
@@ -3832,6 +3836,8 @@ int register_android_media_AudioSystem(JNIEnv *env)
 
     gAudioMixingRuleFields.mVoiceCommunicationCaptureAllowed =
             GetFieldIDOrDie(env, audioMixingRuleClass, "mVoiceCommunicationCaptureAllowed", "Z");
+    gAudioMixingRuleFields.mIsBatchCapture =
+            GetFieldIDOrDie(env, audioMixingRuleClass, "mIsBatchCapture", "Z");
 
     jclass audioAttributesClass = FindClassOrDie(env, "android/media/AudioAttributes");
     gAudioAttributesClass = MakeGlobalRefOrDie(env, audioAttributesClass);
