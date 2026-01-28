@@ -33,15 +33,15 @@ class IPairingServerV2Test : public ::testing::Test {
 protected:
     void SetUp() override {
         g_mock_flag_use_pairing_server_v2 = false;
-        SetPairingServerFeatureSupported(PairingServerFeature::V2, true);
+        SetPairingServerFeatureSupported(PairingServerFeature::kAdbPairingServerFeatureV2, true);
     }
 };
 
 TEST_F(IPairingServerV2Test, CreateReturnsV1ImplWhenV2NotSupported) {
-    // TEST: use_pairing_server_v2: false, PairingServerFeature::V2 true
+    // TEST: use_pairing_server_v2: false, PairingServerFeature::kAdbPairingServerFeatureV2 true
     {
         g_mock_flag_use_pairing_server_v2 = false;
-        SetPairingServerFeatureSupported(PairingServerFeature::V2, true);
+        SetPairingServerFeatureSupported(PairingServerFeature::kAdbPairingServerFeatureV2, true);
 
         std::unique_ptr<IPairingServer> server(IPairingServer::CreateNoCert(nullptr, 0, nullptr));
 
@@ -49,10 +49,10 @@ TEST_F(IPairingServerV2Test, CreateReturnsV1ImplWhenV2NotSupported) {
         ASSERT_NE(server, nullptr);
         ASSERT_NE(dynamic_cast<PairingServerV1Impl*>(server.get()), nullptr);
     }
-    // TEST: use_pairing_server_v2: true, PairingServerFeature::V2 false
+    // TEST: use_pairing_server_v2: true, PairingServerFeature::kAdbPairingServerFeatureV2 false
     {
         g_mock_flag_use_pairing_server_v2 = true;
-        SetPairingServerFeatureSupported(PairingServerFeature::V2, false);
+        SetPairingServerFeatureSupported(PairingServerFeature::kAdbPairingServerFeatureV2, false);
 
         std::unique_ptr<IPairingServer> server(IPairingServer::CreateNoCert(nullptr, 0, nullptr));
 
@@ -64,7 +64,7 @@ TEST_F(IPairingServerV2Test, CreateReturnsV1ImplWhenV2NotSupported) {
 
 TEST_F(IPairingServerV2Test, CreateReturnsV2ImplWhenV2Supported) {
     g_mock_flag_use_pairing_server_v2 = true;
-    SetPairingServerFeatureSupported(PairingServerFeature::V2, true);
+    SetPairingServerFeatureSupported(PairingServerFeature::kAdbPairingServerFeatureV2, true);
     std::unique_ptr<IPairingServer> server(IPairingServer::CreateNoCert(nullptr, 0, nullptr));
 
     // Check if it's a V2 implementation

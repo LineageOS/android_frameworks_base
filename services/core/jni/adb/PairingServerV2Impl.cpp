@@ -40,7 +40,7 @@ void PairingServerV2Impl::StopListening() {
 bool PairingServerV2Impl::IsSupported() {
     // Check both the feature flag and whether the underlying library supports V2 features.
     return com_android_server_adb_flags_use_pairing_server_v2() &&
-            IPairingServer::IsFeatureSupported(PairingServerFeature::V2);
+            IPairingServer::IsFeatureSupported(PairingServerFeature::kAdbPairingServerFeatureV2);
 }
 
 } // namespace pairing
