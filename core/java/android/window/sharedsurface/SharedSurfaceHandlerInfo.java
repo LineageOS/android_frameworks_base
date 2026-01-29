@@ -32,6 +32,10 @@ public class SharedSurfaceHandlerInfo implements Parcelable {
     private static final String TAG = SharedAnimationController.TAG;
     private final ISharedSurfaceHandler mSharedSurfaceHandler;
     private final Rect mSharedSurfaceBounds;
+    private float mInitialAlpha;
+    private float mFinalAlpha;
+    private float mInitialCornerRadius;
+    private float mFinalCornerRadius;
 
     /**
      * Build the SharedSurfaceHandlerInfo to pass relative information to system.
@@ -55,6 +59,10 @@ public class SharedSurfaceHandlerInfo implements Parcelable {
     private SharedSurfaceHandlerInfo(Parcel in) {
         mSharedSurfaceHandler = ISharedSurfaceHandler.Stub.asInterface(in.readStrongBinder());
         mSharedSurfaceBounds = in.readTypedObject(Rect.CREATOR);
+        mInitialAlpha = in.readFloat();
+        mFinalAlpha = in.readFloat();
+        mInitialCornerRadius = in.readFloat();
+        mFinalCornerRadius = in.readFloat();
     }
 
     /**
@@ -72,6 +80,27 @@ public class SharedSurfaceHandlerInfo implements Parcelable {
     }
 
     /**
+     * Set the expected alpha value during animation.
+     * @param initialAlpha The initial alpha applied on the Shared Surface
+     * @param finalAlpha The final alpha applied on the Shared Surface
+     */
+    public void setAlpha(float initialAlpha, float finalAlpha) {
+        mInitialAlpha = initialAlpha;
+        mFinalAlpha = finalAlpha;
+    }
+
+    /**
+     * Set the expected corner radius value during animation.
+     *
+     * @param initialCornerRadius The initial radius applied on the Shared Surface
+     * @param finalCornerRadius The final radius applied on the Shared Surface
+     */
+    public void setCornerRadius(float initialCornerRadius, float finalCornerRadius) {
+        mInitialCornerRadius = initialCornerRadius;
+        mFinalCornerRadius = finalCornerRadius;
+    }
+
+    /**
      * Get the bounds of the Shared Surface on the pivot window.
      *
      * @hide
@@ -80,10 +109,48 @@ public class SharedSurfaceHandlerInfo implements Parcelable {
         return mSharedSurfaceBounds;
     }
 
+    /**
+     * Get the initial alpha of the Shared Surface requested to.
+     * @hide
+     */
+    public float getInitialAlpha() {
+        return mInitialAlpha;
+    }
+
+
+    /**
+     * Get the final alpha of the Shared Surface requested to.
+     * @hide
+     */
+    public float getFinalAlpha() {
+        return mFinalAlpha;
+    }
+
+    /**
+     * Get the initial corner radius of the Shared Surface requested to.
+     * @hide
+     */
+    public float getInitialCornerRadius() {
+        return mInitialCornerRadius;
+    }
+
+
+    /**
+     * Get the final corner radius of the Shared Surface requested to.
+     * @hide
+     */
+    public float getFinalCornerRadius() {
+        return mFinalCornerRadius;
+    }
+
     @Override
     public void writeToParcel(@NonNull Parcel dest, @WriteFlags int flags) {
         dest.writeStrongInterface(mSharedSurfaceHandler);
         dest.writeTypedObject(mSharedSurfaceBounds, flags);
+        dest.writeFloat(mInitialAlpha);
+        dest.writeFloat(mFinalAlpha);
+        dest.writeFloat(mInitialCornerRadius);
+        dest.writeFloat(mFinalCornerRadius);
     }
 
     @Override
