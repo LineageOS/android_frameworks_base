@@ -6653,4 +6653,6 @@
   <!-- Whether to allow extended shutdown timeout -->
   <java-symbol type="bool" name="config_allowExtendedShutdownBroadcastTimeout" />
 
+  <!-- Allow Theme_Dialog_Confirmation to use Material3 -->
+  <java-symbol type="style" name="Theme.Dialog.Confirmation" />
 </resources>
