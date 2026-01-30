@@ -242,9 +242,9 @@ public class WindowlessWindowManager implements IWindowSession {
 
     /** IWindowSession implementation. */
     @Override
-    public int addToDisplay(IWindow window, WindowManager.LayoutParams attrs,
-            int viewVisibility, int displayId, @InsetsType int requestedVisibleTypes,
-            AddWindowResult result) {
+    public AddWindowResult addToDisplay(IWindow window, WindowManager.LayoutParams attrs,
+            int viewVisibility, int displayId, @InsetsType int requestedVisibleTypes) {
+        final AddWindowResult result = new AddWindowResult();
         result.relayoutResult = new WindowRelayoutResult();
         final SurfaceControl leash = new SurfaceControl.Builder()
                 .setName(attrs.getTitle().toString() + "Leash")
@@ -316,23 +316,25 @@ public class WindowlessWindowManager implements IWindowSession {
             }
         }
 
-        final int res = WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+        result.returnCode = WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
 
         sendLayoutParamsToParent();
-        // Include whether the window is in touch mode.
-        return isInTouchModeInternal(displayId) ? res | WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE
-                : res;
+
+        if (isInTouchModeInternal(displayId)) {
+            // Include whether the window is in touch mode.
+            result.returnCode |= WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE;
+        }
+
+        return result;
     }
 
     /**
      * IWindowSession implementation. Currently this class doesn't need to support for multi-user.
      */
     @Override
-    public int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
-            int viewVisibility, int displayId, int userId, @InsetsType int requestedVisibleTypes,
-            AddWindowResult result) {
-        return addToDisplay(window, attrs, viewVisibility, displayId, requestedVisibleTypes,
-                result);
+    public AddWindowResult addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
+            int viewVisibility, int displayId, int userId, @InsetsType int requestedVisibleTypes) {
+        return addToDisplay(window, attrs, viewVisibility, displayId, requestedVisibleTypes);
     }
 
     @Override

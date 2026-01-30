@@ -265,19 +265,17 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     }
 
     @Override
-    public int addToDisplay(IWindow window, WindowManager.LayoutParams attrs,
-            int viewVisibility, int displayId, @InsetsType int requestedVisibleTypes,
-            AddWindowResult result) {
+    public AddWindowResult addToDisplay(IWindow window, WindowManager.LayoutParams attrs,
+            int viewVisibility, int displayId, @InsetsType int requestedVisibleTypes) {
         return mService.addWindow(this, window, attrs, viewVisibility, displayId,
-                UserHandle.getUserId(mUid), requestedVisibleTypes, result);
+                UserHandle.getUserId(mUid), requestedVisibleTypes);
     }
 
     @Override
-    public int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
-            int viewVisibility, int displayId, int userId, @InsetsType int requestedVisibleTypes,
-            AddWindowResult result) {
+    public AddWindowResult addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
+            int viewVisibility, int displayId, int userId, @InsetsType int requestedVisibleTypes) {
         return mService.addWindow(this, window, attrs, viewVisibility, displayId, userId,
-                requestedVisibleTypes, result);
+                requestedVisibleTypes);
     }
 
     @Override

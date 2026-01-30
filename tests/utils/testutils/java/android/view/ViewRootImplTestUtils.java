@@ -43,12 +43,11 @@ public final class ViewRootImplTestUtils {
         try {
             when(session.addToDisplayAsUser(any(IWindow.class),
                     any(WindowManager.LayoutParams.class),
-                    anyInt(), anyInt(), anyInt(), anyInt(),
-                    any(AddWindowResult.class))).thenAnswer(invocation -> {
-                        final AddWindowResult result =
-                                invocation.getArgument(6, AddWindowResult.class);
+                    anyInt(), anyInt(), anyInt(), anyInt())).thenAnswer(invocation -> {
+                        final AddWindowResult result = new AddWindowResult();
                         result.relayoutResult = new WindowRelayoutResult();
-                        return WindowManagerGlobal.ADD_OKAY;
+                        result.returnCode = WindowManagerGlobal.ADD_OKAY;
+                        return result;
                     });
         } catch (RemoteException e) {
             throw new RuntimeException("addToDisplayAsUser failed", e);
