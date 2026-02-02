@@ -121,7 +121,6 @@ import static android.view.WindowManagerGlobal.RELAYOUT_RES_SURFACE_CHANGED;
 import static android.view.accessibility.Flags.forceInvertColor;
 import static android.view.accessibility.Flags.reduceWindowContentChangedEventThrottle;
 import static android.view.flags.Flags.atomicTraversalBarrier;
-import static android.view.flags.Flags.disableDrawWakeLock;
 import static android.view.flags.Flags.enableWindowlessWindowFocusNavigation;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 import static android.view.flags.Flags.sensitiveContentPrematureProtectionRemovedFix;
@@ -1459,8 +1458,7 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         // Disable DRAW_WAKE_LOCK starting U.
-        mDisableDrawWakeLock =
-                CompatChanges.isChangeEnabled(DISABLE_DRAW_WAKE_LOCK) && disableDrawWakeLock();
+        mDisableDrawWakeLock = CompatChanges.isChangeEnabled(DISABLE_DRAW_WAKE_LOCK);
         mEnforceThreadChecksCompat =
                 CompatChanges.isChangeEnabled(ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS);
         mIsSubscribeGranularDisplayEventsEnabled =
