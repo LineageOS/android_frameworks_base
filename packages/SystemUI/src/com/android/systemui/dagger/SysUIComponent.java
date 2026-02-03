@@ -54,6 +54,7 @@ import com.android.wm.shell.splitscreen.SplitScreen;
 import com.android.wm.shell.startingsurface.StartingSurface;
 import com.android.wm.shell.sysui.ShellInterface;
 import com.android.wm.shell.taskview.TaskViewFactory;
+import com.android.wm.shell.windowdecor.WindowDecorations;
 import com.android.wm.shell.windowdecor.viewholder.AppHandles;
 
 import dagger.BindsInstance;
@@ -142,6 +143,10 @@ public interface SysUIComponent {
 
         @BindsInstance
         Builder setScrollToTop(Optional<ScrollToTop> s);
+
+        /** Binds the {@link WindowDecorations} component. */
+        @BindsInstance
+        Builder setWindowDecorations(Optional<WindowDecorations> windowDecorations);
 
         SysUIComponent build();
     }

@@ -61,6 +61,7 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.util.SparseArray;
+import android.util.SparseBooleanArray;
 import android.view.Choreographer;
 import android.view.IWindowManager;
 import android.view.InputChannel;
@@ -224,6 +225,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final FluidTaskResizer mFluidTaskResizer;
     private final VeiledTaskResizer mVeiledTaskResizer;
     private final MultiDisplayTaskMover mMultiDisplayTaskMover;
+    private final SparseBooleanArray mStatusBarHoveredByDisplayId = new SparseBooleanArray();
     private boolean mTransitionDragActive;
 
     private SparseArray<EventReceiver> mEventReceiversByDisplay = new SparseArray<>();
@@ -284,6 +286,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final CompatUIHandler mCompatUI;
     private final UserProfileContexts mUserProfileContexts;
     private CaptionTouchStatusListener mCaptionTouchStatusListener;
+    private final WindowDecorations mWindowDecorations;
 
     private final LockTaskChangeListener mLockTaskChangeListener;
 
@@ -567,6 +570,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mVeiledTaskResizer = veiledTaskResizer;
         mMultiDisplayTaskMover = multiDisplayTaskMover;
         mRecentsTransitionStateListener = perDisplayRecentsTransitionStateListener;
+        mWindowDecorations = new WindowDecorationsImpl(this, mMainImmediateScope);
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -796,6 +800,47 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         // issue CANCEL MotionEvents to touch listeners before its view host is released.
         // See b/327664694.
         mWindowDecorByTaskId.remove(taskInfo.taskId);
+    }
+
+    /**
+     * Handles a hover event change in the status bar for a specific display.
+     *
+     * This method is called when the status bar's hover state changes (e.g., a mouse pointer
+     * enters or exits the status bar area). It iterates through all active window
+     * decorations on the given display and notifies them of the hover state change,
+     * which may trigger the visibility of fullscreen window controls (such as the
+     * FullscreenHeader).
+     *
+     * @param displayId the ID of the display where the status bar hover event occurred
+     * @param hovered {@code true} if the status bar is currently being hovered;
+     *                {@code false} otherwise
+     */
+    public void onStatusBarHoverChanged(int displayId, boolean hovered) {
+        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "onStatusBarHoverChanged displayId=%d hovered=%b",
+                displayId, hovered);
+        mStatusBarHoveredByDisplayId.put(displayId, hovered);
+        forAllWindowDecorations((decoration) -> {
+            if (decoration.getTaskInfo().displayId == displayId) {
+                decoration.onStatusBarHoverChanged();
+            }
+        });
+    }
+
+    private void onCaptionHoveredChanged(int taskId) {
+        final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+        if (decoration == null) {
+            return;
+        }
+        decoration.onCaptionHoveredChanged();
+    }
+
+    @Override
+    public WindowDecorations asWindowDecorations() {
+        return mWindowDecorations;
+    }
+
+    private boolean isStatusBarHovered(int displayId) {
+        return mStatusBarHoveredByDisplayId.get(displayId);
     }
 
     private void onExclusionRegionChanged(int displayId, @NonNull Region exclusionRegion) {
@@ -1855,12 +1900,14 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     mCaptionVisibilityHelper,
                     mFocusTransitionObserver,
                     mRecentsTransitionStateListener,
+                    (displayId) -> isStatusBarHovered(displayId),
                     mLockTaskChangeListener,
                     mPinnedLayerController,
                     mDesktopTasksController,
                     mDecorThemeUtilFactory);
             windowDecoration =
-                    mWindowDecoratioWrapperFactory.fromDefaultDecoration(defaultWindowDecoration);
+                    mWindowDecoratioWrapperFactory.fromDefaultDecoration(
+                            defaultWindowDecoration);
         } else {
             final DesktopModeWindowDecoration desktopModeWindowDecoration =
                     new DesktopModeWindowDecoration(
@@ -2332,6 +2379,14 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open handle menu for task=%d",
                     taskId);
             mViewModel.openHandleMenu(taskId);
+        }
+
+        @Override
+        public void onCaptionHoveredChanged(int taskId) {
+            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to update caption hover state"
+                                + "for task=%d",
+                    taskId);
+            mViewModel.onCaptionHoveredChanged(taskId);
         }
     }
 
