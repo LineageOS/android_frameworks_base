@@ -67,8 +67,9 @@ public class SharedAnimationProviderTest {
     public void testCreateSurfaceHandlerAndNotifies()
             throws RemoteException, InterruptedException {
         final ISharedAnimationReady mockReady = mock(ISharedAnimationReady.class);
-        final SharedAnimationFilter mockFilter = new SharedAnimationFilter("com.test.app",
-                null, 10);
+        final SharedAnimationFilter mockFilter = new SharedAnimationFilter.Builder()
+                .setPackageName("com.test.app")
+                .setUserId(10).build();
         final SurfaceControl fakeCanvas = new SurfaceControl.Builder()
                 .setName("FakeLeash")
                 .build();
@@ -124,7 +125,10 @@ public class SharedAnimationProviderTest {
         IBinder cookie = new Binder();
         int userId = 10;
 
-        SharedAnimationFilter original = new SharedAnimationFilter(activity, cookie, userId);
+        final SharedAnimationFilter original = new SharedAnimationFilter.Builder()
+                .setComponent(activity)
+                .setLaunchCookie(cookie)
+                .setUserId(userId).build();
 
         Parcel parcel = Parcel.obtain();
         original.writeToParcel(parcel, 0);
@@ -297,7 +301,8 @@ public class SharedAnimationProviderTest {
             }
         };
 
-        SharedAnimationFilter filter = new SharedAnimationFilter("test.pkg", null, 0);
+        final SharedAnimationFilter filter = new SharedAnimationFilter.Builder()
+                .setPackageName("test.pkg").setUserId(0).build();
 
         provider.addSharedAnimationFilter(filter);
         assertEquals(provider.getSharedAnimationFilters().size(), 1);
@@ -342,9 +347,10 @@ public class SharedAnimationProviderTest {
     @Test
     public void testCreateSurfaceHandlerReturnsNullRemoteException() throws RemoteException {
         final ISharedAnimationReady mockReady = mock(ISharedAnimationReady.class);
-        final SharedAnimationFilter mockFilter = new SharedAnimationFilter(
-                "com.test.app", null, 10);
-        SharedAnimationProvider provider = new SharedAnimationProvider(Runnable::run) {
+        final SharedAnimationFilter mockFilter = new SharedAnimationFilter.Builder()
+                .setPackageName("com.test.app")
+                .setUserId(10).build();
+        final SharedAnimationProvider provider = new SharedAnimationProvider(Runnable::run) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
                     SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t) {
@@ -366,9 +372,10 @@ public class SharedAnimationProviderTest {
     @Test
     public void testCreateSurfaceHandlerReturnsNull() throws RemoteException {
         final ISharedAnimationReady mockReady = mock(ISharedAnimationReady.class);
-        final SharedAnimationFilter mockFilter = new SharedAnimationFilter(
-                "com.test.app", null, 10);
-        SharedAnimationProvider provider = new SharedAnimationProvider(Runnable::run) {
+        final SharedAnimationFilter mockFilter = new SharedAnimationFilter.Builder()
+                .setPackageName("com.test.app")
+                .setUserId(10).build();
+        final SharedAnimationProvider provider = new SharedAnimationProvider(Runnable::run) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
                     SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t) {
@@ -389,11 +396,13 @@ public class SharedAnimationProviderTest {
 
     @Test
     public void testSharedAnimationFilterPackageNameParcelable() {
-        SharedAnimationFilter original = new SharedAnimationFilter("com.test", null, 10);
+        final SharedAnimationFilter original = new SharedAnimationFilter.Builder()
+                .setPackageName("com.test.app")
+                .setUserId(10).build();
         Parcel parcel = Parcel.obtain();
         original.writeToParcel(parcel, 0);
         parcel.setDataPosition(0);
-        SharedAnimationFilter createdFromParcel = SharedAnimationFilter.CREATOR
+        final SharedAnimationFilter createdFromParcel = SharedAnimationFilter.CREATOR
                 .createFromParcel(parcel);
         assertEquals(original.getPackageName(), createdFromParcel.getPackageName());
         assertEquals(original, createdFromParcel);
@@ -455,6 +464,50 @@ public class SharedAnimationProviderTest {
         } finally {
             mMainHandler.post(animator::cancel);
         }
+    }
+
+    @Test
+    public void testSharedAnimationFilterBuilder() {
+        final String packageName = "com.test";
+        final ComponentName component = new ComponentName(packageName, "MainActivity");
+        final IBinder cookie = new Binder();
+        final int userId = 10;
+        final int taskId = 5;
+
+        final SharedAnimationFilter filter =
+                new SharedAnimationFilter.Builder()
+                .setComponent(component)
+                .setPackageName(packageName)
+                .setLaunchCookie(cookie)
+                .setUserId(userId)
+                .setTaskId(taskId)
+                .build();
+
+        assertNotNull(filter);
+        assertEquals(component, filter.getComponentName());
+        assertEquals(packageName, filter.getPackageName());
+        assertEquals(cookie, filter.getLaunchCookie());
+        assertEquals(userId, filter.getUserId());
+        assertEquals(taskId, filter.getTaskId());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testSharedAnimationFilterBuilderInvalid() {
+        new SharedAnimationFilter.Builder().build();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testSharedAnimationFilterBuilderConflictComponent() {
+        new SharedAnimationFilter.Builder()
+                .setPackageName("com.package.a")
+                .setComponent(new ComponentName("com.package.b", "Activity"));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testSharedAnimationFilterBuilderConflictPackage() {
+        new SharedAnimationFilter.Builder()
+                .setComponent(new ComponentName("com.package.a", "Activity"))
+                .setPackageName("com.package.b");
     }
 
     private void waitHandlerIdle(Handler handler) {

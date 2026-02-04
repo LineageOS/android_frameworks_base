@@ -1172,6 +1172,7 @@ public class WindowManagerService extends IWindowManager.Stub
     final ArrayList<WindowChangeListener> mWindowChangeListeners = new ArrayList<>();
     final ArrayList<WindowFocusChangeListener> mWindowFocusChangeListeners = new ArrayList<>();
     boolean mWindowsChanged = false;
+    final SharedSurfaceAnimationManager mSharedSurfaceAnimationManager;
 
     interface WindowChangeListener {
         /** Notify on windows changed */
@@ -1571,6 +1572,7 @@ public class WindowManagerService extends IWindowManager.Stub
             }
         }, mTransactionFactory);
         mSystemPerformanceHinter.mTraceTag = TRACE_TAG_WINDOW_MANAGER;
+        mSharedSurfaceAnimationManager = new SharedSurfaceAnimationManager(this);
 
         LocalServices.addService(
                 ConfigurationChangeSetting.ConfigurationChangeSettingInternal.class,

@@ -64,6 +64,7 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.text.TextUtils;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.view.IWindow;
@@ -82,6 +83,9 @@ import android.view.WindowRelayoutResult;
 import android.view.inputmethod.ImeTracker;
 import android.window.InputTransferToken;
 import android.window.OnBackInvokedCallbackInfo;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationFilter;
+import android.window.sharedsurface.SharedAnimationParams;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.logging.MetricsLoggerWrapper;
@@ -127,6 +131,8 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     protected String mPackageName;
     private String mRelayoutTag;
     final boolean mSetsUnrestrictedKeepClearAreas;
+    private final ArrayMap<IBinder, ISharedAnimationProvider> mSharedAnimationProviders =
+            new ArrayMap<>();
 
     public Session(WindowManagerService service, IWindowSessionCallback callback) {
         this(service, callback, Binder.getCallingPid(), Binder.getCallingUid());
@@ -245,6 +251,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                         mService.mSnapshotController.onAppDied(w.mActivityRecord);
                     }
                     w.removeIfPossible();
+                }
+                for (int i = mSharedAnimationProviders.size() - 1; i >= 0; i--) {
+                    removeSharedAnimationProvider(mSharedAnimationProviders.valueAt(i));
                 }
             } finally {
                 killSessionLocked();
@@ -765,6 +774,66 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                 ImeTracker.forLogging().onFailed(statsToken,
                         ImeTracker.PHASE_SERVER_UPDATE_ANIMATING_TYPES);
             }
+        }
+    }
+
+    @Override
+    public void addSharedAnimationProvider(IWindow window, ISharedAnimationProvider provider,
+            SharedAnimationParams animationParams,
+            List<SharedAnimationFilter> filters) {
+        synchronized (mService.mGlobalLock) {
+            if (isClientDead()) {
+                Slog.e(TAG_WM, "addSharedAnimationProvider(): Client dead for package:"
+                        + mPackageName);
+                return;
+            }
+            final WindowState windowState = mService.windowForClient(this, window);
+            if (windowState == null) {
+                Slog.i(TAG_WM, "addSharedAnimationProvider(): No window state for package:"
+                        + mPackageName);
+            } else {
+                mSharedAnimationProviders.put(provider.asBinder(), provider);
+                mService.mSharedSurfaceAnimationManager.addSharedAnimationProvider(provider,
+                        windowState, animationParams, filters);
+            }
+        }
+    }
+
+    @Override
+    public void removeSharedAnimationProvider(ISharedAnimationProvider provider) {
+        synchronized (mService.mGlobalLock) {
+            final ISharedAnimationProvider iProvider = mSharedAnimationProviders.remove(
+                    provider.asBinder());
+            if (iProvider == null) {
+                return;
+            }
+            mService.mSharedSurfaceAnimationManager.removeAnimationProvider(provider);
+        }
+    }
+
+    void onSharedAnimationProviderBinderDiedLocked(IBinder token) {
+        mSharedAnimationProviders.remove(token);
+    }
+
+    @Override
+    public void updateSharedAnimationFilters(ISharedAnimationProvider provider,
+            List<SharedAnimationFilter> filters) {
+        synchronized (mService.mGlobalLock) {
+            if (!mSharedAnimationProviders.containsKey(provider.asBinder())) {
+                return;
+            }
+            mService.mSharedSurfaceAnimationManager.updateAnimationFilters(provider, filters);
+        }
+    }
+
+    @Override
+    public void updateSharedAnimationParams(ISharedAnimationProvider provider,
+            SharedAnimationParams params) {
+        synchronized (mService.mGlobalLock) {
+            if (!mSharedAnimationProviders.containsKey(provider.asBinder())) {
+                return;
+            }
+            mService.mSharedSurfaceAnimationManager.updateAnimationParams(provider, params);
         }
     }
 

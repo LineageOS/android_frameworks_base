@@ -52,6 +52,7 @@ public abstract class SharedAnimationProvider {
     public SharedAnimationProvider(@NonNull Executor executor) {
         Objects.requireNonNull(executor);
         mExecutor = executor;
+        mSharedAnimationParams = new SharedAnimationParams();
     }
     /**
      * Constructor for the caller to set default {@link SharedAnimationParams}.
@@ -82,6 +83,9 @@ public abstract class SharedAnimationProvider {
                 return;
             }
             mSharedAnimationFilters.add(filter);
+            if (mSharedAnimationController != null) {
+                mSharedAnimationController.updateSharedAnimationFilter(this);
+            }
         }
     }
 
@@ -91,6 +95,9 @@ public abstract class SharedAnimationProvider {
     public final void removeSharedAnimationFilter(@NonNull SharedAnimationFilter filter) {
         synchronized (mLock) {
             mSharedAnimationFilters.remove(filter);
+            if (mSharedAnimationController != null) {
+                mSharedAnimationController.updateSharedAnimationFilter(this);
+            }
         }
     }
 
@@ -104,6 +111,9 @@ public abstract class SharedAnimationProvider {
                 return;
             }
             mSharedAnimationParams = parameters;
+            if (mSharedAnimationController != null) {
+                mSharedAnimationController.updateSharedAnimationParams(this);
+            }
         }
     }
 
@@ -114,6 +124,9 @@ public abstract class SharedAnimationProvider {
     public final void removeSharedAnimationParams() {
         synchronized (mLock) {
             mSharedAnimationParams = null;
+            if (mSharedAnimationController != null) {
+                mSharedAnimationController.updateSharedAnimationParams(this);
+            }
         }
     }
 

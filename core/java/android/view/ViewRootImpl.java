@@ -283,6 +283,7 @@ import android.window.SurfaceSyncGroup;
 import android.window.WindowOnBackInvokedDispatcher;
 import android.window.WindowTokenClient;
 import android.window.WindowTokenClientController;
+import android.window.sharedsurface.SharedAnimationController;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
@@ -491,6 +492,8 @@ public final class ViewRootImpl implements ViewParent,
      * to view root for apps using legacy back behavior.
      */
     private CompatOnBackInvokedCallback mCompatOnBackInvokedCallback;
+
+    private final SharedAnimationController mSharedAnimationController;
 
     @Nullable
     private ForceInvertStateChangeListener mForceInvertStateChangeListener;
@@ -1474,6 +1477,7 @@ public final class ViewRootImpl implements ViewParent,
 
         mScrollCaptureRequestTimeout = SCROLL_CAPTURE_REQUEST_TIMEOUT_MILLIS;
         mOnBackInvokedDispatcher = new WindowOnBackInvokedDispatcher(context, Looper.myLooper());
+        mSharedAnimationController = new SharedAnimationController(Looper.myLooper());
         if (sensitiveContentAppProtection()) {
             mSensitiveContentProtectionService =
                     ISensitiveContentProtectionManager.Stub.asInterface(
@@ -1831,6 +1835,7 @@ public final class ViewRootImpl implements ViewParent,
                             : getCompatWindowConfiguration().getBounds());
                     mInsetsController.onBoundsChanged(bounds);
                     registerBackCallbackOnWindow();
+                    registerSharedAnimationControllerOnWindow();
                     if (DEBUG_LAYOUT) Log.v(mTag, "Added window " + mWindow);
                 }
                 if (res < WindowManagerGlobal.ADD_OKAY) {
@@ -1905,6 +1910,7 @@ public final class ViewRootImpl implements ViewParent,
                             : getCompatWindowConfiguration().getBounds());
                     mInsetsController.onBoundsChanged(bounds);
                     registerBackCallbackOnWindow();
+                    registerSharedAnimationControllerOnWindow();
                     if (DEBUG_LAYOUT) Log.v(mTag, "Added window " + mWindow);
                 }
                 registerListeners();
@@ -11002,6 +11008,7 @@ public final class ViewRootImpl implements ViewParent,
             }
             mRemoved = true;
             mOnBackInvokedDispatcher.detachFromWindow();
+            mSharedAnimationController.detachFromWindow();
             removeVrrMessages();
             mImeFocusController.onWindowDismissed();
 
@@ -13920,6 +13927,10 @@ public final class ViewRootImpl implements ViewParent,
         }
         mOnBackInvokedDispatcher.attachToWindow(mWindowSession, mWindow, this,
                 mImeBackAnimationController);
+    }
+
+    private void registerSharedAnimationControllerOnWindow() {
+        mSharedAnimationController.attachOnWindow(mWindowSession, mWindow);
     }
 
     /**
