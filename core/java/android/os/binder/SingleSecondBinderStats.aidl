@@ -31,6 +31,9 @@ parcelable SingleSecondBinderStats {
     /** The UID of the service being called. */
     int clientUid;
 
+    /** True if the call is blocking the main thread. */
+    boolean isBlockingMainThread;
+
     /** Total number of calls. */
     int callCount;
 

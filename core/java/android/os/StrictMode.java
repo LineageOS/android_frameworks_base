@@ -224,7 +224,7 @@ public final class StrictMode {
     private static final int MAX_OFFENSES_PER_LOOP = 10;
 
     /** @hide */
-    @IntDef(flag = true, prefix = { "DETECT_THREAD_", "PENALTY_" }, value = {
+    @IntDef(flag = true, prefix = { "DETECT_THREAD_", "PENALTY_", "BINDER_HINT_" }, value = {
             DETECT_THREAD_DISK_WRITE,
             DETECT_THREAD_DISK_READ,
             DETECT_THREAD_NETWORK,
@@ -241,6 +241,7 @@ public final class StrictMode {
             PENALTY_DEATH_ON_NETWORK,
             PENALTY_DEATH_ON_CLEARTEXT_NETWORK,
             PENALTY_DEATH_ON_FILE_URI_EXPOSURE,
+            BINDER_HINT_BLOCKING_MAIN_THREAD,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ThreadPolicyMask {}
@@ -364,8 +365,17 @@ public final class StrictMode {
     /** @hide */
     public static final int PENALTY_DEATH_ON_FILE_URI_EXPOSURE = 1 << 23;
 
+    /**
+     * Non-public Binder hints which indicates the call is blocking the main thread.
+     *
+     * <p>This must be kept in sync with the constant in libs/binder/include/binder/IPCThreadState.h
+     *
+     * @hide
+     */
+    public static final int BINDER_HINT_BLOCKING_MAIN_THREAD = 1 << 22;
+
     /** @hide */
-    public static final int PENALTY_ALL = 0xffff0000;
+    public static final int PENALTY_ALL = 0xffbf0000;
 
     /** @hide */
     public static final int NETWORK_POLICY_ACCEPT = 0;

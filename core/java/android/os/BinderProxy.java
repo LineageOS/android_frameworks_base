@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
+import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
@@ -61,6 +62,10 @@ public final class BinderProxy implements IBinder {
     volatile boolean mWarnOnBlocking = Binder.sWarnOnBlocking;
 
     private static volatile Binder.ProxyTransactListener sTransactListener = null;
+
+    // Store in thread local storage to avoid hitting synchronize blocks.
+    private static final ThreadLocal<Boolean> sMainThreadCache =
+            ThreadLocal.withInitial(() -> Looper.getMainLooper() == Looper.myLooper());
 
     private static class BinderProxyMapSizeException extends AssertionError {
         BinderProxyMapSizeException(String s) {
@@ -546,6 +551,25 @@ public final class BinderProxy implements IBinder {
     @RavenwoodKeep
     public native @Nullable IBinder getExtension() throws RemoteException;
 
+    @RavenwoodIgnore
+    void updateStrictModeBinderHintsIfNeeded() {
+        final int oldMask = StrictMode.getThreadPolicyMask();
+        final boolean newIsMainThread = sMainThreadCache.get();
+        boolean oldIsMainThread = (oldMask & StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD) != 0;
+        if (oldIsMainThread != newIsMainThread) {
+            int newMask = oldMask;
+            if (newIsMainThread) {
+                newMask |= StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD;
+            } else {
+                newMask &= ~StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD;
+            }
+
+            if (newMask != oldMask) {
+                StrictMode.setThreadPolicyMask(newMask);
+            }
+        }
+    }
+
     /**
      * Perform a binder transaction on a proxy.
      *
@@ -620,6 +644,8 @@ public final class BinderProxy implements IBinder {
         if ((flags & FLAG_ONEWAY) == 0 && AppOpsManager.isListeningForOpNoted()) {
             flags |= FLAG_COLLECT_NOTED_APP_OPS;
         }
+
+        updateStrictModeBinderHintsIfNeeded();
 
         try {
             final boolean result = transactNative(code, data, reply, flags);

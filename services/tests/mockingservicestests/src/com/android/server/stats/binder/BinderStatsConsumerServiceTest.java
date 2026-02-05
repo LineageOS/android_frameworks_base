@@ -69,7 +69,7 @@ public class BinderStatsConsumerServiceTest {
     private BinderStatsConsumerService mService;
     private static final int SPAM_STATS_ATOM_ID = 1064;
     private static final int CALL_STATS_ATOM_ID = 1090;
-    private static final int DROPPED_STATS_ATOM_ID = 1370;
+    private static final int DROPPED_STATS_ATOM_ID = 1378;
     private static final long TEST_START_TIME = 100_000L;
     private static final long TEST_FLUSH_TIME = TEST_START_TIME + 60_001L;
 
@@ -117,6 +117,7 @@ public class BinderStatsConsumerServiceTest {
         builder.writeLong(/* secondsWithAtLeast125Calls= */ 0);
         builder.writeLong(/* secondsWithAtLeast250Calls= */ 0);
         builder.writeIntArray(new int[0]);
+        builder.writeBoolean(/* isBlockingMainThread= */ false);
         return builder.usePooledBuffer().build();
     }
 
@@ -149,6 +150,7 @@ public class BinderStatsConsumerServiceTest {
         builder.writeLong(stat.callCount >= 125 ? aggregationCount : 0);
         builder.writeLong(stat.callCount >= 250 ? aggregationCount : 0);
         builder.writeIntArray(expectedHistogram);
+        builder.writeBoolean(stat.isBlockingMainThread);
         return builder.usePooledBuffer().build();
     }
 
@@ -246,6 +248,7 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
+        stats[0].isBlockingMainThread = true;
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 10;
@@ -288,6 +291,7 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[2];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
+        stats[0].isBlockingMainThread = true;
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 10;
@@ -302,6 +306,7 @@ public class BinderStatsConsumerServiceTest {
         }
         stats[1] = new SingleSecondBinderStats();
         stats[1].clientUid = 1001;
+        stats[1].isBlockingMainThread = false;
         stats[1].interfaceDescriptor = "com.example.IBar";
         stats[1].aidlMethod = "foo";
         stats[1].callCount = 20;
@@ -361,6 +366,7 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
+        stats[0].isBlockingMainThread = true;
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 150; // Should trigger >= 125 spam counter
@@ -414,6 +420,7 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats[] stats1 = new SingleSecondBinderStats[1];
         stats1[0] = new SingleSecondBinderStats();
         stats1[0].clientUid = 1000;
+        stats1[0].isBlockingMainThread = true;
         stats1[0].interfaceDescriptor = "com.example.IFoo";
         stats1[0].aidlMethod = "bar";
         stats1[0].callCount = 10;
@@ -440,6 +447,7 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats[] stats2 = new SingleSecondBinderStats[1];
         stats2[0] = new SingleSecondBinderStats();
         stats2[0].clientUid = 1001;
+        stats2[0].isBlockingMainThread = false;
         stats2[0].interfaceDescriptor = "com.example.IBar";
         stats2[0].aidlMethod = "foo";
         stats2[0].callCount = 5;
