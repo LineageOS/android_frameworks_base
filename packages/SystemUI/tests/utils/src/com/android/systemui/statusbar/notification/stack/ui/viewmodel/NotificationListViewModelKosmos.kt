@@ -33,6 +33,7 @@ import com.android.systemui.statusbar.notification.shelf.ui.viewmodel.notificati
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.userSetupInteractor
+import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 
 val Kosmos.notificationListViewModel by Fixture {
     NotificationListViewModel(
@@ -53,6 +54,7 @@ val Kosmos.notificationListViewModel by Fixture {
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,
         userSetupInteractor = userSetupInteractor,
+        selectedUserInteractor = fakeSelectedUserInteractor,
         bgDispatcher = testDispatcher,
         dumpManager = dumpManager,
     )

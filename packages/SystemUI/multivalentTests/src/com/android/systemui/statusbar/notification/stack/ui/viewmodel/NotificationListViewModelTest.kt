@@ -57,15 +57,18 @@ import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmos
+import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 import com.android.systemui.util.ui.isAnimating
 import com.android.systemui.util.ui.value
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -75,7 +78,12 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
 
     private val kosmos =
         testKosmos().apply {
-            fakeFeatureFlagsClassic.apply { set(Flags.FULL_SCREEN_USER_SWITCHER, false) }
+            fakeFeatureFlagsClassic.apply {
+                set(Flags.FULL_SCREEN_USER_SWITCHER, false)
+                set(android.multiuser.Flags.FLAG_HSU_DISABLE_NOTIFICATIONS, false)
+            }
+            whenever(fakeSelectedUserInteractor.isCurrentUserHeadlessSystemUser)
+                .thenReturn(MutableStateFlow(false))
         }
 
     private lateinit var underTest: NotificationListViewModel
@@ -732,6 +740,19 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             runCurrent()
 
             // THEN footer is hidden
+            assertThat(shouldShow?.value).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_SCENE_CONTAINER, android.multiuser.Flags.FLAG_HSU_DISABLE_NOTIFICATIONS)
+    fun shouldShowFooterView_falseWhenHeadlessSystemUser() =
+        kosmos.runTest {
+            // WHEN the user is the headless system user
+            whenever(fakeSelectedUserInteractor.isCurrentUserHeadlessSystemUser)
+                .thenReturn(MutableStateFlow(true))
+
+            // THEN footer is hidden
+            val shouldShow by collectLastValue(underTest.shouldShowFooterView)
             assertThat(shouldShow?.value).isFalse()
         }
 

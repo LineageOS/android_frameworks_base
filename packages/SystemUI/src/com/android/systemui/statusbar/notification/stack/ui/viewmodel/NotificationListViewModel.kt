@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
 import android.graphics.RectF
+import android.multiuser.Flags.hsuDisableNotifications
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
@@ -38,6 +39,7 @@ import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shelf.ui.viewmodel.NotificationShelfViewModel
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.util.kotlin.combine
 import com.android.systemui.util.kotlin.sample
@@ -81,6 +83,7 @@ constructor(
     shadeInteractor: ShadeInteractor,
     shadeModeInteractor: ShadeModeInteractor,
     userSetupInteractor: UserSetupInteractor,
+    selectedUserInteractor: SelectedUserInteractor,
     @Background bgDispatcher: CoroutineDispatcher,
     dumpManager: DumpManager,
 ) : FlowDumperImpl(dumpManager) {
@@ -265,16 +268,22 @@ constructor(
                     notificationStackInteractor.isShowingOnLockscreen,
                     shadeInteractor.isQsFullscreen,
                     remoteInputInteractor.isRemoteInputActive,
+                    selectedUserInteractor.isCurrentUserHeadlessSystemUser,
                 ) {
                     shadeMode,
                     hasNotifications,
                     isUserSetUp,
                     isShowingOnLockscreen,
                     qsFullScreen,
-                    isRemoteInputActive ->
+                    isRemoteInputActive,
+                    isCurrentUserHeadlessSystemUser ->
                     val dualShade = shadeMode is ShadeMode.Dual
                     val singleShade = shadeMode is ShadeMode.Single
                     when {
+                        // Hide the footer when hsuDisableNotifications is enabled and it is
+                        // currently the HSU.
+                        hsuDisableNotifications() && isCurrentUserHeadlessSystemUser ->
+                            VisibilityChange.DISAPPEAR_WITH_ANIMATION
                         // Hide the footer when there are no notifications, unless it's Dual Shade.
                         !dualShade && !hasNotifications -> VisibilityChange.DISAPPEAR_WITH_ANIMATION
                         // Hide the footer until the user setup is complete, to prevent access
