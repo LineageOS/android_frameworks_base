@@ -20,6 +20,7 @@ import static android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissi
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -125,10 +126,21 @@ abstract class UsbDialogActivity extends AlertActivity
                             mDialogHelper.getDeviceDescription()));
         }
 
-        mAlwaysUse.setOnCheckedChangeListener(this);
         mClearDefaultHint =
                 alwaysUseCheckboxView.findViewById(com.android.internal.R.id.clearDefaultHint);
         mClearDefaultHint.setVisibility(View.GONE);
+
+        if (enablePersistentUsbDevicePermissions()) {
+            // These are applicable only for the new version of the dialog
+            mAlwaysUse.setTextColor(getColor(com.android.internal.R.color.materialColorOnSurface));
+            mAlwaysUse.setButtonTintList(
+                    ColorStateList.valueOf(
+                            getColor(com.android.internal.R.color.materialColorPrimary)));
+            mClearDefaultHint.setTextColor(
+                    getColor(com.android.internal.R.color.materialColorOnSurfaceVariant));
+        }
+
+        mAlwaysUse.setOnCheckedChangeListener(this);
 
         return alwaysUseCheckboxView;
     }
