@@ -3041,6 +3041,18 @@ public class ActivityOptions extends ComponentOptions {
             mSharedAnimationParams = new SharedAnimationParams(animationParams);
         }
 
+        public ISharedAnimationProvider getISharedAnimationProvider() {
+            return mISharedAnimationProvider;
+        }
+
+        public SharedAnimationParams getSharedAnimationParams() {
+            return mSharedAnimationParams;
+        }
+
+        public IWindow getPivotWindow() {
+            return mPivotWindow;
+        }
+
         private SharedSurfaceAnimationInfo(Parcel in) {
             mPivotWindow = IWindow.Stub.asInterface(in.readStrongBinder());
             mISharedAnimationProvider = ISharedAnimationProvider.Stub.asInterface(

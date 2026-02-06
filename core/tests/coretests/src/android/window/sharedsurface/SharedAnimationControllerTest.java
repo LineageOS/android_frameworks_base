@@ -18,6 +18,7 @@ package android.window.sharedsurface;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -26,6 +27,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.platform.test.annotations.EnableFlags;
 import android.view.IWindow;
 import android.view.IWindowSession;
 import android.view.SurfaceControl;
@@ -48,6 +50,7 @@ import java.util.concurrent.Executor;
  */
 @SmallTest
 @RunWith(org.junit.runners.JUnit4.class)
+@EnableFlags(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public class SharedAnimationControllerTest {
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private SharedAnimationController mController;
@@ -58,24 +61,34 @@ public class SharedAnimationControllerTest {
     public void setUp() {
         MockitoAnnotations.openMocks(this);
         mController = new SharedAnimationController(Looper.getMainLooper());
-        mController.attachOnWindow(mMockSession, mMockWindow);
+    }
+
+    @Test
+    public void testAddProviderRequiresWindow() throws RemoteException {
+        SharedAnimationProvider provider = createProvider("test");
+        // Not attached
+        mController.addSharedAnimationProvider(provider);
+        waitHandlerIdle(mMainHandler);
+        verify(mMockSession, never()).addSharedAnimationProvider(any(), any(), any(), any());
     }
 
     @Test
     public void testAddSharedAnimationProvider() throws RemoteException {
-        final SharedAnimationProvider provider = createProvider();
+        mController.attachOnWindow(mMockSession, mMockWindow);
+        final SharedAnimationProvider provider = createProvider("test");
 
         mController.addSharedAnimationProvider(provider);
         waitHandlerIdle(mMainHandler);
 
         // Verify IPC call was made
         verify(mMockSession).addSharedAnimationProvider(
-                eq(mMockWindow), any(), any(), any());
+                eq(mMockWindow), any(ISharedAnimationProvider.class), any(), any());
     }
 
     @Test
     public void testAddSharedAnimationProviderDuplicate() throws RemoteException {
-        final SharedAnimationProvider provider = createProvider();
+        mController.attachOnWindow(mMockSession, mMockWindow);
+        final SharedAnimationProvider provider = createProvider("test");
 
         mController.addSharedAnimationProvider(provider);
         mController.addSharedAnimationProvider(provider); // Duplicate
@@ -87,8 +100,22 @@ public class SharedAnimationControllerTest {
     }
 
     @Test
+    public void testValidateFiltersFailsOnDuplicateFilterAcrossProviders() throws RemoteException {
+        mController.attachOnWindow(mMockSession, mMockWindow);
+        final SharedAnimationProvider provider1 = createProvider("test.pkg");
+        mController.addSharedAnimationProvider(provider1);
+        final SharedAnimationProvider provider2 = createProvider("test.pkg");
+        mController.addSharedAnimationProvider(provider2);
+        waitHandlerIdle(mMainHandler);
+        // Only the first provider should have been added
+        verify(mMockSession, times(1))
+                .addSharedAnimationProvider(any(), any(), any(), any());
+    }
+
+    @Test
     public void testAddSharedAnimationProviderIPCExceptionRollsBack() throws RemoteException {
-        final SharedAnimationProvider provider = createProvider();
+        mController.attachOnWindow(mMockSession, mMockWindow);
+        final SharedAnimationProvider provider = createProvider("test");
         doThrow(new RemoteException("Binder failed"))
                 .when(mMockSession)
                 .addSharedAnimationProvider(any(), any(), any(), any());
@@ -109,7 +136,37 @@ public class SharedAnimationControllerTest {
                 eq(mMockWindow), any(), any(), any());
     }
 
-    private SharedAnimationProvider createProvider() {
+    @Test
+    public void testUpdateFilterSuccess() throws RemoteException {
+        mController.attachOnWindow(mMockSession, mMockWindow);
+        final SharedAnimationProvider provider = createProvider("test.pkg");
+        mController.addSharedAnimationProvider(provider);
+        waitHandlerIdle(mMainHandler);
+
+        final SharedAnimationFilter newFilter = new SharedAnimationFilter
+                .Builder()
+                .setPackageName("new.pkg").setUserId(0).build();
+        provider.addSharedAnimationFilter(newFilter);
+        waitHandlerIdle(mMainHandler);
+        verify(mMockSession, times(1)).updateSharedAnimationFilters(any(), any());
+    }
+
+    @Test
+    public void testUpdateParamsSuccess() throws RemoteException {
+        mController.attachOnWindow(mMockSession, mMockWindow);
+        final SharedAnimationProvider provider = createProvider("test");
+        mController.addSharedAnimationProvider(provider);
+
+        final SharedAnimationParams params = new SharedAnimationParams();
+        provider.updateSharedAnimationParams(params);
+
+        mController.updateSharedAnimationParams(provider);
+        waitHandlerIdle(mMainHandler);
+        verify(mMockSession, times(1))
+                .updateSharedAnimationParams(any(), eq(params));
+    }
+
+    private SharedAnimationProvider createProvider(String pkg) {
         final Executor mainExecutor = new HandlerExecutor(mMainHandler);
         final SharedAnimationProvider provider = new SharedAnimationProvider(mainExecutor) {
             @Override
@@ -120,8 +177,9 @@ public class SharedAnimationControllerTest {
             }
         };
 
+
         final SharedAnimationFilter filter = new SharedAnimationFilter.Builder()
-                .setPackageName("test")
+                .setPackageName(pkg)
                 .setUserId(0)
                 .build();
         provider.addSharedAnimationFilter(filter);

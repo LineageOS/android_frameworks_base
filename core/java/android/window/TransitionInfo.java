@@ -57,6 +57,7 @@ import android.os.Parcelable;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+import android.window.sharedsurface.SharedSurfaceProviderInfo;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -1249,6 +1250,7 @@ public final class TransitionInfo implements Parcelable {
         private CustomActivityTransition mCustomActivityOpenTransition;
         private CustomActivityTransition mCustomActivityCloseTransition;
         private int mUserId;
+        private SharedSurfaceProviderInfo mSharedSurfaceProviderInfo;
 
         private AnimationOptions(int type) {
             mType = type;
@@ -1267,6 +1269,7 @@ public final class TransitionInfo implements Parcelable {
             mCustomActivityOpenTransition = in.readTypedObject(CustomActivityTransition.CREATOR);
             mCustomActivityCloseTransition = in.readTypedObject(CustomActivityTransition.CREATOR);
             mUserId = in.readInt();
+            mSharedSurfaceProviderInfo = in.readTypedObject(SharedSurfaceProviderInfo.CREATOR);
         }
 
         /** Make basic customized animation for a package */
@@ -1306,6 +1309,10 @@ public final class TransitionInfo implements Parcelable {
                 }
             }
             customTransition.addCustomActivityTransition(enterResId, exitResId, backgroundColor);
+        }
+
+        public void setSharedAnimationProvider(@NonNull SharedSurfaceProviderInfo provider) {
+            mSharedSurfaceProviderInfo = provider;
         }
 
         /**
@@ -1430,6 +1437,12 @@ public final class TransitionInfo implements Parcelable {
             return open ? mCustomActivityOpenTransition : mCustomActivityCloseTransition;
         }
 
+        /** Return shared surface animation provider if existed. */
+        @Nullable
+        public SharedSurfaceProviderInfo getSharedSurfaceProviderInfo() {
+            return mSharedSurfaceProviderInfo;
+        }
+
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mType);
@@ -1444,6 +1457,7 @@ public final class TransitionInfo implements Parcelable {
             dest.writeTypedObject(mCustomActivityOpenTransition, flags);
             dest.writeTypedObject(mCustomActivityCloseTransition, flags);
             dest.writeInt(mUserId);
+            dest.writeTypedObject(mSharedSurfaceProviderInfo, flags);
         }
 
         @NonNull

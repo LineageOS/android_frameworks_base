@@ -116,6 +116,9 @@ import android.window.TaskFragmentAnimationParams;
 import android.window.TaskFragmentOrganizer;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo.DisplayChange;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationParams;
+import android.window.sharedsurface.SharedSurfaceProviderInfo;
 
 import androidx.annotation.NonNull;
 import androidx.test.filters.SmallTest;
@@ -745,6 +748,91 @@ public class TransitionTests extends WindowTestsBase {
         assertEquals(1, info.getRootCount());
         assertEquals(otherDisplay.getDisplayId(),
                 info.getRoot(info.findRootIndex(otherDisplay.getDisplayId())).getDisplayId());
+    }
+
+    @Test
+    public void testOverrideSharedAnimationToInfoIfNecessary() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+
+        // Setup the mock data for the shared animation
+        // 1. Target task and activity (opening)
+        final Task targetTask = createTask(mDisplayContent);
+        final ActivityRecord targetActivity = createActivityRecord(targetTask);
+
+        // 2. Pivot task and activity (closing/existing)
+        final Task pivotTask = createTask(mDisplayContent);
+        final ActivityRecord pivotActivity = createActivityRecord(pivotTask);
+        final WindowState pivotWindow = newWindowBuilder("pivotWindow", TYPE_BASE_APPLICATION)
+                .setWindowToken(pivotActivity).build();
+
+        final ISharedAnimationProvider provider = mock(ISharedAnimationProvider.class);
+        final SharedAnimationParams params = mock(SharedAnimationParams.class);
+
+        // Set the package-private field directly
+        transition.mLaunchSharedAnimationProvider = new Transition.LaunchSharedAnimationProvider(
+                targetActivity, pivotWindow, provider, params);
+
+        final TransitionInfo info = new TransitionInfo(TRANSIT_OPEN, 0);
+
+        // We need to ensure mTargets and info.getChanges() are aligned by index.
+        transition.mTargets = new ArrayList<>();
+
+        // Change 1: Pivot Task
+        final TransitionInfo.Change pivotChange = new TransitionInfo.Change(
+                pivotTask.mRemoteToken.toWindowContainerToken(), pivotTask.getAnimationLeash());
+        pivotChange.setMode(TRANSIT_CLOSE);
+        info.addChange(pivotChange);
+
+        final Transition.ChangeInfo ciPivot = new Transition.ChangeInfo(pivotTask, true, false);
+        transition.mTargets.add(ciPivot);
+
+        // Change 2: Target Task (receives the shared animation provider)
+        final TransitionInfo.Change targetChange = new TransitionInfo.Change(
+                targetTask.mRemoteToken.toWindowContainerToken(), targetTask.getAnimationLeash());
+        targetChange.setMode(TRANSIT_OPEN);
+        info.addChange(targetChange);
+
+        final Transition.ChangeInfo ciTarget = new Transition.ChangeInfo(targetTask, false, true);
+        transition.mTargets.add(ciTarget);
+
+        // Call the method under test
+        transition.overrideSharedAnimationToInfoIfNecessary(info);
+
+        // Verify that targetChange now has AnimationOptions with the SharedSurfaceProviderInfo
+        final TransitionInfo.AnimationOptions options = targetChange.getAnimationOptions();
+        assertNotNull("AnimationOptions should not be null", options);
+
+        final SharedSurfaceProviderInfo providerInfo = options.getSharedSurfaceProviderInfo();
+        assertNotNull("SharedSurfaceProviderInfo should not be null", providerInfo);
+        assertEquals(provider, providerInfo.mISharedAnimationProvider);
+        assertEquals(params, providerInfo.mSharedAnimationParams);
+
+        // Verify the pivot token is set to the pivot task's token
+        assertEquals(pivotTask.mRemoteToken.toWindowContainerToken(), providerInfo.mPivotToken);
+    }
+
+    @Test
+    public void testCalculateAnimationOptionsForTaskTransition() {
+        final Task closingTask = createTask(mDisplayContent);
+        createActivityRecord(closingTask);
+        closingTask.setVisibleRequested(false); // Mock that the task is closing
+        final Transition.ChangeInfo ci = new Transition.ChangeInfo(closingTask, true, false);
+        final ArrayList<Transition.ChangeInfo> sortedTargets = new ArrayList<>();
+        sortedTargets.add(ci);
+
+        // Mock the SharedSurfaceAnimationManager
+        spyOn(mWm.mSharedSurfaceAnimationManager);
+        final SharedSurfaceProviderInfo providerInfo = new SharedSurfaceProviderInfo();
+        doReturn(providerInfo).when(mWm.mSharedSurfaceAnimationManager)
+                .getMatchFilterProviderIfExist(eq(closingTask), eq(sortedTargets));
+
+        // Call the static method under test
+        final TransitionInfo.AnimationOptions options =
+                Transition.calculateAnimationOptionsForTaskTransition(sortedTargets);
+
+        // Verify that options were calculated correctly
+        assertNotNull("AnimationOptions should not be null", options);
+        assertEquals(providerInfo, options.getSharedSurfaceProviderInfo());
     }
 
     @Test
