@@ -89,9 +89,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.PlatformIconButton
 import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.thenIf
+import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
@@ -337,6 +339,10 @@ constructor(
                                 .graphicsLayer { alpha = detailsSurfaceAlpha },
                     ) {
                         val motionScheme = MaterialTheme.motionScheme
+                        val shouldUseWideLayout =
+                            !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
+                                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
+                            )
                         AnimatedContent(
                             targetState = viewModel.detailsPopup,
                             contentAlignment = Alignment.Center,
@@ -349,12 +355,14 @@ constructor(
                                         }
                                     )
                             },
-                            modifier = Modifier.widthIn(max = 352.dp),
+                            modifier =
+                                Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
                         ) { detailsPopup ->
                             val contentModifier = Modifier.fillMaxWidth()
                             when (detailsPopup) {
                                 RecordDetailsPopupType.Settings -> {
                                     RecordDetailsSettings(
+                                        shouldUseWideLayout = shouldUseWideLayout,
                                         parametersViewModel =
                                             viewModel.recordDetailsParametersViewModel,
                                         targetViewModel = viewModel.recordDetailsTargetViewModel,

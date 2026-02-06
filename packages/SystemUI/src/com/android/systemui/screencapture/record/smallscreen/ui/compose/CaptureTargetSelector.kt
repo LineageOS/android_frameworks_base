@@ -80,7 +80,6 @@ fun <T> CaptureTargetSelector(
             contentPadding = PaddingValues(horizontal = 16.dp),
             modifier =
                 Modifier.height(itemHeight)
-                    .width(272.dp)
                     .onGloballyPositioned { buttonWidthPx = it.size.width }
                     .semantics { role = Role.DropdownList },
         ) {
