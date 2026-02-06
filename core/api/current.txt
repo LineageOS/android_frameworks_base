@@ -17763,6 +17763,7 @@ package android.graphics {
     method public boolean isDecodeAsAlphaMaskEnabled();
     method public static boolean isMimeTypeSupported(@NonNull String);
     method public boolean isMutableRequired();
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static boolean isSandboxEnabled();
     method public boolean isUnpremultipliedRequired();
     method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_allocation_limit") public void setAllocationLimit(long);
     method public void setAllocator(int);
@@ -17774,6 +17775,7 @@ package android.graphics {
     method public void setMutableRequired(boolean);
     method public void setOnPartialImageListener(@Nullable android.graphics.ImageDecoder.OnPartialImageListener);
     method public void setPostProcessor(@Nullable android.graphics.PostProcessor);
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static void setSandboxEnabled(boolean) throws java.io.IOException;
     method public void setTargetColorSpace(android.graphics.ColorSpace);
     method public void setTargetSampleSize(@IntRange(from=1) int);
     method public void setTargetSize(@IntRange(from=1) @Px int, @IntRange(from=1) @Px int);

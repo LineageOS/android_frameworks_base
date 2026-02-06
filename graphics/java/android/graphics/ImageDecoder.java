@@ -45,6 +45,7 @@ import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Build;
+import android.os.RemoteException;
 import android.os.Trace;
 import android.ravenwood.annotation.RavenwoodIgnore;
 import android.system.ErrnoException;
@@ -54,6 +55,7 @@ import android.util.Size;
 import android.util.TypedValue;
 
 import com.android.graphics.hwui.flags.Flags;
+import com.android.internal.annotations.GuardedBy;
 
 import dalvik.system.CloseGuard;
 
@@ -70,6 +72,7 @@ import java.nio.ByteBuffer;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -875,6 +878,12 @@ public final class ImageDecoder implements AutoCloseable {
     private AssetFileDescriptor mAssetFd;
     private final AtomicBoolean mClosed = new AtomicBoolean();
     private final CloseGuard    mCloseGuard = CloseGuard.get();
+
+    private static final Object sSandboxLock = new Object();
+    @GuardedBy("sSandboxLock")
+    private static IImageDecoderService sSandboxService = null;
+    @GuardedBy("sSandboxLock")
+    private static boolean sSandboxEnabled = false;
 
     /**
      * Private constructor called by JNI. {@link #close} must be
@@ -2229,6 +2238,176 @@ public final class ImageDecoder implements AutoCloseable {
             }
         }
         sIsP010SupportedFlagsInitialized = true;
+    }
+
+    /**
+     * Spawn a new sandboxed process for image decoding.
+     *
+     * Each process that enables sandboxing will spawn its own isolated process to use to perform
+     * image decoding.
+     *
+     * Disabling the sandbox once it was created will not destroy the sandbox service, it will
+     * only prevent future decode requests from routing to the sandbox. Re-enabling the sandbox
+     * will resume routing to the sandbox.
+     *
+     * @throws IOException if the sandbox service could not be enabled when requested.
+     */
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+    public static void setSandboxEnabled(boolean enabled) throws IOException {
+        if (enabled) {
+            enableSandboxing();
+        } else {
+            disableSandboxing();
+        }
+    }
+
+    private static void enableSandboxing() throws IOException {
+        synchronized (sSandboxLock) {
+            if (sSandboxEnabled) return;
+
+            android.app.Application app = android.app.ActivityThread.currentApplication();
+            if (app == null) {
+                throw new IllegalStateException(
+                        "Failed to enable sandboxing: current application is null");
+            }
+            android.content.Context context = app.getApplicationContext();
+
+            android.content.Intent intent = new android.content.Intent();
+            intent.setComponent(new android.content.ComponentName("android",
+                                                    "android.graphics.ImageDecoderSandboxService"));
+
+            android.content.ServiceConnection conn = new android.content.ServiceConnection() {
+                @Override
+                public void onServiceConnected(android.content.ComponentName name,
+                                                android.os.IBinder service) {
+                    synchronized (sSandboxLock) {
+                        sSandboxService = IImageDecoderService.Stub.asInterface(service);
+                        try {
+                            // this often catches a dead service sooner than onServiceDisconnected
+                            service.linkToDeath(new android.os.IBinder.DeathRecipient() {
+                                @Override
+                                public void binderDied() {
+                                    synchronized (sSandboxLock) {
+                                        sSandboxService = null;
+                                    }
+                                }
+                            }, 0);
+                        } catch (RemoteException e) {
+                            sSandboxService = null;
+                        }
+                        sSandboxLock.notifyAll();
+                    }
+                }
+
+                @Override
+                public void onServiceDisconnected(android.content.ComponentName name) {
+                    synchronized (sSandboxLock) {
+                        sSandboxService = null;
+                    }
+                }
+            };
+
+            if (!context.bindService(intent, conn,
+                    android.content.Context.BIND_AUTO_CREATE
+                    | android.content.Context.BIND_IMPORTANT
+                    | android.content.Context.BIND_EXTERNAL_SERVICE)) {
+                sSandboxLock.notifyAll();
+                throw new IOException("Failed to bind to ImageDecoderSandboxService!");
+            }
+            sSandboxEnabled = true;
+        }
+    }
+
+    private static void disableSandboxing() {
+        synchronized (sSandboxLock) {
+            sSandboxEnabled = false;
+            sSandboxLock.notifyAll();
+        }
+    }
+
+    /**
+     * Return whether sandboxed decoding is enabled for this process.
+     */
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+    public static boolean isSandboxEnabled() {
+        synchronized (sSandboxLock) {
+            return sSandboxEnabled;
+        }
+    }
+
+    /* Some notes on crash recovery (times collected on a Pixel 8 XL device):
+     *
+     * First service launch takes ~150ms. This will hit the timeout if we cannot connect after
+     * 3 seconds.
+     *
+     * If a crash happens, there are two phases to recovery:
+     *
+     * 1) ~700ms is spent in tombstone collection
+     *  < sSandboxservice marked as null >
+     * 2) actual service reboot only takes ~50ms
+     *
+     * sSandboxService is our handle to the service. When the service is unavailable, we set this
+     * to null so future calls from the Java ImageDecoder know the service is not online. We set
+     * this to null in onServiceDisconnected() - this is when the activity manager
+     * tears down the service. We also set this to null via linkToDeath() - this is triggered by the
+     * binder driver as soon as the remote processes dies. Unfortunately, both of those happen only
+     * after the tombstone collection, which is the bulk of the recovery phase. This means that not
+     * just in-flight calls, but also subsequent calls to the service after a crash will throw an
+     * exception until the tombstone collection is complete. If we were to retry decodes when a
+     * connection failed, we would also end up retrying the decode that crashed which would cause
+     * multiple consecutive crashes so it seems we will just have to deal with this window of
+     * aborts unless we want to add extra complexity to fix this.
+     */
+    @NonNull
+    private static IImageDecoderService getSandboxServiceOrWait() throws IOException {
+        synchronized (sSandboxLock) {
+            if (!sSandboxEnabled) {
+                throw new IllegalStateException("Sandbox disabled, cannot get sandbox service");
+            }
+
+            if (sSandboxService != null && !sSandboxService.asBinder().pingBinder()) {
+                // sSandboxService was a stale binder handle
+                sSandboxService = null;
+            }
+
+            long deadline = System.currentTimeMillis() + 3000;
+            while (sSandboxService == null && sSandboxEnabled) {
+                long remaining = deadline - System.currentTimeMillis();
+                if (remaining <= 0) {
+                    break;
+                }
+                try {
+                    sSandboxLock.wait(remaining);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Interrupted waiting for ImageDecoder sandbox", e);
+                }
+            }
+
+            if (!sSandboxEnabled) {
+                throw new IllegalStateException("Sandbox disabled, cannot get sandbox service");
+            }
+
+            if (sSandboxService == null) {
+                throw new IOException("Timed out waiting for the sandbox to come online");
+            }
+
+            return sSandboxService;
+        }
+    }
+
+    /**
+     * Pings the sandbox service for connectivity check.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+    public static void pingSandbox() throws IOException {
+        IImageDecoderService service = getSandboxServiceOrWait();
+        try {
+            service.ping();
+        } catch (RemoteException e) {
+            throw new IOException("Failed to ping sandbox service");
+        }
     }
 
     /**
