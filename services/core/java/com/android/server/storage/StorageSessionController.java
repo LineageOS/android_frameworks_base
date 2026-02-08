@@ -274,8 +274,11 @@ public final class StorageSessionController {
      */
     public void onUnlockUser(int userId) throws ExternalStorageServiceException {
         Slog.i(TAG, "On user unlock " + userId);
-        if (userId == 0) {
-            initExternalStorageServiceComponent();
+        if (mExternalStorageServiceComponent == null) {
+            final UserInfo info = mUserManager.getUserInfo(userId);
+            if (info != null && info.isFull()) {
+                initExternalStorageServiceComponent(userId);
+            }
         }
     }
 
@@ -360,7 +363,8 @@ public final class StorageSessionController {
         }
     }
 
-    private void initExternalStorageServiceComponent() throws ExternalStorageServiceException {
+    private void initExternalStorageServiceComponent(int userId)
+            throws ExternalStorageServiceException {
         Slog.i(TAG, "Initialialising...");
         ProviderInfo provider = mContext.getPackageManager().resolveContentProvider(
                 MediaStore.AUTHORITY, PackageManager.MATCH_DIRECT_BOOT_AWARE
@@ -373,7 +377,7 @@ public final class StorageSessionController {
         mExternalStorageServicePackageName = provider.applicationInfo.packageName;
         mExternalStorageServiceAppId = UserHandle.getAppId(provider.getUid());
 
-        ServiceInfo serviceInfo = resolveExternalStorageServiceAsUser(UserHandle.USER_SYSTEM);
+        ServiceInfo serviceInfo = resolveExternalStorageServiceAsUser(userId);
         if (serviceInfo == null) {
             throw new ExternalStorageServiceException(
                     "No valid ExternalStorageService component found");
