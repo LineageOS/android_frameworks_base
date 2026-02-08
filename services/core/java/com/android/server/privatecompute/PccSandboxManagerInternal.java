@@ -18,6 +18,12 @@ package com.android.server.privatecompute;
 
 import static android.app.role.RoleManager.ROLE_ASSISTANT;
 
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PROXY_TRANSACTION_REPORTED__FAILURE_REASON__INCORRECT_PACKAGE_NAME;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PROXY_TRANSACTION_REPORTED__FAILURE_REASON__REMOTE_SERVICE_TERMINATED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PROXY_TRANSACTION_REPORTED__FAILURE_REASON__REMOTE_SERVICE_UNREACHABLE;
@@ -650,13 +656,18 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     }
 
     /**
-     * Returns true if the package {@code callerPackage} running under user
+     * Validates if the package {@code callerPackage} running under user
      * handle {@code callerUid} is allowed association with the package
      * {@code targetPackage} running under user handle {@code targetUid}.
+     *
+     * @return An encoded primitive integer containing both the boolean decision and the
+     *         integer {@code ASSOCIATION_TYPE} reason for telemetry logging.
+     *         The caller can decode the boolean decision and the reason using helper methods in
+     *         {@link PrivateComputeStatsLogUtil}.
      * {@code extras} are checked for some associations, to ensure one-way
      * information flow into the PCC sandbox.
      */
-    public boolean validateAssociationAllowed(
+    public int validateAssociationAllowed(
             int callerUid, String callerPackage, int targetUid, String targetPackage,
             @ActivityManagerService.AssociationType int associationType, @Nullable Bundle extras) {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER,
@@ -664,14 +675,18 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
         try {
             // Self-association is allowed.
             if (callerUid == targetUid) {
-                return true;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID,
+                        true);
             }
 
             final boolean callerIsPcc = Process.isPrivateComputeCoreUid(callerUid);
             final boolean targetIsPcc = Process.isPrivateComputeCoreUid(targetUid);
             // PCC to PCC association is allowed.
             if (callerIsPcc && targetIsPcc) {
-                return true;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX,
+                        true);
             }
 
             // Allow some non-PCC to PCC association, with one-way data flow enforced.
@@ -680,7 +695,14 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                     case ActivityManagerService.ASSOCIATION_TYPE_PROVIDER -> {
                         // ContentProvider association from regular to pcc components is disallowed
                         // because it can be used to egress sensitive data.
-                        return isPccTrustedSystemComponent(callerUid, callerPackage);
+                        boolean isPccTrustedSystemComponent = isPccTrustedSystemComponent(
+                                callerUid, callerPackage);
+                        return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                isPccTrustedSystemComponent
+                                        ?
+                                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER
+                                        : PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                                isPccTrustedSystemComponent);
                     }
                     case ActivityManagerService.ASSOCIATION_TYPE_RECEIVER,
                          ActivityManagerService.ASSOCIATION_TYPE_SERVICE -> {
@@ -688,15 +710,21 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                             if (!isPccTrustedSystemComponent(callerUid, callerPackage)) {
                                 PccBundleSanitizationUtil.sanitizeBundle(extras);
                             }
-                            return true;
+                            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                                    true);
                         } catch (IllegalArgumentException e) {
                             Slog.e(TAG, "Intent extras have disallowed data types", e);
-                            return false;
+                            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                                    false);
                         }
                     }
                     default -> {
                         // Should not be reached.
-                        return false;
+                        return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                                false);
                     }
                 }
             }
@@ -705,10 +733,14 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
             // if we're here, the caller is a PCC UID and the target is not.
             // Allow PCC to trusted component association.
             if (isPccTrustedSystemComponent(targetUid, targetPackage)) {
-                return true;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                        true);
             }
 
-            return false;
+            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                    false);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }

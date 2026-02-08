@@ -16,6 +16,13 @@
 
 package com.android.server.privatecompute;
 
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -593,11 +600,28 @@ public class PccSandboxManagerInternalTest {
     @Test
     @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToPcc_isAllowed() {
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                 PCC_UID_1, PCC_PACKAGE_1, PCC_UID_2, PCC_PACKAGE_2,
                 ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
 
-        assertTrue("Association between two PCC UIDs should be allowed", allowed);
+        assertTrue("Association between two PCC UIDs should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowed_sameUid_isAllowed() {
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                PCC_UID_1, PCC_PACKAGE_1, PCC_UID_1, PCC_PACKAGE_1,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+
+        assertTrue("Same UID association should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     @Test
@@ -608,14 +632,23 @@ public class PccSandboxManagerInternalTest {
         // Mock isSameApp for trusted packages used in tests
         when(mPackageManagerInternal.isSameApp(any(), anyInt(), anyInt())).thenReturn(true);
 
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-                PCC_UID_1, PCC_PACKAGE_1, PCS_UID, PCS_PACKAGE,
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(PCC_UID_1,
+                PCC_PACKAGE_1, PCS_UID, PCS_PACKAGE,
                 ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
-        assertTrue("Association between a PCC UID and a PCS UID should be allowed", allowed);
-        allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-            PCS_UID, PCS_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
-            ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
-        assertTrue("Association between a PCS UID and PCC UID should be allowed", allowed);
+        assertTrue("Association between a PCC UID and a PCS UID should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                PCS_UID, PCS_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertTrue("Association between a PCS UID and PCC UID should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     @Test
@@ -625,11 +658,15 @@ public class PccSandboxManagerInternalTest {
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(REGULAR_UID))
                 .thenReturn(false);
 
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-                PCC_UID_1, PCC_PACKAGE_1, REGULAR_UID, REGULAR_PACKAGE,
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(PCC_UID_1,
+                PCC_PACKAGE_1, REGULAR_UID, REGULAR_PACKAGE,
                 ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
 
-        assertFalse("Association between a PCC UID and a regular UID should be denied", allowed);
+        assertFalse("Association between a PCC UID and a regular UID should be denied",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     @Test
@@ -639,30 +676,40 @@ public class PccSandboxManagerInternalTest {
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(REGULAR_UID))
                 .thenReturn(false);
 
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                 REGULAR_UID, REGULAR_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
                 ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
 
-        assertTrue("Association between a regular UID and a PCC UID should be allowed", allowed);
+        assertTrue("Association between a regular UID and a PCC UID should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     @Test
     @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToTrustedUid_isAllowed() {
-        boolean allowed;
+        int decision;
         for (int trustedUid : PccSandboxManagerInternal.TRUSTED_UIDS) {
-            allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-                    PCC_UID_1, PCC_PACKAGE_1, trustedUid, REGULAR_PACKAGE,
+            decision = mPccSandboxManagerInternal.validateAssociationAllowed(PCC_UID_1,
+                    PCC_PACKAGE_1, trustedUid, REGULAR_PACKAGE,
                     ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
             assertTrue("Association between a PCC UID and a trusted UID should be"
-                    + " allowed", allowed);
+                    + " allowed", PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
 
             int trustedUidUser2 = UserHandle.getUid(USER_ID_2, trustedUid);
-            allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
+            decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                     PCC_UID_1, PCC_PACKAGE_1, trustedUidUser2, REGULAR_PACKAGE,
                     ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
             assertTrue("Association between a PCC UID and a trusted UID (user 2) should be"
-                    + " allowed", allowed);
+                    + " allowed", PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         }
     }
 
@@ -673,11 +720,14 @@ public class PccSandboxManagerInternalTest {
         // Mock isSameApp for trusted packages used in tests
         when(mPackageManagerInternal.isSameApp(any(), anyInt(), anyInt())).thenReturn(true);
         for (String trustedPackage : mPccSandboxManagerInternal.mPccTrustedPackages) {
-            boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-                    PCC_UID_1, PCC_PACKAGE_1, REGULAR_UID, trustedPackage,
+            int decision = mPccSandboxManagerInternal.validateAssociationAllowed(PCC_UID_1,
+                    PCC_PACKAGE_1, REGULAR_UID, trustedPackage,
                     ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
             assertTrue("Association between a PCC UID and a trusted package should be allowed",
-                    allowed);
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         }
     }
 
@@ -690,12 +740,15 @@ public class PccSandboxManagerInternalTest {
         // Mock isSameApp for trusted packages used in tests
         when(mPackageManagerInternal.isSameApp(any(), anyInt(), anyInt())).thenReturn(true);
 
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                 REGULAR_UID, REGULAR_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
                 ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
 
         assertFalse("Provider association between a regular UID and a PCC UID should be denied",
-                allowed);
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     @Test
@@ -705,12 +758,16 @@ public class PccSandboxManagerInternalTest {
         // Mock isSameApp for trusted packages used in tests
         when(mPackageManagerInternal.isSameApp(any(), anyInt(), anyInt())).thenReturn(true);
         for (String trustedPackage : mPccSandboxManagerInternal.mPccTrustedPackages) {
-            boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-                    TRUSTED_PACKAGE_UID, trustedPackage, PCC_UID_1, PCC_PACKAGE_1,
+            int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                    TRUSTED_PACKAGE_UID,
+                    trustedPackage, PCC_UID_1, PCC_PACKAGE_1,
                     ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
             assertTrue("Provider association between a trusted package and a PCC UID "
                             + "should be allowed",
-                    allowed);
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         }
     }
 
@@ -722,11 +779,15 @@ public class PccSandboxManagerInternalTest {
         Bundle extras = new Bundle();
         extras.putBinder("binder", new Binder());
 
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                 REGULAR_UID, REGULAR_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
                 ActivityManagerService.ASSOCIATION_TYPE_RECEIVER, extras);
 
-        assertFalse("Association with a Bundle containing a Binder should be denied", allowed);
+        assertFalse("Association with a Bundle containing a Binder should be denied",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         verify(mMockPccSandboxManagerService, times(1)).isPrivateComputeServicesUid(REGULAR_UID);
     }
 
@@ -738,12 +799,15 @@ public class PccSandboxManagerInternalTest {
         Bundle extras = new Bundle();
         extras.putBinder("binder", new Binder());
 
-        boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
-                REGULAR_UID, REGULAR_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(REGULAR_UID,
+                REGULAR_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
                 ActivityManagerService.ASSOCIATION_TYPE_SERVICE, extras);
 
         assertFalse("Service association with a Bundle containing a Binder should be denied",
-                allowed);
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         verify(mMockPccSandboxManagerService, times(1)).isPrivateComputeServicesUid(REGULAR_UID);
     }
 
@@ -760,11 +824,16 @@ public class PccSandboxManagerInternalTest {
         bundle.putBinder("binder", new Binder());
 
         for (String trustedPackage : mPccSandboxManagerInternal.mPccTrustedPackages) {
-            boolean allowed = mPccSandboxManagerInternal.validateAssociationAllowed(
+            int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                     PCC_UID_1, PCC_PACKAGE_1, REGULAR_UID, trustedPackage,
                     ActivityManagerService.ASSOCIATION_TYPE_SERVICE, bundle);
-            assertTrue("Association between a PCC UID and a trusted package with "
-                    + "binders should be allowed", allowed);
+            assertTrue(
+                    "Association between a PCC UID and a trusted package with binders should be "
+                            + "allowed",
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
             verify(mMockPccSandboxManagerService, times(0)).isPrivateComputeServicesUid(PCC_UID_1);
         }
     }

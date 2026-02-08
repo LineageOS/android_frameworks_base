@@ -156,6 +156,24 @@ import static android.view.Display.INVALID_DISPLAY;
 import static com.android.internal.util.FrameworkStatsLog.EXTRA_INTENT_KEYS_COLLECTED_ON_SERVER;
 import static com.android.internal.util.FrameworkStatsLog.INTENT_CREATOR_TOKEN_ADDED;
 import static com.android.internal.util.FrameworkStatsLog.UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__NEW_MUTABLE_IMPLICIT_PENDING_INTENT_RETRIEVED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_BY_RULES;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_PER_MANIFEST;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__ASSOCIATION_FROM_SYSTEM_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__ASSOCIATION_WITH_SYSTEM_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_PER_ALLOW_COMPONENT_ACCESS;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__PERMITTED_PER_ALLOW_COMPONENT_ACCESS;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SAME_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SELF_ASSOCIATION;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_FROM_SYSTEM_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_WITH_SYSTEM_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_BY_ALLOW_ASSOCIATION;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PACKAGE_ALLOW_ASSOCIATION_ABSENT;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PERMITTED_BY_ALLOW_ASSOCIATION;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
 import static com.android.sdksandbox.flags.Flags.sdkSandboxInstrumentationInfo;
 import static com.android.server.am.ActiveServices.FGS_SAW_RESTRICTIONS;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_ALL;
@@ -495,6 +513,7 @@ import com.android.internal.util.MemInfoReader;
 import com.android.internal.util.NamedLock;
 import com.android.internal.util.Preconditions;
 import com.android.internal.util.function.pooled.PooledLambda;
+import com.android.os.privatecompute.PrivateComputeAtomsLog;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.BootReceiver;
 import com.android.server.DeviceIdleInternal;
@@ -673,6 +692,17 @@ public class ActivityManagerService extends IActivityManager.Stub
             ASSOCIATION_TYPE_SERVICE,
     })
     public @interface AssociationType {}
+
+    @IntDef(prefix = {"COMPONENT_ACCESS_"}, value = {
+            COMPONENT_ACCESS_NO_POLICY,
+            COMPONENT_ACCESS_ALLOWED,
+            COMPONENT_ACCESS_DENIED,
+    })
+    private @interface ComponentAccessResult {}
+
+    private static final int COMPONENT_ACCESS_NO_POLICY = 0;
+    private static final int COMPONENT_ACCESS_ALLOWED = 1;
+    private static final int COMPONENT_ACCESS_DENIED = 2;
 
     /**
      * A content provider association.
@@ -2865,18 +2895,65 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     boolean validateAssociationAllowedLocked(String pkg1, int uid1,
             String pkg2, int uid2, @AssociationType int associationType, @Nullable Bundle extras) {
+        long startTimeNanos = SystemClock.elapsedRealtimeNanos();
+        boolean isCallerOrTargetPcc = Process.isPrivateComputeCoreUid(uid1)
+                || Process.isPrivateComputeCoreUid(uid2);
 
-        // Enforce system-level rules
-        if (!validateAssociationAllowedPerSystemLocked(
-                pkg1, uid1, pkg2, uid2, associationType, extras)) {
-            return false;
-        }
+        boolean appManifestAssociationChecked = false;
+        boolean isAssociationAllowed = false;
+        int systemAssociationDecisionReason =
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
+        int manifestAssociationDecisionReason =
+                PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
+        try {
+            // Enforce system-level rules
+            int systemAssociationDecision = validateAssociationAllowedPerSystemLocked(
+                    pkg1, uid1, pkg2, uid2, associationType, extras);
+            isAssociationAllowed =
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(systemAssociationDecision);
+            systemAssociationDecisionReason =
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(
+                            systemAssociationDecision);
+            if (!isAssociationAllowed) {
+                return false;
+            } else if (systemAssociationDecisionReason
+                    != PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN) {
+                PrivateComputeStatsLogUtil.logPccAssociationAllowType(
+                        PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_BY_RULES
+                );
+            }
 
-        // Enforce app-defined manifest policies
-        if (android.app.privatecompute.flags.Flags.enableAllowComponentAccess()
-                && !validateAssociationAllowedPerAppManifestLocked(pkg1, uid1, pkg2, uid2)) {
-            Slog.w(TAG, "Association denied by app manifest policy: " + pkg1 + " -> " + pkg2);
-            return false;
+            // Enforce app-defined manifest policies
+            if (android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
+                appManifestAssociationChecked = true;
+                int manifestAssociationDecision =
+                        validateAssociationAllowedPerAppManifestLocked(pkg1, uid1, pkg2, uid2,
+                                startTimeNanos, isCallerOrTargetPcc);
+                isAssociationAllowed =
+                        PrivateComputeStatsLogUtil.isAssociationAllowed(
+                                manifestAssociationDecision);
+                manifestAssociationDecisionReason =
+                        PrivateComputeStatsLogUtil.getAssociationDecisionReason(
+                                manifestAssociationDecision);
+
+                if (!isAssociationAllowed) {
+                    Slog.w(TAG,
+                            "Association denied by app manifest policy: " + pkg1 + " -> " + pkg2);
+                    return false;
+                }
+            }
+        } finally {
+            if (isCallerOrTargetPcc) {
+                PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                        isAssociationAllowed ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED :
+                                PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED,
+                        systemAssociationDecisionReason,
+                        manifestAssociationDecisionReason,
+                        SystemClock.elapsedRealtimeNanos() - startTimeNanos,
+                        appManifestAssociationChecked
+                );
+            }
         }
 
         return true;
@@ -2884,15 +2961,19 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     /**
      * Validates the association against system-level security rules.
-     * Returns true if the package {@code pkg1} running under user handle {@code uid1} is
-     * allowed association with the package {@code pkg2} running under user handle {@code uid2}.
+     * @return An encoded primitive integer containing both the boolean decision indicating
+     *         whether the package {@code pkg1} running under user handle {@code uid1} is
+     *         allowed association with the package {@code pkg2} running under user handle
+     *         {@code uid2}, and the integer {@code ASSOCIATION_TYPE} reason for telemetry logging.
+     *         The caller can decode the boolean decision and the reason using helper methods in
+     *         {@link PrivateComputeStatsLogUtil}.
      * <p> If either of the packages are running as  part of the core system, then the
      * association is implicitly allowed.
      * <p> {@code extras} are checked for some associations to enforce one-way data flow into the
      * PCC sandbox.
      */
-    boolean validateAssociationAllowedPerSystemLocked(String pkg1, int uid1, String pkg2, int uid2,
-            @AssociationType int associationType, @Nullable Bundle extras) {
+    int validateAssociationAllowedPerSystemLocked(String pkg1, int uid1,
+            String pkg2, int uid2, @AssociationType int associationType, @Nullable Bundle extras) {
         final boolean isPccFrameworkSupportEnabled = enablePccFrameworkSupport();
         if (isPccFrameworkSupportEnabled) {
             Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "validateAssociationAllowedLocked");
@@ -2902,9 +2983,13 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (isPccFrameworkSupportEnabled) {
                 callerOrTargetIsPcc = Process.isPrivateComputeCoreUid(uid1)
                         || Process.isPrivateComputeCoreUid(uid2);
-                if (callerOrTargetIsPcc && validateAssociationAllowedForPccLocked(
-                        uid1, pkg1, uid2, pkg2, associationType, extras)) {
-                    return true;
+                if (callerOrTargetIsPcc) {
+                    int associationDecision =
+                            validateAssociationAllowedForPccLocked(
+                                    uid1, pkg1, uid2, pkg2, associationType, extras);
+                    if (PrivateComputeStatsLogUtil.isAssociationAllowed(associationDecision)) {
+                        return associationDecision;
+                    }
                 }
             }
 
@@ -2912,9 +2997,27 @@ public class ActivityManagerService extends IActivityManager.Stub
             // Interactions with the system uid are always allowed, since that is the core system
             // that everyone needs to be able to interact with. Also allow reflexive associations
             // within the same uid.
-            if (uid1 == uid2 || UserHandle.getAppId(uid1) == SYSTEM_UID
-                    || UserHandle.getAppId(uid2) == SYSTEM_UID) {
-                return true;
+            if (uid1 == uid2) {
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        callerOrTargetIsPcc
+                                ? PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID
+                                : PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
+
+            } else if (UserHandle.getAppId(uid1) == SYSTEM_UID) {
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        callerOrTargetIsPcc
+                                ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_FROM_SYSTEM_UID
+                                : PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
+            } else if (UserHandle.getAppId(uid2) == SYSTEM_UID) {
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        callerOrTargetIsPcc
+                                ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_WITH_SYSTEM_UID
+                                : PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
             }
 
             // Check for association on both source and target packages.
@@ -2927,23 +3030,43 @@ public class ActivityManagerService extends IActivityManager.Stub
                 // Framework requires explicit allow associations in sysconfig from PCC
                 // with non-PCC packages.
                 if (associationsOfPkg1 == null && associationsOfPkg2 == null) {
-                    return false;
+                    return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                            PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PACKAGE_ALLOW_ASSOCIATION_ABSENT,
+                            false);
                 }
             }
 
             if (associationsOfPkg1 != null
                     && !associationsOfPkg1.isPackageAssociationAllowed(pkg2)) {
-                return false;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        callerOrTargetIsPcc
+                                ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_BY_ALLOW_ASSOCIATION
+                                : PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        false);
             }
 
             if (associationsOfPkg2 != null
                     && !associationsOfPkg2.isPackageAssociationAllowed(pkg1)) {
-                return false;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        callerOrTargetIsPcc
+                                ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_BY_ALLOW_ASSOCIATION
+                                : PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        false);
+            }
+
+            if (callerOrTargetIsPcc) {
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PERMITTED_BY_ALLOW_ASSOCIATION,
+                        true);
             }
 
             // For non-PCC: If no explicit associations are provided in the manifest at this
             // stage, then the app is allowed associations with any package.
-            return true;
+            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                    true);
         } finally {
             if (isPccFrameworkSupportEnabled) {
                 Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -2952,11 +3075,16 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     /**
-     * Returns true if the package {@code callerPackage} running under user
+     * Validates if the package {@code callerPackage} running under user
      * handle {@code callerUid} is allowed association with the package
      * {@code targetPackage} running under user handle {@code targetUid}.
+     *
+     * @return An encoded primitive integer containing both the boolean decision and the
+     *         integer {@code ASSOCIATION_TYPE} reason for telemetry logging.
+     *         The caller can decode the boolean decision and the reason using helper methods in
+     *         {@link PrivateComputeStatsLogUtil}.
      */
-    boolean validateAssociationAllowedForPccLocked(
+    int validateAssociationAllowedForPccLocked(
             int callerUid, String callerPackage, int targetUid, String targetPackage,
             @AssociationType int associationType, Bundle extras) {
         final boolean isPccFrameworkSupportEnabled = enablePccFrameworkSupport();
@@ -2967,7 +3095,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             final PccSandboxManagerInternal pccSandboxManagerInternal =
                     LocalServices.getService(PccSandboxManagerInternal.class);
             if (pccSandboxManagerInternal == null) {
-                return false;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN, false);
             }
             return pccSandboxManagerInternal.validateAssociationAllowed(
                     callerUid, callerPackage, targetUid, targetPackage, associationType, extras);
@@ -3096,11 +3225,12 @@ public class ActivityManagerService extends IActivityManager.Stub
      * <li>If the target is a <b>non-preinstalled package</b>, association with it is denied.</li>
      * </ul>
      */
-    private boolean isComponentAccessAllowedByPolicyLocked(
+    @ComponentAccessResult
+    private int isComponentAccessAllowedByPolicyLocked(
             String policyOwnerPkg, int policyOwnerUid, String candidatePkg, int candidateUid) {
 
         if (!android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-            return true;
+            return COMPONENT_ACCESS_ALLOWED;
         }
 
         PackageManagerInternal packageManagerInternal = getPackageManagerInternal();
@@ -3111,7 +3241,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         // If no policy is defined, access is allowed by default.
         if (policy == null) {
-            return true;
+            return COMPONENT_ACCESS_NO_POLICY;
         }
 
         // Policy exists. Fetch candidate details to verify signing.
@@ -3119,7 +3249,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (candidateInfo == null) {
             Slog.w(TAG, "Access denied: " + policyOwnerPkg + " blocks " + candidatePkg
                     + " (" + candidateUid + "): package not found");
-            return false;
+            return COMPONENT_ACCESS_DENIED;
         }
 
         final List<String> expectedDigests = new ArrayList<>();
@@ -3134,7 +3264,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (candidateInfo
                             .getSigningDetails()
                             .hasSha256Certificate(rule.getCertificateDigest())) {
-                        return true;
+                        return COMPONENT_ACCESS_ALLOWED;
                     }
                     expectedDigests.add(
                             HexDump.toHexString(rule.getCertificateDigest()).toUpperCase());
@@ -3146,7 +3276,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                             && (appInfo.flags & (ApplicationInfo.FLAG_SYSTEM
                             | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
                     if (isSystem) {
-                        return true;
+                        return COMPONENT_ACCESS_ALLOWED;
                     }
                 }
             }
@@ -3154,7 +3284,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         logAssociationDenialLocked(policyOwnerPkg, candidatePkg, candidateUid,
                 packageFoundInPolicy, expectedDigests, candidateInfo.getSigningDetails());
-        return false;
+        return COMPONENT_ACCESS_DENIED;
     }
 
     private void logAssociationDenialLocked(
@@ -3202,15 +3332,25 @@ public class ActivityManagerService extends IActivityManager.Stub
      * has added the tag in the manifest, it must explicitly allow the other.
      * If the calling package OR the target package is the System UID, this check is bypassed.
      * The System is implicitly trusted to access apps and to be accessed by apps.
+     *
+     * @return An encoded primitive integer containing both the boolean decision indicating whether
+     *         the association is allowed, and the integer {@code ASSOCIATION_TYPE} reason for
+     *         telemetry logging.
+     *         The caller can decode the boolean decision and the reason using helper methods in
+     *         {@link PrivateComputeStatsLogUtil}.
      */
-    private boolean validateAssociationAllowedPerAppManifestLocked(
-            String sourcePkg, int sourceUid, String targetPkg, int targetUid) {
+    private int validateAssociationAllowedPerAppManifestLocked(String sourcePkg, int sourceUid,
+            String targetPkg, int targetUid, long startTimeNanos, boolean isCallerOrTargetPcc) {
         if (!android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-            return true;
+            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                    PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                    true);
         }
         Trace.traceBegin(
                 Trace.TRACE_TAG_ACTIVITY_MANAGER,
                 "validateAssociationAllowedPerAppManifestLocked");
+
+        boolean hasPolicy = false;
         try {
             if (sourcePkg == null || targetPkg == null) {
                 if (!UserHandle.isCore(sourceUid) && !UserHandle.isCore(targetUid)) {
@@ -3218,33 +3358,95 @@ public class ActivityManagerService extends IActivityManager.Stub
                                     + "SourceUid: " + sourceUid + ", SourcePkg: " + sourcePkg
                                     + ", TargetUid: " + targetUid + ", TargetPkg: " + targetPkg);
                 }
-                return true;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
             }
+
             // Always allow self-communication.
-            if (sourceUid == targetUid || sourcePkg.equals(targetPkg)) {
-                return true;
+            if (sourceUid == targetUid) {
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        isCallerOrTargetPcc
+                                ? PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SAME_UID
+                                : PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
+            } else if (sourcePkg.equals(targetPkg)) {
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        isCallerOrTargetPcc
+                                ? PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SELF_ASSOCIATION
+                                : PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
             }
+
             // All system associations are allowed.
             if (UserHandle.getAppId(sourceUid) == Process.SYSTEM_UID
                     || UserHandle.getAppId(targetUid) == Process.SYSTEM_UID) {
-                return true;
+                if (isCallerOrTargetPcc && UserHandle.getAppId(sourceUid) == Process.SYSTEM_UID) {
+                    return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                            PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__ASSOCIATION_FROM_SYSTEM_UID,
+                            true);
+                } else if (isCallerOrTargetPcc
+                        && UserHandle.getAppId(targetUid) == Process.SYSTEM_UID) {
+                    return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                            PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__ASSOCIATION_WITH_SYSTEM_UID,
+                            true);
+                }
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        true);
             }
 
             // Egress: Source must allow Target.
-            if (!isComponentAccessAllowedByPolicyLocked(
-                    sourcePkg, sourceUid, targetPkg, targetUid)) {
-                return false;
+            @ComponentAccessResult int egressComponentAccessResult =
+                    isComponentAccessAllowedByPolicyLocked(sourcePkg, sourceUid, targetPkg,
+                            targetUid);
+            if (egressComponentAccessResult == COMPONENT_ACCESS_DENIED) {
+                hasPolicy = true;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        isCallerOrTargetPcc
+                                ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_PER_ALLOW_COMPONENT_ACCESS
+                                : PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        false);
             }
 
             // Ingress: Target must allow Source.
-            if (!isComponentAccessAllowedByPolicyLocked(
-                    targetPkg, targetUid, sourcePkg, sourceUid)) {
-                return false;
+            @ComponentAccessResult int ingressComponentAccessResult =
+                    isComponentAccessAllowedByPolicyLocked(targetPkg, targetUid, sourcePkg,
+                            sourceUid);
+            if (ingressComponentAccessResult == COMPONENT_ACCESS_DENIED) {
+                hasPolicy = true;
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        isCallerOrTargetPcc
+                                ?
+                                PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_PER_ALLOW_COMPONENT_ACCESS
+                                : PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                        false);
             }
 
-            return true;
+            hasPolicy = (egressComponentAccessResult != COMPONENT_ACCESS_NO_POLICY)
+                    || (ingressComponentAccessResult != COMPONENT_ACCESS_NO_POLICY);
+
+            if (isCallerOrTargetPcc && hasPolicy) {
+                PrivateComputeStatsLogUtil.logPccAssociationAllowType(
+                        PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_PER_MANIFEST
+                );
+                return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__PERMITTED_PER_ALLOW_COMPONENT_ACCESS,
+                        true);
+            }
+
+            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                    PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                    true);
+
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+
+            if (!isCallerOrTargetPcc && hasPolicy) {
+                PrivateComputeStatsLogUtil.logNonPccAppAssociationLatencyWithPolicy(
+                        SystemClock.elapsedRealtimeNanos() - startTimeNanos);
+            }
         }
     }
 
