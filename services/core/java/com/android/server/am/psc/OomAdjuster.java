@@ -2256,6 +2256,7 @@ public abstract class OomAdjuster {
         @CpuTimeReasons int cpuReasons = CPU_TIME_REASON_NONE;
         @ImplicitCpuTimeReasons int implicitCpuReasons = IMPLICIT_CPU_TIME_REASON_NONE;
 
+        // LINT.IfChange(getTransmittedCpuTimeReasons)
         if ((clientCpuCaps & PROCESS_CAPABILITY_CPU_TIME) != 0) {
             if (clientCpuReasons == CPU_TIME_REASON_TRANSMITTED_LEGACY) {
                 // Client has CPU_TIME only for a legacy reason.
@@ -2267,6 +2268,8 @@ public abstract class OomAdjuster {
                 cpuReasons = CPU_TIME_REASON_TRANSMITTED;
             }
         }
+        // LINT.ThenChange(CapabilityController.java:getTransmittedCpuTimeReasons)
+        // LINT.IfChange(getTransmittedImplicitCpuTimeReasons)
         if ((clientCpuCaps & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) != 0) {
             if (clientImplicitCpuReasons == IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY) {
                 // Client has IMPLICIT_CPU_TIME only for a legacy reason.
@@ -2278,6 +2281,7 @@ public abstract class OomAdjuster {
                 implicitCpuReasons = IMPLICIT_CPU_TIME_REASON_TRANSMITTED;
             }
         }
+        // LINT.ThenChange(CapabilityController.java:getTransmittedImplicitCpuTimeReasons)
         app.addCurCpuTimeReasons(cpuReasons);
         app.addCurImplicitCpuTimeReasons(implicitCpuReasons);
         return clientCpuCaps;

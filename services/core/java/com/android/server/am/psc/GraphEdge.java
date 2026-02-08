@@ -24,6 +24,9 @@ import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
+import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
+
 /**
  * A directional edge representing a relationship between nodes (processes) in the process graph. It
  * serves as a generic base class for defining how process importance values such as capabilities,
@@ -57,6 +60,12 @@ abstract class GraphEdge {
     void updateCachedCapabilityFilter() {
         mCachedCapabilityFilter = evaluateCapabilityFilter();
     }
+
+    /** Gets CPU time reasons output by this edge. */
+    abstract @CpuTimeReasons int getCpuTimeReasons();
+
+    /** Gets implicit CPU time reasons output by this edge. */
+    abstract @ImplicitCpuTimeReasons int getImplicitCpuTimeReasons();
 
     /**
      * Returns the source node of the edge.
