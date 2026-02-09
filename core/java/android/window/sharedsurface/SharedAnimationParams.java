@@ -20,6 +20,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Path;
+import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.PathParser;
@@ -44,8 +45,10 @@ import java.util.Objects;
 public final class SharedAnimationParams implements Parcelable {
     /**
      * The maximum duration of the animation in milliseconds.
+     *
+     * @hide
      */
-    private static final long MAXIMUM_ANIMATION_DURATION_MS = 1000;
+    public static final long MAXIMUM_ANIMATION_DURATION_MS = 1000;
 
     private final SparseArray<AnimationDescription> mAnimationSparseArray;
 
@@ -141,11 +144,21 @@ public final class SharedAnimationParams implements Parcelable {
 
         final List<AnimationDescription> uniqueDescriptions = new ArrayList<>();
         in.readTypedList(uniqueDescriptions, AnimationDescription.CREATOR);
+        if (uniqueDescriptions.size() > ANIMATIONS_FLAGS.length) {
+            throw new BadParcelableException("Too many unique descriptions: "
+                    + uniqueDescriptions.size());
+        }
 
         final int size = in.readInt();
+        if (size < 0 || size > ANIMATIONS_FLAGS.length) {
+            throw new BadParcelableException("Invalid animation sparse array size: " + size);
+        }
         for (int i = 0; i < size; i++) {
             final int flag = in.readInt();
             final int index = in.readInt();
+            if (index < 0 || index >= uniqueDescriptions.size()) {
+                throw new BadParcelableException("Invalid index for uniqueDescriptions: " + index);
+            }
             mAnimationSparseArray.put(flag, uniqueDescriptions.get(index));
         }
     }
