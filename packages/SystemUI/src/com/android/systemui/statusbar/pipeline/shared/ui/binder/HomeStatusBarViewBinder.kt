@@ -71,6 +71,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
         val primaryChipView: View = view.requireViewById(R.id.ongoing_activity_chip_primary)
         val systemInfoView = view.requireViewById<View>(R.id.status_bar_end_side_content)
         val clockView = view.requireViewById<View>(R.id.clock)
+        val networkTrafficCenterView = view.findViewById<View>(R.id.network_traffic_holder_center)
+        val networkTrafficStartView = view.findViewById<View>(R.id.network_traffic_holder_start)
         val legacyNotificationIcons =
             if (NotificationIconsInCompose.isEnabled) {
                 null
@@ -143,9 +145,13 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                             // Now apply the animation state, with its animator
                             when (animState) {
                                 AnimatingIn -> {
+                                    systemEventChipAnimateIn?.invoke(networkTrafficCenterView)
+                                    systemEventChipAnimateIn?.invoke(networkTrafficStartView)
                                     systemEventChipAnimateIn?.invoke(systemInfoView)
                                 }
                                 AnimatingOut -> {
+                                    systemEventChipAnimateOut?.invoke(networkTrafficCenterView)
+                                    systemEventChipAnimateOut?.invoke(networkTrafficStartView)
                                     systemEventChipAnimateOut?.invoke(systemInfoView)
                                 }
                                 else -> {
@@ -153,6 +159,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                                 }
                             }
                         } else {
+                            networkTrafficCenterView.adjustVisibility(baseVis)
+                            networkTrafficStartView.adjustVisibility(baseVis)
                             systemInfoView.adjustVisibility(baseVis)
                         }
                     }
