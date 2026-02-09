@@ -714,7 +714,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(node1);
         reachableNodes.add(node2);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         FlagAssert.assertThat(node1.getCapability()).hasSet(PROCESS_CAPABILITY_BFSL);
         FlagAssert.assertThat(node2.getCapability()).hasNotSet(PROCESS_CAPABILITY_BFSL);
@@ -738,7 +738,7 @@ public class CapabilityControllerTest {
         edges.add(edge);
         reachableNodes.add(target);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         // Target capabilities should be cleared, then updated from its incoming edge.
         assertThat(target.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_LOCATION);
@@ -779,7 +779,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_CPU_TIME
                 | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
@@ -830,7 +830,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
@@ -894,17 +894,37 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeC);
         reachableNodes.add(nodeD);
 
-        mCapabilityController.update(edges, reachableNodes);
-
         // Expected final states:
         // A: L|C|M|A
         // B: L|C|M|A
         // C: L|C|M
         // D: M|A
-        assertThat(nodeA.getCapability()).isEqualTo(capL | capC | capM | capA);
-        assertThat(nodeB.getCapability()).isEqualTo(capL | capC | capM | capA);
-        assertThat(nodeC.getCapability()).isEqualTo(capL | capC | capM);
-        assertThat(nodeD.getCapability()).isEqualTo(capM | capA);
+        final @ProcessCapability int expectedCapA = capL | capC | capM | capA;
+        final @ProcessCapability int expectedCapB = capL | capC | capM | capA;
+        final @ProcessCapability int expectedCapC = capL | capC | capM;
+        final @ProcessCapability int expectedCapD = capM | capA;
+
+        mCapabilityController.partialUpdate(edges, reachableNodes);
+
+        // Verify partial update result.
+        assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
+        assertThat(nodeB.getCapability()).isEqualTo(expectedCapB);
+        assertThat(nodeC.getCapability()).isEqualTo(expectedCapC);
+        assertThat(nodeD.getCapability()).isEqualTo(expectedCapD);
+
+        // Reset all the nodes.
+        nodeA.clearCapability();
+        nodeB.clearCapability();
+        nodeC.clearCapability();
+        nodeD.clearCapability();
+
+        mCapabilityController.fullUpdate(system);
+
+        // Verify full update result, which should be the same as partial update result.
+        assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
+        assertThat(nodeB.getCapability()).isEqualTo(expectedCapB);
+        assertThat(nodeC.getCapability()).isEqualTo(expectedCapC);
+        assertThat(nodeD.getCapability()).isEqualTo(expectedCapD);
     }
 
     /** Tests an update where only part of the graph is updated. */
@@ -939,7 +959,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);

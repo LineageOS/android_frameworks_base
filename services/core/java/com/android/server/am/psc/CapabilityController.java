@@ -84,6 +84,12 @@ final class CapabilityController {
                     | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE
                     | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
 
+    private static final Consumer<GraphEdge> sUpdateCachedCapabilityFilterConsumer =
+            GraphEdge::updateCachedCapabilityFilter;
+    private static final Consumer<GraphEdge> sResetTargetConsumer =
+            CapabilityController::resetTarget;
+    private static final Consumer<GraphEdge> sRevokeTargetBfslConsumer =
+            CapabilityController::revokeTargetBfsl;
     private static final Consumer<GraphEdge> sUpdateTargetConsumer =
             CapabilityController::updateTargetCapability;
 
@@ -455,6 +461,23 @@ final class CapabilityController {
         }
     }
 
+    /**
+     * Resets an edge's target's capabilities and CPU time reasons, and updates its incoming edge
+     * filters to prepare for an update.
+     */
+    private static void resetTarget(@NonNull GraphEdge edge) {
+        final ProcessNode node = edge.getTarget();
+        node.forEachIncomingEdge(sUpdateCachedCapabilityFilterConsumer);
+        node.clearCapability();
+        node.clearCpuTimeReasons();
+        node.clearImplicitCpuTimeReasons();
+    }
+
+    /** Applies {@link #revokeBfslCapability} to the given {@code edge}'s target. */
+    private static void revokeTargetBfsl(@NonNull GraphEdge edge) {
+        revokeBfslCapability(edge.getTarget());
+    }
+
     private final Consumer<GraphEdge> mUpdateAndEnqueueTargetConsumer =
             this::updateAndEnqueueTarget;
 
@@ -468,7 +491,7 @@ final class CapabilityController {
      * @param reachableNodes The list of nodes that are reachable from {@code edges} and may have
      *                       their capabilities changed in the update.
      */
-    void update(@NonNull ArrayList<GraphEdge> edges,
+    void partialUpdate(@NonNull ArrayList<GraphEdge> edges,
             @NonNull ArrayList<ProcessNode> reachableNodes) {
         if (!mPropagationQueue.isEmpty()) {
             Slog.w(TAG, "mPropagationQueue is not empty before partial update");
@@ -516,6 +539,29 @@ final class CapabilityController {
         for (int i = 0, size = reachableNodes.size(); i < size; i++) {
             revokeBfslCapability(reachableNodes.get(i));
         }
+    }
+
+    /**
+     * Performs a full update for all nodes in the process graph.
+     *
+     * @param systemNode The {@link SystemNode} of the process graph.
+     */
+    void fullUpdate(@NonNull GraphNode systemNode) {
+        if (!mPropagationQueue.isEmpty()) {
+            Slog.w(TAG, "mPropagationQueue is not empty before full update");
+            mPropagationQueue.clear();
+        }
+
+        // Update all edges' filters, and clear all nodes' capabilities.
+        systemNode.forEachOutgoingEdge(sResetTargetConsumer);
+
+        // Enqueue the system node, and propagate capabilities from nodes in the queue until no more
+        // capabilities can be added.
+        enqueueNode(systemNode);
+        propagate();
+
+        // Revoke PROCESS_CAPABILITY_BFSL for nodes whose procState is worse than BFGS.
+        systemNode.forEachOutgoingEdge(sRevokeTargetBfslConsumer);
     }
 
     /**

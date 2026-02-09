@@ -789,6 +789,12 @@ public class OomAdjusterImpl extends OomAdjuster {
         if (Flags.enableProcstateControllerComputation()) {
             mProcStateController.fullUpdate(SystemNode.getInstance());
         }
+        // Capability computation needs updated process state values, so this should be after
+        // computeConnectionsLSP and ProcStateController update. It also needs to be before
+        // postUpdateOomAdjInnerLSP because updated capabilities are read there.
+        if (Flags.enableCapabilityControllerComputation()) {
+            mCapabilityController.fullUpdate(SystemNode.getInstance());
+        }
 
         applyLruAdjust(mProcessList.getLruProcessesLOSP());
         postUpdateOomAdjInnerLSP(oomAdjReason, mActiveUids, now, nowElapsed, oldTime, true);
@@ -939,7 +945,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
-            mCapabilityController.update(mEdgesToUpdate, mReachableNodes);
+            mCapabilityController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         mEdgesToUpdate.clear();
         mReachableNodes.clear();
