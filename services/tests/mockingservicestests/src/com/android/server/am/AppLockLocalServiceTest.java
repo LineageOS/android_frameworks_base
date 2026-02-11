@@ -906,6 +906,63 @@ public class AppLockLocalServiceTest {
                 TEST_PACKAGE_1)).isFalse();
     }
 
+    @Test
+    public void onUserRemoved_appLockDisabledAndAppUnlocked() throws Exception {
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        mAppLockLocalService.onUserRemoved(TEST_USER_ID_1);
+
+        assertThat(mAppLockLocalService.isPackageAppLockEnabled(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).isFalse();
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void onUserRemoved_multiplePackages_notifiesAll() throws Exception {
+        // 1. Enable App Lock for multiple packages for a user
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_2, TEST_USER_ID_1);
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_3, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 2. Remove the user
+        mAppLockLocalService.onUserRemoved(TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 3. Verify user's state is removed and listeners are notified for all packages
+        assertThat(mAppLockLocalService.getAppLockEnabledPackages().get(TEST_USER_ID_1)).isNull();
+        assertThat(mListener.mUnlockedPackages).containsAtLeast(TEST_PACKAGE_1, TEST_PACKAGE_2,
+                TEST_PACKAGE_3);
+    }
+
+    @Test
+    public void onUserRemoved_userWithNoPackages_noOp() throws Exception {
+        // userId 3 is a profile user that was not initialized with App Lock packages
+        mAppLockLocalService.onUserRemoved(TEST_USER_ID_3);
+
+        assertThat(mAppLockLocalService.getAppLockEnabledPackages().get(TEST_USER_ID_3)).isNull();
+        assertThat(mListener.hasDefaultValues()).isTrue();
+    }
+
+    @Test
+    public void onUserRemoved_pendingLockJob_canceled() throws Exception {
+        // 1. Enable App Lock and queue a delayed lock job (grace period)
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isTrue();
+
+        // 2. Remove the user
+        mAppLockLocalService.onUserRemoved(TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 3. Verify the pending lock job was canceled and listener notified of unlock
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isFalse();
+        assertThat(mListener.mUnlockedPackages).contains(TEST_PACKAGE_1);
+    }
+
     private UidRecord setupProcessAndUidRecord(int processState) {
         ApplicationInfo info = new ApplicationInfo();
         info.packageName = TEST_PACKAGE_1;

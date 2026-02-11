@@ -100,7 +100,7 @@ public final class AppLockLocalService implements AppLockInternal,
     @GuardedBy("mLock")
     private final ArrayList<PackageLockedStateListener> mPackageLockedStateListeners =
             new ArrayList<>();
-    private final ActivityManagerService mAmService;
+    @VisibleForTesting final ActivityManagerService mAmService;
     private final ActivityTaskManagerInternal mAtmInternal;
     private final Injector mInjector;
     @VisibleForTesting
@@ -127,9 +127,8 @@ public final class AppLockLocalService implements AppLockInternal,
         Trace.beginSection(TAG + ".systemServicesReady");
         try {
             initAppLockLockedStates();
-            mPackageMonitor.register(mAmService.mContext, UserHandle.ALL,
-                    BackgroundThread.getHandler());
-            Context context = mAmService.mContext;
+            final Context context = mAmService.mContext;
+            mPackageMonitor.register(context, UserHandle.ALL, BackgroundThread.getHandler());
             final KeyguardManager keyguardManager = context.getSystemService(KeyguardManager.class);
             keyguardManager.addDeviceLockedStateListener(BackgroundThread.getExecutor(),
                     /* listener= */ this);
@@ -880,6 +879,7 @@ public final class AppLockLocalService implements AppLockInternal,
                     }
                     return;
                 }
+
                 final AppLockLockedState state = mService.getOrCreateAppLockLockedStateLocked(
                         mPackageName, mUserId);
                 if (Boolean.TRUE.equals(state.mLastSentLockedState)) {
@@ -933,6 +933,39 @@ public final class AppLockLocalService implements AppLockInternal,
             if (DEBUG) {
                 Slog.d(TAG, "SetPackageLockedRunnable: completed");
             }
+        }
+    }
+
+    /**
+     * Called by the {@link ActivityManagerService} when a user is removed from the device.
+     */
+    void onUserRemoved(int userId) {
+        final ArraySet<String> packagesToUnlock;
+        final ArrayList<PackageLockedStateListener> listenersToNotify;
+        synchronized (mLock) {
+            if (!mAppLockLockedStatesForUser.contains(userId)) {
+                return;
+            }
+            packagesToUnlock = new ArraySet<>(mAppLockLockedStatesForUser.get(userId).keySet());
+            listenersToNotify = copyPackageLockedStateListenersLocked();
+
+            for (int i = packagesToUnlock.size() - 1; i >= 0; i--) {
+                if (!updatePackageLockedStateLocked(packagesToUnlock.valueAt(i),
+                        userId, /* locked= */ false)) {
+                    // Don't need to notify already unlocked packages
+                    packagesToUnlock.removeAt(i);
+                }
+            }
+            mAppLockLockedStatesForUser.remove(userId);
+        }
+
+        for (int i = packagesToUnlock.size() - 1; i >= 0; i--) {
+            final String packageName = packagesToUnlock.valueAt(i);
+            if (DEBUG) {
+                Slog.d(TAG, "onUserRemoved for " + packageName);
+            }
+            dispatchPackageLockedStateChanged(listenersToNotify, packageName, userId, /* locked= */
+                    false);
         }
     }
 
