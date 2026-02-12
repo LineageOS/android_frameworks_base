@@ -65,4 +65,4 @@ option java_package com.android.systemui;
 # ---------------------------
 # KeyguardViewMediator.java
 # ---------------------------
-36080 sysui_keyguard (isOccluded|1),(animate|1)
+36080 sysui_keyguard (isOccluded|1)
