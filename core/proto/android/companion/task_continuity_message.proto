@@ -26,6 +26,8 @@ message TaskContinuityMessage {
     TaskStackBroadcastMessage task_stack_broadcast = 1;
     HandoffRequestMessage handoff_request = 2;
     HandoffRequestResultMessage handoff_request_result = 3;
+    UniversalClipboardClipMetadata universal_clipboard_metadata = 4;
+    UniversalClipboardClipChunkData universal_clipboard_chunk = 5;
   }
 }
 
@@ -62,4 +64,20 @@ message HandoffActivityDataMessage {
   string fallbackUri = 2;
   bytes extras = 3;
   repeated bytes signature_digests = 4;
+}
+
+message UniversalClipboardClipMetadata {
+  string transfer_id = 1;
+  string mime_type = 2;
+  int64 total_size = 3;
+  bool is_sensitive = 4;
+  string device_name = 5;
+  int64 timestamp_when_copied_ms = 6;
+}
+
+message UniversalClipboardClipChunkData {
+  string transfer_id = 1;
+  int32 chunk_id = 2;
+  bool is_final_chunk = 3;
+  bytes chunk_content = 4;
 }
