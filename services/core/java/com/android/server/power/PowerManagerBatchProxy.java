@@ -20,7 +20,6 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.ActivityManager.ProcessState;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.PowerManagerInternal;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.IntArray;
@@ -76,9 +75,9 @@ final class PowerManagerBatchProxy implements PowerManagerInternal.UidChangesBat
     private boolean mBatchingActive = false;
 
     PowerManagerBatchProxy(
-            @NonNull PowerManagerInternal localPowerManager, @NonNull Looper looper) {
+            @NonNull PowerManagerInternal localPowerManager, @NonNull Handler handler) {
         mLocalPowerManager = localPowerManager;
-        mHandler = new Handler(looper);
+        mHandler = handler;
     }
 
     @Override

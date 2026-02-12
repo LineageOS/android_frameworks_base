@@ -21,6 +21,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
+import android.os.Handler;
 import android.os.PowerManagerInternal;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.DisableFlags;
@@ -71,7 +72,9 @@ public class PowerManagerBatchProxyTest {
     @Before
     public void setUp() {
         mTestLooper = new TestLooper();
-        mProxy = new PowerManagerBatchProxy(mPowerManagerInternal, mTestLooper.getLooper());
+        mProxy =
+                new PowerManagerBatchProxy(
+                        mPowerManagerInternal, new Handler(mTestLooper.getLooper()));
     }
 
     @Test

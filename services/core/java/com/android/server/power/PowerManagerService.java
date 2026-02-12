@@ -8148,8 +8148,8 @@ public final class PowerManagerService extends SystemService
         }
 
         @Override
-        public PowerManagerBatchProxy getBatchProxy(@NonNull Looper looper) {
-            return new PowerManagerBatchProxy(this, looper);
+        public PowerManagerBatchProxy getBatchProxy() {
+            return new PowerManagerBatchProxy(this, mHandler);
         }
     }
 

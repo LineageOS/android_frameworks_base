@@ -2821,9 +2821,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     public void initPowerManagement() {
         mActivityTaskManager.onInitPowerManagement();
         mBatteryStatsService.initPowerManagement();
-        mPowerManagerBatch =
-                LocalServices.getService(PowerManagerInternal.class)
-                        .getBatchProxy(mHandlerThread.getLooper());
+        mPowerManagerBatch = LocalServices.getService(PowerManagerInternal.class).getBatchProxy();
     }
 
     /**
