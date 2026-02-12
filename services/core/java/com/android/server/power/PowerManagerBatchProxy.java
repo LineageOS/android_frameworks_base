@@ -35,14 +35,16 @@ import java.lang.annotation.RetentionPolicy;
 final class PowerManagerBatchProxy implements PowerManagerInternal.UidChangesBatch {
     private static final String TAG = "PowerManagerBatchProxy";
 
-    @IntDef(prefix = { "OP_" }, value = {
-            OP_START_UID_CHANGES,
-            OP_FINISH_UID_CHANGES,
-            OP_UID_ACTIVE,
-            OP_UID_IDLE,
-            OP_UID_GONE,
-            OP_UPDATE_UID_PROC_STATE,
-    })
+    @IntDef(
+            prefix = {"OP_"},
+            value = {
+                OP_START_UID_CHANGES,
+                OP_FINISH_UID_CHANGES,
+                OP_UID_ACTIVE,
+                OP_UID_IDLE,
+                OP_UID_GONE,
+                OP_UPDATE_UID_PROC_STATE,
+            })
     @Retention(RetentionPolicy.SOURCE)
     private @interface PowerManagerOp {}
 
@@ -58,29 +60,23 @@ final class PowerManagerBatchProxy implements PowerManagerInternal.UidChangesBat
     private static final int OP_UID_GONE = -5;
     private static final int OP_UPDATE_UID_PROC_STATE = -6;
 
-    private final Runnable mFlushRunnable = this::handleFlush;
     private final @NonNull PowerManagerInternal mLocalPowerManager;
     private final @NonNull Handler mHandler;
 
     /** The staging queue for operations awaiting a flush. */
     @GuardedBy("this")
     private IntArray mStagingOps = new IntArray();
-    /**
-     * The queue used for flushing operations to {@link PowerManagerInternal}.
-     * This queue is accessed exclusively on the handler thread and does not require a lock.
-     */
-    private IntArray mFlushingOps = new IntArray();
 
     /**
      * Whether we are currently batching operations (between startUidChanges and finishUidChanges).
-     * If true, operations are queued but not flushed until finishUidChanges is called.
-     * If false, each operation triggers an immediate flush.
+     * If true, operations are queued but not flushed until finishUidChanges is called. If false,
+     * each operation triggers an immediate flush.
      */
     @GuardedBy("this")
     private boolean mBatchingActive = false;
 
-    PowerManagerBatchProxy(@NonNull PowerManagerInternal localPowerManager,
-            @NonNull Looper looper) {
+    PowerManagerBatchProxy(
+            @NonNull PowerManagerInternal localPowerManager, @NonNull Looper looper) {
         mLocalPowerManager = localPowerManager;
         mHandler = new Handler(looper);
     }
@@ -105,11 +101,16 @@ final class PowerManagerBatchProxy implements PowerManagerInternal.UidChangesBat
             return;
         }
 
+        // Make a local copy of all the ops enqueued until now and dispatch them. Reset the internal
+        // buffer for the next batch.
+        final int[] ops;
         synchronized (this) {
             mStagingOps.add(OP_FINISH_UID_CHANGES);
             mBatchingActive = false;
+            ops = mStagingOps.toArray();
+            mStagingOps.clear();
         }
-        mHandler.post(mFlushRunnable);
+        notifyOps(ops);
     }
 
     @Override
@@ -148,93 +149,79 @@ final class PowerManagerBatchProxy implements PowerManagerInternal.UidChangesBat
         enqueueOp(OP_UPDATE_UID_PROC_STATE, uid, procState);
     }
 
-    /** Enqueues an operation with one integer argument. */
+    /**
+     * Enqueues an operation with one integer argument if a batch is active, otherwise dispatch that
+     * operation asynchronously.
+     */
     private void enqueueOp(@PowerManagerOp int op, int arg1) {
-        final boolean batchingActive;
         synchronized (this) {
-            mStagingOps.add(op);
-            mStagingOps.add(arg1);
-            batchingActive = mBatchingActive;
-        }
-
-        // Post the flush runnable outside the synchronized block to reduce the lock contention
-        // while interacting with the Handler.
-        if (!batchingActive) {
-            mHandler.post(mFlushRunnable);
-        }
-    }
-
-    /** Enqueues an operation with two integer arguments. */
-    private void enqueueOp(@PowerManagerOp int op, int arg1, int arg2) {
-        final boolean batchingActive;
-        synchronized (this) {
-            mStagingOps.add(op);
-            mStagingOps.add(arg1);
-            mStagingOps.add(arg2);
-            batchingActive = mBatchingActive;
-        }
-
-        // Post the flush runnable outside the synchronized block to reduce the lock contention
-        // while interacting with the Handler.
-        if (!batchingActive) {
-            mHandler.post(mFlushRunnable);
-        }
-    }
-
-    /** Swaps the staging and flushing queues, then processes all staged operations. */
-    private void handleFlush() {
-        // mFlushingOps should always be empty here, as it's cleared at the end of this method
-        // and only ever accessed on this handler's thread.
-        if (mFlushingOps.size() > 0) {
-            Slog.wtf(TAG, "mFlushingOps is not empty before swapping, dropping stale ops."
-                    + " mFlushingOps.size=" + mFlushingOps.size()
-                    + ", mStagingOps.size=" + mStagingOps.size());
-            mFlushingOps.clear();
-        }
-
-        synchronized (this) {
-            if (mStagingOps.size() == 0) {
+            if (mBatchingActive) {
+                mStagingOps.add(op);
+                mStagingOps.add(arg1);
                 return;
             }
-
-            // Swap the staging and flushing ops so we can process the queue outside
-            // the synchronized block, minimizing lock contention.
-            final IntArray temp = mStagingOps;
-            mStagingOps = mFlushingOps;
-            mFlushingOps = temp;
         }
 
-        final int size = mFlushingOps.size();
-        int i = 0;
-        while (i < size) {
-            final int op = mFlushingOps.get(i++);
-            switch (op) {
-                case OP_START_UID_CHANGES:
-                    mLocalPowerManager.startUidChanges();
-                    break;
-                case OP_FINISH_UID_CHANGES:
-                    mLocalPowerManager.finishUidChanges();
-                    break;
-                case OP_UID_ACTIVE:
-                    mLocalPowerManager.uidActive(mFlushingOps.get(i++));
-                    break;
-                case OP_UID_IDLE:
-                    mLocalPowerManager.uidIdle(mFlushingOps.get(i++));
-                    break;
-                case OP_UID_GONE:
-                    mLocalPowerManager.uidGone(mFlushingOps.get(i++));
-                    break;
-                case OP_UPDATE_UID_PROC_STATE:
-                    final int arg1 = mFlushingOps.get(i++);
-                    final int arg2 = mFlushingOps.get(i++);
-                    mLocalPowerManager.updateUidProcState(arg1, arg2);
-                    break;
-                default:
-                    Slog.wtf(TAG, "Unknown PowerManagerBatchProxy op: " + op);
-                    break;
+        notifyOps(new int[] {op, arg1});
+    }
+
+    /**
+     * Enqueues an operation with two integer arguments if a batch is active, otherwise dispatch
+     * that operation asynchronously.
+     */
+    private void enqueueOp(@PowerManagerOp int op, int arg1, int arg2) {
+        synchronized (this) {
+            if (mBatchingActive) {
+                mStagingOps.add(op);
+                mStagingOps.add(arg1);
+                mStagingOps.add(arg2);
+                return;
             }
         }
-        mFlushingOps.clear();
+
+        notifyOps(new int[] {op, arg1, arg2});
+    }
+
+    /**
+     * Dispatch the uid change operation encoded into the given int array to the PowerManagerService
+     * by using a Handler running on the Looper configured for this PowerManagerBatchProxy. This
+     * function should ideally always run outside of the PowerManagerBatchProxy's lock to minimize
+     * contention.
+     */
+    private void notifyOps(@NonNull int[] ops) {
+        Runnable processOps =
+                () -> {
+                    int i = 0;
+                    while (i < ops.length) {
+                        final int op = ops[i++];
+                        switch (op) {
+                            case OP_START_UID_CHANGES:
+                                mLocalPowerManager.startUidChanges();
+                                break;
+                            case OP_FINISH_UID_CHANGES:
+                                mLocalPowerManager.finishUidChanges();
+                                break;
+                            case OP_UID_ACTIVE:
+                                mLocalPowerManager.uidActive(ops[i++]);
+                                break;
+                            case OP_UID_IDLE:
+                                mLocalPowerManager.uidIdle(ops[i++]);
+                                break;
+                            case OP_UID_GONE:
+                                mLocalPowerManager.uidGone(ops[i++]);
+                                break;
+                            case OP_UPDATE_UID_PROC_STATE:
+                                final int arg1 = ops[i++];
+                                final int arg2 = ops[i++];
+                                mLocalPowerManager.updateUidProcState(arg1, arg2);
+                                break;
+                            default:
+                                Slog.wtf(TAG, "Unknown PowerManagerBatchProxy op: " + op);
+                                break;
+                        }
+                    }
+                };
+        mHandler.post(processOps);
     }
 
     private static boolean batchPowerManagerCalls() {
