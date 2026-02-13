@@ -37,6 +37,20 @@ enum class DecodeException {
     kSourceIncomplete = 2,
     kSourceMalformedData = 3,
     kGainmapExtractionFailed = 4,
+    kSandboxUnreachable = 5,
+};
+
+// These need to stay in sync with ImageDecoder.java's SandboxError
+enum class SandboxError {
+    kInputOutput = 1,
+    kOutOfMemory = 2,
+    kIllegalState = 3,
+    kSourceException = 4,
+    kSourceIncomplete = 5,
+    kSourceMalformedData = 6,
+    kGainmapExtractionFailed = 7,
+    kSandboxUnreachable = 8,
+    kHeifAvifImageFormat = 9,
 };
 
 // These need to stay in sync with PixelFormat.java's Format constants.

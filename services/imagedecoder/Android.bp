@@ -22,19 +22,44 @@ cc_library_shared {
     name: "libimagedecoder_sandbox",
     srcs: [
         "ImageDecoderService.cpp",
+        ":NinePatchPeeker_srcs",
+    ],
+    defaults: [
+        "hwui_static_deps",
+        "skia_deps",
     ],
     shared_libs: [
         "libandroid",
         "libbase",
+        "libbinder",
         "libbinder_ndk",
         "libhwui",
         "liblog",
+        "libmedia",
+        "libmedia_codeclist",
+        "libmedia_codeclist_capabilities",
+        "libmediandk",
+        "libnativewindow",
+        "libstagefright",
+        "libstagefright_foundation",
+        "libutils",
     ],
     header_libs: [
         "libhwui_internal_headers",
     ],
+    include_dirs: [
+        "external/skia/include/private",
+    ],
     static_libs: [
         "imagedecoder_aidl_interface-ndk",
+        "libhwui_static",
+        "libskia",
+        "libskia_renderengine",
+    ],
+
+    ldflags: [
+        // The zuma tonemap prebuilts are missing BTI.
+        "-Wl,-z,bti-report=none",
     ],
 
     target: {

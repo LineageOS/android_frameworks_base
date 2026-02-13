@@ -42,7 +42,7 @@ bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator alloca
         return false;
     }
 
-    if (colorType == kGray_8_SkColorType) {
+    if (colorType == kGray_8_SkColorType || colorType == kAlpha_8_SkColorType) {
         return false;
     }
 

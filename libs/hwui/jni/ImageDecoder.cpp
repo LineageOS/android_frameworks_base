@@ -33,12 +33,15 @@
 #include <SkString.h>
 #include <androidfw/Asset.h>
 #include <com_android_graphics_hwui_flags.h>
+#include <cutils/ashmem.h>
 #include <fcntl.h>
 #include <gui/TraceUtils.h>
 #include <hwui/Bitmap.h>
 #include <hwui/ImageDecoder.h>
 #include <hwui/ImageDecoderCommon.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <utils/StatsUtils.h>
 
 #ifdef _WIN32
@@ -77,6 +80,9 @@ static jmethodID gDecodeException_constructorMethodID;
 static jmethodID gCallback_onPartialImageMethodID;
 static jmethodID gCanvas_constructorMethodID;
 [[maybe_unused]] static jmethodID gCanvas_releaseMethodID;
+
+static sk_sp<Bitmap> createHardwareBitmap(const SkBitmap& skBitmap,
+                                          const sp<uirenderer::Gainmap>& srcGainmap);
 
 // Clear and return any pending exception for handling other than throwing directly.
 static jthrowable get_and_clear_exception(JNIEnv* env) {
@@ -317,6 +323,11 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
                                           jobject jdecoder, jint targetWidth, jint targetHeight,
                                           jobject jsubset, jint allocator, jint flags,
                                           jlong colorSpaceHandle, jlong allocationLimit) {
+    if (nativePtr == 0) {
+        doThrowISE(env, "Cannot call native method nDecodeBitmap on a sandboxed ImageDecoder");
+        return nullptr;
+    }
+
     ATRACE_CALL();
     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
 
@@ -325,84 +336,40 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
     const bool requireMutable = opts.test(DecodeOptions::MutableRequired);
     const bool hasPostProcess = opts.test(DecodeOptions::HasPostProcess);
     const bool preferRamOverQuality = opts.test(DecodeOptions::PreferRamOverQuality);
-    const bool asAlphaMask = opts.test(DecodeOptions::AlphaMask);
     const bool requireUnpremul = opts.test(DecodeOptions::UnpremultipliedRequired);
 
-    if (!decoder->setTargetSize(targetWidth, targetHeight)) {
-        doThrowISE(env, "Could not scale to target size!");
-        return nullptr;
-    }
-    if (requireUnpremul && !decoder->setUnpremultipliedRequired(true)) {
-        doThrowISE(env, "Cannot scale unpremultiplied pixels!");
-        return nullptr;
-    }
-
-    SkColorType defaultColorType = decoder->mCodec->computeOutputColorType(kN32_SkColorType);
-    SkEncodedImageFormat format = decoder->mCodec->getEncodedFormat();
-
-    SkColorType colorType =
-            computeOutputColorType(static_cast<ImageDecoderAllocator>(allocator),
-                                   defaultColorType,
-                                   format,
-                                   decoder->opaque(), decoder->gray(), opts);
-
-
-    const bool isHardware = isHardwareConfigAllowed(
-            colorType, static_cast<ImageDecoderAllocator>(allocator), requireMutable);
-
-    if (!decoder->setOutColorType(colorType)) {
-        doThrowISE(env, "Failed to set out color type!");
-        return nullptr;
-    }
-
-    {
-        sk_sp<SkColorSpace> colorSpace = GraphicsJNI::getNativeColorSpace(colorSpaceHandle);
-        colorSpace = decoder->mCodec->computeOutputColorSpace(colorType, colorSpace);
-        decoder->setOutColorSpace(std::move(colorSpace));
-    }
-
+    SkIRect subset;
     if (jsubset) {
-        SkIRect subset;
         GraphicsJNI::jrect_to_irect(env, jsubset, &subset);
-        if (!decoder->setCropRect(&subset)) {
-            doThrowISE(env, "Invalid crop rect!");
-            return nullptr;
+    }
+
+    auto preppedBitmap = decoder->prepareForDecode(
+                                        targetWidth, targetHeight,
+                                        static_cast<ImageDecoderAllocator>(allocator),
+                                        opts, allocationLimit,
+                                        GraphicsJNI::getNativeColorSpace(colorSpaceHandle),
+                                        jsubset ? &subset : nullptr);
+
+    if (preppedBitmap.error.has_value()) {
+        switch (*preppedBitmap.error) {
+            case SandboxError::kIllegalState:
+                doThrowISE(env, preppedBitmap.errorMessage.c_str());
+                break;
+            case SandboxError::kInputOutput:
+                doThrowIOE(env, preppedBitmap.errorMessage.c_str());
+                break;
+            default:
+                doThrowIOE(env, preppedBitmap.errorMessage.c_str());
+                break;
         }
-    }
-
-    SkImageInfo bitmapInfo = decoder->getOutputInfo();
-    if (asAlphaMask && colorType == kGray_8_SkColorType) {
-        bitmapInfo = bitmapInfo.makeColorType(kAlpha_8_SkColorType);
-    }
-
-    SkBitmap bm;
-    if (!bm.setInfo(bitmapInfo)) {
-        doThrowIOE(env, "Failed to setInfo properly");
         return nullptr;
     }
 
-    if (allocationLimit) {
-        size_t size;
-        if (!Bitmap::computeAllocationSize(bm.rowBytes(), bm.height(), &size)) {
-            SkString msg;
-            msg.printf("Error calculating bitmap allocation size with dimensions %i x %i",
-                       bitmapInfo.width(), bitmapInfo.height());
-            doThrowIOE(env, msg.c_str());
-            return nullptr;
-        }
+    SkBitmap bm = preppedBitmap.bitmap;
 
-        if (size > allocationLimit) {
-            SkString msg;
-            msg.printf("Size (%zu) exceeds allocation limit (%lli)",
-                            size, static_cast<long long>(allocationLimit));
-            doThrowIOE(env, msg.c_str());
-            return nullptr;
-        }
-
-        // 0 indicates no limit so use lower bound of 1 for remaining allocation limit
-        allocationLimit = std::max<size_t>(1, static_cast<size_t>(allocationLimit) - size);
-        decoder->setAllocationLimit(allocationLimit);
-    }
+    const bool isHardware =
+            isHardwareConfigAllowed(decoder->getOutputInfo().colorType(),
+                                    static_cast<ImageDecoderAllocator>(allocator), requireMutable);
 
     sk_sp<Bitmap> nativeBitmap;
     if (allocator == static_cast<jint>(ImageDecoderAllocator::kSharedMemory)) {
@@ -412,13 +379,12 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
     }
     if (!nativeBitmap) {
         SkString msg;
-        msg.printf("OOM allocating Bitmap with dimensions %i x %i",
-                bitmapInfo.width(), bitmapInfo.height());
+        msg.printf("OOM allocating Bitmap with dimensions %i x %i", bm.width(), bm.height());
         doThrowOOME(env, msg.c_str());
         return nullptr;
     }
 
-    ATRACE_FORMAT("Decoding %dx%d bitmap", bitmapInfo.width(), bitmapInfo.height());
+    ATRACE_FORMAT("Decoding %dx%d bitmap", bm.width(), bm.height());
     SkCodec::Result result = decoder->decode(bm.getPixels(), bm.rowBytes());
     jthrowable jexception = get_and_clear_exception(env);
     int onPartialImageError = jexception ? static_cast<int>(DecodeException::kSourceException) : 0;
@@ -549,15 +515,9 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         bitmapCreateFlags |= bitmap::kBitmapCreateFlag_Mutable;
     } else {
         if (isHardware) {
-            sk_sp<Bitmap> hwBitmap = Bitmap::allocateHardwareBitmap(bm);
+            auto srcGainmap = nativeBitmap->hasGainmap() ? nativeBitmap->gainmap() : nullptr;
+            sk_sp<Bitmap> hwBitmap = createHardwareBitmap(bm, srcGainmap);
             if (hwBitmap) {
-                hwBitmap->setImmutable();
-                if (nativeBitmap->hasGainmap()) {
-                    auto gm = uirenderer::Gainmap::allocateHardwareGainmap(nativeBitmap->gainmap());
-                    if (gm) {
-                        hwBitmap->setGainmap(std::move(gm));
-                    }
-                }
                 uirenderer::logBitmapDecode(*hwBitmap);
                 return bitmap::createBitmap(env, hwBitmap.release(), bitmapCreateFlags,
                                             ninePatchChunk, ninePatchInsets);
@@ -580,13 +540,167 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
 
 static jobject ImageDecoder_nGetSampledSize(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
                                             jint sampleSize) {
+    if (nativePtr == 0) {
+        doThrowISE(env, "Cannot call native method nGetSampledSize on a sandboxed ImageDecoder");
+        return nullptr;
+    }
+
     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
     SkISize size = decoder->getSampledDimensions(sampleSize);
     return env->NewObject(gSize_class, gSize_constructorMethodID, size.width(), size.height());
 }
 
-static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong nativePtr) {
+static void ImageDecoder_nClose(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
+    if (nativePtr == 0) {
+        doThrowISE(env, "Cannot call native method nClose on a sandboxed ImageDecoder");
+        return;
+    }
+
     delete reinterpret_cast<ImageDecoder*>(nativePtr);
+}
+
+static void ImageDecoder_nSeal(JNIEnv* env, jobject /*clazz*/, jint fd) {
+#ifdef __ANDROID__
+    if (ashmem_set_prot_region(fd, PROT_READ) < 0) {
+        ALOGE("Failed to seal ashmem: %s", strerror(errno));
+    }
+#endif
+}
+
+static sk_sp<Bitmap> createHardwareBitmap(const SkBitmap& skBitmap,
+                                          const sp<uirenderer::Gainmap>& srcGainmap) {
+    sk_sp<Bitmap> hwBitmap = Bitmap::allocateHardwareBitmap(skBitmap);
+    if (!hwBitmap) {
+        return nullptr;
+    }
+
+    hwBitmap->setImmutable();
+
+    if (srcGainmap) {
+        auto gm = uirenderer::Gainmap::allocateHardwareGainmap(srcGainmap);
+        if (gm) {
+            hwBitmap->setGainmap(std::move(gm));
+        }
+    }
+    return hwBitmap;
+}
+
+static jobject ImageDecoder_nCreateHardwareBitmap(JNIEnv* env, jobject /*clazz*/, jobject jbitmap,
+                                                  jbyteArray ninePatchChunk,
+                                                  jobject ninePatchInsets) {
+    android::Bitmap* bitmap = GraphicsJNI::getNativeBitmap(env, jbitmap);
+    if (!bitmap) {
+        return nullptr;
+    }
+
+    SkBitmap skBitmap;
+    bitmap->getSkBitmap(&skBitmap);
+
+    auto srcGainmap = bitmap->hasGainmap() ? bitmap->gainmap() : nullptr;
+    sk_sp<Bitmap> hwBitmap = createHardwareBitmap(skBitmap, srcGainmap);
+    if (!hwBitmap) {
+        return nullptr;
+    }
+
+    return bitmap::createBitmap(env, hwBitmap.release(), bitmap::kBitmapCreateFlag_None,
+                                ninePatchChunk, ninePatchInsets);
+}
+
+static jobject ImageDecoder_nCreateColorSpace(JNIEnv* env, jobject /*clazz*/, jbyteArray jdata,
+                                              jint colorType) {
+    jbyte* data = env->GetByteArrayElements(jdata, nullptr);
+    size_t size = env->GetArrayLength(jdata);
+    sk_sp<SkColorSpace> colorSpace = SkColorSpace::Deserialize(data, size);
+    env->ReleaseByteArrayElements(jdata, data, JNI_ABORT);
+
+    if (!colorSpace) {
+        return nullptr;
+    }
+
+    return GraphicsJNI::getColorSpace(env, colorSpace.get(), static_cast<SkColorType>(colorType));
+}
+
+static jbyteArray ImageDecoder_nSerializeColorSpace(JNIEnv* env, jobject /*clazz*/,
+                                                    jlong nativeColorSpacePtr) {
+    SkColorSpace* colorSpace = reinterpret_cast<SkColorSpace*>(nativeColorSpacePtr);
+    if (!colorSpace) {
+        return nullptr;
+    }
+
+    auto data = colorSpace->serialize();
+    if (!data) {
+        return nullptr;
+    }
+
+    jbyteArray jdata = env->NewByteArray(data->size());
+    if (jdata) {
+        env->SetByteArrayRegion(jdata, 0, data->size(), static_cast<const jbyte*>(data->data()));
+    }
+    return jdata;
+}
+
+static jobject ImageDecoder_nCreateBitmapFromAshmem(JNIEnv* env, jobject /*clazz*/, jint fd,
+                                                    jint width, jint height, jint colorType,
+                                                    jint alphaType, jlong colorSpacePtr,
+                                                    jboolean isMutable, jboolean isPremultiplied,
+                                                    jbyteArray ninePatchChunk,
+                                                    jobject ninePatchInsets) {
+    sk_sp<SkColorSpace> colorSpace = GraphicsJNI::getNativeColorSpace(colorSpacePtr);
+    SkImageInfo info = SkImageInfo::Make(width, height, static_cast<SkColorType>(colorType),
+                                         static_cast<SkAlphaType>(alphaType), colorSpace);
+
+    size_t size = info.computeMinByteSize();
+    if (size == SIZE_MAX) {
+        return nullptr;
+    }
+
+    int ashmemSize = ashmem_get_size_region(fd);
+    if (ashmemSize < 0 || static_cast<size_t>(ashmemSize) < size) {
+        ALOGE("%s: ashmem size %d is smaller than required size %zu for %dx%d bitmap",
+              __func__, ashmemSize, size, info.width(), info.height());
+        return nullptr;
+    }
+
+    int prot = PROT_READ;
+    if (isMutable) {
+        prot |= PROT_WRITE;
+    }
+    void* addr = mmap(NULL, size, prot, MAP_SHARED, fd, 0);
+    if (addr == MAP_FAILED) {
+        return nullptr;
+    }
+
+    // Bitmap::createFrom takes ownership of the FD and will close it.
+    // We must dup it because the caller (Java ParcelFileDescriptor) also owns it.
+    int dupFd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (dupFd < 0) {
+        munmap(addr, size);
+        return nullptr;
+    }
+
+    sk_sp<Bitmap> nativeBitmap =
+            Bitmap::createFrom(info, info.minRowBytes(), dupFd, addr, size, !isMutable);
+    if (!nativeBitmap) {
+        close(dupFd);
+        munmap(addr, size);
+        return nullptr;
+    }
+
+    int flags = bitmap::kBitmapCreateFlag_None;
+    if (isMutable) {
+        flags |= bitmap::kBitmapCreateFlag_Mutable;
+    }
+    if (isPremultiplied) {
+        flags |= bitmap::kBitmapCreateFlag_Premultiplied;
+    }
+    return bitmap::createBitmap(env, nativeBitmap.release(), flags, ninePatchChunk, ninePatchInsets,
+                                -1);
+}
+
+static jboolean ImageDecoder_nIsHardwareConfigAllowed(JNIEnv* env, jobject clazz, jint colorType,
+                                                      jint allocator, jboolean mutableRequired) {
+    return isHardwareConfigAllowed(static_cast<SkColorType>(colorType),
+                                   static_cast<ImageDecoderAllocator>(allocator), mutableRequired);
 }
 
 // clang-format off
@@ -598,9 +712,16 @@ static const JNINativeMethod gImageDecoderMethods[] = {
     { "nCreate",        "(Ljava/io/FileDescriptor;JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateFd },
     { "nDecodeBitmap",  "(JLandroid/graphics/ImageDecoder;IILandroid/graphics/Rect;IIJJ)Landroid/graphics/Bitmap;",
                                                                  (void*) ImageDecoder_nDecodeBitmap },
+    { "nCreateBitmapFromAshmem", "(IIIIIJZZ[BLandroid/graphics/NinePatch$InsetStruct;)Landroid/graphics/Bitmap;", (void*) ImageDecoder_nCreateBitmapFromAshmem },
+    { "nCreateColorSpace", "([BI)Landroid/graphics/ColorSpace;",     (void*) ImageDecoder_nCreateColorSpace },
+    { "nSerializeColorSpace", "(J)[B",                               (void*) ImageDecoder_nSerializeColorSpace },
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
     { "nIsP010SupportedForAV1", "()Z",                           (void*) ImageDecoder_nIsP010SupportedForAV1 },
+    { "nSeal",          "(I)V",                                  (void*) ImageDecoder_nSeal},
+    { "nIsHardwareConfigAllowed", "(IIZ)Z",                      (void*) ImageDecoder_nIsHardwareConfigAllowed },
+    { "nCreateHardwareBitmap", "(Landroid/graphics/Bitmap;[BLandroid/graphics/NinePatch$InsetStruct;)Landroid/graphics/Bitmap;",
+                                                                 (void*) ImageDecoder_nCreateHardwareBitmap },
 };
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {

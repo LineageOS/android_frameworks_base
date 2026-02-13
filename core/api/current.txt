@@ -18917,6 +18917,7 @@ package android.graphics {
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.content.ContentResolver, @NonNull android.net.Uri);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.content.res.AssetManager, @NonNull String);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.content.res.Resources, int);
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.os.ParcelFileDescriptor, long, long);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull byte[]);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull byte[], int, int) throws ArrayIndexOutOfBoundsException;
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull java.io.File);
@@ -18966,6 +18967,7 @@ package android.graphics {
     method public int getError();
     method @NonNull public android.graphics.ImageDecoder.Source getSource();
     field @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_gainmap_fail") public static final int GAINMAP_EXTRACTION_FAILED = 4; // 0x4
+    field @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static final int SANDBOX_UNREACHABLE = 5; // 0x5
     field public static final int SOURCE_EXCEPTION = 1; // 0x1
     field public static final int SOURCE_INCOMPLETE = 2; // 0x2
     field public static final int SOURCE_MALFORMED_DATA = 3; // 0x3

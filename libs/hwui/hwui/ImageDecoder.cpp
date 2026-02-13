@@ -200,7 +200,7 @@ bool ImageDecoder::setUnpremultipliedRequired(bool required) {
 }
 
 void ImageDecoder::setOutColorSpace(sk_sp<SkColorSpace> colorSpace) {
-    mOutColorSpace = std::move(colorSpace);
+    mOutColorSpace = mCodec->computeOutputColorSpace(mOutColorType, std::move(colorSpace));
 }
 
 sk_sp<SkColorSpace> ImageDecoder::getOutputColorSpace() const {
@@ -219,6 +219,95 @@ size_t ImageDecoder::getAllocationLimit() {
 SkImageInfo ImageDecoder::getOutputInfo() const {
     SkISize size = mCropRect ? mCropRect->size() : mTargetSize;
     return SkImageInfo::Make(size, mOutColorType, getOutAlphaType(), getOutputColorSpace());
+}
+
+SkImageInfo ImageDecoder::getAdjustedOutputInfo(ftl::Flags<DecodeOptions> opts) const {
+    SkImageInfo info = this->getOutputInfo();
+    if (opts.test(DecodeOptions::AlphaMask) && mOutColorType == kGray_8_SkColorType) {
+        info = info.makeColorType(kAlpha_8_SkColorType);
+    }
+    return info;
+}
+
+ImageDecoder::PreppedBitmap ImageDecoder::prepareForDecode(int32_t targetWidth,
+                                                           int32_t targetHeight,
+                                                           ImageDecoderAllocator allocator,
+                                                           ftl::Flags<DecodeOptions> flags,
+                                                           int64_t allocationLimit,
+                                                           sk_sp<SkColorSpace> desiredColorSpace,
+                                                           const SkIRect* cropRect) {
+    PreppedBitmap result;
+    result.error = std::nullopt;
+
+    const bool requireUnpremul = flags.test(DecodeOptions::UnpremultipliedRequired);
+
+    if (!this->setTargetSize(targetWidth, targetHeight)) {
+        result.error = SandboxError::kIllegalState;
+        result.errorMessage = "Could not scale to target size!";
+        return result;
+    }
+
+    if (requireUnpremul && !this->setUnpremultipliedRequired(true)) {
+        result.error = SandboxError::kIllegalState;
+        result.errorMessage = "Cannot scale unpremultiplied pixels!";
+        return result;
+    }
+
+    SkColorType colorType =
+            computeOutputColorType(allocator, mCodec->computeOutputColorType(kN32_SkColorType),
+                                   mCodec->getEncodedFormat(), this->opaque(), this->gray(), flags);
+
+    if (!this->setOutColorType(colorType)) {
+        result.error = SandboxError::kIllegalState;
+        result.errorMessage = "Failed to set out color type!";
+        return result;
+    }
+
+    if (desiredColorSpace) {
+        this->setOutColorSpace(desiredColorSpace);
+    }
+
+    if (cropRect) {
+        if (!this->setCropRect(cropRect)) {
+            result.error = SandboxError::kIllegalState;
+            result.errorMessage = "Invalid crop rect!";
+            return result;
+        }
+    }
+
+    SkImageInfo bitmapInfo = this->getAdjustedOutputInfo(flags);
+
+    SkBitmap bm;
+    if (!bm.setInfo(bitmapInfo)) {
+        result.error = SandboxError::kInputOutput;
+        result.errorMessage = "Failed to setInfo properly";
+        return result;
+    }
+    result.bitmap = bm;
+
+    if (allocationLimit) {
+        size_t size;
+        if (!Bitmap::computeAllocationSize(bm.rowBytes(), bm.height(), &size)) {
+            result.error = SandboxError::kInputOutput;
+            result.errorMessage.printf(
+                    "Error calculating bitmap allocation size with dimensions "
+                    "%i x %i",
+                    bitmapInfo.width(), bitmapInfo.height());
+            return result;
+        }
+
+        if (size > static_cast<size_t>(allocationLimit)) {
+            result.error = SandboxError::kInputOutput;
+            result.errorMessage.printf("Size (%zu) exceeds allocation limit (%lli)", size,
+                                       static_cast<long long>(allocationLimit));
+            return result;
+        }
+
+        size_t remainingLimit = std::max<size_t>(1, static_cast<size_t>(allocationLimit) - size);
+        this->setAllocationLimit(remainingLimit);
+    }
+
+    return result;
 }
 
 bool ImageDecoder::swapWidthHeight() const {
