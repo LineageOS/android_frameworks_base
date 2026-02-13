@@ -171,6 +171,7 @@ android_app {
     generate_product_characteristics_rro: true,
 
     flags_packages: [
+        "com_android_launcher3_flags",
         "am_flags",
         "android.aiseal.flags-aconfig",
         "backup_flags",
