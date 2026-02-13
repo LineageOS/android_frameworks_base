@@ -67,16 +67,23 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     <li><b>Intercept Mode (target exists):</b> The activity acts as a transparent overlay that
  *         intercepts the launch of a locked app. It immediately shows a {@link BiometricPrompt},
  *         and upon successful authentication, it launches the original target intent. This mode is
- *         identified by {@link Intent#EXTRA_INTENT} being non {@code null}.
+ *         identified by {@link Intent#EXTRA_INTENT} being non {@code null} and
+ *         {@link #EXTRA_ACTIVITY_MODE} being set to {@code null}.
  *     <li><b>Locked Task Mode (target is {@code null}):</b> The activity provides a default UI that
  *         acts as a locked task overlay. It automatically shows a {@link BiometricPrompt} on
  *         creation and when resumed, and allows the user to re-trigger the prompt by tapping the
  *         background. The back button is disabled in this mode. This mode is identified by
- *         {@link Intent#EXTRA_INTENT} being {@code null}.
+ *         {@link Intent#EXTRA_INTENT} and {@link #EXTRA_ACTIVITY_MODE} being set to {@code null}.
  *     <li><b>Uninstall Mode:</b> The activity acts as a transparent overlay that intercepts the
  *         uninstallation of an App Lock enabled app. It immediately shows a {@link BiometricPrompt}
  *         and upon successful authentication, it initiates the uninstallation. This mode is
- *         identified by {@link #EXTRA_IS_UNINSTALL} being true.
+ *         identified by {@link #EXTRA_ACTIVITY_MODE} being set to {@link ActivityMode#UNINSTALL}.
+ *     <li><b>Clear Storage Mode:</b> The activity acts as a transparent overlay that intercepts the
+ *         clear storage attempt of an App Lock enabled app. It immediately shows a
+ *         {@link BiometricPrompt} and upon successful authentication, it sets the result to
+ *         {@link android.app.Activity#RESULT_OK} and finishes, allowing the caller to proceed with
+ *         clearing the app storage. This mode is identified by {@link #EXTRA_ACTIVITY_MODE}
+ *         being set to {@link ActivityMode#CLEAR_STORAGE}.
  * </ul>
  *
  * <p>The activity is designed to be transient and will finish itself under several conditions:
@@ -84,8 +91,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     <li>If the App Lock feature is disabled.</li>
  *     <li>If the initiating intent is missing required data (package name or user ID).</li>
  *     <li>If the target package is already unlocked when the activity starts or becomes unlocked
- *         while the activity is visible (this does not apply to uninstall mode, which always
- *         requires user confirmation).</li>
+ *         while the activity is visible (this does not apply to uninstall and clear storage modes,
+ *         which always requires user confirmation).</li>
  *     <li>If critical UI components cannot be initialized.</li>
  *     <li>After a successful authentication.</li>
  * </ul>
@@ -100,13 +107,31 @@ public final class LockedAppActivity extends Activity {
     private static final boolean DEBUG = Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG);
     private static final String SYSTEM_PACKAGE_NAME = "android";
 
-    public static final String EXTRA_IS_UNINSTALL = "com.android.internal.app.extra.IS_UNINSTALL";
+    public static final String EXTRA_ACTIVITY_MODE = "com.android.internal.app.extra.ACTIVITY_MODE";
     public static final String EXTRA_VERSIONED_PACKAGE =
             "com.android.internal.app.extra.VERSIONED_PACKAGE";
     public static final String EXTRA_UNINSTALL_FLAGS =
             "com.android.internal.app.extra.UNINSTALL_FLAGS";
     public static final String EXTRA_STATUS_RECEIVER =
             "com.android.internal.app.extra.STATUS_RECEIVER";
+
+    protected enum ActivityMode {
+        INTERCEPT,
+        LOCKED_TASK,
+        UNINSTALL,
+        CLEAR_STORAGE;
+
+        private static final ActivityMode[] VALUES = values();
+
+        @Nullable
+        static ActivityMode fromInt(int value) {
+            if (value >= 0 && value < VALUES.length) {
+                return VALUES[value];
+            }
+            return null;
+        }
+    }
+    private ActivityMode mActivityMode;
 
     @Nullable
     private static Injector sInjector;
@@ -127,7 +152,12 @@ public final class LockedAppActivity extends Activity {
                         Slog.d(TAG, "Authentication succeeded");
                     }
                     mIsBiometricPromptShowing = false;
-                    if (mIsUninstall) {
+                    if (isClearStorageMode()) {
+                        setResult(RESULT_OK);
+                        finish();
+                        return;
+                    }
+                    if (isUninstallMode()) {
                         mInjector.getPackageManager(LockedAppActivity.this).getPackageInstaller()
                                 .uninstall(mUninstallVersionedPackage, mUninstallFlags,
                                 mUninstallStatusReceiver);
@@ -145,14 +175,14 @@ public final class LockedAppActivity extends Activity {
                     Slog.w(TAG, "Authentication error: " + errorCode + " " + errString);
                     mIsBiometricPromptShowing = false;
                     // In uninstall mode, send uninstall aborted status and finish.
-                    if (mIsUninstall) {
+                    if (isUninstallMode()) {
                         sendUninstallFailure(PackageInstaller.STATUS_FAILURE_ABORTED,
                                 "App lock user authentication failed");
                         finish();
                     }
 
-                    // In intercept mode, finish the activity to unblock the UI.
-                    if (isInterceptMode()) {
+                    // In intercept and clear storage mode, finish the activity to unblock the UI.
+                    if (isOneShotAuthMode() || isInterceptMode()) {
                         finish();
                     }
                 }
@@ -183,7 +213,6 @@ public final class LockedAppActivity extends Activity {
     private IntentSender mTarget;
     @Nullable
     private Bitmap mPackageLogo;
-    private boolean mIsUninstall;
     private VersionedPackage mUninstallVersionedPackage;
     private int mUninstallFlags;
     private IntentSender mUninstallStatusReceiver;
@@ -240,10 +269,27 @@ public final class LockedAppActivity extends Activity {
 
         return createLockedAppActivityIntent(
                 versionedPackage.getPackageName(), userId, /* target= */ null)
-                .putExtra(EXTRA_IS_UNINSTALL, true)
+                .putExtra(EXTRA_ACTIVITY_MODE, ActivityMode.UNINSTALL.ordinal())
                 .putExtra(EXTRA_VERSIONED_PACKAGE, versionedPackage)
                 .putExtra(EXTRA_UNINSTALL_FLAGS, uninstallFlags)
                 .putExtra(EXTRA_STATUS_RECEIVER, statusReceiver);
+    }
+
+    /**
+     * Creates an {@link Intent} to launch {@link LockedAppActivity} for the purpose of
+     * authenticating a clear app storage request.
+     *
+     * <p>Upon successful authentication, the activity will set the result to
+     * {@link android.app.Activity#RESULT_OK} and finish, allowing the caller to proceed with
+     * clearing the app storage.
+     *
+     * @param packageName the name of the package to unlock.
+     * @param userId      the user ID for which the package is locked.
+     * @return a configured {@link Intent} to start {@link LockedAppActivity}.
+     */
+    public static Intent createClearStorageAuthIntent(String packageName, int userId) {
+        return createLockedAppActivityIntent(packageName, userId, /* target= */ null)
+                .putExtra(EXTRA_ACTIVITY_MODE, ActivityMode.CLEAR_STORAGE.ordinal());
     }
 
     /**
@@ -299,8 +345,8 @@ public final class LockedAppActivity extends Activity {
             return;
         }
 
-        // In uninstall mode, we always want to confirm with the user.
-        if (!mIsUninstall && finishIfUnlocked(mPackageName, mUserId)) {
+        // In uninstall and clear storage mode, we always want to confirm with the user.
+        if (!isOneShotAuthMode() && finishIfUnlocked(mPackageName, mUserId)) {
             return;
         }
 
@@ -312,16 +358,17 @@ public final class LockedAppActivity extends Activity {
         }
         mPackageLogo = convertDrawableToBitmap(getPackageLogo(mPackageName));
 
-        if (!mIsUninstall) {
-            // Register locked state listener. This is unnecessary for the uninstall flow
-            // because we do not unlock the package upon successful authentication.
+        if (!isOneShotAuthMode()) {
+            // Register locked state listener. This is unnecessary for uninstall and clear storage
+            // modes because we do not unlock the package upon successful authentication.
             mPackageLockedStateListener = new AppLockLockedStateListener(this, mPackageName,
                     mUserId, mTarget);
             mAppLockInternal.registerPackageLockedStateListener(mPackageLockedStateListener);
         }
 
-        if (isInterceptMode() || mIsUninstall) {
-            // In intercept and uninstall mode, show the BiometricPrompt immediately.
+        if (isInterceptMode() || isOneShotAuthMode()) {
+            // In intercept, uninstall, and clear storage mode, show the BiometricPrompt
+            // immediately.
             showBiometricPrompt();
         } else {
             // In locked task mode, disable the back button to prevent bypassing the
@@ -342,8 +389,18 @@ public final class LockedAppActivity extends Activity {
         mUserId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
         mTarget = mInjector.getIntentSender(intent);
 
-        mIsUninstall = intent.getBooleanExtra(EXTRA_IS_UNINSTALL, /* default= */ false);
-        if (mIsUninstall) {
+        ActivityMode implicitMode = mTarget != null ? ActivityMode.INTERCEPT
+                : ActivityMode.LOCKED_TASK;
+        int modeInt = intent.getIntExtra(EXTRA_ACTIVITY_MODE, implicitMode.ordinal());
+        mActivityMode = ActivityMode.fromInt(modeInt);
+
+        if (mActivityMode == null) {
+            Slog.e(TAG, "Invalid activity mode provided: " + modeInt + ", finishing.");
+            finish();
+            return;
+        }
+
+        if (isUninstallMode()) {
             mUninstallVersionedPackage = intent.getParcelableExtra(EXTRA_VERSIONED_PACKAGE,
                     VersionedPackage.class);
             mUninstallFlags = intent.getIntExtra(EXTRA_UNINSTALL_FLAGS, /* default= */ 0);
@@ -358,8 +415,7 @@ public final class LockedAppActivity extends Activity {
         }
 
         if (DEBUG) {
-            Slog.d(TAG, "In " + (mIsUninstall ? "uninstall"
-                    : (isInterceptMode() ? "intercept" : "locked task")) + " mode");
+            Slog.d(TAG, "In " + mActivityMode.name() + " mode");
         }
     }
 
@@ -367,13 +423,13 @@ public final class LockedAppActivity extends Activity {
      * Determines and applies the appropriate theme for the activity based on its mode. This must be
      * called before {@code super.onCreate()}.
      * <ul>
-     *     <li>In intercept and uninstall mode, a transparent panel theme is used to overlay the
-     * locked app.</li>
+     *     <li>In intercept, uninstall and clear storage mode, a transparent panel theme is used to
+     *         overlay the locked app.</li>
      *     <li>In locked task mode, a standard theme with no action bar is used.</li>
      * </ul>
      */
     private void applyTheme() {
-        mInjector.setTheme(this, (isInterceptMode() || mIsUninstall)
+        mInjector.setTheme(this, (isInterceptMode() || isOneShotAuthMode())
                 ? android.R.style.Theme_DeviceDefault_Panel
                 : android.R.style.Theme_DeviceDefault_NoActionBar);
     }
@@ -387,15 +443,15 @@ public final class LockedAppActivity extends Activity {
     }
 
     /**
-     * Configures the user interface based on the current mode (intercept, uninstall or locked task)
-     * . This must be called after {@code super.onCreate()} and in
+     * Configures the user interface based on the current mode (intercept, uninstall, clear storage,
+     * or locked task). This must be called after {@code super.onCreate()} and in
      * {@code super.onConfigurationChanged()}.
      *
      * @return {@code true} if the UI was successfully configured, {@code false} otherwise.
      */
     private boolean setupUi() {
-        if (isInterceptMode() || mIsUninstall) {
-            // In intercept and uninstall mode, ensure the activity is translucent.
+        if (isInterceptMode() || isOneShotAuthMode()) {
+            // In intercept, uninstall, and clear storage modes, ensure the activity is translucent.
             mInjector.setTranslucent(this, true);
             return true;
         }
@@ -435,9 +491,24 @@ public final class LockedAppActivity extends Activity {
         return true;
     }
 
-    // TODO(b/479140664): Refactor modes into constants and use a dedicated field mCurrentMode.
     private boolean isInterceptMode() {
-        return mTarget != null;
+        return mActivityMode == ActivityMode.INTERCEPT;
+    }
+
+    private boolean isLockedTaskMode() {
+        return mActivityMode == ActivityMode.LOCKED_TASK;
+    }
+
+    private boolean isUninstallMode() {
+        return mActivityMode == ActivityMode.UNINSTALL;
+    }
+
+    private boolean isClearStorageMode() {
+        return mActivityMode == ActivityMode.CLEAR_STORAGE;
+    }
+
+    private boolean isOneShotAuthMode() {
+        return isUninstallMode() || isClearStorageMode();
     }
 
     /**
@@ -448,10 +519,10 @@ public final class LockedAppActivity extends Activity {
     public void onResume() {
         super.onResume();
         if (DEBUG) {
-            Slog.d(TAG, "onResume: " + (isInterceptMode() ? "intercept" : "locked task") + " mode");
+            Slog.d(TAG, "onResume: " + mActivityMode.name() + " mode");
         }
 
-        if (!isInterceptMode() && !mIsUninstall) {
+        if (isLockedTaskMode()) {
             if (DEBUG) {
                 Slog.d(TAG, "onResume: requesting to show biometric prompt in locked task mode");
             }
@@ -463,16 +534,17 @@ public final class LockedAppActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
 
-        // In uninstall mode, always require user confirmation. Otherwise, finish if the package is
-        // no longer locked upon focus change. The BiometricPrompt should only be shown if the
-        // package is locked and the activity has window focus.
+        // In uninstall and clear storage modes, always require user confirmation. Otherwise, finish
+        // if the package is no longer locked upon focus change. For other modes, the
+        // BiometricPrompt should only be shown if the package is locked and the activity has window
+        // focus.
         if (mPackageName == null) {
             Slog.w(TAG, "Package name is null in onWindowFocusChanged, finishing");
             finish();
             return;
         }
 
-        if (!mIsUninstall && finishIfUnlocked(mPackageName, mUserId)) {
+        if (!isOneShotAuthMode() && finishIfUnlocked(mPackageName, mUserId)) {
             return;
         }
 
@@ -539,10 +611,10 @@ public final class LockedAppActivity extends Activity {
      * transient states like device sleep transitions.
      */
     private void maybeShowBiometricPromptForLockedTask() {
-        if (isInterceptMode() || mIsUninstall) {
+        if (!isLockedTaskMode()) {
             if (DEBUG) {
-                Slog.d(TAG, "maybeShowBiometricPromptForLockedTask: intercept or uninstall mode,"
-                        + " returning");
+                Slog.d(TAG, "maybeShowBiometricPromptForLockedTask: " + mActivityMode.name()
+                        + " mode, returning");
             }
             return;
         }
@@ -640,7 +712,6 @@ public final class LockedAppActivity extends Activity {
             Slog.e(TAG, "Unable to send uninstall failure status", e);
         }
     }
-
 
     /**
      * A {@link PackageLockedStateListener} that finishes the {@link LockedAppActivity} if the

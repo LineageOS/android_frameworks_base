@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -71,6 +72,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.android.internal.R;
+import com.android.internal.app.LockedAppActivity.ActivityMode;
 import com.android.server.LocalServices;
 
 import com.google.testing.junit.testparameterinjector.TestParameter;
@@ -89,12 +91,6 @@ import org.mockito.MockitoAnnotations;
 public class LockedAppActivityTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    private enum ActivityMode {
-        INTERCEPT,
-        LOCKED_TASK,
-        UNINSTALL
-    }
 
     private static final String SYSTEM_PACKAGE_NAME = "android";
     private static final String TEST_PACKAGE_NAME = "com.android.test";
@@ -258,7 +254,8 @@ public class LockedAppActivityTest {
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
     public void launchActivity_inTranslucentModes_setsCorrectThemeAndIsTranslucent(
-            @TestParameter(value = {"INTERCEPT", "UNINSTALL"}) ActivityMode activityMode) {
+            @TestParameter(value = {"INTERCEPT", "UNINSTALL", "CLEAR_STORAGE"}) ActivityMode
+                    activityMode) {
         Intent intent = createTestLockedAppActivityIntent(activityMode);
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
@@ -272,7 +269,8 @@ public class LockedAppActivityTest {
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
     public void onConfigurationChanged_inTranslucentModes_retainsThemeAndTranslucency(
-            @TestParameter(value = {"INTERCEPT", "UNINSTALL"}) ActivityMode activityMode) {
+            @TestParameter(value = {"INTERCEPT", "UNINSTALL", "CLEAR_STORAGE"}) ActivityMode
+                    activityMode) {
         Intent intent = createTestLockedAppActivityIntent(activityMode);
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
@@ -379,8 +377,9 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
-    public void launchActivity_inUninstallMode_withPackageUnlocked_doesNotFinish() {
-        Intent intent = createTestLockedAppActivityIntent(ActivityMode.UNINSTALL);
+    public void launchActivity_inOneShotAuthModes_withPackageUnlocked_doesNotFinish(
+            @TestParameter(value = {"UNINSTALL", "CLEAR_STORAGE"}) ActivityMode activityMode) {
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
 
         when(mAppLockInternal.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(false);
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
@@ -521,6 +520,23 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void authSucceeded_inClearStorageMode_setsResultOkAndFinishes() {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.CLEAR_STORAGE);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario
+                .launchActivityForResult(intent)) {
+            // Mock successful authentication
+            captureAuthenticationCallback().onAuthenticationSucceeded(
+                    mock(BiometricPrompt.AuthenticationResult.class));
+
+            // Verify it sets RESULT_OK and finishes
+            assertThat(scenario.getResult().getResultCode()).isEqualTo(Activity.RESULT_OK);
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void completeUnlockAndFinish_calledMultipleTimes_sendsTargetIntentOnlyOnce() {
         Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT);
 
@@ -632,6 +648,20 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void launchActivity_withInvalidMode_finishes() {
+        final Intent intent = createBaseTestLockedAppActivityIntent()
+                .putExtra(Intent.EXTRA_PACKAGE_NAME, TEST_PACKAGE_NAME)
+                .putExtra(Intent.EXTRA_USER_ID, TEST_USER_ID)
+                .putExtra(LockedAppActivity.EXTRA_ACTIVITY_MODE, 100) // Invalid ActivityMode
+                .setFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            assertThat(scenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void clickBackground_inLockedTaskMode_showsPrompt() {
         Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK);
 
@@ -675,6 +705,43 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Initial launch triggers onResume, but focus is false.
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void onResume_whenNotLockedTaskMode_doesNotRequestBiometricPrompt(
+            @TestParameter(value = {"INTERCEPT", "UNINSTALL", "CLEAR_STORAGE"}) ActivityMode
+                    activityMode) {
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            clearInvocations(mBiometricPrompt);
+
+            // Simulate the activity pausing and resuming
+            scenario.moveToState(Lifecycle.State.STARTED);
+            scenario.moveToState(Lifecycle.State.RESUMED);
+
+            // Verify that onResume() did NOT call authenticate() again
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void onWindowFocusChanged_whenNotLockedTaskMode_doesNotShowBiometricPrompt(
+            @TestParameter(value = {"INTERCEPT", "UNINSTALL", "CLEAR_STORAGE"}) ActivityMode
+                    activityMode) {
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            clearInvocations(mBiometricPrompt);
+
+            // Simulate the activity gaining window focus
+            scenario.onActivity(activity -> activity.onWindowFocusChanged(true));
+
+            // Verify that maybeShowBiometricPromptForLockedTask() did not call authenticate()
             verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
         }
     }
@@ -799,8 +866,9 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
-    public void onWindowFocusChanged_inUninstallMode_whenPackageUnlocked_doesNotFinish() {
-        Intent intent = createTestLockedAppActivityIntent(ActivityMode.UNINSTALL);
+    public void onWindowFocusChanged_inOneShotAuthModes_whenPackageUnlocked_doesNotFinish(
+            @TestParameter(value = {"UNINSTALL", "CLEAR_STORAGE"}) ActivityMode activityMode) {
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
 
         when(mAppLockInternal.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(true);
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
@@ -898,7 +966,8 @@ public class LockedAppActivityTest {
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
     public void onBackInvoked_inTranslucentModes_callbackNotRegistered(
-            @TestParameter(value = {"INTERCEPT", "UNINSTALL"}) ActivityMode activityMode) {
+            @TestParameter(value = {"INTERCEPT", "UNINSTALL", "CLEAR_STORAGE"}) ActivityMode
+                    activityMode) {
         Intent intent = createTestLockedAppActivityIntent(activityMode);
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
@@ -991,11 +1060,14 @@ public class LockedAppActivityTest {
                 .setFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
 
         if (activityMode == ActivityMode.UNINSTALL) {
-            intent.putExtra(LockedAppActivity.EXTRA_IS_UNINSTALL, true)
+            intent.putExtra(LockedAppActivity.EXTRA_ACTIVITY_MODE, ActivityMode.UNINSTALL.ordinal())
                     .putExtra(LockedAppActivity.EXTRA_VERSIONED_PACKAGE,
                             new VersionedPackage(TEST_PACKAGE_NAME, /* versionCode= */ 1))
                     .putExtra(LockedAppActivity.EXTRA_UNINSTALL_FLAGS, 0)
                     .putExtra(LockedAppActivity.EXTRA_STATUS_RECEIVER, mUninstallStatusReceiver);
+        } else if (activityMode == ActivityMode.CLEAR_STORAGE) {
+            intent.putExtra(LockedAppActivity.EXTRA_ACTIVITY_MODE,
+                    ActivityMode.CLEAR_STORAGE.ordinal());
         } else {
             IntentSender intentSender = (activityMode == ActivityMode.INTERCEPT) ? mIntentSender :
                     null;
