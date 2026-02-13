@@ -86,7 +86,27 @@ final class ProcStateController {
      *                       re-computation.
      */
     void partialUpdate(@NonNull List<GraphEdge> edges, @NonNull List<ProcessNode> reachableNodes) {
-        // TODO: b/479360024 - Implement the method.
+        // Reset the edges and the reachable nodes.
+        for (int i = edges.size() - 1; i >= 0; i--) {
+            final GraphEdge edge = edges.get(i);
+            edge.resetProcState();
+        }
+        for (int i = reachableNodes.size() - 1; i >= 0; i--) {
+            final ProcessNode node = reachableNodes.get(i);
+            node.setProcState(PROCESS_STATE_UNKNOWN);
+        }
+
+        if (!mEdgeQueue.isEmpty()) {
+            Slog.wtf(TAG, "mEdgeQueue is not empty before partialUpdate, dropping stale edges.");
+            mEdgeQueue.clear();
+        }
+
+        for (int i = reachableNodes.size() - 1; i >= 0; i--) {
+            final ProcessNode node = reachableNodes.get(i);
+            node.forEachIncomingEdge(mEvaluateAndEnqueueEdgeIfFeasibleConsumer);
+        }
+
+        propagate();
     }
 
     /**
@@ -140,6 +160,24 @@ final class ProcStateController {
     }
     private final Consumer<GraphEdge> mEvaluateAndEnqueueEdgeConsumer =
             this::evaluateAndEnqueueEdge;
+
+    /**
+     * Evaluates the process state of the edge and enqueues it if the source node has a known
+     * process state.
+     */
+    private void evaluateAndEnqueueEdgeIfFeasible(@NonNull GraphEdge edge) {
+        final GraphNode source = edge.getSource();
+        if (source.getProcState() == PROCESS_STATE_UNKNOWN) {
+            return;
+        }
+
+        if (edge.getProcState() == PROCESS_STATE_UNKNOWN) {
+            edge.updateProcState();
+        }
+        mEdgeQueue.add(edge, edge.getProcState());
+    }
+    private final Consumer<GraphEdge> mEvaluateAndEnqueueEdgeIfFeasibleConsumer =
+            this::evaluateAndEnqueueEdgeIfFeasible;
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to

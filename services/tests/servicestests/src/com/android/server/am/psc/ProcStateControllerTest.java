@@ -33,6 +33,8 @@ import com.android.server.am.psc.TestGraphElements.TestSystemNode;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.List;
+
 /**
  * Unit tests for {@link ProcStateController}.
  * Build/Install/Run:
@@ -83,6 +85,112 @@ public class ProcStateControllerTest {
         assertThat(nodeD.getProcState()).isEqualTo(7);
     }
 
+    @Test
+    public void testPartialUpdate_UpgradePriority() {
+        //        -- [ System Node ]---
+        //       /          |           \
+        //   (5)/       (20)|        (18)\
+        //    v             v             v
+        //   [A] --(10)--> [B] --(15)--> [C]
+        TestSystemNode systemNode = new TestSystemNode();
+        TestProcessNode nodeA = new TestProcessNode.Builder().build();
+        TestProcessNode nodeB = new TestProcessNode.Builder().build();
+        TestProcessNode nodeC = new TestProcessNode.Builder().build();
+        createTestEdge(systemNode, nodeA, 5);
+        createTestEdge(systemNode, nodeB, 20);
+        createTestEdge(systemNode, nodeC, 18);
+        final TestEdge edgeAB = createTestEdge(nodeA, nodeB, 10);
+        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, 15);
+
+        mProcStateController.fullUpdate(systemNode);
+        assertThat(nodeA.getProcState()).isEqualTo(5);
+        assertThat(nodeB.getProcState()).isEqualTo(10);
+        assertThat(nodeC.getProcState()).isEqualTo(15);
+
+        //        -- [ System Node ]---
+        //       /         |           \
+        //   (5)/      (20)|        (18)\
+        //    v            v             v
+        //   [A] --(7)--> [B] --(8)---> [C]
+        edgeAB.setEvaluatedProcState(7);
+        edgeBC.setEvaluatedProcState(8);
+
+        mProcStateController.partialUpdate(List.of(edgeAB, edgeBC), List.of(nodeB, nodeC));
+        assertThat(nodeA.getProcState()).isEqualTo(5);
+        assertThat(nodeB.getProcState()).isEqualTo(7);
+        assertThat(nodeC.getProcState()).isEqualTo(8);
+    }
+
+    @Test
+    public void testPartialUpdate_DegradePriority() {
+        //        -- [ System Node ]---
+        //       /          |           \
+        //   (5)/       (20)|        (18)\
+        //    v             v             v
+        //   [A] --(10)--> [B] --(15)--> [C]
+        TestSystemNode systemNode = new TestSystemNode();
+        TestProcessNode nodeA = new TestProcessNode.Builder().build();
+        TestProcessNode nodeB = new TestProcessNode.Builder().build();
+        TestProcessNode nodeC = new TestProcessNode.Builder().build();
+        createTestEdge(systemNode, nodeA, 5);
+        createTestEdge(systemNode, nodeB, 20);
+        createTestEdge(systemNode, nodeC, 18);
+        createTestEdge(nodeA, nodeB, 10);
+        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, 15);
+
+        mProcStateController.fullUpdate(systemNode);
+        assertThat(nodeA.getProcState()).isEqualTo(5);
+        assertThat(nodeB.getProcState()).isEqualTo(10);
+        assertThat(nodeC.getProcState()).isEqualTo(15);
+
+        //        -- [ System Node ]---
+        //       /          |           \
+        //   (5)/       (20)|        (18)\
+        //    v             v             v
+        //   [A] --(10)--> [B] --(19)--> [C]
+        edgeBC.setEvaluatedProcState(19);
+
+        mProcStateController.partialUpdate(List.of(edgeBC), List.of(nodeC));
+        assertThat(nodeA.getProcState()).isEqualTo(5);
+        assertThat(nodeB.getProcState()).isEqualTo(10);
+        assertThat(nodeC.getProcState()).isEqualTo(18);
+    }
+
+    @Test
+    public void testPartialUpdate_AddEdge() {
+        //        -- [ System Node ]---
+        //       /          |           \
+        //   (5)/       (20)|        (18)\
+        //    v             v             v
+        //   [A]           [B] --(20)--> [C]
+        TestSystemNode systemNode = new TestSystemNode();
+        TestProcessNode nodeA = new TestProcessNode.Builder().build();
+        TestProcessNode nodeB = new TestProcessNode.Builder().build();
+        TestProcessNode nodeC = new TestProcessNode.Builder().build();
+        createTestEdge(systemNode, nodeA, 5);
+        createTestEdge(systemNode, nodeB, 20);
+        createTestEdge(systemNode, nodeC, 18);
+        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, 20);
+
+        mProcStateController.fullUpdate(systemNode);
+        assertThat(nodeA.getProcState()).isEqualTo(5);
+        assertThat(nodeB.getProcState()).isEqualTo(20);
+        assertThat(nodeC.getProcState()).isEqualTo(18);
+
+        //        -- [ System Node ]---
+        //       /          |           \
+        //   (5)/       (20)|        (18)\
+        //    v             v             v
+        //   [A] --(10)--> [B] --(12)--> [C]
+        final TestEdge edgeAB = createTestEdge(nodeA, nodeB, 10);
+        edgeBC.setEvaluatedProcState(12);
+
+        mProcStateController.partialUpdate(List.of(edgeAB, edgeBC), List.of(nodeB, nodeC));
+        assertThat(nodeA.getProcState()).isEqualTo(5);
+        assertThat(nodeB.getProcState()).isEqualTo(10);
+        assertThat(nodeC.getProcState()).isEqualTo(12);
+    }
+
     /**
      * Creates a test edge between a source and a target node with a predefined evaluated process
      * state.
@@ -104,6 +212,7 @@ public class ProcStateControllerTest {
         } else {
             throw new IllegalArgumentException("Unknown source type");
         }
+        target.addIncomingEdge(edge);
         return edge;
     }
 

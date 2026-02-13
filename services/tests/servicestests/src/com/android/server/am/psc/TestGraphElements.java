@@ -334,7 +334,7 @@ final class TestGraphElements {
         private final @ProcessCapability int mCapabilityFilter;
         private final @CpuTimeReasons int mCpuTimeReasons;
         private final @ImplicitCpuTimeReasons int mImplicitCpuTimeReasons;
-        private final @ProcessState int mEvaluatedProcState;
+        private @ProcessState int mEvaluatedProcState;
 
         private TestEdge(@NonNull GraphNode source, @NonNull TestProcessNode target,
                 @ProcessCapability int capabilityFilter, @CpuTimeReasons int cpuTimeReasons,
@@ -387,6 +387,10 @@ final class TestGraphElements {
         @Override
         protected int evaluateProcState() {
             return mEvaluatedProcState;
+        }
+
+        void setEvaluatedProcState(@ProcessState int evaluatedProcState) {
+            mEvaluatedProcState = evaluatedProcState;
         }
 
         static class Builder {

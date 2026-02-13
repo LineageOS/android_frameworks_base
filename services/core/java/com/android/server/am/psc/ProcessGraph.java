@@ -147,6 +147,11 @@ final class ProcessGraph {
             mProcState = Math.max(getSource().getProcState(), evaluateProcState());
         }
 
+        /** Resets the process state for this edge to {@link PROCESS_STATE_UNKNOWN}. */
+        void resetProcState() {
+            mProcState = PROCESS_STATE_UNKNOWN;
+        }
+
         /**
          * Evaluates the process state that should be propagated through this edge.
          *
