@@ -18,6 +18,7 @@ package com.android.internal.app;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -224,7 +225,8 @@ public class AppLockPermissionReviewActivityTest {
                 ActivityScenario.launch(mDefaultIntent)) {
             onView(withId(R.id.app_lock_permission_review_btn_view_all))
                     .check(matches(isDisplayed()));
-            onView(withId(R.id.app_lock_permission_review_btn_view_all)).perform(click());
+            onView(withId(R.id.app_lock_permission_review_btn_view_all)).perform(scrollTo(),
+                    click());
             onView(withId(R.id.app_lock_permission_review_btn_view_all))
                     .check(matches(not(isDisplayed())));
         }
