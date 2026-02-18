@@ -43,6 +43,8 @@ final class ContentSafetyShellCommand extends ShellCommand {
         return switch (cmd) {
             case "set-temporary-services" -> setTemporaryServices();
             case "get-services" -> getConfiguredServices();
+            case "clear-feature-bundle-map" -> cleanupFeatureBundleMap();
+            case "set-service-enabled" -> setServiceEnabled();
             default-> handleDefaultCommands(cmd);
         };
     }
@@ -62,6 +64,27 @@ final class ContentSafetyShellCommand extends ShellCommand {
         pw.println("    To reset, call without any arguments.");
 
         pw.println("  get-services To get the names of services that are currently being used.");
+
+        pw.println("  set-service-enabled Sets the enabled state of the service..");
+    }
+
+    private int setServiceEnabled() {
+        final PrintWriter out = getOutPrintWriter();
+        final Boolean enabled = Boolean.parseBoolean(getNextArg());
+
+        mService.setServiceEnabled(enabled);
+        out.println("mIsServiceEnabled set to " + enabled);
+
+        return 0;
+    }
+
+    private int cleanupFeatureBundleMap() {
+        final PrintWriter out = getOutPrintWriter();
+        out.println("FeatureBundleMap is started.");
+        mService.cleanupFeatureBundleMap();
+        out.println("FeatureBundleMap is cleared.");
+
+        return 0;
     }
 
     private int setTemporaryServices() {
