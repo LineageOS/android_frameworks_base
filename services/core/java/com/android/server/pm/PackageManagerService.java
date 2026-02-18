@@ -4678,6 +4678,10 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
 
         PackageMetrics.logInvalidationMetrics();
+
+        if (android.security.Flags.appLockApis()) {
+            mAppLockPackageHelper.systemReady();
+        }
     }
 
     public PackageFreezer freezePackage(String packageName, @CanBeALL @UserIdInt int userId,
