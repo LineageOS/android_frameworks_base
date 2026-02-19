@@ -16,6 +16,7 @@
 
 package com.android.server.pm
 
+import android.app.admin.DevicePolicyManagerInternal
 import android.app.supervision.SupervisionManagerInternal
 import android.content.Context
 import android.content.Intent
@@ -89,6 +90,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     val userInfo: UserInfo = mock()
     val smInternal: SupervisionManagerInternal = mock()
+    val dpmInternal: DevicePolicyManagerInternal = mock()
 
     @Before
     @Throws(Exception::class)
@@ -125,10 +127,14 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         whenever(smInternal.isSupervisionEnabledForUser(anyInt())).thenReturn(false)
         whenever(rule.mocks().userManagerInternal.getUserInfo(TEST_USER_ID_1))
             .thenReturn(userInfo)
+        whenever(dpmInternal.isUserOrganizationManaged(
+            eq(TEST_USER_ID_1))).thenReturn(false)
         wheneverStatic { LocalServices.getService(UserManagerInternal::class.java) }
             .thenReturn(rule.mocks().userManagerInternal)
         wheneverStatic { LocalServices.getService(SupervisionManagerInternal::class.java) }
             .thenReturn(smInternal)
+        wheneverStatic { LocalServices.getService(DevicePolicyManagerInternal::class.java) }
+            .thenReturn(dpmInternal)
     }
 
     @After
@@ -299,6 +305,38 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
             )
         ).isEqualTo(!newEnabledState)
         // Disk write occurs only if the current state was true, as supervised users cannot have App
+        // Lock enabled.
+        if (currentEnabledState) {
+            verifyDiskWriteAndPackageUpdate(stateToWrite = false)
+        } else {
+            verifyNoWriteOrPackageUpdate()
+        }
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun setPackageAppLockEnabled_enterpriseUser(
+        @TestParameter currentEnabledState: Boolean,
+        @TestParameter newEnabledState: Boolean,
+    ) {
+        whenever(dpmInternal.isUserOrganizationManaged(
+            eq(TEST_USER_ID_1))).thenReturn(true)
+        setupTestForSetPackageAppLockEnabled(
+            deviceSecure = true,
+            currentEnabledState
+        )
+
+        assertThat(
+            appLockPackageHelper.setPackageAppLockEnabled(
+                this::mockSnapshot,
+                TEST_PACKAGE_NAME,
+                TEST_USER_ID_1,
+                newEnabledState,
+                Process.SYSTEM_UID,
+                Binder.getCallingPid(),
+            )
+        ).isEqualTo(!newEnabledState)
+        // Disk write occurs only if the current state was true, as enterprise users cannot have App
         // Lock enabled.
         if (currentEnabledState) {
             verifyDiskWriteAndPackageUpdate(stateToWrite = false)
@@ -600,6 +638,18 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     @Test
     fun isAppLockSupported_isSupervisedUser_false() {
         whenever(smInternal.isSupervisionEnabledForUser(eq(TEST_USER_ID_1))).thenReturn(true)
+
+        assertThat(
+            AppLockPackageHelper.isAppLockSupported(
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, ArrayList<ParsedActivity?>()
+            )
+        ).isFalse()
+    }
+
+    @Test
+    fun isAppLockSupported_isEnterpriseUser_false() {
+        whenever(dpmInternal.isUserOrganizationManaged(
+            eq(TEST_USER_ID_1))).thenReturn(true)
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
