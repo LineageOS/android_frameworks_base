@@ -20,6 +20,7 @@ import android.os.Bundle;
 import com.android.internal.infra.AndroidFuture;
 import android.service.contentsafety.IGetFeatureCallback;
 
+import java.util.List;
  /**
  * Interface for a concrete implementation to provide content safety services.
  *
@@ -37,6 +38,8 @@ import android.service.contentsafety.IGetFeatureCallback;
   oneway void notifySettingsServiceConnected() = 5;
   oneway void notifySettingsServiceDisconnected() = 6;
 
+  @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+  List<String> getSupportedMimeTypes() = 7;
 
  }
 

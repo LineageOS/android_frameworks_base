@@ -16,6 +16,7 @@
 
 package android.service.contentsafety;
 
+import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 import static android.service.contentsafety.BundleUtil.packMapIntoFeatureBundle;
 
@@ -44,6 +45,8 @@ import android.util.Slog;
 
 import com.android.internal.infra.AndroidFuture;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -124,6 +127,15 @@ public abstract class ContentSafetyService extends Service {
                                     featureType,
                                     CancellationSignal.fromTransport(transport),
                                     wrapGetFeatureCallback(callback)));
+                }
+
+                @Override
+                @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
+                public List<String> getSupportedMimeTypes() {
+                    List<String> types = onGetSupportedMimeTypes();
+                    return types != null ? Collections.unmodifiableList(types)
+                           : Collections.emptyList();
+
                 }
 
                 @Override
@@ -220,6 +232,15 @@ public abstract class ContentSafetyService extends Service {
             @Nullable CancellationSignal cancellationSignal,
             @NonNull OutcomeReceiver<Map<String, ParcelFileDescriptor>,
                     ContentSafetyException> callback);
+
+    /**
+     * Provides a list of the supported MIME file types that can be provided to be checked
+     */
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+    @NonNull
+    public List<String> onGetSupportedMimeTypes() {
+        return Collections.emptyList();
+    }
 
     /**
      * Invoked when a new instance of the remote sandboxed service is created. This method should

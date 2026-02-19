@@ -27,5 +27,7 @@ interface IContentSafetyManager {
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
     String getRemoteSettingsServicePackageName() = 5;
 
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+    List<String> getSupportedMimeTypes() = 6;
 
 }
