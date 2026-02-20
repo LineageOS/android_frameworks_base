@@ -504,16 +504,14 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             }
         };
 
-        if (Flags.checkUserActionUnlocked()) {
-            BroadcastReceiver userUnlockedAfterBootReceiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    mHandler.sendEmptyMessage(MSG_USER_UNLOCKED_AFTER_BOOT);
-                }
-            };
-            mContext.registerReceiver(userUnlockedAfterBootReceiver,
-                    new IntentFilter(Intent.ACTION_USER_UNLOCKED));
-        }
+        BroadcastReceiver userUnlockedAfterBootReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                mHandler.sendEmptyMessage(MSG_USER_UNLOCKED_AFTER_BOOT);
+            }
+        };
+        mContext.registerReceiver(userUnlockedAfterBootReceiver,
+                new IntentFilter(Intent.ACTION_USER_UNLOCKED));
 
         mContext.registerReceiver(portReceiver,
                 new IntentFilter(UsbManager.ACTION_USB_PORT_CHANGED));
@@ -1003,13 +1001,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                         serialReader.setDevice(mCurrentAccessory);
 
                         Slog.d(TAG, "entering USB accessory mode: " + mCurrentAccessory);
-                        // defer accessoryAttached if system is not ready
-                        if (!Flags.checkUserActionUnlocked() && mBootCompleted) {
-                            attachAccessory();
-                        }
                         // Defer accessoryAttached till user unlocks after boot.
                         // When no pin pattern is set, ACTION_USER_UNLOCKED would fire anyways
-                        if (Flags.checkUserActionUnlocked() && mUserUnlockedAfterBoot) {
+                        // defer accessoryAttached if system is not ready
+                        if (mUserUnlockedAfterBoot) {
                             attachAccessory();
                         } // else handle in boot completed
                     } else {
@@ -1034,10 +1029,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
 
             if (mCurrentAccessory != null) {
-                if (!Flags.checkUserActionUnlocked() && mBootCompleted) {
-                    mPermissionManager.usbAccessoryRemoved(mCurrentAccessory);
-                }
-                if (Flags.checkUserActionUnlocked() && mUserUnlockedAfterBoot) {
+                if (mUserUnlockedAfterBoot) {
                     mPermissionManager.usbAccessoryRemoved(mCurrentAccessory);
                 }
                 mCurrentAccessory = null;
@@ -1610,10 +1602,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 } else {
                     setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
                 }
-                if (!Flags.checkUserActionUnlocked()) {
-                    attachAccessoryAfterBoot();
-                }
-                if (Flags.checkUserActionUnlocked() && mUserUnlockedAfterBoot) {
+                if (mUserUnlockedAfterBoot) {
                     attachAccessoryAfterBoot();
                 }
                 updateUsbNotification(false);
