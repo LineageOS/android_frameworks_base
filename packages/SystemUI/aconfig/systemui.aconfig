@@ -1126,16 +1126,6 @@ flag {
 }
 
 flag {
-    name: "no_shade_blur_on_dream_start"
-    namespace: "systemui"
-    description: "Suppress shade blur when starting dream"
-    bug: "422835977"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
    name: "non_touchscreen_devices_bypass_falsing"
    namespace: "systemui"
    description: "Allow non-touchscreen devices to bypass falsing"

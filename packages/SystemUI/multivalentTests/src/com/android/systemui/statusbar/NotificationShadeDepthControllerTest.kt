@@ -267,7 +267,6 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NO_SHADE_BLUR_ON_DREAM_START)
     fun onStateChanged_noBlurEvaluation_ifShadeAndDreaming() {
         onPanelExpansionChanged_apliesBlur_ifShade()
         clearInvocations(choreographer)
