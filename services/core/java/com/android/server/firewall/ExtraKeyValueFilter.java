@@ -15,7 +15,6 @@
  */
 
 package com.android.server.firewall;
-import static android.security.Flags.enableIntentFirewallExtraKeyValueFilter;
 
 import android.content.ComponentName;
 import android.content.Intent;
@@ -41,9 +40,6 @@ class ExtraKeyValueFilter implements Filter {
     @Override
     public boolean matches(IntentFirewall ifw, ComponentName resolvedComponent, Intent intent,
             int callerUid, int callerPid, String resolvedType, int receivingUid) {
-        if (!enableIntentFirewallExtraKeyValueFilter()) {
-            return false;
-        }
         Bundle extras = intent.getExtras();
         if (extras == null) return false;
         return mValueFilter.matchesValue(extras.getString(mKeyFilter));
