@@ -550,13 +550,6 @@ flag {
 }
 
 flag {
-    name: "permission_one_time_session_logging_enabled"
-    namespace: "permissions"
-    description: "Collect stats about permission one time sessions."
-    bug: "417779908"
-}
-
-flag {
     name: "app_ops_read_cell_information"
     namespace: "privacy_infra_policy"
     description: "This flag is used to read cell information from TelephonyManager"

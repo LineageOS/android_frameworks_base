@@ -37,7 +37,6 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.permission.PermissionControllerManager;
 import android.permission.PermissionManager;
-import android.permission.flags.Flags;
 import android.provider.DeviceConfig;
 import android.util.ArraySet;
 import android.util.Log;
@@ -173,11 +172,9 @@ public class OneTimePermissionUserManager {
      * @param listener listener for which the one time session is finished/expired.
      */
     private void logOneTimeSessionEvent(@NonNull PackageInactivityListener listener) {
-        if (Flags.permissionOneTimeSessionLoggingEnabled()) {
-            long durationMillis = SystemClock.elapsedRealtime() - listener.mSessionStartMillis;
-            FrameworkStatsLog.write(FrameworkStatsLog.PERMISSION_ONE_TIME_SESSION_EVENT_REPORTED,
-                    listener.mUid, listener.mPermissions.toArray(new String[0]), durationMillis);
-        }
+        long durationMillis = SystemClock.elapsedRealtime() - listener.mSessionStartMillis;
+        FrameworkStatsLog.write(FrameworkStatsLog.PERMISSION_ONE_TIME_SESSION_EVENT_REPORTED,
+                listener.mUid, listener.mPermissions.toArray(new String[0]), durationMillis);
     }
 
     /**
@@ -248,9 +245,7 @@ public class OneTimePermissionUserManager {
                             DEFAULT_KILLED_DELAY_MILLIS)
                     : revokeAfterkilledDelay;
 
-            if (Flags.permissionOneTimeSessionLoggingEnabled()) {
-                mPermissions.addAll(getOneTimePermissions(packageName, deviceId));
-            }
+            mPermissions.addAll(getOneTimePermissions(packageName, deviceId));
 
             try {
                 mIActivityManager.registerUidObserver(mObserver,
@@ -316,9 +311,7 @@ public class OneTimePermissionUserManager {
                                 + " killedDelay=" + mRevokeAfterKilledDelay);
                 updateUidState();
             }
-            if (Flags.permissionOneTimeSessionLoggingEnabled()) {
-                mPermissions.addAll(getOneTimePermissions(mPackageName, mDeviceId));
-            }
+            mPermissions.addAll(getOneTimePermissions(mPackageName, mDeviceId));
         }
 
         private int getCurrentState() {
