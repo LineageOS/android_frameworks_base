@@ -355,29 +355,6 @@ public class BinaryTransparencyService extends SystemService {
                         + " packages after considering APEXs.");
             }
 
-            if (!android.app.Flags.backgroundInstallControlCallbackApi()) {
-                // proceed with all preloaded apps
-                List<IBinaryTransparencyService.AppInfo> allUpdatedPreloadInfo =
-                        collectAllUpdatedPreloadInfo(packagesMeasured);
-                for (IBinaryTransparencyService.AppInfo appInfo : allUpdatedPreloadInfo) {
-                    packagesMeasured.putBoolean(appInfo.packageName, true);
-                    writeAppInfoToLog(appInfo);
-                }
-                if (DEBUG) {
-                    Slog.d(TAG, "Measured " + packagesMeasured.size()
-                            + " packages after considering preloads");
-                }
-
-                if (CompatChanges.isChangeEnabled(LOG_MBA_INFO)) {
-                    // lastly measure all newly installed MBAs
-                    List<IBinaryTransparencyService.AppInfo> allMbaInfo =
-                            collectAllSilentInstalledMbaInfo(packagesMeasured);
-                    for (IBinaryTransparencyService.AppInfo appInfo : allMbaInfo) {
-                        packagesMeasured.putBoolean(appInfo.packageName, true);
-                        writeAppInfoToLog(appInfo);
-                    }
-                }
-            }
             long timeSpentMeasuring = System.currentTimeMillis() - currentTimeMs;
             digestAllPackagesLatency.logSample(timeSpentMeasuring);
             if (DEBUG) {
@@ -1687,17 +1664,6 @@ public class BinaryTransparencyService extends SystemService {
         }
     }
 
-    private boolean isPackagePreloaded(String packageName) {
-        PackageManager pm = mContext.getPackageManager();
-        try {
-            pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(
-                    PackageManager.MATCH_FACTORY_ONLY));
-        } catch (PackageManager.NameNotFoundException e) {
-            return false;
-        }
-        return true;
-    }
-
     private boolean isPackageAnApex(String packageName) {
         PackageManager pm = mContext.getPackageManager();
         try {
@@ -1729,11 +1695,7 @@ public class BinaryTransparencyService extends SystemService {
 
             String packageName = data.getSchemeSpecificPart();
 
-            boolean shouldMeasureMba =
-                !android.app.Flags.backgroundInstallControlCallbackApi()
-                && isPackagePreloaded(packageName);
-
-            if (shouldMeasureMba || isPackageAnApex(packageName)) {
+            if (isPackageAnApex(packageName)) {
                 Slog.d(TAG, packageName + " was updated. Scheduling measurement...");
                 UpdateMeasurementsJobService.scheduleBinaryMeasurements(mContext,
                         BinaryTransparencyService.this);
@@ -1753,8 +1715,7 @@ public class BinaryTransparencyService extends SystemService {
     private void registerAllPackageUpdateObservers() {
         registerApkAndNonStagedApexUpdateListener();
         registerStagedApexUpdateObserver();
-        if (android.app.Flags.backgroundInstallControlCallbackApi()
-                && CompatChanges.isChangeEnabled(LOG_MBA_INFO)) {
+        if (CompatChanges.isChangeEnabled(LOG_MBA_INFO)) {
             registerBicCallback();
         }
     }
