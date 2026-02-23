@@ -17,7 +17,6 @@
 package com.android.server.pm;
 
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
-import static android.content.pm.Flags.allowUpdatedVersionBetterThanApkInApex;
 import static android.content.pm.Flags.disallowSdkLibsToBeApps;
 import static android.content.pm.PackageManager.APP_METADATA_SOURCE_APK;
 import static android.content.pm.PackageManager.APP_METADATA_SOURCE_INSTALLER;
@@ -4614,7 +4613,7 @@ final class InstallPackageHelper {
                 // scan the APK-in-APEX, so that we fail the APEX install if the APK-in-APEX
                 // has any problems that might make it unusable if the APK on /data is removed
                 // in the future, so we'll fall through to continue scanning below.
-                if (!allowUpdatedVersionBetterThanApkInApex() || !isApkInApex) {
+                if (!isApkInApex) {
                     // In the case of a skipped package, commitReconciledScanResultLocked is
                     // not called to add the object to the "live" data structures, so this is
                     // the final mutation step for the package. Which means it needs to be
