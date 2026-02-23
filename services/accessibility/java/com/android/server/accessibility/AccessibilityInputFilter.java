@@ -382,8 +382,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
     private void onInputEventInternal(InputEvent event, int policyFlags) {
         final int displayId = event.getDisplayId();
-        if (mEventHandler.size() == 0 || (Flags.ignoreInputEventsFromDisplayWithoutHandler()
-                && displayId != Display.INVALID_DISPLAY && mEventHandler.get(displayId) == null)) {
+        if (mEventHandler.size() == 0 || (displayId != Display.INVALID_DISPLAY
+                && mEventHandler.get(displayId) == null)) {
             if (DEBUG) Slog.d(TAG, "No mEventHandler for event " + event);
             super.onInputEvent(event, policyFlags);
             return;
