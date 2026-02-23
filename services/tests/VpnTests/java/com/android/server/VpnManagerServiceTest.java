@@ -16,7 +16,6 @@
 
 package com.android.server;
 
-import static android.net.platform.flags.Flags.FLAG_DELETE_VPN_PROFILE_WHEN_APP_UNINSTALLED;
 import static android.provider.Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS;
 
 import static com.android.testutils.ContextUtils.mockService;
@@ -451,7 +450,6 @@ public class VpnManagerServiceTest extends VpnTestBase {
     }
 
     @Test
-    @EnableFlags(FLAG_DELETE_VPN_PROFILE_WHEN_APP_UNINSTALLED)
     public void testRemoveVpnProfileOnPackageRemoved() {
         mService.startVpnProfile(TEST_VPN_PKG);
         doReturn(null).when(mVpn).getAlwaysOnPackage();

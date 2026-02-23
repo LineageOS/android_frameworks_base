@@ -17,7 +17,6 @@
 package com.android.server;
 
 import static android.Manifest.permission.NETWORK_STACK;
-import static android.net.platform.flags.Flags.deleteVpnProfileWhenAppUninstalled;
 import static android.provider.Flags.exposeVpnAppExclusionSettings;
 
 import static com.android.net.module.util.PermissionUtils.enforceAnyPermissionOf;
@@ -900,8 +899,7 @@ public class VpnManagerService extends IVpnManager.Stub {
                 log("Removing always-on VPN package " + packageName + " for user "
                         + userId);
                 vpn.setAlwaysOnPackage(null, false, null);
-            } else if (deleteVpnProfileWhenAppUninstalled()
-                    && TextUtils.equals(vpn.getPackage(), packageName)) {
+            } else if (TextUtils.equals(vpn.getPackage(), packageName)) {
                 log("Removing VPN package " + packageName + " for user "
                         + userId);
                 vpn.deleteVpnProfileDueToAppRemoval(packageName, uid);
