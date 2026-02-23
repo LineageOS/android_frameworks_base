@@ -135,7 +135,6 @@ import static android.window.DesktopExperienceFlags.DEFER_RESUME_FOCUS_IN_NON_FO
 
 import static com.android.graphics.surfaceflinger.flags.Flags.setClientDrawnCornerRadii;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
-import static com.android.text.flags.Flags.disableHandwritingInitiatorForIme;
 import static com.android.window.flags.Flags.alwaysSeqIdLayout;
 import static com.android.window.flags.Flags.alwaysSeqIdLayoutWear;
 import static com.android.window.flags.Flags.enableWindowContextResourcesUpdateOnConfigChange;
@@ -8645,8 +8644,7 @@ public final class ViewRootImpl implements ViewParent,
                 mIsPressedGesture = false;
             }
             boolean handled = false;
-            if (!disableHandwritingInitiatorForIme()
-                    || mWindowAttributes.type != TYPE_INPUT_METHOD) {
+            if (mWindowAttributes.type != TYPE_INPUT_METHOD) {
                 handled = mHandwritingInitiator.onTouchEvent(event);
             }
             if (handled) {
@@ -8811,8 +8809,7 @@ public final class ViewRootImpl implements ViewParent,
 
         PointerIcon pointerIcon = null;
         if (event.isStylusPointer() && mIsStylusPointerIconEnabled
-                && (!disableHandwritingInitiatorForIme()
-                        || mWindowAttributes.type != TYPE_INPUT_METHOD)) {
+                && mWindowAttributes.type != TYPE_INPUT_METHOD) {
             pointerIcon = mHandwritingInitiator.onResolvePointerIcon(mContext, event);
         }
         if (pointerIcon == null) {
