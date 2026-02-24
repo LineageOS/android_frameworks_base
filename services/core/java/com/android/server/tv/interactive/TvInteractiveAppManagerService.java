@@ -1945,11 +1945,34 @@ public class TvInteractiveAppManagerService extends SystemService {
             try {
                 synchronized (mLock) {
                     try {
-                        SessionState sessionState = getSessionStateLocked(sessionToken, callingUid,
-                                resolvedUserId);
+                        SessionState sessionState =
+                                getSessionStateLocked(sessionToken, callingUid, resolvedUserId);
                         getSessionLocked(sessionState).notifyTvMessage(type, data);
                     } catch (RemoteException | SessionNotFoundException e) {
                         Slogf.e(TAG, "error in notifyTvMessage", e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void notifyInteractiveAppFocusChanged(IBinder sessionToken, boolean focusLost,
+                int userId) {
+            final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            final int resolvedUserId = resolveCallingUserId(callingPid, callingUid, userId,
+                    "notifyInteractiveAppFocusChanged");
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    try {
+                        SessionState sessionState =
+                                getSessionStateLocked(sessionToken, callingUid, resolvedUserId);
+                        getSessionLocked(sessionState).notifyInteractiveAppFocusChanged(focusLost);
+                    } catch (RemoteException | SessionNotFoundException e) {
+                        Slogf.e(TAG, "error in notifyInteractiveAppFocusChanged", e);
                     }
                 }
             } finally {
@@ -2324,6 +2347,112 @@ public class TvInteractiveAppManagerService extends SystemService {
                         getSessionLocked(sessionState).sendSelectedTrackInfo(tracks);
                     } catch (RemoteException | SessionNotFoundException e) {
                         Slogf.e(TAG, "error in sendSelectedTrackInfo", e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void sendParentalControlApprovalResult(IBinder sessionToken, int requestId,
+                boolean granted, int userId) {
+            if (DEBUG) {
+                Slogf.d(TAG, "sendParentalControlApprovalResult(requestId=%d, granted=%b)",
+                        requestId, granted);
+            }
+            final int callingUid = Binder.getCallingUid();
+            final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(), callingUid,
+                    userId, "sendParentalControlApprovalResult");
+            SessionState sessionState = null;
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    try {
+                        sessionState = getSessionStateLocked(sessionToken, callingUid,
+                                resolvedUserId);
+                        getSessionLocked(sessionState).sendParentalControlApprovalResult(
+                                requestId, granted);
+                    } catch (RemoteException | SessionNotFoundException e) {
+                        Slogf.e(TAG, "error in sendParentalControlApprovalResult", e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void sendVerifyParentalControlPinResult(IBinder sessionToken, int requestId,
+                int result, int userId) {
+            if (DEBUG) {
+                Slogf.d(TAG, "sendVerifyParentalControlPinResult(requestId=%d, result=%d)",
+                        requestId, result);
+            }
+            final int callingUid = Binder.getCallingUid();
+            final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(), callingUid,
+                    userId, "sendVerifyParentalControlPinResult");
+            SessionState sessionState = null;
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    try {
+                        sessionState = getSessionStateLocked(sessionToken, callingUid,
+                                resolvedUserId);
+                        getSessionLocked(sessionState).sendVerifyParentalControlPinResult(
+                                requestId, result);
+                    } catch (RemoteException | SessionNotFoundException e) {
+                        Slogf.e(TAG, "error in sendVerifyParentalControlPinResult", e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void sendParentalControlPinLength(IBinder sessionToken, int length, int userId) {
+            if (DEBUG) {
+                Slogf.d(TAG, "sendParentalControlPinLength(length=%d)", length);
+            }
+            final int callingUid = Binder.getCallingUid();
+            final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(), callingUid,
+                    userId, "sendParentalControlPinLength");
+            SessionState sessionState = null;
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    try {
+                        sessionState = getSessionStateLocked(sessionToken, callingUid,
+                                resolvedUserId);
+                        getSessionLocked(sessionState).sendParentalControlPinLength(length);
+                    } catch (RemoteException | SessionNotFoundException e) {
+                        Slogf.e(TAG, "error in sendParentalControlPinLength", e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void sendSetParentalControlPinResult(IBinder sessionToken, int result, int userId) {
+            if (DEBUG) {
+                Slogf.d(TAG, "sendSetParentalControlPinResult(result=%d)", result);
+            }
+            final int callingUid = Binder.getCallingUid();
+            final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(), callingUid,
+                    userId, "sendSetParentalControlPinResult");
+            SessionState sessionState = null;
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    try {
+                        sessionState = getSessionStateLocked(sessionToken, callingUid,
+                                resolvedUserId);
+                        getSessionLocked(sessionState).sendSetParentalControlPinResult(result);
+                    } catch (RemoteException | SessionNotFoundException e) {
+                        Slogf.e(TAG, "error in sendSetParentalControlPinResult", e);
                     }
                 }
             } finally {
@@ -3993,6 +4122,96 @@ public class TvInteractiveAppManagerService extends SystemService {
         }
 
         @Override
+        public void onRequestParentalControlApproval(
+                int requestId, boolean challengeUser, Bundle keyValues) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onRequestParentalControlApproval (requestId=" + requestId
+                            + ", challengeUser=" + challengeUser + ")");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onRequestParentalControlApproval(
+                            requestId, challengeUser, keyValues, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onRequestParentalControlApproval", e);
+                }
+            }
+        }
+
+        @Override
+        public void onCancelParentalControlApproval() {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onCancelParentalControlApproval");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onCancelParentalControlApproval(mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onCancelParentalControlApproval", e);
+                }
+            }
+        }
+
+        @Override
+        public void onRequestVerifyParentalControlPin(int requestId, String pcPin) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onRequestVerifyParentalControlPin (requestId=" + requestId + ")");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onRequestVerifyParentalControlPin(
+                            requestId, pcPin, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onRequestVerifyParentalControlPin", e);
+                }
+            }
+        }
+
+        @Override
+        public void onRequestParentalControlPinLength() {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onRequestParentalControlPinLength");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onRequestParentalControlPinLength(mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onRequestParentalControlPinLength", e);
+                }
+            }
+        }
+
+        @Override
+        public void onSetParentalControlPin(String oldPcPin, String newPcPin) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onSetParentalControlPin");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onSetParentalControlPin(
+                            oldPcPin, newPcPin, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onSetParentalControlPin", e);
+                }
+            }
+        }
+
+        @Override
         public void onSetVideoBounds(Rect rect) {
             synchronized (mLock) {
                 if (DEBUG) {
@@ -4466,6 +4685,58 @@ public class TvInteractiveAppManagerService extends SystemService {
                             mSessionState.mSeq);
                 } catch (RemoteException e) {
                     Slogf.e(TAG, "error in onSendWebServiceClientList", e);
+                }
+            }
+        }
+
+        @Override
+        public void onStreamingTracksChanged(List<TvTrackInfo> tracks) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onStreamingTracksChanged");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onStreamingTracksChanged(tracks, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onStreamingTracksChanged", e);
+                }
+            }
+        }
+
+        @Override
+        public void onStreamingTracksSelected(List<TvTrackInfo> tracks) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onStreamingTracksSelected");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onStreamingTracksSelected(tracks, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onStreamingTracksSelected", e);
+                }
+            }
+        }
+
+        @Override
+        public void onStreamingPlaybackStatusChanged(int status) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onStreamingPlaybackStatusChanged");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onStreamingPlaybackStatusChanged(
+                            status, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onStreamingPlaybackStatusChanged", e);
                 }
             }
         }

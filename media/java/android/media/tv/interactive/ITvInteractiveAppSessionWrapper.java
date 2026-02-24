@@ -109,6 +109,11 @@ public class ITvInteractiveAppSessionWrapper
     private static final int DO_UPDATE_WEB_SERVICE_CLIENT_STATE = 52;
     private static final int DO_REMOVE_WEB_SERVICE_CLIENT = 53;
     private static final int DO_REQUEST_WEB_SERVICE_CLIENTS = 54;
+    private static final int DO_NOTIFY_INTERACTIVE_APP_FOCUS_CHANGED = 55;
+    private static final int DO_SEND_PARENTAL_CONTROL_APPROVAL_RESULT = 56;
+    private static final int DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT = 57;
+    private static final int DO_SEND_PARENTAL_CONTROL_PIN_LENGTH = 58;
+    private static final int DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT = 59;
 
     private final HandlerCaller mCaller;
     private Session mSessionImpl;
@@ -258,8 +263,34 @@ public class ITvInteractiveAppSessionWrapper
                 args.recycle();
                 break;
             }
+            case DO_NOTIFY_INTERACTIVE_APP_FOCUS_CHANGED: {
+                mSessionImpl.notifyInteractiveAppFocusChanged((Boolean) msg.obj);
+                break;
+            }
             case DO_SEND_SELECTED_TRACK_INFO: {
                 mSessionImpl.sendSelectedTrackInfo((List<TvTrackInfo>) msg.obj);
+                break;
+            }
+            case DO_SEND_PARENTAL_CONTROL_APPROVAL_RESULT: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.sendParentalControlApprovalResult((Integer) args.arg1,
+                        (Boolean) args.arg2);
+                args.recycle();
+                break;
+            }
+            case DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.sendVerifyParentalControlPinResult((Integer) args.arg1,
+                        (Integer) args.arg2);
+                args.recycle();
+                break;
+            }
+            case DO_SEND_PARENTAL_CONTROL_PIN_LENGTH: {
+                mSessionImpl.sendParentalControlPinLength((Integer) msg.obj);
+                break;
+            }
+            case DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT: {
+                mSessionImpl.sendSetParentalControlPinResult((Integer) msg.obj);
                 break;
             }
             case DO_NOTIFY_VIDEO_AVAILABLE: {
@@ -579,9 +610,41 @@ public class ITvInteractiveAppSessionWrapper
     }
 
     @Override
+    public void notifyInteractiveAppFocusChanged(boolean focusLost) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_NOTIFY_INTERACTIVE_APP_FOCUS_CHANGED, focusLost));
+    }
+
+    @Override
     public void sendSelectedTrackInfo(List<TvTrackInfo> tracks) {
         mCaller.executeOrSendMessage(
                 mCaller.obtainMessageO(DO_SEND_SELECTED_TRACK_INFO, tracks));
+    }
+
+    @Override
+    public void sendParentalControlApprovalResult(int requestId, boolean granted) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageOO(DO_SEND_PARENTAL_CONTROL_APPROVAL_RESULT, requestId,
+                        granted));
+    }
+
+    @Override
+    public void sendVerifyParentalControlPinResult(int requestId, int result) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageOO(DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT, requestId,
+                        result));
+    }
+
+    @Override
+    public void sendParentalControlPinLength(int length) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_SEND_PARENTAL_CONTROL_PIN_LENGTH, length));
+    }
+
+    @Override
+    public void sendSetParentalControlPinResult(int result) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT, result));
     }
 
     @Override

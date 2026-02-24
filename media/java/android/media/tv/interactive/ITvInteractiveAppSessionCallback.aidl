@@ -21,6 +21,7 @@ import android.media.tv.AdBuffer;
 import android.media.tv.AdRequest;
 import android.media.tv.BroadcastInfoRequest;
 import android.media.tv.TvRecordingInfo;
+import android.media.tv.TvTrackInfo;
 import android.media.tv.interactive.ITvInteractiveAppSession;
 import android.media.tv.interactive.TvInteractiveAppInfo;
 import android.media.tv.interactive.WebServiceClientInfo;
@@ -64,8 +65,18 @@ oneway interface ITvInteractiveAppSessionCallback {
     void onRequestTvRecordingInfo(in String recordingId);
     void onRequestTvRecordingInfoList(in int type);
     void onRequestSigning(in String id, in String algorithm, in String alias, in byte[] data);
-    void onRequestSigning2(in String id, in String algorithm, in String host, int port, in byte[] data);
+    void onRequestSigning2(in String id, in String algorithm, in String host, int port,
+            in byte[] data);
     void onRequestCertificate(in String host, int port);
     void onAdRequest(in AdRequest request);
     void onSendWebServiceClientList(in List<WebServiceClientInfo> clients);
+    void onStreamingTracksChanged(in List<TvTrackInfo> tracks);
+    void onStreamingTracksSelected(in List<TvTrackInfo> tracks);
+    void onStreamingPlaybackStatusChanged(int status);
+    void onRequestParentalControlApproval(int requestId, boolean challengeUser,
+            in Bundle keyValues);
+    void onCancelParentalControlApproval();
+    void onRequestVerifyParentalControlPin(int requestId, in String pcPin);
+    void onRequestParentalControlPinLength();
+    void onSetParentalControlPin(in String oldPcPin, in String newPcPin);
 }
