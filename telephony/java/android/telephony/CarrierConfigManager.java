@@ -10405,9 +10405,10 @@ public class CarrierConfigManager {
 
     /** @hide */
     @IntDef({
-            SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED,
-            SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED,
-            SATELLITE_DATA_SUPPORT_ALL,
+        SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED,
+        SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED,
+        SATELLITE_DATA_SUPPORT_ALL,
+        SATELLITE_DATA_SUPPORT_PURCHASE_ONLY,
     })
     public @interface SATELLITE_DATA_SUPPORT_MODE {}
 
@@ -10426,10 +10427,21 @@ public class CarrierConfigManager {
      */
     @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
     public static final int SATELLITE_DATA_SUPPORT_ALL = 2;
+
+    /**
+     * Support purchase mode satellite network that serves only purchase app and telephony traffic.
+     * Note: It is not valid to set this supported data mode through Carrier Config. It can only be
+     * set through Entitlement Server.
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_DATA_SUPPORT_PURCHASE_ONLY = 3;
+
     /**
      * Indicates what kind of traffic an {@link NetworkCapabilities#NET_CAPABILITY_NOT_RESTRICTED}
-     * satellite network can possibly support. The network may subject to further
-     * restrictions such as entitlement etc.
+     * satellite network can possibly support. The network may be subject to further
+     * restrictions (or upgrades such as bandwidth level) based on entitlement etc.
      * If no data is allowed on satellite network, exclude
      * {@link ApnSetting#INFRASTRUCTURE_SATELLITE} from APN infrastructure_bitmask, and this
      * configuration is ignored.
