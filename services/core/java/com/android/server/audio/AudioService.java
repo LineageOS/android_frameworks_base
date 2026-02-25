@@ -81,6 +81,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static com.android.media.audio.Flags.absoluteVolumeRampOnStreamSwitch;
 import static com.android.media.audio.Flags.alarmMinVolumeZero;
 import static com.android.media.audio.Flags.ashaRingerVibrateFix;
+import static com.android.media.audio.Flags.audioServiceRoutingCacheSharedMemory;
 import static com.android.media.audio.Flags.audioStreamBtScoCleanup;
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.cameraShutterSound;
@@ -1937,6 +1938,10 @@ public class AudioService extends IAudioService.Stub
                     0);
         }
 
+        // init routing cache before the stream states and volume group states are created such that
+        // new volumes can be written in the shared memory
+        initRoutingCache();
+
         createStreamStates();
 
         // must be called after createStreamStates() as it uses MUSIC volume as default if no
@@ -2160,8 +2165,28 @@ public class AudioService extends IAudioService.Stub
         mSystemReady = true;
     }
 
+    private void initRoutingCache() {
+        if (audioServiceRoutingCacheSharedMemory()) {
+            mAudioSystem.clearSharedMemRoutingCache();
+            try {
+                // AudioRoutingCache (via SharedMemory) takes ownership of the ParcelFileDescriptor
+                android.os.ParcelFileDescriptor pfd =
+                        mAudioPolicy.getRoutingCacheFileDescriptor();
+                if (pfd != null) {
+                    mAudioSystem.setRoutingCache(pfd);
+                    Slog.i(TAG, "AudioRoutingCache initialized successfully");
+                } else {
+                    Slog.e(TAG, "Failed to get AudioRoutingCache ParcelFileDescriptor");
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Error initializing AudioRoutingCache", e);
+            }
+        }
+    }
+
     public void onSystemReady() {
         mSystemReady = true;
+
         setupPermissionListener();
         scheduleLoadSoundEffects();
         mDeviceBroker.onSystemReady();
@@ -2395,6 +2420,9 @@ public class AudioService extends IAudioService.Stub
                 ? AudioSystem.FORCE_SYSTEM_ENFORCED : AudioSystem.FORCE_NONE;
 
         mDeviceBroker.setForceUse_Async(AudioSystem.FOR_SYSTEM, forSys, "onAudioServerDied");
+
+        // Re-initialize routing cache
+        initRoutingCache();
 
         // Restore stream volumes
         onReinitVolumes("after audioserver restart");
@@ -6019,6 +6047,8 @@ public class AudioService extends IAudioService.Stub
         pw.println("\tandroid.media.audio.scoManagedByAudio:"
                 + scoManagedByAudio());
         pw.println("\tcom.android.media.audio.absVolumeStreamAlwaysMax - reverted");
+        pw.println("\tcom.android.media.audio.audioServiceRoutingCacheSharedMemory:"
+                + audioServiceRoutingCacheSharedMemory());
         pw.println("\tcom.android.media.audio.audioStreamBtScoCleanup:"
                 + audioStreamBtScoCleanup());
         pw.println("\tcom.android.media.audio.equalScoHaVcIndexRange:"

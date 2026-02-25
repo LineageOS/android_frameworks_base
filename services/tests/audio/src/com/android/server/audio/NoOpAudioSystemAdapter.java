@@ -25,6 +25,7 @@ import android.media.AudioDeviceAttributes;
 import android.media.AudioMixerAttributes;
 import android.media.AudioSystem;
 import android.media.audiopolicy.AudioProductStrategy;
+import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import android.util.SparseIntArray;
 
@@ -259,6 +260,16 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
             }
         }
         return new ArrayList<>(mDevicesForAttributes);
+    }
+
+    @Override
+    public void clearSharedMemRoutingCache() {
+        // no-op
+    }
+
+    @Override
+    public void setRoutingCache(@NonNull ParcelFileDescriptor pfd) {
+        // no-op
     }
 
     @Override

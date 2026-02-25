@@ -49,9 +49,13 @@ android_test {
     static_libs: shared_deps + [
         "servicestests-core-utils",
         "servicestests-utils-mockito-extended",
+        "modules-utils-native-coverage-listener",
     ],
     jni_libs: [
+        "libaudioservicestestjni",
+        "libbpf",
         "libdexmakerjvmtiagent",
+        "libnativecoverage",
         "libstaticjvmtiagent",
     ],
 
@@ -85,4 +89,37 @@ android_ravenwood_test {
         "servicestests-utils-ravenwood",
     ],
 
+}
+
+cc_library_shared {
+    name: "libaudioservicestestjni",
+
+    cflags: [
+        "-Wno-unused-parameter",
+        "-Wthread-safety",
+    ],
+
+    srcs: [
+        ":lib_audioRoutingCache_native",
+    ],
+
+    include_dirs: [
+        "frameworks/base/core/jni",
+        "frameworks/base/libs",
+        "frameworks/av/services/audiopolicy/common/managerdefinitions/include",
+        "frameworks/av/media/libaudioclient/include",
+    ],
+
+    shared_libs: [
+        "libandroid",
+        "libandroid_runtime",
+        "libaudioclient",
+        "libaudiofoundation_system",
+        "libbase",
+        "libbinder",
+        "libcutils",
+        "liblog",
+        "libnativehelper",
+        "libutils",
+    ],
 }
