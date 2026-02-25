@@ -1670,7 +1670,7 @@ public class MediaRecorder implements AudioRouting,
                 return;
 
             case MEDIA_RECORDER_AUDIO_ROUTING_CHANGED:
-                AudioManager.resetAudioPortGeneration();
+                AudioManager.resetAudioDevicePortGeneration();
                 synchronized (mRoutingChangeListeners) {
                     for (NativeRoutingEventHandlerDelegate delegate
                             : mRoutingChangeListeners.values()) {
