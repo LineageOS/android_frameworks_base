@@ -3709,7 +3709,7 @@
   <java-symbol type="id" name="app_lock_edu_dialog_info_ai_text" />
   <java-symbol type="id" name="app_lock_edu_dialog_title" />
   <java-symbol type="id" name="app_lock_edu_layout" />
-  <java-symbol type="id" name="app_lock_edu_scrollview" />
+  <java-symbol type="id" name="app_lock_edu_scroll_view" />
   <java-symbol type="id" name="app_lock_permission_review_app_list_recycler_view" />
   <java-symbol type="id" name="app_lock_permission_review_btn_cancel" />
   <java-symbol type="id" name="app_lock_permission_review_btn_continue" />
@@ -3719,6 +3719,7 @@
   <java-symbol type="id" name="app_lock_permission_review_dialog_title" />
   <java-symbol type="id" name="app_lock_permission_review_list_app_icon" />
   <java-symbol type="id" name="app_lock_permission_review_list_app_name" />
+  <java-symbol type="id" name="app_lock_permission_review_scroll_view" />
   <java-symbol type="id" name="locked_app_activity_external_display_message_id" />
 
   <java-symbol type="layout" name="app_lock_add_screen_lock_dialog" />
