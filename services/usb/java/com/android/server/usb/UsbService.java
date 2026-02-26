@@ -145,6 +145,8 @@ public class UsbService extends IUsbManager.Stub {
 
         @Override
         public void onUserSwitching(TargetUser from, TargetUser to) {
+            mOnStartFinished.join();
+
             FgThread.getHandler()
                     .postAtFrontOfQueue(() -> mUsbService.onSwitchUser(to.getUserIdentifier()));
         }
