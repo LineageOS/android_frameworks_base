@@ -53,13 +53,6 @@ flag {
 }
 
 flag {
-    name: "bal_respect_app_switch_state_when_check_bound_by_foreground_uid"
-    namespace: "responsible_apis"
-    description: "Prevent BAL based on it is bound by foreground Uid but the app switch is stopped."
-    bug: "283801068"
-}
-
-flag {
     name: "bal_send_intent_with_options"
     namespace: "responsible_apis"
     description: "Add options parameter to IntentSender.sendIntent."
