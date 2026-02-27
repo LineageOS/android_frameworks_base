@@ -26,7 +26,6 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerImpl.HeadsUpEntry
-import com.android.systemui.statusbar.notification.shared.AvalancheReplaceHunWhenCritical
 import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import java.io.PrintWriter
 import java.util.function.BiConsumer
@@ -161,11 +160,7 @@ constructor(
         } else if (entry in nextMap) {
             outcome = "update next"
             nextMap[entry]?.add(runnable)
-            if (AvalancheReplaceHunWhenCritical.isEnabled) {
-                checkReplaceCurrentHun(entry)?.let { outcome = "$outcome & $it" }
-            } else {
-                checkNextPinnedByUser(entry)?.let { outcome = "$outcome & $it" }
-            }
+            checkReplaceCurrentHun(entry)?.let { outcome = "$outcome & $it" }
         } else if (headsUpEntryShowing == null) {
             outcome = "show now"
             showNow(entry, arrayListOf(runnable))
@@ -177,12 +172,7 @@ constructor(
             outcome = "add next"
             addToNext(entry, runnable)
 
-            val nextReplacementResult =
-                if (AvalancheReplaceHunWhenCritical.isEnabled) {
-                    checkReplaceCurrentHun(entry)
-                } else {
-                    checkNextPinnedByUser(entry)
-                }
+            val nextReplacementResult = checkReplaceCurrentHun(entry)
             if (nextReplacementResult != null) {
                 outcome = "$outcome & $nextReplacementResult"
             } else {
@@ -213,33 +203,11 @@ constructor(
     }
 
     /**
-     * Checks if the given entry is requesting [PinnedStatus.PinnedByUser] status and makes the
-     * correct updates if needed.
-     *
-     * @return a string representing the outcome, or null if nothing changed.
-     */
-    private fun checkNextPinnedByUser(entry: HeadsUpEntry): String? {
-        AvalancheReplaceHunWhenCritical.assertInLegacyMode()
-        if (entry.requestedPinnedStatus == PinnedStatus.PinnedByUser) {
-            val string = "next is PinnedByUser"
-            headsUpEntryShowing?.updateEntry(
-                /* updatePostTime= */ false,
-                /* updateEarliestRemovalTime= */ false,
-                /* ignoreSticky= */ false,
-                /* reason= */ string,
-            )
-            return string
-        }
-        return null
-    }
-
-    /**
      * Checks if the given entry should replace the showing HUN immediately.
      *
      * @return a string representing the reason for replacement, or null if should not replace.
      */
     private fun checkReplaceCurrentHun(entry: HeadsUpEntry): String? {
-        if (AvalancheReplaceHunWhenCritical.isUnexpectedlyInLegacyMode()) return null
         var result: String? = null
         var ignoreSticky = false
         if (entry.hasFullScreenIntent()) {
@@ -421,58 +389,22 @@ constructor(
                 )
             }
         }
-        if (AvalancheReplaceHunWhenCritical.isEnabled) {
-            return when (val nextPriority = entry.getNextHunPriority(nextEntry)) {
-                // When next is critical, replace immediately
-                is NextHunPriority.ReplaceImmediately -> {
-                    RemainingDuration.HideImmediately.also {
-                        headsUpManagerLogger.logAvalancheDuration(
-                            thisKey,
-                            duration = it,
-                            nextPriority.message,
-                            nextKey,
-                        )
-                    }
-                }
-
-                // When next has higher priority, wait 500ms before replacement
-                is NextHunPriority.HigherPriority -> {
-                    RemainingDuration.UpdatedDuration(500).also {
-                        headsUpManagerLogger.logAvalancheDuration(
-                            thisKey,
-                            duration = it,
-                            "LOWER priority than next: ",
-                            nextKey,
-                        )
-                    }
-                }
-
-                // When next has same priority, wait 1000ms before replacement
-                is NextHunPriority.SamePriority -> {
-                    RemainingDuration.UpdatedDuration(1000).also {
-                        headsUpManagerLogger.logAvalancheDuration(
-                            thisKey,
-                            duration = it,
-                            "SAME priority as next: ",
-                            nextKey,
-                        )
-                    }
-                }
-
-                // When next has lower priority, wait until auto dismiss
-                is NextHunPriority.LowerPriority -> {
+        return when (val nextPriority = entry.getNextHunPriority(nextEntry)) {
+            // When next is critical, replace immediately
+            is NextHunPriority.ReplaceImmediately -> {
+                RemainingDuration.HideImmediately.also {
                     headsUpManagerLogger.logAvalancheDuration(
                         thisKey,
-                        autoDismissMs,
-                        "HIGHER priority than next: ",
+                        duration = it,
+                        nextPriority.message,
                         nextKey,
                     )
-                    return autoDismissMs
                 }
             }
-        } else {
-            if (nextEntry.compareNonTimeFields(entry) == -1) {
-                return RemainingDuration.UpdatedDuration(500).also {
+
+            // When next has higher priority, wait 500ms before replacement
+            is NextHunPriority.HigherPriority -> {
+                RemainingDuration.UpdatedDuration(500).also {
                     headsUpManagerLogger.logAvalancheDuration(
                         thisKey,
                         duration = it,
@@ -480,8 +412,11 @@ constructor(
                         nextKey,
                     )
                 }
-            } else if (nextEntry.compareNonTimeFields(entry) == 0) {
-                return RemainingDuration.UpdatedDuration(1000).also {
+            }
+
+            // When next has same priority, wait 1000ms before replacement
+            is NextHunPriority.SamePriority -> {
+                RemainingDuration.UpdatedDuration(1000).also {
                     headsUpManagerLogger.logAvalancheDuration(
                         thisKey,
                         duration = it,
@@ -489,14 +424,17 @@ constructor(
                         nextKey,
                     )
                 }
-            } else {
+            }
+
+            // When next has lower priority, wait until auto dismiss
+            is NextHunPriority.LowerPriority -> {
                 headsUpManagerLogger.logAvalancheDuration(
                     thisKey,
                     autoDismissMs,
                     "HIGHER priority than next: ",
                     nextKey,
                 )
-                return autoDismissMs
+                autoDismissMs
             }
         }
     }
