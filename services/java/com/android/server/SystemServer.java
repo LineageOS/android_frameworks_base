@@ -1335,7 +1335,8 @@ public final class SystemServer implements Dumpable {
 
         t.traceBegin("StartDisplayOffloadService");
         // Package manager isn't started yet; need to use SysProp not hardware feature
-        if (SystemProperties.getBoolean("config.enable_display_offload", false)) {
+        if (!android.server.Flags.disableDisplayOffload() &&
+            SystemProperties.getBoolean("config.enable_display_offload", false)) {
             mSystemServiceManager.startService(WEAR_DISPLAYOFFLOAD_SERVICE_CLASS);
         }
         t.traceEnd();
