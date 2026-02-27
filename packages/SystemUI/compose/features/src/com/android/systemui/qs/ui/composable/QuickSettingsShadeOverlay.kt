@@ -379,9 +379,10 @@ private fun ContentScope.QuickSettingsLayout(
 
         Toolbar(
             modifier =
-                Modifier.fillMaxWidth()
-                    .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight)
-                    .sysuiResTag("quick_settings_toolbar"),
+                Modifier.sysuiResTag("quick_settings_toolbar")
+                    .element(QuickSettingsShade.Elements.Toolbar)
+                    .fillMaxWidth()
+                    .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight),
             viewModel = toolbarViewModel,
             isFullyVisible = { layoutState.isIdle(contentKey) },
         )
@@ -517,6 +518,7 @@ object QuickSettingsShade {
         val StatusBar = ElementKey("QuickSettingsShadeOverlayStatusBar")
         val Panel = ElementKey("QuickSettingsShadeOverlayPanel")
         val Header = ElementKey("QuickSettingsShadeOverlayHeader")
+        val Toolbar = ElementKey("QuickSettingsShadeOverlayToolbar")
     }
 
     object Dimensions {

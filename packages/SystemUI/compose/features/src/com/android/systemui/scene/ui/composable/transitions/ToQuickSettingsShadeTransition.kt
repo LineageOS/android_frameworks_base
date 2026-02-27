@@ -40,9 +40,10 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
     )
 
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
-    fractionRange(start = .5f) {
+    fractionRange(start = .3f) {
         fade(QuickSettingsShade.Elements.StatusBar)
         fade(QuickSettingsShade.Elements.Header)
+        fade(QuickSettingsShade.Elements.Toolbar)
     }
 }
 
