@@ -162,16 +162,6 @@ flag {
 }
 
 flag {
-    name: "ignore_a2dp_disconnection_for_android_auto"
-    namespace: "cross_device_experiences"
-    description: "Do not show problem connecting message when Android Auto disconnect A2DP"
-    bug: "381981752"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "disable_audio_sharing_auto_pick_fallback_in_ui"
     namespace: "cross_device_experiences"
     description: "Do not auto pick audio sharing fallback device in UI"
