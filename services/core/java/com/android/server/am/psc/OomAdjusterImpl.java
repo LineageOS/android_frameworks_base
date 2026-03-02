@@ -1236,6 +1236,9 @@ public class OomAdjusterImpl extends OomAdjuster {
         // needed.
         app.setFollowupUpdateUptimeMs(NO_FOLLOW_UP_TIME);
 
+        // TODO: b/498439255 - The "process running" state is not currently managed by
+        //                     ProcessStateController or ProcessRecordInternal's PSC-related fields.
+        // LINT.IfChange(computeOomAdjLSP_isProcessNotRunning)
         if (!app.isProcessRunning()) {
             app.setAdjSeq(mAdjSeq);
             app.setCurrentSchedulingGroup(SCHED_GROUP_BACKGROUND);
@@ -1247,6 +1250,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCurCapability(PROCESS_CAPABILITY_NONE);
             return;
         }
+        // LINT.ThenChange(ProcStateController.java:evaluateProcState_isProcessNotRunning)
 
         app.setAdjTypeCode(ActivityManager.RunningAppProcessInfo.REASON_UNKNOWN);
         app.setAdjSource(null);

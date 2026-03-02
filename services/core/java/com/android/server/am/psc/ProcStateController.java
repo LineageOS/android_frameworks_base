@@ -17,6 +17,7 @@
 package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import android.annotation.NonNull;
@@ -138,6 +139,14 @@ final class ProcStateController {
      * its target.
      */
     static @ProcessState int evaluateProcState(@NonNull ProcessEdge edge) {
+        final ProcessNode node = edge.getTarget();
+
+        // LINT.IfChange(evaluateProcState_isProcessNotRunning)
+        if (!node.isProcessRunning()) {
+            return PROCESS_STATE_CACHED_EMPTY;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isProcessNotRunning)
+
         // TODO: b/479360024 - Implement the method.
         return MAX_PROCESS_STATE;
     }
