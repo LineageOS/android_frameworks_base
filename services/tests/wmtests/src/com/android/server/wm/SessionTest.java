@@ -62,6 +62,7 @@ public final class SessionTest extends WindowTestsBase {
                 /* touchSource= */ 0,
                 /* touchDeviceId= */ 0,
                 /* touchPointerId= */ 0,
+                /* metaState */ 0,
                 /* touchX= */ 0,
                 /* touchY= */ 0,
                 /* thumbCenterX= */ 0,

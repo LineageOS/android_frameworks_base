@@ -2645,8 +2645,9 @@ public class InputManagerService extends IInputManager.Stub
     // Native callback
     @SuppressWarnings("unused")
     private void notifyDropWindow(IBinder token, float windowX, float windowY, float displayX,
-            float displayY) {
-        mWindowManagerCallbacks.notifyDropWindow(token, windowX, windowY, displayX, displayY);
+            float displayY, int metaState) {
+        mWindowManagerCallbacks.notifyDropWindow(token, windowX, windowY, displayX, displayY,
+                metaState);
     }
 
     // Native callback.
@@ -3752,9 +3753,11 @@ public class InputManagerService extends IInputManager.Stub
          *             gesture ended (and where the drop window is located, if any).
          * @param rawY The y coordinate of the drag event, relative to the display in which the
          *             gesture ended (and where the drop window is located, if any).
+         * @param metaState The meta key state at the end of the drag.
          */
         void notifyDropWindow(IBinder token, float windowX, float windowY, float rawX,
-                float rawY);
+                float rawY, int metaState);
+
 
         /**
          * Get the {@link SurfaceControl} that should be the parent for the surfaces created for

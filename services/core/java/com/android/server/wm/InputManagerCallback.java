@@ -307,10 +307,10 @@ final class InputManagerCallback implements InputManagerService.WindowManagerCal
 
     @Override
     public void notifyDropWindow(IBinder token, float windowX, float windowY, float rawX,
-            float rawY) {
+            float rawY, int metaState) {
         mService.mH.sendMessage(PooledLambda.obtainMessage(
                 mService.mDragDropController::reportDropWindow, token, windowX, windowY, rawX,
-                rawY));
+                rawY, metaState));
     }
 
     @Override

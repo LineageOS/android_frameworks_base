@@ -348,8 +348,8 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
 
     @Override
     public IBinder performDrag(IWindow window, int flags, SurfaceControl surface, int touchSource,
-            int touchDeviceId, int touchPointerId, float touchX, float touchY, float thumbCenterX,
-            float thumbCenterY, ClipData data) {
+            int touchDeviceId, int touchPointerId, int metaState, float touchX, float touchY,
+            float thumbCenterX, float thumbCenterY, ClipData data) {
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
         // Validate and resolve ClipDescription data before clearing the calling identity
@@ -371,8 +371,8 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
             }
 
             return mDragDropController.performDrag(mPid, mUid, window, flags, surface, touchSource,
-                    touchDeviceId, touchPointerId, touchX, touchY, thumbCenterX, thumbCenterY,
-                    data);
+                    touchDeviceId, touchPointerId, metaState, touchX, touchY, thumbCenterX,
+                    thumbCenterY, data);
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
