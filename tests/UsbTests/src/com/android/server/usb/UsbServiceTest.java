@@ -96,7 +96,6 @@ public class UsbServiceTest {
 
     @Before
     public void setUp() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_USB_DATA_SIGNAL_STAKING);
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_USB_DATA_SIGNAL_STAKING_INTERNAL);
         LocalServices.removeAllServicesForTest();
         MockitoAnnotations.initMocks(this);

@@ -426,14 +426,12 @@ public class UsbService extends IUsbManager.Stub {
         if (mDeviceManager != null) {
             mDeviceManager.bootCompleted();
         }
-        if (android.hardware.usb.flags.Flags.enableUsbDataSignalStaking()) {
-            new PackageUninstallMonitor()
-                    .register(mContext, UserHandle.ALL, BackgroundThread.getHandler());
+        new PackageUninstallMonitor()
+                .register(mContext, UserHandle.ALL, BackgroundThread.getHandler());
 
-            new LockPatternUtils(mContext)
-                    .registerStrongAuthTracker(new StrongAuthTracker(mContext,
-                            BackgroundThread.getHandler().getLooper()));
-        }
+        new LockPatternUtils(mContext)
+                .registerStrongAuthTracker(new StrongAuthTracker(mContext,
+                        BackgroundThread.getHandler().getLooper()));
     }
 
     /** Called when a user is unlocked. */
@@ -1166,15 +1164,13 @@ public class UsbService extends IUsbManager.Stub {
                 + operationId);
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
 
-        if (android.hardware.usb.flags.Flags.enableUsbDataSignalStaking()) {
-            if (!shouldUpdateUsbSignaling(portId, enable, requester, isInternalRequest)) {
-                try {
-                    callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "enableUsbData: Failed to call onOperationComplete", e);
-                }
-                return false;
+        if (!shouldUpdateUsbSignaling(portId, enable, requester, isInternalRequest)) {
+            try {
+                callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "enableUsbData: Failed to call onOperationComplete", e);
             }
+            return false;
         }
 
         final long ident = Binder.clearCallingIdentity();
@@ -1258,15 +1254,13 @@ public class UsbService extends IUsbManager.Stub {
                 + operationId);
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
 
-        if (android.hardware.usb.flags.Flags.enableUsbDataSignalStaking()) {
-            if (!shouldUpdateUsbSignaling(portId, true, callerUid, isInternalRequest)) {
-                try {
-                    callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "enableUsbDataWhileDocked: Failed to call onOperationComplete", e);
-                }
-                return;
+        if (!shouldUpdateUsbSignaling(portId, true, callerUid, isInternalRequest)) {
+            try {
+                callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "enableUsbDataWhileDocked: Failed to call onOperationComplete", e);
             }
+            return;
         }
 
         final long ident = Binder.clearCallingIdentity();
