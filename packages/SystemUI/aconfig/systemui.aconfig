@@ -997,16 +997,6 @@ flag {
 }
 
 flag {
-    name: "media_projection_grey_error_text"
-    namespace: "systemui"
-    description: "Set the error text color to grey when app sharing is hidden by the requesting app"
-    bug: "400877402"
-    metadata {
-       purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
    name: "modes_ui_dialog_paging"
    namespace: "systemui"
    description: "Add pagination to the Modes dialog in quick settings."
