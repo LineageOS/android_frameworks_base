@@ -108,6 +108,14 @@ flag {
 }
 
 flag {
+    name: "a11y_window_info_association"
+    namespace: "accessibility"
+    description: "Enables new APIs to associate window controls with windows they control in accessibility window info."
+    bug: "490427229"
+    is_exported: true
+}
+
+flag {
     name: "braille_display_hid"
     namespace: "accessibility"
     is_exported: true

@@ -562,7 +562,7 @@ public class AccessibilityWindowManager {
                 }
             }
 
-            // Remove child/parent references to windows that were not added.
+            // Remove child/parent/control/controlled references to windows that were not added.
             for (final WindowInfo window : windows) {
                 if (!addedWindows.contains(window.parentToken)) {
                     window.parentToken = null;
@@ -575,6 +575,17 @@ public class AccessibilityWindowManager {
                         }
                     }
                     // Leave the child token list if empty.
+                }
+                if (!addedWindows.contains(window.attachedToWindowToken)) {
+                    window.attachedToWindowToken = null;
+                }
+                if (window.attachedByWindowTokens != null) {
+                    final int attachedByWindowCount = window.attachedByWindowTokens.size();
+                    for (int j = attachedByWindowCount - 1; j >= 0; j--) {
+                        if (!addedWindows.contains(window.attachedByWindowTokens.get(j))) {
+                            window.attachedByWindowTokens.remove(j);
+                        }
+                    }
                 }
             }
 
@@ -975,6 +986,26 @@ public class AccessibilityWindowManager {
                     final int childId = findWindowIdLocked(userId, childToken);
                     if (childId >= 0) {
                         reportedWindow.addChild(childId);
+                    }
+                }
+            }
+
+            if (android.view.accessibility.Flags.a11yWindowInfoAssociation()) {
+                final int windowControlId = findWindowIdLocked(userId,
+                        window.attachedToWindowToken);
+                if (windowControlId >= 0) {
+                    reportedWindow.setWindowControlId(windowControlId);
+                }
+
+                if (window.attachedByWindowTokens != null) {
+                    final int controlledWindowCount = window.attachedByWindowTokens.size();
+                    for (int i = 0; i < controlledWindowCount; i++) {
+                        final IBinder controlledWindowToken = window.attachedByWindowTokens.get(i);
+                        final int controlledWindowId = findWindowIdLocked(userId,
+                                controlledWindowToken);
+                        if (controlledWindowId >= 0) {
+                            reportedWindow.addControlledWindow(controlledWindowId);
+                        }
                     }
                 }
             }
