@@ -227,3 +227,10 @@ flag {
     description: "Enables desktop entrypoints for contextual cursor"
     bug: "484184229"
 }
+
+flag {
+    name: "enable_new_26q3_keycodes"
+    namespace: "input"
+    description: "Enables new 26Q3 keycodes"
+    bug: "489468328"
+}
