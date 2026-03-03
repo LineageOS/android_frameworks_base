@@ -2214,30 +2214,28 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                 break;
             }
             case OP_TYPE_SET_DECOR_SURFACE_BOOSTED: {
-                if (Flags.activityEmbeddingInteractiveDividerFlag()) {
-                    final Task task = taskFragment.getTask();
-                    if (task == null) {
-                        break;
-                    }
-                    final SurfaceControl.Transaction clientTransaction =
-                            operation.getSurfaceTransaction();
-                    if (clientTransaction != null) {
-                        // Sanitize the client transaction. sanitize() silently removes invalid
-                        // operations and does not throw or provide signal about whether there are
-                        // any invalid operations.
-                        clientTransaction.sanitize(caller.mPid, caller.mUid);
-                    }
-
-                    task.requestDecorSurfaceBoosted(
-                            taskFragment,
-                            operation.getBooleanValue() /* isBoosted */,
-                            clientTransaction);
-
-                    // The decor surface boost/unboost must be applied after the transition is
-                    // completed. Otherwise, the decor surface could be moved before Shell completes
-                    // the transition, causing flicker.
-                    runAfterTransition(chain.getTransition(), task::commitDecorSurfaceBoostedState);
+                final Task task = taskFragment.getTask();
+                if (task == null) {
+                    break;
                 }
+                final SurfaceControl.Transaction clientTransaction =
+                        operation.getSurfaceTransaction();
+                if (clientTransaction != null) {
+                    // Sanitize the client transaction. sanitize() silently removes invalid
+                    // operations and does not throw or provide signal about whether there are
+                    // any invalid operations.
+                    clientTransaction.sanitize(caller.mPid, caller.mUid);
+                }
+
+                task.requestDecorSurfaceBoosted(
+                        taskFragment,
+                        operation.getBooleanValue() /* isBoosted */,
+                        clientTransaction);
+
+                // The decor surface boost/unboost must be applied after the transition is
+                // completed. Otherwise, the decor surface could be moved before Shell completes
+                // the transition, causing flicker.
+                runAfterTransition(chain.getTransition(), task::commitDecorSurfaceBoostedState);
                 break;
             }
             case OP_TYPE_SET_PINNED: {

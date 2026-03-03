@@ -7,13 +7,6 @@ container: "system"
 
 flag {
     namespace: "windowing_sdk"
-    name: "activity_embedding_interactive_divider_flag"
-    description: "Whether the interactive divider feature is enabled"
-    bug: "293654166"
-}
-
-flag {
-    namespace: "windowing_sdk"
     name: "untrusted_embedding_any_app_permission"
     is_exported: true
     description: "Feature flag to enable the permission to embed any app in untrusted mode."

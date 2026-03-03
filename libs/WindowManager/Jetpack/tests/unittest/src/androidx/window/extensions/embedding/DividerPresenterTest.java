@@ -61,9 +61,6 @@ import android.window.WindowContainerTransaction;
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-
-import com.android.window.flags.Flags;
-
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -133,8 +130,6 @@ public class DividerPresenterTest {
 
     @Before
     public void setUp() {
-        mSetFlagRule.enableFlags(Flags.FLAG_ACTIVITY_EMBEDDING_INTERACTIVE_DIVIDER_FLAG);
-
         when(mTaskContainer.getTaskId()).thenReturn(MOCK_TASK_ID);
 
         when(mParentInfo.getDisplayId()).thenReturn(Display.DEFAULT_DISPLAY);
