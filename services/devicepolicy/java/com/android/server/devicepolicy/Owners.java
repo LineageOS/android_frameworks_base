@@ -28,6 +28,8 @@ import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningS
 import android.app.admin.DevicePolicyManager.DeviceOwnerType;
 import android.app.admin.SystemUpdateInfo;
 import android.app.admin.SystemUpdatePolicy;
+import android.app.admin.flags.Flags;
+import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -52,6 +54,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.File;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -70,6 +73,7 @@ class Owners {
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final ActivityManagerInternal mActivityManagerInternal;
     private final UserManagerInternal mUserManagerInternal;
+    private final RoleManager mRoleManager;
     private final DeviceStateCacheImpl mDeviceStateCache;
 
     @GuardedBy("mData")
@@ -83,6 +87,7 @@ class Owners {
             ActivityTaskManagerInternal activityTaskManagerInternal,
             ActivityManagerInternal activityManagerInternal,
             UserManagerInternal userManagerInternal,
+            RoleManager roleManager,
             DeviceStateCacheImpl deviceStateCache,
             PolicyPathProvider pathProvider) {
         mUserManager = userManager;
@@ -90,6 +95,7 @@ class Owners {
         mActivityTaskManagerInternal = activityTaskManagerInternal;
         mActivityManagerInternal = activityManagerInternal;
         mUserManagerInternal = userManagerInternal;
+        mRoleManager = roleManager;
         mDeviceStateCache = deviceStateCache;
         mData = new OwnersData(pathProvider);
     }
@@ -153,6 +159,12 @@ class Owners {
             final SparseArray<String> dpcPackages = po;
             if (mData.mDeviceOwner != null) {
                 dpcPackages.put(mData.mDeviceOwnerUserId, mData.mDeviceOwner.packageName);
+            }
+            if (Flags.multiUserManagementDeviceProvisioning()) {
+                String deviceControllerPackage = getDeviceControllerPackage();
+                if (deviceControllerPackage != null) {
+                    dpcPackages.put(UserHandle.USER_SYSTEM, deviceControllerPackage);
+                }
             }
             mPackageManagerInternal.setDevicePolicyControllerPackages(dpcPackages);
         } else {
@@ -446,6 +458,7 @@ class Owners {
         synchronized (mData) {
             mData.mDeviceManaged = deviceManaged;
             mDeviceStateCache.setDeviceManaged(deviceManaged);
+            notifyChangeLocked();
         }
     }
 
@@ -566,6 +579,21 @@ class Owners {
             mData.writeProfileOwner(userId);
         }
     }
+
+    /**
+     * Returns the package name of the device controller, if it exists.
+     */
+    @Nullable
+    private String getDeviceControllerPackage() {
+        if (!Flags.multiUserManagementDeviceProvisioning()) {
+            return null;
+        }
+        List<String> deviceControllerPackages = mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_DEVICE_CONTROLLER, UserHandle.of(UserHandle.USER_SYSTEM));
+        // There can only be one device controller package.
+        return deviceControllerPackages.isEmpty() ? null : deviceControllerPackages.get(0);
+    }
+
 
     /**
      * Saves the given {@link SystemUpdateInfo} if it is different from the existing one, or if
