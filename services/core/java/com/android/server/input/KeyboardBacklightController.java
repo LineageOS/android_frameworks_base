@@ -78,6 +78,7 @@ final class KeyboardBacklightController implements
     private static final int MSG_NOTIFY_USER_INACTIVITY = 5;
     private static final int MSG_INTERACTIVE_STATE_CHANGED = 6;
     private static final int MSG_TOGGLE_KEYBOARD_BACKLIGHT = 7;
+    private static final int MSG_SHUTDOWN = 8;
     private static final int MAX_BRIGHTNESS = 255;
     private static final int DEFAULT_NUM_BRIGHTNESS_CHANGE_STEPS = 10;
     @VisibleForTesting
@@ -183,6 +184,12 @@ final class KeyboardBacklightController implements
     @Override
     public void onInteractiveChanged(boolean isInteractive) {
         Message msg = Message.obtain(mHandler, MSG_INTERACTIVE_STATE_CHANGED, isInteractive);
+        mHandler.sendMessage(msg);
+    }
+
+    @Override
+    public void onShutdown() {
+        Message msg = Message.obtain(mHandler, MSG_SHUTDOWN);
         mHandler.sendMessage(msg);
     }
 
@@ -349,8 +356,18 @@ final class KeyboardBacklightController implements
             case MSG_INTERACTIVE_STATE_CHANGED:
                 handleInteractiveStateChange((boolean) msg.obj);
                 return true;
+            case MSG_SHUTDOWN:
+                handleShutdown();
+                return true;
         }
         return false;
+    }
+
+    private void handleShutdown() {
+        for (int i = 0; i < mKeyboardBacklights.size(); i++) {
+            KeyboardBacklightState state = mKeyboardBacklights.valueAt(i);
+            state.onShutdown();
+        }
     }
 
     @VisibleForTesting
@@ -589,6 +606,10 @@ final class KeyboardBacklightController implements
             if (mIsBacklightOn && mUseAmbientController) {
                 setBacklightValue(mAmbientBacklightValue);
             }
+        }
+
+        private void onShutdown() {
+            mNative.setLightColor(mDeviceId, mLight.getId(), Color.argb(0, 0, 0, 0));
         }
 
         private void cancelAnimation() {

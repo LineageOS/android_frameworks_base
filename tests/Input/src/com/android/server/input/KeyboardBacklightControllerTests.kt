@@ -580,6 +580,31 @@ class KeyboardBacklightControllerTests {
     }
 
     @Test
+    fun testKeyboardBacklight_onShutdown() {
+        setupController()
+        val keyboardWithBacklight = createKeyboard(DEVICE_ID)
+        val keyboardBacklight = createLight(LIGHT_ID, Light.LIGHT_TYPE_KEYBOARD_BACKLIGHT)
+        `when`(inputManagerRule.mock.getInputDevice(DEVICE_ID)).thenReturn(keyboardWithBacklight)
+        `when`(inputManagerRule.mock.getLights(DEVICE_ID)).thenReturn(listOf(keyboardBacklight))
+        keyboardBacklightController.onInputDeviceAdded(DEVICE_ID)
+
+        incrementKeyboardBacklight(DEVICE_ID)
+        assertNotEquals(
+            "Keyboard backlight level should be incremented to a non-zero value",
+            0,
+            lightColorMap[LIGHT_ID],
+        )
+
+        keyboardBacklightController.onShutdown()
+        testLooper.dispatchAll()
+        assertEquals(
+            "Keyboard backlight level should be turned off after shutdown",
+            0,
+            lightColorMap[LIGHT_ID],
+        )
+    }
+
+    @Test
     fun testKeyboardBacklight_toggle_notifiesListener() {
         setupController()
         val keyboardWithBacklight = createKeyboard(DEVICE_ID)
