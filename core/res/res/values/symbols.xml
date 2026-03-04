@@ -6763,4 +6763,7 @@
   <java-symbol type="array" name="config_primitiveSpinPwleVibePattern" />
   <java-symbol type="array" name="config_primitiveThudWaveformVibePattern" />
   <java-symbol type="array" name="config_primitiveThudPwleVibePattern" />
+
+  <!-- From SubscriptionManager -->
+  <java-symbol type="xml" name="carrier_pins" />
 </resources>

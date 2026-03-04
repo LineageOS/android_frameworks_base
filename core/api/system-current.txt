@@ -12650,6 +12650,7 @@ package android.os {
 
   public final class ConfigUpdate {
     field public static final String ACTION_UPDATE_CARRIER_ID_DB = "android.os.action.UPDATE_CARRIER_ID_DB";
+    field @FlaggedApi("android.security.sim_pin_auto_management_additions") public static final String ACTION_UPDATE_CARRIER_PRESET_SIM_PIN_DB = "android.os.action.UPDATE_CARRIER_PRESET_SIM_PIN_DB";
     field public static final String ACTION_UPDATE_CARRIER_PROVISIONING_URLS = "android.intent.action.UPDATE_CARRIER_PROVISIONING_URLS";
     field public static final String ACTION_UPDATE_CONFIG = "android.os.action.UPDATE_CONFIG";
     field public static final String ACTION_UPDATE_CONVERSATION_ACTIONS = "android.intent.action.UPDATE_CONVERSATION_ACTIONS";
