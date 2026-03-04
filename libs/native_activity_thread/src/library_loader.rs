@@ -13,33 +13,38 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use anyhow::{bail, Context, Result};
-use libc::{dlclose, dlopen, dlsym, RTLD_GLOBAL, RTLD_LOCAL, RTLD_NOW};
+use anyhow::{Context, Result, bail};
+use libc::{RTLD_GLOBAL, RTLD_LOCAL, RTLD_NOW, dlclose, dlopen, dlsym};
 use log::debug;
 use native_activity_thread_bindgen::{
-    android_create_namespace, android_dlextinfo, android_dlopen_ext,
-    android_get_exported_namespace, android_link_namespaces, android_namespace_t,
     ANDROID_DLEXT_RESERVED_ADDRESS, ANDROID_DLEXT_RESERVED_ADDRESS_RECURSIVE,
     ANDROID_DLEXT_USE_NAMESPACE, ANDROID_DLEXT_USE_RELRO,
     ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED, ANDROID_NAMESPACE_TYPE_ISOLATED,
-    ANDROID_NAMESPACE_TYPE_SHARED,
+    ANDROID_NAMESPACE_TYPE_SHARED, android_create_namespace, android_dlextinfo, android_dlopen_ext,
+    android_get_exported_namespace, android_link_namespaces, android_namespace_t,
 };
 use nix::{
-    fcntl::{open, OFlag},
+    fcntl::{OFlag, open},
     sys::{mman, stat::Mode},
 };
 use std::{
-    ffi::{c_void, CString},
+    ffi::{CString, c_void},
     num::NonZeroUsize,
     os::fd::{AsRawFd, OwnedFd},
     ptr::NonNull,
     sync::{Mutex, Once, OnceLock},
 };
 
+mod native_bridge;
 mod public_libraries;
 mod utils;
 #[cfg(test)]
 mod utils_tests;
+
+pub use native_bridge::{
+    initialize_native_bridge, load_native_bridge_library, pre_initialize_native_bridge,
+    prefork_native_bridge,
+};
 
 use crate::library_loader::public_libraries::*;
 use crate::library_loader::utils::*;
@@ -381,7 +386,14 @@ impl NamespaceFactory {
 
         debug!(
             "Configuring namespace '{}' for {}. target_sdk={}, api_domain: {:?}, is_shared: {}, uses_libraries='{}', library_path='{:?}', permitted_path='{:?}'",
-            namespace_name, api_domain_msg, target_sdk_version, api_domain, is_shared, uses_library_list, final_library_path, permitted_path
+            namespace_name,
+            api_domain_msg,
+            target_sdk_version,
+            api_domain,
+            is_shared,
+            uses_library_list,
+            final_library_path,
+            permitted_path
         );
         let uses_libraries: Vec<&str> = uses_library_list.split(':').collect();
 

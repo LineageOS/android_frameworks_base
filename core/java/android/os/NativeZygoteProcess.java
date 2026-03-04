@@ -83,7 +83,7 @@ public class NativeZygoteProcess implements IZygoteProcess {
     private static native int nativeStartNativeProcess(
             FileDescriptor fd, int uid, int gid, long startSeq, String packageName, String niceName,
             int targetSdkVersion, boolean startChildZygote, int runtimeFlags, String seInfo,
-            boolean isTopApp)
+            boolean isTopApp, String instructionSet, String appDataDir)
             throws IOException;
 
     private static native int nativeStartNativeChildZygote(
@@ -91,7 +91,8 @@ public class NativeZygoteProcess implements IZygoteProcess {
             int targetSdkVersion, int runtimeFlags, String serverAddress, int uidRangeStart,
             int uidRangeEnd, String allowedLibPath, String librarySearchPaths, boolean isShared,
             String zipPath, String nativeSharedLibPath, String libraryPath, String preloadFunc,
-            long nativeReservedAddress, long nativeReservedSize, String nativeLibraryRelroPath)
+            long nativeReservedAddress, long nativeReservedSize, String nativeLibraryRelroPath,
+            String instructionSet, String appDataDir)
             throws IOException;
 
     @Override
@@ -125,7 +126,7 @@ public class NativeZygoteProcess implements IZygoteProcess {
             connectToZygote();
             pid = nativeStartNativeProcess(mSocket.getFileDescriptor(), uid, gid, startSeq,
                     packageName, niceName, targetSdkVersion, /*startChildZygote=*/false,
-                    runtimeFlags, seInfo, isTopApp);
+                    runtimeFlags, seInfo, isTopApp, instructionSet, appDataDir);
             if (pid == -1) {
                 throw new RuntimeException("Failed to fork a native process");
             }
@@ -182,7 +183,9 @@ public class NativeZygoteProcess implements IZygoteProcess {
                     nativePreloadInit,
                     nativeReservedAddress,
                     nativeReservedSize,
-                    nativeLibraryRelroPath);
+                    nativeLibraryRelroPath,
+                    instructionSet,
+                    appInfo.dataDir);
             if (pid == -1) {
                 throw new RuntimeException("Failed to fork a Native Child Zygote process");
             }
