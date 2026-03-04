@@ -608,9 +608,13 @@ public final class MediaSession {
         int fields = 0;
         String description = null;
         if (metadata != null) {
-            metadata = new MediaMetadata.Builder(metadata)
+            // build a new metadata with bitmaps scaled to mMaxBitmapSize only when
+            // the metadata has a bitmap dimension limit larger than mMaxBitmapSize
+            if (metadata.getBitmapDimensionLimit() > mMaxBitmapSize) {
+                metadata = new MediaMetadata.Builder(metadata)
                     .setBitmapDimensionLimit(mMaxBitmapSize)
                     .build();
+            }
             if (metadata.containsKey(MediaMetadata.METADATA_KEY_DURATION)) {
                 duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
             }
