@@ -19,6 +19,11 @@ package com.android.server.media;
 import static android.media.MediaRoute2Info.FEATURE_LIVE_AUDIO;
 import static android.media.MediaRoute2Info.FEATURE_LIVE_VIDEO;
 import static android.media.MediaRoute2Info.PLAYBACK_VOLUME_FIXED;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_APP_PROJECTION;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_AUDIO_PROJECTION;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_DISPLAY_EXTENSION;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION;
 import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.RoutingSessionInfo.RELEASE_TYPE_CASTING;
 
@@ -667,7 +672,7 @@ import java.util.stream.Stream;
      * services}.
      *
      * <p>This provider will publish system media routes as part of the system routing session.
-     * However, said routes may also support {@link MediaRoute2Info#FLAG_ROUTING_TYPE_REMOTE remote
+     * However, said routes may also support {@link MediaRoute2Info#ROUTING_TYPE_REMOTE remote
      * routing}, meaning we cannot use the same id, or there would be an id collision. As a result,
      * we derive a {@link MediaRoute2Info#getOriginalId original id} that is unique among all
      * original route ids used by this provider.
@@ -685,8 +690,9 @@ import java.util.stream.Stream;
      * the system.
      *
      * @param mProxy The corresponding {@link MediaRoute2ProviderServiceProxy}.
-     * @param mSystemMediaRoutes The last snapshot of routes from the service that support system
-     *     media routing, as defined by {@link MediaRoute2Info#supportsSystemMediaRouting()}.
+     * @param mSystemMediaRoutes The last snapshot of routes from the service that support
+     *     privileged routing, as defined by {@link
+     *     MediaRoute2Info#supportsPrivilegedRoutingTypes()}.
      * @param mNewOriginalIdToSourceOriginalIdMap Maps the {@link #mSystemMediaRoutes} ids to the
      *     original ids of corresponding {@link MediaRoute2ProviderService service} route.
      */
@@ -715,7 +721,6 @@ import java.util.stream.Stream;
          * @param originalRouteId The {@link MediaRoute2Info#getOriginalId() original route id} of
          *     the route that should be initially selected.
          * @param callback A {@link SystemMediaSessionCallback} for events.
-         * @see MediaRoute2ProviderService#onCreateSystemRoutingSession
          */
         public void requestCreateSystemMediaSession(
                 long requestId,
@@ -760,20 +765,23 @@ import java.util.stream.Stream;
             Map<String, MediaRoute2Info> routesMap = new ArrayMap<>();
             Map<String, String> idMap = new ArrayMap<>();
             for (MediaRoute2Info sourceRoute : providerInfo.getRoutes()) {
-                if (!sourceRoute.supportsSystemMediaRouting()) {
+                if (!sourceRoute.supportsPrivilegedRoutingTypes()) {
                     continue;
                 }
                 String id =
                         asUniqueSystemId(providerInfo.getUniqueId(), sourceRoute.getOriginalId());
                 var newRouteBuilder = new MediaRoute2Info.Builder(id, sourceRoute);
-                if ((sourceRoute.getSupportedRoutingTypes()
-                                & MediaRoute2Info.FLAG_ROUTING_TYPE_SYSTEM_AUDIO)
-                        != 0) {
+                Set<Integer> supportedRoutingTypes = sourceRoute.getSupportedRoutingTypes();
+                if (supportedRoutingTypes.contains(ROUTING_TYPE_AUDIO_PROJECTION)
+                        || supportedRoutingTypes.contains(
+                                ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION)) {
                     newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
                 }
-                if ((sourceRoute.getSupportedRoutingTypes()
-                                & MediaRoute2Info.FLAG_ROUTING_TYPE_SYSTEM_VIDEO)
-                        != 0) {
+                if (supportedRoutingTypes.contains(ROUTING_TYPE_DISPLAY_MIRRORING)
+                        || supportedRoutingTypes.contains(
+                                ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION)
+                        || supportedRoutingTypes.contains(ROUTING_TYPE_DISPLAY_EXTENSION)
+                        || supportedRoutingTypes.contains(ROUTING_TYPE_APP_PROJECTION)) {
                     newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
                 }
                 routesMap.put(id, newRouteBuilder.build());

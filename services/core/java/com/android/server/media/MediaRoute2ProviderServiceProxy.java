@@ -871,7 +871,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                                     + route);
                 }
 
-                if (route.supportsSystemMediaRouting() && !mAllowSystemMediaRoutes) {
+                if (route.supportsPrivilegedRoutingTypes() && !mAllowSystemMediaRoutes) {
                     throw new SecurityException(
                             "This provider is not allowed to publish routes that support system"
                                     + " media routing. Disallowed route: "

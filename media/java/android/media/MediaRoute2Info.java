@@ -44,9 +44,12 @@ import com.android.internal.util.Preconditions;
 import com.android.media.flags.Flags;
 
 import java.io.PrintWriter;
+import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -453,49 +456,135 @@ public final class MediaRoute2Info implements Parcelable {
     public static final int TYPE_GROUP = 2000;
 
     /** @hide */
+    @Target(ElementType.TYPE_USE)
     @IntDef(
             prefix = {"ROUTING_TYPE_"},
             value = {
-                FLAG_ROUTING_TYPE_SYSTEM_AUDIO,
-                FLAG_ROUTING_TYPE_SYSTEM_VIDEO,
-                FLAG_ROUTING_TYPE_REMOTE
-            },
-            flag = true)
+                ROUTING_TYPE_OTHER,
+                ROUTING_TYPE_REMOTE,
+                ROUTING_TYPE_AUDIO_PROJECTION,
+                ROUTING_TYPE_DISPLAY_MIRRORING,
+                ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION,
+                ROUTING_TYPE_DISPLAY_EXTENSION,
+                ROUTING_TYPE_APP_PROJECTION
+            })
     @Retention(RetentionPolicy.SOURCE)
     public @interface RoutingType {}
 
     /**
-     * Indicates that a route supports routing of the system audio.
+     * Indicates that the route's routing type is not one of the other defined types.
      *
-     * <p>Providers that support this type of routing require the {@link
-     * android.Manifest.permission#MODIFY_AUDIO_ROUTING} permission.
+     * <p>This routing type can be used in the following cases:
+     *
+     * <ul>
+     *   <li>For routes that do not support any of the other routing types.
+     *   <li>For routes whose real routing type is hidden.
+     *   <li>As a placeholder. For example, for backwards compatibility.
+     * </ul>
      */
     @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final int FLAG_ROUTING_TYPE_SYSTEM_AUDIO = 1;
+    public static final int ROUTING_TYPE_OTHER = 0;
 
     /**
-     * Indicates that a route supports routing of the system video.
+     * Indicates that a route supports routing playback to remote devices through control commands.
      *
-     * @hide
+     * <p>This type of routing does not mirror or project the local device's video or audio, but
+     * instead relies on the remote device that corresponds to this route to fetch and play the
+     * media. It also requires the media app to take care of initializing and controlling playback.
      */
-    // TODO: b/380431086 - Enable this API once we add support for system video routing.
     @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final int FLAG_ROUTING_TYPE_SYSTEM_VIDEO = 1 << 1;
+    public static final int ROUTING_TYPE_REMOTE = 1;
 
     /**
-     * Indicates that a route supports routing playback to remote routes through control commands.
+     * Indicates that a route supports redirecting local audio.
      *
-     * <p>This type of routing does not affect this system's audio or video, but instead relies on
-     * the device that corresponds to this route to fetch and play the media. It also requires the
-     * media app to take care of initializing and controlling playback.
+     * <p>This routing type redirects the audio produced on the local device for playback on the
+     * assigned route.
+     *
+     * <p>This routing type can be used to route a specific app's audio, or all apps' audio. This
+     * distinction is communicated to the route provider through the {@link
+     * MediaRoute2ProviderService.SessionCreationParams} passed to {@link
+     * MediaRoute2ProviderService#onCreateSession(MediaRoute2ProviderService.SessionCreationParams)}
+     * .
+     *
+     * <p>This is a privileged type of routing. Passing routes that support this type of routing to
+     * {@link MediaRoute2ProviderService#notifyRoutes} requires {@link
+     * android.Manifest.permission#REMOTE_DISPLAY_PROVIDER}.
      */
     @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final int FLAG_ROUTING_TYPE_REMOTE = 1 << 2;
+    public static final int ROUTING_TYPE_AUDIO_PROJECTION = 2;
 
-    private static final int FLAG_ROUTING_TYPE_ALL =
-            FLAG_ROUTING_TYPE_SYSTEM_AUDIO
-                    | FLAG_ROUTING_TYPE_SYSTEM_VIDEO
-                    | FLAG_ROUTING_TYPE_REMOTE;
+    /**
+     * Indicates that a route supports mirroring the local display to remote devices.
+     *
+     * <p>This routing type mirrors the screen contents produced on the local device, causing screen
+     * contents to be rendered simultaneously on the local device, and the target route. This
+     * routing type does not project audio. For display mirroring with audio projection, use {@link
+     * #ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION}.
+     *
+     * <p>This routing type can be used to mirror the display for a specific app only, or across
+     * different apps. This distinction is communicated to the route provider through the {@link
+     * MediaRoute2ProviderService.SessionCreationParams} passed to {@link
+     * MediaRoute2ProviderService#onCreateSession(MediaRoute2ProviderService.SessionCreationParams)}
+     * .
+     *
+     * <p>This is a privileged type of routing. Passing routes that support this type of routing to
+     * {@link MediaRoute2ProviderService#notifyRoutes} requires {@link
+     * android.Manifest.permission#REMOTE_DISPLAY_PROVIDER}.
+     */
+    @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public static final int ROUTING_TYPE_DISPLAY_MIRRORING = 3;
+
+    /**
+     * Indicates that a route supports {@link #ROUTING_TYPE_DISPLAY_MIRRORING} and {@link
+     * #ROUTING_TYPE_AUDIO_PROJECTION} simultaneously.
+     *
+     * <p>This routing type performs both display mirroring and audio projection to the remote
+     * device simultaneously.
+     *
+     * <p>This routing type can be used to mirror the display for a specific app only, or across
+     * different apps. This distinction is communicated to the route provider through the {@link
+     * MediaRoute2ProviderService.SessionCreationParams} passed to {@link
+     * MediaRoute2ProviderService#onCreateSession(MediaRoute2ProviderService.SessionCreationParams)}
+     * .
+     *
+     * <p>This is a privileged type of routing. Passing routes that support this type of routing to
+     * {@link MediaRoute2ProviderService#notifyRoutes} requires {@link
+     * android.Manifest.permission#REMOTE_DISPLAY_PROVIDER}.
+     */
+    @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public static final int ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION = 4;
+
+    /**
+     * Indicates that a route supports display extension.
+     *
+     * <p>This routing type allows a route with video playback capability to act as a secondary
+     * display, possibly including audio presentation and input event injection.
+     *
+     * <p>This routing type is only be used in the context of the system as the target package. The
+     * {@link MediaRoute2ProviderService.SessionCreationParams#getTargetPackageName() target
+     * package} cannot be an app.
+     *
+     * <p>This is a privileged type of routing. Passing routes that support this type of routing to
+     * {@link MediaRoute2ProviderService#notifyRoutes} requires {@link
+     * android.Manifest.permission#REMOTE_DISPLAY_PROVIDER}.
+     */
+    // TODO: b/479156700 - Add a link to "system" proxy router package name once available.
+    @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public static final int ROUTING_TYPE_DISPLAY_EXTENSION = 5;
+
+    /**
+     * Indicates that a route supports interactive app projection.
+     *
+     * <p>This routing type presents the target app on the target route, including both visual and
+     * audio presentation. This routing type may also include input event injection.
+     *
+     * <p>This routing type is only be used in the context of an app as the target package. The
+     * {@link MediaRoute2ProviderService.SessionCreationParams#getTargetPackageName() target
+     * package} will always be an app.
+     */
+    @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public static final int ROUTING_TYPE_APP_PROJECTION = 6;
 
     /**
      * Route feature: Live audio.
@@ -629,7 +718,7 @@ public final class MediaRoute2Info implements Parcelable {
     private final List<String> mFeatures;
     @Type
     private final int mType;
-    @RoutingType private final int mRoutingTypeFlags;
+    private final Set<Integer> mSupportedRoutingTypes;
     private final boolean mIsSystem;
     private final Uri mIconUri;
     private final CharSequence mDescription;
@@ -658,7 +747,7 @@ public final class MediaRoute2Info implements Parcelable {
         mName = builder.mName;
         mFeatures = builder.mFeatures;
         mType = builder.mType;
-        mRoutingTypeFlags = builder.mRoutingTypeFlags;
+        mSupportedRoutingTypes = builder.mSupportedRoutingTypes;
         mIsSystem = builder.mIsSystem;
         mIconUri = builder.mIconUri;
         mDescription = builder.mDescription;
@@ -688,7 +777,11 @@ public final class MediaRoute2Info implements Parcelable {
         mName = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
         mFeatures = in.createStringArrayList();
         mType = in.readInt();
-        mRoutingTypeFlags = validateRoutingTypeFlags(in.readInt());
+        mSupportedRoutingTypes =
+                validateRoutingTypes(
+                        Arrays.stream(in.createIntArray())
+                                .boxed()
+                                .collect(Collectors.toUnmodifiableSet()));
         mIsSystem = in.readBoolean();
         mIconUri = in.readParcelable(null, android.net.Uri.class);
         mDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
@@ -772,11 +865,11 @@ public final class MediaRoute2Info implements Parcelable {
         return mType;
     }
 
-    /** Returns the flags that indicate the routing types supported by this route. */
-    @RoutingType
+    /** Returns the routing types supported by this route. */
+    @NonNull
     @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public int getSupportedRoutingTypes() {
-        return mRoutingTypeFlags;
+    public Set<@RoutingType Integer> getSupportedRoutingTypes() {
+        return mSupportedRoutingTypes;
     }
 
     /**
@@ -977,23 +1070,23 @@ public final class MediaRoute2Info implements Parcelable {
     }
 
     /**
-     * Returns whether this route supports routing of the system media.
+     * Returns whether this route supports routing types other than {@link #ROUTING_TYPE_REMOTE}.
      *
      * @hide
      */
-    public boolean supportsSystemMediaRouting() {
-        return (mRoutingTypeFlags
-                        & (FLAG_ROUTING_TYPE_SYSTEM_VIDEO | FLAG_ROUTING_TYPE_SYSTEM_AUDIO))
-                != 0;
+    public boolean supportsPrivilegedRoutingTypes() {
+        return supportsRemoteRouting()
+                ? mSupportedRoutingTypes.size() > 1
+                : !mSupportedRoutingTypes.isEmpty();
     }
 
     /**
-     * Returns whether this route supports {@link #FLAG_ROUTING_TYPE_REMOTE remote routing}.
+     * Returns whether this route supports {@link #ROUTING_TYPE_REMOTE remote routing}.
      *
      * @hide
      */
     public boolean supportsRemoteRouting() {
-        return (mRoutingTypeFlags & MediaRoute2Info.FLAG_ROUTING_TYPE_REMOTE) != 0;
+        return mSupportedRoutingTypes.contains(ROUTING_TYPE_REMOTE);
     }
 
     /**
@@ -1116,7 +1209,10 @@ public final class MediaRoute2Info implements Parcelable {
         pw.println(indent + "mName=" + mName);
         pw.println(indent + "mFeatures=" + mFeatures);
         pw.println(indent + "mType=" + getDeviceTypeString(mType));
-        pw.println(indent + "mRoutingTypeFlags=" + getRoutingTypeFlagsString(mRoutingTypeFlags));
+        pw.println(
+                indent
+                        + "mSupportedRoutingTypes="
+                        + getSupportedRoutingTypesString(mSupportedRoutingTypes));
         pw.println(indent + "mIsSystem=" + mIsSystem);
         pw.println(indent + "mIconUri=" + mIconUri);
         pw.println(indent + "mDescription=" + mDescription);
@@ -1158,7 +1254,7 @@ public final class MediaRoute2Info implements Parcelable {
                 && Objects.equals(mName, other.mName)
                 && Objects.equals(mFeatures, other.mFeatures)
                 && (mType == other.mType)
-                && (mRoutingTypeFlags == other.mRoutingTypeFlags)
+                && Objects.equals(mSupportedRoutingTypes, other.mSupportedRoutingTypes)
                 && (mIsSystem == other.mIsSystem)
                 && Objects.equals(mIconUri, other.mIconUri)
                 && Objects.equals(mDescription, other.mDescription)
@@ -1189,7 +1285,7 @@ public final class MediaRoute2Info implements Parcelable {
                 mName,
                 mFeatures,
                 mType,
-                mRoutingTypeFlags,
+                mSupportedRoutingTypes,
                 mIsSystem,
                 mIconUri,
                 mDescription,
@@ -1223,7 +1319,7 @@ public final class MediaRoute2Info implements Parcelable {
                 .append(", type=")
                 .append(getDeviceTypeString(getType()))
                 .append(", routingTypes=")
-                .append(getRoutingTypeFlagsString(getSupportedRoutingTypes()))
+                .append(getSupportedRoutingTypesString(getSupportedRoutingTypes()))
                 .append(", isSystem=")
                 .append(isSystemRoute())
                 .append(", features=")
@@ -1276,7 +1372,7 @@ public final class MediaRoute2Info implements Parcelable {
         TextUtils.writeToParcel(mName, dest, flags);
         dest.writeStringList(mFeatures);
         dest.writeInt(mType);
-        dest.writeInt(mRoutingTypeFlags);
+        dest.writeIntArray(mSupportedRoutingTypes.stream().mapToInt(Integer::intValue).toArray());
         dest.writeBoolean(mIsSystem);
         dest.writeParcelable(mIconUri, flags);
         TextUtils.writeToParcel(mDescription, dest, flags);
@@ -1394,32 +1490,58 @@ public final class MediaRoute2Info implements Parcelable {
         }
     }
 
-    /** Returns a human-readable representation of the given {@code routingTypeFlags}. */
-    private static String getRoutingTypeFlagsString(@RoutingType int routingTypeFlags) {
+    /** Returns a human-readable representation of the given {@code routingTypes}. */
+    private static String getSupportedRoutingTypesString(Set<@RoutingType Integer> routingTypes) {
         List<String> typeStrings = new ArrayList<>();
-        if ((routingTypeFlags & FLAG_ROUTING_TYPE_SYSTEM_AUDIO) != 0) {
-            typeStrings.add("SYSTEM_AUDIO");
+        for (@RoutingType int type : routingTypes) {
+            typeStrings.add(getRoutingTypeString(type));
         }
-        if ((routingTypeFlags & FLAG_ROUTING_TYPE_SYSTEM_VIDEO) != 0) {
-            typeStrings.add("SYSTEM_VIDEO");
-        }
-        if ((routingTypeFlags & FLAG_ROUTING_TYPE_REMOTE) != 0) {
-            typeStrings.add("REMOTE");
-        }
-        return String.join(/* delimiter= */ "|", typeStrings);
+        return String.join("|", typeStrings);
     }
 
     /**
-     * Throws an {@link IllegalArgumentException} if the provided {@code routingTypeFlags} are not
+     * Returns the string representation of a specific {@code routingType}.
+     *
+     * @hide
+     */
+    public static String getRoutingTypeString(@RoutingType int routingType) {
+        return switch (routingType) {
+            case ROUTING_TYPE_OTHER -> "OTHER";
+            case ROUTING_TYPE_AUDIO_PROJECTION -> "AUDIO_PROJECTION";
+            case ROUTING_TYPE_DISPLAY_MIRRORING -> "DISPLAY_MIRRORING";
+            case ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION ->
+                    "DISPLAY_MIRRORING_AND_AUDIO_PROJECTION";
+            case ROUTING_TYPE_DISPLAY_EXTENSION -> "DISPLAY_EXTENSION";
+            case ROUTING_TYPE_APP_PROJECTION -> "APP_PROJECTION";
+            case ROUTING_TYPE_REMOTE -> "REMOTE";
+            default -> "UNKNOWN(" + routingType + ")";
+        };
+    }
+
+    /**
+     * Throws an {@link IllegalArgumentException} if the provided {@code routingTypes} are not
      * valid. Otherwise, returns the provided value.
      */
-    private static int validateRoutingTypeFlags(@RoutingType int routingTypeFlags) {
-        if (routingTypeFlags == 0 || (routingTypeFlags & ~FLAG_ROUTING_TYPE_ALL) != 0) {
-            throw new IllegalArgumentException(
-                    "Invalid routing type flags: " + Integer.toHexString(routingTypeFlags));
-        } else {
-            return routingTypeFlags;
+    private static Set<@RoutingType Integer> validateRoutingTypes(
+            Set<@RoutingType Integer> routingTypes) {
+        if (routingTypes.isEmpty()) {
+            throw new IllegalArgumentException("routingTypes must not be empty");
         }
+        for (int type : routingTypes) {
+            switch (type) {
+                case ROUTING_TYPE_OTHER:
+                case ROUTING_TYPE_REMOTE:
+                case ROUTING_TYPE_AUDIO_PROJECTION:
+                case ROUTING_TYPE_DISPLAY_MIRRORING:
+                case ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION:
+                case ROUTING_TYPE_DISPLAY_EXTENSION:
+                case ROUTING_TYPE_APP_PROJECTION:
+                    break;
+                default:
+                    throw new IllegalArgumentException("Invalid routing type: " + type);
+            }
+        }
+        return routingTypes;
     }
 
     /**
@@ -1432,7 +1554,7 @@ public final class MediaRoute2Info implements Parcelable {
 
         @Type
         private int mType = TYPE_UNKNOWN;
-        @RoutingType private int mRoutingTypeFlags = FLAG_ROUTING_TYPE_REMOTE;
+        private Set<Integer> mSupportedRoutingTypes = Set.of(ROUTING_TYPE_REMOTE);
         private boolean mIsSystem;
         private Uri mIconUri;
         private CharSequence mDescription;
@@ -1516,7 +1638,7 @@ public final class MediaRoute2Info implements Parcelable {
             mName = routeInfo.mName;
             mFeatures = new ArrayList<>(routeInfo.mFeatures);
             mType = routeInfo.mType;
-            mRoutingTypeFlags = routeInfo.mRoutingTypeFlags;
+            mSupportedRoutingTypes = routeInfo.mSupportedRoutingTypes;
             mIsSystem = routeInfo.mIsSystem;
             mIconUri = routeInfo.mIconUri;
             mDescription = routeInfo.mDescription;
@@ -1601,12 +1723,16 @@ public final class MediaRoute2Info implements Parcelable {
         /**
          * Sets the routing types that this route supports.
          *
+         * <p>By default, the only supported routing type is {@link #ROUTING_TYPE_REMOTE}.
+         *
          * @see MediaRoute2Info#getSupportedRoutingTypes()
+         * @throws IllegalArgumentException If the provided {@code routingTypes} is empty, or if one
+         *     of the contained ints is not one of the supported {@code ROUTING_TYPE_*} constants.
          */
         @NonNull
         @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-        public Builder setSupportedRoutingTypes(@RoutingType int routingTypeFlags) {
-            mRoutingTypeFlags = validateRoutingTypeFlags(routingTypeFlags);
+        public Builder setSupportedRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
+            mSupportedRoutingTypes = validateRoutingTypes(Set.copyOf(routingTypes));
             return this;
         }
 
