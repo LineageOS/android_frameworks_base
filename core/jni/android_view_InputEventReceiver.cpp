@@ -654,12 +654,15 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                 case InputEventType::FOCUS: {
                     FocusEvent* focusEvent = static_cast<FocusEvent*>(inputEvent);
                     if (kDebugDispatchCycle) {
-                        ALOGD("channel '%s' ~ Received focus event: hasFocus=%s.", mName.c_str(),
-                              toString(focusEvent->getHasFocus()));
+                        ALOGD("channel '%s' ~ Received focus event: hasFocus=%s, "
+                              "direction=%" PRId32 ".",
+                              mName.c_str(), toString(focusEvent->getHasFocus()),
+                              focusEvent->getDirection());
                     }
                     CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
                                                              .dispatchFocusEvent,
-                                                     seq, jboolean(focusEvent->getHasFocus()));
+                                                     seq, jboolean(focusEvent->getHasFocus()),
+                                                     jint(focusEvent->getDirection()));
                     continue;
                 }
                 case InputEventType::CAPTURE: {
@@ -974,7 +977,8 @@ std::expected<void, status_t> NativeInputEventReceiver2::onBatchedInputEventPend
 std::expected<void, status_t> NativeInputEventReceiver2::onFocusEvent(
         std::unique_ptr<FocusEvent> event, uint32_t seq) {
     if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchFocusEvent, seq,
-                                          jboolean(event->getHasFocus()))) {
+                                          jboolean(event->getHasFocus()),
+                                          jint(event->getDirection()))) {
         LOG(ERROR) << "Failed to dispatch focus event to Java";
         return std::unexpected(UNKNOWN_ERROR);
     }
@@ -1274,7 +1278,7 @@ int register_android_view_InputEventReceiver(JNIEnv* env) {
                                    "(Ljava/lang/ref/WeakReference;ILandroid/view/InputEvent;)Z");
     gInputEventReceiverClassInfo.dispatchFocusEvent =
             GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchFocusEvent",
-                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+                                   "(Ljava/lang/ref/WeakReference;IZI)Z");
     gInputEventReceiverClassInfo.dispatchPointerCaptureEvent =
             GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
                                    "dispatchPointerCaptureEvent",

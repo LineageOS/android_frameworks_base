@@ -29,6 +29,7 @@ import android.platform.test.ravenwood.RavenwoodImplUtils;
 import android.platform.test.ravenwood.RavenwoodUtils;
 import android.util.Log;
 import android.view.Display;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 
@@ -209,7 +210,8 @@ public class RavenwoodActivityDriver {
         }
         mFocusedActivity = activity;
         RavenwoodUtils.getMainHandler().post(() ->
-                activity.getWindow().getDecorView().getViewRootImpl().windowFocusChanged(true));
+                activity.getWindow().getDecorView().getViewRootImpl().windowFocusChanged(
+                        true, View.FOCUS_UNDEFINED));
 
         Log.i(TAG, "Activity: resumed: id=#" + id + " class=" + clazz);
 

@@ -62,6 +62,7 @@ import android.util.Slog;
 import android.view.InputChannel;
 import android.view.InputWindowHandle;
 import android.view.SurfaceControl;
+import android.view.View;
 import android.view.WindowManager;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -511,17 +512,23 @@ final class InputMonitor {
             return;
         }
 
-        requestFocus(focusToken, focus.getName());
+        requestFocus(focusToken, focus.getName(), mDisplayContent.mFocusDirection);
+        mDisplayContent.mFocusDirection = View.FOCUS_UNDEFINED;
     }
 
     private void requestFocus(IBinder focusToken, String windowName) {
+        requestFocus(focusToken, windowName, View.FOCUS_UNDEFINED);
+    }
+
+    private void requestFocus(IBinder focusToken, String windowName,
+            @View.FocusDirection int direction) {
         if (focusToken == mInputFocus) {
             return;
         }
 
         mInputFocus = focusToken;
         mInputFocusRequestTimeMillis = SystemClock.uptimeMillis();
-        mInputTransaction.setFocusedWindow(mInputFocus, windowName, mDisplayId);
+        mInputTransaction.setFocusedWindow(mInputFocus, windowName, mDisplayId, direction);
         EventLog.writeEvent(LOGTAG_INPUT_FOCUS, "Focus request " + windowName,
                 "reason=UpdateInputWindows");
         ProtoLog.v(WM_DEBUG_FOCUS_LIGHT, "Focus requested for window=%s", windowName);

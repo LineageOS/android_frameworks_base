@@ -332,7 +332,7 @@ public final class SurfaceControl implements Parcelable {
             int transformHint);
     private static native void nativeRemoveCurrentInputFocus(long nativeObject, int displayId);
     private static native void nativeSetFocusedWindow(long transactionObj, IBinder toToken,
-            String windowName, int displayId);
+            String windowName, int displayId, @View.FocusDirection int direction);
     private static native void nativeSetFrameTimelineVsync(long transactionObj,
             long frameTimelineVsyncId);
     private static native long nativeCreateJankDataListenerWrapper(
@@ -5005,8 +5005,8 @@ public final class SurfaceControl implements Parcelable {
          */
         @Hide
         public Transaction setFocusedWindow(@NonNull IBinder token, String windowName,
-                int displayId) {
-            nativeSetFocusedWindow(mNativeObject, token, windowName, displayId);
+                int displayId, @View.FocusDirection int direction) {
+            nativeSetFocusedWindow(mNativeObject, token, windowName, displayId, direction);
             return this;
         }
 

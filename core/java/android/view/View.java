@@ -2054,6 +2054,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     @Hide
     @IntDef(prefix = { "FOCUS_" }, value = {
+            FOCUS_UNDEFINED,
             FOCUS_BACKWARD,
             FOCUS_FORWARD,
             FOCUS_LEFT,
@@ -2075,36 +2076,42 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public @interface FocusRealDirection {} // Like @FocusDirection, but without forward/backward
 
     /**
+     * Use with {@link #focusSearch(int)}. No focus direction.
+     */
+    @Hide
+    public static final int FOCUS_UNDEFINED = android.os.FocusDirection.UNDEFINED;
+
+    /**
      * Use with {@link #focusSearch(int)}. Move focus to the previous selectable
      * item.
      */
-    public static final int FOCUS_BACKWARD = 0x00000001;
+    public static final int FOCUS_BACKWARD = android.os.FocusDirection.BACKWARD;
 
     /**
      * Use with {@link #focusSearch(int)}. Move focus to the next selectable
      * item.
      */
-    public static final int FOCUS_FORWARD = 0x00000002;
+    public static final int FOCUS_FORWARD = android.os.FocusDirection.FORWARD;
 
     /**
      * Use with {@link #focusSearch(int)}. Move focus to the left.
      */
-    public static final int FOCUS_LEFT = 0x00000011;
+    public static final int FOCUS_LEFT = android.os.FocusDirection.LEFT;
 
     /**
      * Use with {@link #focusSearch(int)}. Move focus up.
      */
-    public static final int FOCUS_UP = 0x00000021;
+    public static final int FOCUS_UP = android.os.FocusDirection.UP;
 
     /**
      * Use with {@link #focusSearch(int)}. Move focus to the right.
      */
-    public static final int FOCUS_RIGHT = 0x00000042;
+    public static final int FOCUS_RIGHT = android.os.FocusDirection.RIGHT;
 
     /**
      * Use with {@link #focusSearch(int)}. Move focus down.
      */
-    public static final int FOCUS_DOWN = 0x00000082;
+    public static final int FOCUS_DOWN = android.os.FocusDirection.DOWN;
 
     /**
      * Bits of {@link #getMeasuredWidthAndState()} and
