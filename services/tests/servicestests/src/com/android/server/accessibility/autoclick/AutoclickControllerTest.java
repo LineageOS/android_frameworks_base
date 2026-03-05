@@ -38,8 +38,6 @@ import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.hardware.input.InputManager;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.testing.AndroidTestingRunner;
@@ -239,7 +237,6 @@ public class AutoclickControllerTest {
 
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_AUTOCLICK_FOR_CONNECTED_DISPLAYS)
     public void onMotionEvent_onSameDisplay_doesNotRecreateUi() {
         injectFakeMouseMoveEventOnDisplay(0, 0, MotionEvent.ACTION_HOVER_MOVE,
                 Display.DEFAULT_DISPLAY);
@@ -259,7 +256,6 @@ public class AutoclickControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_AUTOCLICK_FOR_CONNECTED_DISPLAYS)
     public void onMotionEvent_onDifferentDisplay_recreatesUi() {
         DisplayManager displayManager = mTestableContext.getSystemService(DisplayManager.class);
         VirtualDisplay virtualDisplay = null;
@@ -1547,23 +1543,6 @@ public class AutoclickControllerTest {
         // Verify that the click type is reset to left click.
         assertThat(mController.getActiveClickTypeForTest())
                 .isEqualTo(AutoclickTypePanel.AUTOCLICK_TYPE_LEFT_CLICK);
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_AUTOCLICK_FOR_CONNECTED_DISPLAYS)
-    public void onConfigurationChanged_notifiesIndicatorToUpdateTheme() throws Exception {
-        injectFakeMouseActionHoverMoveEvent();
-
-        // Create a spy on the real object to verify method calls.
-        AutoclickIndicatorView spyIndicatorView = spy(mController.mAutoclickIndicatorView);
-        mController.mAutoclickIndicatorView = spyIndicatorView;
-
-        // Simulate a theme change.
-        Configuration newConfig = new Configuration();
-        mController.onConfigurationChanged(newConfig);
-
-        // Verify updateConfiguration was called.
-        verify(spyIndicatorView).onConfigurationChanged(newConfig);
     }
 
     @Test

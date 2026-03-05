@@ -3,16 +3,6 @@ container: "system"
 
 # NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
 flag {
-    name: "enable_autoclick_for_connected_displays"
-    namespace: "accessibility"
-    description: "Fix autoclick to work with connected displays."
-    bug: "407807880"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_autoclick_panel_bug_fixes"
     namespace: "accessibility"
     description: "Fix autoclick panel to move and drag properly."
