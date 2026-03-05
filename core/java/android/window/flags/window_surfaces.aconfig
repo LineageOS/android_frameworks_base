@@ -144,3 +144,10 @@ flag {
     bug: "157648113"
     is_exported: true
 }
+
+flag {
+    name: "rendering_hint_low_priority"
+    namespace: "window_surface"
+    description: "Allowing System UI to set hint for low rendering priority windows through private flags."
+    bug: "462548583"
+}

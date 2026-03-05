@@ -16,6 +16,7 @@
 package com.android.systemui.statusbar.window
 
 import android.view.Display
+import android.view.WindowManager
 import android.view.fakeWindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -119,5 +120,20 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
 
         val windowParams = fakeWindowManager.addedViews[windowView]!!
         assertThat(windowParams.title).isEqualTo("StatusBar(displayId=123)")
+    }
+
+    @Test
+    fun attach_hasLowPriorityRenderingHint() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
+
+        underTest.attach()
+
+        val windowParams = fakeWindowManager.addedViews[windowView]!!
+        assertThat(
+                windowParams.renderingHints and
+                    WindowManager.LayoutParams.RENDERING_HINT_LOW_PRIORITY
+            )
+            .isNotEqualTo(0)
     }
 }

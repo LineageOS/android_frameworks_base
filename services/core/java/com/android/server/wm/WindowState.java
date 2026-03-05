@@ -767,6 +767,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     int mInteractionPriorityScore = 0;
 
     /**
+     * A score contributing to the {@link mSystemContentPriority}. This score is set based on the
+     * rendering hint flag set by the system UI.
+     */
+    int mSystemWindowPriorityScore = 0;
+
+    /**
      * This is the frame rate which is passed to SurfaceFlinger if the window set a
      * preferredDisplayModeId or is part of the high refresh rate deny list.
      * The variable is cached, so we do not send too many updates to SF.
@@ -5379,7 +5385,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     private void updateSystemContentPriorityIfNeeded() {
-        int newPriority = mInteractionPriorityScore;
+        int newPriority = mInteractionPriorityScore + mSystemWindowPriorityScore;
         if (newPriority != mSystemContentPriority) {
             getPendingTransaction().setSystemContentPriority(mSurfaceControl, newPriority);
             mSystemContentPriority = newPriority;

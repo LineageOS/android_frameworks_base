@@ -3847,6 +3847,12 @@ public interface WindowManager extends ViewManager {
          */
         public static final int RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE = 1 << 3;
 
+        /**
+         * Flag to indicate that this window is not important for rendering resource (low priority).
+         * @hide
+         */
+        public static final int RENDERING_HINT_LOW_PRIORITY = 1 << 4;
+
         /** @hide */
         @IntDef(
                 flag = true,
@@ -3856,6 +3862,7 @@ public interface WindowManager extends ViewManager {
                     RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
                     RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
                     RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
+                    RENDERING_HINT_LOW_PRIORITY,
                 })
         @Retention(RetentionPolicy.SOURCE)
         public @interface RenderingHints {}
@@ -3883,7 +3890,11 @@ public interface WindowManager extends ViewManager {
                     @ViewDebug.FlagToString(
                             mask = RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
                             equals = RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
-                            name = "SUSTAINED_PERFORMANCE_MODE")
+                            name = "SUSTAINED_PERFORMANCE_MODE"),
+                    @ViewDebug.FlagToString(
+                            mask = RENDERING_HINT_LOW_PRIORITY,
+                            equals = RENDERING_HINT_LOW_PRIORITY,
+                            name = "LOW_PRIORITY")
                 })
         @RenderingHints
         public int renderingHints;
