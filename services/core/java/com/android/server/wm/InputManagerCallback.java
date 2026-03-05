@@ -137,6 +137,17 @@ final class InputManagerCallback implements InputManagerService.WindowManagerCal
                 inputApplicationHandle, eventId, elapsedDurationMs, timeoutDurationMs);
     }
 
+    @Override
+    public void notifyPreWindowUnresponsive(
+            @NonNull IBinder token,
+            @NonNull OptionalInt pid,
+            int eventId,
+            long elapsedDurationMs,
+            long timeoutDurationMs) {
+        mService.mAnrController.notifyPreWindowUnresponsive(
+                token, pid, eventId, elapsedDurationMs, timeoutDurationMs);
+    }
+
     /** Notifies that the input device configuration has changed. */
     @Override
     public void notifyConfigurationChanged() {
