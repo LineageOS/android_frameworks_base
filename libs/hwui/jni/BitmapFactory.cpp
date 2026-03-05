@@ -550,7 +550,7 @@ static jobject doDecode(JNIEnv* env, std::unique_ptr<SkStreamRewindable> stream,
 
     jobject ninePatchInsets = NULL;
     if (peeker.mHasInsets) {
-        ninePatchInsets = peeker.createNinePatchInsets(env, scale);
+        ninePatchInsets = NinePatchPeeker_createNinePatchInsets(env, peeker, scale);
         if (ninePatchInsets == NULL) {
             return nullObjectReturn("nine patch insets == null");
         }
@@ -598,7 +598,7 @@ static jobject doDecode(JNIEnv* env, std::unique_ptr<SkStreamRewindable> stream,
     }
 
     if (padding) {
-        peeker.getPadding(env, padding);
+        NinePatchPeeker_getPadding(env, peeker, padding);
     }
 
     // If we get here, the outputBitmap should have an installed pixelref.

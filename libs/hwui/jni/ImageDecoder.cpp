@@ -428,7 +428,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         }
 
         if (peeker->mHasInsets) {
-            ninePatchInsets = peeker->createNinePatchInsets(env, 1.0f);
+            ninePatchInsets = NinePatchPeeker_createNinePatchInsets(env, *peeker, 1.0f);
             if (ninePatchInsets == nullptr) {
                 doThrowOOME(env, "Failed to allocate nine patch insets.");
                 return nullptr;
@@ -523,7 +523,8 @@ static jobject ImageDecoder_nGetSampledSize(JNIEnv* env, jobject /*clazz*/, jlon
 static void ImageDecoder_nGetPadding(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
                                      jobject outPadding) {
     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
-    reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get())->getPadding(env, outPadding);
+    auto* peeker = reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get());
+    NinePatchPeeker_getPadding(env, *peeker, outPadding);
 }
 
 static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong nativePtr) {
