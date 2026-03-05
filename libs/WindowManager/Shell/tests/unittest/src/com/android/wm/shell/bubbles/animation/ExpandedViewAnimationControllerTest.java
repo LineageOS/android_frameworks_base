@@ -31,8 +31,6 @@ import static org.mockito.Mockito.when;
 import android.animation.AnimatorSet;
 import android.animation.AnimatorTestRule;
 import android.graphics.Rect;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.LayoutInflater;
@@ -41,7 +39,6 @@ import android.view.WindowManager;
 
 import androidx.test.filters.SmallTest;
 
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.bubbles.BubbleExpandedView;
@@ -62,9 +59,6 @@ import org.mockito.MockitoAnnotations;
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 public class ExpandedViewAnimationControllerTest extends ShellTestCase {
-
-    @Rule
-    public final SetFlagsRule setFlagsRule = new SetFlagsRule();
 
     @Rule
     public final AnimatorTestRule mAnimatorTestRule = new AnimatorTestRule(this);
@@ -275,7 +269,6 @@ public class ExpandedViewAnimationControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_BUBBLE_IME_CLIPPING)
     public void testAnimateForIme_skipsUpdatesBounds() {
         mController.setExpandedView(mExpandedView);
         int height = mExpandedView.getContentHeight();

@@ -233,16 +233,6 @@ flag {
 }
 
 flag {
-    name: "fix_bubble_ime_clipping"
-    namespace: "multitasking"
-    description: "Fix a bug where the ime clipped all of bubbles view when it shouldn't"
-    bug: "459673299"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_mark_task_as_trimmable"
     namespace: "multitasking"
     description: "Fixes a bug where tasks were not marked as trimmable when removed from a bubble"
