@@ -14,22 +14,21 @@
 // limitations under the License.
 
 use anyhow::{Context, Result, bail};
-use libc::{RTLD_GLOBAL, RTLD_LOCAL, RTLD_NOW, dlclose, dlopen, dlsym};
+use libc::{RTLD_GLOBAL, RTLD_LOCAL, RTLD_NOW, dlopen};
 use log::debug;
 use native_activity_thread_bindgen::{
-    ANDROID_DLEXT_RESERVED_ADDRESS, ANDROID_DLEXT_RESERVED_ADDRESS_RECURSIVE,
-    ANDROID_DLEXT_USE_NAMESPACE, ANDROID_DLEXT_USE_RELRO,
     ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED, ANDROID_NAMESPACE_TYPE_ISOLATED,
-    ANDROID_NAMESPACE_TYPE_SHARED, android_dlextinfo, android_dlopen_ext,
+    ANDROID_NAMESPACE_TYPE_SHARED,
 };
 use nix::{
     fcntl::{OFlag, open},
     sys::{mman, stat::Mode},
 };
 use std::{
-    ffi::{CString, c_void},
+    ffi::c_void,
     num::NonZeroUsize,
-    os::fd::{AsRawFd, OwnedFd},
+    os::fd::OwnedFd,
+    ptr::NonNull,
     sync::{Mutex, Once, OnceLock},
 };
 
@@ -40,7 +39,7 @@ mod utils;
 #[cfg(test)]
 mod utils_tests;
 
-pub use namespace::*;
+pub use namespace::{LinkerNamespace, NamespaceType, last_dl_error};
 pub use native_bridge::{
     initialize_native_bridge, load_native_bridge_library, pre_initialize_native_bridge,
     prefork_native_bridge,
@@ -122,7 +121,10 @@ impl NamespaceFactory {
                 dlopen(c"libandroid_native_denylist.so".as_ptr(), RTLD_GLOBAL | RTLD_NOW)
             };
             if library_handle.is_null() {
-                panic!("Failed to preload the denylist library: {}", last_dl_error());
+                panic!(
+                    "Failed to preload the denylist library: {}",
+                    last_dl_error(NamespaceType::Native)
+                );
             }
         });
     }
@@ -230,7 +232,8 @@ impl NamespaceFactory {
 
 /// LoadedLibrary represents a library loaded to the memory space of the process.
 pub struct LoadedLibrary {
-    library_handle: *mut c_void,
+    library_handle: NonNull<c_void>,
+    namespace: LinkerNamespace,
 }
 
 // SAFETY: dlopen(3) is thread-safe (https://man7.org/linux/man-pages/man3/dlopen.3.html)
@@ -249,64 +252,22 @@ impl LoadedLibrary {
         namespace: &LinkerNamespace,
         relro_info: Option<&RelroInfo>,
     ) -> Result<Self> {
-        let mut flags = ANDROID_DLEXT_USE_NAMESPACE as u64;
-        let mut reserved_addr = std::ptr::null_mut();
-        let mut reserved_size = 0;
-        let mut relro_fd = 0;
+        // SAFETY: The caller ensured that the library is safe to be loaded.
+        let library_handle =
+            unsafe { namespace.load_library(library_name, RTLD_LOCAL, relro_info)? };
 
-        if let Some(relro) = relro_info {
-            flags |= (ANDROID_DLEXT_RESERVED_ADDRESS
-                | ANDROID_DLEXT_USE_RELRO
-                | ANDROID_DLEXT_RESERVED_ADDRESS_RECURSIVE) as u64;
-            reserved_addr = relro.reserved_addr;
-            reserved_size = relro.reserved_size;
-            relro_fd = relro.fd.as_raw_fd();
-        }
-
-        let dlextinfo = android_dlextinfo {
-            flags,
-            reserved_addr,
-            reserved_size,
-            relro_fd,
-            library_fd: 0,
-            library_fd_offset: 0,
-            library_namespace: namespace.as_ptr(),
-        };
-        let library = CString::new(library_name).context("Invalid library name")?;
-
-        // SAFETY: `library` and `dlextinfo` are valid pointers. The caller ensured that the
-        // library is safe to be loaded.
-        let library_handle = unsafe {
-            android_dlopen_ext(library.as_ptr(), RTLD_LOCAL, &dlextinfo as *const android_dlextinfo)
-        };
-
-        if library_handle.is_null() {
-            return Err(
-                last_dl_error().context(format!("Failed to open the library {}", library_name))
-            );
-        }
-
-        Ok(Self { library_handle })
+        Ok(Self { library_handle, namespace: namespace.clone() })
     }
 
-    pub fn find_symbol(&self, symbol_name: &str) -> Result<*mut c_void> {
-        let symbol = CString::new(symbol_name).context("Invalid symbol name")?;
-        // SAFETY: `self.library_handle` is a valid library handle and `symbol` is a valid C
-        // string.
-        let symbol_handle = unsafe { dlsym(self.library_handle, symbol.as_ptr()) };
-        if symbol_handle.is_null() {
-            return Err(
-                last_dl_error().context(format!("Failed to find the symbol {}", symbol_name))
-            );
-        }
-        Ok(symbol_handle)
+    pub fn find_symbol(&self, symbol_name: &str, signature: &str) -> Result<NonNull<c_void>> {
+        self.namespace
+            .find_symbol(self.library_handle, symbol_name, signature)
+            .context(format!("Failed to find the symbol {}", symbol_name))
     }
 }
 
 impl Drop for LoadedLibrary {
     fn drop(&mut self) {
-        // SAFETY: the instance owns a valid handle to the opened library. The termination routine
-        // is ensured to be safe.
-        unsafe { dlclose(self.library_handle) };
+        self.namespace.unload_library(self.library_handle);
     }
 }
