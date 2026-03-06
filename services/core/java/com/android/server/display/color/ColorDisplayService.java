@@ -474,9 +474,7 @@ public final class ColorDisplayService extends SystemService {
                                 onAccessibilityDaltonizerChanged();
                                 break;
                             case Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_SATURATION_LEVEL:
-                                if (Flags.enableColorCorrectionSaturation()) {
-                                    onAccessibilityDaltonizerChanged();
-                                }
+                                onAccessibilityDaltonizerChanged();
                                 break;
                             case Secure.DISPLAY_WHITE_BALANCE_ENABLED:
                                 updateDisplayWhiteBalanceStatus();
@@ -520,11 +518,9 @@ public final class ColorDisplayService extends SystemService {
                 false /* notifyForDescendants */, mContentObserver, mCurrentUser);
         cr.registerContentObserver(Secure.getUriFor(Secure.REDUCE_BRIGHT_COLORS_LEVEL),
                 false /* notifyForDescendants */, mContentObserver, mCurrentUser);
-        if (Flags.enableColorCorrectionSaturation()) {
-            cr.registerContentObserver(
-                    Secure.getUriFor(Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_SATURATION_LEVEL),
-                    false /* notifyForDescendants */, mContentObserver, mCurrentUser);
-        }
+        cr.registerContentObserver(
+                Secure.getUriFor(Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_SATURATION_LEVEL),
+                false /* notifyForDescendants */, mContentObserver, mCurrentUser);
 
         // Apply the accessibility settings first, since they override most other settings.
         setUpColorInversionAccessibility();
@@ -783,14 +779,11 @@ public final class ColorDisplayService extends SystemService {
                 AccessibilityManager.DALTONIZER_CORRECT_DEUTERANOMALY, mCurrentUser)
                 : AccessibilityManager.DALTONIZER_DISABLED;
 
-        int saturation = NOT_SET;
-        if (Flags.enableColorCorrectionSaturation()) {
-            saturation = Secure.getIntForUser(
-                    contentResolver,
-                    Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_SATURATION_LEVEL,
-                    NOT_SET,
-                    mCurrentUser);
-        }
+        int saturation = Secure.getIntForUser(
+                contentResolver,
+                Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_SATURATION_LEVEL,
+                NOT_SET,
+                mCurrentUser);
 
         final DisplayTransformManager dtm = getLocalService(DisplayTransformManager.class);
         if (daltonizerMode == AccessibilityManager.DALTONIZER_SIMULATE_MONOCHROMACY) {
