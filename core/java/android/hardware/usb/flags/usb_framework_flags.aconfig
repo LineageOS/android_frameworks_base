@@ -118,3 +118,13 @@ flag {
     description: "Feature flag to enable encapsulation of AOA connection parameters"
     bug: "477908233"
 }
+
+flag {
+    name: "mtp_harden_protocol_parsing"
+    namespace: "usb"
+    description: "Harden MTP protocol parsing with bounds checking and safe memory access."
+    bug: "490478157"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
