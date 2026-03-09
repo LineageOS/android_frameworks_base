@@ -859,7 +859,7 @@ public class CachedAppOptimizer {
             app.mOptRecord.setForceCompact(force);
             mPendingCompactionProcesses.add(app);
             mCompactionHandler.sendMessage(mCompactionHandler.obtainMessage(
-                    COMPACT_PROCESS_MSG, app.getCurAdj(), app.getSetProcState()));
+                    COMPACT_PROCESS_MSG, app.getOomAdj(), app.getSetProcState()));
             return true;
         }
 
@@ -2535,7 +2535,7 @@ public class CachedAppOptimizer {
                 if (mFreezerOverride) {
                     opt.setFreezerOverride(true);
                     Slog.d(TAG_AM, "Skipping freeze for process " + pid
-                            + " " + name + " curAdj = " + proc.getCurAdj()
+                            + " " + name + " oomAdj = " + proc.getOomAdj()
                             + "(override)");
                     return;
                 }

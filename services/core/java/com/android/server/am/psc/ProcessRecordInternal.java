@@ -938,11 +938,8 @@ public abstract class ProcessRecordInternal {
         mObserver.onCurAdjChanged(mCurAdj);
     }
 
-    /**
-     * TODO: b/489901078 - Change the method to package-private.
-     */
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @OomAdjust int getCurAdj() {
+    @OomAdjust int getCurAdj() {
         return mCurAdj;
     }
 

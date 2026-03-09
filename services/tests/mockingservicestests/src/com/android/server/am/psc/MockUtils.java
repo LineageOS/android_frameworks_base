@@ -62,6 +62,11 @@ public final class MockUtils {
         verify(proc, mode).setCurAdj(adj);
     }
 
+    /** Returns the internal transient OOM adjustment for the given process record. */
+    public static int getCurAdj(ProcessRecordInternal proc) {
+        return proc.getCurAdj();
+    }
+
     /** Sets the current raw OOM adjustment for the given process record. */
     public static void setCurRawAdj(ProcessRecordInternal proc, int adj) {
         proc.setCurRawAdj(adj);
