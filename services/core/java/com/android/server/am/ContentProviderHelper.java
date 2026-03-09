@@ -53,6 +53,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
+import android.app.AnrTypes;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
 import android.app.ApplicationExitInfo;
@@ -98,6 +99,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalManagerRegistry;
@@ -1071,8 +1073,13 @@ public class ContentProviderHelper {
                 return;
             }
 
-            TimeoutRecord timeoutRecord = TimeoutRecord.forContentProvider(
-                    "ContentProvider not responding");
+            TimeoutRecordTracker recordTracker = LocalServices.getService(
+                    ActivityManagerInternal.class).getTimeoutRecordTracker();
+            TimeoutRecord timeoutRecord = recordTracker.getOrCreateTimeoutRecord(
+                    TimeoutRecord.NO_ORIGINATION_ID,
+                    AnrTypes.ANR_TYPE_CONTENT_PROVIDER_NOT_RESPONDING, SystemClock.uptimeMillis());
+            timeoutRecord.setReason("ContentProvider not responding");
+
             mService.mAnrHelper.appNotResponding(host, timeoutRecord);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);

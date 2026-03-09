@@ -51,6 +51,7 @@ import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
+import android.app.AnrTypes;
 import android.app.Notification;
 import android.app.compat.CompatChanges;
 import android.app.job.IJobCallback;
@@ -78,6 +79,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.PowerManager;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.EventLog;
@@ -90,6 +92,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IBatteryStats;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.modules.expresslog.Counter;
 import com.android.modules.expresslog.Histogram;
@@ -1587,7 +1590,11 @@ public final class JobServiceContext implements ServiceConnection {
             final String jobName = mRunningJob != null
                     ? mRunningJob.getBatteryName() : "<null>";
             anrMessage = anrMessage + " for " + jobName;
-            final TimeoutRecord tr = TimeoutRecord.forJobService(anrMessage);
+            TimeoutRecordTracker recordTracker = mActivityManagerInternal.getTimeoutRecordTracker();
+            final TimeoutRecord tr = recordTracker.getOrCreateTimeoutRecord(
+                    TimeoutRecord.NO_ORIGINATION_ID,
+                    AnrTypes.ANR_TYPE_JOB_SERVICE_START, SystemClock.uptimeMillis());
+            tr.setReason(anrMessage);
             mAnrTimer.accept(tr);
             mActivityManagerInternal.appNotResponding(
                     mRunningJob.serviceProcessName, mRunningJob.getUid(), tr);
