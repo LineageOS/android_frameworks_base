@@ -202,6 +202,9 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
     @GuardedBy("mProfilerLock")
     private @OomAdjust int mSetAdj;
 
+    /**
+     * TODO: b/489901078 - Remove this field after {@link Flags#encapsulateCurOomAdj()} is enabled.
+     */
     @GuardedBy("mProfilerLock")
     private @OomAdjust int mCurRawAdj;
 
@@ -622,13 +625,26 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
         return mSetProcState;
     }
 
+    /**
+     * TODO: b/489901078 - After {@link Flags#encapsulateCurOomAdj()} is enabled, rename
+     *                     this method to {@link #getOomAdj()} and remove the old one.
+     */
     @GuardedBy("mProfilerLock")
     @OomAdjust int getSetAdj() {
         return mSetAdj;
     }
 
+    /**
+     * Returns the OOM adjustment of the process.
+     *
+     * If {@link Flags#encapsulateCurOomAdj()} is enabled, it returns the stable {@link #mSetAdj};
+     * otherwise, it returns the transient {@link #mCurRawAdj}.
+     */
     @GuardedBy("mProfilerLock")
-    @OomAdjust int getCurRawAdj() {
+    @OomAdjust int getOomAdj() {
+        if (Flags.encapsulateCurOomAdj()) {
+            return mSetAdj;
+        }
         return mCurRawAdj;
     }
 
