@@ -6221,6 +6221,7 @@ public class CarrierConfigManager {
          * <li>1: {@link #SA_DISABLE_POLICY_WFC_ESTABLISHED }</li>
          * <li>2: {@link #SA_DISABLE_POLICY_WFC_ESTABLISHED_WHEN_VONR_DISABLED  }</li>
          * <li>3: {@link #SA_DISABLE_POLICY_VOWIFI_REGISTERED  }</li>
+         * <li>4: {@link #SA_DISABLE_POLICY_VONR_UNPROVISIONED  }</li>
          * </ul>
          * @hide
          */
@@ -6236,6 +6237,7 @@ public class CarrierConfigManager {
          * <li>1: {@link #SA_DISABLE_POLICY_WFC_ESTABLISHED }</li>
          * <li>2: {@link #SA_DISABLE_POLICY_WFC_ESTABLISHED_WHEN_VONR_DISABLED  }</li>
          * <li>3: {@link #SA_DISABLE_POLICY_VOWIFI_REGISTERED  }</li>
+         * <li>4: {@link #SA_DISABLE_POLICY_VONR_UNPROVISIONED  }</li>
          * </ul>
          * @hide
          */
@@ -6247,7 +6249,8 @@ public class CarrierConfigManager {
                 NR_SA_DISABLE_POLICY_NONE,
                 NR_SA_DISABLE_POLICY_WFC_ESTABLISHED,
                 NR_SA_DISABLE_POLICY_WFC_ESTABLISHED_WHEN_VONR_DISABLED,
-                NR_SA_DISABLE_POLICY_VOWIFI_REGISTERED
+                NR_SA_DISABLE_POLICY_VOWIFI_REGISTERED,
+                NR_SA_DISABLE_POLICY_VONR_UNPROVISIONED
         })
         public @interface NrSaDisablePolicy {}
 
@@ -6278,6 +6281,12 @@ public class CarrierConfigManager {
          * @hide
          */
         public static final int NR_SA_DISABLE_POLICY_VOWIFI_REGISTERED = 3;
+
+        /**
+         * Disables NR SA mode when VoNR is unprovisioned (not provisioned).
+         * @hide
+         */
+        public static final int NR_SA_DISABLE_POLICY_VONR_UNPROVISIONED = 4;
 
         /**
          * This specifies whether the carrier support the global number format or not.
