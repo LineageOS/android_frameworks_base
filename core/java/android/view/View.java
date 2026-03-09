@@ -11077,6 +11077,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         // First check if context has client, so it saves a service lookup when it doesn't
         if (mContext.getContentCaptureOptions() == null) return;
 
+        ContentCaptureSession session = getContentCaptureSession();
+        if (session == null || !session.isContentCaptureVersion1()) return;
+
         if (appeared) {
             // The appeared event stops sending to AiAi.
             // 1. The view is hidden.
@@ -11113,9 +11116,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 return;
             }
         }
-
-        ContentCaptureSession session = getContentCaptureSession();
-        if (session == null) return;
 
         // ... and finally at the view level
         // NOTE: isImportantForContentCapture() is more expensive than cm.isContentCaptureEnabled()
@@ -33194,13 +33194,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 return;
             }
 
-            ArrayList<Object> events = ensureEvents(
-                        mContentCaptureManager.getMainContentCaptureSession());
+            ContentCaptureSession mainSession =
+                    mContentCaptureManager.getMainContentCaptureSession();
+
+            if (!mainSession.isContentCaptureVersion1()) {
+                return;
+            }
+
+            ArrayList<Object> events = ensureEvents(mainSession);
             events.add(insets);
         }
 
         private void delayNotifyContentCaptureEvent(@NonNull ContentCaptureSession session,
                 @NonNull View view, boolean appeared) {
+            // No need to guard with Version check since all callers are guarded
             ArrayList<Object> events = ensureEvents(session);
             events.add(appeared ? view : view.getAutofillId());
         }
@@ -33208,6 +33215,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
         private void delayNotifyContentInteractionEvent(@NonNull ContentCaptureSession session,
                 @NonNull View view) {
+            // No need to guard with Version check since all callers are guarded
             ArrayList<Object> events = ensureInteractionEvents(session);
             events.add(view.getAutofillId());
         }

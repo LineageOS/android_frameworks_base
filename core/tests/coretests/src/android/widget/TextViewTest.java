@@ -49,6 +49,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.contentcapture.FakeContentCaptureSession;
 import android.view.inputmethod.EditorInfo;
 import android.widget.TextView.BufferType;
 
@@ -76,6 +77,7 @@ public class TextViewTest {
     @Rule
     public ActivityTestRule<TextViewActivity> mActivityRule = new ActivityTestRule<>(
             TextViewActivity.class);
+
     private Instrumentation mInstrumentation;
     private Activity mActivity;
     private TextView mTextView;
@@ -559,6 +561,41 @@ public class TextViewTest {
         mTextView.getFocusedRect(focusedRect);
         assertEquals(focusedRect, requestedRect);
     }
+
+    @Test
+    @UiThreadTest
+    public void testNotifyContentCaptureTextChanged_version1Disabled() {
+        mTextView = new TextView(mActivity);
+        mTextView.setText("Hello");
+        mTextView.layout(0, 0, 100, 100);
+        mTextView.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+
+        FakeContentCaptureSession fakeSession = new FakeContentCaptureSession(11);
+        fakeSession.mVersion = android.view.contentcapture.ContentCaptureSession.VERSION_2;
+        mTextView.setContentCaptureSession(fakeSession);
+
+        mTextView.notifyContentCaptureTextChanged();
+
+        assertThat(fakeSession.mInternalNotifyViewTextChangedCount).isEqualTo(0);
+    }
+
+    @Test
+    @UiThreadTest
+    public void testNotifyContentCaptureTextChanged_version1Enabled() {
+        mTextView = new TextView(mActivity);
+        mTextView.setText("Hello");
+        mTextView.layout(0, 0, 100, 100);
+        mTextView.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+
+        FakeContentCaptureSession fakeSession = new FakeContentCaptureSession(11);
+        fakeSession.mVersion = android.view.contentcapture.ContentCaptureSession.VERSION_1;
+        mTextView.setContentCaptureSession(fakeSession);
+
+        mTextView.notifyContentCaptureTextChanged();
+
+        assertThat(fakeSession.mInternalNotifyViewTextChangedCount).isEqualTo(1);
+    }
+
 
     private String createLongText() {
         int size = 600 * 1000;

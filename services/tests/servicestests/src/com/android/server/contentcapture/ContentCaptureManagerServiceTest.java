@@ -78,6 +78,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -191,6 +192,41 @@ public class ContentCaptureManagerServiceTest {
         verify(mMockContentProtectionAllowlistManager).start(anyLong());
         verify(mMockContentProtectionAllowlistManager, never()).stop();
         verifyNoMoreInteractions(mMockContentProtectionConsentManager);
+    }
+
+    @Test
+    @EnableFlags(android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void getContentCaptureVersion_flagEnabled_usesMap() throws Exception {
+        ContentCapturePerUserService perUserService = new ContentCapturePerUserService(
+                mContentCaptureManagerService, new Object(), false, USER_ID);
+        android.service.contentcapture.IContentCaptureServiceCallback callback =
+                perUserService.mRemoteServiceCallback;
+
+        callback.setContentCaptureVersions(
+                Map.of(PACKAGE_NAME, android.view.contentcapture.ContentCaptureSession.VERSION_2),
+                Map.of(COMPONENT_NAME, android.view.contentcapture.ContentCaptureSession.VERSION_1)
+        );
+
+        mContentCaptureManagerService.mGlobalContentCaptureOptions.setWhitelist(
+                USER_ID, ImmutableList.of(PACKAGE_NAME), /* components= */ null);
+
+        assertThat(mContentCaptureManagerService.mGlobalContentCaptureOptions
+                .getOptions(USER_ID, PACKAGE_NAME).getContentCaptureVersion(COMPONENT_NAME))
+                .isEqualTo(android.view.contentcapture.ContentCaptureSession.VERSION_1);
+        assertThat(mContentCaptureManagerService.mGlobalContentCaptureOptions
+                .getOptions(USER_ID, PACKAGE_NAME)
+                .getContentCaptureVersion(new ComponentName(PACKAGE_NAME, "OtherClass")))
+                .isEqualTo(android.view.contentcapture.ContentCaptureSession.VERSION_2);
+    }
+
+    @Test
+    @DisableFlags(android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void getContentCaptureVersion_flagDisabled_returnsVersion1() {
+        ContentCaptureOptions options = mContentCaptureManagerService.mGlobalContentCaptureOptions
+                .getOptions(USER_ID, PACKAGE_NAME);
+        assertThat(options != null ? options.getContentCaptureVersion(COMPONENT_NAME)
+                : android.view.contentcapture.ContentCaptureSession.VERSION_1)
+                .isEqualTo(android.view.contentcapture.ContentCaptureSession.VERSION_1);
     }
 
     @Test

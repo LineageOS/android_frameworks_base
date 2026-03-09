@@ -20,6 +20,7 @@ import static android.view.contentcapture.ContentCaptureHelper.sDebug;
 import static android.view.contentcapture.ContentCaptureHelper.sVerbose;
 import static android.view.contentcapture.ContentCaptureManager.NO_SESSION_ID;
 import static android.view.contentcapture.flags.Flags.FLAG_CCAPI_BAKLAVA_ENABLED;
+import static android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED;
 import static android.view.contentcapture.flags.Flags.FLAG_CONTENT_INTERACTION_API_ENABLED;
 
 import android.annotation.CallSuper;
@@ -66,6 +67,36 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     // TODO(b/158778794): to make the session ids truly globally unique across
     //  processes, we may need to explore other options.
     private static final SecureRandom ID_GENERATOR = new SecureRandom();
+
+    /**
+     * Content Capture Version 1.
+     *
+     * <p>The first Content Capture version is an information rich, event based system that
+     * attempts to transfer the current view hierarchy from the application process to a system
+     * intelligence service through periodic event dumps, e.g. {@link #flush()}.
+     */
+    @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
+    public static final int VERSION_1 = 1;
+
+    /**
+     * Content Capture Version 2.
+     *
+     * <p>The second and newer Content Capture takes a more focused and leaner approach to passing
+     * the View hierarchy from the application to a system intelligence service. The required
+     * information is mostly limited to text on screen and bounding boxes of these text nodes.
+     * This version of Content Capture is also significantly more efficient at resource usage
+     * and recommended to be the default one for various system intelligence services to use.
+     */
+    @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
+    public static final int VERSION_2 = 2;
+
+    /** @hide */
+    @IntDef(prefix = {"VERSION_"}, value = {
+            VERSION_1,
+            VERSION_2
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ContentCaptureVersion {}
 
     /**
      * Name of the {@link IResultReceiver} extra used to pass the binder interface to the service.
@@ -280,7 +311,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
 
     /** @hide */
     @NonNull
-    abstract ContentCaptureSession getMainCaptureSession();
+    protected abstract ContentCaptureSession getMainCaptureSession();
 
     abstract void start(@NonNull IBinder token, @NonNull IBinder shareableActivityToken,
             @NonNull ComponentName component, int flags);
@@ -333,7 +364,8 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         return child;
     }
 
-    abstract ContentCaptureSession newChild(@NonNull ContentCaptureContext context);
+    /** @hide */
+    protected abstract ContentCaptureSession newChild(@NonNull ContentCaptureContext context);
 
     /**
      * Flushes the buffered events to the service.
@@ -420,11 +452,13 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * <p>Consider use {@link #notifyViewsAppeared} which has a better performance when notifying
      * a list of nodes has appeared.
      *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
      * @param node node that has been added.
      */
     public final void notifyViewAppeared(@NonNull ViewStructure node) {
         Objects.requireNonNull(node);
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         if (!(node instanceof ViewNode.ViewStructureImpl)) {
             throw new IllegalArgumentException("Invalid node class: " + node.getClass());
@@ -433,7 +467,8 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifyViewAppeared(mId, (ViewStructureImpl) node);
     }
 
-    abstract void internalNotifyViewAppeared(
+    /** @hide */
+    protected abstract void internalNotifyViewAppeared(
             int sessionId, @NonNull ViewNode.ViewStructureImpl node);
 
     /**
@@ -445,21 +480,30 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * <p>Consider use {@link #notifyViewsDisappeared} which has a better performance when notifying
      * a list of nodes has disappeared.
      *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
+     *
      * @param id id of the node that has been removed.
      */
     public final void notifyViewDisappeared(@NonNull AutofillId id) {
         Objects.requireNonNull(id);
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         internalNotifyViewDisappeared(mId, id);
     }
 
-    abstract void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id);
+    /** @hide */
+    protected abstract void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id);
 
     /**
      * Notifies the Content Capture Service that a list of nodes has appeared in the view structure.
      *
      * <p>Typically called manually by views that handle their own virtual view hierarchy.
+     *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
      *
      * @param appearedNodes nodes that have appeared. Each element represents a view node that has
      * been added to the view structure. The order of the elements is important, which should be
@@ -467,7 +511,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      */
     public final void notifyViewsAppeared(@NonNull List<ViewStructure> appearedNodes) {
         Preconditions.checkCollectionElementsNotNull(appearedNodes, "appearedNodes");
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         for (int i = 0; i < appearedNodes.size(); i++) {
             ViewStructure v = appearedNodes.get(i);
@@ -493,6 +537,10 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * <p>After UPSIDE_DOWN_CAKE, this method wraps the virtual children with a pair of view tree
      * appearing and view tree appeared events.
      *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
+     *
      * @param hostId id of the non-virtual view hosting the virtual view hierarchy (it can be
      * obtained by calling {@link ViewStructure#getAutofillId()}).
      * @param virtualIds ids of the virtual children.
@@ -504,7 +552,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
             @NonNull long[] virtualIds) {
         Preconditions.checkArgument(hostId.isNonVirtual(), "hostId cannot be virtual: %s", hostId);
         Preconditions.checkArgument(!ArrayUtils.isEmpty(virtualIds), "virtual ids cannot be empty");
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         if (CompatChanges.isChangeEnabled(NOTIFY_NODES_DISAPPEAR_NOW_SENDS_TREE_EVENTS)) {
             internalNotifyViewTreeEvent(mId, /* started= */ true);
@@ -520,32 +568,43 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     /**
      * Notifies the Intelligence Service that the value of a text node has been changed.
      *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
+     *
      * @param id of the node.
      * @param text new text.
      */
     public final void notifyViewTextChanged(@NonNull AutofillId id, @Nullable CharSequence text) {
         Objects.requireNonNull(id);
 
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         internalNotifyViewTextChanged(mId, id, text);
     }
 
-    abstract void internalNotifyViewTextChanged(int sessionId, @NonNull AutofillId id,
+    /** @hide */
+    protected abstract void internalNotifyViewTextChanged(int sessionId, @NonNull AutofillId id,
             @Nullable CharSequence text);
 
     /**
      * Notifies the Intelligence Service that the insets of a view have changed.
+     *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
      */
     public final void notifyViewInsetsChanged(@NonNull Insets viewInsets) {
         Objects.requireNonNull(viewInsets);
 
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         internalNotifyViewInsetsChanged(mId, viewInsets);
     }
 
-    abstract void internalNotifyViewInsetsChanged(int sessionId, @NonNull Insets viewInsets);
+    /** @hide */
+    protected abstract void internalNotifyViewInsetsChanged(int sessionId,
+            @NonNull Insets viewInsets);
 
     /**
      * Flushes an internal buffer of UI events and signals System Intelligence (SI) that a
@@ -567,14 +626,19 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * generally safe, it's recommended to do so as soon as possible. In the worst-case
      * scenario where a {@code flush()} is never called, SI will attempt to process the
      * events after a short delay based on view appearance and disappearance events.
+     *
+     * <p>Note; This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
      */
     @FlaggedApi(FLAG_CCAPI_BAKLAVA_ENABLED)
     public void flush() {
+        if (!isContentCaptureVersion1()) return;
         internalNotifySessionFlushEvent(mId);
     }
 
     /** @hide */
-    abstract void internalNotifySessionFlushEvent(int sessionId);
+    protected abstract void internalNotifySessionFlushEvent(int sessionId);
 
     /**
      * Notifies the Intelligence Service that a view has been interacted.
@@ -585,13 +649,14 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      */
     @FlaggedApi(FLAG_CONTENT_INTERACTION_API_ENABLED)
     public void notifyContentInteractionEvent(@NonNull AutofillId autofillId) {
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         internalNotifyContentInteractionEvent(mId, autofillId);
     }
 
     /** @hide */
-    abstract void internalNotifyContentInteractionEvent(int sessionId, AutofillId autofillId);
+    protected abstract void internalNotifyContentInteractionEvent(int sessionId,
+            AutofillId autofillId);
 
 
     /** @hide */
@@ -600,13 +665,13 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     }
 
     /** @hide */
-    abstract void internalNotifyViewTreeEvent(int sessionId, boolean started);
+    protected abstract void internalNotifyViewTreeEvent(int sessionId, boolean started);
 
     /**
      * Notifies the Content Capture Service that a session has resumed.
      */
     public final void notifySessionResumed() {
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         internalNotifySessionResumed();
     }
@@ -617,7 +682,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * Notifies the Content Capture Service that a session has paused.
      */
     public final void notifySessionPaused() {
-        if (!isContentCaptureEnabled()) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
 
         internalNotifySessionPaused();
     }
@@ -631,6 +696,57 @@ public abstract class ContentCaptureSession implements AutoCloseable {
 
     abstract void internalNotifyContextUpdated(
             int sessionId, @Nullable ContentCaptureContext context);
+
+    /**
+     * Gets the Content Capture version enabled for this session.
+     *
+     * <p> ContentCaptureSession offers two versions: </p>
+     *
+     * <ul>
+     *     <li> The first, legacy version that uses {@code ViewStructure}. It is an information
+     *          rich, event based system that attempts to transfer the current view hierarchy from
+     *          the application process through periodic event dumps, e.g. {@link #flush()}.
+     *          However, this system can also be resource heavy due to large number of events it
+     *          generates. </li>
+     *     <li> The second, focused and leaner approach to passing the View hierarchy. The required
+     *          information is mostly limited to text on screen and bounding boxes. This version is
+     *          significantly more efficient at resource usage and recommended to be the default
+     *          one. </li>
+     * </ul>
+     *
+     * <p> A list of functions that belong explicitly to Content Capture Version 1: </p>
+     *
+     * <ul>
+     *     <li>{@link #notifyViewAppeared(ViewStructure)}</li>
+     *     <li>{@link #notifyViewDisappeared(AutofillId)}</li>
+     *     <li>{@link #notifyViewsAppeared(List)}</li>
+     *     <li>{@link #notifyViewsDisappeared(AutofillId, long[])}</li>
+     *     <li>{@link #notifyViewInsetsChanged(Insets)}</li>
+     *     <li>{@link #notifyViewTextChanged(AutofillId, CharSequence)}</li>
+     *     <li>{@link #flush()}</li>
+     *     <li>{@link #newViewStructure(View)}</li>
+     *     <li>{@link #newVirtualViewStructure(AutofillId, long)}</li>
+     * </ul>
+     *
+     * <p> The returned version is decided by a System Intelligence Service that coordinates this
+     * ContentCaptureSession. </p>
+     *
+     * @return the enabled version, either {@link #VERSION_1} or {@link #VERSION_2}. Calls to
+     *         Version 1 methods become no-ops if the returned version is not {@link #VERSION_1} and
+     *         vice versa.
+     */
+    @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
+    @ContentCaptureVersion
+    public abstract int getContentCaptureVersion();
+
+    /**
+     * A handy internal version checker. If we ever add a new version, make sure to check the
+     * callers of this function that they are not using this information to mean "not version 2".
+     * @hide
+     */
+    public boolean isContentCaptureVersion1() {
+        return getContentCaptureVersion() == VERSION_1;
+    }
 
     /** @hide */
     public abstract void notifyWindowBoundsChanged(int sessionId, @NonNull Rect bounds);
@@ -686,6 +802,10 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * <li>{@link ViewStructure#setElevation(float)}
      * <li>{@link ViewStructure#setTransformation(android.graphics.Matrix)}
      * </ul>
+     *
+     * <p>Note: This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
      */
     @NonNull
     public final ViewStructure newViewStructure(@NonNull View view) {
@@ -713,6 +833,10 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     /**
      * Creates a {@link ViewStructure} for a "virtual" view, so it can be passed to
      * {@link #notifyViewAppeared(ViewStructure)} by the view managing the virtual view hierarchy.
+     *
+     * <p>Note: This function belongs to Content Capture Version 1.</p>
+     *
+     * @see #getContentCaptureVersion()
      *
      * @param parentId id of the virtual view parent (it can be obtained by calling
      * {@link ViewStructure#getAutofillId()} on the parent).

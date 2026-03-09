@@ -164,6 +164,7 @@ import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.content.ContentCaptureOptions;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
@@ -6094,9 +6095,10 @@ public final class ViewRootImpl implements ViewParent,
         }
     }
     /**
-     * Checks (and caches) if content capture is enabled for this context.
+     * Checks (and caches) if content capture version 1 is enabled for this context.
      */
-    private boolean isContentCaptureEnabled() {
+    @VisibleForTesting
+    public boolean isContentCaptureEnabled() {
         switch (mContentCaptureEnabled) {
             case CONTENT_CAPTURE_ENABLED_TRUE:
                 return true;
@@ -6115,15 +6117,20 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     /**
-     * Checks (without caching) if content capture is enabled for this context.
+     * Checks (without caching) if content version 1 is enabled for this context.
      */
     private boolean isContentCaptureReallyEnabled() {
         // First check if context supports it, so it saves a service lookup when it doesn't
-        if (mContext.getContentCaptureOptions() == null) return false;
+        ContentCaptureOptions options = mContext.getContentCaptureOptions();
+        if (options == null || options.contentCaptureVersion != ContentCaptureSession.VERSION_1) {
+            return false;
+        }
 
         final ContentCaptureManager ccm = mAttachInfo.getContentCaptureManager(mContext);
-        // Then check if it's enabled in the contex itself.
-        if (ccm == null || !ccm.isContentCaptureEnabled()) return false;
+        // Then check if it's enabled in the context itself.
+        if (ccm == null || !ccm.isContentCaptureEnabled()) {
+            return false;
+        }
 
         return true;
     }
