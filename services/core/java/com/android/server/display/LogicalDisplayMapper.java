@@ -869,6 +869,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
 
         applyLayoutLocked();
         updateLogicalDisplaysLocked();
+        mModeRequestManager.mapAddedLogicalDisplay(device.getUniqueId(),
+                display.getDisplayInfoLocked());
     }
 
     private void handleDisplayDeviceRemovedLocked(DisplayDevice device) {

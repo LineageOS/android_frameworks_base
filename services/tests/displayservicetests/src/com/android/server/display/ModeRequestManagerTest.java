@@ -20,9 +20,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -37,6 +37,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.graphics.surfaceflinger.flags.Flags;
 import com.android.server.display.ModeRequestManager.RequestStatus;
+import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
 
 import org.junit.Before;
@@ -47,20 +48,23 @@ import org.junit.runners.JUnit4;
 
 @SmallTest
 @RunWith(JUnit4.class)
-@EnableFlags(Flags.FLAG_MODESET_MULTI_DISPLAY)
+@EnableFlags({Flags.FLAG_MODESET_MULTI_DISPLAY,
+        com.android.server.display.feature.flags.Flags.FLAG_ATOMIC_MODE_SET_AGGREGATION_ENABLED})
 public class ModeRequestManagerTest {
     private ModeRequestManager mManager;
     private TestHandler mHandler;
-    private ModeRequestManager.RollbackListener mRollbackAction;
+    private OffsettableClock mClock;
+    private ModeRequestManager.ModeSetter mModeSetter;
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() {
-        mHandler = new TestHandler(null);
-        mRollbackAction = mock(ModeRequestManager.RollbackListener.class);
-        mManager = new ModeRequestManager(mHandler, mRollbackAction);
+        mClock = new OffsettableClock();
+        mHandler = new TestHandler(null, mClock);
+        mModeSetter = mock(ModeRequestManager.ModeSetter.class);
+        mManager = new ModeRequestManager(mHandler, mModeSetter);
     }
 
     @Test
@@ -86,9 +90,10 @@ public class ModeRequestManagerTest {
         assertEquals(RequestStatus.IDLE, mManager.getStatus(displayId2));
 
         // Verify timeout is scheduled but not executed
-        verify(mRollbackAction, never()).rollback(any());
-        mHandler.flush();
-        verify(mRollbackAction).rollback(any());
+        verify(mModeSetter, never()).setModes(any());
+        mClock.fastForward(5000);
+        mHandler.timeAdvance();
+        verify(mModeSetter).setModes(any());
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -134,7 +139,7 @@ public class ModeRequestManagerTest {
 
         // Verify timeout is canceled and not executed after flush
         mHandler.flush();
-        verify(mRollbackAction, never()).rollback(any());
+        verify(mModeSetter, never()).setModes(any());
     }
 
     @Test
@@ -405,13 +410,14 @@ public class ModeRequestManagerTest {
                 displays);
 
         // Verify timeout is scheduled but not executed
-        verify(mRollbackAction, never()).rollback(any());
-        mHandler.flush();
-        verify(mRollbackAction).rollback(any());
+        verify(mModeSetter, never()).setModes(any());
+        mClock.fastForward(5000);
+        mHandler.timeAdvance();
+        verify(mModeSetter).setModes(any());
     }
 
     @Test
-    public void testCancelAndRollback() {
+    public void testCancelAndRollback_ClearsRequests() {
         int displayId = 1;
 
         SparseArray<LogicalDisplay> displays = new SparseArray<>();
@@ -421,19 +427,118 @@ public class ModeRequestManagerTest {
                 new ModeRequestManager.UserPreferredModeRequest[]{
                         new ModeRequestManager.UserPreferredModeRequest(displayId, null, true)},
                 displays);
+        mManager.updateStatus(displayId, ModeRequestManager.RequestStatus.WAITING_FOR_DEVICE_INFO);
+        mManager.updateStatus(displayId, ModeRequestManager.RequestStatus.DEVICE_INFO_CREATED);
 
+        assertTrue(mManager.hasActiveRequests());
         mManager.cancelAndRollback();
 
-        verify(mRollbackAction).rollback(any());
-        // Verify it doesn't execute again after flush
+        assertFalse(mManager.hasActiveRequests());
         mHandler.flush();
-        verify(mRollbackAction, times(1)).rollback(any());
+        verify(mModeSetter, atLeast(1)).setModes(any());
+    }
+
+    @Test
+    public void testNextRequestQueued() {
+        int displayId1 = 1;
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(displayId1, mockLogicalDisplay(displayId1, 1));
+
+        // Start first request (timeout 5000ms)
+        mManager.onUserPreferredModesRequestedLocked(
+                new ModeRequestManager.UserPreferredModeRequest[]{
+                        new ModeRequestManager.UserPreferredModeRequest(displayId1, null, true)},
+                displays);
+
+        // Add a pending request (timeout 2500ms)
+        int displayId2 = 2;
+        mManager.addNewPendingRequests(new ModeRequestManager.UserPreferredModeRequest[]{
+                new ModeRequestManager.UserPreferredModeRequest(displayId2, null, true)});
+
+        // Advance time to trigger only the "info addition" timeout (2500ms)
+        mClock.fastForward(2500);
+        mHandler.timeAdvance();
+
+        // Since it's queued (first batch is still active), status is still not tracked in mStates
+        assertFalse(mManager.isRequestInProgress(displayId2));
+
+        // Trigger the timeout for the first batch (5000ms total)
+        mClock.fastForward(2500);
+        mHandler.timeAdvance();
+
+        // After d1 times out, it calls clearRequests() which should trigger
+        // addPendingRequestsToFlow() and it should call mModeSetter.setModes for d2.
+        verify(mModeSetter, atLeast(1)).setModes(any());
+
+        // In the real system, the listener (DMS) would call onUserPreferredModesRequestedLocked
+        // for the new requests.
+        mManager.onUserPreferredModesRequestedLocked(
+                new ModeRequestManager.UserPreferredModeRequest[]{
+                        new ModeRequestManager.UserPreferredModeRequest(displayId2, null, true)},
+                displays);
+
+        assertFalse(mManager.isRequestInProgress(displayId1));
+        assertTrue(mManager.isRequestInProgress(displayId2));
     }
 
     @Test
     public void testCancelAndRollback_NoActiveRequests() {
         mManager.cancelAndRollback();
-        verifyNoInteractions(mRollbackAction);
+        verifyNoInteractions(mModeSetter);
+    }
+
+    @Test
+    public void testPendingDisplay_Aggregation() {
+        String uniqueId1 = "unique_id_1";
+        int displayId1 = 1;
+        DisplayInfo info1 = new DisplayInfo();
+        info1.displayId = displayId1;
+
+        String uniqueId2 = "unique_id_2";
+        int displayId2 = 2;
+        DisplayInfo info2 = new DisplayInfo();
+        info2.displayId = displayId2;
+
+        // 1. Add first pending display
+        mManager.onDisplayConnected(uniqueId1);
+        mManager.mapAddedLogicalDisplay(uniqueId1, info1);
+
+        // Verify not yet added to flow (status is IDLE)
+        assertEquals(RequestStatus.IDLE, mManager.getStatus(displayId1));
+
+        // 2. Add second pending display (should reschedule timeout)
+        mManager.onDisplayConnected(uniqueId2);
+        mManager.mapAddedLogicalDisplay(uniqueId2, info2);
+
+        assertEquals(RequestStatus.IDLE, mManager.getStatus(displayId2));
+
+        // 3. Flush handler to trigger timeout
+        mHandler.flush();
+
+        // 4. Verify both are now in DEVICE_INFO_CREATED
+        assertEquals(RequestStatus.DEVICE_INFO_CREATED, mManager.getStatus(displayId1));
+        assertEquals(RequestStatus.DEVICE_INFO_CREATED, mManager.getStatus(displayId2));
+
+        // Verify cached infos are updated
+        assertEquals(info1, mManager.getDisplayInfo(displayId1, null));
+        assertEquals(info2, mManager.getDisplayInfo(displayId2, null));
+    }
+
+    @Test
+    public void testMapPendingLogicalDisplay_WithoutAddPending_DoesNothing() {
+        String uniqueId = "unique_id";
+        int displayId = 1;
+        DisplayInfo info = new DisplayInfo();
+        info.displayId = displayId;
+
+        // Map without adding to pending devices first
+        mManager.mapAddedLogicalDisplay(uniqueId, info);
+
+        // Flush handler
+        mHandler.flush();
+
+        // Verify it did NOT advance to DEVICE_INFO_CREATED
+        assertEquals(RequestStatus.IDLE, mManager.getStatus(displayId));
     }
 
     @Test

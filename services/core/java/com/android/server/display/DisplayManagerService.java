@@ -723,9 +723,9 @@ public final class DisplayManagerService extends SystemService {
         Predicate<DisplayInfo> isDisplayAllowedInTopoogy =
                 mDisplayTopologyCoordinator::isDisplayAllowedInTopology;
         mModeRequestManager = new ModeRequestManager(mHandler.getLooper(),
-                (ModeRequestManager.UserPreferredModeRequest[] originalData) -> {
+                (ModeRequestManager.UserPreferredModeRequest[] requests) -> {
                     synchronized (mSyncRoot) {
-                        handleModeRequestRollbackLocked(originalData);
+                        setUserPreferredDisplayModesInternal(requests);
                     }
                 });
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
@@ -3156,10 +3156,10 @@ public final class DisplayManagerService extends SystemService {
             return;
         }
 
-        // return if there are already other requests in progress
         if (mModeRequestManager.hasActiveRequests()) {
             Slog.w(ModeRequestManager.TAG, "There is an ongoing mode change request. "
-                    + "Requests ignored.");
+                    + "This request is saved and will be processed later.");
+            mModeRequestManager.addNewPendingRequests(requests);
             return;
         }
         synchronized (mSyncRoot) {
@@ -4693,12 +4693,6 @@ public final class DisplayManagerService extends SystemService {
                     getUserManager().getUserSerialNumber(mCurrentUserId), displayDevice
             );
         }
-    }
-
-    @GuardedBy("mSyncRoot")
-    private void handleModeRequestRollbackLocked(
-            ModeRequestManager.UserPreferredModeRequest[] originalData) {
-        setUserPreferredDisplayModesInternal(originalData);
     }
 
     private final class DisplayManagerHandler extends Handler {
