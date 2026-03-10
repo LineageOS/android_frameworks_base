@@ -212,6 +212,7 @@ import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
@@ -521,6 +522,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     final BackNavigationController mBackNavigationController;
 
     private TaskChangeNotificationController mTaskChangeNotificationController;
+    private SecureContentErrorDetector mSecureContentErrorDetector;
     private List<ActivityTaskManagerInternal.HandoffEnablementListener>
         mHandoffEnablementListeners = Collections.synchronizedList(new ArrayList<>());
 
@@ -910,6 +912,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             mGrammaticalManagerInternal = LocalServices.getService(
                     GrammaticalInflectionManagerInternal.class);
             mPackageUpdateManager.onSystemReady();
+            // rootWindowContainer and DisplayManager are not initialized before onSystemReady
+            mSecureContentErrorDetector = new SecureContentErrorDetector(
+                    mGlobalLock, mRootWindowContainer,
+                    mContext.getSystemService(DisplayManager.class), mH, mUiContext);
+            mSecureContentErrorDetector.onSystemReady();
         }
     }
 
