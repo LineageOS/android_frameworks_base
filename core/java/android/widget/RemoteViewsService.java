@@ -138,7 +138,7 @@ public abstract class RemoteViewsService extends Service {
             try {
                 RemoteViews.RemoteCollectionItems.Builder itemsBuilder =
                         new RemoteViews.RemoteCollectionItems.Builder();
-                RemoteViews.BitmapCache testBitmapCache = null;
+                RemoteViews.ImageCache testImageCache = null;
 
                 itemsBuilder.setHasStableIds(hasStableIds());
                 final int numOfEntries = getCount();
@@ -154,12 +154,12 @@ public abstract class RemoteViewsService extends Service {
                     if (capSizeTestParcel.dataSize() > capSize) {
                         break;
                     }
-                    if (testBitmapCache == null) {
-                        testBitmapCache = new RemoteViews.BitmapCache(currentView.getBitmapCache());
+                    if (testImageCache == null) {
+                        testImageCache = new RemoteViews.ImageCache(currentView.getImageCache());
                     } else {
-                        testBitmapCache.mergeWithCache(currentView.getBitmapCache());
+                        testImageCache.mergeWithCache(currentView.getImageCache());
                     }
-                    if (testBitmapCache.getBitmapMemory() >= capBitmapSize) {
+                    if (testImageCache.getBitmapMemory() >= capBitmapSize) {
                         break;
                     }
 

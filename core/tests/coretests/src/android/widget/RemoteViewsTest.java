@@ -53,6 +53,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.AsyncTask;
@@ -95,6 +96,7 @@ import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
+import java.io.ByteArrayOutputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -1011,14 +1013,14 @@ public class RemoteViewsTest {
         Bitmap b4 = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
         int b4Memory = b4.getAllocationByteCount();
 
-        // Landscape and portrait using same bitmaps get counted twice.
+        // Landscape and portrait using same bitmaps get deduplicated.
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv.setBitmap(R.id.view, "", b1);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         RemoteViews landscapePortraitViews = new RemoteViews(rv, rv);
         assertEquals(b1Memory, landscapePortraitViews.estimateMemoryUsage());
-        assertEquals(2 * b2Memory, landscapePortraitViews.estimateIconMemoryUsage());
-        assertEquals(b1Memory + (2 * b2Memory),
+        assertEquals(b2Memory, landscapePortraitViews.estimateIconMemoryUsage());
+        assertEquals(b1Memory + b2Memory,
                 landscapePortraitViews.estimateTotalBitmapMemoryUsage());
 
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -1042,15 +1044,15 @@ public class RemoteViewsTest {
         Bitmap b4 = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
         int b4Memory = b4.getAllocationByteCount();
 
-        // Sized views using same bitmaps do not get counted twice.
+        // Sized views using same bitmaps get deduplicated.
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv.setBitmap(R.id.view, "", b1);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         RemoteViews sizedViews = new RemoteViews(
                 Map.of(new SizeF(0f, 0f), rv, new SizeF(1f, 1f), rv));
         assertEquals(b1Memory, sizedViews.estimateMemoryUsage());
-        assertEquals(2 * b2Memory, sizedViews.estimateIconMemoryUsage());
-        assertEquals(b1Memory + (2 * b2Memory), sizedViews.estimateTotalBitmapMemoryUsage());
+        assertEquals(b2Memory, sizedViews.estimateIconMemoryUsage());
+        assertEquals(b1Memory + b2Memory, sizedViews.estimateTotalBitmapMemoryUsage());
 
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv.setBitmap(R.id.view, "", b3);
@@ -1334,6 +1336,102 @@ public class RemoteViewsTest {
         assertThat(ex.getMessage()).contains(
                 "MultiSomethingElseView doesn't have method: setNumberList(interface java.util"
                         + ".List<interface java.lang.CharSequence>)");
+    }
+
+    public static class CustomImageView extends ImageView {
+        public CustomImageView(Context context) {
+            super(context);
+        }
+
+        @RemotableViewMethod
+        public void setCustomBitmap(Bitmap bitmap) {
+            setImageBitmap(bitmap);
+        }
+    }
+
+    @Test
+    public void createPreviewFromProto_withLegacyBitmapCache_restoresIcon() throws Exception {
+        Bitmap bitmap1 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+        bitmap1.eraseColor(Color.RED);
+        Bitmap bitmap2 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+        bitmap2.eraseColor(Color.BLUE);
+
+        ByteArrayOutputStream os1 = new ByteArrayOutputStream();
+        bitmap1.compress(Bitmap.CompressFormat.PNG, 100, os1);
+        byte[] bitmapBytes1 = os1.toByteArray();
+
+        ByteArrayOutputStream os2 = new ByteArrayOutputStream();
+        bitmap2.compress(Bitmap.CompressFormat.PNG, 100, os2);
+        byte[] bitmapBytes2 = os2.toByteArray();
+
+        ProtoOutputStream out = new ProtoOutputStream();
+        out.write(RemoteViewsProto.PACKAGE_NAME, mPackage);
+        out.write(RemoteViewsProto.LAYOUT_ID,
+                mContext.getResources().getResourceName(R.layout.remote_views_test));
+        out.write(RemoteViewsProto.MODE, 0); // MODE_NORMAL
+        out.write(RemoteViewsProto.IS_ROOT, true);
+        out.write(RemoteViewsProto.BITMAP_CACHE, bitmapBytes1);
+        out.write(RemoteViewsProto.BITMAP_CACHE, bitmapBytes2);
+
+        // Action 1: setImageBitmap (standard, translated to setImageIcon)
+        long actionToken1 = out.start(RemoteViewsProto.ACTIONS);
+        long bitmapReflectionToken1 = out.start(RemoteViewsProto.Action.BITMAP_REFLECTION_ACTION);
+        out.write(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
+                mContext.getResources().getResourceName(R.id.image));
+        out.write(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME, "setImageBitmap");
+        out.write(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID, 0);
+        out.end(bitmapReflectionToken1);
+        out.end(actionToken1);
+
+        // Action 2: setCustomBitmap (custom, kept as ReflectionAction with Bitmap param)
+        long actionToken2 = out.start(RemoteViewsProto.ACTIONS);
+        long bitmapReflectionToken2 = out.start(RemoteViewsProto.Action.BITMAP_REFLECTION_ACTION);
+        out.write(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
+                mContext.getResources().getResourceName(R.id.image));
+        out.write(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME, "setCustomBitmap");
+        out.write(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID, 1);
+        out.end(bitmapReflectionToken2);
+        out.end(actionToken2);
+
+        out.write(RemoteViewsProto.UID, 1000);
+
+        ProtoInputStream in = new ProtoInputStream(out.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
+
+        // We verify by applying it to a view.
+        // Since we are using a custom method, we need a view that has it.
+        CustomImageView customView = new CustomImageView(mContext);
+        customView.setId(R.id.image);
+
+        LayoutInflater.Factory2 factory = createLayoutInflaterFactory("ImageView", customView);
+        restored.setLayoutInflaterFactory(factory);
+        View inflated = restored.apply(mContext, mContainer);
+
+        // Verify standard conversion (to Icon)
+        ImageView imageView = inflated.findViewById(R.id.image);
+        assertThat(imageView.getDrawable()).isInstanceOf(BitmapDrawable.class);
+        Bitmap restoredBitmap1 = ((BitmapDrawable) imageView.getDrawable()).getBitmap();
+        assertThat(restoredBitmap1.getPixel(5, 5)).isEqualTo(Color.BLUE);
+
+        // Verify custom method (still uses Bitmap directly)
+        // Since we can't easily verify the method call on a standard view, we'll check the actions.
+        // We use reflection because the actions and the getActions() method are not public.
+        java.lang.reflect.Field mActionsField = RemoteViews.class.getDeclaredField("mActions");
+        mActionsField.setAccessible(true);
+        java.util.List<?> actions = (java.util.List<?>) mActionsField.get(restored);
+        Object action1 = actions.get(0);
+        assertThat(action1.getClass().getSimpleName()).isEqualTo("ImageReflectionAction");
+
+        Object action2 = actions.get(1);
+        assertThat(action2.getClass().getSimpleName()).isEqualTo("ImageReflectionAction");
+        java.lang.reflect.Field mValueField = action2.getClass().getDeclaredField("mLocalImage");
+        mValueField.setAccessible(true);
+        Object value2 = mValueField.get(action2);
+        assertThat(value2.getClass().getSimpleName()).isEqualTo("LocalImage");
+        java.lang.reflect.Method getIconMethod = value2.getClass().getDeclaredMethod("getIcon");
+        getIconMethod.setAccessible(true);
+        Icon icon2 = (Icon) getIconMethod.invoke(value2);
+        assertThat(((Bitmap) icon2.getBitmap()).getPixel(5, 5)).isEqualTo(Color.BLUE);
     }
 
     @Test

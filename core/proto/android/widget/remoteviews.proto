@@ -59,6 +59,12 @@ message RemoteViewsProto {
     repeated Action actions = 16;
     optional int32 uid = 17;
     optional float original_density = 18;
+    optional ImageCache image_cache = 19;
+
+    message ImageCache {
+        repeated Icon icon_cache = 1;
+        repeated int32 converted_from_bitmap_ids = 2;
+    }
 
     message RemoteCollectionCache {
         message Entry {
@@ -353,6 +359,7 @@ message RemoteViewsProto {
             ViewGroupRemoveAction view_group_remove_action = 20;
             ViewPaddingAction view_padding_action = 21;
             SetDrawInstructionAction set_draw_instruction_action = 22;
+            ImageReflectionAction image_reflection_action = 23;
         }
     }
 
@@ -368,6 +375,12 @@ message RemoteViewsProto {
         optional string view_id = 1;
         optional string method_name = 2;
         optional int32 bitmap_id = 3;
+    }
+
+    message ImageReflectionAction {
+        optional string view_id = 1;
+        optional string method_name = 2;
+        optional int32 image_id = 3;
     }
 
     message ComplexUnitDimensionReflectionAction {
