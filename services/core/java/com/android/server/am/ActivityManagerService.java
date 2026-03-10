@@ -20455,19 +20455,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                 if (!com.android.server.notification.Flags.allowFreezingIdleNls()
                         && newOomAdj < CACHED_APP_MIN_ADJ) {
                     Slog.wtfStack(TAG, "Unexpected non-cached process may get frozen soon: "
-                            + " name: " + app.processName
                             + " newOomAdj: " + newOomAdj
                             + " oldOomAdj: " + oldOomAdj
-                            + " curRawAdj: " + app.getCurRawAdj()
-                            + " maxAdj: " + app.getMaxAdj()
-                            + " adjType: " + app.getAdjType()
-                            + " adjTarget: " + app.getAdjTarget()
-                            + " adjSource: " + app.getAdjSource()
-                            + " adjSourcePrcState: " + app.getAdjSourceProcState()
-                            + " serviceB: " + app.isServiceB()
-                            + " procState: " + app.getProcState()
-                            + " curRawProcState: " + app.getCurRawProcState()
-                            + " curSchedGroup: " + app.getCurrentSchedulingGroup());
+                            + app.detailLogForAllowFreezingIdleNlsNotEnabled());
                 }
                 // This process should be frozen.
                 if (immediate && !app.isFrozen()) {
