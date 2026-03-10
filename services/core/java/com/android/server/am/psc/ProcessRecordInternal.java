@@ -884,7 +884,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public @OomAdjust int getMaxAdj() {
+    @OomAdjust int getMaxAdj() {
         return mMaxAdj;
     }
 
@@ -987,7 +987,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public @OomAdjust int getPrevSetRawAdj() {
+    @OomAdjust int getPrevSetRawAdj() {
         return mPrevSetRawAdj;
     }
 
@@ -1188,7 +1188,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public int getSavedPriority() {
+    int getSavedPriority() {
         return mSavedPriority;
     }
 
@@ -1198,7 +1198,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public boolean isServiceB() {
+    boolean isServiceB() {
         return mServiceB;
     }
 
@@ -1277,7 +1277,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isRunningRemoteAnimation() {
+    boolean isRunningRemoteAnimation() {
         return mRunningRemoteAnimation;
     }
 
@@ -1312,7 +1312,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public int getCompletedAdjSeq() {
+    int getCompletedAdjSeq() {
         return mCompletedAdjSeq;
     }
 
@@ -1410,7 +1410,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isReachable() {
+    boolean isReachable() {
         return mReachable;
     }
 
@@ -1425,7 +1425,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public int getActivityStateFlags() {
+    int getActivityStateFlags() {
         return mActivityStateFlags;
     }
 
@@ -1435,7 +1435,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public long getPerceptibleTaskStoppedTimeMillis() {
+    long getPerceptibleTaskStoppedTimeMillis() {
         return mPerceptibleTaskStoppedTimeMillis;
     }
 
@@ -1461,19 +1461,19 @@ public abstract class ProcessRecordInternal {
 
     /** Returns whether the process has any activities. */
     @GuardedBy("mServiceLock")
-    public boolean getHasActivities() {
+    boolean getHasActivities() {
         return mHasActivities;
     }
 
     /** Returns whether the process has any visible activities. */
     @GuardedBy("mServiceLock")
-    public boolean getHasVisibleActivities() {
+    boolean getHasVisibleActivities() {
         return (mActivityStateFlags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0;
     }
 
     /** Returns whether the process is associated with any recent tasks. */
     @GuardedBy("mServiceLock")
-    public boolean getHasRecentTasks() {
+    boolean getHasRecentTasks() {
         return mHasRecentTask;
     }
 
@@ -1504,7 +1504,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean getCachedForegroundActivities() {
+    boolean getCachedForegroundActivities() {
         return mCachedForegroundActivities;
     }
 
@@ -1513,11 +1513,8 @@ public abstract class ProcessRecordInternal {
         mCachedForegroundActivities = cachedForegroundActivities;
     }
 
-    /**
-     * TODO: b/485394632 - Make this method package-private.
-     */
     @GuardedBy("mServiceLock")
-    public @ProcessState int getCachedProcState() {
+    @ProcessState int getCachedProcState() {
         return mCachedProcState;
     }
 
@@ -1527,7 +1524,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public @SchedGroup int getCachedSchedGroup() {
+    @SchedGroup int getCachedSchedGroup() {
         return mCachedSchedGroup;
     }
 
@@ -1537,7 +1534,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public String getCachedAdjType() {
+    String getCachedAdjType() {
         return mCachedAdjType;
     }
 
@@ -1557,7 +1554,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public long getFollowupUpdateUptimeMs() {
+    long getFollowupUpdateUptimeMs() {
         return mFollowupUpdateUptimeMs;
     }
 
@@ -1613,7 +1610,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isCurBoundByNonBgRestrictedApp() {
+    boolean isCurBoundByNonBgRestrictedApp() {
         return mCurBoundByNonBgRestrictedApp;
     }
 
@@ -1658,7 +1655,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isSetCached() {
+    boolean isSetCached() {
         return mSetCached;
     }
 
