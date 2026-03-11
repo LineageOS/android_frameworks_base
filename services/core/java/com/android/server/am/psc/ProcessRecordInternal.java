@@ -75,6 +75,8 @@ public abstract class ProcessRecordInternal {
 
         /**
          * Called when mCurAdj changes.
+         * TODO: b/489901078 - Remove this method once the {@link Flags#encapsulateCurOomAdj()}
+         *                     is fully rolled out and the flag is removed.
          *
          * @param curAdj The new mCurAdj value.
          */
@@ -944,11 +946,16 @@ public abstract class ProcessRecordInternal {
         return mSetRawAdj;
     }
 
-    /** Sets the current OOM adjustment for this process, and notifies the observer. */
+    /**
+     * Sets the current OOM adjustment for this process, and notifies the observer if
+     * {@link Flags#encapsulateCurOomAdj()} is not enabled.
+     */
     @GuardedBy({"mServiceLock", "mProcLock"})
     void setCurAdj(@OomAdjust int curAdj) {
         mCurAdj = curAdj;
-        mObserver.onCurAdjChanged(mCurAdj);
+        if (!Flags.encapsulateCurOomAdj()) {
+            mObserver.onCurAdjChanged(mCurAdj);
+        }
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})

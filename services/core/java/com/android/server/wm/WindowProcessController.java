@@ -470,6 +470,16 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         return mCurProcState;
     }
 
+    /**
+     * Sets the current OOM adjustment for this process.
+     *
+     * @param adj The new OOM adjustment value.
+     */
+    @HotPath(caller = HotPath.OOM_ADJUSTMENT)
+    public void setCurrentAdj(@OomAdjust int adj) {
+        mCurAdj = adj;
+    }
+
     @OomAdjust
     int getCurrentAdj() {
         return mCurAdj;
