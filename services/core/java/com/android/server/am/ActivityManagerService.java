@@ -20682,6 +20682,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 @ActivityManager.ProcessState int oldProcState,
                 @ActivityManager.ProcessState int newProcState,
                 @OomAdjust int newOomAdj,
+                @OomAdjust int curRawAdj,
                 long now, long nowElapsed, boolean forceUpdatePssTime, boolean doingAll,
                 boolean reportDebugMsgs) {
             // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
@@ -20689,7 +20690,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             final ProcessRecord app = (ProcessRecord) appInternal;
 
             synchronized (mAppProfiler.mProfilerLock) {
-                app.mProfile.updateProcState(app, newProcState, newOomAdj);
+                app.mProfile.updateProcState(app, newProcState, newOomAdj, curRawAdj);
                 mAppProfiler.updateNextPssTimeLPf(newProcState, app.mProfile, now,
                         forceUpdatePssTime);
             }

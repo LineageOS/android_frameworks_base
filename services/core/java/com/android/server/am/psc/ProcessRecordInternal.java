@@ -918,11 +918,8 @@ public abstract class ProcessRecordInternal {
         return false;
     }
 
-    /**
-     * TODO: b/489901078 - Change the method to package-private.
-     */
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @OomAdjust int getCurRawAdj() {
+    @OomAdjust int getCurRawAdj() {
         return mCurRawAdj;
     }
 

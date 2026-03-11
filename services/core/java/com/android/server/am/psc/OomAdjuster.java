@@ -455,6 +455,7 @@ public abstract class OomAdjuster {
          * @param oldProcState The process's state before the update.
          * @param newProcState The process's state after the update.
          * @param newOomAdj The process's OOM adjustment after the update.
+         * @param curRawAdj The process's current raw OOM adjustment value after the update.
          * @param now Current uptime.
          * @param nowElapsed Current elapsed time.
          * @param forceUpdatePssTime Whether to force a PSS update.
@@ -462,8 +463,9 @@ public abstract class OomAdjuster {
          * @param reportDebugMsgs Whether to report debug messages.
          */
         void onProcStateUpdated(ProcessRecordInternal app, @ProcessState int oldProcState,
-                @ProcessState int newProcState, @OomAdjust int newOomAdj, long now, long nowElapsed,
-                boolean forceUpdatePssTime, boolean doingAll, boolean reportDebugMsgs);
+                @ProcessState int newProcState, @OomAdjust int newOomAdj, @OomAdjust int curRawAdj,
+                long now, long nowElapsed, boolean forceUpdatePssTime, boolean doingAll,
+                boolean reportDebugMsgs);
 
         /** Notifies when the process group for an application process has been updated. */
         void onProcessGroupUpdated(ProcessRecordInternal app, int group);
@@ -2455,7 +2457,8 @@ public abstract class OomAdjuster {
             }
         }
         mCallback.onProcStateUpdated(state, state.getSetProcState(), state.getCurProcState(),
-                state.getCurAdj(), now, nowElapsed, forceUpdatePssTime, doingAll, reportDebugMsgs);
+                state.getCurAdj(), state.getCurRawAdj(), now, nowElapsed, forceUpdatePssTime,
+                doingAll, reportDebugMsgs);
 
         int oldProcState = state.getSetProcState();
         if (state.getSetProcState() != state.getCurProcState()) {

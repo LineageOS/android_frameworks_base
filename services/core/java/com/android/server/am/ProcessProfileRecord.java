@@ -659,14 +659,18 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
      * @param state The process record state.
      * @param newProcState The new process state.
      * @param newOomAdj The new OOM adjustment value.
+     * @param curRawAdj The current raw OOM adjustment value.
+     *
+     * TODO: b/489901078 - Remove curRawAdj after {@link Flags#encapsulateCurOomAdj()} is enabled.
      */
     @GuardedBy({"mService", "mProfilerLock"})
     void updateProcState(ProcessRecordInternal state,
-            @ActivityManager.ProcessState int newProcState, @OomAdjust int newOomAdj) {
+            @ActivityManager.ProcessState int newProcState, @OomAdjust int newOomAdj,
+            @OomAdjust int curRawAdj) {
         // TODO: b/489196673 - Switch to update the state from the state listener of the PSC.
         mSetProcState = newProcState;
         mSetAdj = newOomAdj;
-        mCurRawAdj = state.getCurRawAdj();
+        mCurRawAdj = curRawAdj;
         mLastStateTime = state.getLastStateTime();
     }
 
