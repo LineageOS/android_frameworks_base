@@ -39,8 +39,8 @@ import android.annotation.TestApi;
 import android.app.compat.CompatChanges;
 import android.companion.virtual.VirtualDeviceManager;
 import android.compat.annotation.ChangeId;
-import android.compat.annotation.EnabledSince;
 import android.compat.annotation.Disabled;
+import android.compat.annotation.EnabledSince;
 import android.compat.annotation.Overridable;
 import android.content.AttributionSource;
 import android.content.AttributionSourceState;
@@ -52,6 +52,7 @@ import android.hardware.CameraExtensionSessionStats;
 import android.hardware.CameraStatus;
 import android.hardware.ICameraService;
 import android.hardware.ICameraServiceListener;
+import android.hardware.TorchStatus;
 import android.hardware.camera2.CameraDevice.StateCallback;
 import android.hardware.camera2.impl.CameraDeviceImpl;
 import android.hardware.camera2.impl.CameraDeviceSetupImpl;
@@ -90,6 +91,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -2459,28 +2461,8 @@ public final class CameraManager {
                 addDeviceStatusHistoryLocked(TextUtils.formatSimple(
                         "connectCameraServiceLocked(E): tid(%d): mDeviceStatus size %d",
                         Thread.currentThread().getId(), mDeviceStatus.size()));
-
                 CameraStatus[] cameraStatuses = cameraService.addListener(this);
-                for (CameraStatus cameraStatus : cameraStatuses) {
-                    DeviceCameraInfo info = new DeviceCameraInfo(cameraStatus.cameraId,
-                            cameraStatus.deviceId);
-                    onStatusChangedLocked(cameraStatus.status, info);
-
-                    if (cameraStatus.unavailablePhysicalCameras != null) {
-                        for (String unavailablePhysicalCamera :
-                                cameraStatus.unavailablePhysicalCameras) {
-                            onPhysicalCameraStatusChangedLocked(
-                                    ICameraServiceListener.STATUS_NOT_PRESENT,
-                                    info, unavailablePhysicalCamera);
-                        }
-                    }
-
-                    if (mHasOpenCloseListenerPermission
-                            && cameraStatus.status == ICameraServiceListener.STATUS_NOT_AVAILABLE
-                            && !cameraStatus.clientPackage.isEmpty()) {
-                        onCameraOpenedLocked(info, cameraStatus.clientPackage);
-                    }
-                }
+                updateAllCameraStatusLocked(cameraStatuses);
                 mCameraService = cameraService;
 
                 addDeviceStatusHistoryLocked(TextUtils.formatSimple(
@@ -2716,7 +2698,12 @@ public final class CameraManager {
                 @Override
                 public void onCameraOpenedInSharedMode(String id, String clientPackageId,
                         int deviceId, boolean primaryClient) {
-                }};
+                }
+                @Override
+                public void onStatusChangedBatched(CameraStatus[] cameraStatuses,
+                        TorchStatus[] torchStatuses) {
+                }
+            };
 
             String[] cameraIds;
             synchronized (mLock) {
@@ -3173,6 +3160,11 @@ public final class CameraManager {
         }
 
         private void onStatusChangedLocked(int status, DeviceCameraInfo info) {
+            onStatusChangedLocked(status, info, false);
+        }
+
+        private void onStatusChangedLocked(int status, DeviceCameraInfo info,
+                boolean isStatusChangeBatched) {
             if (DEBUG) {
                 Log.v(TAG,
                         String.format("Camera id %s has status changed to 0x%x for device %d",
@@ -3249,7 +3241,8 @@ public final class CameraManager {
                 postSingleUpdate(callback, executor, info.mCameraId, null /* physicalId */, status);
 
                 // Send the NOT_PRESENT state for unavailable physical cameras
-                if (isAvailable(status) && mUnavailablePhysicalDevices.containsKey(info)) {
+                if (!isStatusChangeBatched && isAvailable(status)
+                        && mUnavailablePhysicalDevices.containsKey(info)) {
                     List<String> unavailableIds = mUnavailablePhysicalDevices.get(info);
                     for (String unavailableId : unavailableIds) {
                         postSingleUpdate(callback, executor, info.mCameraId, unavailableId,
@@ -3588,6 +3581,93 @@ public final class CameraManager {
             }
         }
 
+        @Override
+        public void onStatusChangedBatched(
+                CameraStatus[] cameraStatuses, TorchStatus[] torchStatuses) {
+            synchronized (mLock) {
+                addDeviceStatusHistoryLocked(TextUtils.formatSimple(
+                        "onStatusChangedBatched(E): tid(%d): mDeviceStatus size %d",
+                        Thread.currentThread().getId(), mDeviceStatus.size()));
+                // first check if there are DeviceCameraInfo missing, which means camera devices
+                // removed.
+                for (DeviceCameraInfo key :  mDeviceStatus.keySet()) {
+                    boolean keyFound = false;
+                    for (int i = 0; i < cameraStatuses.length; i++) {
+                        if (key.mCameraId.equals(cameraStatuses[i].cameraId)
+                                && key.mDeviceId == cameraStatuses[i].deviceId) {
+                            keyFound = true;
+                            break;
+                        }
+                    }
+                    if (!keyFound) {
+                        onStatusChangedLocked(ICameraServiceListener.STATUS_NOT_PRESENT, key);
+                    }
+                }
+
+                updateAllCameraStatusLocked(cameraStatuses);
+                for (int i = 0; i < torchStatuses.length; i++) {
+                    DeviceCameraInfo info = new DeviceCameraInfo(torchStatuses[i].cameraId,
+                            torchStatuses[i].deviceId);
+                    onTorchStatusChangedLocked(torchStatuses[i].status, info);
+                }
+                addDeviceStatusHistoryLocked(TextUtils.formatSimple(
+                        "onStatusChangedBatched(X): tid(%d): mDeviceStatus size %d",
+                        Thread.currentThread().getId(), mDeviceStatus.size()));
+            }
+
+        }
+
+        private void updateAllCameraStatusLocked(CameraStatus[] cameraStatuses) {
+            for (CameraStatus cameraStatus : cameraStatuses) {
+                DeviceCameraInfo info = new DeviceCameraInfo(cameraStatus.cameraId,
+                        cameraStatus.deviceId);
+                // update camera status
+                onStatusChangedLocked(cameraStatus.status, info, true);
+
+                // Update physical camera availability in the batch update case.
+                List<String> formerUnavailablePhysicalDevices =
+                        mUnavailablePhysicalDevices.get(info) == null ? Collections.emptyList()
+                                : mUnavailablePhysicalDevices.get(info);
+                List<String> currentUnavailablePhysicalDevices =
+                        (cameraStatus.unavailablePhysicalCameras == null) ? Collections.emptyList()
+                                : Arrays.stream(cameraStatus.unavailablePhysicalCameras).toList();
+
+                for (String formerUnavailablePhysicalCamera :
+                        formerUnavailablePhysicalDevices) {
+                    if (!currentUnavailablePhysicalDevices.contains(
+                            formerUnavailablePhysicalCamera)) {
+                        onPhysicalCameraStatusChangedLocked(
+                                ICameraServiceListener.STATUS_PRESENT,
+                                info, formerUnavailablePhysicalCamera);
+                    }
+                }
+                for (String unavailablePhysicalCamera :
+                        currentUnavailablePhysicalDevices) {
+                    onPhysicalCameraStatusChangedLocked(
+                            ICameraServiceListener.STATUS_NOT_PRESENT,
+                            info, unavailablePhysicalCamera);
+                }
+
+                // update camera open close status
+                if (mHasOpenCloseListenerPermission) {
+                    if (cameraStatus.status == ICameraServiceListener.STATUS_NOT_AVAILABLE
+                            && !cameraStatus.clientPackage.isEmpty()) {
+                        if (!mOpenedDevices.containsKey(info)) {
+                            onCameraOpenedLocked(info, cameraStatus.clientPackage);
+                        } else if (!Objects.equals(mOpenedDevices.get(info),
+                                cameraStatus.clientPackage)) {
+                            onCameraClosedLocked(info);
+                            onCameraOpenedLocked(info, cameraStatus.clientPackage);
+                        }
+                    } else if (cameraStatus.status == ICameraServiceListener.STATUS_PRESENT) {
+                        if (mOpenedDevices.containsKey(info)) {
+                            onCameraClosedLocked(info);
+                        }
+                    }
+                }
+            }
+        }
+
         /**
          * Try to connect to camera service after some delay if any client registered camera
          * availability callback or torch status callback.
@@ -3701,6 +3781,5 @@ public final class CameraManager {
             }
             mDeviceStatusHistory.addLast(log);
         }
-
     } // CameraManagerGlobal
 } // CameraManager
