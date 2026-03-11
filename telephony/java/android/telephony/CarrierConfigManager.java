@@ -10053,6 +10053,44 @@ public class CarrierConfigManager {
             "telephony_data_handover_retry_rules_string_array";
 
     /**
+     * Data failure causes for which the network-suggested retry timer should be ignored.
+     *
+     * When data setup for the default internet data profile fails with one of these causes,
+     * the framework will ignore any suggested retry timer from the network and instead
+     * follow its own internal retry rules, provided that there are multiple suitable
+     * data profiles (APNs) available. This allows the framework to proactively fall back
+     * to other available data profiles rather than being stuck retrying the same profile.
+     *
+     * For non-default data profiles (e.g. IMS, SOS) or scenarios where only one suitable
+     * data profile exists, the network-suggested retry timer will still be honored.
+     *
+     * <p>
+     * <b>Note:</b> When configuring a cause in this array, you must also ensure there is a
+     * corresponding {@link #KEY_TELEPHONY_DATA_SETUP_RETRY_RULES_STRING_ARRAY} (or a wildcard rule)
+     * matching that cause in the carrier config. Otherwise, if the network-suggested retry
+     * timer is ignored, the framework will fail to match any retry rule and will not schedule
+     * any subsequent attempt, resulting in a silent retry drop.
+     *
+     * <p>
+     * An example configuration in carrier config XML:
+     * <pre>{@code
+     * <int-array name=
+     *     "telephony_data_setup_ignore_network_suggested_retry_causes_int_array"
+     *     num="2">
+     *     <item value="33"/> <!-- DataFailCause.USER_AUTHENTICATION -->
+     *     <item value="38"/> <!-- DataFailCause.NETWORK_FAILURE -->
+     * </int-array>
+     * }</pre>
+     *
+     * The values should be one of the error codes defined in {@link DataFailCause}.
+     *
+     * @hide
+     */
+    public static final String
+            KEY_TELEPHONY_DATA_SETUP_IGNORE_NETWORK_SUGGESTED_RETRY_CAUSES_INT_ARRAY =
+            "telephony_data_setup_ignore_network_suggested_retry_causes_int_array";
+
+    /**
      * Indicates whether delay tearing down IMS data network until voice call ends.
      * @hide
      */
@@ -12607,6 +12645,9 @@ public class CarrierConfigManager {
                 KEY_TELEPHONY_DATA_HANDOVER_RETRY_RULES_STRING_ARRAY, new String[] {
                         "retry_interval=1000|2000|4000|8000|16000, maximum_retries=5"
                 });
+        sDefaults.putIntArray(
+                KEY_TELEPHONY_DATA_SETUP_IGNORE_NETWORK_SUGGESTED_RETRY_CAUSES_INT_ARRAY,
+                new int[0]);
         sDefaults.putStringArray(KEY_TELEPHONY_UNSUPPORTED_NETWORK_CAPABILITY_STRING_ARRAY, null);
         sDefaults.putBoolean(KEY_DELAY_IMS_TEAR_DOWN_UNTIL_CALL_END_BOOL, false);
         sDefaults.putStringArray(KEY_MISSED_INCOMING_CALL_SMS_PATTERN_STRING_ARRAY, new String[0]);
