@@ -18,6 +18,7 @@ package com.android.externalstorage;
 
 
 import static android.provider.Flags.enableDocumentsTrashApi;
+import static android.provider.Flags.enableDocumentsproviderSearchByDocumentApi;
 import static android.provider.Flags.enableOnVolumeRecordChangedListener;
 
 import android.annotation.NonNull;
@@ -794,6 +795,12 @@ public class ExternalStorageProvider extends FileSystemProvider {
         }
     }
 
+    /** Conditionally support subtree search if the API flag is enabled. */
+    @Override
+    protected boolean isSubtreeSearchSupported() {
+        return enableDocumentsproviderSearchByDocumentApi();
+    }
+
     @Override
     protected String getRelativePathFromRoot(@NonNull String path)
             throws FileNotFoundException {
@@ -908,6 +915,17 @@ public class ExternalStorageProvider extends FileSystemProvider {
                 : root.path;
         }
 
+        return querySearchDocuments(parent, projection, Collections.emptySet(), queryArgs);
+    }
+
+    @Override
+    public Cursor querySearchDocuments(
+            String parentDocumentId,
+            String[] projection,
+            Bundle queryArgs,
+            CancellationSignal signal)
+            throws FileNotFoundException {
+        final File parent = getFileForDocId(parentDocumentId);
         return querySearchDocuments(parent, projection, Collections.emptySet(), queryArgs);
     }
 

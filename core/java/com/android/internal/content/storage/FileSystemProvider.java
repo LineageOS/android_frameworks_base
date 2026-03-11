@@ -799,6 +799,9 @@ public abstract class FileSystemProvider extends DocumentsProvider {
 
                     if (isDir) {
                         flags |= Document.FLAG_DIR_SUPPORTS_CREATE;
+                        if (isSubtreeSearchSupported()) {
+                            flags |= Document.FLAG_SUPPORTS_SUBTREE_SEARCH;
+                        }
                     } else {
                         flags |= Document.FLAG_SUPPORTS_WRITE;
                     }
@@ -879,6 +882,14 @@ public abstract class FileSystemProvider extends DocumentsProvider {
      */
     protected boolean isTrashSupported(@NonNull File document)
             throws FileNotFoundException {
+        return false;
+    }
+
+    /**
+     * Returns true if this provider supports subtree search. Subclasses can override this to enable
+     * the feature for gradual migration.
+     */
+    protected boolean isSubtreeSearchSupported() {
         return false;
     }
 
