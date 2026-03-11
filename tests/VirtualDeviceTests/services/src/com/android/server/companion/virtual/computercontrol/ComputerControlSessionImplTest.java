@@ -127,6 +127,7 @@ import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.autofill.AutofillManagerInternal;
 import android.view.inputmethod.EditorInfo;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -306,6 +307,8 @@ public class ComputerControlSessionImplTest {
     @Mock
     private IComputerControlSessionCallback mCallback;
     @Mock
+    private AutofillManagerInternal mMockAutofillManagerInternal;
+    @Mock
     private IInteractionResultReceiver mInteractionResultReceiver;
     @Mock
     private ITargetPackagesAdditionCallback mTargetPackagesAdditionCallback;
@@ -378,6 +381,7 @@ public class ComputerControlSessionImplTest {
                 .when(mPowerManager).newWakeLock(anyInt(), anyString(), anyInt());
 
         LocalServices.removeAllServicesForTest();
+        LocalServices.addService(AutofillManagerInternal.class, mMockAutofillManagerInternal);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
         LocalServices.addService(WindowManagerInternal.class, mWindowManagerInternal);
         LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
@@ -399,13 +403,8 @@ public class ComputerControlSessionImplTest {
                 .thenReturn(new InputMethodManagerInternal.ComputerControlInputConnectionData(
                         mRemoteComputerControlInputConnection, mEditorInfo));
 
-        DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.logicalWidth = DISPLAY_WIDTH;
-        displayInfo.logicalHeight = DISPLAY_HEIGHT;
-        displayInfo.logicalDensityDpi = DISPLAY_DPI;
-        displayInfo.rotation = Surface.ROTATION_0;
-        when(mDisplayManager.getDisplayInfo(MAIN_DISPLAY_ID)).thenReturn(displayInfo);
-        when(mDisplayManager.getDisplayInfo(VIRTUAL_DISPLAY_ID)).thenReturn(displayInfo);
+        mockDisplay(MAIN_DISPLAY_ID);
+        mockDisplay(VIRTUAL_DISPLAY_ID);
 
         when(mVirtualDeviceFactory.createVirtualDevice(any(), any(), any()))
                 .thenReturn(mVirtualDevice);
@@ -423,6 +422,16 @@ public class ComputerControlSessionImplTest {
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
         when(mAllowlistController.isPackageAutomatable(anyString(), anyBoolean(), anyString(),
                 any(), any())).thenReturn(true);
+    }
+
+    private void mockDisplay(int displayId) throws Exception {
+        DisplayInfo info = new DisplayInfo();
+        info.logicalWidth = DISPLAY_WIDTH;
+        info.logicalHeight = DISPLAY_HEIGHT;
+        info.logicalDensityDpi = DISPLAY_DPI;
+        info.rotation = Surface.ROTATION_0;
+
+        when(mDisplayManager.getDisplayInfo(displayId)).thenReturn(info);
     }
 
     @After
@@ -2465,6 +2474,55 @@ public class ComputerControlSessionImplTest {
         assertThat(mSession.isSessionActive()).isFalse();
     }
 
+    @Test
+    public void onActive_notifiesAutofillOfRestriction() throws Exception {
+        createComputerControlSession(mDefaultParams);
+
+        verify(mMockAutofillManagerInternal).onDisplayRestrictionChanged(
+                eq(VIRTUAL_DISPLAY_ID), eq(true));
+    }
+
+    @Test
+    public void onActive_defaultDisplay_doesNotNotifyAutofill() throws Exception {
+        createComputerControlSessionWithDisplay(Display.DEFAULT_DISPLAY);
+
+        verify(mMockAutofillManagerInternal, never()).onDisplayRestrictionChanged(
+                eq(VIRTUAL_DISPLAY_ID), eq(false));
+    }
+
+    @Test
+    public void onActive_mainUserDisplay_doesNotNotifyAutofill() throws Exception {
+        createComputerControlSessionWithDisplay(MAIN_DISPLAY_ID);
+
+        verify(mMockAutofillManagerInternal, never()).onDisplayRestrictionChanged(
+                eq(MAIN_DISPLAY_ID), eq(false));
+    }
+
+    @Test
+    public void onBlocked_liftsAutofillRestriction() throws Exception {
+        createComputerControlSession(mDefaultParams);
+
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        // Verify Autofill is told that the restriction is lifted (restricted = false)
+        // This allows the user to use Autofill during mirroring/ handover.
+        verify(mMockAutofillManagerInternal).onDisplayRestrictionChanged(
+                eq(VIRTUAL_DISPLAY_ID), eq(false));
+    }
+
+    @Test
+    public void onClosed_liftsAutofillRestriction() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.close();
+        waitForIdle();
+
+        // Verify Autofill is told that the restriction is lifted (restricted = false)
+        // This allows the user to use Autofill during mirroring/ handover.
+        verify(mMockAutofillManagerInternal).onDisplayRestrictionChanged(
+                eq(VIRTUAL_DISPLAY_ID), eq(false));
+    }
+
     private void setupMockMirror() {
         WindowManagerInternal.DisplayMirror displayMirror = mockDisplayMirror();
         when(mWindowManagerInternal.createMirrorForDisplayContent(VIRTUAL_DISPLAY_ID))
@@ -2525,6 +2583,13 @@ public class ComputerControlSessionImplTest {
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
                 referenceDisplayAddress, mScheduler);
+    }
+
+    private void createComputerControlSessionWithDisplay(int displayId) throws Exception {
+        when(mDisplay.getDisplayId()).thenReturn(displayId);
+        mockDisplay(displayId);
+
+        createComputerControlSession(mDefaultParams);
     }
 
     private void assertActionCancelsOngoingSwipe(Interactor action) throws Exception {

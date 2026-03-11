@@ -84,6 +84,7 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Slog;
+import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.KeyEvent;
 import android.view.Surface;
@@ -92,6 +93,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.autofill.AutofillManagerInternal;
 import android.view.inputmethod.EditorInfo;
 
 import com.android.internal.annotations.GuardedBy;
@@ -233,6 +235,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     /** Executor for the shared FgThread. */
     private final Executor mFgThreadExecutor;
     private final AppOpsManager mOwnerAppOpsManager;
+    private final AutofillManagerInternal mAutofillManagerInternal;
     private final WindowManagerInternal mWindowManagerInternal;
     private final InputMethodManagerInternal mInputMethodManagerInternal;
     private final UserManagerInternal mUserManagerInternal;
@@ -271,6 +274,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     handleStateTransition();
                     mPowerSync.setShouldTurnOffWhenInactive(false);
                     mStatsController.onSessionActive();
+                    setAutofillRestriction(/*restricted= */ true);
                     mSessionTimeoutTimer.resume();
                 }
 
@@ -281,6 +285,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     handleStateTransition();
                     mPowerSync.setShouldTurnOffWhenInactive(true);
                     mStatsController.onSessionBlocked(reason);
+                    setAutofillRestriction(/*restricted= */ false);
                     mSessionTimeoutTimer.pause();
                 }
 
@@ -292,6 +297,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 @Override
                 public void onClosed(@ComputerControlSession.SessionCloseReason int reason) {
                     releaseResources();
+                    setAutofillRestriction(/*restricted= */ false);
                     mStatsController.onSessionClosed(reason);
                     Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_SESSION);
                 }
@@ -454,6 +460,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 request.ownerPackageName(), request.ownerPackageManager(), mPermissionManager);
 
         mOnClosedListener = onClosedListener;
+        mAutofillManagerInternal = LocalServices.getService(AutofillManagerInternal.class);
         mWindowManagerInternal = LocalServices.getService(WindowManagerInternal.class);
         mInputMethodManagerInternal = LocalServices.getService(
                 InputMethodManagerInternal.class);
@@ -590,6 +597,20 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 request.ownerPackageName(), this);
     }
 
+    private boolean isUserDisplay() {
+        // The agent never operates on the physical default display
+        if (mVirtualDisplayId == Display.DEFAULT_DISPLAY) {
+            return true;
+        }
+        // Check the Main display for this user
+        // This handles MUMD and foldable states where display 0 might not be the primary one.
+        if (mVirtualDisplayId == mMainDisplayId) {
+            return true;
+        }
+
+        return false;
+    }
+
     private DisplayInfo getTargetDisplayInfo() {
         if (TextUtils.isEmpty(mReferenceDisplayAddress)) {
             Slog.i(TAG, "No configured reference display, using main display " + mMainDisplayId
@@ -612,6 +633,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
         }
         return mDisplayManagerGlobal.getDisplayInfo(mMainDisplayId);
+    }
+
+    private void setAutofillRestriction(boolean restricted) {
+        if (mAutofillManagerInternal != null && !isUserDisplay()) {
+            mAutofillManagerInternal.onDisplayRestrictionChanged(mVirtualDisplayId, restricted);
+        }
     }
 
     /**

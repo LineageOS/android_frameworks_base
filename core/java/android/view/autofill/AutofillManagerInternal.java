@@ -55,4 +55,23 @@ public abstract class AutofillManagerInternal {
      */
     public abstract boolean isAugmentedAutofillServiceForUser(@NonNull int callingUid,
             @UserIdInt int userId);
+
+    /**
+     * Notifies the autofill service that the restriction state of a specific display has changed.
+     *
+     * <p> Restrictions are typically toggled when an automation agent (e.g., Computer Control)
+     * takes over a virtual display. When a display becomes restricted (e.g., during active
+     * computer control or automation) any existing autofill sessions on that display are
+     * immediately terminated and new sessions should be blocked to prevent unauthorized access
+     * or UI leakage.
+     *
+     * <p>When restrictions are lifted ({@code isRestricted} is false), the display ID is
+     * removed from the restricted list.
+     *
+     * @param displayId The ID of the display whose restriction state changed
+     * @param isRestricted {@code true} if autofill should be blocked on this display;
+     *                     {@code false} if restrictions should be lifted.
+     */
+
+    public abstract void onDisplayRestrictionChanged(int displayId, boolean isRestricted);
 }
