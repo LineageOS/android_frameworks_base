@@ -8174,7 +8174,8 @@ final class ActivityRecord extends WindowToken {
 
     @Override
     public Rect getBounds() {
-        // TODO(b/268458693): Refactor configuration inheritance in case of translucent activities
+        // For translucent activities, the configuration (including bounds) is inherited from the
+        // first opaque activity below. See b/268458693 for context.
         final Rect superBounds = super.getBounds();
         final AppCompatSizeCompatModePolicy scmPolicy =
                 mAppCompatController.getSizeCompatModePolicy();
