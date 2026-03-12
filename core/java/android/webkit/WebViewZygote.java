@@ -19,6 +19,7 @@ package android.webkit;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.os.ChildZygoteProcess;
+import android.os.IZygoteProcess;
 import android.os.Process;
 import android.os.UserHandle;
 import android.os.ZygoteProcess;
@@ -50,12 +51,15 @@ public class WebViewZygote {
     @GuardedBy("sLock")
     private static PackageInfo sPackage;
 
-    public static ZygoteProcess getProcess() {
+    /**
+     * Returns the underlying Zygote process.
+     */
+    public static IZygoteProcess getProcess() {
         synchronized (sLock) {
-            if (sZygote != null) return sZygote.getZygoteProcessAsManaged();
+            if (sZygote != null) return sZygote.getZygoteProcess();
 
             connectToZygoteIfNeededLocked();
-            return sZygote.getZygoteProcessAsManaged();
+            return sZygote.getZygoteProcess();
         }
     }
 
@@ -69,6 +73,22 @@ public class WebViewZygote {
         synchronized (sLock) {
             return sPackage != null;
         }
+    }
+
+    /**
+     * Returns whether the Native WebView Zygote is enabled for the given package.
+     * @hide
+     */
+    public static boolean isNativeWebViewZygoteEnabled(PackageInfo pkg) {
+        if (!Flags.nativeWebviewZygote() || pkg == null) {
+            return false;
+        }
+
+        // Native WebView Zygote is only enabled when the bitness of the WebView renderer ABI
+        // matches the bitness of the system's primary ABI.
+        final String abi = pkg.applicationInfo.primaryCpuAbi;
+        final String systemAbi = android.os.SystemProperties.get("ro.product.cpu.abi");
+        return Build.is64BitAbi(abi) == Build.is64BitAbi(systemAbi);
     }
 
     static void onWebViewProviderChanged(PackageInfo packageInfo) {
@@ -85,7 +105,7 @@ public class WebViewZygote {
             // child processes to be killed by itself. But if this is called in response to
             // setMultiprocessEnabled() or onWebViewProviderChanged(), the WebViewUpdater
             // will kill all processes that depend on the WebView package.
-            sZygote.getZygoteProcessAsManaged().close();
+            sZygote.getZygoteProcess().close();
             Process.killProcess(sZygote.getPid());
             sZygote = null;
         }
@@ -108,25 +128,44 @@ public class WebViewZygote {
                     sPackage.applicationInfo, null);
             final int[] sharedAppGid = {
                     UserHandle.getSharedAppGid(UserHandle.getAppId(sPackage.applicationInfo.uid)) };
-            sZygote = Process.ZYGOTE_PROCESS.startChildZygote(
+
+            final boolean useNativeWebViewZygote = isNativeWebViewZygoteEnabled(sPackage);
+            final IZygoteProcess zygoteProcess = useNativeWebViewZygote
+                    ? Process.NATIVE_ZYGOTE_PROCESS : Process.ZYGOTE_PROCESS;
+            final String zygoteName = useNativeWebViewZygote
+                    ? "native_webview_zygote" : "webview_zygote";
+            final String nativePreloadLibrary =
+                    WebViewFactory.getWebViewLibrary(sPackage.applicationInfo);
+            if (useNativeWebViewZygote && nativePreloadLibrary == null) {
+                Log.e(LOGTAG, "No library specified, cannot connect to Native WebView Zygote");
+                return;
+            }
+
+            sZygote = zygoteProcess.startChildZygote(
                     "com.android.internal.os.WebViewZygoteInit",
-                    "webview_zygote",
+                    zygoteName,
                     Process.WEBVIEW_ZYGOTE_UID,
                     Process.WEBVIEW_ZYGOTE_UID,
                     sharedAppGid,  // Access to shared app GID for ART profiles
                     runtimeFlags,
-                    "webview_zygote",  // seInfo
-                    abi,  // abi
+                    zygoteName, // seInfo
+                    abi,
                     TextUtils.join(",", Build.SUPPORTED_ABIS),
                     null, // instructionSet
                     Process.FIRST_ISOLATED_UID,
                     Integer.MAX_VALUE,  // TODO(b/123615476) deal with user-id ranges properly
                     sPackage.applicationInfo,
-                    null, // nativePreloadLibrary
+                    nativePreloadLibrary,
                     null); // nativePreloadInit
-            ZygoteProcess.waitForConnectionToZygote(
-                    sZygote.getZygoteProcessAsManaged().getPrimarySocketAddress());
-            sZygote.getZygoteProcessAsManaged().preloadApp(sPackage.applicationInfo, abi);
+
+            if (useNativeWebViewZygote) {
+                ZygoteProcess.waitForConnectionToNativeZygote(
+                        sZygote.getZygoteProcess().getPrimarySocketAddress());
+            } else {
+                ZygoteProcess.waitForConnectionToZygote(
+                        sZygote.getZygoteProcess().getPrimarySocketAddress());
+                sZygote.getZygoteProcess().preloadApp(sPackage.applicationInfo, abi);
+            }
         } catch (Exception e) {
             Log.e(LOGTAG, "Error connecting to webview zygote", e);
             stopZygoteLocked();

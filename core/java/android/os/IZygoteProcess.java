@@ -26,7 +26,7 @@ import java.io.IOException;
 import java.util.Map;
 
 /** @hide */
-interface IZygoteProcess {
+public interface IZygoteProcess {
     /**
      * Start a new process.
      *
