@@ -5103,12 +5103,7 @@ public final class ProcessList extends ProcessListInternal
                     }
                 }
                 if (inclDetails) {
-                    pw.print("oom: ");
-                    pw.print("max", state.getMaxAdj());
-                    pw.print("curRaw", state.getCurRawAdj());
-                    pw.print("setRaw", state.getSetRawAdj());
-                    pw.print("cur", state.getCurAdj());
-                    pw.print("set", state.getSetAdj()).println();
+                    state.dumpDetailedAdj(pw);
                     pw.print("state: ");
                     pw.print("cur", makeProcStateString(state.getProcState()));
                     pw.print("set", makeProcStateString(state.getSetProcState()));
