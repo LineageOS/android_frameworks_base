@@ -117,8 +117,12 @@ interface IZygoteProcess {
      * @param instructionSet null-ok the instruction set to use.
      * @param uidRangeStart The first UID in the range the child zygote may setuid()/setgid() to
      * @param uidRangeEnd The last UID in the range the child zygote may setuid()/setgid() to
-     * @param appInfo The ApplicationInfo used to derive the linker namespace parameters, the target
-     *                SDK version, and zygotePreloadNativeLib/zygotePreloadNativeFunc from.
+     * @param appInfo The ApplicationInfo used to derive the linker namespace parameters and the
+     *                target SDK version.
+     * @param nativePreloadLibrary The name of the native library to preload in the child zygote.
+     *                             Only used for native-only services.
+     * @param nativePreloadInit The name of the function to call in the preloaded native library.
+     *                          Only used for native-only services.
      */
     ChildZygoteProcess startChildZygote(String processClass,
                                         String niceName,
@@ -130,7 +134,9 @@ interface IZygoteProcess {
                                         String instructionSet,
                                         int uidRangeStart,
                                         int uidRangeEnd,
-                                        ApplicationInfo appInfo);
+                                        ApplicationInfo appInfo,
+                                        String nativePreloadLibrary,
+                                        String nativePreloadInit);
 
     /**
      * Return the socket address for the primary zygote.
