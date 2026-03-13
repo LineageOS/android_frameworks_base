@@ -18,6 +18,7 @@ package com.android.wm.shell.taskview;
 
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
+import static android.view.WindowManager.TRANSIT_NONE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
@@ -57,6 +58,7 @@ import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
 
 import com.android.testing.wm.util.MockToken;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.bubbles.BubbleHelper;
@@ -656,6 +658,43 @@ public class TaskViewTransitionsTest extends ShellTestCase {
 
         // check that the next transition was not dispatched
         assertThat(pendingTransition.mClaimed).isNull();
+    }
+
+    @EnableFlags(Flags.FLAG_TASK_VIEW_CLEAR_PENDING)
+    @Test
+    public void unregisterTaskView_pendingTransitionsRemoved() {
+        IBinder transition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> transition);
+        assertThat(mTaskViewTransitions.hasPending()).isTrue();
+
+        mTaskViewTransitions.unregisterTaskView(mTaskViewTaskController);
+        assertThat(mTaskViewTransitions.hasPending()).isFalse();
+    }
+
+    @EnableFlags(Flags.FLAG_TASK_VIEW_CLEAR_PENDING)
+    @Test
+    public void removeTaskView_pendingTransitionsRemoved() {
+        IBinder transition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> transition);
+        assertThat(mTaskViewTransitions.hasPending()).isTrue();
+
+        TaskViewTransitions.PendingTransition pending = mTaskViewTransitions.findPending(
+                mTaskViewTaskController, TRANSIT_NONE, true /* includeExternal */);
+        assertThat(pending).isNotNull();
+
+        mTaskViewTransitions.removeTaskView(mTaskViewTaskController,
+                mTaskViewTaskController.getTaskToken());
+
+        // Previous pending should be removed
+        TaskViewTransitions.PendingTransition pending2 = mTaskViewTransitions.findPending(
+                mTaskViewTaskController, TRANSIT_NONE, true /* includeExternal */);
+        assertThat(pending2).isNull();
+
+        // Should still have a pending transition for the close transition
+        assertThat(mTaskViewTransitions.hasPending()).isTrue();
+        TaskViewTransitions.PendingTransition pendingClose = mTaskViewTransitions.findPending(
+                mTaskViewTaskController, TRANSIT_CLOSE, true /* includeExternal */);
+        assertThat(pendingClose).isNotNull();
     }
 
     private ActivityManager.RunningTaskInfo createMockTaskInfo(int taskId,

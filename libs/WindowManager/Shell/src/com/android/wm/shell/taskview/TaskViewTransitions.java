@@ -132,9 +132,21 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         public void dump(PrintWriter pw, String prefix) {
             pw.print(prefix); pw.println("Pending transition:");
             pw.print(prefix); pw.println("  task view: " + mTaskView);
-            pw.print(prefix); pw.println("  transition type: " + mType);
+            pw.print(prefix); pw.println("  transition type: "
+                    + WindowManager.transitTypeToString(mType));
             pw.print(prefix); pw.println("  external transition: " + mExternalTransition);
             pw.print(prefix); pw.println("  claim token: " + mClaimed);
+        }
+
+        @Override
+        public String toString() {
+            return "PendingTransition{"
+                    + "type=" + WindowManager.transitTypeToString(mType)
+                    + ", tv=" + mTaskView
+                    + ", cookie=" + mLaunchCookie
+                    + ", claimed=" + mClaimed
+                    + ", external=" + mExternalTransition
+                    + "}";
         }
     }
 
@@ -174,7 +186,20 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.unregisterTaskView: taskView=%d",
                 tv.hashCode());
         mTaskViewRepo.remove(tv);
+        cleanUpPendingTransitions(tv);
         // Note: Don't unregister handler since this is a singleton with lifetime bound to Shell
+    }
+
+    private void cleanUpPendingTransitions(TaskViewTaskController tv) {
+        if (!Flags.taskViewClearPending()) return;
+
+        // When a task is unregistered, cancel any pending transition associated with it.
+        int pendingSize = mPending.size();
+        mPending.removeIf(pt -> {
+            if (pt.mTaskView != tv) return false;
+            BubbleLog.d("TaskViewTransitions.cleanUpPendingTransition removing= %s", pt);
+            return true;
+        });
     }
 
     /**
@@ -261,16 +286,22 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
      *
      * @param taskView the pending transition should be for this.
      * @param type     the type of transition it's looking for
+     * @param includeExternal  true to include external transitions
      */
-    PendingTransition findPending(TaskViewTaskController taskView, int type) {
+    PendingTransition findPending(TaskViewTaskController taskView, int type,
+            boolean includeExternal) {
         for (int i = mPending.size() - 1; i >= 0; --i) {
             if (mPending.get(i).mTaskView != taskView) continue;
-            if (mPending.get(i).mExternalTransition != null) continue;
+            if (!includeExternal && mPending.get(i).mExternalTransition != null) continue;
             if (mPending.get(i).mType == type) {
                 return mPending.get(i);
             }
         }
         return null;
+    }
+
+    PendingTransition findPending(TaskViewTaskController taskView, int type) {
+        return findPending(taskView, type, false /* includeExternal */);
     }
 
     /** Looks through the pending transitions for one matching {@code claimed} */
@@ -420,6 +451,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         wct.removeTask(token);
         updateVisibilityState(taskView, false /* visible */);
+        cleanUpPendingTransitions(taskView);
         mShellExecutor.execute(() -> {
             mPending.add(new PendingTransition(TRANSIT_CLOSE, wct, taskView, null /* cookie */));
             startNextTransition();
