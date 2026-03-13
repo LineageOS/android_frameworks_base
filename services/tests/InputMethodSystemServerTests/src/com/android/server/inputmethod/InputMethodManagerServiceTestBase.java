@@ -76,6 +76,7 @@ import com.android.server.SystemService;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -130,6 +131,7 @@ public class InputMethodManagerServiceTestBase {
     @Mock protected IInputManager mMockIInputManager;
     @Mock protected IProtoLogConfigurationService.Stub mMockProtoLogConfigurationService;
     @Mock protected VirtualDeviceManagerInternal mMockVirtualDeviceManagerInternal;
+    @Mock protected StatusBarManagerInternal mMockStatusBarManagerInternal;
 
     protected Context mContext;
     protected MockitoSession mMockingSession;
@@ -187,6 +189,7 @@ public class InputMethodManagerServiceTestBase {
         addLocalServiceMock(InputManagerInternal.class, mMockInputManagerInternal);
         addLocalServiceMock(UserManagerInternal.class, mMockUserManagerInternal);
         addLocalServiceMock(VirtualDeviceManagerInternal.class, mMockVirtualDeviceManagerInternal);
+        addLocalServiceMock(StatusBarManagerInternal.class, mMockStatusBarManagerInternal);
 
         doReturn(mMockIInputMethodManager)
                 .when(() -> ServiceManager.getServiceOrThrow(Context.INPUT_METHOD_SERVICE));
