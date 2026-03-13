@@ -25,6 +25,7 @@ import static android.content.res.CameraCompatibilityInfo.isCameraCompatModeActi
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.content.res.Configuration.ORIENTATION_UNDEFINED;
+import static android.hardware.camera2.CameraMetadata.LENS_FACING_EXTERNAL;
 import static android.view.Display.TYPE_EXTERNAL;
 import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_180;
@@ -668,7 +669,11 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
      */
     private boolean shouldSandboxExternalDisplayRotationForActivity(
             @NonNull ActivityRecord activity) {
+        final Integer cameraFacing = mCameraStateMonitor.getCameraFacing(activity);
         return mCameraStateMonitor.isCameraRunningForActivity(activity)
+                // Rotation of external cameras are not tied to host display rotation and should be
+                // excluded.
+                && cameraFacing != null && cameraFacing != LENS_FACING_EXTERNAL
                 && isOnExternalDisplayWithDifferentOrientation(activity)
                 && isTreatmentAllowedViaHeuristicsAndOptOutConfig(activity);
     }

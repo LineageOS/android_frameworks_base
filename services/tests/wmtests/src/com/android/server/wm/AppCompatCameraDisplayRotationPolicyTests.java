@@ -26,6 +26,12 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
+import static android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT;
+import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_180;
+import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_270;
+import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_90;
+import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_AUTO;
+import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_NONE;
 import static android.view.Display.TYPE_EXTERNAL;
 import static android.view.Display.TYPE_INTERNAL;
 import static android.view.Display.TYPE_OVERLAY;
@@ -64,6 +70,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Configuration.Orientation;
+import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Handler;
 import android.platform.test.annotations.DisableFlags;
@@ -517,6 +524,8 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
         private final WindowTestsBase mWindowTestsBase;
 
         private CameraManager.AvailabilityCallback mCameraAvailabilityCallback;
+        private final CameraCharacteristics mMockCameraCharacteristics = mock(
+                CameraCharacteristics.class);
 
         AppCompatCameraDisplayRotationPolicyRobotTests(@NonNull WindowTestsBase windowTestsBase) {
             super(windowTestsBase);
@@ -573,6 +582,36 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
 
             doReturn(mockCameraManager).when(mWindowTestsBase.mWm.mContext).getSystemService(
                     CameraManager.class);
+            setupSupportedRotateAndCropModes(new int[]{
+                    SCALER_ROTATE_AND_CROP_NONE,
+                    SCALER_ROTATE_AND_CROP_90,
+                    SCALER_ROTATE_AND_CROP_180,
+                    SCALER_ROTATE_AND_CROP_270,
+                    SCALER_ROTATE_AND_CROP_AUTO});
+            // Sensor orientations 0 and 180 are landscape, 90 and 270 are portrait.
+            setupCameraSensor(90);
+            setupCameraFacing(LENS_FACING_FRONT);
+            try {
+                doReturn(mMockCameraCharacteristics).when(mockCameraManager)
+                        .getCameraCharacteristics(anyString());
+            } catch (Exception e) {
+                throw new AssertionError("Unable to setup supported camera compat modes.", e);
+            }
+        }
+
+        private void setupSupportedRotateAndCropModes(int[] rotateAndCropModes) {
+            doReturn(rotateAndCropModes).when(mMockCameraCharacteristics).get(
+                    CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES);
+        }
+
+        private void setupCameraSensor(int sensorOrientation) {
+            doReturn(sensorOrientation).when(mMockCameraCharacteristics).get(
+                    CameraCharacteristics.SENSOR_ORIENTATION);
+        }
+
+        private void setupCameraFacing(int cameraFacing) {
+            doReturn(cameraFacing).when(mMockCameraCharacteristics).get(
+                    CameraCharacteristics.LENS_FACING);
         }
 
         private void setupHandler() {
