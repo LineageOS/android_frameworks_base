@@ -3145,7 +3145,6 @@ public final class BatteryStatsService extends IBatteryStats.Stub
         boolean isRealCheckin = false;
         boolean noOutput = false;
         boolean writeData = false;
-        long historyStart = -1;
         long monotonicClockStartTime = 0;
         int reqUid = -1;
         if (args != null) {
@@ -3154,14 +3153,16 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                 if ("--checkin".equals(arg)) {
                     useCheckinFormat = true;
                     isRealCheckin = true;
-                    long realCheckinDurationLimit = mContext.getResources().getInteger(
-                            com.android.internal.R.integer
-                            .config_batteryHistoryDumpRealCheckinWindowSize);
-                    if (realCheckinDurationLimit > 0) {
-                        monotonicClockStartTime =
-                            mMonotonicClock.monotonicTime() - realCheckinDurationLimit;
-                        if (monotonicClockStartTime < 0) {
-                            monotonicClockStartTime = 0;
+                    // apply config-based duration limit only if there is no
+                    // --history-start arg passed by the user
+                    if (monotonicClockStartTime == 0) {
+                        long realCheckinDurationLimit = mContext.getResources().getInteger(
+                                com.android.internal.R.integer
+                                .config_batteryHistoryDumpRealCheckinWindowSize);
+                        if (realCheckinDurationLimit > 0) {
+                            monotonicClockStartTime =
+                                Math.max(0,
+                                    mMonotonicClock.monotonicTime() - realCheckinDurationLimit);
                         }
                     }
                 } else if ("--history".equals(arg)) {
@@ -3170,11 +3171,12 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                     flags |= BatteryStats.DUMP_HISTORY_ONLY;
                     i++;
                     if (i >= args.length) {
-                        pw.println("Missing time argument for --history-since");
+                        pw.println("Missing time argument for --history-start");
                         dumpHelp(pw);
                         return;
                     }
-                    historyStart = ParseUtils.parseLong(args[i], 0);
+                    long historyStart = ParseUtils.parseLong(args[i], 0);
+                    monotonicClockStartTime = Math.max(0, historyStart);
                     writeData = true;
                 } else if ("--history-create-events".equals(arg)) {
                     i++;
@@ -3193,14 +3195,16 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                 } else if ("-c".equals(arg)) {
                     useCheckinFormat = true;
                     flags |= BatteryStats.DUMP_INCLUDE_HISTORY;
-                    long checkinDurationLimit = mContext.getResources().getInteger(
-                            com.android.internal.R.integer
-                            .config_batteryHistoryDumpCheckinWindowSize);
-                    if (checkinDurationLimit > 0) {
-                        monotonicClockStartTime =
-                            mMonotonicClock.monotonicTime() - checkinDurationLimit;
-                        if (monotonicClockStartTime < 0) {
-                            monotonicClockStartTime = 0;
+                    // apply config-based duration limit only if there is no
+                    // --history-start arg passed by the user
+                    if (monotonicClockStartTime == 0) {
+                        long checkinDurationLimit = mContext.getResources().getInteger(
+                                com.android.internal.R.integer
+                                .config_batteryHistoryDumpCheckinWindowSize);
+                        if (checkinDurationLimit > 0) {
+                            monotonicClockStartTime =
+                                Math.max(0,
+                                    mMonotonicClock.monotonicTime() - checkinDurationLimit);
                         }
                     }
                 } else if ("--proto".equals(arg)) {
@@ -3307,12 +3311,14 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                     return;
                 } else if ("-a".equals(arg)) {
                     flags |= BatteryStats.DUMP_VERBOSE;
-                    long durationLimit = mContext.getResources().getInteger(
-                            com.android.internal.R.integer.config_batteryHistoryDumpWindowSize);
-                    if (durationLimit > 0) {
-                        monotonicClockStartTime = mMonotonicClock.monotonicTime() - durationLimit;
-                        if (monotonicClockStartTime < 0) {
-                            monotonicClockStartTime = 0;
+                    // apply config-based duration limit only if there is no
+                    // --history-start arg passed by the user
+                    if (monotonicClockStartTime == 0) {
+                        long durationLimit = mContext.getResources().getInteger(
+                                com.android.internal.R.integer.config_batteryHistoryDumpWindowSize);
+                        if (durationLimit > 0) {
+                            monotonicClockStartTime =
+                                Math.max(0, mMonotonicClock.monotonicTime() - durationLimit);
                         }
                     }
                 } else if ("-v".equals(arg)) {
@@ -3393,7 +3399,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                                 checkinStats.readSummaryFromParcel(in);
                                 in.recycle();
                                 checkinStats.dumpProtoLocked(mContext, fd, apps, flags,
-                                        historyStart, mDumpHelper);
+                                        monotonicClockStartTime, mDumpHelper);
                                 mStats.mCheckinFile.delete();
                                 return;
                             }
@@ -3407,7 +3413,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
             if (DBG) Slog.d(TAG, "begin dumpProtoLocked from UID " + Binder.getCallingUid());
             awaitCompletion();
             synchronized (mStats) {
-                mStats.dumpProtoLocked(mContext, fd, apps, flags, historyStart, mDumpHelper);
+                mStats.dumpProtoLocked(
+                    mContext, fd, apps, flags, monotonicClockStartTime, mDumpHelper);
                 if (writeData) {
                     mStats.writeAsyncLocked();
                 }
@@ -3435,7 +3442,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                                 checkinStats.readSummaryFromParcel(in);
                                 in.recycle();
                                 checkinStats.dumpCheckin(mContext, pw, apps, flags,
-                                        historyStart, mDumpHelper, monotonicClockStartTime);
+                                        monotonicClockStartTime, mDumpHelper);
                                 mStats.mCheckinFile.delete();
                                 return;
                             }
@@ -3448,8 +3455,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
             }
             if (DBG) Slog.d(TAG, "begin dumpCheckin from UID " + Binder.getCallingUid());
             awaitCompletion();
-            mStats.dumpCheckin(mContext, pw, apps, flags, historyStart, mDumpHelper,
-                    monotonicClockStartTime);
+            mStats.dumpCheckin(mContext, pw, apps, flags, monotonicClockStartTime, mDumpHelper);
             if (writeData) {
                 mStats.writeAsyncLocked();
             }
@@ -3457,8 +3463,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
         } else {
             if (DBG) Slog.d(TAG, "begin dump from UID " + Binder.getCallingUid());
             awaitCompletion();
-            mStats.dump(mContext, pw, flags, reqUid, historyStart, mDumpHelper,
-                    monotonicClockStartTime);
+            mStats.dump(mContext, pw, flags, reqUid, monotonicClockStartTime, mDumpHelper);
             if (writeData) {
                 mStats.writeAsyncLocked();
             }

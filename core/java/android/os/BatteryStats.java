@@ -7468,8 +7468,8 @@ public abstract class BatteryStats {
     public static final int DUMP_DEVICE_WIFI_ONLY = 1<<6;
     public static final int DUMP_DEBUG_PERF_BASELINE = 1 << 7;
 
-    private void dumpHistory(PrintWriter pw, int flags, long histStart, boolean checkin,
-                              long monotonicClockStart) {
+    private void dumpHistory(PrintWriter pw, int flags, long monotonicClockStartTime,
+            boolean checkin) {
         final HistoryPrinter hprinter = new HistoryPrinter(flags);
         synchronized (this) {
             if (!checkin) {
@@ -7500,8 +7500,7 @@ public abstract class BatteryStats {
         boolean printed = false;
         HistoryEventTracker tracker = null;
         try (BatteryStatsHistoryIterator iterator =
-                     iterateBatteryStatsHistory(monotonicClockStart,
-                         MonotonicClock.UNDEFINED)) {
+                iterateBatteryStatsHistory(monotonicClockStartTime, MonotonicClock.UNDEFINED)) {
             HistoryItem rec;
             while ((rec = iterator.next()) != null) {
                 try {
@@ -7509,8 +7508,8 @@ public abstract class BatteryStats {
                     if (baseTime < 0) {
                         baseTime = lastTime;
                     }
-                    if (rec.time >= histStart) {
-                        if (histStart >= 0 && !printed) {
+                    if (rec.time >= monotonicClockStartTime) {
+                        if (monotonicClockStartTime > 0 && !printed) {
                             if (rec.cmd == HistoryItem.CMD_CURRENT_TIME
                                     || rec.cmd == HistoryItem.CMD_RESET
                                     || rec.cmd == HistoryItem.CMD_START
@@ -7581,7 +7580,7 @@ public abstract class BatteryStats {
                 }
             }
         }
-        if (histStart >= 0) {
+        if (monotonicClockStartTime > 0) {
             commitCurrentHistoryBatchLocked();
             pw.print(checkin ? "NEXT: " : "  NEXT: "); pw.println(lastTime+1);
         }
@@ -7663,8 +7662,8 @@ public abstract class BatteryStats {
      * @param pw         a Printer to receive the dump output.
      */
     @SuppressWarnings("unused")
-    public void dump(Context context, PrintWriter pw, int flags, int reqUid, long histStart,
-            BatteryStatsDumpHelper dumpHelper, long monotonicClockStart) {
+    public void dump(Context context, PrintWriter pw, int flags, int reqUid,
+            long monotonicClockStartTime, BatteryStatsDumpHelper dumpHelper) {
         synchronized (this) {
             prepareForDumpLocked();
         }
@@ -7673,7 +7672,7 @@ public abstract class BatteryStats {
                 & (DUMP_HISTORY_ONLY|DUMP_CHARGED_ONLY|DUMP_DAILY_ONLY)) != 0;
 
         if ((flags&DUMP_HISTORY_ONLY) != 0 || !filtering) {
-            dumpHistory(pw, flags, histStart, false, monotonicClockStart);
+            dumpHistory(pw, flags, monotonicClockStartTime, false);
             pw.println();
         }
 
@@ -7830,7 +7829,7 @@ public abstract class BatteryStats {
     // This is called from BatteryStatsService.
     @SuppressWarnings("unused")
     public void dumpCheckin(Context context, PrintWriter pw, List<ApplicationInfo> apps, int flags,
-            long histStart, BatteryStatsDumpHelper dumpHelper, long monotonicCheckinStartTime) {
+            long monotonicClockStartTime, BatteryStatsDumpHelper dumpHelper) {
         synchronized (this) {
             prepareForDumpLocked();
 
@@ -7840,7 +7839,7 @@ public abstract class BatteryStats {
         }
 
         if ((flags & (DUMP_INCLUDE_HISTORY | DUMP_HISTORY_ONLY)) != 0) {
-            dumpHistory(pw, flags, histStart, true, monotonicCheckinStartTime);
+            dumpHistory(pw, flags, monotonicClockStartTime, true);
         }
 
         if ((flags & DUMP_HISTORY_ONLY) != 0) {
@@ -7910,12 +7909,12 @@ public abstract class BatteryStats {
      * @hide
      */
     public void dumpProtoLocked(Context context, FileDescriptor fd, List<ApplicationInfo> apps,
-            int flags, long histStart, BatteryStatsDumpHelper dumpHelper) {
+            int flags, long monotonicClockStartTime, BatteryStatsDumpHelper dumpHelper) {
         final ProtoOutputStream proto = new ProtoOutputStream(fd);
         prepareForDumpLocked();
 
         if ((flags & (DUMP_INCLUDE_HISTORY | DUMP_HISTORY_ONLY)) != 0) {
-            dumpProtoHistoryLocked(proto, flags, histStart);
+            dumpProtoHistoryLocked(proto, flags, monotonicClockStartTime);
             proto.flush();
             return;
         }
@@ -8388,7 +8387,8 @@ public abstract class BatteryStats {
         }
     }
 
-    private void dumpProtoHistoryLocked(ProtoOutputStream proto, int flags, long histStart) {
+    private void dumpProtoHistoryLocked(ProtoOutputStream proto, int flags,
+            long monotonicClockStartTime) {
         proto.write(BatteryStatsServiceDumpHistoryProto.REPORT_VERSION, CHECKIN_VERSION);
         proto.write(BatteryStatsServiceDumpHistoryProto.PARCEL_VERSION, getParcelVersion());
         proto.write(BatteryStatsServiceDumpHistoryProto.START_PLATFORM_VERSION,
@@ -8413,15 +8413,15 @@ public abstract class BatteryStats {
         boolean printed = false;
         HistoryEventTracker tracker = null;
         try (BatteryStatsHistoryIterator iterator =
-                     iterateBatteryStatsHistory(0, MonotonicClock.UNDEFINED)) {
+                iterateBatteryStatsHistory(monotonicClockStartTime, MonotonicClock.UNDEFINED)) {
             HistoryItem rec;
             while ((rec = iterator.next()) != null) {
                 lastTime = rec.time;
                 if (baseTime < 0) {
                     baseTime = lastTime;
                 }
-                if (rec.time >= histStart) {
-                    if (histStart >= 0 && !printed) {
+                if (rec.time >= monotonicClockStartTime) {
+                    if (monotonicClockStartTime > 0 && !printed) {
                         if (rec.cmd == HistoryItem.CMD_CURRENT_TIME
                                 || rec.cmd == HistoryItem.CMD_RESET
                                 || rec.cmd == HistoryItem.CMD_START
@@ -8477,7 +8477,7 @@ public abstract class BatteryStats {
                             (flags & DUMP_VERBOSE) != 0);
                 }
             }
-            if (histStart >= 0) {
+            if (monotonicClockStartTime > 0) {
                 commitCurrentHistoryBatchLocked();
                 proto.write(BatteryStatsServiceDumpHistoryProto.CSV_LINES,
                         "NEXT: " + (lastTime + 1));
