@@ -23,9 +23,11 @@ import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentControl
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.wifi.WifiConfiguration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.telephony.ServiceState;
@@ -72,6 +74,9 @@ import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.qs.flags.QsDetailedView;
+import com.android.systemui.qs.tiles.dialog.shared.model.EntryState;
+import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState;
+import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel;
 import com.android.systemui.res.R;
 import com.android.systemui.retail.domain.interactor.RetailModeInteractor;
 import com.android.systemui.shade.ShadeDisplayAware;
@@ -80,11 +85,15 @@ import com.android.systemui.shade.domain.interactor.ShadeModeInteractor;
 import com.android.systemui.statusbar.phone.SystemUIDialog;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.user.data.repository.UserRepository;
+import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.wifitrackerlib.WifiEntry;
 
 import dagger.assisted.Assisted;
 import dagger.assisted.AssistedFactory;
 import dagger.assisted.AssistedInject;
+
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
 
 import kotlinx.coroutines.CoroutineScope;
 import kotlinx.coroutines.Job;
@@ -194,6 +203,12 @@ public class InternetDialogDelegateLegacy implements
     @VisibleForTesting
     MutableLiveData<InternetContent> mDataInternetContent = new MutableLiveData<>();
 
+    private TextView mMobileTroubleshootingEntry;
+    private TextView mWifiTroubleshootingEntry;
+    private TroubleshootingViewModel mTroubleshootingViewModel;
+    private Job mTroubleshootingJob;
+    private final JavaAdapter mJavaAdapter;
+
     @AssistedFactory
     public interface Factory {
         InternetDialogDelegateLegacy create(
@@ -221,7 +236,9 @@ public class InternetDialogDelegateLegacy implements
             ShadeDialogContextInteractor shadeDialogContextInteractor,
             ShadeModeInteractor shadeModeInteractor,
             RetailModeInteractor retailModeInteractor,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TroubleshootingViewModel.Factory troubleshootingViewModelFactory,
+            JavaAdapter javaAdapter) {
         // TODO (b/393628355): remove this after the details view is supported for single shade.
         if (shadeModeInteractor.isDualShade() && !retailModeInteractor.isInRetailMode()) {
             // If `QsDetailedView` is enabled, it should show the details view.
@@ -251,6 +268,8 @@ public class InternetDialogDelegateLegacy implements
         mDialogTransitionAnimator = dialogTransitionAnimator;
         mAdapter = new InternetAdapter(
                 mInternetDetailsContentController, coroutineScope, false, userRepository);
+        mJavaAdapter = javaAdapter;
+        mTroubleshootingViewModel = troubleshootingViewModelFactory.create();
     }
 
     @Override
@@ -338,6 +357,9 @@ public class InternetDialogDelegateLegacy implements
         mWifiRecyclerView.setAdapter(mAdapter);
 
         updateDialogUI(getWifiNetworkContent());
+        mMobileTroubleshootingEntry =
+                mDialogView.requireViewById(R.id.mobile_troubleshooting_entry);
+        mWifiTroubleshootingEntry = mDialogView.requireViewById(R.id.wifi_troubleshooting_entry);
     }
 
     @Override
@@ -352,6 +374,7 @@ public class InternetDialogDelegateLegacy implements
         if (!mCanConfigWifi) {
             hideWifiViews();
         }
+        initializeTroubleshooting();
     }
 
     @VisibleForTesting
@@ -382,6 +405,11 @@ public class InternetDialogDelegateLegacy implements
         mAirplaneModeButton.setOnClickListener(null);
         mInternetDetailsContentController.onStop();
         mInternetDialogManager.destroyDialog();
+        if (com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog()) {
+            mMobileTroubleshootingEntry.setOnClickListener(null);
+            mWifiTroubleshootingEntry.setOnClickListener(null);
+            mTroubleshootingJob.cancel(null);
+        }
     }
 
     @Override
@@ -510,6 +538,64 @@ public class InternetDialogDelegateLegacy implements
         mAirplaneModeButton.setOnClickListener(v -> {
             mInternetDetailsContentController.setAirplaneModeDisabled();
         });
+    }
+
+    private void initializeTroubleshooting() {
+        if (!com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog()) {
+            return;
+        }
+        mMobileTroubleshootingEntry.setOnClickListener(v -> {
+            mInternetDetailsContentController.startActivity(
+                    mTroubleshootingViewModel
+                            .getMobileTroubleshootingPageIntent(mDefaultDataSubId), v);
+        });
+        mWifiTroubleshootingEntry.setOnClickListener(v -> {
+            if (mConnectedWifiEntry == null) {
+                return;
+            }
+
+            WifiConfiguration config = mConnectedWifiEntry.getWifiConfiguration();
+            if (config == null) {
+                return;
+            }
+
+            String ssid = mConnectedWifiEntry.getTitle();
+            int networkId = config.networkId;
+
+            Intent intent = mTroubleshootingViewModel.getWifiTroubleshootingPageIntent(ssid,
+                    networkId);
+            mInternetDetailsContentController.startActivity(intent, v);
+        });
+
+        mTroubleshootingJob = mJavaAdapter.callSuspend(
+                (Unit arg, Continuation<? super Unit> continuation) ->
+                        mTroubleshootingViewModel.activate(continuation),
+                Unit.INSTANCE,
+                (result) -> Unit.INSTANCE,
+                (cancellationException) -> Unit.INSTANCE,
+                (throwable) -> Unit.INSTANCE
+        );
+        mJavaAdapter.alwaysCollectFlow(
+                mTroubleshootingViewModel.getUiState(),
+                this::handleUiStateChange
+        );
+    }
+
+    private void handleUiStateChange(TroubleshootingState state) {
+        updateTroubleshootingUi(mWifiTroubleshootingEntry, state.wifiState);
+        updateTroubleshootingUi(mMobileTroubleshootingEntry, state.mobileState);
+    }
+
+    private void updateTroubleshootingUi(TextView view, EntryState state) {
+        if (view == null) return;
+        boolean shouldShow = state instanceof EntryState.Data data && data.isVisible();
+        if (shouldShow) {
+            EntryState.Data data = (EntryState.Data) state;
+            view.setText(data.getTitle());
+            view.setVisibility(View.VISIBLE);
+        } else {
+            view.setVisibility(View.GONE);
+        }
     }
 
     private void handleWifiToggleClicked(boolean isChecked) {

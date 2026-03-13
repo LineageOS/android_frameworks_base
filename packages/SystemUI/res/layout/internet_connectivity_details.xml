@@ -196,6 +196,17 @@
                                 style="@style/InternetDetails.EntrySubTitle" />
 
                             <TextView
+                                android:id="@+id/mobile_troubleshooting_entry"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                style="@style/InternetDialog.NetworkSummary"
+                                android:textColor="@color/settingslib_materialColorPrimary"
+                                android:focusable="true"
+                                android:clickable="true"
+                                android:visibility="gone"
+                                android:filterTouchesWhenObscured="true" />
+
+                            <TextView
                                 android:id="@+id/airplane_mode_summary"
                                 android:text="@string/airplane_mode"
                                 android:visibility="gone"
@@ -270,7 +281,8 @@
                     android:id="@+id/wifi_connected_layout"
                     style="@style/InternetDialog.Network"
                     android:baselineAligned="false"
-                    android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/internet_dialog_wifi_network_height"
                     android:paddingStart="20dp"
                     android:paddingEnd="24dp"
                     android:background="@drawable/settingslib_entry_bg_on"
@@ -296,7 +308,8 @@
                         android:orientation="vertical"
                         android:clickable="false"
                         android:layout_width="0dp"
-                        android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/internet_dialog_wifi_network_height"
                         android:layout_marginEnd="30dp"
                         android:layout_weight="1"
                         android:gravity="start|center_vertical">
@@ -309,6 +322,16 @@
                         <TextView
                             android:id="@+id/wifi_connected_summary"
                             style="@style/InternetDetails.EntrySubTitle.Active" />
+
+                        <TextView
+                            android:id="@+id/wifi_troubleshooting_entry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            style="@style/InternetDialog.NetworkSummary.Active"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:visibility="gone"
+                            android:filterTouchesWhenObscured="true" />
                     </LinearLayout>
 
                     <FrameLayout
