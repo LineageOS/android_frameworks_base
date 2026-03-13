@@ -4676,90 +4676,124 @@ public final class ProcessList extends ProcessListInternal
     @GuardedBy({"mService", "mProcLock"})
     void dumpProcessesLSP(FileDescriptor fd, PrintWriter pw, String[] args,
             int opti, boolean dumpAll, String dumpPackage, int dumpAppId) {
+        final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
         boolean needSep = false;
         int numPers = 0;
 
-        pw.println("ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)");
+        ipw.println("ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)");
 
         if (dumpAll || dumpPackage != null) {
             final int numOfNames = mProcessNames.getMap().size();
-            for (int ip = 0; ip < numOfNames; ip++) {
-                SparseArray<ProcessRecord> procs = mProcessNames.getMap().valueAt(ip);
-                for (int ia = 0, size = procs.size(); ia < size; ia++) {
-                    ProcessRecord r = procs.valueAt(ia);
-                    if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                        continue;
-                    }
-                    if (!needSep) {
-                        pw.println("  All known processes:");
-                        needSep = true;
-                    }
-                    pw.print(r.isPersistent() ? "  *PERS*" : "  *APP*");
-                    pw.print(" UID "); pw.print(procs.keyAt(ia));
-                    pw.print(" "); pw.println(r);
+            ipw.increaseIndent();
+            try {
+                for (int ip = 0; ip < numOfNames; ip++) {
+                    SparseArray<ProcessRecord> procs = mProcessNames.getMap().valueAt(ip);
+                    for (int ia = 0, size = procs.size(); ia < size; ia++) {
+                        ProcessRecord r = procs.valueAt(ia);
+                        if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
+                            continue;
+                        }
+                        if (!needSep) {
+                            ipw.println("All known processes:");
+                            needSep = true;
+                        }
+                        ipw.print(r.isPersistent() ? "*PERS*" : "*APP*");
+                        ipw.print(" UID ");
+                        ipw.print(procs.keyAt(ia));
+                        ipw.print(" ");
+                        ipw.println(r);
 
-                    // TODO: b/492052422 - Use IndentingPrintWriter for the whole dumpProcessesLSP.
-                    r.dump(new IndentingPrintWriter(pw, "  ", "    "));
-                    if (r.isPersistent()) {
-                        numPers++;
+                        ipw.increaseIndent();
+                        try {
+                            r.dump(ipw);
+                        } finally {
+                            ipw.decreaseIndent();
+                        }
+                        if (r.isPersistent()) {
+                            numPers++;
+                        }
                     }
                 }
+            } finally {
+                ipw.decreaseIndent();
             }
         }
 
         if (mIsolatedProcesses.size() > 0) {
             boolean printed = false;
-            for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
-                ProcessRecord r = mIsolatedProcesses.valueAt(i);
-                if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                    continue;
-                }
-                if (!printed) {
-                    if (needSep) {
-                        pw.println();
+            ipw.increaseIndent();
+            try {
+                for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
+                    ProcessRecord r = mIsolatedProcesses.valueAt(i);
+                    if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
+                        continue;
                     }
-                    pw.println("  Isolated process list (sorted by uid):");
-                    printed = true;
-                    needSep = true;
+                    if (!printed) {
+                        if (needSep) {
+                            ipw.println();
+                        }
+                        ipw.println("Isolated process list (sorted by uid):");
+                        printed = true;
+                        needSep = true;
+                    }
+
+                    ipw.increaseIndent();
+                    try {
+                        ipw.print("Isolated #");
+                        ipw.print(i);
+                        ipw.print(": ");
+                        ipw.println(r);
+                    } finally {
+                        ipw.decreaseIndent();
+                    }
                 }
-                pw.print("    Isolated #"); pw.print(i); pw.print(": ");
-                pw.println(r);
+            } finally {
+                ipw.decreaseIndent();
             }
         }
 
-        needSep = mService.dumpActiveInstruments(pw, dumpPackage, needSep);
+        ipw.increaseIndent();
+        needSep = mService.dumpActiveInstruments(ipw, dumpPackage, needSep);
+        ipw.decreaseIndent();
 
+        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpOomLocked().
         if (dumpOomLocked(fd, pw, needSep, args, opti, dumpAll, dumpPackage, false)) {
             needSep = true;
         }
 
         if (mActiveUids.size() > 0) {
+            // TODO: b/492052422 - Pass IndentingPrintWriter to mActiveUids.dump().
             needSep |= mActiveUids.dump(pw, dumpPackage, dumpAppId,
                     "UID states:", needSep);
         }
 
         if (dumpAll) {
+            // TODO: b/492052422 - Pass IndentingPrintWriter to dumpValidateUids().
             needSep |= mService.mUidObserverController.dumpValidateUids(pw,
                     dumpPackage, dumpAppId, "UID validation:", needSep);
         }
 
         if (needSep) {
-            pw.println();
+            ipw.println();
         }
+        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpLruLocked().
         if (dumpLruLocked(pw, dumpPackage, "  ")) {
             needSep = true;
         }
 
         if (getLruSizeLOSP() > 0) {
             if (needSep) {
-                pw.println();
+                ipw.println();
             }
+            // TODO: b/492052422 - Pass IndentingPrintWriter to dumpLruListHeaderLocked().
             dumpLruListHeaderLocked(pw);
             dumpProcessOomList(pw, mService, mLruProcesses, "    ", "Proc", "PERS", false,
                     dumpPackage);
             needSep = true;
         }
 
+        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpOtherProcessesInfoLSP().
         mService.dumpOtherProcessesInfoLSP(fd, pw, dumpAll, dumpPackage, dumpAppId, numPers,
                 needSep);
     }

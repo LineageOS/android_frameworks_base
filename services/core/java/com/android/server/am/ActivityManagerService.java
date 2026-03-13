@@ -11904,7 +11904,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     @GuardedBy("this")
-    boolean dumpActiveInstruments(PrintWriter pw, String dumpPackage, boolean needSep) {
+    boolean dumpActiveInstruments(@NonNull IndentingPrintWriter pw, String dumpPackage,
+            boolean needSep) {
         final int size = mActiveInstrumentation.size();
         if (size > 0) {
             boolean printed = false;
@@ -11918,13 +11919,25 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (needSep) {
                         pw.println();
                     }
-                    pw.println("  Active instrumentation:");
+                    pw.println("Active instrumentation:");
                     printed = true;
                     needSep = true;
                 }
-                pw.print("    Instrumentation #"); pw.print(i); pw.print(": ");
-                pw.println(ai);
-                ai.dump(pw, "      ");
+                pw.increaseIndent();
+                try {
+                    pw.print("Instrumentation #");
+                    pw.print(i);
+                    pw.print(": ");
+                    pw.println(ai);
+                    pw.increaseIndent();
+                    try {
+                        ai.dump(pw);
+                    } finally {
+                        pw.decreaseIndent();
+                    }
+                } finally {
+                    pw.decreaseIndent();
+                }
             }
         }
         return needSep;
