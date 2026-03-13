@@ -280,7 +280,8 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
         whenever(mockDragPositioningCallback.onDragPositioningMove(eq(DISPLAY_ID), any(), any()))
-            .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
+            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH,
+                TASK_HEIGHT)))
         whenever(mockDragPositioningCallback.onDragPositioningEnd(eq(DISPLAY_ID), any(), any()))
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
 
@@ -387,7 +388,8 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
         whenever(mockDragPositioningCallback.onDragPositioningMove(eq(DISPLAY_ID), any(), any()))
-            .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
+            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH,
+                TASK_HEIGHT)))
         whenever(mockDragPositioningCallback.onDragPositioningEnd(eq(DISPLAY_ID), any(), any()))
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
 
@@ -494,7 +496,8 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
         whenever(mockDragPositioningCallback.onDragPositioningMove(eq(DISPLAY_ID), any(), any()))
-            .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
+            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH,
+                TASK_HEIGHT)))
         whenever(mockDragPositioningCallback.onDragPositioningEnd(eq(DISPLAY_ID), any(), any()))
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
 

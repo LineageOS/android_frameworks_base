@@ -72,6 +72,7 @@ class ResizeTaskPositioner(
     private val resizeEventListeners =
         mutableListOf<DragPositioningCallbackUtility.DragEventListener>()
     private var dragSession: DragSession? = null
+    private val onDragPositioningResult = DragPositioningCallback.OnDragPositioningResult()
     private val isResizing: Boolean
         get() =
             dragSession?.let {
@@ -160,7 +161,11 @@ class ResizeTaskPositioner(
         return Rect(newDragSession.repositionTaskBounds)
     }
 
-    override fun onDragPositioningMove(displayId: Int, x: Float, y: Float): Rect {
+    override fun onDragPositioningMove(
+        displayId: Int,
+        x: Float,
+        y: Float
+    ): DragPositioningCallback.OnDragPositioningResult {
         check(Looper.myLooper() == handler.looper) {
             "This method must run on the shell main thread."
         }
@@ -174,8 +179,9 @@ class ResizeTaskPositioner(
         )
         val session = checkNotNull(dragSession) { "DragSession must not be null during a move." }
 
+        var violatingSizeConstraints = false
         if (isResizing) {
-            taskResizer.onResizeUpdate(session, x, y)
+            violatingSizeConstraints = taskResizer.onResizeUpdate(session, x, y)
         } else {
             taskMover.onMoveUpdate(session, displayId, x, y)?.let {
                 session.pendingBoundsRestoreTransition =
@@ -204,7 +210,8 @@ class ResizeTaskPositioner(
             }
         }
 
-        return Rect(session.repositionTaskBounds)
+        onDragPositioningResult.set(session.repositionTaskBounds, violatingSizeConstraints)
+        return onDragPositioningResult
     }
 
     override fun onDragPositioningEnd(displayId: Int, x: Float, y: Float): Rect {
@@ -217,6 +224,10 @@ class ResizeTaskPositioner(
             x,
             y,
         )
+
+        // Reset violatingSizeConstraints at the end of the drag
+        onDragPositioningResult.violatingSizeConstraints = false
+
         val session =
             checkNotNull(dragSession) { "DragSession must not be null when ending a drag." }
         if (isResizing) {
