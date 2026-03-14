@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import android.platform.test.flag.junit.FlagsParameterization
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,17 +43,20 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.compose.modifiers.resIdToTestTag
+import com.android.systemui.qs.flags.QsLayoutMode
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.DefaultEditTileGrid
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditAction
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeLayoutTab
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.viewmodel.AvailableEditActions
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridSnapshotViewModelFactory
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
@@ -62,11 +66,17 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @OptIn(ExperimentalTestApi::class)
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class EditModeTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @get:Rule val composeRule = createComposeRule()
 
@@ -95,6 +105,9 @@ class EditModeTest : SysuiTestCase() {
                 snapshotViewModel = snapshotViewModel,
                 topBarActions = remember { mutableStateListOf() },
                 onStopEditing = {},
+                layoutTabViewModel = kosmos.editModeLayoutTabViewModelImpl,
+                layoutTabComposer = kosmos.editModeLayoutTab,
+                editModeTabsComposer = kosmos.editModeTabs,
             ) { action ->
                 snapshotViewModel.takeSnapshot(
                     currentTiles.map { it.tileSpec },
@@ -332,6 +345,10 @@ class EditModeTest : SysuiTestCase() {
     }
 
     companion object {
+
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun data() = FlagsParameterization.progressionOf(QsLayoutMode.FLAG_NAME)
 
         private val CURRENT_TILES_GRID_TEST_TAG = resIdToTestTag("CurrentTilesGrid")
         private val AVAILABLE_TILES_GRID_TEST_TAG = resIdToTestTag("AvailableTilesGrid")
