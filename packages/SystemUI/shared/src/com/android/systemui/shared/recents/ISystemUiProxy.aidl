@@ -218,6 +218,11 @@ interface ISystemUiProxy {
      */
     oneway void notifyDoubleTapToSleep(int x, int y) = 65;
 
-    // Next id = 66
+    /**
+     * Notifies SystemUI of a double tap to sleep event.
+     */
+    oneway void onSleepEvent(in MotionEvent event) = 66;
+
+    // Next id = 67
 }
 
