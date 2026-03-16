@@ -25,10 +25,7 @@ package {
 java_test_host {
     name: "OverlayFlaggingTests",
     srcs: ["src/**/*.kt"],
-    libs: [
-        "tradefed",
-        "platform-test-annotations-host",
-    ],
+    libs: ["tradefed"],
     test_suites: [
         "device-tests",
     ],
