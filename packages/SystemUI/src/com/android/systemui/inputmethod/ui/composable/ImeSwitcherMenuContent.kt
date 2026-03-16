@@ -44,9 +44,9 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformOutlinedButton
-import com.android.internal.R
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
 import com.android.systemui.lifecycle.rememberActivated
+import com.android.systemui.res.R
 
 /**
  * The UI for the content of the IME Switcher Menu Dialog.

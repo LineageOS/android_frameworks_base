@@ -986,8 +986,19 @@
     <!-- Accessibility text describing the input method indicator chip in the status bar. [CHAR LIMIT=NONE] -->
     <string name="accessibility_status_bar_input_method_indicator">Keyboard</string>
 
+    <!-- Title of the pop-up dialog in which the user switches keyboard, also known as input method. -->
+    <string name="select_input_method">Choose input method</string>
+
     <!-- Title of the large-screen version of the pop-up dialog in which the user switches keyboard or input method. [CHAR LIMIT=NONE] -->
     <string name="input_method_switcher_title_large_screen">Keyboard</string>
+
+    <!-- Button to access the language settings of the current input method
+         from the Input Method Switcher menu. [CHAR LIMIT=50]-->
+    <string name="input_method_switcher_settings_button">Settings</string>
+
+    <!-- Content description of the button to access the language settings of the current input method
+         from the Input Method Switcher menu, for accessibility (not shown on the screen). [CHAR LIMIT=NONE]-->
+    <string name="input_method_language_settings">Language Settings</string>
 
     <!-- Accessible label for the action to select a keyboard or input method item in the IME switcher menu. [CHAR LIMIT=NONE] -->
     <string name="input_method_switcher_select_item">select</string>

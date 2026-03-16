@@ -2379,8 +2379,6 @@
   <java-symbol type="bool" name="config_optimizeDefaultWallpaper" />
   <java-symbol type="integer" name="config_maxNumOptimizedDefaultWallpapers" />
   <java-symbol type="string" name="input_method_binding_label" />
-  <java-symbol type="string" name="input_method_language_settings" />
-  <java-symbol type="string" name="input_method_switcher_settings_button" />
   <java-symbol type="string" name="input_method_ime_switch_long_click_action_desc" />
   <java-symbol type="string" name="launch_warning_original" />
   <java-symbol type="string" name="launch_warning_replace" />
@@ -2401,7 +2399,6 @@
   <java-symbol type="string" name="condition_provider_service_binding_label" />
   <java-symbol type="string" name="notification_ranker_binding_label" />
   <java-symbol type="string" name="report" />
-  <java-symbol type="string" name="select_input_method" />
   <java-symbol type="string" name="select_keyboard_layout_notification_title" />
   <java-symbol type="string" name="select_multiple_keyboards_layout_notification_title" />
   <java-symbol type="string" name="select_keyboard_layout_notification_message" />

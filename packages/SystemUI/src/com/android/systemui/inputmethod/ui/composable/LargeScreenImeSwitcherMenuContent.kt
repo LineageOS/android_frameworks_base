@@ -43,9 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.android.internal.R
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
 import com.android.systemui.lifecycle.rememberActivated
+import com.android.systemui.res.R
 
 /**
  * The large-screen UI for the content of the IME Switcher Menu Dialog.
@@ -114,8 +114,7 @@ fun LargeScreenImeSwitcherMenuContent(
  */
 @Composable
 private fun Header(settingsButtonAction: (() -> Unit)?) {
-    val title =
-        stringResource(com.android.systemui.res.R.string.input_method_switcher_title_large_screen)
+    val title = stringResource(R.string.input_method_switcher_title_large_screen)
     val settingsButtonDescription = stringResource(R.string.input_method_language_settings)
     Row(
         modifier = Modifier.fillMaxWidth().padding(MenuDimensions.HeaderInternalPadding),
