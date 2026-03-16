@@ -946,7 +946,20 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         }
     }
 
-    private void sanitizeInputChannelParams(@NonNull WindowInputChannelParams params) {
+    @VisibleForTesting
+    void sanitizeInputChannelParams(@NonNull WindowInputChannelParams params) {
+        if (params.attachedToToken != null) {
+            if (!mCanStartTasksFromRecents) {
+                throw new SecurityException(
+                        "Container association requires START_TASKS_FROM_RECENTS");
+            } else if (WindowContainer.fromBinder(params.attachedToToken.asBinder()) == null) {
+                throw new SecurityException("Container for association not found");
+            }
+            if (params.windowToken != null) {
+                params.attachedToToken = null;
+                Slog.w(TAG_WM, "Container association ignored for window token");
+            }
+        }
         if (!mCanAddInternalSystemWindow) {
             params.privateFlags = 0;
         }

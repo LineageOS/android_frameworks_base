@@ -33,10 +33,12 @@ import android.view.WindowInsets;
 import android.view.WindowInsets.Type.InsetsType;
 import android.window.InputTransferToken;
 import android.window.OnBackInvokedCallbackInfo;
+import android.window.WindowContainerToken;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.input.InputManagerService;
 
+import java.io.PrintWriter;
 import java.util.ArrayList;
 
 /**
@@ -130,6 +132,18 @@ class EmbeddedWindowController {
                 mWindows.removeAt(i).onRemoved();
                 mWindowsByInputTransferToken.remove(ew.getInputTransferToken());
                 mWindowsByWindowToken.remove(ew.getWindowToken());
+            }
+        }
+    }
+
+    /**
+     * Cleans up the association between any embedded windows and containers that are removed.
+     */
+    void onWindowContainerRemoved(WindowContainer container) {
+        for (int i = mWindows.size() - 1; i >= 0; i--) {
+            EmbeddedWindow ew = mWindows.valueAt(i);
+            if (ew.getAttachedToTask() == container) {
+                ew.setAttachedToWindowContainer(null);
             }
         }
     }
@@ -245,6 +259,17 @@ class EmbeddedWindowController {
         return didTransfer;
     }
 
+    void dump(PrintWriter pw, String prefix) {
+        if (mWindows.isEmpty()) {
+            return;
+        }
+
+        pw.println(prefix + "Embedded Windows:");
+        for (int i = 0; i < mWindows.size(); i++) {
+            mWindows.valueAt(i).dump(pw, prefix + "  ");
+        }
+    }
+
     static class EmbeddedWindow implements InputTarget {
         final IBinder mClient;
         @Nullable WindowState mHostWindowState;
@@ -284,6 +309,9 @@ class EmbeddedWindowController {
          * @see #setOnBackInvokedCallbackInfo(OnBackInvokedCallbackInfo)
          */
         private OnBackInvokedCallbackInfo mOnBackInvokedCallbackInfo;
+
+        /** The associated window container for this host-less embedded window. */
+        private WindowContainerToken mAttachedToWindowContainer;
 
         /**
          * @param session  calling session to check ownership of the window
@@ -391,6 +419,21 @@ class EmbeddedWindowController {
                 return changedTypes;
             }
             return 0;
+        }
+
+        /**
+         * Sets the window container this embedded window is attached to.
+         */
+        public void setAttachedToWindowContainer(WindowContainerToken token) {
+            mAttachedToWindowContainer = token;
+        }
+
+        /**
+         * Returns the task this embedded window is attached to, if one exists, or null otherwise.
+         */
+        @Nullable
+        public Task getAttachedToTask() {
+            return Task.fromWindowContainerToken(mAttachedToWindowContainer);
         }
 
         @Override
@@ -519,6 +562,18 @@ class EmbeddedWindowController {
             ProtoLog.d(WM_DEBUG_BACK_PREVIEW, "%s: Setting back callback %s",
                     this, callbackInfo);
             mOnBackInvokedCallbackInfo = callbackInfo;
+        }
+
+        void dump(PrintWriter pw, String prefix) {
+            final Task task = getAttachedToTask();
+            pw.println(prefix
+                    + "uid=" + mOwnerUid
+                    + " inputName=" + mInputHandleName
+                    + " display=" + mDisplayId
+                    + " type=" + mWindowType
+                    + " hostWindow=" + mHostWindowState
+                    + (task != null ? " task=" + task.mTaskId : "")
+            );
         }
 
         @Nullable

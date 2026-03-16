@@ -908,6 +908,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
             mOverlayHost.release();
             mOverlayHost = null;
         }
+        mWmService.mEmbeddedWindowController.onWindowContainerRemoved(this);
 
         // This must happen after updating the surface so that sync transactions can be handled
         // properly.

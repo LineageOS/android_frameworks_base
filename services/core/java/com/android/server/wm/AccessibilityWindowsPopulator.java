@@ -32,6 +32,7 @@ import android.os.IBinder;
 import android.os.InputConfig;
 import android.os.Looper;
 import android.os.Message;
+import android.util.ArrayMap;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -147,6 +148,50 @@ public final class AccessibilityWindowsPopulator extends WindowInfosListener {
                             pipMenuIBinder, displayMatrix, topFocusedWindowToken);
 
             outWindows.add(accessibilityWindow);
+        }
+
+        // Populate the window infos with the controller/controlled windows association
+        popuplateAttachedWindowAssociationLocked(outWindows);
+    }
+
+    /**
+     * Updates the WindowInfos in the given windows with the controller/controlled window
+     * association.
+     */
+    private void popuplateAttachedWindowAssociationLocked(List<AccessibilityWindow> windows) {
+        // First we map the windows associated with their task
+        final ArrayMap<Task, ArrayList<WindowInfo>> taskWindowInfos = new ArrayMap<>();
+        for (final AccessibilityWindow win : windows) {
+            final WindowState ws = mService.mWindowMap.get(win.mWindow);
+            final Task task = ws != null ? ws.getTask() : null;
+            if (task != null) {
+                final ArrayList<WindowInfo> windowInfos;
+                if (taskWindowInfos.containsKey(task)) {
+                    windowInfos = taskWindowInfos.get(task);
+                } else {
+                    windowInfos = new ArrayList<>();
+                    taskWindowInfos.put(task, windowInfos);
+                }
+                windowInfos.add(win.mWindowInfo);
+            }
+        }
+        // Then for each embedded window with an associated task, bind the embedded & task windows
+        for (final AccessibilityWindow win : windows) {
+            final EmbeddedWindowController.EmbeddedWindow ew =
+                    mService.mEmbeddedWindowController.getByWindowToken(win.mWindow);
+            if (ew != null && ew.getAttachedToTask() != null
+                    && ew.mWindowType == WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR) {
+                final Task task = ew.getAttachedToTask();
+                if (taskWindowInfos.containsKey(task)) {
+                    if (win.mWindowInfo.attachedByWindowTokens == null) {
+                        win.mWindowInfo.attachedByWindowTokens = new ArrayList<>();
+                    }
+                    for (WindowInfo taskWindow : taskWindowInfos.get(task)) {
+                        win.mWindowInfo.attachedByWindowTokens.add(taskWindow.token);
+                        taskWindow.attachedToWindowToken = win.mWindow;
+                    }
+                }
+            }
         }
     }
 
