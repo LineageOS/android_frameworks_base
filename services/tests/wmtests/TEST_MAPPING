@@ -292,9 +292,6 @@
       "name": "WmTests-wm-ImeInsetsSourceProviderTest"
     },
     {
-      "name": "WmTests-wm-InputMethodDialogWindowContextTest"
-    },
-    {
       "name": "WmTests-wm-InsetsPolicyTest"
     },
     {

@@ -295,7 +295,6 @@ test_module_config {
         "com.android.server.wm.FrameRateSelectionPriorityTests",
         "com.android.server.wm.HighRefreshRateDenylistTest",
         "com.android.server.wm.ImeInsetsSourceProviderTest",
-        "com.android.server.wm.InputMethodDialogWindowContextTest",
         "com.android.server.wm.InsetsPolicyTest",
         "com.android.server.wm.InsetsSourceProviderTest",
         "com.android.server.wm.InsetsStateControllerTest",
@@ -1013,13 +1012,6 @@ test_module_config {
     base: "WmTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.wm.ImeInsetsSourceProviderTest"],
-}
-
-test_module_config {
-    name: "WmTests-wm-InputMethodDialogWindowContextTest",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.InputMethodDialogWindowContextTest"],
 }
 
 test_module_config {

@@ -17,9 +17,7 @@
 package com.android.systemui.inputmethod.ui.binder
 
 import android.hardware.display.displayManager
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.view.Display
-import android.view.inputmethod.Flags.FLAG_IME_SWITCHER_MENU_SYSTEMUI
 import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -42,7 +40,6 @@ import org.mockito.kotlin.whenever
 
 /** Tests for [ImeSwitcherMenuBinder]. */
 @SmallTest
-@RequiresFlagsEnabled(FLAG_IME_SWITCHER_MENU_SYSTEMUI)
 @RunWith(AndroidJUnit4::class)
 class ImeSwitcherMenuBinderTest : SysuiTestCase() {
 

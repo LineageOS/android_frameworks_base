@@ -2726,10 +2726,4 @@ easier.
     <style name="Theme.DeviceDefault.AutofillDialogExpressiveButton" parent="Theme.DeviceDefault.Panel">
         <item name="colorPrimary">@color/system_primary_light</item>
     </style>
-
-    <!--  Device default theme for the Input Method Switcher dialog.  -->
-    <style name="Theme.DeviceDefault.InputMethodSwitcherDialog" parent="Theme.DeviceDefault.Dialog.Alert.DayNight">
-        <item name="windowMinWidthMajor">@null</item>
-        <item name="windowMinWidthMinor">@null</item>
-    </style>
 </resources>

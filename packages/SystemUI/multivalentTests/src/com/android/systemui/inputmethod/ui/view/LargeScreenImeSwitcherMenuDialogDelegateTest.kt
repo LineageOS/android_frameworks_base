@@ -21,7 +21,6 @@ import android.content.applicationContext
 import android.platform.test.annotations.EnableFlags
 import android.view.Gravity
 import android.view.inputmethod.Flags.FLAG_IME_SWITCHER_MENU_LARGE_SCREEN
-import android.view.inputmethod.Flags.FLAG_IME_SWITCHER_MENU_SYSTEMUI
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -53,7 +52,6 @@ import org.mockito.kotlin.mock
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(
-    FLAG_IME_SWITCHER_MENU_SYSTEMUI,
     FLAG_IME_SWITCHER_MENU_LARGE_SCREEN,
     StatusBarForDesktop.FLAG_NAME,
     FLAG_SCENE_CONTAINER,

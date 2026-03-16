@@ -20,7 +20,6 @@ import android.annotation.UserIdInt
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.view.WindowManager
-import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
@@ -73,9 +72,6 @@ constructor(
     private var latestWindowContext: Context? = null
 
     override fun start() {
-        if (!Flags.imeSwitcherMenuSystemui()) {
-            return
-        }
         // The Binder is a CoreStartable and is thus always running, so it won't unregister the
         // listener.
         viewModel.registerDisplayChangeListener(listener)

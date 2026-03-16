@@ -25,7 +25,6 @@ import android.os.RemoteException
 import android.provider.Settings
 import android.util.Log
 import android.util.SparseArray
-import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
@@ -143,9 +142,6 @@ constructor(
             ]
     )
     override fun start() {
-        if (!Flags.imeSwitcherMenuSystemui()) {
-            return
-        }
         inputMethodManager.registerImeSwitcherMenu(impl)
     }
 
@@ -201,17 +197,9 @@ constructor(
     }
 
     override fun shouldShowSettingsButton(@UserIdInt userId: Int): Boolean {
-        val isDeviceProvisioned =
-            globalSettings.getInt(
-                Settings.Global.DEVICE_PROVISIONED,
-                0,
-            ) != 0
+        val isDeviceProvisioned = globalSettings.getInt(Settings.Global.DEVICE_PROVISIONED, 0) != 0
         val isUserSetUp =
-            secureSettings.getIntForUser(
-                Settings.Secure.USER_SETUP_COMPLETE,
-                0,
-                userId,
-            ) != 0
+            secureSettings.getIntForUser(Settings.Secure.USER_SETUP_COMPLETE, 0, userId) != 0
         return isDeviceProvisioned && isUserSetUp
     }
 
