@@ -135,7 +135,7 @@
         <uses-library android:name="android.test.runner"/>
 
         <service
-            android:name="com.android.server.accessibility.integration.FullScreenMagnificationMouseFollowingTest$TestMagnificationAccessibilityService"
+            android:name="com.android.server.accessibility.integration.FullScreenMagnificationControllerTest$ControllerTestAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>
@@ -147,6 +147,22 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/test_magnification_a11y_service" />
         </service>
+
+        <service
+            android:name="com.android.server.accessibility.integration.FullScreenMagnificationMouseFollowingTest$MouseFollowingTestAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <category android:name="android.accessibilityservice.category.FEEDBACK_GENERIC" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/test_magnification_a11y_service" />
+        </service>
+
+        <activity android:name="com.android.server.accessibility.integration.FullScreenMagnificationControllerTest$TestActivity" />
         <activity android:name="com.android.server.accessibility.integration.FullScreenMagnificationMouseFollowingTest$TestActivity" />
         <activity android:name="com.android.server.accessibility.integration.AutoclickClickTypeTests$TestClickActivity" />
 

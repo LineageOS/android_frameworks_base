@@ -1,0 +1,250 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.server.accessibility.integration
+
+import android.accessibility.cts.common.AccessibilityDumpOnFailureRule
+import android.accessibility.cts.common.InstrumentedAccessibilityService
+import android.accessibility.cts.common.InstrumentedAccessibilityServiceTestRule
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.accessibilityservice.MagnificationConfig
+import android.app.Activity
+import android.app.UiAutomation
+import android.content.ComponentName
+import android.content.Intent
+import android.platform.test.annotations.RequiresFlagsEnabled
+import android.platform.test.flag.junit.CheckFlagsRule
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.provider.Settings
+import android.testing.PollingCheck
+import android.util.Log
+import android.view.Display
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.android.compatibility.common.util.SettingsStateChangerRule
+import com.android.internal.accessibility.common.ShortcutConstants
+import com.android.internal.accessibility.dialog.AccessibilityShortcutChooserActivity
+import com.android.window.flags.Flags
+import com.google.common.truth.Truth.assertThat
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.seconds
+
+/** End-to-end tests for full screen magnification controller. */
+@RunWith(AndroidJUnit4::class)
+class FullScreenMagnificationControllerTest {
+
+    private val TAG = FullScreenMagnificationControllerTest::class.java.simpleName
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private lateinit var uiAutomation: UiAutomation
+
+    @get:Rule(order = 0)
+    val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
+
+    @get:Rule(order = 1)
+    val magnificationCapabilitySettingsRule =
+        SettingsStateChangerRule(
+            instrumentation.context,
+            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY,
+            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL.toString()
+        )
+
+    @get:Rule(order = 2)
+    val magnificationModeSettingsRule =
+        SettingsStateChangerRule(
+            instrumentation.context,
+            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE,
+            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN.toString()
+        )
+
+    // So far the test cases are all for always on disabled scenarios
+    @get:Rule(order = 3)
+    val magnificationAlwaysOnSettingsRule =
+        SettingsStateChangerRule(
+            instrumentation.context,
+            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_ALWAYS_ON_ENABLED,
+            "0"
+        )
+
+    @get:Rule(order = 4)
+    val magnificationAccessibilityServiceRule =
+        InstrumentedAccessibilityServiceTestRule<ControllerTestAccessibilityService>(
+            ControllerTestAccessibilityService::class.java, false
+        )
+
+    @get:Rule(order = 5)
+    val a11yDumpRule: AccessibilityDumpOnFailureRule = AccessibilityDumpOnFailureRule()
+
+    private lateinit var service: ControllerTestAccessibilityService
+    private lateinit var controller: AccessibilityService.MagnificationController
+    private val displayId = Display.DEFAULT_DISPLAY
+    private var activityScenario: ActivityScenario<TestActivity>? = null
+
+    @Before
+    fun setUp() {
+        uiAutomation =
+            instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        uiAutomation.serviceInfo =
+            uiAutomation.serviceInfo!!.apply {
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+        uiAutomation.adoptShellPermissionIdentity(android.Manifest.permission.START_ANY_ACTIVITY)
+
+        // Disables showing a dialog to prevent it interfering with the test.
+        uiAutomation
+            .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 1")
+            .close()
+
+        activityScenario = ActivityScenario.launch(TestActivity::class.java)
+
+        service = magnificationAccessibilityServiceRule.enableService()
+        controller = service.getMagnificationController(displayId)
+    }
+
+    @After
+    fun cleanUp() {
+        activityScenario?.close()
+
+        uiAutomation
+            .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 0")
+            .close()
+        uiAutomation.dropShellPermissionIdentity()
+    }
+
+    @Test
+    fun testActivityTransition_alwaysOnDisabled_resetsMagnification() {
+        scaleTo(2f)
+        assertMagnification(activated = true, scale = 2f)
+
+        val intent = Intent(instrumentation.context, TestActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        executeAndWaitForWindowCondition(
+            { instrumentation.context.startActivity(intent) },
+            {
+                uiAutomation.windows.any {
+                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                    it.root?.packageName == instrumentation.context.packageName
+                }
+            }
+        )
+
+        assertMagnification(activated = false, scale = 1f)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_IGNORE_USER_CONTEXT_CHANGES_FOR_SPECIFIC_TRANSITIONS)
+    fun testShortcutChooserTransition_alwaysOnDisabled_keepsMagnification() {
+        scaleTo(2f)
+        assertMagnification(activated = true, scale = 2f)
+
+        val componentName = ComponentName(
+            ShortcutConstants.CHOOSER_PACKAGE_NAME,
+            AccessibilityShortcutChooserActivity::class.java.name
+        )
+        executeAndWaitForWindowCondition(
+            {
+                uiAutomation.executeShellCommand(
+                    "am start -n ${componentName.flattenToString()}"
+                ).close()
+            },
+            {
+                uiAutomation.windows.any {
+                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                    it.root?.packageName == ShortcutConstants.CHOOSER_PACKAGE_NAME
+                }
+            }
+        )
+
+        assertMagnification(activated = true, scale = 2f)
+
+        // Cannot directly finish AccessibilityShortcutChooserActivity, so perform gesture to
+        // dismiss it. Wait for TestActivity to regain focus, which guarantees the dialog has
+        // completely finished its exit animation and been removed from the screen before
+        // the test finishes.
+        executeAndWaitForWindowCondition(
+            { uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
+            {
+                uiAutomation.windows.any {
+                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                    it.root?.packageName == instrumentation.context.packageName &&
+                    it.isActive &&
+                    it.isFocused
+                }
+            }
+        )
+
+        assertMagnification(activated = true, scale = 2f)
+    }
+
+    private fun executeAndWaitForWindowCondition(
+        command: Runnable,
+        windowStateCondition: () -> Boolean
+    ) {
+        command.run()
+        PollingCheck.check(
+            "Wait for the expected window state",
+            MAGNIFICATION_TIMEOUT.inWholeMilliseconds
+        ) {
+            windowStateCondition()
+        }
+    }
+
+    private fun scaleTo(scale: Float) {
+        val config =
+            MagnificationConfig.Builder()
+                .setActivated(true)
+                .setMode(MagnificationConfig.MAGNIFICATION_MODE_FULLSCREEN)
+                .setScale(scale)
+                .build()
+        val setResult = BooleanArray(1)
+        service.runOnServiceSync { setResult[0] = controller.setMagnificationConfig(config, false) }
+        assertThat(setResult[0]).isTrue()
+    }
+
+    private fun assertMagnification(activated: Boolean, scale: Float) {
+        PollingCheck.check(
+            "Wait for the magnification to be activated=$activated, scale=$scale",
+            MAGNIFICATION_TIMEOUT.inWholeMilliseconds
+        ) check@{
+            val actual = controller.getMagnificationConfig() ?: return@check false
+            val result = actual.isActivated == activated &&
+                    (actual.mode == MagnificationConfig.MAGNIFICATION_MODE_FULLSCREEN) &&
+                    (abs(actual.scale - scale) < 0.01f)
+
+            // Log check results during polling.
+            if (!result) {
+                Log.d(TAG, "Actual config: $actual")
+            }
+
+            result
+        }
+    }
+
+    class ControllerTestAccessibilityService : InstrumentedAccessibilityService()
+
+    class TestActivity : Activity()
+
+    companion object {
+        private val MAGNIFICATION_TIMEOUT = 3.seconds
+    }
+}
