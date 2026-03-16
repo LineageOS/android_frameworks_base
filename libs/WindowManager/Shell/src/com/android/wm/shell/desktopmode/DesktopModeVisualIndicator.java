@@ -62,6 +62,7 @@ import com.android.wm.shell.windowdecor.tiling.SnapEventHandler;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Animated visual indicator for Desktop Mode windowing transitions.
@@ -125,8 +126,11 @@ public class DesktopModeVisualIndicator {
 
     private final Context mContext;
     private final DisplayController mDisplayController;
+
+    // Display of current indicator view.
     private final int mDisplayId;
 
+    private final ActivityManager.RunningTaskInfo mTaskInfo;
     private IndicatorType mCurrentType;
     private final DragStartState mDragStartState;
     private final SnapEventHandler mSnapEventHandler;
@@ -179,6 +183,7 @@ public class DesktopModeVisualIndicator {
                 desktopExecutor,
                 mainExecutor, builder, syncQueue, bubbleBoundsProvider, snapEventHandler);
         mDisplayId = displayId;
+        mTaskInfo = taskInfo;
         mDisplayController = displayController;
         mContext = context;
         mCurrentType = NO_INDICATOR;
@@ -197,7 +202,8 @@ public class DesktopModeVisualIndicator {
         mUseSmallTabletRegions = useSmallTabletRegions;
 
         if (useSmallTabletRegions) {
-            mSortedRegions = initSmallTabletRegions(displayLayout, isLeftRightSplit, mDisplayId);
+            mSortedRegions = initSmallTabletRegions(Objects.requireNonNull(displayLayout),
+                    isLeftRightSplit);
         } else {
             // TODO(b/401596837): add support for initializing regions for large tablets
             mSortedRegions = Collections.emptyList();
@@ -260,9 +266,9 @@ public class DesktopModeVisualIndicator {
      * display, including no visible indicator, and update the indicator.
      */
     @NonNull
-    IndicatorType updateIndicatorType(int displayId, PointF inputCoordinates) {
-        final IndicatorType result = calculateIndicatorType(displayId, inputCoordinates);
-        updateIndicatorWithType(displayId, result);
+    IndicatorType updateIndicatorType(PointF inputCoordinates) {
+        IndicatorType result = calculateIndicatorType(inputCoordinates);
+        updateIndicatorWithType(result);
         return result;
     }
 
@@ -271,17 +277,16 @@ public class DesktopModeVisualIndicator {
      * display, including no visible indicator.
      */
     @NonNull
-    IndicatorType calculateIndicatorType(int displayId, PointF inputCoordinates) {
-        if (mDisplayId != displayId) {
-            // TODO(b/411292927): Allow indicator to show on the target display (`displayId`)
-            // even if it differs from the task's original display.
+    IndicatorType calculateIndicatorType(PointF inputCoordinates) {
+        if (mTaskInfo.displayId != mDisplayId
+                && !com.android.window.flags.Flags.enableCrossDisplaySnapSupport()) {
             return NO_INDICATOR;
         }
         final IndicatorType result;
         if (mUseSmallTabletRegions) {
             result = getIndicatorSmallTablet(inputCoordinates);
         } else {
-            result = getIndicatorLargeTablet(displayId, inputCoordinates);
+            result = getIndicatorLargeTablet(inputCoordinates);
         }
         return result;
     }
@@ -290,19 +295,28 @@ public class DesktopModeVisualIndicator {
      * Update the indicator based on IndicatorType.
      */
     @NonNull
-    void updateIndicatorWithType(int displayId, IndicatorType type) {
+    void updateIndicatorWithType(IndicatorType type) {
+        if (mTaskInfo.displayId != mDisplayId
+                && !com.android.window.flags.Flags.enableCrossDisplaySnapSupport()) {
+            type = NO_INDICATOR;
+        }
         if (!mIsReleased && mDragStartState != DragStartState.DRAGGED_INTENT) {
             mVisualIndicatorViewContainer.transitionIndicator(
-                    displayId, mDisplayController, mCurrentType, type
+                    mDisplayId, mDisplayController, mCurrentType, type
             );
             mCurrentType = type;
         }
     }
 
+    @VisibleForTesting
+    IndicatorType getCurrentType() {
+        return mCurrentType;
+    }
+
     @NonNull
-    private IndicatorType getIndicatorLargeTablet(int displayId, PointF inputCoordinates) {
+    private IndicatorType getIndicatorLargeTablet(PointF inputCoordinates) {
         // TODO(b/401596837): cache the regions to avoid recalculating on each motion event
-        final DisplayLayout layout = mDisplayController.getDisplayLayout(displayId);
+        final DisplayLayout layout = mDisplayController.getDisplayLayout(mDisplayId);
         // If we are in freeform, we don't want a visible indicator in the "freeform" drag zone.
         // In drags not originating on a freeform caption, we should default to a TO_DESKTOP
         // indicator.
@@ -315,7 +329,7 @@ public class DesktopModeVisualIndicator {
         // account for the possibility of the task going off the top of the screen by captionHeight
         final int captionHeight = getDesktopViewAppHeaderHeightPx(mContext);
         final int transitionAreaTop = getTransitionAreaTop(captionHeight);
-        if (isSplitAllowedOnDisplay(displayId)) {
+        if (isSplitAllowedOnDisplay(mDisplayId)) {
             // For task in DEFAULT_DISPLAY, or when NON_DEFAULT_DISPLAY_SPLIT_BUGFIX is enabled,
             // Perform a quick check first: any input off the left edge of the display should be
             // split left, and split right for the right edge. This is universal across all drag
@@ -332,12 +346,13 @@ public class DesktopModeVisualIndicator {
                 calculateSplitLeftRegion(layout, transitionAreaWidth, captionHeight);
         final Rect splitRightRegion =
                 calculateSplitRightRegion(layout, transitionAreaWidth, captionHeight);
+
         final int x = (int) inputCoordinates.x;
         final int y = (int) inputCoordinates.y;
         if (fullscreenRegion.contains(x, y)) {
             result = TO_FULLSCREEN_INDICATOR;
         }
-        if (isSplitAllowedOnDisplay(displayId)) {
+        if (isSplitAllowedOnDisplay(mDisplayId)) {
             if (splitLeftRegion.contains(x, y)) {
                 result = TO_SPLIT_LEFT_INDICATOR;
             }
@@ -455,17 +470,16 @@ public class DesktopModeVisualIndicator {
     }
 
     private List<Pair<Rect, IndicatorType>> initSmallTabletRegions(DisplayLayout layout,
-            boolean isLeftRightSplit, int displayId) {
+            boolean isLeftRightSplit) {
         return switch (mDragStartState) {
-            case FROM_FULLSCREEN -> initSmallTabletRegionsFromFullscreen(layout, isLeftRightSplit,
-                    displayId);
+            case FROM_FULLSCREEN -> initSmallTabletRegionsFromFullscreen(layout, isLeftRightSplit);
             case FROM_SPLIT -> initSmallTabletRegionsFromSplit(layout, isLeftRightSplit);
             default -> Collections.emptyList();
         };
     }
 
     private List<Pair<Rect, IndicatorType>> initSmallTabletRegionsFromFullscreen(
-            DisplayLayout layout, boolean isLeftRightSplit, int displayId) {
+            DisplayLayout layout, boolean isLeftRightSplit) {
 
         List<Pair<Rect, IndicatorType>> result = new ArrayList<>();
         if (BubbleFlagHelper.enableBubbleToFullscreen()) {
@@ -475,7 +489,7 @@ public class DesktopModeVisualIndicator {
                     TO_BUBBLE_RIGHT_INDICATOR));
         }
 
-        if (isSplitAllowedOnDisplay(displayId) && isLeftRightSplit) {
+        if (isSplitAllowedOnDisplay(mDisplayId) && isLeftRightSplit) {
             int splitRegionWidth = mContext.getResources().getDimensionPixelSize(
                     com.android.wm.shell.shared.R.dimen.drag_zone_h_split_from_app_width_fold);
             result.add(new Pair<>(calculateSplitLeftRegion(layout, splitRegionWidth,

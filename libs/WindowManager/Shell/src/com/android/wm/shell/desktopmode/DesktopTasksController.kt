@@ -6205,8 +6205,31 @@ class DesktopTasksController(
                 displayId,
                 DragStartState.FROM_FREEFORM,
             )
-        val indicatorType =
-            indicator.calculateIndicatorType(displayId, PointF(inputX, taskBounds.top.toFloat()))
+        // If it's a cross display drag, the taskBounds need to be converted to local coordinate.
+        val taskTop =
+            if (taskInfo.displayId != displayId) {
+                val taskDisplayLayout = displayController.getDisplayLayout(taskInfo.displayId)
+                val currentDisplayLayout = displayController.getDisplayLayout(displayId)
+                if (taskDisplayLayout != null && currentDisplayLayout != null) {
+                    val taskBoundsGlobalDp =
+                        taskDisplayLayout.localPxToGlobalDp(taskBounds.left, taskBounds.top)
+                    currentDisplayLayout
+                        .globalDpToLocalPx(taskBoundsGlobalDp.x, taskBoundsGlobalDp.y)
+                        .y
+                } else {
+                    // Failed to do the conversion, fallback to use cursor position.
+                    logE(
+                        "onDragPositioningMove: Failed to get display layout for displayId=%d" +
+                            " or taskInfo.displayId=%d, fallback to use cursor coordinate.",
+                        displayId,
+                        taskInfo.displayId,
+                    )
+                    inputY
+                }
+            } else {
+                taskBounds.top.toFloat()
+            }
+        val indicatorType = indicator.calculateIndicatorType(PointF(inputX, taskTop))
         visualIndicatorUpdateScheduler.schedule(
             displayId,
             indicatorType,
@@ -6226,7 +6249,7 @@ class DesktopTasksController(
         dragStartState: DragStartState,
     ): IndicatorType {
         return getOrCreateVisualIndicator(taskInfo, taskSurface, displayId, dragStartState)
-            .updateIndicatorType(displayId, PointF(inputX, taskTop))
+            .updateIndicatorType(PointF(inputX, taskTop))
     }
 
     fun getDesktopScrimController(): DesktopScrimController {
@@ -6244,6 +6267,9 @@ class DesktopTasksController(
         // drag event and needs to be cleared
         if (visualIndicator != null && visualIndicator?.dragStartState != dragStartState) {
             logE("Visual indicator from previous motion event was never released")
+            releaseVisualIndicator()
+        }
+        if (visualIndicator != null && displayId != visualIndicator?.displayId) {
             releaseVisualIndicator()
         }
         // If the visual indicator does not exist, create it.
@@ -6300,8 +6326,7 @@ class DesktopTasksController(
         val indicator = getVisualIndicator() ?: return true
         val indicatorType =
             indicator.updateIndicatorType(
-                motionEvent.displayId,
-                PointF(inputCoordinate.x, currentDragBounds.top.toFloat()),
+                PointF(inputCoordinate.x, currentDragBounds.top.toFloat())
             )
 
         var needDragIndicatorCleanup = true
@@ -6517,7 +6542,7 @@ class DesktopTasksController(
         // End the drag_hold CUJ interaction.
         interactionJankMonitor.end(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD)
         val indicator = getVisualIndicator() ?: return IndicatorType.NO_INDICATOR
-        val indicatorType = indicator.updateIndicatorType(displayId, inputCoordinates)
+        val indicatorType = indicator.updateIndicatorType(inputCoordinates)
         when (indicatorType) {
             IndicatorType.TO_DESKTOP_INDICATOR -> {
                 latencyTracker.onActionStart(
