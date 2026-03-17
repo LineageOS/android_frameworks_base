@@ -17,7 +17,7 @@
 package com.android.settingslib.graph
 
 import com.android.settingslib.graph.proto.PreferenceGraphProto
-import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,38 +25,71 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PreferenceGraphCompressorTest {
 
-    private val ORIGINAL_PROTO_SIZE = 1676126
-    private val SHRUNKEN_PROTO_SIZE = 752510
+    private data class TestFileParams(val originalSize: Int, val shrunkenSize: Int)
+
+    private val testFiles = mapOf(
+        "test_graph.pb" to TestFileParams(originalSize = 1676126, shrunkenSize = 752510),
+        "test_graph_2.pb" to TestFileParams(originalSize = 4244674, shrunkenSize = 1363610)
+    )
 
     @Test
-    fun shrinkAndExpand_withBinaryFile_returnsOriginalProto() {
-        val inputStream = javaClass.classLoader.getResourceAsStream("test_graph.pb")
-        val originalProto = PreferenceGraphProto.parseFrom(inputStream)
+    fun shrinkAndExpand_returnsOriginalProto() {
+        for ((fileName, _) in testFiles) {
+            val originalProto = javaClass.classLoader?.getResourceAsStream(fileName).use {
+                it ?: throw IllegalArgumentException("File not found: $fileName")
+                PreferenceGraphProto.parseFrom(it)
+            }
 
-        val shrunkProto = PreferenceGraphCompressor.shrink(originalProto)
-        val expandedProto = PreferenceGraphCompressor.expand(shrunkProto)
+            val shrunkProto = PreferenceGraphCompressor.shrink(originalProto)
+            val expandedProto = PreferenceGraphCompressor.expand(shrunkProto)
 
-        assertThat(expandedProto.toByteString()).isEqualTo(originalProto.toByteString())
+            assertWithMessage("Binary mismatch for file: $fileName")
+                .that(expandedProto.toByteString())
+                .isEqualTo(originalProto.toByteString())
+
+            assertWithMessage("Proto mismatch for file: $fileName")
+                .that(expandedProto)
+                .isEqualTo(originalProto)
+        }
     }
 
     @Test
     fun shrink_reducesSize() {
-        val inputStream = javaClass.classLoader.getResourceAsStream("test_graph.pb")
-        val originalProto = PreferenceGraphProto.parseFrom(inputStream)
-        assertThat(originalProto.serializedSize).isEqualTo(ORIGINAL_PROTO_SIZE)
+        for ((fileName, params) in testFiles) {
+            val originalProto = javaClass.classLoader?.getResourceAsStream(fileName).use {
+                it ?: throw IllegalArgumentException("File not found: $fileName")
+                PreferenceGraphProto.parseFrom(it)
+            }
 
-        val shrunkProto = PreferenceGraphCompressor.shrink(originalProto)
+            assertWithMessage("Original size mismatch for file: $fileName")
+                .that(originalProto.serializedSize)
+                .isEqualTo(params.originalSize)
 
-        assertThat(shrunkProto.serializedSize).isEqualTo(SHRUNKEN_PROTO_SIZE)
+            val shrunkProto = PreferenceGraphCompressor.shrink(originalProto)
+
+            assertWithMessage("Shrunken size mismatch for file: $fileName")
+                .that(shrunkProto.serializedSize)
+                .isEqualTo(params.shrunkenSize)
+
+            assertWithMessage("Shrinking did not reduce size for file: $fileName")
+                .that(shrunkProto.serializedSize)
+                .isAtMost(originalProto.serializedSize)
+        }
     }
 
     @Test
     fun expand_onOriginalProto_isNoOp() {
-        val inputStream = javaClass.classLoader.getResourceAsStream("test_graph.pb")
-        val originalProto = PreferenceGraphProto.parseFrom(inputStream)
+        for ((fileName, _) in testFiles) {
+            val originalProto = javaClass.classLoader?.getResourceAsStream(fileName).use {
+                it ?: throw IllegalArgumentException("File not found: $fileName")
+                PreferenceGraphProto.parseFrom(it)
+            }
 
-        val expandedProto = PreferenceGraphCompressor.expand(originalProto)
+            val expandedProto = PreferenceGraphCompressor.expand(originalProto)
 
-        assertThat(expandedProto.toByteString()).isEqualTo(originalProto.toByteString())
+            assertWithMessage("Failure for file: $fileName")
+                .that(expandedProto.toByteString())
+                .isEqualTo(originalProto.toByteString())
+        }
     }
 }
