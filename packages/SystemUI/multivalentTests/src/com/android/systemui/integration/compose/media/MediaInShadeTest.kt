@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,9 +33,9 @@ import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
-import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
+import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.media.controls.shared.model.MediaButton
@@ -51,9 +50,7 @@ import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
-import com.android.systemui.testKosmos
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -67,10 +64,7 @@ import platform.test.runner.parameterized.Parameters
 // TODO(b/494578600) Remove DisableFlags once fixed
 @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
 @SystemUiIntegrationTest
-class MediaInShadeTest(private val isSplitShade: Boolean) : SysuiTestCase() {
-    @get:Rule val composeTestRule = createComposeRule()
-
-    private val kosmos = testKosmos()
+class MediaInShadeTest(private val isSplitShade: Boolean) : IntegrationTestBase() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
