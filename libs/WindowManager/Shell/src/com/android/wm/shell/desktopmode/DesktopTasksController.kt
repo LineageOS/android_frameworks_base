@@ -3578,7 +3578,7 @@ class DesktopTasksController(
                 if (runningTaskInfo != null) {
                     // Task is already running, reorder it to the front
                     wct.reorder(runningTaskInfo.token, /* onTop= */ true)
-                } else if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
+                } else {
                     // Task is not running, start it
                     val startDesk = repository.getDefaultDeskId(displayId) ?: INVALID_DESK_ID
                     wct.startTask(
@@ -5526,22 +5526,20 @@ class DesktopTasksController(
                 desksOrganizer.minimizeTask(wct, deskId, taskToMinimize)
             }
         }
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            expandedTasksOrderedFrontToBack
-                .filter { taskId -> taskId != taskIdToMinimize }
-                .reversed()
-                .forEach { taskId ->
-                    val runningTaskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
-                    if (runningTaskInfo == null) {
-                        wct.startTask(
-                            taskId,
-                            createActivityOptionsForStartTask(deskId, desksOrganizer).toBundle(),
-                        )
-                    } else {
-                        desksOrganizer.reorderTaskToFront(wct, deskId, runningTaskInfo)
-                    }
+        expandedTasksOrderedFrontToBack
+            .filter { taskId -> taskId != taskIdToMinimize }
+            .reversed()
+            .forEach { taskId ->
+                val runningTaskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
+                if (runningTaskInfo == null) {
+                    wct.startTask(
+                        taskId,
+                        createActivityOptionsForStartTask(deskId, desksOrganizer).toBundle(),
+                    )
+                } else {
+                    desksOrganizer.reorderTaskToFront(wct, deskId, runningTaskInfo)
                 }
-        }
+            }
         val deactivatingDesk = repository.getActiveDeskId(displayId)?.takeIf { it != deskId }
         val deactivationRunnable =
             addDeskDeactivationChanges(

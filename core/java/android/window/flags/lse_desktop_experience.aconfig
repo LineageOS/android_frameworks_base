@@ -482,13 +482,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_persistence"
-    namespace: "lse_desktop_experience"
-    description: "Persists the desktop windowing session across reboots."
-    bug: "350456942"
-}
-
-flag {
     name: "enable_desktop_windowing_size_constraints"
     namespace: "lse_desktop_experience"
     description: "Whether to enable min/max window size constraints when resizing a window in desktop windowing mode"

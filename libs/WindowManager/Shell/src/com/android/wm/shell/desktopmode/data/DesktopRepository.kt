@@ -452,7 +452,7 @@ class DesktopRepository(
         )
         val desk = checkNotNull(desktopData.getDesk(deskId)) { "Did not find desk: $deskId" }
         desk.leftTiledTaskId = taskId
-        if (!desk.transientDesk && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
+        if (!desk.transientDesk) {
             updatePersistentRepository(displayId)
         }
     }
@@ -466,7 +466,7 @@ class DesktopRepository(
         )
         val desk = checkNotNull(desktopData.getDesk(deskId)) { "Did not find desk: $deskId" }
         desk.rightTiledTaskId = taskId
-        if (!desk.transientDesk && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
+        if (!desk.transientDesk) {
             updatePersistentRepository(displayId)
         }
     }
@@ -488,9 +488,7 @@ class DesktopRepository(
         val desk = desktopData.getDesk(deskId)
         if (desk == null) return
         desk.leftTiledTaskId = null
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            updatePersistentRepository(displayId)
-        }
+        updatePersistentRepository(displayId)
     }
 
     fun removeRightTiledTaskFromDesk(displayId: Int, deskId: Int) {
@@ -498,9 +496,7 @@ class DesktopRepository(
         val desk = desktopData.getDesk(deskId)
         if (desk == null) return
         desk.rightTiledTaskId = null
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            updatePersistentRepository(displayId)
-        }
+        updatePersistentRepository(displayId)
     }
 
     /** Returns the id of the active desk in the given display, if any. */
@@ -899,9 +895,7 @@ class DesktopRepository(
                 desk.visibleTasks,
             )
             notifyVisibleTaskListeners(displayId, newCount)
-            if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            }
+            updatePersistentRepository(displayId)
         }
     }
 
@@ -1017,10 +1011,8 @@ class DesktopRepository(
         desk.freeformTasksInZOrder.add(0, taskId)
         if (!bounds.isEmpty) desk.boundsByTaskId[taskId] = bounds
         if (desk.transientDesk) return
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            // TODO: can probably just update the desk.
-            updatePersistentRepository(displayId)
-        }
+        // TODO: can probably just update the desk.
+        updatePersistentRepository(displayId)
     }
 
     /**
@@ -1053,9 +1045,7 @@ class DesktopRepository(
             ?: logD("Minimize task: No active desk found for task: taskId=%d", taskId)
         updateTaskInDesk(displayId, deskId, taskId, isVisible = false, taskBounds = null)
         if (desk?.transientDesk == true) return
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            updatePersistentRepository(displayId)
-        }
+        updatePersistentRepository(displayId)
     }
 
     /**
@@ -1130,9 +1120,7 @@ class DesktopRepository(
         setTaskInFullImmersiveStateInDesk(deskId = deskId, taskId = taskId, immersive = false)
         removeActiveTaskFromDesk(deskId = deskId, taskId = taskId)
         removeVisibleTaskFromDesk(deskId = deskId, taskId = taskId)
-        if (!desk.transientDesk && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            updatePersistentRepository(desk.displayId)
-        }
+        if (!desk.transientDesk) updatePersistentRepository(desk.displayId)
     }
 
     /** Removes the given desk and returns the active tasks in that desk. */
@@ -1168,9 +1156,7 @@ class DesktopRepository(
                 }
             }
         }
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            updatePersistentRepository(desk.displayId)
-        }
+        updatePersistentRepository(desk.displayId)
         return activeTasks
     }
 
