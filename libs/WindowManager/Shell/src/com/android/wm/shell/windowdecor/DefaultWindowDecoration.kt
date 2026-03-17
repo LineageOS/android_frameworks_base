@@ -355,7 +355,8 @@ constructor(
         // transitions to resize the task, so onTaskInfoChanged relayouts is the only way to make
         // sure the crop is set correctly.
         val shouldSetTaskVisibilityPositionAndCrop =
-            isFluidResizingApp() && taskDragResizer?.isResizingOrAnimating() == true
+            isFluidResizingApp() &&
+                (taskDragResizer?.isResizingOrAnimating() == true || taskInfo.seqId > 0)
 
         // For headers only (i.e. in freeform): use |applyStartTransactionOnDraw| so that the
         // transaction (that applies task crop) is synced with the buffer transaction (that draws

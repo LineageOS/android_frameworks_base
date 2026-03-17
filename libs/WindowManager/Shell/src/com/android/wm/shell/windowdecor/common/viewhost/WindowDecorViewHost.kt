@@ -20,6 +20,7 @@ import android.graphics.Region
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
+import android.view.WindowlessWindowManager
 import android.window.WindowContainerToken
 import com.android.wm.shell.windowdecor.WindowDecoration
 
@@ -42,6 +43,19 @@ interface WindowDecorViewHost {
         configuration: Configuration,
         touchableRegion: Region? = null,
         onDrawTransaction: SurfaceControl.Transaction? = null,
+    )
+
+    /**
+     * Updates the view hierarchy of this view host and takes an onDrawCallback. The transaction
+     * from the callback lets the caller decide when to apply the change.
+     */
+    fun updateViewWithOnDrawCallback(
+        taskToken: WindowContainerToken,
+        view: View,
+        attrs: WindowManager.LayoutParams,
+        configuration: Configuration,
+        touchableRegion: Region? = null,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback? = null,
     )
 
     /** Asynchronously update the view hierarchy of this view host. */

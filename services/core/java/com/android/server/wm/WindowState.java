@@ -189,6 +189,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
 import android.app.AppOpsManager;
+import android.app.WindowConfiguration;
 import android.app.admin.DevicePolicyCache;
 import android.app.servertransaction.WindowStateInsetsControlChangeItem;
 import android.app.servertransaction.WindowStateResizeItem;
@@ -404,6 +405,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * means that a BLAST sync is pending but hasn't been sent to client yet.
      */
     int mBufferSeqId = 0;
+
+    private int mDragResizingSeqIdRequested = Integer.MIN_VALUE;
+    private int mDragResizingSeqIdPrepared = Integer.MIN_VALUE;
 
     /**
      * This is {@code true} when a client resize-request was queued (in WMS.mResizingWindows)
@@ -647,6 +651,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     private final Point mTmpPoint = new Point();
     private final Region mTmpRegion = new Region();
+    private final Rect mLastReportedBounds = new Rect();
 
     private final Transaction mTmpTransaction;
 
@@ -2467,6 +2472,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         mOnBackInvokedCallbackInfo = null;
 
         mSession.onWindowRemoved(this);
+        mWmService.mDragResizingSynchronizer.onWindowRemoved(this);
         mWmService.postWindowRemoveCleanupLocked(this);
 
         consumeInsetsChange();
@@ -3991,18 +3997,42 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             ProtoLog.i(WM_DEBUG_ORIENTATION, "Resizing %s WITH DRAW PENDING", this);
         }
 
-        final int prevRotation = mLastReportedConfiguration
-                .getMergedConfiguration().windowConfiguration.getRotation();
+        final WindowConfiguration lastWinConfig = mLastReportedConfiguration
+                .getMergedConfiguration().windowConfiguration;
+        final int prevRotation = lastWinConfig.getRotation();
+        mLastReportedBounds.set(lastWinConfig.getBounds());
         fillClientWindowFramesAndConfiguration(mLastReportedFrames, mLastReportedConfiguration,
                 mLastReportedActivityWindowInfo, true /* useLatestConfig */,
                 false /* relayoutVisible */);
         fillInsetsState(mLastReportedInsetsState, false /* copySources */);
+        final boolean isDragResizeChanged = isDragResizeChanged();
+        if (isDragResizeChanged) {
+            setDragResizing();
+        }
+        final boolean isDragResizing = isDragResizing();
+        final boolean syncDragResizing;
+        final Task task = getTask();
+        if ((isDragResizing || isDragResizeChanged)
+                && DragResizingSynchronizer.shouldSynchronizeWithDragResizing(task, this)
+                && !mLastReportedBounds.equals(lastWinConfig.getBounds())) {
+            mWmService.mDragResizingSynchronizer.startSyncing(task, this);
+            syncDragResizing = true;
+            if (!mWmService.mAlwaysSeqId) {
+                mSyncSeqId++;
+            } else {
+                if (mBufferSeqId <= mSyncSeqId) {
+                    mBufferSeqId = mSyncSeqId + 1;
+                }
+            }
+        } else {
+            syncDragResizing = false;
+        }
         final boolean syncWithBuffers;
         final boolean reportDraw;
         final int seqIdToSend;
         if (!mWmService.mAlwaysSeqId) {
             final boolean syncRedraw = shouldSendRedrawForSync();
-            syncWithBuffers = syncRedraw && shouldSyncWithBuffers();
+            syncWithBuffers = syncRedraw && shouldSyncWithBuffers() || syncDragResizing;
             reportDraw = syncRedraw || drawPending;
             seqIdToSend = syncWithBuffers ? mSyncSeqId : -1;
         } else {
@@ -4035,20 +4065,17 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                         + " id=" + mSyncSeqId + " buf=" + syncWithBuffers);
             }
         }
-        final boolean isDragResizeChanged = isDragResizeChanged();
         final boolean forceRelayout = syncWithBuffers || isDragResizeChanged;
         final DisplayContent displayContent = getDisplayContent();
         final int displayId = displayContent.getDisplayId();
-
-        if (isDragResizeChanged) {
-            setDragResizing();
-        }
-        final boolean isDragResizing = isDragResizing();
 
         mDragResizingChangeReported = true;
         mWindowFrames.clearReportResizeHints();
         if (!mWmService.mAlwaysSeqId) {
             markRedrawForSyncReported();
+        }
+        if (syncDragResizing) {
+            mDragResizingSeqIdRequested = seqIdToSend;
         }
         getProcess().scheduleClientTransactionItem(
                 new WindowStateResizeItem(mClient, mLastReportedFrames, reportDraw,
@@ -4060,6 +4087,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             mLastConfigReportedToClient = true;
         }
         Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
+    }
+
+    void onFramePrepared(int seqId) {
+        mDragResizingSeqIdPrepared = seqId;
+    }
+
+    boolean isDragResizingFrameRequested() {
+        return mDragResizingSeqIdPrepared < mDragResizingSeqIdRequested;
     }
 
     private void onResizePostDispatched(boolean drawPending, int prevRotation, int displayId) {

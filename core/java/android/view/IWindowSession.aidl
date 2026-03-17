@@ -137,6 +137,17 @@ interface IWindowSession {
             in Rect visibleInsets, in Region touchableRegion);
 
     /**
+     * Called when the client has started preparing the frame if a synchronization is needed. This
+     * tells window manager which frame will be drawn soon, so the server side can do corresponding
+     * stuff in parallel. e.g., drawing the window decoration.
+     *
+     * @param window The window to be drawn soon.
+     * @param seqId A unique ID which indicates which frame is being prepared.
+     * @return {@code true} if the frame should continue to be processed; {@code false} otherwise.
+     */
+    boolean prepareFrame(IWindow window, int seqId);
+
+    /**
      * Called when the client has finished drawing the surface, if needed.
      *
      * @param postDrawTransaction transaction filled by the client that can be

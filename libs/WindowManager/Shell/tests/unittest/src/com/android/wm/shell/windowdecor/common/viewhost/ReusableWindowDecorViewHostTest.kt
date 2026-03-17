@@ -34,6 +34,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.times
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
@@ -260,7 +261,8 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         verify(reusableVH.viewHostAdapter).updateView(
             eq(rootView),
             eq(reusableVH.defaultLayoutParams),
-            any()
+            any(),
+            anyOrNull()
         )
     }
 
@@ -284,7 +286,12 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
 
         assertThat(reusableVH.viewHostAdapter.isInitialized()).isTrue()
         assertThat(rootView.childCount).isEqualTo(0)
-        verify(reusableVH.viewHostAdapter, never()).updateView(eq(rootView), eq(params), any())
+        verify(reusableVH.viewHostAdapter, never()).updateView(
+            eq(rootView),
+            eq(params),
+            any(),
+            anyOrNull()
+        )
     }
 
     private fun CoroutineScope.createReusableViewHost(

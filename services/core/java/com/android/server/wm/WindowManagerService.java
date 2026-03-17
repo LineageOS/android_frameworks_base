@@ -1287,6 +1287,8 @@ public class WindowManagerService extends IWindowManager.Stub
 
     private volatile boolean mDisableSecureWindows = false;
 
+    final DragResizingSynchronizer mDragResizingSynchronizer;
+
     /** Creates an instance of the WindowManagerService for the system server. */
     public static WindowManagerService main(@NonNull final Context context,
             @NonNull final InputManagerService im, final boolean showBootMsgs,
@@ -1573,6 +1575,7 @@ public class WindowManagerService extends IWindowManager.Stub
         }, mTransactionFactory);
         mSystemPerformanceHinter.mTraceTag = TRACE_TAG_WINDOW_MANAGER;
         mSharedSurfaceAnimationManager = new SharedSurfaceAnimationManager(this);
+        mDragResizingSynchronizer = new DragResizingSynchronizer(this);
 
         LocalServices.addService(
                 ConfigurationChangeSetting.ConfigurationChangeSettingInternal.class,
@@ -3127,10 +3130,20 @@ public class WindowManagerService extends IWindowManager.Stub
         }
     }
 
+    boolean prepareFrame(Session session, IWindow window, int seqId) {
+        return mDragResizingSynchronizer.onFramePrepared(session, window, seqId);
+    }
+
     void finishDrawingWindow(Session session, IWindow client,
             @Nullable SurfaceControl.Transaction postDrawTransaction, int seqId) {
         if (postDrawTransaction != null) {
             postDrawTransaction.sanitize(Binder.getCallingPid(), Binder.getCallingUid());
+        }
+        if (mDragResizingSynchronizer.onClientWindowDrawn(
+                client, postDrawTransaction, seqId)) {
+            // mDragResizingSynchronizer will take care of the transaction. Set postDrawTransaction
+            // to null to prevent the rest logic from applying it.
+            postDrawTransaction = null;
         }
 
         final long origId = Binder.clearCallingIdentity();

@@ -34,6 +34,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
 import android.view.WindowManager.LayoutParams
+import android.view.WindowlessWindowManager
 import android.window.WindowContainerToken
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.StubTransaction
@@ -280,12 +281,13 @@ object WindowDecorationTestHelper {
             override fun updateView(
                 view: View,
                 attrs: LayoutParams,
-                taskToken: WindowContainerToken?
+                taskToken: WindowContainerToken?,
+                callback: WindowlessWindowManager.ResizeCompleteCallback?,
             ) {
                 val lp = LayoutParams()
                 lp.copyFrom(attrs)
                 lp.inputFeatures = lp.inputFeatures and LayoutParams.INPUT_FEATURE_SPY.inv()
-                super.updateView(view, lp, taskToken)
+                super.updateView(view, lp, taskToken, callback)
             }
         }
     }

@@ -160,6 +160,17 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                 // This is safe to ignore if the task is no longer organized
                 return;
             }
+            // During drag-resizing, the client might drop stale resizing requests. To make the
+            // window decoration perfectly match the main window, the task info corresponding to the
+            // dropped size will be dropped as well. Once knowing a frame (seqId) will be drawn by
+            // the client, the corresponding task info will be sent.
+            task.mWmService.mDragResizingSynchronizer.waitForWindowFramePrepared(task, seqId -> {
+                taskInfo.seqId = seqId;
+                sendTaskInfo(taskInfo);
+            });
+        }
+
+        private void sendTaskInfo(ActivityManager.RunningTaskInfo taskInfo) {
             try {
                 // Purposely notify of task info change immediately instead of deferring (like
                 // appear and vanish) to allow info changes (such as new PIP params) to flow

@@ -554,7 +554,10 @@ public class SurfaceControlViewHost {
             WindowlessWindowManager.ResizeCompleteCallback callback) {
         mViewRoot.setLayoutParams(attrs, false);
         mViewRoot.setReportNextDraw(true /* syncBuffer */, "scvh_relayout");
-        mWm.setCompletionCallback(mViewRoot.mWindow.asBinder(), callback);
+        if (com.android.window.flags.Flags.perfectEdge()) {
+            mViewRoot.incrementSeqId();
+        }
+        mWm.setCompletionCallback(mViewRoot, callback);
     }
 
     /**

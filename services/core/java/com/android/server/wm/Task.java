@@ -3418,6 +3418,7 @@ class Task extends TaskFragment {
         info.userId = getUserId();
         info.taskId = mTaskId;
         info.effectiveUid = effectiveUid;
+        info.seqId = 0;
         info.displayId = getDisplayId();
         info.displayAreaFeatureId = tda != null ? tda.mFeatureId : FEATURE_UNDEFINED;
         final Intent baseIntent = getBaseIntent();

@@ -26,6 +26,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR
+import android.view.WindowlessWindowManager
 import android.widget.FrameLayout
 import android.window.WindowContainerToken
 import androidx.tracing.Trace
@@ -101,6 +102,20 @@ class ReusableWindowDecorViewHost(
         Trace.endSection()
     }
 
+    override fun updateViewWithOnDrawCallback(
+        taskToken: WindowContainerToken,
+        view: View,
+        attrs: WindowManager.LayoutParams,
+        configuration: Configuration,
+        touchableRegion: Region?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
+    ) {
+        Trace.beginSection("ReusableWindowDecorViewHost#updateViewWithOnDrawCallback")
+        clearCurrentUpdateJob()
+        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawCallback)
+        Trace.endSection()
+    }
+
     override fun updateViewAsync(
         taskToken: WindowContainerToken,
         view: View,
@@ -162,6 +177,28 @@ class ReusableWindowDecorViewHost(
             }
         }
         viewHostAdapter.updateView(rootView, attrs, taskToken)
+        Trace.endSection()
+    }
+
+    private fun updateViewHost(
+        taskToken: WindowContainerToken?,
+        view: View?,
+        attrs: WindowManager.LayoutParams,
+        configuration: Configuration,
+        touchableRegion: Region?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
+    ) {
+        Trace.beginSection("ReusableWindowDecorViewHost#updateViewHost")
+        rootView.layoutDirection = configuration.layoutDirection
+        viewHostAdapter.prepareViewHost(configuration, touchableRegion)
+        when {
+            view == null -> rootView.removeAllViews()
+            view.parent != rootView -> {
+                rootView.removeAllViews()
+                rootView.addView(view)
+            }
+        }
+        viewHostAdapter.updateView(rootView, attrs, taskToken, onDrawCallback)
         Trace.endSection()
     }
 

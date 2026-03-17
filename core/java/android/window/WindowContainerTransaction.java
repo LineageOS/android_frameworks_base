@@ -223,6 +223,24 @@ public final class WindowContainerTransaction implements Parcelable {
     }
 
     /**
+     * Send a SurfaceControl transaction to the server, which the server will apply in sync when
+     * the main window is drawn with the same seqId. This is used during drag-resizing, so the
+     * transaction of drawing the main window can be applied togerther with the transaction of
+     * drawing the window decoration.
+     * @hide
+     */
+    @NonNull
+    public WindowContainerTransaction setWindowDecorationTransaction(
+            @NonNull WindowContainerToken container, int seqId,
+            @NonNull SurfaceControl.Transaction t) {
+        final Change chg = getOrCreateChange(container.asBinder());
+        chg.mSeqId = seqId;
+        chg.mWindowDecorationTransaction = t;
+        chg.mChangeMask |= Change.CHANGE_WINDOW_DECORATION_TRANSACTION;
+        return this;
+    }
+
+    /**
      * Set the windowing mode of children of a given root task, without changing
      * the windowing mode of the Task itself. This can be used during transitions
      * for example to make the activity render it's fullscreen configuration
@@ -1820,6 +1838,7 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE = 1 << 16;
         public static final int CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN = 1 << 17;
         public static final int CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN = 1 << 18;
+        public static final int CHANGE_WINDOW_DECORATION_TRANSACTION = 1 << 19;
 
 
         @IntDef(flag = true, prefix = { "CHANGE_" }, value = {
@@ -1841,7 +1860,8 @@ public final class WindowContainerTransaction implements Parcelable {
                 CHANGE_HANDLE_PACKAGE_UPDATE,
                 CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE,
                 CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN,
-                CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN
+                CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN,
+                CHANGE_WINDOW_DECORATION_TRANSACTION
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface ChangeMask {}
@@ -1874,6 +1894,10 @@ public final class WindowContainerTransaction implements Parcelable {
         private int mWindowingMode = -1;
         private @SelfMovable int mSelfMovable = SELF_MOVABLE_UNSET;
         private @RequestAllowMode int mFullscreenRequestAllowMode = REQUEST_ALLOW_MODE_INHERIT;
+
+        private int mSeqId = -1;
+        @Nullable
+        private SurfaceControl.Transaction mWindowDecorationTransaction = null;
 
         private boolean mLaunchNextToBubble = false;
 
@@ -1912,6 +1936,11 @@ public final class WindowContainerTransaction implements Parcelable {
             mActivityWindowingMode = in.readInt();
             mSelfMovable = in.readInt();
             mFullscreenRequestAllowMode = in.readInt();
+            mSeqId = in.readInt();
+            if ((mChangeMask & Change.CHANGE_WINDOW_DECORATION_TRANSACTION) != 0) {
+                mWindowDecorationTransaction =
+                        SurfaceControl.Transaction.CREATOR.createFromParcel(in);
+            }
         }
 
         /**
@@ -1983,6 +2012,14 @@ public final class WindowContainerTransaction implements Parcelable {
             }
             if (other.mFullscreenRequestAllowMode != REQUEST_ALLOW_MODE_INHERIT) {
                 mFullscreenRequestAllowMode = other.mFullscreenRequestAllowMode;
+            }
+            if ((other.mChangeMask & CHANGE_WINDOW_DECORATION_TRANSACTION) != 0) {
+                if (transfer) {
+                    mSeqId = other.mSeqId;
+                    mWindowDecorationTransaction = other.mWindowDecorationTransaction;
+                    other.mSeqId = -1;
+                    other.mWindowDecorationTransaction = null;
+                }
             }
             if (other.mRelativeBounds != null) {
                 mRelativeBounds = transfer
@@ -2142,6 +2179,22 @@ public final class WindowContainerTransaction implements Parcelable {
             return mFullscreenRequestAllowMode;
         }
 
+        /**
+         * Returns the ID of the frame that the window decoration is drawn for.
+         */
+        public int getSeqId() {
+            return mSeqId;
+        }
+
+        /**
+         * Returns the {@link SurfaceControl.Transaction} which collects the operations done by the
+         * WindowDecoration for a specific frame.
+         */
+        @Nullable
+        public SurfaceControl.Transaction getWindowDecorationTransaction() {
+            return mWindowDecorationTransaction;
+        }
+
         @ChangeMask
         public int getChangeMask() {
             return mChangeMask;
@@ -2245,6 +2298,12 @@ public final class WindowContainerTransaction implements Parcelable {
                         .append(DebugUtils.valueToString(FullscreenRequestHandler.class,
                                 "REQUEST_ALLOW_MODE_", mFullscreenRequestAllowMode)).append(",");
             }
+            if (mSeqId != -1) {
+                sb.append("mSeqId:").append(mSeqId).append(",");
+            }
+            if (mWindowDecorationTransaction != null) {
+                sb.append("hasWindowDecorationTransaction,");
+            }
             if (mBoundsChangeTransaction != null) {
                 sb.append("hasBoundsTransaction,");
             }
@@ -2298,6 +2357,10 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeInt(mActivityWindowingMode);
             dest.writeInt(mSelfMovable);
             dest.writeInt(mFullscreenRequestAllowMode);
+            dest.writeInt(mSeqId);
+            if (mWindowDecorationTransaction != null) {
+                mWindowDecorationTransaction.writeToParcel(dest, flags);
+            }
         }
 
         @Override

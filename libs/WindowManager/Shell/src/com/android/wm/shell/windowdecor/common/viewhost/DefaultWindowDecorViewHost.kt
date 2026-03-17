@@ -22,6 +22,7 @@ import android.view.Display
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
+import android.view.WindowlessWindowManager
 import android.window.WindowContainerToken
 import androidx.tracing.Trace
 import com.android.internal.annotations.VisibleForTesting
@@ -63,6 +64,20 @@ class DefaultWindowDecorViewHost(
         Trace.beginSection("DefaultWindowDecorViewHost#updateView")
         clearCurrentUpdateJob()
         updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawTransaction)
+        Trace.endSection()
+    }
+
+    override fun updateViewWithOnDrawCallback(
+        taskToken: WindowContainerToken,
+        view: View,
+        attrs: WindowManager.LayoutParams,
+        configuration: Configuration,
+        touchableRegion: Region?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
+    ) {
+        Trace.beginSection("DefaultWindowDecorViewHost#updateViewWithOnDrawCallback")
+        clearCurrentUpdateJob()
+        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawCallback)
         Trace.endSection()
     }
 
@@ -111,6 +126,21 @@ class DefaultWindowDecorViewHost(
         viewHostAdapter.prepareViewHost(configuration, touchableRegion)
         onDrawTransaction?.let { viewHostAdapter.applyTransactionOnDraw(it) }
         viewHostAdapter.updateView(view, attrs, taskToken)
+        Trace.endSection()
+    }
+
+    private fun updateViewHost(
+        taskToken: WindowContainerToken?,
+        view: View,
+        attrs: WindowManager.LayoutParams,
+        configuration: Configuration,
+        touchableRegion: Region?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
+    ) {
+        Trace.beginSection("DefaultWindowDecorViewHost#updateViewHost")
+        view.layoutDirection = configuration.layoutDirection
+        viewHostAdapter.prepareViewHost(configuration, touchableRegion)
+        viewHostAdapter.updateView(view, attrs, taskToken, onDrawCallback)
         Trace.endSection()
     }
 
