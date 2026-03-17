@@ -298,9 +298,11 @@ abstract class CaptionController<T>(
                 require(!params.applyStartTransactionOnDraw) {
                     "Cannot use sync draw tx with async relayout"
                 }
-                viewHost.updateViewAsync(view, lp, taskInfo.configuration, touchableRegion)
+                viewHost.updateViewAsync(taskInfo.token, view, lp, taskInfo.configuration,
+                    touchableRegion)
             } else {
                 viewHost.updateView(
+                    taskInfo.token,
                     view,
                     lp,
                     taskInfo.configuration,

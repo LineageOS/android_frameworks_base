@@ -137,9 +137,6 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 
-import kotlinx.coroutines.CoroutineScope;
-import kotlinx.coroutines.MainCoroutineDispatcher;
-
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Ignore;
@@ -152,6 +149,9 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 import java.util.function.Supplier;
+
+import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.MainCoroutineDispatcher;
 
 /**
  * Tests for {@link DesktopModeWindowDecoration}.
@@ -1133,7 +1133,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
 
         ArgumentCaptor<WindowManager.LayoutParams> captor = ArgumentCaptor.forClass(
                 WindowManager.LayoutParams.class);
-        verify(mMockWindowDecorViewHost).updateViewAsync(any(), captor.capture(), any(), any());
+        verify(mMockWindowDecorViewHost).updateViewAsync(any(), any(), captor.capture(), any(),
+                any());
         WindowManager.LayoutParams lp = captor.getValue();
         assertThat(lp.height).isEqualTo(cutoutSize);
     }
@@ -1153,7 +1154,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
 
         ArgumentCaptor<WindowManager.LayoutParams> captor = ArgumentCaptor.forClass(
                 WindowManager.LayoutParams.class);
-        verify(mMockWindowDecorViewHost).updateView(any(), captor.capture(), any(), any(), any());
+        verify(mMockWindowDecorViewHost).updateView(any(), any(), captor.capture(), any(), any(),
+                any());
         WindowManager.LayoutParams lp = captor.getValue();
         assertThat(lp.height).isEqualTo(desktopHeaderHeight);
     }
@@ -1476,7 +1478,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
 
     @Test
     @EnableFlags({com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
- com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN})
+            com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN})
     public void capturedLink_desktopNotAvailable_linkNotUsed() {
         mDesktopState.getOverrideDesktopModeSupportPerDisplay().put(Display.DEFAULT_DISPLAY, false);
         final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(true /* visible */);
@@ -1965,7 +1967,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
             DragDetector.MotionEventHandler {
 
         @Override
-        public void onClick(View v) {}
+        public void onClick(View v) {
+        }
 
         @Override
         public boolean onGenericMotion(View v, MotionEvent event) {
@@ -2012,8 +2015,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 @NonNull WindowDecorationActions windowDecorationActions,
                 @NonNull ActivityManager.RunningTaskInfo taskInfo,
                 @NonNull Context decorWindowContext,
-                @NonNull Function2<? super Integer,? super Integer,? extends Point>
-                    positionSupplier,
+                @NonNull Function2<? super Integer, ? super Integer, ? extends Point>
+                        positionSupplier,
                 @NonNull Supplier<SurfaceControl.Transaction> transactionSupplier,
                 @NonNull DesktopModeUiEventLogger desktopModeUiEventLogger,
                 @NonNull SplitScreenController splitScreenController,

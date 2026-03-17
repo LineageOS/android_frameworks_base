@@ -66,6 +66,7 @@ import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalViewHostViewContainer;
+import com.android.wm.shell.windowdecor.caption.CaptionController;
 import com.android.wm.shell.windowdecor.caption.OccludingElement;
 import com.android.wm.shell.windowdecor.common.CaptionRegionHelper;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
@@ -385,10 +386,10 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             if (params.mApplyStartTransactionOnDraw) {
                 throw new IllegalArgumentException("Cannot use sync draw tx with async relayout");
             }
-            mViewHost.updateViewAsync(outResult.mRootView, lp, mTaskInfo.configuration,
-                    touchableRegion);
+            mViewHost.updateViewAsync(mTaskInfo.token, outResult.mRootView, lp,
+                    mTaskInfo.configuration, touchableRegion);
         } else {
-            mViewHost.updateView(outResult.mRootView, lp, mTaskInfo.configuration,
+            mViewHost.updateView(mTaskInfo.token, outResult.mRootView, lp, mTaskInfo.configuration,
                     touchableRegion, params.mApplyStartTransactionOnDraw ? startT : null);
         }
         Trace.endSection();

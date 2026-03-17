@@ -27,6 +27,7 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR
 import android.widget.FrameLayout
+import android.window.WindowContainerToken
 import androidx.tracing.Trace
 import com.android.app.tracing.traceSection
 import com.android.internal.annotations.VisibleForTesting
@@ -87,6 +88,7 @@ class ReusableWindowDecorViewHost(
     }
 
     override fun updateView(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
@@ -95,11 +97,12 @@ class ReusableWindowDecorViewHost(
     ) {
         Trace.beginSection("ReusableWindowDecorViewHost#updateView")
         clearCurrentUpdateJob()
-        updateViewHost(view, attrs, configuration, touchableRegion, onDrawTransaction)
+        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawTransaction)
         Trace.endSection()
     }
 
     override fun updateViewAsync(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
@@ -110,6 +113,7 @@ class ReusableWindowDecorViewHost(
         currentUpdateJob =
             mainScope.launch {
                 updateViewHost(
+                    taskToken,
                     view,
                     attrs,
                     configuration,
@@ -124,6 +128,7 @@ class ReusableWindowDecorViewHost(
         traceSection(traceTag = TRACE_TAG_WINDOW_MANAGER, name = "$TAG#reset") {
             clearCurrentUpdateJob()
             updateViewHost(
+                taskToken = WindowContainerToken.createProxy(""),
                 view = null,
                 defaultLayoutParams,
                 context.resources.configuration,
@@ -138,6 +143,7 @@ class ReusableWindowDecorViewHost(
     }
 
     private fun updateViewHost(
+        taskToken: WindowContainerToken?,
         view: View?,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
@@ -155,7 +161,7 @@ class ReusableWindowDecorViewHost(
                 rootView.addView(view)
             }
         }
-        viewHostAdapter.updateView(rootView, attrs)
+        viewHostAdapter.updateView(rootView, attrs, taskToken)
         Trace.endSection()
     }
 

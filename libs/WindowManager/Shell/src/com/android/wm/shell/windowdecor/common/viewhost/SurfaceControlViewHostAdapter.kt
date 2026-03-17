@@ -25,6 +25,7 @@ import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowlessWindowManager
+import android.window.WindowContainerToken
 import androidx.tracing.Trace
 import com.android.internal.annotations.VisibleForTesting
 
@@ -83,7 +84,11 @@ open class SurfaceControlViewHostAdapter(
     }
 
     /** Update the view hierarchy of the view host. */
-    open fun updateView(view: View, attrs: WindowManager.LayoutParams) {
+    open fun updateView(
+        view: View,
+        attrs: WindowManager.LayoutParams,
+        taskToken: WindowContainerToken?
+    ) {
         if (requireViewHost().view == null) {
             Trace.beginSection("SurfaceControlViewHostAdapter#updateView-setView")
             requireViewHost().setView(view, attrs)
@@ -94,6 +99,12 @@ open class SurfaceControlViewHostAdapter(
             requireViewHost().relayout(attrs)
             Trace.endSection()
         }
+        // This needs to be called after setView() in order for the windowless window to be added to
+        // the display
+        requireWindowlessWindowManager().setAssociatedWindowContainer(
+            requireViewHost().windowToken?.asBinder(),
+            taskToken
+        )
     }
 
     /** Release the view host and remove the backing surface. */
