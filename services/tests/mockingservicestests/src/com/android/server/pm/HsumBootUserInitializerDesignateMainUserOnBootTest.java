@@ -32,7 +32,6 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
 
     private final boolean mIsDebuggable;
     private final boolean mSysPropDesignateMainUser;
-    private final boolean mFlagDemoteMainUser;
     private final boolean mConfigCreateInitialAdminUser;
     private final boolean mConfigDesignateMainUser;
     private final boolean mConfigIsMainUserPermanentAdmin;
@@ -41,7 +40,7 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
     // Indices used on cloneBaseline()
     private static final int INDEX_DEBUGGABLE = 0;
     private static final int INDEX_SYSPROP = 1;
-    private static final int INDEX_RESULT = 6;
+    private static final int INDEX_RESULT = 5;
 
     /**
      * Arguments baseline, i.e., the behavior without emulating using a system property.
@@ -49,100 +48,57 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
     private static final Object[][] BASELINE = {
         // Note: entries below are broken in 3 lines to make them easier to read / maintain:
         // - build type and emulation
-        // - input (configs)
+        // - input (3 configs: CREATE_INITIAL, DESIGNATE_MAIN, and IS_PERM_ADM)
         // - expected output
 
-        // original (only 2 configs used)
+        // original (only 2 configs - DESIGNATE_MAIN and CFG_IS_PERM_ADM - used)
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(false),
+                CFG_CREATE_INITIAL(false), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(false),
                 RESULT(false)
         },
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(true),
+                CFG_CREATE_INITIAL(false), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(true),
                 RESULT(true)
         },
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(false),
+                CFG_CREATE_INITIAL(false), CFG_DESIGNATE_MAIN(true), CFG_IS_PERM_ADM(false),
                 RESULT(true)
         },
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(true),
+                CFG_CREATE_INITIAL(false), CFG_DESIGNATE_MAIN(true), CFG_IS_PERM_ADM(true),
                 RESULT(true)
         },
-        // added FLAG and CFG_CREATE_INITIAL
-        // FLAG(false), CFG_CREATE_INITIAL(true) - everything but first equals to original
-        {
-                // This is special case used to guard the config by the flag (RESULT true)
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(false),
-                RESULT(true)
-        },
+
+        // added CREATE_INITIAL(true) - everything scenario but first equals to original
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(true),
+                CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(false),
                 RESULT(true)
         },
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(false),
+                CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(true),
                 RESULT(true)
         },
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(false), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(true),
-                RESULT(true)
-        },
-        // FLAG(true), CFG_CREATE_INITIAL(false) - everything equals to original
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(false),
-                RESULT(false)
-        },
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(true),
+                CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(true), CFG_IS_PERM_ADM(false),
                 RESULT(true)
         },
         {
                 DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(false),
-                RESULT(true)
-        },
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(false), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(true),
-                RESULT(true)
-        },
-        // FLAG(true), CFG_CREATE_INITIAL(true) - everything equals to original
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(false),
-                RESULT(false)
-        },
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(false), CFG_IS_PERM_ADM(true),
-                RESULT(true)
-        },
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(false),
-                RESULT(true)
-        },
-        {
-                DEBUGGABLE(false), SYSPROP(false),
-                FLAG(true), CFG_CREAT_INITIAL(true), CFG_DESIGNATE(true), CFG_IS_PERM_ADM(true),
+                CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(true), CFG_IS_PERM_ADM(true),
                 RESULT(true)
         }
     };
 
     /** Useless javadoc to make checkstyle happy... */
-    @Parameters(name =
-            "{index}: dbgBuild={0},sysprop={1},flag={2},cfgCreateIU={3},cfgDesignateMU={4},cfgIsMUPermAdm={5},result={6}")
+    @Parameters(name = "{index}: dbgBuild={0},sysprop={1},cfgCreateIU={2},cfgDesignateMU={3},"
+            + "cfgIsMUPermAdm={4},result={5}")
     public static List<Object[]> junitParametersPassedToConstructor() {
         List<Object[]> parameters = new ArrayList<>(BASELINE.length * 4);
 
@@ -162,19 +118,17 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
     }
 
     public HsumBootUserInitializerDesignateMainUserOnBootTest(boolean isDebuggable,
-            boolean sysPropDesignateMainUser, boolean flagDemoteMainUser,
-            boolean configCreateInitialAdminUser, boolean configDesignateMainUser,
-            boolean configIsMainUserPermanentAdmin,  boolean result) {
+            boolean sysPropDesignateMainUser, boolean configCreateInitialAdminUser,
+            boolean configDesignateMainUser, boolean configIsMainUserPermanentAdmin,
+            boolean result) {
         mSysPropDesignateMainUser = sysPropDesignateMainUser;
         mIsDebuggable = isDebuggable;
-        mFlagDemoteMainUser = flagDemoteMainUser;
         mConfigCreateInitialAdminUser = configCreateInitialAdminUser;
         mConfigDesignateMainUser = configDesignateMainUser;
         mConfigIsMainUserPermanentAdmin = configIsMainUserPermanentAdmin;
         mResult = result;
         Log.v(mTag, "Constructor: isDebuggable=" + isDebuggable
                 + ", sysPropDesignateMainUser=" + sysPropDesignateMainUser
-                + ", flagDemoteMainUser=" + flagDemoteMainUser
                 + ", configCreateInitialAdminUser=" + configCreateInitialAdminUser
                 + ", configDesignateMainUser=" + configDesignateMainUser
                 + ", configIsMainUserPermanentAdmin=" + configIsMainUserPermanentAdmin
@@ -185,7 +139,6 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
     public void testDesignateMainUserOnBoot() {
         mockSysPropDesignateMainUser(mSysPropDesignateMainUser);
         mockIsDebuggable(mIsDebuggable);
-        setDemoteMainUserFlag(mFlagDemoteMainUser);
         mockConfigDesignateMainUser(mConfigDesignateMainUser);
         mockConfigIsMainUserPermanentAdmin(mConfigIsMainUserPermanentAdmin);
         mockConfigCreateInitialAdminUserOnHsum(mConfigCreateInitialAdminUser);

@@ -257,13 +257,6 @@ flag {
 }
 
 flag {
-     name: "demote_main_user"
-     namespace: "multiuser"
-     description: "Remove the FLAG_MAIN on boot when the device doesn't support Main User anymore"
-     bug: "402486365"
-}
-
-flag {
      name: "hsu_device_provisioner"
      namespace: "multiuser"
      description: "Use new HsuDeviceProvisioner class for all device provisioning related activities when booting device in HSUM"
