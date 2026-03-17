@@ -17,7 +17,9 @@
 package com.android.server.media;
 
 import static android.content.pm.PackageManager.GET_RESOLVED_FILTER;
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -128,7 +130,6 @@ final class MediaRoute2ProviderWatcher {
             ServiceInfo serviceInfo = resolveInfo.serviceInfo;
             if (serviceInfo != null) {
                 boolean isSelfScanOnlyProvider = false;
-                boolean supportsSystemMediaRouting = false;
                 Iterator<String> categoriesIterator = resolveInfo.filter.categoriesIterator();
                 if (categoriesIterator != null) {
                     while (categoriesIterator.hasNext()) {
@@ -139,26 +140,29 @@ final class MediaRoute2ProviderWatcher {
                 }
                 int sourceIndex = findProvider(serviceInfo.packageName, serviceInfo.name);
                 if (sourceIndex < 0) {
-                    // TODO: b/479156700 - Guard system media routing behind a "privileged routing"
-                    // permission.
-                    supportsSystemMediaRouting &= Flags.enableMirroringInMediaRouter2();
+                    boolean supportsPrivilegedRouting =
+                            Flags.enableMirroringInMediaRouter2()
+                                    && mPackageManager.checkPermission(
+                                                    Manifest.permission.REMOTE_DISPLAY_PROVIDER,
+                                                    serviceInfo.packageName)
+                                            == PERMISSION_GRANTED;
                     MediaRoute2ProviderServiceProxy proxy =
                             new MediaRoute2ProviderServiceProxy(
                                     mContext,
                                     mHandler.getLooper(),
                                     new ComponentName(serviceInfo.packageName, serviceInfo.name),
                                     isSelfScanOnlyProvider,
-                                    supportsSystemMediaRouting,
+                                    supportsPrivilegedRouting,
                                     mUserId);
                     Slog.i(
                             TAG,
                             TextUtils.formatSimple(
                                     "Enabling proxy for MediaRoute2ProviderService: %s"
-                                        + " (isSelfScan=%b, supportsSystemMediaRouting=%b,"
-                                        + " userId=%d)",
+                                            + " (isSelfScan=%b, supportsPrivilegedRouting=%b,"
+                                            + " userId=%d)",
                                     proxy.mComponentName,
                                     isSelfScanOnlyProvider,
-                                    supportsSystemMediaRouting,
+                                    supportsPrivilegedRouting,
                                     mUserId));
                     proxy.start(/* rebindIfDisconnected= */ false);
                     mProxies.add(targetIndex++, proxy);

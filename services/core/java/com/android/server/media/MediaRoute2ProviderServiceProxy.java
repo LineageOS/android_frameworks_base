@@ -71,7 +71,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     private final int mUserId;
     private final Handler mHandler;
     private final boolean mIsSelfScanOnlyProvider;
-    private final boolean mSupportsSystemMediaRouting;
+    private final boolean mSupportsPrivilegedRouting;
     private final ServiceConnection mServiceConnection = new ServiceConnectionImpl();
 
     // Connection state
@@ -101,7 +101,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             @NonNull Looper looper,
             @NonNull ComponentName componentName,
             boolean isSelfScanOnlyProvider,
-            boolean supportsSystemMediaRouting,
+            boolean supportsPrivilegedRouting,
             int userId) {
         super(componentName, /* isSystemRouteProvider= */ false);
         mContext = Objects.requireNonNull(context, "Context must not be null.");
@@ -109,7 +109,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         mRequestIdToSessionCreationRequest = new LongSparseArray<>();
         mSessionOriginalIdToTransferRequest = new HashMap<>();
         mIsSelfScanOnlyProvider = isSelfScanOnlyProvider;
-        mSupportsSystemMediaRouting = supportsSystemMediaRouting;
+        mSupportsPrivilegedRouting = supportsPrivilegedRouting;
         mUserId = userId;
         mHandler = new Handler(looper);
     }
@@ -277,7 +277,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
      * <p>The reasons to bind are:
      *
      * <ul>
-     *   <li>There's an active scan and this provider supports system media routing.
+     *   <li>There's an active scan and this provider supports privileged routing.
      *   <li>There's an active routing session against this provider.
      *   <li>There's a non-empty {@link RouteDiscoveryPreference#getPreferredFeatures()} that's
      *       relevant to this provider (that is, this provider is public, or the app that owns this
@@ -288,17 +288,17 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         if (!mRunning) {
             return false;
         }
-        // We also bind if this provider supports system media routing, because even if an app
+        // We also bind if this provider supports privileged routing, because even if an app
         // doesn't have any registered discovery preference, we should still be able to route their
-        // system media.
-        boolean bindDueToSystemMediaRoutingSupport =
+        // privileged media.
+        boolean bindDueToPrivilegedRoutingSupport =
                 mLastDiscoveryPreference != null
                         && mLastDiscoveryPreference.shouldPerformActiveScan()
-                        && mSupportsSystemMediaRouting;
-        boolean bindDueToOngoingSystemMediaRoutingSessions = false;
+                        && mSupportsPrivilegedRouting;
+        boolean bindDueToOngoingPrivilegedRoutingSessions = false;
         if (!getSessionInfos().isEmpty()
-                || bindDueToOngoingSystemMediaRoutingSessions
-                || bindDueToSystemMediaRoutingSupport) {
+                || bindDueToOngoingPrivilegedRoutingSessions
+                || bindDueToPrivilegedRoutingSupport) {
             return true;
         }
         boolean anAppIsScanning =
@@ -658,20 +658,20 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         }
         return TextUtils.formatSimple(
                 "ProviderServiceProxy - package: %s, bound: %b, connection (active:%b, ready:%b), "
-                        + "system media=%b, pending (session creations: %d, transfers: %d)",
+                        + "privileged=%b, pending (session creations: %d, transfers: %d)",
                 mComponentName.getPackageName(),
                 mBound,
                 mActiveConnection != null,
                 mConnectionReady,
-                mSupportsSystemMediaRouting,
+                mSupportsPrivilegedRouting,
                 pendingSessionCreationCount,
                 pendingTransferCount);
     }
 
     /**
-     * Callback for events related to system media sessions.
+     * Callback for events related to privileged sessions.
      *
-     * @see MediaRoute2ProviderService#onCreateSystemRoutingSession
+     * @see MediaRoute2Info#getSupportedRoutingTypes()
      */
     public interface SystemMediaSessionCallback {
 
@@ -713,7 +713,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
         Connection(IMediaRoute2ProviderService serviceBinder) {
             mService = serviceBinder;
-            mCallbackStub = new ServiceCallbackStub(this, mSupportsSystemMediaRouting);
+            mCallbackStub = new ServiceCallbackStub(this, mSupportsPrivilegedRouting);
         }
 
         public boolean register() {
@@ -833,11 +833,11 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     private static final class ServiceCallbackStub extends
             IMediaRoute2ProviderServiceCallback.Stub {
         private final WeakReference<Connection> mConnectionRef;
-        private final boolean mAllowSystemMediaRoutes;
+        private final boolean mAllowPrivilegedMediaRoutes;
 
-        ServiceCallbackStub(Connection connection, boolean allowSystemMediaRoutes) {
+        ServiceCallbackStub(Connection connection, boolean allowPrivilegedMediaRoutes) {
             mConnectionRef = new WeakReference<>(connection);
-            mAllowSystemMediaRoutes = allowSystemMediaRoutes;
+            mAllowPrivilegedMediaRoutes = allowPrivilegedMediaRoutes;
         }
 
         public void dispose() {
@@ -871,9 +871,9 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                                     + route);
                 }
 
-                if (route.supportsPrivilegedRoutingTypes() && !mAllowSystemMediaRoutes) {
+                if (route.supportsPrivilegedRoutingTypes() && !mAllowPrivilegedMediaRoutes) {
                     throw new SecurityException(
-                            "This provider is not allowed to publish routes that support system"
+                            "This provider is not allowed to publish routes that support privileged"
                                     + " media routing. Disallowed route: "
                                     + route);
                 }
