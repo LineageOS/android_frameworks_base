@@ -119,9 +119,6 @@ class DesktopMixedTransitionHandler(
 
     /** Starts close transition and handles or delegates desktop task close animation. */
     override fun startRemoveTransition(wct: WindowContainerTransaction?): IBinder {
-        if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_EXIT_TRANSITIONS_BUGFIX.isTrue) {
-            return freeformTaskTransitionHandler.startRemoveTransition(wct)
-        }
         requireNotNull(wct)
         return transitions
             .startTransition(WindowManager.TRANSIT_CLOSE, wct, /* handler= */ this)

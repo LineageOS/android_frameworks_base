@@ -458,16 +458,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_exit_transitions_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables exit desktop windowing transition & motion polish changes"
-    bug: "380224768"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_windowing_free_floating_pip"
     namespace: "lse_desktop_experience"
     description: "Enables free-floating PiP in desktop windowing."
