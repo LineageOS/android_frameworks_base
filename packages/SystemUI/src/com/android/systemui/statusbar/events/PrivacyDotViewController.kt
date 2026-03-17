@@ -130,11 +130,54 @@ constructor(
     @ScreenDecorationsThread val uiExecutor: DelayableExecutor,
     @Assisted private val displayId: Int,
     private val shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>?,
+    private val privacyConfig: PrivacyConfig? = null,
 ) : PrivacyDotViewController {
+
+    /**
+     * Secondary constructor for backward compatibility with external subclasses (e.g., Car
+     * SystemUI).
+     *
+     * Dagger's @AssistedInject requires exactly one constructor annotated with @AssistedInject and
+     * forbids @JvmOverloads. This secondary constructor allows Java subclasses in other
+     * repositories to invoke super(...) without providing [privacyConfig], preserving repository
+     * boundaries.
+     *
+     * TODO(514668321): Consolidate into single constructor and update all callers.
+     */
+    constructor(
+        mainExecutor: Executor,
+        scope: CoroutineScope,
+        stateController: StatusBarStateController,
+        configurationController: ConfigurationController,
+        contentInsetsProvider: StatusBarContentInsetsProvider,
+        animationScheduler: SystemStatusAnimationScheduler,
+        shadeInteractor: ShadeInteractor,
+        avControlsChipInteractor: AvControlsChipInteractor,
+        uiExecutor: DelayableExecutor,
+        displayId: Int,
+        shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>?,
+    ) : this(
+        mainExecutor,
+        scope,
+        stateController,
+        configurationController,
+        contentInsetsProvider,
+        animationScheduler,
+        shadeInteractor,
+        avControlsChipInteractor,
+        uiExecutor,
+        displayId,
+        shadeDisplaysInteractor,
+        null,
+    )
+
     private lateinit var tl: View
     private lateinit var tr: View
     private lateinit var bl: View
     private lateinit var br: View
+
+    private val isLocationAvailable: Boolean
+        get() = privacyConfig?.locationAvailable ?: locationIndicatorsEnabled()
 
     // Only can be modified on @UiThread
     override var currentViewState: ViewState = ViewState()
@@ -588,15 +631,18 @@ constructor(
     @UiThread
     override fun updateDotView(state: ViewState) {
         val shouldShow = state.shouldShowDot()
-        if (locationIndicatorsEnabled()) {
+        if (isLocationAvailable) {
             if (shouldShow && state.designatedCorner != null) {
                 val dot = state.designatedCorner
                 val privacyDotView = dot.findViewById<ImageView>(R.id.privacy_dot)
                 (privacyDotView.drawable?.mutate() as? GradientDrawable)?.let { drawable ->
                     val isLocationOnly = state.systemPrivacyEventLocationOnlyIsActive
-                    val colorRes = PrivacyConfig.Companion.getPrivacyColor(isLocationOnly)
-                    val outlineRes = PrivacyConfig.Companion.getPrivacyOutlineColor(isLocationOnly)
-                    val stroke = PrivacyConfig.Companion.getPrivacyOutlineStroke(isLocationOnly)
+                    val colorRes =
+                        PrivacyConfig.Companion.getPrivacyColor(dot.context, isLocationOnly)
+                    val outlineRes =
+                        PrivacyConfig.Companion.getPrivacyOutlineColor(dot.context, isLocationOnly)
+                    val stroke =
+                        PrivacyConfig.Companion.getPrivacyOutlineStroke(dot.context, isLocationOnly)
                     val color = dot.context.getColor(colorRes)
                     val outlineColor = dot.context.getColor(outlineRes)
 
@@ -624,7 +670,7 @@ constructor(
                 privacyItems: List<PrivacyItem>?,
             ): Animator? {
                 synchronized(lock) {
-                    if (locationIndicatorsEnabled()) {
+                    if (isLocationAvailable) {
                         nextViewState =
                             nextViewState.copy(
                                 systemPrivacyEventIsActive = true,

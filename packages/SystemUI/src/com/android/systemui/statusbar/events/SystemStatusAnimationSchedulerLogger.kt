@@ -1,9 +1,9 @@
 package com.android.systemui.statusbar.events
 
-import android.location.flags.Flags.locationIndicatorsEnabled
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
+import com.android.systemui.privacy.PrivacyConfig
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState
 import javax.inject.Inject
 
@@ -11,7 +11,10 @@ import javax.inject.Inject
 @SysUISingleton
 class SystemStatusAnimationSchedulerLogger
 @Inject
-constructor(@SystemStatusAnimationSchedulerLog private val logBuffer: LogBuffer) {
+constructor(
+    private val privacyConfig: PrivacyConfig,
+    @SystemStatusAnimationSchedulerLog private val logBuffer: LogBuffer,
+) {
 
     fun logScheduleEvent(event: StatusEvent) {
         logBuffer.log(
@@ -46,7 +49,7 @@ constructor(@SystemStatusAnimationSchedulerLog private val logBuffer: LogBuffer)
     }
 
     fun logNotifyEvent(event: StatusEvent) {
-        if (locationIndicatorsEnabled()) {
+        if (privacyConfig.locationAvailable) {
             logBuffer.log(
                 TAG,
                 LogLevel.DEBUG,

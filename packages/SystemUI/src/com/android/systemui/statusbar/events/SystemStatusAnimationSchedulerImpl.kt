@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.events
 
-import android.location.flags.Flags.locationIndicatorsEnabled
 import android.os.Process
 import android.provider.DeviceConfig
 import android.view.Display
@@ -28,6 +27,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.privacy.PrivacyConfig
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.AnimatingIn
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.AnimatingOut
@@ -88,6 +88,7 @@ constructor(
     private val logger: SystemStatusAnimationSchedulerLogger?,
     @Main private val mainCoroutineContext: CoroutineContext,
     @Main private val mainExecutor: Executor,
+    private val privacyConfig: PrivacyConfig,
 ) : SystemStatusAnimationScheduler {
 
     companion object {
@@ -177,7 +178,7 @@ constructor(
         }
 
         if (
-            locationIndicatorsEnabled() &&
+            privacyConfig.locationAvailable &&
                 event is PrivacyEvent &&
                 event.privacyItems.isNotEmpty() &&
                 hasPersistentDot
@@ -425,7 +426,7 @@ constructor(
         val anims: List<Animator> =
             listeners.mapNotNull {
                 var privacyItems: List<PrivacyItem>? = null
-                if (locationIndicatorsEnabled() && event is PrivacyEvent) {
+                if (privacyConfig.locationAvailable && event is PrivacyEvent) {
                     privacyItems = event.privacyItems
                 }
                 it.onSystemStatusAnimationTransitionToPersistentDot(

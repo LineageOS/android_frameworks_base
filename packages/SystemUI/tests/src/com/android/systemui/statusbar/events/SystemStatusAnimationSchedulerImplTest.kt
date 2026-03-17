@@ -35,6 +35,7 @@ import com.android.systemui.animation.AnimatorTestRule
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.privacy.OngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyApplication
+import com.android.systemui.privacy.PrivacyConfig
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.PrivacyType
 import com.android.systemui.res.R
@@ -50,6 +51,7 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import com.android.systemui.statusbar.window.StatusBarWindowController
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
+import com.android.systemui.util.DeviceConfigProxyFake
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.time.FakeSystemClock
 import kotlinx.coroutines.CoroutineScope
@@ -864,6 +866,8 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
         displayId: Int = Display.DEFAULT_DISPLAY,
     ) {
         val coroutineScope = CoroutineScope(StandardTestDispatcher(testScope.testScheduler))
+        val deviceConfigProxy = DeviceConfigProxyFake()
+        val privacyConfig = PrivacyConfig(mContext, fakeExecutor, deviceConfigProxy, dumpManager)
         systemStatusAnimationScheduler =
             SystemStatusAnimationSchedulerImpl(
                 systemEventCoordinator,
@@ -876,6 +880,7 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
                 logger,
                 coroutineScope.coroutineContext,
                 fakeExecutor,
+                privacyConfig,
             )
         // add a mock listener
         systemStatusAnimationScheduler.addCallback(listener)

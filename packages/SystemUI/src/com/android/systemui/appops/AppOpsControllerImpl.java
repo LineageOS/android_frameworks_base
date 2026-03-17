@@ -26,7 +26,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.location.flags.Flags;
 import android.media.AudioManager;
 import android.media.AudioRecordingConfiguration;
 import android.os.Handler;
@@ -46,6 +45,7 @@ import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.privacy.PrivacyConfig;
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController;
 import com.android.systemui.util.Assert;
 import com.android.systemui.util.time.SystemClock;
@@ -88,6 +88,7 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
     private final AudioManager mAudioManager;
     private final IndividualSensorPrivacyController mSensorPrivacyController;
     private final SystemClock mClock;
+    private final PrivacyConfig mPrivacyConfig;
 
     private H mBGHandler;
     private final Executor mBgExecutor;
@@ -165,7 +166,8 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
             AudioManager audioManager,
             IndividualSensorPrivacyController sensorPrivacyController,
             BroadcastDispatcher dispatcher,
-            SystemClock clock
+            SystemClock clock,
+            PrivacyConfig privacyConfig
     ) {
         mDispatcher = dispatcher;
         mAppOps = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
@@ -182,6 +184,7 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
         mCameraDisabled = mSensorPrivacyController.isSensorBlocked(CAMERA);
         mContext = context;
         mClock = clock;
+        mPrivacyConfig = privacyConfig;
         dumpManager.registerDumpable(TAG, this);
     }
 
@@ -374,7 +377,8 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
         // We should keep this so we make sure it cannot time out.
         mBGHandler.removeCallbacksAndMessages(item);
         final long delay =
-                (Flags.locationIndicatorsEnabled() && isOpLocation(code))
+                (mPrivacyConfig.getLocationAvailable()
+                 && isOpLocation(code))
                         ? NOTED_OP_TIME_LOCATION_ONLY_DELAY_MS
                         : NOTED_OP_TIME_DELAY_MS;
         mBGHandler.scheduleRemoval(item, delay);

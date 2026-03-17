@@ -39,6 +39,7 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.privacy.PrivacyApplication
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.PrivacyType
+import com.android.systemui.privacy.privacyConfig
 import com.android.systemui.res.R
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
@@ -111,6 +112,7 @@ class PrivacyDotViewControllerTest(flags: FlagsParameterization) : SysuiTestCase
             uiExecutor = executor,
             displayId = DISPLAY_ID,
             shadeDisplaysInteractor = { kosmos.shadeDisplaysInteractor },
+            privacyConfig = kosmos.privacyConfig,
         )
 
     companion object {

@@ -70,7 +70,7 @@ class PrivacyConfigFlagsTest(flags: FlagsParameterization) : SysuiTestCase() {
     private lateinit var deviceConfigProxy: DeviceConfigProxy
 
     fun createPrivacyConfig(): PrivacyConfig {
-        return PrivacyConfig(executor, deviceConfigProxy, dumpManager)
+        return PrivacyConfig(mContext, executor, deviceConfigProxy, dumpManager)
     }
 
     @Before
