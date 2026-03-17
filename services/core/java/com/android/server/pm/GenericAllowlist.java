@@ -534,7 +534,16 @@ public abstract class GenericAllowlist<E> {
         // NOTE: must use LinkedHashSet to preserve order, otherwise test case would fail and dump()
         // wouldn't show the same order as the config.xml
         LinkedHashSet<String> set = new LinkedHashSet<>(elements.length);
-        for (String element : elements) {
+        for (int i = 0; i < elements.length; i++) {
+            String element = elements[i];
+            if (element == null) {
+                // Shouldn't happen in "real life" but could happen on unit tests. We could fix the
+                // tests by properly mocking the configs, but we better be safe than sorry (which
+                // would crash the system_server)
+                Slogf.wtf(mTag, "Null %s on element %d of config array (%s)", mSingularName, i,
+                        Arrays.toString(elements));
+                continue;
+            }
             E validElement = fromNormalizedName(element);
             if (validElement == null) {
                 Slogf.w(mTag, "Invalid %s from config: %s", mSingularName, element);

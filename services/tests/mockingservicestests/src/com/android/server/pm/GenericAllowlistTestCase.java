@@ -150,6 +150,14 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     }
 
     @Test
+    public final void testConstructor_nullNormalizedEntries() {
+        var allowlist = createAllowlist(null, getPermanentName1(), null, getPermanentName2(), null);
+
+        expectAllowed(allowlist, getPermanentElement1(), getPermanentElement2());
+        expectEffectiveAllowlist(allowlist, getPermanentElement1(), getPermanentElement2());
+    }
+
+    @Test
     public final void testIsAllowed_null() throws Exception {
         var allowlist = createAllowlist();
 
