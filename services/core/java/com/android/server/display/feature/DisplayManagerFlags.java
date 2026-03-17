@@ -45,10 +45,6 @@ public class DisplayManagerFlags {
             Flags.FLAG_DISPLAY_TOPOLOGY_API,
             Flags::displayTopologyApi);
 
-    private final FlagState mPowerThrottlingClamperFlagState = new FlagState(
-            Flags.FLAG_ENABLE_POWER_THROTTLING_CLAMPER,
-            Flags::enablePowerThrottlingClamper);
-
     private final FlagState mSyncedResolutionSwitch = new FlagState(
             com.android.graphics.surfaceflinger.flags.Flags.FLAG_SYNCED_RESOLUTION_SWITCH,
             com.android.graphics.surfaceflinger.flags.Flags::syncedResolutionSwitch
@@ -143,11 +139,6 @@ public class DisplayManagerFlags {
             Flags.FLAG_MINMODE_CAP_BRIGHTNESS_ENABLED,
             Flags::minmodeCapBrightnessEnabled
     );
-
-    /** Returns whether power throttling clamper is enabled on not. */
-    public boolean isPowerThrottlingClamperEnabled() {
-        return mPowerThrottlingClamperFlagState.isEnabled();
-    }
 
     public boolean isSyncedResolutionSwitchEnabled() {
         return mSyncedResolutionSwitch.isEnabled();
@@ -282,7 +273,6 @@ public class DisplayManagerFlags {
         pw.println("DisplayManagerFlags:");
         pw.println("--------------------");
         pw.println(" " + mDisplayTopologyApi);
-        pw.println(" " + mPowerThrottlingClamperFlagState);
         pw.println(" " + mSyncedResolutionSwitch);
         pw.println(" " + mFastHdrTransitions);
         pw.println(" " + mSensorBasedBrightnessThrottling);
