@@ -225,3 +225,13 @@ flag {
     description: "Allow global dispatch for TYPE_SPEECH_STATE_CHANGE"
     bug: "444032233"
 }
+
+flag {
+    name: "fix_a11y_service_connection_race"
+    namespace: "accessibility"
+    description: "Fix race conditions in AccessibilityServiceConnection during rapid toggling"
+    bug: "477137393"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

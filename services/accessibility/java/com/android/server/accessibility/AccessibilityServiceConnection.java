@@ -264,37 +264,99 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
         }
     }
 
+    /**
+     * The binder that is currently in the process of being connected during
+     * {@link #onServiceConnected}. This is used to deduplicate rapid, redundant OS callbacks
+     * before they can trigger state modifications or window token leaks.
+     *
+     * <p>This differs from {@link AbstractAccessibilityServiceConnection#mClientBinder}, which
+     * stores the finalized, established binder that has been fully initialized and linked
+     * to death.</p>
+     */
+    private IBinder mConnectingService = null;
+
     @Override
     public void onServiceConnected(ComponentName componentName, IBinder service) {
         AccessibilityUserState userState = mUserStateWeakReference.get();
+        if (Flags.fixA11yServiceConnectionRace()) {
+            synchronized (mLock) {
+                // if we are already connecting to this EXACT binder, ignore. This prevents
+                // concurrent duplicate callbacks from leaking tokens or destroying them.
+                if (mClientBinder == service || mConnectingService == service) {
+                    return;
+                }
+                // Check if this connection was already unbound/cancelled.
+                if (userState == null || !userState.getServiceConnections().contains(this)) {
+                    return;
+                }
+                mConnectingService = service;
+            }
+        }
+
         if (userState != null) {
             addWindowTokensForAllDisplays();
         }
+
+        boolean abortAndCleanupTokens = false;
         synchronized (mLock) {
-            if (mClientBinder != service) {
-                if (mClientBinder != null) {
-                    mClientBinder.unlinkToDeath(this, 0);
+            if (Flags.fixA11yServiceConnectionRace()) {
+                if (userState == null || !userState.getServiceConnections().contains(this)) {
+                    // If the userState is gone, or this connection was removed from the active
+                    // list (meaning it was unbound/cancelled) while adding tokens, we abort.
+                    abortAndCleanupTokens = true;
+                } else {
+                    if (mClientBinder != null) {
+                        mClientBinder.unlinkToDeath(this, 0);
+                    }
+                    mClientBinder = service;
+                    try {
+                        mClientBinder.linkToDeath(this, 0);
+                    } catch (RemoteException re) {
+                        Slog.e(LOG_TAG, "Failed registering death link");
+                        binderDied();
+                        return;
+                    }
+                    mClient = IAccessibilityServiceClient.Stub.asInterface(service);
+                    userState.addServiceLocked(this);
+                    mSystemSupport.onClientChangeLocked(false);
+                    // Initialize the service on the main handler after we're done setting up for
+                    // the new configuration (for example, initializing the input filter).
+                    mMainHandler.sendMessage(obtainMessage(
+                            AccessibilityServiceConnection::initializeService, this));
+                    if (requestImeApis()) {
+                        mSystemSupport.requestImeLocked(this);
+                    }
                 }
-                mClientBinder = service;
-                try {
-                    mClientBinder.linkToDeath(this, 0);
-                } catch (RemoteException re) {
-                    Slog.e(LOG_TAG, "Failed registering death link");
-                    binderDied();
-                    return;
+            } else {
+                if (mClientBinder != service) {
+                    if (mClientBinder != null) {
+                        mClientBinder.unlinkToDeath(this, 0);
+                    }
+                    mClientBinder = service;
+                    try {
+                        mClientBinder.linkToDeath(this, 0);
+                    } catch (RemoteException re) {
+                        Slog.e(LOG_TAG, "Failed registering death link");
+                        binderDied();
+                        return;
+                    }
+                }
+                mClient = IAccessibilityServiceClient.Stub.asInterface(service);
+                if (userState == null) return;
+                userState.addServiceLocked(this);
+                mSystemSupport.onClientChangeLocked(false);
+                // Initialize the service on the main handler after we're done setting up for
+                // the new configuration (for example, initializing the input filter).
+                mMainHandler.sendMessage(obtainMessage(
+                        AccessibilityServiceConnection::initializeService, this));
+                if (requestImeApis()) {
+                    mSystemSupport.requestImeLocked(this);
                 }
             }
-            mClient = IAccessibilityServiceClient.Stub.asInterface(service);
-            if (userState == null) return;
-            userState.addServiceLocked(this);
-            mSystemSupport.onClientChangeLocked(false);
-            // Initialize the service on the main handler after we're done setting up for
-            // the new configuration (for example, initializing the input filter).
-            mMainHandler.sendMessage(obtainMessage(
-                    AccessibilityServiceConnection::initializeService, this));
-            if (requestImeApis()) {
-                mSystemSupport.requestImeLocked(this);
-            }
+        }
+
+        if (abortAndCleanupTokens) {
+            onRemoved();
         }
     }
 
@@ -308,7 +370,14 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
         IAccessibilityServiceClient client = null;
         synchronized (mLock) {
             AccessibilityUserState userState = mUserStateWeakReference.get();
-            if (userState == null) return;
+            if (Flags.fixA11yServiceConnectionRace()) {
+                // If the connection was already unbound or reset (mClient == null), we must
+                // return immediately to avoid stealing the binding token from a newly
+                // initiated connection.
+                if (userState == null || mClient == null) return;
+            } else {
+                if (userState == null) return;
+            }
             final Set<ComponentName> bindingServices = userState.getBindingServicesLocked();
             final Set<ComponentName> crashedServices = userState.getCrashedServicesLocked();
             if (bindingServices.contains(mComponentName)
@@ -324,6 +393,15 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             if (client != null && !userState.getEnabledServicesLocked().contains(mComponentName)) {
                 mSystemSupport.onClientChangeLocked(false);
                 return;
+            }
+
+            if (Flags.fixA11yServiceConnectionRace()) {
+                // If the token was already consumed (client == null) but we are still connected
+                // and healthy (mClient != null), it means a previous redundant initializeService
+                // message already ran and succeeded. We can safely ignore this duplicate.
+                if (client == null && mClient != null) {
+                    return;
+                }
             }
         }
         if (client == null) {
@@ -528,6 +606,9 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
     @Override
     public void resetLocked() {
         super.resetLocked();
+        if (Flags.fixA11yServiceConnectionRace()) {
+            mConnectingService = null;
+        }
         if (android.view.accessibility.Flags.brailleDisplayHid()) {
             if (mBrailleDisplayConnection != null) {
                 mBrailleDisplayConnection.disconnect();
