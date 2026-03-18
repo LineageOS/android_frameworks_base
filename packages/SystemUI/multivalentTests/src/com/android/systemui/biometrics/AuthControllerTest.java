@@ -205,6 +205,7 @@ public class AuthControllerTest extends SysuiTestCase {
     private Handler mHandler;
     private DelayableExecutor mBackgroundExecutor;
     private TestableAuthController mAuthController;
+    private List<FaceSensorPropertiesInternal> mFaceProps;
 
     @Before
     public void setup() throws RemoteException {
@@ -254,17 +255,18 @@ public class AuthControllerTest extends SysuiTestCase {
                         true /* resetLockoutRequireHardwareAuthToken */));
         when(mFingerprintManager.getSensorPropertiesInternal()).thenReturn(fpProps);
 
-        final List<FaceSensorPropertiesInternal> faceProps = List.of(
-                new FaceSensorPropertiesInternal(
-                        2 /* sensorId */,
-                        SensorProperties.STRENGTH_STRONG,
-                        1 /* maxEnrollmentsPerUser */,
-                        faceComponentInfo,
-                        FaceSensorProperties.TYPE_RGB,
-                        true /* supportsFaceDetection */,
-                        true /* supportsSelfIllumination */,
-                        true /* resetLockoutRequireHardwareAuthToken */));
-        when(mFaceManager.getSensorPropertiesInternal()).thenReturn(faceProps);
+        mFaceProps =
+                List.of(
+                        new FaceSensorPropertiesInternal(
+                                2 /* sensorId */,
+                                SensorProperties.STRENGTH_STRONG,
+                                1 /* maxEnrollmentsPerUser */,
+                                faceComponentInfo,
+                                FaceSensorProperties.TYPE_RGB,
+                                true /* supportsFaceDetection */,
+                                true /* supportsSelfIllumination */,
+                                true /* resetLockoutRequireHardwareAuthToken */));
+        when(mFaceManager.getSensorPropertiesInternal()).thenReturn(mFaceProps);
 
         mAuthController = new TestableAuthController(mContextSpy);
 
@@ -275,7 +277,7 @@ public class AuthControllerTest extends SysuiTestCase {
                 mFaceAuthenticatorsRegisteredCaptor.capture());
 
         mFpAuthenticatorsRegisteredCaptor.getValue().onAllAuthenticatorsRegistered(fpProps);
-        mFaceAuthenticatorsRegisteredCaptor.getValue().onAllAuthenticatorsRegistered(faceProps);
+        mFaceAuthenticatorsRegisteredCaptor.getValue().onAllAuthenticatorsRegistered(mFaceProps);
 
         verify(mKeyguardManager).addKeyguardLockedStateListener(any(),
                 mKeyguardLockedStateCaptor.capture());
@@ -356,8 +358,9 @@ public class AuthControllerTest extends SysuiTestCase {
         reset(mFaceManager);
         mAuthController.start();
 
-        verify(mFaceManager).addAuthenticatorsRegisteredCallback(
-                mFaceAuthenticatorsRegisteredCaptor.capture());
+        when(mFaceManager.getSensorPropertiesInternal()).thenReturn(mFaceProps);
+        verify(mFaceManager)
+                .addAuthenticatorsRegisteredCallback(mFaceAuthenticatorsRegisteredCaptor.capture());
 
         mFaceAuthenticatorsRegisteredCaptor.getValue().onAllAuthenticatorsRegistered(
                 mFaceManager.getSensorPropertiesInternal());
