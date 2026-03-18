@@ -40,16 +40,6 @@ flag {
     bug: "440646411"
   }
 
- flag {
-   name: "retain_widget_parameters"
-   namespace: "system_performance"
-   description: "fixes issue where widget parameters are not retained when creating pending stats"
-   bug: "446005107"
-   metadata {
-     purpose: PURPOSE_BUGFIX
-   }
-  }
-
 flag {
     name: "disable_user_build_jank_metrics"
     namespace: "system_performance"
