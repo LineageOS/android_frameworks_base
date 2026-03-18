@@ -38,7 +38,7 @@ public interface SelectionToolbarRenderCallback {
     /**
      * The selection toolbar has changed.
      */
-    void onWidgetUpdated(WidgetInfo info);
+    void onUpdated(WidgetInfo info);
     /**
      * The menu item index on the selection toolbar has been clicked.
      */

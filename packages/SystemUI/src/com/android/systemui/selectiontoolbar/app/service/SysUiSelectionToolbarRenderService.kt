@@ -16,6 +16,7 @@
 
 package com.android.systemui.selectiontoolbar.app.service
 
+import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService
 import android.util.IndentingPrintWriter
 import android.util.Log
@@ -30,7 +31,7 @@ class SysUiSelectionToolbarRenderService : SelectionToolbarRenderService() {
     // Only show one toolbar, dismiss the old ones and remove from cache
     private val toolbarCache = mutableMapOf<Int, RemoteSelectionToolbar>()
 
-    override fun onShow(uid: Int, showInfo: ShowInfo, callbackWrapper: RemoteCallbackWrapper) {
+    override fun onShow(uid: Int, showInfo: ShowInfo, callback: SelectionToolbarRenderCallback) {
         val existingToolbar = toolbarCache[uid]
         // Only allow one package to create one toolbar
         if (existingToolbar != null) {
@@ -38,15 +39,7 @@ class SysUiSelectionToolbarRenderService : SelectionToolbarRenderService() {
             existingToolbar.show(showInfo)
         } else {
             verboseLog("Show new toolbar for uid: $uid")
-            val toolbar =
-                RemoteSelectionToolbar(
-                    uid,
-                    this,
-                    showInfo,
-                    callbackWrapper,
-                    ::transferTouch,
-                    ::onPasteAction,
-                )
+            val toolbar = RemoteSelectionToolbar(uid, this, showInfo, callback, ::onPasteAction)
             toolbarCache[uid] = toolbar
             toolbar.show(showInfo)
         }

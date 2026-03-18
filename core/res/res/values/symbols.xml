@@ -6507,6 +6507,7 @@
 
   <!-- The selection toolbar render service component name -->
   <java-symbol type="string" name="config_systemUiSelectionToolbarRenderService" />
+  <java-symbol type="string" name="config_systemUiSelectionToolbarRenderService2" />
 
   <!-- Whether Sys UI reboot UI is prioritized for reocvery triggered UI. -->
   <java-symbol type="bool" name="config_prioritizeSysUiForRecoveryRebootUi" />

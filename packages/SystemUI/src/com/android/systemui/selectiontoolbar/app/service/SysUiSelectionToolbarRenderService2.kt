@@ -16,7 +16,8 @@
 
 package com.android.systemui.selectiontoolbar.app.service
 
-import android.service.selectiontoolbar.SelectionToolbarRenderService
+import android.service.selectiontoolbar.SelectionToolbarRenderCallback
+import android.service.selectiontoolbar.SelectionToolbarRenderService2
 import android.util.IndentingPrintWriter
 import android.util.Log
 import android.util.Slog
@@ -25,29 +26,29 @@ import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
 import java.io.FileDescriptor
 import java.io.PrintWriter
 
-class SysUiSelectionToolbarRenderService2 : SelectionToolbarRenderService() {
+open class SysUiSelectionToolbarRenderService2 : SelectionToolbarRenderService2() {
 
     // Only show one toolbar, dismiss the old ones and remove from cache
     private val toolbarCache = mutableMapOf<Int, RemoteSelectionToolbar>()
 
-    override fun onShow(uid: Int, showInfo: ShowInfo, callbackWrapper: RemoteCallbackWrapper) {
+    override fun onShow(uid: Int, showInfo: ShowInfo, callback: SelectionToolbarRenderCallback) {
         val existingToolbar = toolbarCache[uid]
         // Only allow one package to create one toolbar
         if (existingToolbar != null) {
-            verboseLog("Reshow for existing toolbar for uid: $uid")
+            verboseLog("Reshow for existing toolbar for uid: $uid showInfo=$showInfo")
             existingToolbar.show(showInfo)
         } else {
-            verboseLog("Show new toolbar for uid: $uid")
-            val toolbar =
-                RemoteSelectionToolbar(
-                    uid,
-                    this,
-                    showInfo,
-                    callbackWrapper,
-                    ::transferTouch,
-                    ::onPasteAction,
-                )
+            verboseLog("Show new toolbar for uid: $uid showInfo=$showInfo")
+            val toolbar = RemoteSelectionToolbar(uid, this, showInfo, callback, ::onPasteAction)
             toolbarCache[uid] = toolbar
+            toolbar.show(showInfo)
+        }
+    }
+
+    override fun onUpdate(uid: Int, showInfo: ShowInfo) {
+        val toolbar = toolbarCache[uid]
+        if (toolbar != null) {
+            verboseLog("onUpdate() for uid: $uid")
             toolbar.show(showInfo)
         }
     }
@@ -60,7 +61,7 @@ class SysUiSelectionToolbarRenderService2 : SelectionToolbarRenderService() {
         }
     }
 
-    override fun onDismiss(uid: Int) {
+    override fun onClose(uid: Int) {
         verboseLog("onDismiss() for uid: $uid")
         removeAndDismissToolbar(uid)
     }
@@ -95,7 +96,7 @@ class SysUiSelectionToolbarRenderService2 : SelectionToolbarRenderService() {
     }
 
     companion object {
-        private const val TAG = "SysUiRemoteToolbarRenderService"
+        private const val TAG = "SysUiRemoteToolbarRenderService2"
 
         private val VERBOSE_LOG = Log.isLoggable(TAG, Log.VERBOSE)
         private val WARN_LOG = Log.isLoggable(TAG, Log.WARN)

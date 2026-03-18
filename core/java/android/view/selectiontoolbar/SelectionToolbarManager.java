@@ -17,6 +17,7 @@
 package android.view.selectiontoolbar;
 
 import static android.permission.flags.Flags.systemSelectionToolbarEnabled;
+import static android.permission.flags.Flags.systemSelectionToolbarSessionEnabled;
 
 import android.annotation.NonNull;
 import android.annotation.SystemService;
@@ -90,5 +91,14 @@ public final class SelectionToolbarManager {
             return manager.isRemoteSelectionToolbarEnabled();
         }
         return false;
+    }
+
+    /**
+     * Returns {@code true} if remote render selection toolbar session design is enabled, otherwise
+     * returns {@code false}. This is a direct channel to the remote render service instead of
+     * interfacing with the system server.
+     */
+    public static boolean isRemoteSelectionToolbarSessionEnabled() {
+        return systemSelectionToolbarSessionEnabled();
     }
 }

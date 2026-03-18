@@ -39,26 +39,26 @@ import android.graphics.drawable.Icon;
 import android.os.Trace;
 import android.text.TextUtils;
 import android.util.Log;
-import android.util.SparseArray;
 import android.view.Gravity;
 import android.view.MenuItem;
+import android.view.SurfaceControlViewHost;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewRootImpl;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
-import android.view.selectiontoolbar.ISelectionToolbarCallback;
-import android.view.selectiontoolbar.SelectionToolbarManager;
-import android.view.selectiontoolbar.ShowInfo;
+import android.view.selectiontoolbar.SelectionToolbarClient;
+import android.view.selectiontoolbar.SelectionToolbarProvider;
+import android.view.selectiontoolbar.SelectionToolbarProviderFactory;
+import android.view.selectiontoolbar.SelectionToolbarRequest;
+import android.view.selectiontoolbar.SelectionToolbarSession;
 import android.view.selectiontoolbar.ToolbarMenuItem;
-import android.view.selectiontoolbar.WidgetInfo;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 
 import com.android.internal.R;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -71,11 +71,12 @@ import java.util.Objects;
  * It holds 2 panels (i.e. main panel and overflow panel) and an overflow button
  * to transition between panels.
  */
-public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
+public final class RemoteFloatingToolbarPopup2
+        implements FloatingToolbarPopup, SelectionToolbarClient {
 
     private static final boolean DEBUG =
             Log.isLoggable(FloatingToolbar.FLOATING_TOOLBAR_TAG, Log.VERBOSE);
-    public static final String TRACE_TRACK_NAME = "RemoteFloatingToolbarPopup2";
+    public static final String TRACE_TRACK_NAME = "RemoteFloatingToolbarPopup";
 
     private final int mTraceCookie = System.identityHashCode(this);
 
@@ -83,26 +84,20 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
     private final Context mContext;
 
     @NonNull
-    private final SelectionToolbarManager mSelectionToolbarManager;
+    private final SelectionToolbarProvider mSelectionToolbarProvider;
     // Parent for the popup window.
     @NonNull
     private final View mParent;
     // A popup window used for showing menu items rendered by the remote system process
     @NonNull
     private final PopupWindow mPopupWindow;
-    // The callback to handle remote rendered selection toolbar.
-    @NonNull
-    private final SelectionToolbarCallbackImpl mSelectionToolbarCallback;
 
+    private boolean mHasSessionOpened;
     private boolean mHasShowToolbarBeenTraced;
 
     // Tracks this toolbar popup state.
     private @ToolbarState int mState = TOOLBAR_STATE_DISMISSED;
     private int mNextSequenceNumber;
-    private final SparseArray<MenuItem.OnMenuItemClickListener> mPendingMenuItemClickListeners =
-            new SparseArray<>();
-    private final SparseArray<List<MenuItem>> mPendingMenuItems = new SparseArray<>();
-    private final SparseArray<ShowInfo> mPendingShowInfos = new SparseArray<>();
 
     // To be updated in onShow
     private final Rect mContentRect = new Rect();
@@ -117,8 +112,11 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
             };
     private List<MenuItem> mMenuItems;
     private MenuItem.OnMenuItemClickListener mMenuItemClickListener;
+    private SelectionToolbarSession mSession;
+    // The most recent call into mSession waiting to be dispatched for when the session has been
+    // returned.
+    private Runnable mPendingSessionCall;
 
-    private boolean mIsNewSurfaceViewNeeded = true;
     private int mSuggestedWidth;
     private boolean mWidthChanged = true;
     private final boolean mIsLightTheme;
@@ -130,8 +128,7 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
         mContext = context;
         mParent = Objects.requireNonNull(parent);
         mPopupWindow = createPopupWindow(context);
-        mSelectionToolbarManager = context.getSystemService(SelectionToolbarManager.class);
-        mSelectionToolbarCallback = new SelectionToolbarCallbackImpl(this);
+        mSelectionToolbarProvider = SelectionToolbarProviderFactory.create(context);
         mIsLightTheme = isLightTheme(context);
         mPopupWindow.getContentView().addOnAttachStateChangeListener(
                 new View.OnAttachStateChangeListener() {
@@ -167,73 +164,60 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
         ViewRootImpl viewRootImpl = mParent.getViewRootImpl();
         if (viewRootImpl == null) {
             Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                    "RemoteFloatingToolbarPopup2.show(): viewRootImpl is null.");
+                    "RemoteFloatingToolbarPopup.show(): viewRootImpl is null.");
             return;
         }
 
-        boolean isDuplicateRequest = isLatestPendingOrCurrent(menuItems, contentRect);
-
+        boolean isDuplicateRequest = Objects.equals(contentRect, mContentRect)
+                && areMenuItemsEqual(menuItems, mMenuItems);
         if (isShowing() && isDuplicateRequest) {
             if (DEBUG) {
                 Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "RemoteFloatingToolbarPopup2.show(): Ignore duplicate request.");
+                        "RemoteFloatingToolbarPopup.show(): Ignore duplicate request.");
             }
-            if (mPendingMenuItemClickListeners.size() > 0) {
-                mPendingMenuItemClickListeners.put(mNextSequenceNumber, menuItemClickListener);
-            } else {
-                mMenuItemClickListener = menuItemClickListener;
-            }
+            mMenuItemClickListener = menuItemClickListener;
             return;
         }
         boolean isLayoutRequired = !isDuplicateRequest || mWidthChanged;
         mWidthChanged = false;
+        mMenuItemClickListener = menuItemClickListener;
+        mContentRect.set(contentRect);
 
         Rect screenViewPort = new Rect();
         mParent.getWindowVisibleDisplayFrame(screenViewPort);
-        final int suggestWidth = mSuggestedWidth > 0
+        final int suggestedWidth = mSuggestedWidth > 0
                 ? mSuggestedWidth
                 : mParent.getResources().getDimensionPixelSize(
                         R.dimen.floating_toolbar_preferred_width);
-        int sequenceNumber = mNextSequenceNumber++;
-        final ShowInfo showInfo = new ShowInfo();
-        showInfo.sequenceNumber = sequenceNumber;
-        showInfo.layoutRequired = isLayoutRequired;
-        showInfo.menuItems = getToolbarMenuItems(menuItems);
-        showInfo.contentRect = contentRect;
-        showInfo.suggestedWidth = suggestWidth;
-        showInfo.viewPortOnScreen = screenViewPort;
-        showInfo.hostInputToken = viewRootImpl.getInputToken();
-        showInfo.isLightTheme = mIsLightTheme;
-        showInfo.configuration = mContext.getResources().getConfiguration();
+        if (mSession == null) {
+            SelectionToolbarRequest request = new SelectionToolbarRequest(
+                    isLayoutRequired, getToolbarMenuItems(menuItems), contentRect,
+                    suggestedWidth, screenViewPort,
+                    mParent.getRootSurfaceControl().getInputTransferToken(), mIsLightTheme,
+                    mContext.getResources().getConfiguration());
 
-        mPendingMenuItemClickListeners.put(sequenceNumber, menuItemClickListener);
-        mPendingMenuItems.put(sequenceNumber, menuItems);
-        mPendingShowInfos.put(sequenceNumber, showInfo);
-
-        if (!mHasShowToolbarBeenTraced && sequenceNumber == 0) {
-            // We only start a trace for the first show() call that this instance sends to the
-            // render service.
-            Trace.asyncTraceForTrackBegin(TRACE_TRACK_NAME, "showToolbar", mTraceCookie);
+            if (!mHasSessionOpened) {
+                // We only start a trace for the first show() call that this instance sends to the
+                // render service to provide the most consistent results for the slowest expected
+                // case.
+                mHasSessionOpened = true;
+                Trace.asyncTraceForTrackBegin(TRACE_TRACK_NAME, "showToolbar", mTraceCookie);
+                mSelectionToolbarProvider.openSession(request, mContext.getMainExecutor(), this);
+            } else {
+                mPendingSessionCall = () -> mSession.update(isLayoutRequired,
+                        getToolbarMenuItems(menuItems), contentRect, suggestedWidth);
+            }
+        } else {
+            mSession.update(isLayoutRequired, getToolbarMenuItems(menuItems), contentRect,
+                    suggestedWidth);
         }
-        mSelectionToolbarManager.showToolbar(showInfo, mSelectionToolbarCallback);
 
         mState = TOOLBAR_STATE_SHOWN;
+        mMenuItems = menuItems;
         if (DEBUG) {
             Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
                     "RemoteFloatingToolbarPopup2.show() completed, and the state is SHOWN.");
         }
-    }
-
-    private boolean isLatestPendingOrCurrent(List<MenuItem> menuItems, Rect contentRect) {
-        if (mPendingMenuItems.size() == 0) {
-            return Objects.equals(contentRect, mContentRect)
-                    && areMenuItemsEqual(menuItems, mMenuItems);
-        }
-        int lastPendingIndex = mPendingMenuItems.size() - 1;
-        List<MenuItem> latestPendingMenuItems = mPendingMenuItems.valueAt(lastPendingIndex);
-        Rect latestPendingContentRect = mPendingShowInfos.valueAt(lastPendingIndex).contentRect;
-        return Objects.equals(contentRect, latestPendingContentRect)
-                && areMenuItemsEqual(menuItems, latestPendingMenuItems);
     }
 
     @UiThread
@@ -246,9 +230,13 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
         }
         if (DEBUG) {
             Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                    "RemoteFloatingToolbarPopup2.dismiss().");
+                    "RemoteFloatingToolbarPopup.dismiss().");
         }
-        mSelectionToolbarManager.dismissToolbar();
+        if (mSession == null) {
+            mPendingSessionCall = () -> mSession.close();
+        } else {
+            mSession.close();
+        }
         mState = TOOLBAR_STATE_DISMISSED;
     }
 
@@ -264,9 +252,13 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
         }
         if (DEBUG) {
             Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                    "RemoteFloatingToolbarPopup2.hide().");
+                    "RemoteFloatingToolbarPopup.hide().");
         }
-        mSelectionToolbarManager.hideToolbar();
+        if (mSession == null) {
+            mPendingSessionCall = () -> mSession.hide();
+        } else {
+            mSession.hide();
+        }
         mState = TOOLBAR_STATE_HIDDEN;
     }
 
@@ -317,43 +309,18 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
         return ret;
     }
 
-    @UiThread
-    private void updateForWidgetInfo(WidgetInfo info) {
-        int sequenceNumber = info.sequenceNumber;
-        if (mPendingShowInfos.contains(sequenceNumber)) {
-            // New shown content is for updated show info. This is contrary to when the visible
-            // content changes such as opening the overflow menu.
-            mMenuItemClickListener = Objects.requireNonNull(
-                    mPendingMenuItemClickListeners.removeReturnOld(sequenceNumber));
-            mMenuItems = Objects.requireNonNull(
-                    mPendingMenuItems.removeReturnOld(sequenceNumber));
-            ShowInfo showInfo = Objects.requireNonNull(
-                    mPendingShowInfos.removeReturnOld(sequenceNumber));
-            mContentRect.set(showInfo.contentRect);
-        }
-        updatePopupWindowContent(info);
-    }
-
-    @UiThread
-    private void updatePopupWindowContent(WidgetInfo widgetInfo) {
-        updateTouchableRegion(widgetInfo);
-        if (!mIsNewSurfaceViewNeeded) {
-            return;
-        }
-        mIsNewSurfaceViewNeeded = false;
+    private void updateSurfaceView(SurfaceControlViewHost.SurfacePackage surfacePackage) {
         ViewGroup contentContainer = (ViewGroup) mPopupWindow.getContentView();
         contentContainer.removeAllViews();
         SurfaceView surfaceView = new SurfaceView(mParent.getContext());
         surfaceView.setZOrderOnTop(true);
         surfaceView.getHolder().setFormat(PixelFormat.TRANSPARENT);
-        surfaceView.setChildSurfacePackage(widgetInfo.surfacePackage);
+        surfaceView.setChildSurfacePackage(surfacePackage);
         contentContainer.addView(surfaceView);
     }
 
-    @UiThread
-    private void updateTouchableRegion(WidgetInfo widgetInfo) {
-        Rect contentRect = widgetInfo.contentRect;
-        mTouchableRegion.set(widgetInfo.touchableRegion);
+    private void updateTouchableRegion(Rect contentRect, Region touchableRegion) {
+        mTouchableRegion.set(touchableRegion);
         mTouchableRegion.translate(-contentRect.left, -contentRect.top);
         mPopupWindow.getContentView().invalidate();
     }
@@ -453,167 +420,93 @@ public final class RemoteFloatingToolbarPopup2 implements FloatingToolbarPopup {
         return popupWindow;
     }
 
-    private void resetCoords() {
-        mCoordsOnScreen[0] = 0;
-        mCoordsOnScreen[1] = 0;
-        mCoordsOnWindow[0] = 0;
-        mCoordsOnWindow[1] = 0;
+    @UiThread
+    @Override
+    public void onSessionOpened(@NonNull SelectionToolbarSession session) {
+        Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG, "onSessionOpened");
+        if (mSession == null) {
+            Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG, "Not waiting for a session to be opened.");
+            return;
+        }
+        mSession = session;
+        if (mPendingSessionCall != null) {
+            mPendingSessionCall.run();
+            mPendingSessionCall = null;
+        }
     }
 
-    private void runOnUiThread(Runnable runnable) {
-        mParent.post(runnable);
+    @UiThread
+    @Override
+    public void onSessionError(@NonNull Throwable cause) {
+        Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG, "onSessionError", cause);
+        mSession = null;
+        mPendingSessionCall = null;
     }
 
-    private void onShow(WidgetInfo info) {
-        runOnUiThread(() -> {
-            int sequenceNumber = info.sequenceNumber;
-            if (!isShowing()) {
-                Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onShow callback: The widget isn't showing.");
-                mPendingMenuItemClickListeners.remove(sequenceNumber);
-                mPendingMenuItems.remove(sequenceNumber);
-                mPendingShowInfos.remove(sequenceNumber);
-                return;
-            }
-            if (DEBUG) {
-                Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onShow callback: Showing toolbar.");
-            }
-            updateForWidgetInfo(info);
-            Rect contentRect = info.contentRect;
-            mPopupWindow.setWidth(contentRect.width());
-            mPopupWindow.setHeight(contentRect.height());
-            final Point coords = getCoordinatesInWindow(contentRect.left, contentRect.top);
-            if (!mHasShowToolbarBeenTraced) {
+    @UiThread
+    @Override
+    public void onUpdated(@NonNull SurfaceControlViewHost.SurfacePackage surfacePackage,
+            @NonNull Rect contentRect, @NonNull Region touchableRegion) {
+        if (!isShowing()) {
+            Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
+                    "onUpdated callback: The widget isn't showing.");
+            return;
+        }
+        updateTouchableRegion(contentRect, touchableRegion);
+        final Point coords = getCoordinatesInWindow(contentRect.left, contentRect.top);
+        if (!mPopupWindow.isShowing()) {
+            updateSurfaceView(surfacePackage);
+
+            if (mHasShowToolbarBeenTraced) {
                 Trace.asyncTraceForTrackEnd(TRACE_TRACK_NAME, mTraceCookie);
                 mHasShowToolbarBeenTraced = true;
             }
-            mPopupWindow.showAtLocation(mParent, Gravity.NO_GRAVITY, coords.x, coords.y);
 
+            mPopupWindow.showAtLocation(mParent, Gravity.NO_GRAVITY, coords.x, coords.y);
             WindowManager.LayoutParams layoutParams = (WindowManager.LayoutParams)
                     mPopupWindow.getContentView().getRootView().getLayoutParams();
             layoutParams.setCanPlayMoveAnimation(false);
-            // update doesn't need to be called for the new layout params at this point because
-            // onWidgetUpdated is called at the time move animations would be played.
-        });
+        }
+        mPopupWindow.update(coords.x, coords.y, contentRect.width(), contentRect.height());
     }
 
-    private void onInvisible() {
-        runOnUiThread(() -> {
+    @UiThread
+    @Override
+    public void onVisibilityChanged(boolean visible) {
+        if (!visible) {
             if (DEBUG) {
                 Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
                         "onInvisible callback: The widget is no longer shown.");
             }
             mWidthChanged = true;
             mPopupWindow.dismiss();
-            mIsNewSurfaceViewNeeded = true;
-        });
+        }
     }
 
-    private void onWidgetUpdated(WidgetInfo info) {
-        runOnUiThread(() -> {
-            if (!isShowing()) {
-                Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onWidgetUpdated callback: The widget isn't showing.");
-                return;
-            }
-            updateForWidgetInfo(info);
-            Rect contentRect = info.contentRect;
-            Point coords = getCoordinatesInWindow(contentRect.left, contentRect.top);
-            if (DEBUG) {
-                Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onWidgetUpdated callback: PopupWindow x= " + coords.x + " y= "
-                                + coords.y + " w=" + contentRect.width() + " h="
-                                + contentRect.height());
-            }
-
-            mPopupWindow.update(coords.x, coords.y, contentRect.width(), contentRect.height());
-        });
-    }
-
-    private void onMenuItemClicked(int itemIndex) {
-        runOnUiThread(() -> {
-            if (mMenuItems == null || mMenuItemClickListener == null) {
-                return;
-            }
-            MenuItem item = mMenuItems.get(itemIndex);
-            if (DEBUG) {
-                Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onMenuItemClicked callback: itemIndex="
-                                + itemIndex + " item=" + item);
-            }
-            // TODO: handle the menu item like clipboard
-            if (item != null) {
-                mMenuItemClickListener.onMenuItemClick(item);
-            } else {
-                Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onMenuItemClicked callback: cannot find menu item.");
-            }
-        });
-    }
-
-    private static class SelectionToolbarCallbackImpl extends ISelectionToolbarCallback.Stub {
-
-        private final WeakReference<RemoteFloatingToolbarPopup2> mRemotePopup;
-
-        SelectionToolbarCallbackImpl(RemoteFloatingToolbarPopup2 popup) {
-            mRemotePopup = new WeakReference<>(popup);
+    @UiThread
+    @Override
+    public void onMenuItemClicked(int itemIndex) {
+        if (mMenuItems == null || mMenuItemClickListener == null) {
+            return;
         }
-
-        @Override
-        public void onShown(WidgetInfo info) {
-            if (DEBUG) {
-                Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "SelectionToolbarCallbackImpl onShown: " + info);
-            }
-            final RemoteFloatingToolbarPopup2 remoteFloatingToolbarPopup = mRemotePopup.get();
-            if (remoteFloatingToolbarPopup != null) {
-                remoteFloatingToolbarPopup.onShow(info);
-            } else {
-                Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "Lost remoteFloatingToolbarPopup reference for onShown.");
-            }
+        if (itemIndex > mMenuItems.size()) {
+            Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG, "onMenuItemClicked callback: "
+                    + "itemIndex=" + itemIndex + " out of bounds of known menu items. Menu may have"
+                    + " recently updated.");
+            return;
         }
-
-        @Override
-        public void onInvisible() {
-            if (DEBUG) {
-                Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "SelectionToolbarCallbackImpl onInvisible.");
-            }
-            final RemoteFloatingToolbarPopup2 remoteFloatingToolbarPopup = mRemotePopup.get();
-            if (remoteFloatingToolbarPopup != null) {
-                remoteFloatingToolbarPopup.onInvisible();
-            } else {
-                Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "Lost remoteFloatingToolbarPopup reference for onInvisible.");
-            }
+        MenuItem item = mMenuItems.get(itemIndex);
+        if (DEBUG) {
+            Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
+                    "onMenuItemClicked callback: itemIndex="
+                            + itemIndex + " item=" + item);
         }
-
-        @Override
-        public void onWidgetUpdated(WidgetInfo info) {
-            if (DEBUG) {
-                Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "SelectionToolbarCallbackImpl onWidgetUpdated: info = " + info);
-            }
-            final RemoteFloatingToolbarPopup2 remoteFloatingToolbarPopup = mRemotePopup.get();
-            if (remoteFloatingToolbarPopup != null) {
-                remoteFloatingToolbarPopup.onWidgetUpdated(info);
-            } else {
-                Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "Lost remoteFloatingToolbarPopup reference for onWidgetUpdated.");
-            }
-        }
-
-        @Override
-        public void onMenuItemClicked(int itemIndex) {
-            final RemoteFloatingToolbarPopup2 remoteFloatingToolbarPopup = mRemotePopup.get();
-            if (remoteFloatingToolbarPopup != null) {
-                remoteFloatingToolbarPopup.onMenuItemClicked(itemIndex);
-            } else {
-                Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "Lost remoteFloatingToolbarPopup reference for onMenuItemClicked.");
-            }
+        // TODO: handle the menu item like clipboard
+        if (item != null) {
+            mMenuItemClickListener.onMenuItemClick(item);
+        } else {
+            Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG,
+                    "onMenuItemClicked callback: cannot find menu item.");
         }
     }
 

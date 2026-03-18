@@ -7899,6 +7899,7 @@
 
     <!-- The selection toolbar render service component name -->
     <string translatable="false" name="config_systemUiSelectionToolbarRenderService">com.android.systemui/.selectiontoolbar.app.service.SysUiSelectionToolbarRenderService</string>
+    <string translatable="false" name="config_systemUiSelectionToolbarRenderService2">com.android.systemui/.selectiontoolbar.app.service.SysUiSelectionToolbarRenderService2</string>
 
     <!-- An allowlist of Private Space apps that should receive {@link android.intent.action.LOCKED_BOOT_COMPLETED}
      and {@link android.intent.action.BOOT_COMPLETED} intents immediately after private space gets
