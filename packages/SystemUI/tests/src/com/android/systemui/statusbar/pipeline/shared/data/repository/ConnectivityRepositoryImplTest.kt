@@ -734,14 +734,17 @@ class ConnectivityRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun vcnSubId_nullIfVcnInfoIsNotCellular() =
+    fun vcnSubId_nullIfVcnInfoIsWifiAndHasNoSubId() =
         testScope.runTest {
             // If the underlying network of the VCN is a WiFi network, then there is no subId that
             // could disagree with telephony's active data subscription id.
 
             val latest by collectLastValue(underTest.vcnSubId)
 
-            val wifiInfo = mock<WifiInfo>()
+            val wifiInfo =
+                mock<WifiInfo>().also {
+                    whenever(it.subscriptionId).thenReturn(INVALID_SUBSCRIPTION_ID)
+                }
             val underlyingWifi = newWifiNetwork(wifiInfo)
             val capabilities =
                 mock<NetworkCapabilities>().also {
@@ -756,11 +759,37 @@ class ConnectivityRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    fun vcnSubId_nonNullIfVcnInfoIsWifiWithValidSubId() =
+        testScope.runTest {
+            // If the underlying network of the VCN is a WiFi network, then there is no subId that
+            // could disagree with telephony's active data subscription id.
+
+            val latest by collectLastValue(underTest.vcnSubId)
+
+            val wifiInfo =
+                mock<WifiInfo>().also { whenever(it.subscriptionId).thenReturn(SUB_1_ID) }
+            val underlyingWifi = newWifiNetwork(wifiInfo)
+            val capabilities =
+                mock<NetworkCapabilities>().also {
+                    whenever(it.hasTransport(TRANSPORT_CELLULAR)).thenReturn(true)
+                    whenever(it.transportInfo).thenReturn(vcnTransportInfo)
+                    whenever(it.underlyingNetworks).thenReturn(listOf(underlyingWifi))
+                }
+
+            getDefaultNetworkCallback().onCapabilitiesChanged(NETWORK, capabilities)
+
+            assertThat(latest).isEqualTo(SUB_1_ID)
+        }
+
+    @Test
     fun vcnSubId_changingVcnInfoIsTracked() =
         testScope.runTest {
             val latest by collectLastValue(underTest.vcnSubId)
 
-            val wifiInfo = mock<WifiInfo>()
+            val wifiInfo =
+                mock<WifiInfo>().also {
+                    whenever(it.subscriptionId).thenReturn(INVALID_SUBSCRIPTION_ID)
+                }
             val underlyingWifi = newWifiNetwork(wifiInfo)
             val underlyingCell1 = newCellNetwork(SUB_1_ID)
             val underlyingCell2 = newCellNetwork(SUB_2_ID)
