@@ -372,6 +372,42 @@ public class ViewConfiguration {
      */
     public static final int NO_BLINK_TEXT_CURSOR_BLINK_INTERVAL_MS = 0;
 
+    /**
+     * The deceleration factor in a {@link KinematicScrollerSystem} following laminar drag forces
+     */
+    private static final float FLING_DECELERATION_FACTOR = 1.8f;
+
+    /**
+     * The final approach deceleration of a {@link KinematicScrollerSystem} following laminar drag
+     * forces. Given in Dp/s^2
+     */
+    private static final float FLING_FINAL_APPROACH_DECELERATION_DP = 50f;
+
+    /**
+     * The velocity threshold of a {@link KinematicScrollerSystem} following laminar drag forces.
+     * The current velocity of the scroller is compared to this threshold to choose on computations.
+     * Given in Dp/s.
+     */
+    private static final float FLING_DECELERATION_VELOCITY_THRESHOLD_DP = 600f;
+
+    /**
+     * The minimum velocity of a fling such that a {@link KinematicScrollerSystem} accumulates the
+     * fling velocity. Given in Dp/s.
+     */
+    private static final float FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP = 7500f;
+
+    /**
+     * The maximum velocity of a fling such that would be accumulated over the current velocity of a
+     * a {@link KinematicScrollerSystem}. Given in Dp/s.
+     */
+    private static final float FLING_MAX_VELOCITY_ACCUMULATED_DP = 5000f;
+
+    /**
+     * The time interval that a {@link KinematicScrollerSystem} will take to fully accumulate a
+     * velocity. Given in milliseconds.
+     */
+    private static final long FLING_ACCUMULATION_TIME_MS = 50L;
+
     private static ResourceCache sResourceCache = new ResourceCache();
 
     private final boolean mConstructedWithContext;
@@ -415,6 +451,12 @@ public class ViewConfiguration {
     private final int mDoubleTapTimeoutMillis;
     private final int mDoubleTapMinTimeMillis;
     private final float mScrollFriction;
+    private final float mFlingLaminarDeceleration;
+    private final float mScaledFlingFinalApproachDeceleration;
+    private final float mScaledFlingDecelerationThreshold;
+    private final float mScaledFlingAccumulationThreshold;
+    private final float mScaledFlingMaximumAccumulatedVelocity;
+    private final long mFlingAccumulationTimeMillis;
 
     private int mDeviceId = Context.DEVICE_ID_INVALID;
 
@@ -476,6 +518,12 @@ public class ViewConfiguration {
         mDoubleTapTimeoutMillis = sResourceCache.getDoubleTapTimeout();
         mDoubleTapMinTimeMillis = sResourceCache.getDoubleTapMinTime();
         mScrollFriction = sResourceCache.getScrollFriction();
+        mFlingLaminarDeceleration = FLING_DECELERATION_FACTOR;
+        mScaledFlingFinalApproachDeceleration = FLING_FINAL_APPROACH_DECELERATION_DP;
+        mScaledFlingDecelerationThreshold = FLING_DECELERATION_VELOCITY_THRESHOLD_DP;
+        mScaledFlingAccumulationThreshold = FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP;
+        mScaledFlingMaximumAccumulatedVelocity = FLING_MAX_VELOCITY_ACCUMULATED_DP;
+        mFlingAccumulationTimeMillis = FLING_ACCUMULATION_TIME_MS;
     }
 
     /**
@@ -621,6 +669,16 @@ public class ViewConfiguration {
         mDoubleTapTimeoutMillis = res.getInteger(R.integer.config_doubleTapTimeoutMillis);
         mDoubleTapMinTimeMillis = res.getInteger(R.integer.config_doubleTapMinTimeMillis);
         mScrollFriction = res.getFloat(R.dimen.config_scrollFriction);
+
+        mFlingLaminarDeceleration = FLING_DECELERATION_FACTOR;
+        mScaledFlingFinalApproachDeceleration =
+                sizeAndDensity * FLING_FINAL_APPROACH_DECELERATION_DP;
+        mScaledFlingDecelerationThreshold =
+                sizeAndDensity * FLING_DECELERATION_VELOCITY_THRESHOLD_DP;
+        mScaledFlingAccumulationThreshold =
+                sizeAndDensity * FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP;
+        mScaledFlingMaximumAccumulatedVelocity = sizeAndDensity * FLING_MAX_VELOCITY_ACCUMULATED_DP;
+        mFlingAccumulationTimeMillis = FLING_ACCUMULATION_TIME_MS;
 
         mDeviceId = context.getDeviceId();
     }
@@ -1063,6 +1121,60 @@ public class ViewConfiguration {
      */
     public int getScaledMaximumFlingVelocity() {
         return mMaximumFlingVelocity;
+    }
+
+    /**
+     * @return the deceleration factor in a {@link KinematicScrollerSystem} following laminar drag
+     *     forces.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public float getFlingLaminarDeceleration() {
+        return mFlingLaminarDeceleration;
+    }
+
+    /**
+     * @return the final approach deceleration of a {@link KinematicScrollerSystem} following
+     *     laminar drag forces. Measured in pixels per second^2.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public float getScaledFlingFinalApproachDeceleration() {
+        return mScaledFlingFinalApproachDeceleration;
+    }
+
+    /**
+     * @return the velocity threshold of a {@link KinematicScrollerSystem} following laminar drag
+     *     forces. Measured in pixels per second.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public float getScaledFlingDecelerationThreshold() {
+        return mScaledFlingDecelerationThreshold;
+    }
+
+    /**
+     * @return the minimum velocity of a fling such that a {@link KinematicScrollerSystem}
+     *     accumulates the fling velocity. Measured in pixels per second.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public float getScaledFlingAccumulationThreshold() {
+        return mScaledFlingAccumulationThreshold;
+    }
+
+    /**
+     * @return the maximum velocity of a fling such that would be accumulated over the current
+     *     velocity of a {@link KinematicScrollerSystem}. Measured in pixels per second.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public float getScaledFlingMaximumAccumulatedVelocity() {
+        return mScaledFlingMaximumAccumulatedVelocity;
+    }
+
+    /**
+     * @return the time interval that a {@link KinematicScrollerSystem} will take to fully
+     *     accumulate a velocity. Measured in milliseconds.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public long getFlingAccumulationTimeMillis() {
+        return mFlingAccumulationTimeMillis;
     }
 
     /**
