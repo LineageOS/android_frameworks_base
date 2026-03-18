@@ -73,6 +73,7 @@ import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 
 import kotlin.Unit;
 
+import java.io.PrintWriter;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -95,7 +96,11 @@ public class BubbleBarLayerView extends FrameLayout
     private final BubbleFeatureConfig mFeatureConfig;
     private final BubbleBarAnimationHelper mAnimationHelper;
     private final BubbleEducationViewController mEducationViewController;
-    private final View mScrimView;
+    // Scrim over the rest of the display when the bubble is expanded, or null if no scrim should
+    // be shown on this device (when bubble pinning is enabled). The scrim alpha is non-zero when
+    // the scrim is shown; clicking the scrim when it is visible results in the bubble collapsing.
+    @Nullable
+    private View mScrimView = null;
     private DropTargetManager mDropTargetManager;
     private DragZoneFactory mDragZoneFactory;
 
@@ -145,24 +150,21 @@ public class BubbleBarLayerView extends FrameLayout
                     BubbleBarExpandedView.ObscuredFlag.USER_EDUCATION_VISIBLE);
         });
 
-        mScrimView = new View(getContext());
-        mScrimView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        mScrimView.setBackgroundDrawable(new ColorDrawable(
-                getResources().getColor(android.R.color.system_neutral1_1000)));
-        addView(mScrimView);
-        mScrimView.setAlpha(0f);
-        mScrimView.setBackgroundDrawable(new ColorDrawable(
-                getResources().getColor(android.R.color.system_neutral1_1000)));
-
+        setUpScrimView();
         setUpDismissView();
         setupDropTargetManager();
         setupDragZoneFactory();
-        setOnClickListener(view -> {
-            BubbleLog.d("BubbleBarLayerView.onClick() CLICK outside of bubbles");
-            hideModalOrCollapse();
-        });
+
         mBubbleBarGestureNavSwipeController = new BubbleBarGestureNavSwipeController(mContext,
                 mBubbleData, mPositioner);
+
+        // Skip listening to touches so that bubbles don't collapse when tapped outside.
+        if (!mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+            setOnClickListener(view -> {
+                BubbleLog.d("BubbleBarLayerView.onClick() CLICK outside of bubbles");
+                hideModalOrCollapse();
+            });
+        }
     }
 
     private void setupDropTargetManager() {
@@ -472,10 +474,11 @@ public class BubbleBarLayerView extends FrameLayout
 
         mIsExpanded = true;
         mBubbleController.getSysuiProxy().onStackExpandChanged(true);
-        if (isScrimEnabled()) {
-            logMsg.append(" add scrim;");
-            showScrim(true);
-        }
+
+        logMsg.append(" maybe show scrim, pinning=").append(
+                mFeatureConfig.isPinningEnabled(mContext.getDisplayId()));
+        maybeShowScrim(true);
+
         BubbleLog.d(logMsg.toString());
         return previousBubble;
     }
@@ -649,9 +652,7 @@ public class BubbleBarLayerView extends FrameLayout
         mExpandedBubble = null;
         mDragController = null;
         setTouchDelegate(null);
-        if (isScrimEnabled()) {
-            showScrim(false);
-        }
+        maybeShowScrim(false);
     }
 
     /**
@@ -674,6 +675,29 @@ public class BubbleBarLayerView extends FrameLayout
     public void setUnBubbleConversationCallback(
             @Nullable Consumer<String> unBubbleConversationCallback) {
         mUnBubbleConversationCallback = unBubbleConversationCallback;
+    }
+
+    /**
+     * Creates the scrim view if the scrim is supported. The scrim view presents a shade over the
+     * rest of the screen, when bubbles are expanded.
+     */
+    private void setUpScrimView() {
+        if (mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+            ProtoLog.d(WM_SHELL_BUBBLES,
+                    "Do not show bubble scrim on a display eligible for desktop mode with pinning"
+                            + " enabled.");
+            return;
+        }
+
+        // Create a scrim that is initially totally transparent.
+        mScrimView = new View(getContext());
+        mScrimView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mScrimView.setBackgroundDrawable(new ColorDrawable(
+                getResources().getColor(android.R.color.system_neutral1_1000)));
+        addView(mScrimView);
+        mScrimView.setAlpha(0f);
+        mScrimView.setBackgroundDrawable(new ColorDrawable(
+                getResources().getColor(android.R.color.system_neutral1_1000)));
     }
 
     private void setUpDismissView() {
@@ -722,20 +746,8 @@ public class BubbleBarLayerView extends FrameLayout
         mExpandedView.updateBottomClip();
     }
 
-    /**
-     * Returns if the scrim should be shown or hidden. If the device supports desktop mode on the
-     * current display, then the scrim shouldn't be shown.
-     */
-    private boolean isScrimEnabled() {
-        if (!mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
-            ProtoLog.d(WM_SHELL_BUBBLES,
-                    "Do not show bubble scrim on a display eligible for desktop mode.");
-            return false;
-        }
-        return true;
-    }
-
-    private void showScrim(boolean show) {
+    private void maybeShowScrim(boolean show) {
+        if (mScrimView == null || mFeatureConfig.isPinningEnabled(mContext.getDisplayId()))  return;
         if (show) {
             mScrimView.animate()
                     .setInterpolator(ALPHA_IN)
@@ -756,7 +768,15 @@ public class BubbleBarLayerView extends FrameLayout
     private void getTouchableRegion(Region outRegion) {
         mTempRect.setEmpty();
         if (mIsExpanded || mEducationViewController.isEducationVisible()) {
-            getBoundsOnScreen(mTempRect);
+            // When pinning is enabled, only capture touches within the bubble and let the rest pass
+            // through. Otherwise, capture touches over the whole screen to enable collapsing the
+            // bubble when the user touches the scrim.
+            if (mExpandedBubble != null && mExpandedBubble.getBubbleBarExpandedView() != null
+                    && mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+                mExpandedBubble.getBubbleBarExpandedView().getBoundsOnScreen(mTempRect);
+            } else {
+                getBoundsOnScreen(mTempRect);
+            }
             outRegion.op(mTempRect, Region.Op.UNION);
         }
     }
@@ -839,5 +859,13 @@ public class BubbleBarLayerView extends FrameLayout
     @Nullable
     public WindowAnimationState cancelAnimation() {
         return mAnimationHelper.cancelAnimationsAndReturnState();
+    }
+
+    /**
+     * Description of current bubble bar layer view state.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("BubbleBarLayerView state:");
+        pw.println("  isScrimViewPresent= " + (mScrimView != null));
     }
 }

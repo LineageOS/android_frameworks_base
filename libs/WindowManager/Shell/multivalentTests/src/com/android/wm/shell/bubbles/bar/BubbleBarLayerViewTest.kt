@@ -97,6 +97,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 /** Tests for [BubbleBarLayerView] */
 @SmallTest
@@ -124,6 +125,7 @@ class BubbleBarLayerViewTest {
     private lateinit var bgExecutor: TestShellExecutor
     private lateinit var bubbleLogger: BubbleLogger
     private lateinit var testBubblesList: MutableList<Bubble>
+    private lateinit var bubbleData: BubbleData
     private lateinit var dragZoneFactory: DragZoneFactory
     private lateinit var sessionTracker: BubbleSessionTracker
     private lateinit var bubbleStateListener: FakeBubbleStateListener
@@ -162,7 +164,7 @@ class BubbleBarLayerViewTest {
         bubblePositioner.update(deviceConfig)
 
         testBubblesList = mutableListOf()
-        val bubbleData =
+        bubbleData =
             mock<BubbleData> {
                 on { bubbles } doReturn testBubblesList
                 on { hasBubbles() } doReturn testBubblesList.isNotEmpty()
@@ -549,6 +551,58 @@ class BubbleBarLayerViewTest {
     }
 
     @Test
+    fun testClickOutsideBubble_collapsesBubble() {
+        bubbleFeatureConfig.isPinningEnabled = false
+        val bblv =
+            BubbleBarLayerView(
+                context,
+                bubbleController,
+                bubbleData,
+                bubbleFeatureConfig,
+                bubbleLogger,
+                mainExecutor,
+            )
+        val bubble = createBubble("first")
+
+        getInstrumentation().runOnMainSync { bblv.showExpandedView(bubble) }
+        waitForExpandedViewAnimation()
+        assertThat(bblv.isExpanded).isTrue()
+
+        // Clicks outside the bubble should collapse the bubble when pinning is disabled.
+        getInstrumentation().runOnMainSync { bblv.performClick() }
+
+        // Note: Because BubbleData is mocked, the callback loop via BubbleController to notify
+        // listeners (which would then visually collapse the layer view) is incomplete. Instead,
+        // verify that the view successfully dispatched the intent to collapse.
+        verify(bubbleData).setExpanded(false)
+    }
+
+    @Test
+    fun testClickOutsideBubble_pinnedBubble_doesNothing() {
+        bubbleFeatureConfig.isPinningEnabled = true
+        val bblv =
+            BubbleBarLayerView(
+                context,
+                bubbleController,
+                bubbleData,
+                bubbleFeatureConfig,
+                bubbleLogger,
+                mainExecutor,
+            )
+        val bubble = createBubble("first")
+
+        getInstrumentation().runOnMainSync { bblv.showExpandedView(bubble) }
+        waitForExpandedViewAnimation()
+        assertThat(bblv.isExpanded).isTrue()
+
+        // Clicks outside the bubble should not collapse the bubble when pinning is enabled.
+        getInstrumentation().runOnMainSync { bblv.performClick() }
+
+        // Verify the intent to collapse was NOT dispatched.
+        verify(bubbleData, org.mockito.kotlin.never()).setExpanded(false)
+    }
+
+    @Test
     fun testUpdateExpandedView_updateLocation() {
         bubblePositioner.bubbleBarLocation = BubbleBarLocation.RIGHT
         val bubble = createBubble("first")
@@ -654,25 +708,25 @@ class BubbleBarLayerViewTest {
         assertThat(bubbleBarLayerView.children.count { it is BubbleBarExpandedView }).isEqualTo(1)
     }
 
-    /** Tests scenario where desktop mode is disabled on this display, so the scrim is shown. */
+    /** Tests scenario where pinning is disabled on this display, so the scrim is shown. */
     @Test
     fun showAndCollapse_updatesScrimAlpha() {
-        bubbleFeatureConfig.isScrimEnabled = true
-        validateScrimAlpha_showAndCollapse(0F, BUBBLE_BAR_EXPANDED_SCRIM_ALPHA)
+        bubbleFeatureConfig.isPinningEnabled = false
+        validateScrimAlpha_showAndCollapse(BUBBLE_BAR_EXPANDED_SCRIM_ALPHA)
     }
 
-    /** Tests scenario where desktop mode is enabled on this display, so the scrim isn't shown. */
+    /** Tests scenario where pinning is enabled on this display, so the scrim isn't shown. */
     @Test
     fun showAndCollapse_desktopSupported_hasNoScrim() {
-        bubbleFeatureConfig.isScrimEnabled = false
-        validateScrimAlpha_showAndCollapse(0F, 0F)
+        bubbleFeatureConfig.isPinningEnabled = true
+        validateScrimAlpha_showAndCollapse(0F)
     }
 
-    fun validateScrimAlpha_showAndCollapse(collapsedAlpha: Float, expandedAlpha: Float) {
+    private fun validateScrimAlpha_showAndCollapse(expandedAlpha: Float) {
         val bubble = createBubble("first")
         // Scrim is the first child added.
         val scrimView = bubbleBarLayerView.getChildAt(0)
-        assertThat(scrimView.alpha).isEqualTo(collapsedAlpha)
+        assertThat(scrimView.alpha).isEqualTo(0.0F)
 
         // Show expanded view
         getInstrumentation().runOnMainSync { bubbleBarLayerView.showExpandedView(bubble) }
@@ -686,7 +740,7 @@ class BubbleBarLayerViewTest {
         waitForCollapseViewAnimation()
 
         // Verify scrim is hidden
-        assertThat(scrimView.alpha).isEqualTo(collapsedAlpha)
+        assertThat(scrimView.alpha).isEqualTo(0.0F)
     }
 
     @Test
@@ -743,6 +797,7 @@ class BubbleBarLayerViewTest {
                 mainExecutor,
                 bgExecutor,
                 bubbleLogger,
+                bubbleFeatureConfig,
             )
         // Mark visible so we don't wait for task view before animations can start
         bubbleBarExpandedView.onContentVisibilityChanged(true /* visible */)

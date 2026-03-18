@@ -3116,8 +3116,9 @@ public class BubbleController implements ConfigurationChangeListener,
         pw.print(prefix); pw.println("  bubbleStateListenerSet= " + (mBubbleStateListener != null));
         pw.print(prefix); pw.println("  stackViewSet= " + (mStackView != null));
         pw.print(prefix); pw.println("  layerViewSet= " + (mLayerView != null));
-        final boolean isScrimEnabled = mFeatureConfig.isScrimEnabled(mContext.getDisplayId());
-        pw.print(prefix); pw.println("  isScrimEnabled= " + isScrimEnabled);
+        pw.print(prefix);
+        pw.println("  isPinningEnabled= "
+                + mFeatureConfig.isPinningEnabled(mContext.getDisplayId()));
         pw.print(prefix);
         pw.println("  areAppBubblesSupported= " + mFeatureConfig.areAppBubblesSupported());
         pw.println();
@@ -3127,6 +3128,8 @@ public class BubbleController implements ConfigurationChangeListener,
 
         if (mStackView != null) {
             mStackView.dump(pw);
+        } else if (mLayerView != null) {
+            mLayerView.dump(pw);
         }
         pw.println();
 

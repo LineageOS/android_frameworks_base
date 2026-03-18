@@ -20,14 +20,14 @@ class FakeBubbleFeatureConfig : BubbleFeatureConfig {
     /** Override if app bubbles are supported. */
     var areAppBubblesSupported = true
 
-    /** Override if the scrim is enabled across any display. */
-    var isScrimEnabled = false
+    /** Override if bubbles are pinned by default. */
+    var isPinningEnabled = false
 
     override fun areAppBubblesSupported(): Boolean {
         return areAppBubblesSupported
     }
 
-    override fun isScrimEnabled(displayId: Int): Boolean {
-        return isScrimEnabled
+    override fun isPinningEnabled(displayId: Int): Boolean {
+        return isPinningEnabled
     }
 }
