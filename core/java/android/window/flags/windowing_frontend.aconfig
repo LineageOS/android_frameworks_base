@@ -544,3 +544,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "trampoline_tracing"
+    namespace: "windowing_frontend"
+    description: "Tracing that includes details about trampoline chains."
+    bug: "495885427"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

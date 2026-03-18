@@ -56,6 +56,7 @@ import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TASK;
 import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TOP;
 import static android.content.pm.ActivityInfo.launchModeToString;
 import static android.os.Process.INVALID_UID;
+import static android.os.Process.SYSTEM_UID;
 import static android.security.Flags.preventIntentRedirectAbortOrThrowException;
 import static android.security.Flags.preventIntentRedirectShowToast;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -1614,6 +1615,16 @@ class ActivityStarter {
                 request.voiceInteractor, startFlags, checkedOptions,
                 inTask, inTaskFragment, balVerdict, intentGrants, realCallingUid,
                 transition, isIndependent, request.userAllowlistStatus);
+
+        // Important to do this after task has been resolved.
+        if (ActivityManager.isStartResultSuccessful(mLastStartActivityResult)
+                && chain.isCollecting()) {
+            mSupervisor.getActivityMetricsLogger().mTrampolines.onActivityStart(
+                    mLastStartActivityRecord, sourceRecord,
+                    // for trampoline purposes, the sender is more relevant unless it is somehow
+                    // routed through system (eg. notification).
+                    request.realCallingUid == SYSTEM_UID ? callingUid : request.realCallingUid);
+        }
 
         // Because the pending-intent usage in the waitAsyncStart hack "exits" ATMS into
         // AMS and re-enters, this can be nested.
