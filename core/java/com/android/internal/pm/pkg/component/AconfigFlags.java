@@ -362,7 +362,7 @@ public class AconfigFlags {
             // Skip if flag==false && attr=="flag" OR flag==true && attr=="!flag" (negated)
             shouldSkip = true;
         }
-        if (pkg != null && android.content.pm.Flags.includeFeatureFlagsInPackageCacher()) {
+        if (pkg != null) {
             if (isUndefined) {
                 pkg.addFeatureFlag(featureFlag, null);
             } else {
