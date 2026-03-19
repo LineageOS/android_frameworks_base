@@ -1412,6 +1412,17 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         mVirtualCameraController.closeVirtualCameraSession(cameraConfig);
     }
 
+    @Override // Binder call
+    public void notifyVirtualCameraRequestError(@NonNull VirtualCameraConfig cameraConfig,
+            long frameId) throws RemoteException {
+        checkCallerIsDeviceOwner();
+        Objects.requireNonNull(cameraConfig);
+        if (mVirtualCameraController == null) {
+            throw new UnsupportedOperationException("Virtual camera controller is not available");
+        }
+        mVirtualCameraController.notifyCameraRequestError(cameraConfig, frameId);
+    }
+
     @Override
     public boolean hasCustomAudioInputSupport() throws RemoteException {
         return hasCustomAudioInputSupportInternal();

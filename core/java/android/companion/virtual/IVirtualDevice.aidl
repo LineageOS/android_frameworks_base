@@ -256,6 +256,11 @@ interface IVirtualDevice {
     void closeVirtualCameraSession(in VirtualCameraConfig camera);
 
     /**
+     * Notifies the camera framework of virtual camera request error.
+     */
+    void notifyVirtualCameraRequestError(in VirtualCameraConfig camera, long frameId);
+
+    /**
      * Setter for listeners that live in the client process, namely in
      * {@link android.companion.virtual.VirtualDeviceInternal}.
      *

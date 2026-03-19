@@ -25,6 +25,7 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtualdevice.flags.Flags;
 import android.hardware.HardwareBuffer;
+import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
 import android.os.RemoteException;
 
@@ -131,6 +132,22 @@ public final class VirtualCamera implements Closeable {
     public void closeSessionOnError() {
         try {
             mVirtualDevice.closeVirtualCameraSession(mConfig);
+        } catch (RemoteException e) {
+            e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Notifies the virtual camera of a request error for the given frame.
+     * The app using the virtual camera will receive
+     * {@link CameraCaptureSession.CaptureCallback#onCaptureFailed} for the specified frame.
+     *
+     * @param frameId The frame number where the error occurred.
+     */
+    @FlaggedApi(Flags.FLAG_VIRTUAL_CAMERA_NOTIFY_ERROR)
+    public void notifyRequestError(long frameId) {
+        try {
+            mVirtualDevice.notifyVirtualCameraRequestError(mConfig, frameId);
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }

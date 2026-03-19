@@ -64,7 +64,7 @@ public interface VirtualCameraCallback {
      * @param virtualCameraSessionConfig The virtual camera session configuration with the session
      *      parameters provided by the app in association with the requested capture session.
      * @param captureResultConsumer The consumer interface through which the virtual camera
-     *      owner can pass {@link android.hardware.camera2.CaptureResult}s for each timestamp of
+     *      owner can pass {@link CaptureResult}s for each timestamp of
      *      the streams associated with this session. The timestamp must match the timestamp of the
      *      buffer posted on the corresponding {@link Surface}. This is {@code null} if the per
      *      frame metadata is not enabled in the {@link VirtualCameraConfig} of the virtual camera.

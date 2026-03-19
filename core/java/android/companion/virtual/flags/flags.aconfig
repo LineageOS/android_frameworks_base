@@ -263,7 +263,7 @@ flag {
     name: "virtual_camera_close_session"
     namespace: "virtual_devices"
     description: "API for VirtualCamera owner to close the current camera session"
-    bug: "487943236"
+    bug: "491436437"
     is_exported: true
 }
 
@@ -295,4 +295,12 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "virtual_camera_notify_error"
+    namespace: "virtual_devices"
+    description: "API for reporting errors from virtual camera"
+    bug: "491436437"
+    is_exported: true
 }

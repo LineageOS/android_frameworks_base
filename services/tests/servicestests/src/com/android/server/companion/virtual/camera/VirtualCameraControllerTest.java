@@ -36,10 +36,13 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.companion.virtual.IVirtualDevice;
+import android.companion.virtual.camera.VirtualCamera;
 import android.companion.virtual.camera.VirtualCameraCallback;
 import android.companion.virtual.camera.VirtualCameraConfig;
 import android.companion.virtual.camera.VirtualCameraStreamConfig;
@@ -73,7 +76,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Presubmit
@@ -443,6 +445,20 @@ public class VirtualCameraControllerTest {
         assertVirtualCameraConfiguration(virtualCameraConfiguration, CAMERA_WIDTH_2,
                 CAMERA_HEIGHT_2, JPEG, CAMERA_MAX_FPS_2, CAMERA_SENSOR_ORIENTATION_2,
                 CAMERA_LENS_FACING_2);
+    }
+
+    @Test
+    public void virtualCamera_notifyRequestError_callsVirtualDevice() throws Exception {
+        IVirtualDevice virtualDeviceMock = mock(IVirtualDevice.class);
+        VirtualCameraConfig config = createVirtualCameraConfig(
+                CAMERA_WIDTH_1, CAMERA_HEIGHT_1, CAMERA_FORMAT_1, CAMERA_MAX_FPS_1, CAMERA_NAME_1,
+                CAMERA_SENSOR_ORIENTATION_1, CAMERA_LENS_FACING_1);
+        VirtualCamera virtualCamera = new VirtualCamera(virtualDeviceMock, "0", config);
+
+        final long requestErrorFrameId = 42L;
+        virtualCamera.notifyRequestError(requestErrorFrameId);
+
+        verify(virtualDeviceMock).notifyVirtualCameraRequestError(config, requestErrorFrameId);
     }
 
     private void verifyRegisterCameraWithCharacteristicsConfig(VirtualCameraConfig config,

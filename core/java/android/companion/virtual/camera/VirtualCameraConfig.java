@@ -443,16 +443,19 @@ public final class VirtualCameraConfig implements Parcelable {
          *
          * <p>This changes which {@link VirtualCameraCallback} methods are called. When enabled,
          * {@link VirtualCameraCallback#onProcessCaptureRequest(int, long, CaptureRequest)}
-         * is called and a {@code Consumer} is received in
+         * is called and an {@link ObjLongConsumer} instance is received in
          * {@link VirtualCameraCallback#onConfigureSession(VirtualCameraSessionConfig,
-         * ObjLongConsumer)}. The {@code Consumer} takes the {@link CaptureResult} and
-         * the timestamp (as {@code long}) for its parameters.
+         * ObjLongConsumer)}.
+         * The {@link ObjLongConsumer} instance allows the passing of a {@link CaptureResult}
+         * and the timestamp (as {@code long}) associated with the image written to the
+         * {@link Surface} for a successful frame capture.
          *
          * @param perFrameCameraMetadataEnabled if set camera metadata is handled for each frame
          * @see VirtualCameraCallback#onConfigureSession(VirtualCameraSessionConfig,
          * ObjLongConsumer)
          * @see VirtualCameraCallback#onProcessCaptureRequest(int, long)
          * @see VirtualCameraCallback#onProcessCaptureRequest(int, long, CaptureRequest)
+         * @see VirtualCameraCallback#onStreamConfigured(int, Surface, int, int, int)
          */
         @NonNull
         public Builder setPerFrameCameraMetadataEnabled(boolean perFrameCameraMetadataEnabled) {
