@@ -49,6 +49,7 @@ import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricsProtoEnums;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
@@ -140,6 +141,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
     private final List<Integer> mSfpsSensorIds;
 
     private IBiometricServiceReceiver mClientReceiver;
+    @Nullable private BiometricPromptStyleSpec mStyleSpec;
     // The current state, which can be either idle, called, or started
     private @SessionState int mState = STATE_AUTH_IDLE;
     private int[] mSensors;
@@ -863,6 +865,19 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
     }
 
+    void onStyleUpdated(BiometricPromptStyleSpec spec) {
+        if (hasAuthenticatedAndConfirmed()) {
+            Slog.d(TAG, "onStyleUpdated after successful auth");
+            return;
+        }
+        mStyleSpec = spec;
+        try {
+            mClientReceiver.onStyleUpdated(spec);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException", e);
+        }
+    }
+
     void onAuthenticationTimedOut(int sensorId, int cookie, int error, int vendorCode) {
         if (hasAuthenticatedAndConfirmed()) {
             Slog.d(TAG, "onAuthenticationTimedOut after successful auth");
@@ -1247,6 +1262,13 @@ public final class AuthSession implements IBinder.DeathRecipient {
     void updateClientReceiver(IBinder token, IBiometricServiceReceiver receiver) {
         mToken = token;
         mClientReceiver = receiver;
+        if (mStyleSpec != null) {
+            try {
+                mClientReceiver.onStyleUpdated(mStyleSpec);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException sending cached style spec", e);
+            }
+        }
     }
 
     void setEmbeddedContentState(Bundle state) {

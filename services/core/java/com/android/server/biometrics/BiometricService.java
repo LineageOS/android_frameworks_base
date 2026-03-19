@@ -46,6 +46,7 @@ import android.hardware.SensorPrivacyManager;
 import android.hardware.biometrics.BiometricAuthenticator;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.IBiometricAuthenticator;
 import android.hardware.biometrics.IBiometricEnabledOnKeyguardCallback;
@@ -926,6 +927,11 @@ public class BiometricService extends SystemService {
                     int maxWidth, int maxHeight) {
                 mHandler.post(() -> handleOnHostTokenAvailable(requestId, hostDisplayId, hostToken,
                         maxWidth, maxHeight));
+            }
+
+            @Override
+            public void onStyleUpdated(BiometricPromptStyleSpec spec) {
+                mHandler.post(() -> handleOnStyleUpdated(requestId, spec));
             }
         };
     }
@@ -2018,6 +2024,18 @@ public class BiometricService extends SystemService {
         }
 
         session.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth, maxHeight);
+    }
+
+    private void handleOnStyleUpdated(long requestId, BiometricPromptStyleSpec spec) {
+        Slog.d(TAG, "handleOnStyleUpdated");
+
+        final AuthSession session = getAuthSessionIfCurrent(requestId);
+        if (session == null) {
+            Slog.w(TAG, "handleOnStyleUpdated: AuthSession is not current");
+            return;
+        }
+
+        session.onStyleUpdated(spec);
     }
 
     /**

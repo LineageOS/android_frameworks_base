@@ -36,6 +36,7 @@ import android.graphics.PixelFormat;
 import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.display.DisplayManager;
 import android.hardware.face.FaceSensorPropertiesInternal;
 import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
@@ -515,6 +516,7 @@ public class AuthContainerView extends LinearLayout
             mLastReportedHeight = height;
 
             mPromptViewModel.setMeasuredDimensions(width, height);
+            reportStyle(mPromptViewModel.getStyleSpec());
         }
     }
 
@@ -1008,6 +1010,10 @@ public class AuthContainerView extends LinearLayout
 
         lp.token = windowToken;
         return lp;
+    }
+
+    private void reportStyle(BiometricPromptStyleSpec spec) {
+        mConfig.mCallback.onStyleUpdated(getRequestId(), spec);
     }
 
     @Override

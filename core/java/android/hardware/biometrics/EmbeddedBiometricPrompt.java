@@ -36,7 +36,6 @@ import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
-import android.graphics.Typeface;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -51,9 +50,7 @@ import android.view.Gravity;
 import android.view.Surface;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.TextView;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -940,6 +937,19 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @Override
     public void onAuthenticationSucceeded() {
         mAuthenticated = true;
+    }
+
+    /**
+     * Called from {@link BiometricPrompt} when SystemUI reports the style specifications for
+     * BiometricPrompt.
+     * @param spec The style specifications for BiometricPrompt.
+     */
+    @Hide
+    @Override
+    public void onStyleUpdated(@NonNull BiometricPromptStyleSpec spec) {
+        mContext.getMainExecutor().execute(() -> {
+            matchStyle();
+        });
     }
 
     private void saveEmbeddedContentState() {
