@@ -27,24 +27,29 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.headline.ui.preview.R
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 
 /** A fake implementation of [HeadlineViewModel]. */
 class FakeHeadlineViewModel(
-    override val items: List<HeadlineItem> = fakeHeadlineItems(),
+    override val chips: List<HeadlineChipItemViewModel> = fakeHeadlineItems(),
+    override val briefs: List<HeadlineBriefItemViewModel> = emptyList(),
     override val state: HoistedSceneTransitionLayoutState =
-        HoistedSceneTransitionLayoutState(defaultInitialScene(items)),
-    private val onItemClicked: (HeadlineItem) -> Unit = {
+        HoistedSceneTransitionLayoutState(defaultInitialScene(briefs + chips)),
+    private val onItemClicked: (HeadlineItemViewModel) -> Unit = {
         // TODO(b/450236706): Call state.animateOrSnapTo(item.key.toSceneKey()) by default.
     },
     private val iconViewStore: (key: String) -> ImageView? = { null },
 ) : HeadlineViewModel {
     constructor(
-        items: List<HeadlineItem> = fakeHeadlineItems(),
-        currentItem: HeadlineItem? = items.first(),
-        onItemClicked: (HeadlineItem) -> Unit = {},
+        chips: List<HeadlineChipItemViewModel> = fakeHeadlineItems(),
+        briefs: List<HeadlineBriefItemViewModel> = emptyList(),
+        currentItem: HeadlineItemViewModel? = chips.first(),
+        onItemClicked: (HeadlineItemViewModel) -> Unit = {},
         iconViewStore: (key: String) -> ImageView? = { null },
     ) : this(
-        items = items,
+        chips = chips,
+        briefs = briefs,
         state =
             HoistedSceneTransitionLayoutState(
                 currentItem?.key?.toSceneKey() ?: HeadlineViewModel.GoneScene
@@ -53,7 +58,7 @@ class FakeHeadlineViewModel(
         iconViewStore = iconViewStore,
     )
 
-    override fun onItemClicked(item: HeadlineItem) {
+    override fun onItemClicked(item: HeadlineItemViewModel) {
         onItemClicked.invoke(item)
     }
 
@@ -62,38 +67,46 @@ class FakeHeadlineViewModel(
     override var uiBounds: Rect by mutableStateOf(Rect.Zero)
 
     companion object {
-        private fun defaultInitialScene(items: List<HeadlineItem>): SceneKey =
+        private fun defaultInitialScene(items: List<HeadlineItemViewModel>): SceneKey =
             (items.firstOrNull()?.key ?: HeadlineItemKey.None).toSceneKey()
     }
 }
 
-fun fakeHeadlineItems(): List<FakeHeadlineItem> {
+fun fakeHeadlineItems(): List<HeadlineChipItemViewModel> {
     return listOf(
-        FakeHeadlineItem("timer", R.drawable.timer, "4:42"),
-        FakeHeadlineItem("spotify", R.drawable.music_note, "Espresso"),
-        FakeHeadlineItem("car", R.drawable.directions_car, "3 min"),
-        FakeHeadlineItem("phone", R.drawable.phone, "incoming call"),
+        createHeadlineChipItem("timer", R.drawable.timer, "4:42"),
+        createHeadlineChipItem("spotify", R.drawable.music_note, "Espresso"),
+        createHeadlineChipItem("car", R.drawable.directions_car, "3 min"),
+        createHeadlineChipItem("phone", R.drawable.phone, "incoming call"),
     )
 }
 
-class FakeHeadlineItem(
+fun createHeadlineChipItem(
     key: Any = "spotify",
-    override val startContents: List<HeadlineItemContent>,
-    override val endContents: List<HeadlineItemContent>,
-) : HeadlineItem {
-    constructor(
-        key: Any = "spotify",
-        icon: Int = R.drawable.music_note,
-        text: String = "Espresso",
-    ) : this(
-        key,
-        listOf(HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))),
-        listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
+    icon: Int = R.drawable.music_note,
+    text: String = "Espresso",
+): HeadlineChipItemViewModel {
+    return HeadlineChipItemViewModel(
+        key = HeadlineItemKey.HeadlineChipItemKey(key),
+        startContents =
+            listOf(
+                HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))
+            ),
+        endContents = listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
     )
+}
 
-    override val key: HeadlineItemKey = HeadlineItemKey(key)
-
-    override fun toString(): String {
-        return "FakeHeadlineItem(key=$key)"
-    }
+fun createHeadlineBriefItem(
+    key: Any = "brief",
+    icon: Int = com.android.systemui.res.R.drawable.ic_message,
+    text: String = "We've been trying to reach you about your car's extended warranty",
+): HeadlineBriefItemViewModel {
+    return HeadlineBriefItemViewModel(
+        key = HeadlineItemKey.HeadlineBriefItemKey(key),
+        startContents =
+            listOf(
+                HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))
+            ),
+        endContents = listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
+    )
 }

@@ -16,8 +16,8 @@
 
 package com.android.systemui.headline.ui
 
-import com.android.systemui.headline.ui.compose.Headline
-import com.android.systemui.headline.ui.compose.HeadlineImpl
+import com.android.systemui.headline.ui.composable.Headline
+import com.android.systemui.headline.ui.composable.HeadlineImpl
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModelImpl

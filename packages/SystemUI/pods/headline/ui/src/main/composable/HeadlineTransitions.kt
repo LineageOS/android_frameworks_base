@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.compose
+package com.android.systemui.headline.ui.composable
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -82,6 +82,8 @@ internal val HeadlineTransitions = transitions {
     ) {
         if (transition.isGoneTransition()) {
             goneTransition()
+        } else if (transition.isBriefTransition()) {
+            briefTransition()
         } else if (transition.isInitiatedByUserInput) {
             headlineSwipeTransitionAfterRelease()
         } else {
@@ -94,13 +96,13 @@ internal val HeadlineTransitions = transitions {
 // ===== Shared elements =====
 // ===========================
 
-/** The disappearing pill that morphs into a dot indicator during the transition. */
-private fun TransitionBuilder.pillToDot(): ElementKey {
+/** The disappearing pill during the transition. */
+private fun TransitionBuilder.disappearingPill(): ElementKey {
     return (transition.fromContent as SceneKey).toHeadlineItemKey().toPillElementKey()
 }
 
-/** The dot indicator that morphs into the appearing pill during the transition. */
-private fun TransitionBuilder.dotToPill(): ElementKey {
+/** The appearing pill during the transition. */
+private fun TransitionBuilder.appearingPill(): ElementKey {
     return (transition.toContent as SceneKey).toHeadlineItemKey().toPillElementKey()
 }
 
@@ -137,6 +139,18 @@ private fun TransitionBuilder.disappearingPillContent(): ElementMatcher {
     return pillContent() and inContent(transition.fromContent)
 }
 
+/** The dots to both sides of a chip. */
+private fun TransitionBuilder.overflowDots(): ElementMatcher {
+    val fromIdentity =
+        SharedPillElementIdentity((transition.fromContent as SceneKey).toHeadlineItemKey())
+    val toIdentity =
+        SharedPillElementIdentity((transition.toContent as SceneKey).toHeadlineItemKey())
+
+    return ElementKey.withIdentity { identity ->
+        identity is SharedPillElementIdentity && identity != fromIdentity && identity != toIdentity
+    }
+}
+
 // ===========================
 // ===== Gone transition =====
 // ===========================
@@ -144,6 +158,12 @@ private fun TransitionBuilder.disappearingPillContent(): ElementMatcher {
 /** Whether this transition is a transition from/to the Gone scene. */
 internal fun TransitionState.Transition.isGoneTransition(): Boolean {
     return fromContent == GoneScene || toContent == GoneScene
+}
+
+/** Whether this transition is a transition from/to a brief scene. */
+internal fun TransitionState.Transition.isBriefTransition(): Boolean {
+    return fromContent.identity is HeadlineItemKey.HeadlineBriefItemKey ||
+        toContent.identity is HeadlineItemKey.HeadlineBriefItemKey
 }
 
 /** The definition of the transition from/to the Gone scene. */
@@ -156,6 +176,52 @@ private fun TransitionBuilder.goneTransition() {
     fade(dots)
     scaleDraw(dots, scaleX = 0f, scaleY = 0f)
 
+    val disappearingPillContent = disappearingPillContent()
+    fractionRange(end = 0.5f) { fade(disappearingPillContent) }
+
+    val appearingPillContent = appearingPillContent()
+    fractionRange(start = 0.5f) { fade(appearingPillContent) }
+}
+
+/** The definition of the transition from/to a Brief scene. */
+private fun TransitionBuilder.briefTransition() {
+    // Overflow dots on either side of a chip should disappear when transitioning to a brief.
+    val sideDots = overflowDots()
+
+    val disappearingSideDot = sideDots and inContent(transition.fromContent)
+    fractionRange(end = 0.5f) {
+        fade(disappearingSideDot)
+        scaleDraw(disappearingSideDot, scaleX = 0f, scaleY = 0f)
+    }
+
+    val appearingSideDot = sideDots and inContent(transition.toContent)
+    fractionRange(start = 0.5f) {
+        fade(appearingSideDot)
+        scaleDraw(appearingSideDot, scaleX = 0f, scaleY = 0f)
+    }
+
+    val fromPill = disappearingPill()
+    val toPill = appearingPill()
+
+    // To simulate a shared element transformation between both pills, we stop the disappearing pill
+    // from fading out, and we fade in the second pill.
+    fractionRange(end = 0.5f) { fade(toPill) }
+    fractionRange(start = 0.5f) { fade(fromPill) }
+
+    // For chip to brief, we expand the chip to full width and shrink the brief to be the chip's
+    // size to simulate a shared element.
+    transformPillSizeAndOffset(
+        sourceElement = fromPill,
+        targetElement = toPill,
+        sourceContent = transition.fromContent,
+    )
+    transformPillSizeAndOffset(
+        sourceElement = toPill,
+        targetElement = fromPill,
+        sourceContent = transition.toContent,
+    )
+
+    // Crossfade the contents
     val disappearingPillContent = disappearingPillContent()
     fractionRange(end = 0.5f) { fade(disappearingPillContent) }
 
@@ -195,7 +261,7 @@ private fun TransitionBuilder.headlineTransition() {
                 element: ElementKey,
                 transition: TransitionState.Transition,
                 idleValue: Offset,
-            ): Offset = dotToPill().targetOffset(transition.fromContent)!!
+            ): Offset = appearingPill().targetOffset(transition.fromContent)!!
         }
     }
     fractionRange(start = 0.5f) {
@@ -215,7 +281,7 @@ private fun TransitionBuilder.headlineTransition() {
                 element: ElementKey,
                 transition: TransitionState.Transition,
                 idleValue: Offset,
-            ): Offset = pillToDot().targetOffset(transition.toContent)!!
+            ): Offset = disappearingPill().targetOffset(transition.toContent)!!
         }
     }
     fractionRange(end = 0.5f) {
@@ -223,8 +289,43 @@ private fun TransitionBuilder.headlineTransition() {
         scaleDraw(disappearingDot, scaleX = 0f, scaleY = 0f)
     }
 
-    interpolatePillSizeAndOffset(dotToPill())
-    interpolatePillSizeAndOffset(pillToDot())
+    interpolatePillSizeAndOffset(appearingPill())
+    interpolatePillSizeAndOffset(disappearingPill())
+}
+
+/**
+ * Interpolates the size and offset of [targetElement] to match [sourceElement] in [sourceContent].
+ */
+private fun TransitionBuilder.transformPillSizeAndOffset(
+    sourceElement: ElementKey,
+    targetElement: ElementKey,
+    sourceContent: ContentKey,
+) {
+    transformation(targetElement) {
+        object : InterpolatedPropertyTransformation<IntSize> {
+            override val property = PropertyTransformation.Property.Size
+
+            override fun PropertyTransformationScope.transform(
+                content: ContentKey,
+                element: ElementKey,
+                transition: TransitionState.Transition,
+                idleValue: IntSize,
+            ): IntSize = sourceElement.targetSize(sourceContent)!!
+        }
+    }
+
+    transformation(targetElement) {
+        object : InterpolatedPropertyTransformation<Offset> {
+            override val property = PropertyTransformation.Property.Offset
+
+            override fun PropertyTransformationScope.transform(
+                content: ContentKey,
+                element: ElementKey,
+                transition: TransitionState.Transition,
+                idleValue: Offset,
+            ): Offset = sourceElement.targetOffset(sourceContent)!!
+        }
+    }
 }
 
 /**
@@ -312,16 +413,16 @@ private fun TransitionBuilder.headlineSwipeTransitionAfterRelease() {
     val appearingPillContent = appearingPillContent()
     fractionRange(start = 0.5f) { fade(appearingPillContent) }
 
-    interpolatePillSizeAndOffset(dotToPill())
-    interpolatePillSizeAndOffset(pillToDot())
+    interpolatePillSizeAndOffset(appearingPill())
+    interpolatePillSizeAndOffset(disappearingPill())
 }
 
 /** The transformations that happen while the user is swiping/previewing. */
 private fun TransitionBuilder.headlineSwipeTransitionPreview() {
     val fromContent = transition.fromContent as SceneKey
     val toContent = transition.toContent as SceneKey
-    val dotToPill = dotToPill()
-    val pillToDot = pillToDot()
+    val dotToPill = appearingPill()
+    val pillToDot = disappearingPill()
 
     /** Whether the swipe is from left to right. */
     fun PropertyTransformationScope.isSwipingLeftToRight(): Boolean {

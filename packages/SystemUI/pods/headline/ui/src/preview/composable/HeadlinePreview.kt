@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.compose
+package com.android.systemui.headline.ui.composable
 
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -43,12 +43,17 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.headline.ui.preview.R
-import com.android.systemui.headline.ui.viewmodel.FakeHeadlineItem
 import com.android.systemui.headline.ui.viewmodel.FakeHeadlineViewModel
-import com.android.systemui.headline.ui.viewmodel.HeadlineItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TimerItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
+import com.android.systemui.headline.ui.viewmodel.createHeadlineBriefItem
+import com.android.systemui.headline.ui.viewmodel.createHeadlineChipItem
 import com.android.systemui.headline.ui.viewmodel.fakeHeadlineItems
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.EventTime
@@ -64,11 +69,11 @@ private fun HeadlinePreview() {
 }
 
 @Composable
-fun HeadlineScreen(items: List<HeadlineItem> = remember { fakeHeadlineItems() }) {
+fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineItems() }) {
     @Composable
     fun rememberViewModel(
         currentItemIndex: Int? = 0,
-        list: List<HeadlineItem> = items,
+        list: List<HeadlineItemViewModel> = items,
     ): FakeHeadlineViewModel = rememberViewModel(list, currentItemIndex)
 
     Column(
@@ -115,7 +120,10 @@ fun HeadlineScreen(items: List<HeadlineItem> = remember { fakeHeadlineItems() })
         FakeHeadline(rememberViewModel(list = rememberListWithLongItem()))
 
         // Empty item (has correct minimum size).
-        val listWithEmptyItems = List(2) { FakeHeadlineItem("empty$it", emptyList(), emptyList()) }
+        val listWithEmptyItems =
+            List(2) {
+                HeadlineChipItemViewModel(HeadlineChipItemKey("empty$it"), emptyList(), emptyList())
+            }
         FakeHeadline(rememberViewModel(list = remember { listWithEmptyItems }))
 
         // Small item at 100% swipe distance, to make sure that the min content width is big enough
@@ -128,12 +136,18 @@ fun HeadlineScreen(items: List<HeadlineItem> = remember { fakeHeadlineItems() })
             previewProgress = 1f,
             isInitiatedByUserInput = true,
         )
+
+        // Brief item (is full width with no dots visible).
+        FakeHeadline(rememberViewModel(list = rememberListWithBriefItem()))
+
+        // Chips shouldn't show brief as dots
+        FakeHeadline(rememberViewModel(currentItemIndex = 1, list = rememberListWithBriefItem()))
     }
 }
 
 @Composable
 internal fun rememberViewModel(
-    list: List<HeadlineItem>,
+    list: List<HeadlineItemViewModel>,
     currentItemIndex: Int? = 0,
 ): FakeHeadlineViewModel {
     val context = LocalContext.current
@@ -157,7 +171,8 @@ internal fun rememberViewModel(
     }
     return remember(list) {
         FakeHeadlineViewModel(
-            items = list,
+            chips = list.filterIsInstance<HeadlineChipItemViewModel>(),
+            briefs = list.filterIsInstance<HeadlineBriefItemViewModel>(),
             currentItem = currentItemIndex?.let { list[it] },
             iconViewStore = iconViewStore,
         )
@@ -165,7 +180,7 @@ internal fun rememberViewModel(
 }
 
 @Composable
-fun FakeHeadline(viewModel: FakeHeadlineViewModel, modifier: Modifier = Modifier) {
+fun FakeHeadline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
     WithHeadlineScrim(viewModel, modifier) {
         WithFakeCameraCutout(Modifier.align(Alignment.Center)) {
             Headline(viewModel, Modifier.height(36.dp))
@@ -175,7 +190,7 @@ fun FakeHeadline(viewModel: FakeHeadlineViewModel, modifier: Modifier = Modifier
 
 @Composable
 private fun WithHeadlineScrim(
-    viewModel: FakeHeadlineViewModel,
+    viewModel: HeadlineViewModel,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -215,12 +230,12 @@ private fun WithReversedLayoutDirection(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun rememberListWithIconAndTextItem(): List<HeadlineItem> {
+private fun rememberListWithIconAndTextItem(): List<HeadlineItemViewModel> {
     return remember {
         buildList {
             add(
-                FakeHeadlineItem(
-                    "icons",
+                HeadlineChipItemViewModel(
+                    HeadlineChipItemKey("icons"),
                     listOf(
                         HeadlineItemContent.IconItem(
                             Icon.Resource(
@@ -246,7 +261,7 @@ private fun rememberListWithIconAndTextItem(): List<HeadlineItem> {
 }
 
 @Composable
-private fun rememberListWithIconOnlyItem(): List<HeadlineItem> {
+private fun rememberListWithIconOnlyItem(): List<HeadlineItemViewModel> {
     return remember {
         buildList {
             val icons =
@@ -261,30 +276,42 @@ private fun rememberListWithIconOnlyItem(): List<HeadlineItem> {
                             Icon.Resource(it, ContentDescription.Loaded(null))
                         )
                     }
-            add(FakeHeadlineItem("icons", icons.take(2), icons.takeLast(2)))
+            add(
+                HeadlineChipItemViewModel(
+                    HeadlineChipItemKey("icons"),
+                    icons.take(2),
+                    icons.takeLast(2),
+                )
+            )
         }
     }
 }
 
 @Composable
-private fun rememberListWithImageViewOnlyItem(): List<HeadlineItem> {
+private fun rememberListWithImageViewOnlyItem(): List<HeadlineItemViewModel> {
     return remember {
         buildList {
             val icons =
                 listOf("timer", "music_note", "phone", "directions_car").map {
                     HeadlineItemContent.ImageViewItem(iconKey = it)
                 }
-            add(FakeHeadlineItem("icons", icons.take(2), icons.takeLast(2)))
+            add(
+                HeadlineChipItemViewModel(
+                    HeadlineChipItemKey("icons"),
+                    icons.take(2),
+                    icons.takeLast(2),
+                )
+            )
         }
     }
 }
 
 @Composable
-private fun rememberListWithTextOnlyItem(): List<FakeHeadlineItem> {
+private fun rememberListWithTextOnlyItem(): List<HeadlineChipItemViewModel> {
     return remember {
         listOf(
-            FakeHeadlineItem(
-                "texts",
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("texts"),
                 listOf("1", "2", "3").map { TextItem(Text.Loaded(it)) },
                 listOf("c", "b", "a").map { TextItem(Text.Loaded(it)) },
             )
@@ -293,11 +320,11 @@ private fun rememberListWithTextOnlyItem(): List<FakeHeadlineItem> {
 }
 
 @Composable
-private fun rememberListWithTimerOnlyItem(): List<FakeHeadlineItem> {
+private fun rememberListWithTimerOnlyItem(): List<HeadlineChipItemViewModel> {
     return remember {
         listOf(
-            FakeHeadlineItem(
-                "timers",
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("timers"),
                 listOf(
                     TimerItem(
                         timer =
@@ -322,19 +349,38 @@ private fun rememberListWithTimerOnlyItem(): List<FakeHeadlineItem> {
 }
 
 @Composable
-private fun rememberListWithLongItem(): List<HeadlineItem> {
+private fun rememberListWithLongItem(): List<HeadlineItemViewModel> {
     return remember {
         buildList {
             add(
-                FakeHeadlineItem(
-                    key = "long",
+                HeadlineChipItemViewModel(
+                    key = HeadlineChipItemKey("long"),
                     startContents =
                         listOf(TextItem(Text.Loaded("A very very very loooooong text"))),
                     endContents = emptyList(),
                 )
             )
 
-            add(FakeHeadlineItem("empty", emptyList(), emptyList()))
+            add(HeadlineChipItemViewModel(HeadlineChipItemKey("empty"), emptyList(), emptyList()))
+        }
+    }
+}
+
+/** List with alternating brief and chip items. */
+@Composable
+fun rememberListWithBriefItem(): List<HeadlineItemViewModel> {
+    return remember {
+        buildList {
+            add(createHeadlineBriefItem())
+            add(createHeadlineChipItem())
+            add(
+                createHeadlineBriefItem(
+                    key = "second_brief",
+                    icon = R.drawable.directions_car,
+                    text = "Some important information",
+                )
+            )
+            add(HeadlineChipItemViewModel(HeadlineChipItemKey("empty"), emptyList(), emptyList()))
         }
     }
 }

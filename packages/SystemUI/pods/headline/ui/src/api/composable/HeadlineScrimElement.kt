@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.compose
+package com.android.systemui.headline.ui.composable
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,7 +41,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.Go
 public fun Modifier.drawWithHeadlineScrim(headlineViewModel: HeadlineViewModel): Modifier {
     return this.graphicsLayer {
             compositingStrategy =
-                if (headlineViewModel.shouldDrawScrim(size.width)) {
+                if (headlineViewModel.shouldDrawScrim()) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.Auto
@@ -66,7 +66,7 @@ private class HeadlineScrimNode(var headlineViewModel: HeadlineViewModel) :
         drawContent()
 
         // No need for the scrim
-        if (!headlineViewModel.shouldDrawScrim(size.width)) {
+        if (!headlineViewModel.shouldDrawScrim()) {
             return
         }
 
@@ -104,12 +104,9 @@ private class HeadlineScrimNode(var headlineViewModel: HeadlineViewModel) :
  * The scrim should be drawn when all conditions are met:
  * - Headline is displayed;
  * - Headline's isn't on GoneScene;
- * - The composable under Headline is larger than Headline.
  */
-private fun HeadlineViewModel.shouldDrawScrim(containerWidth: Float): Boolean {
-    return uiBounds != Rect.Zero &&
-        !state.isCurrentScene(GoneScene) &&
-        containerWidth > uiBounds.width
+private fun HeadlineViewModel.shouldDrawScrim(): Boolean {
+    return uiBounds != Rect.Zero && !state.isCurrentScene(GoneScene)
 }
 
 private fun Rect.relativeTo(offset: Offset): Rect {
