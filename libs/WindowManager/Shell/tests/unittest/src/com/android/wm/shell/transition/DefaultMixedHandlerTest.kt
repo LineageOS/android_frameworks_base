@@ -43,6 +43,7 @@ import com.android.wm.shell.bubbles.BubbleHelperImpl
 import com.android.wm.shell.bubbles.BubbleRootTask
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.desktopmode.DesktopTasksController
+import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler
 import com.android.wm.shell.desktopmode.NormalAppLayerHandler
 import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler
@@ -83,6 +84,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     private val desktopTasksTransitionHandler = mock<DesktopTasksTransitionHandler>()
     private val unfoldTransitionHandler = mock<UnfoldTransitionHandler>()
     private val activityEmbeddingController = mock<ActivityEmbeddingController>()
+    private val displayDisconnectHandler = mock<DisplayDisconnectTransitionHandler>()
     private val bubbleController = mock<BubbleController>()
     private val bubbleRootTask = mock<BubbleRootTask>()
     private val bubbleHelper = spy(BubbleHelperImpl(bubbleRootTask, mock<BubbleData>()))
@@ -124,6 +126,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
                 desktopTasksTransitionHandler,
                 Optional.of(unfoldTransitionHandler),
                 Optional.of(activityEmbeddingController),
+                Optional.of(displayDisconnectHandler),
                 bubbleTransitions,
                 bubbleHelper,
             )
@@ -344,6 +347,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
                     unfoldTransitionHandler,
                     activityEmbeddingController,
                     desktopTasksController,
+                    displayDisconnectHandler,
                     bubbleTransitions,
                     bubbleHelper,
                     pinnedLayerHandler,
@@ -394,6 +398,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
                 unfoldTransitionHandler,
                 activityEmbeddingController,
                 desktopTasksController,
+                displayDisconnectHandler,
                 bubbleTransitions,
                 bubbleHelper,
                 pinnedLayerHandler,

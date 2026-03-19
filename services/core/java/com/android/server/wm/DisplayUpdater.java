@@ -260,7 +260,7 @@ class DisplayUpdater {
         transition.collectExistenceChange(displayContent);
         transition.setAllReady();
 
-        DisplayChange displayChange = new DisplayChange(displayContent.getDisplayId());
+        DisplayChange displayChange = new DisplayChange(displayContent.getDisplayAreaInfo());
         displayChange.setDisconnectReparentDisplay(disconnectReparentDisplay);
         outDisplayChanges.add(displayChange);
 
