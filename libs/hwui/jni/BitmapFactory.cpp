@@ -17,7 +17,6 @@
 #include "CreateJavaOutputStreamAdaptor.h"
 #include "FrontBufferedStream.h"
 #include "GraphicsJNI.h"
-#include "MimeType.h"
 #include "NinePatchPeeker.h"
 #include "SkAndroidCodec.h"
 #include "SkBitmap.h"
@@ -36,6 +35,7 @@
 #include "SkStream.h"
 #include "SkString.h"
 #include "Utils.h"
+#include "utils/MimeType.h"
 
 jfieldID gOptions_justBoundsFieldID;
 jfieldID gOptions_sampleSizeFieldID;
@@ -64,36 +64,9 @@ jmethodID gBitmapConfig_nativeToConfigMethodID;
 
 using namespace android;
 
-const char* getMimeType(SkEncodedImageFormat format) {
-    switch (format) {
-        case SkEncodedImageFormat::kBMP:
-            return "image/bmp";
-        case SkEncodedImageFormat::kGIF:
-            return "image/gif";
-        case SkEncodedImageFormat::kICO:
-            return "image/x-ico";
-        case SkEncodedImageFormat::kJPEG:
-            return "image/jpeg";
-        case SkEncodedImageFormat::kPNG:
-            return "image/png";
-        case SkEncodedImageFormat::kWEBP:
-            return "image/webp";
-        case SkEncodedImageFormat::kHEIF:
-            return "image/heif";
-        case SkEncodedImageFormat::kAVIF:
-            return "image/avif";
-        case SkEncodedImageFormat::kWBMP:
-            return "image/vnd.wap.wbmp";
-        case SkEncodedImageFormat::kDNG:
-            return "image/x-adobe-dng";
-        default:
-            return nullptr;
-    }
-}
-
 jstring getMimeTypeAsJavaString(JNIEnv* env, SkEncodedImageFormat format) {
     jstring jstr = nullptr;
-    const char* mimeType = getMimeType(format);
+    const char* mimeType = android::getMimeType(format);
     if (mimeType) {
         // NOTE: Caller should env->ExceptionCheck() for OOM
         // (can't check for nullptr as it's a valid return value)

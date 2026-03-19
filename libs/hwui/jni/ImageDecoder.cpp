@@ -140,9 +140,16 @@ static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
     const bool isNinePatch = peeker->mPatch != nullptr;
     ImageDecoder* decoder = new ImageDecoder(std::move(androidCodec), std::move(peeker),
                                              SkCodec::kYes_ZeroInitialized);
+
+    jstring mimeType = getMimeTypeAsJavaString(env, decoder->mCodec->getEncodedFormat());
+    if (env->ExceptionCheck()) {
+        doThrowOOME(env, "Failed to convert mime type to java string!");
+        return nullptr;
+    }
+
     return env->NewObject(gImageDecoder_class, gImageDecoder_constructorMethodID,
                           reinterpret_cast<jlong>(decoder), decoder->width(), decoder->height(),
-                          animated, isNinePatch);
+                          animated, isNinePatch, mimeType);
 }
 
 // Gets the 'handle' field from a FileDescriptor object. This field is only
@@ -531,11 +538,6 @@ static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong native
     delete reinterpret_cast<ImageDecoder*>(nativePtr);
 }
 
-static jstring ImageDecoder_nGetMimeType(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
-    auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
-    return getMimeTypeAsJavaString(env, decoder->mCodec->getEncodedFormat());
-}
-
 static jobject ImageDecoder_nGetColorSpace(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
     auto* codec = reinterpret_cast<ImageDecoder*>(nativePtr)->mCodec.get();
     auto colorType = codec->computeOutputColorType(kN32_SkColorType);
@@ -559,14 +561,13 @@ static const JNINativeMethod gImageDecoderMethods[] = {
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
     { "nGetPadding",    "(JLandroid/graphics/Rect;)V",           (void*) ImageDecoder_nGetPadding },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
-    { "nGetMimeType",   "(J)Ljava/lang/String;",                 (void*) ImageDecoder_nGetMimeType },
     { "nGetColorSpace", "(J)Landroid/graphics/ColorSpace;",      (void*) ImageDecoder_nGetColorSpace },
     { "nIsF16Supported", "()Z",                                  (void*) ImageDecoder_nIsF16Supported },
 };
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {
     gImageDecoder_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder"));
-    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZ)V");
+    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;)V");
     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
     gImageDecoder_isP010SupportedForHEVCMethodID =
             GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");

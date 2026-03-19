@@ -60,7 +60,7 @@ LIBHWUI_PLATFORM {
       android::ImageDecoder::*;
       android::uirenderer::DataSpaceToColorSpace*;
       android::uirenderer::ColorSpaceToADataSpace*;
-      getMimeType*;
+      android::getMimeType*;
       SkAndroidCodec::*;
       SkCodec::MakeFromStream*;
       SkColorInfo::*;

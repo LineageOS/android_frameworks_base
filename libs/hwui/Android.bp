@@ -611,6 +611,7 @@ cc_defaults {
         "utils/Blur.cpp",
         "utils/Color.cpp",
         "utils/LinearAllocator.cpp",
+        "utils/MimeType.cpp",
         "utils/StringUtils.cpp",
         "utils/StatsUtils.cpp",
         "utils/TypefaceUtils.cpp",
