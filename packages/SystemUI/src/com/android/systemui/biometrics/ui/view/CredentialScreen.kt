@@ -20,6 +20,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.hardware.biometrics.PromptInfo
 import android.view.Surface
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +48,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -158,10 +161,14 @@ fun CredentialScreen(
             val rotation = view.display?.rotation ?: Surface.ROTATION_0
             rotation == Surface.ROTATION_270
         }
+    val focusRequester = remember { FocusRequester() }
 
     PlatformTheme {
         BoxWithConstraints(
-            modifier = Modifier.wrapContentHeight().sysUiResTagContainer(),
+            modifier =
+                Modifier.wrapContentHeight().sysUiResTagContainer().pointerInput(Unit) {
+                    detectTapGestures(onTap = { _ -> focusRequester.requestFocus() })
+                },
             contentAlignment = Alignment.Center,
         ) {
             val credentialInput =
@@ -174,6 +181,7 @@ fun CredentialScreen(
                                 onPinPress = viewModel::performPinPressFeedback,
                                 isVisible = currentView == BiometricPromptView.CREDENTIAL,
                                 error = errorMessage,
+                                focusRequester = focusRequester,
                             )
                         }
 
@@ -184,6 +192,7 @@ fun CredentialScreen(
                                 isVisible = currentView == BiometricPromptView.CREDENTIAL,
                                 error = errorMessage,
                                 userId = header.user.userIdForPasswordEntry,
+                                focusRequester = focusRequester,
                             )
                         }
 
@@ -219,8 +228,10 @@ fun CredentialScreen(
                     content = credentialInput,
                     footer = footer,
                     onCancel = onCancel,
+                    isPin = credentialKind == PromptKind.Pin,
                     isReversed = isSeascape,
                     onContentViewMoreOptionsButtonPressed = onContentViewMoreOptionsButtonPressed,
+                    focusRequester = focusRequester,
                 )
             } else {
                 PortraitCredentialLayout(
@@ -230,6 +241,7 @@ fun CredentialScreen(
                     onCancel = onCancel,
                     isPin = credentialKind == PromptKind.Pin,
                     onContentViewMoreOptionsButtonPressed = onContentViewMoreOptionsButtonPressed,
+                    focusRequester = focusRequester,
                 )
             }
         }
@@ -244,7 +256,16 @@ private fun PortraitCredentialLayout(
     onCancel: () -> Unit,
     isPin: Boolean = false,
     onContentViewMoreOptionsButtonPressed: () -> Unit,
+    focusRequester: FocusRequester,
 ) {
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(scrollState.isScrollInProgress, isPin) {
+        if (!scrollState.isScrollInProgress && isPin) {
+            focusRequester.requestFocus()
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val maxContentHeight = maxHeight * 0.6f
         Column(
@@ -257,7 +278,7 @@ private fun PortraitCredentialLayout(
                 modifier =
                     Modifier.fillMaxWidth()
                         .weight(weight = 1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(scrollState),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 PromptHeader(
@@ -302,9 +323,19 @@ private fun LandscapeCredentialLayout(
     content: @Composable () -> Unit,
     footer: @Composable () -> Unit,
     onCancel: () -> Unit,
+    isPin: Boolean = false,
     isReversed: Boolean,
     onContentViewMoreOptionsButtonPressed: () -> Unit,
+    focusRequester: FocusRequester,
 ) {
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(scrollState.isScrollInProgress, isPin) {
+        if (!scrollState.isScrollInProgress && isPin) {
+            focusRequester.requestFocus()
+        }
+    }
+
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -327,9 +358,7 @@ private fun LandscapeCredentialLayout(
                                 ),
                         horizontalAlignment = Alignment.Start,
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
-                        ) {
+                        Column(modifier = Modifier.weight(1f).verticalScroll(scrollState)) {
                             PromptHeaderLandscape(
                                 header = header,
                                 onContentViewMoreOptionsButtonPressed =
