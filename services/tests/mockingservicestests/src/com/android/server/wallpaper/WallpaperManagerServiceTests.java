@@ -38,6 +38,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.hamcrest.core.IsNot.not;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -80,6 +81,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.TestLooperManager;
+import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -511,8 +513,8 @@ public class WallpaperManagerServiceTests {
         expectedData.primaryColors = new WallpaperColors(Color.valueOf(Color.RED),
                 Color.valueOf(Color.BLUE), null);
         expectedData.mWallpaperDimAmount = 0.5f;
-        expectedData.mUidToDimAmount.put(0, 0.5f);
-        expectedData.mUidToDimAmount.put(1, 0.4f);
+        expectedData.mAppIdToDimAmount.put(0, 0.5f);
+        expectedData.mAppIdToDimAmount.put(1, 0.4f);
 
         ByteArrayOutputStream ostream = new ByteArrayOutputStream();
         TypedXmlSerializer serializer = Xml.newBinarySerializer();
@@ -531,13 +533,13 @@ public class WallpaperManagerServiceTests {
         assertThat(actualData.getComponent()).isEqualTo(expectedData.getComponent());
         assertThat(actualData.primaryColors).isEqualTo(expectedData.primaryColors);
         assertThat(actualData.mWallpaperDimAmount).isEqualTo(expectedData.mWallpaperDimAmount);
-        assertThat(actualData.mUidToDimAmount).isNotNull();
-        assertThat(actualData.mUidToDimAmount.size()).isEqualTo(
-                expectedData.mUidToDimAmount.size());
-        for (int i = 0; i < actualData.mUidToDimAmount.size(); i++) {
-            int key = actualData.mUidToDimAmount.keyAt(0);
-            assertThat(actualData.mUidToDimAmount.get(key)).isEqualTo(
-                    expectedData.mUidToDimAmount.get(key));
+        assertThat(actualData.mAppIdToDimAmount).isNotNull();
+        assertThat(actualData.mAppIdToDimAmount.size()).isEqualTo(
+                expectedData.mAppIdToDimAmount.size());
+        for (int i = 0; i < actualData.mAppIdToDimAmount.size(); i++) {
+            int key = actualData.mAppIdToDimAmount.keyAt(i);
+            assertThat(actualData.mAppIdToDimAmount.get(key)).isEqualTo(
+                    expectedData.mAppIdToDimAmount.get(key));
         }
     }
 
@@ -617,6 +619,43 @@ public class WallpaperManagerServiceTests {
         mService.setWallpaperDimAmount(dimAmount, INVALID_DISPLAY, false /* temporary */);
         assertEquals("Getting dim amount should match after setting the dim amount",
                 mService.getWallpaperDimAmount(), dimAmount, 0.0);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_DIM_BY_APP_ID)
+    public void testSetWallpaperDimAmount_dimByAppId() throws RemoteException {
+        int testUserId = 10;
+        mService.switchUser(testUserId, null);
+        float dimAmount = 0.7f;
+
+        WallpaperData wallpaper = mService.getCurrentWallpaperData(FLAG_SYSTEM, testUserId);
+
+        int testAppId = 10001;
+        int differentAppId = 10002;
+        int otherUserId = 11;
+
+        int uid1 = UserHandle.getUid(testUserId, testAppId);
+        int uid2 = UserHandle.getUid(otherUserId, testAppId); // Same app, different user
+        int uid3 = UserHandle.getUid(testUserId, differentAppId); // Different app, same user
+        int appId = testAppId;
+
+        // Simulate old uid-based entries (before flag is acting)
+        wallpaper.mAppIdToDimAmount.put(uid1, 0.4f);
+        wallpaper.mAppIdToDimAmount.put(uid2, 0.5f);
+        wallpaper.mAppIdToDimAmount.put(uid3, 0.6f);
+
+        mService.setWallpaperDimAmountForAppId(
+                appId, dimAmount, INVALID_DISPLAY, false /* temporary */);
+
+        // The old uid-based entries for the same app ID should be removed and replaced by appId
+        assertEquals("Getting dim amount should match after setting the dim amount",
+                dimAmount, mService.getWallpaperDimAmount(), 0.0);
+
+        assertFalse(wallpaper.mAppIdToDimAmount.contains(uid1));
+        assertFalse(wallpaper.mAppIdToDimAmount.contains(uid2));
+        assertTrue(wallpaper.mAppIdToDimAmount.contains(uid3));
+        assertTrue(wallpaper.mAppIdToDimAmount.contains(appId));
+        assertEquals(dimAmount, wallpaper.mAppIdToDimAmount.get(appId), 0.0);
     }
 
     @Test

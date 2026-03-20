@@ -45,8 +45,8 @@ public class WallpaperManagerShellCommand extends ShellCommand {
         switch(cmd) {
             case "set-dim-amount":
                 return setWallpaperDimAmount();
-            case "dim-with-uid":
-                return setDimmingWithUid();
+            case "dim-with-appid":
+                return setDimmingWithAppId();
             case "get-dim-amount":
                 return getWallpaperDimAmount();
             case "-h":
@@ -68,8 +68,8 @@ public class WallpaperManagerShellCommand extends ShellCommand {
         pw.println("  set-dim-amount DIMMING");
         pw.println("    Sets the current dimming value to DIMMING (a number between 0 and 1).");
         pw.println();
-        pw.println("  dim-with-uid UID DIMMING");
-        pw.println("    Sets the wallpaper dim amount to DIMMING as if an app with uid, UID, "
+        pw.println("  dim-with-appid ID DIMMING");
+        pw.println("    Sets the wallpaper dim amount to DIMMING as if an app with appId ID "
                 + "called it.");
         pw.println();
         pw.println("  get-dim-amount");
@@ -102,14 +102,14 @@ public class WallpaperManagerShellCommand extends ShellCommand {
     }
 
     /**
-     * Sets the wallpaper dim amount for an arbitrary UID to simulate multiple applications setting
-     * a dim amount on the wallpaper.
+     * Sets the wallpaper dim amount for an arbitrary appId to simulate multiple applications
+     * setting a dim amount on the wallpaper.
      */
-    private int setDimmingWithUid() {
-        int mockUid = Integer.parseInt(getNextArgRequired());
+    private int setDimmingWithAppId() {
+        int mockAppId = Integer.parseInt(getNextArgRequired());
         float mockDimAmount = Float.parseFloat(getNextArgRequired());
-        mService.setWallpaperDimAmountForUid(mockUid, mockDimAmount, INVALID_DISPLAY, false);
-        getOutPrintWriter().println("Dimming the wallpaper for UID: " + mockUid + " to: "
+        mService.setWallpaperDimAmountForAppId(mockAppId, mockDimAmount, INVALID_DISPLAY, false);
+        getOutPrintWriter().println("Dimming the wallpaper for appId: " + mockAppId + " to: "
                 + mockDimAmount);
         return 0;
     }
