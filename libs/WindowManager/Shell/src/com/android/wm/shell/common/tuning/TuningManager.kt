@@ -17,7 +17,6 @@
 package com.android.wm.shell.common.tuning
 
 import android.os.Build
-import android.util.Log
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellInit
@@ -50,6 +49,7 @@ constructor(
 
     private val adbOverrides = ConcurrentHashMap<String, Any>()
     private val mRegisteredKeys = ConcurrentHashMap<String, String>()
+    private val mRegisteredOptions = ConcurrentHashMap<String, List<String>>()
 
     init {
         if (Build.IS_DEBUGGABLE) {
@@ -88,10 +88,18 @@ constructor(
         else baseConfig.getBoolean(key, defaultValueProvider)
     }
 
-    override fun getString(key: String, defaultValueProvider: () -> String): String {
+    override fun getString(
+        key: String,
+        options: List<String>,
+        defaultValueProvider: () -> String,
+    ): String {
         registerKey(key, "String")
+        if (options.isNotEmpty()) {
+            mRegisteredOptions[key] = options
+        }
         val override = adbOverrides[key]
-        return if (override is String) override else baseConfig.getString(key, defaultValueProvider)
+        return if (override is String) override
+        else baseConfig.getString(key, options, defaultValueProvider)
     }
 
     // Shell Command Handler Implementation
@@ -147,6 +155,20 @@ constructor(
                 showFeedback(message)
                 true
             }
+            "options" -> {
+                if (args.size < 2) {
+                    pw.println("Usage: options <key>")
+                    return true
+                }
+                val key = args[1]
+                val options = mRegisteredOptions[key]
+                if (options != null && options.isNotEmpty()) {
+                    pw.println("Options for $key: $options")
+                } else {
+                    pw.println("No options registered for key: $key")
+                }
+                true
+            }
             else -> {
                 pw.println("Invalid command: $action")
                 false
@@ -154,9 +176,7 @@ constructor(
         }
     }
 
-    private fun showFeedback(message: String) {
-        Log.d(TAG, message)
-    }
+    private fun showFeedback(message: String) {}
 
     private fun parseValue(value: String): Any {
         if ("true".equals(value, ignoreCase = true) || "false".equals(value, ignoreCase = true)) {
@@ -183,6 +203,8 @@ constructor(
         pw.println(prefix + "    Lists all active ADB overrides.")
         pw.println(prefix + "tuning keys")
         pw.println(prefix + "    Lists all discovered tuning keys and their expected types.")
+        pw.println(prefix + "tuning options <key>")
+        pw.println(prefix + "    Lists the valid string options for a specific tuning key.")
         pw.println(prefix + "tuning reset")
         pw.println(prefix + "    Resets all ADB overrides.")
     }

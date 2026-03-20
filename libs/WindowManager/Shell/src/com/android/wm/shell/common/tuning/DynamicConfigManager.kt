@@ -43,7 +43,11 @@ open class DynamicConfigManager @Inject constructor() : ConfigProvider {
         return cache.computeIfAbsent(key) { defaultValueProvider() } as Boolean
     }
 
-    override fun getString(key: String, defaultValueProvider: () -> String): String {
+    override fun getString(
+        key: String,
+        options: List<String>,
+        defaultValueProvider: () -> String,
+    ): String {
         return cache.computeIfAbsent(key) { defaultValueProvider() } as String
     }
 

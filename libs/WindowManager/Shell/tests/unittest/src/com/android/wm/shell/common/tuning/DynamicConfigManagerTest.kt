@@ -106,7 +106,7 @@ class DynamicConfigManagerTest : ShellTestCase() {
         val defaultStringProvider = { "val${counterString.incrementAndGet()}" }
 
         dynamicConfigManager.getInt("testClearInt", defaultIntProvider)
-        dynamicConfigManager.getString("testClearString", defaultStringProvider)
+        dynamicConfigManager.getString("testClearString", emptyList(), defaultStringProvider)
         assertThat(counterInt.get()).isEqualTo(1)
         assertThat(counterString.get()).isEqualTo(1)
 
@@ -121,10 +121,12 @@ class DynamicConfigManagerTest : ShellTestCase() {
         assertThat(counterInt.get()).isEqualTo(2)
 
         // Check String
-        val resultStr1 = dynamicConfigManager.getString("testClearString", defaultStringProvider)
+        val resultStr1 =
+            dynamicConfigManager.getString("testClearString", emptyList(), defaultStringProvider)
         assertThat(resultStr1).isEqualTo("val2")
         assertThat(counterString.get()).isEqualTo(2)
-        val resultStr2 = dynamicConfigManager.getString("testClearString", defaultStringProvider)
+        val resultStr2 =
+            dynamicConfigManager.getString("testClearString", emptyList(), defaultStringProvider)
         assertThat(resultStr2).isEqualTo("val2")
         assertThat(counterString.get()).isEqualTo(2)
     }
