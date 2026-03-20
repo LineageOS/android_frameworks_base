@@ -127,6 +127,13 @@ flag {
 }
 
 flag {
+    name: "trusted_presentation_strict_occlusion"
+    namespace: "window_surfaces"
+    description: "Enable strict occlusion for TrustedPresentationListener"
+    bug: "498719725"
+}
+
+flag {
     name: "support_custom_dim_color"
     namespace: "toolkit"
     description: "Enables support for setting a custom dim color on windows"
