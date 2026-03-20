@@ -34,6 +34,7 @@ import android.graphics.Point;
 import android.hardware.display.BrightnessConfiguration;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.WifiDisplay;
+import android.os.Handler;
 import android.os.PowerManager;
 import android.os.UserHandle;
 import android.util.AtomicFile;
@@ -42,6 +43,7 @@ import android.view.Display;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.server.display.DisplayDevice;
 import com.android.server.display.LegacyPersistentDataStore;
 import com.android.server.display.feature.flags.Flags;
@@ -67,26 +69,33 @@ public final class PersistentDataStoreDelegate {
     private final LegacyPersistentDataStore mOldStore;
 
     @Nullable
-    private PersistentDataStore mNewStore;
+    private final PersistentDataStore mNewStore;
 
-    /**
-     * @see LegacyPersistentDataStore#LegacyPersistentDataStore()
-     */
     public PersistentDataStoreDelegate() {
-        mOldStore = new LegacyPersistentDataStore();
-        Injector injectorForNewStore = new Injector(PersistentDataStore.FILE_NAME);
-        // TODO(b/494473504): Migrate the old store to the new store if the file for the new
-        //  store does not exist
-        if (Flags.refactorPersistentDataStore() && injectorForNewStore.mAtomicFile.exists()) {
-            mNewStore = new PersistentDataStore(injectorForNewStore);
-        }
+        this(new Injector(LegacyPersistentDataStore.FILE_NAME),
+                new Injector(PersistentDataStore.FILE_NAME));
     }
 
     @VisibleForTesting
-    PersistentDataStoreDelegate(Injector injector) {
-        mOldStore = new LegacyPersistentDataStore(injector);
+    PersistentDataStoreDelegate(Injector injectorForOldStore, Injector injectorForNewStore) {
+        this(injectorForOldStore, injectorForNewStore,
+                new Handler(BackgroundThread.getHandler().getLooper()));
+    }
+
+    @VisibleForTesting
+    PersistentDataStoreDelegate(Injector injectorForOldStore, Injector injectorForNewStore,
+            Handler handler) {
+        mOldStore = new LegacyPersistentDataStore(injectorForOldStore, handler);
         if (Flags.refactorPersistentDataStore()) {
-            mNewStore = new PersistentDataStore(injector);
+            mNewStore = new PersistentDataStore(injectorForNewStore, handler);
+            if (!injectorForNewStore.doesFileExist()) {
+                mOldStore.migrateToNewStore(mNewStore);
+            }
+        } else {
+            mNewStore = null;
+            if (injectorForNewStore.doesFileExist()) {
+                injectorForNewStore.deleteFile();
+            }
         }
     }
 
@@ -309,7 +318,9 @@ public final class PersistentDataStoreDelegate {
         } else {
             Point resolution = mOldStore.getUserPreferredResolution(device);
             float refreshRate = mOldStore.getUserPreferredRefreshRate(device);
-            if (resolution == null && refreshRate == Display.INVALID_DISPLAY_REFRESH_RATE) {
+            if ((resolution == null || resolution.x == Display.INVALID_DISPLAY_WIDTH
+                    || resolution.y == Display.INVALID_DISPLAY_HEIGHT)
+                    && refreshRate == Display.INVALID_DISPLAY_REFRESH_RATE) {
                 return null;
             } else if (resolution == null) {
                 resolution = new Point(Display.INVALID_DISPLAY_WIDTH,
@@ -491,6 +502,13 @@ public final class PersistentDataStoreDelegate {
         }
 
         /**
+         * @return True if the file exists.
+         */
+        public boolean doesFileExist() {
+            return mAtomicFile.exists();
+        }
+
+        /**
          * Opens the file for reading.
          * <p>
          * Use this to retrieve a stream for the current "committed" state of the file.
@@ -539,6 +557,10 @@ public final class PersistentDataStoreDelegate {
             } else {
                 mAtomicFile.failWrite(fos);
             }
+        }
+
+        void deleteFile() {
+            mAtomicFile.delete();
         }
     }
 }

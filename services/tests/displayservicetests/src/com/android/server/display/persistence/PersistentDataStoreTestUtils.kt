@@ -112,18 +112,23 @@ internal class DisplayStateBuilder(private val uniqueId: String) {
 }
 
 internal fun createInMemoryPersistentDataStore(): PersistentDataStoreDelegate {
-    return PersistentDataStoreDelegate(object : PersistentDataStoreDelegate.Injector("") {
+    val injector = object : PersistentDataStoreDelegate.Injector("") {
         override fun openRead(): InputStream = InputStream.nullInputStream()
         override fun startWrite(): OutputStream = OutputStream.nullOutputStream()
         override fun finishWrite(os: OutputStream?, success: Boolean) {}
-    })
+    }
+    return PersistentDataStoreDelegate(injector, injector)
 }
 
-internal class TestInjector internal constructor() : PersistentDataStoreDelegate.Injector("") {
+internal open class TestInjector internal constructor() : PersistentDataStoreDelegate.Injector("") {
     private var mReadStream: InputStream? = null
     private var mWriteStream: OutputStream? = null
 
     private var mWasSuccessful = false
+
+    override fun doesFileExist(): Boolean {
+        return true
+    }
 
     override fun openRead(): InputStream {
         if (mReadStream != null) {

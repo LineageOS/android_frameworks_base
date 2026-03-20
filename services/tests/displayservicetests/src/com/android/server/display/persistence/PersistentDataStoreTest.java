@@ -70,132 +70,131 @@ public class PersistentDataStoreTest {
 
     private static final String XML_CONTENTS = String.format("""
             <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-              <display-manager-state version="2">
+            <display-manager-state>
+              <remembered-wifi-displays>
+                <wifi-display deviceAddress="01:20:30:06:88:10" deviceName="someName1"
+                    deviceAlias="someAlias1" />
+                <wifi-display deviceAddress="08:02:00:10:00:22" deviceName="someName2"
+                    deviceAlias="someAlias2" />
+              </remembered-wifi-displays>
+              <stable-device-values>
+                <stable-display-width>1920</stable-display-width>
+                <stable-display-height>1080</stable-display-height>
+              </stable-device-values>
+              <brightness-nits-for-default-display>600</brightness-nits-for-default-display>
 
-                <remembered-wifi-displays>
-                  <wifi-display deviceAddress="01:20:30:06:88:10" deviceName="someName1"
-                      deviceAlias="someAlias1" />
-                  <wifi-display deviceAddress="08:02:00:10:00:22" deviceName="someName2"
-                      deviceAlias="someAlias2" />
-                </remembered-wifi-displays>
-                <stable-device-values>
-                  <stable-display-width>1920</stable-display-width>
-                  <stable-display-height>1080</stable-display-height>
-                </stable-device-values>
-                <brightness-nits-for-default-display>600</brightness-nits-for-default-display>
+              <user-states>
+                <user user-serial="%d">
+                  <brightness-configuration package-name="com.example" timestamp="1234">
+                    <brightness-curve description="some text">
+                      <brightness-point lux="0" nits="13.25"/>
+                      <brightness-point lux="20" nits="35.94"/>
+                    </brightness-curve>
+                    <brightness-corrections>
+                      <brightness-correction package-name="com.correction">
+                        <scale-and-translate-log scale="0.2" translate="0.3" />
+                      </brightness-correction>
+                      <brightness-correction package-name="com.correction2">
+                        <scale-and-translate-log scale="0.1" translate="0.2" />
+                      </brightness-correction>
+                      <brightness-correction category="2">
+                        <scale-and-translate-log scale="0.2" translate="0.3" />
+                      </brightness-correction>
+                    </brightness-corrections>
+                    <brightness-params collect-color="true" model-timeout="2000"
+                        model-lower-bound="0.2" model-upper-bound="0.8" />
+                  </brightness-configuration>
 
-                <user-states>
-                  <user user-serial="%d">
-                    <brightness-configuration package-name="com.example" timestamp="1234">
-                      <brightness-curve description="some text">
-                        <brightness-point lux="0" nits="13.25"/>
-                        <brightness-point lux="20" nits="35.94"/>
-                      </brightness-curve>
-                      <brightness-corrections>
-                        <brightness-correction package-name="com.correction">
-                          <scale-and-translate-log scale="0.2" translate="0.3" />
-                        </brightness-correction>
-                        <brightness-correction package-name="com.correction2">
-                          <scale-and-translate-log scale="0.1" translate="0.2" />
-                        </brightness-correction>
-                        <brightness-correction category="2">
-                          <scale-and-translate-log scale="0.2" translate="0.3" />
-                        </brightness-correction>
-                      </brightness-corrections>
-                      <brightness-params collect-color="true" model-timeout="2000"
-                          model-lower-bound="0.2" model-upper-bound="0.8" />
-                    </brightness-configuration>
+                  <display-states>
+                    <display unique-id="%s">
+                      <color-mode>2</color-mode>
+                      <brightness>0.23</brightness>
+                      <brightness-configuration package-name="com.example" timestamp="1234">
+                        <brightness-curve description="some text">
+                          <brightness-point lux="0" nits="13.25"/>
+                          <brightness-point lux="20" nits="35.94"/>
+                        </brightness-curve>
+                      </brightness-configuration>
+                      <display-mode>
+                        <resolution-width>1000</resolution-width>
+                        <resolution-height>500</resolution-height>
+                        <refresh-rate>70</refresh-rate>
+                      </display-mode>
+                      <connection-preference>1</connection-preference>
+                      <hdr-preference>2</hdr-preference>
+                    </display>
 
-                    <display-states>
-                      <display unique-id="%s">
-                        <color-mode>2</color-mode>
-                        <brightness>0.23</brightness>
-                        <brightness-configuration package-name="com.example" timestamp="1234">
-                          <brightness-curve description="some text">
-                            <brightness-point lux="0" nits="13.25"/>
-                            <brightness-point lux="20" nits="35.94"/>
-                          </brightness-curve>
-                        </brightness-configuration>
-                        <display-mode>
-                          <resolution-width>1000</resolution-width>
-                          <resolution-height>500</resolution-height>
-                          <refresh-rate>70</refresh-rate>
-                        </display-mode>
-                        <connection-preference>1</connection-preference>
-                        <hdr-preference>2</hdr-preference>
-                      </display>
+                    <display unique-id="%s">
+                      <color-mode>5</color-mode>
+                      <brightness>0.73</brightness>
+                      <brightness-configuration package-name="com.example2" timestamp="809">
+                        <brightness-curve description="some text 2">
+                          <brightness-point lux="0" nits="33.25"/>
+                          <brightness-point lux="30" nits="55.94"/>
+                          <brightness-point lux="50" nits="85.94"/>
+                        </brightness-curve>
+                        <brightness-corrections>
+                          <brightness-correction package-name="com.correction.display">
+                            <scale-and-translate-log scale="0.25" translate="0.35" />
+                          </brightness-correction>
+                          <brightness-correction package-name="com.correction.display2">
+                            <scale-and-translate-log scale="0.15" translate="0.25" />
+                          </brightness-correction>
+                          <brightness-correction category="3">
+                            <scale-and-translate-log scale="0.25" translate="0.35" />
+                          </brightness-correction>
+                        </brightness-corrections>
+                        <brightness-params collect-color="true" model-timeout="5000"
+                            model-lower-bound="0.25" model-upper-bound="0.85" />
+                      </brightness-configuration>
+                      <display-mode>
+                        <resolution-width>1200</resolution-width>
+                        <resolution-height>800</resolution-height>
+                        <refresh-rate>80</refresh-rate>
+                      </display-mode>
+                      <connection-preference>2</connection-preference>
+                      <hdr-preference>1</hdr-preference>
+                    </display>
+                  </display-states>
+                </user>
 
-                      <display unique-id="%s">
-                        <color-mode>5</color-mode>
-                        <brightness>0.73</brightness>
-                        <brightness-configuration package-name="com.example2" timestamp="809">
-                          <brightness-curve description="some text 2">
-                            <brightness-point lux="0" nits="33.25"/>
-                            <brightness-point lux="30" nits="55.94"/>
-                            <brightness-point lux="50" nits="85.94"/>
-                          </brightness-curve>
-                          <brightness-corrections>
-                            <brightness-correction package-name="com.correction.display">
-                              <scale-and-translate-log scale="0.25" translate="0.35" />
-                            </brightness-correction>
-                            <brightness-correction package-name="com.correction.display2">
-                              <scale-and-translate-log scale="0.15" translate="0.25" />
-                            </brightness-correction>
-                            <brightness-correction category="3">
-                              <scale-and-translate-log scale="0.25" translate="0.35" />
-                            </brightness-correction>
-                          </brightness-corrections>
-                          <brightness-params collect-color="true" model-timeout="5000"
-                              model-lower-bound="0.25" model-upper-bound="0.85" />
-                        </brightness-configuration>
-                        <display-mode>
-                          <resolution-width>1200</resolution-width>
-                          <resolution-height>800</resolution-height>
-                          <refresh-rate>80</refresh-rate>
-                        </display-mode>
-                        <connection-preference>2</connection-preference>
-                        <hdr-preference>1</hdr-preference>
-                      </display>
-                    </display-states>
-                  </user>
+                <user user-serial="%d">
+                  <brightness-configuration package-name="com.example" timestamp="1234">
+                    <brightness-curve description="some text">
+                      <brightness-point lux="0" nits="13.25"/>
+                      <brightness-point lux="20" nits="35.94"/>
+                    </brightness-curve>
+                  </brightness-configuration>
 
-                  <user user-serial="%d">
-                    <brightness-configuration package-name="com.example" timestamp="1234">
-                      <brightness-curve description="some text">
-                        <brightness-point lux="0" nits="13.25"/>
-                        <brightness-point lux="20" nits="35.94"/>
-                      </brightness-curve>
-                    </brightness-configuration>
+                  <display-states>
+                    <display unique-id="%s">
+                      <color-mode>2</color-mode>
+                      <brightness>0.25</brightness>
+                      <brightness-configuration package-name="com.example" timestamp="1234">
+                        <brightness-curve description="some text">
+                          <brightness-point lux="0" nits="13.25"/>
+                          <brightness-point lux="20" nits="35.94"/>
+                        </brightness-curve>
+                      </brightness-configuration>
+                      <display-mode>
+                        <resolution-width>1200</resolution-width>
+                        <resolution-height>600</resolution-height>
+                        <refresh-rate>100</refresh-rate>
+                      </display-mode>
+                      <connection-preference>4</connection-preference>
+                      <hdr-preference>0</hdr-preference>
+                    </display>
 
-                    <display-states>
-                      <display unique-id="%s">
-                        <color-mode>2</color-mode>
-                        <brightness>0.25</brightness>
-                        <brightness-configuration package-name="com.example" timestamp="1234">
-                          <brightness-curve description="some text">
-                            <brightness-point lux="0" nits="13.25"/>
-                            <brightness-point lux="20" nits="35.94"/>
-                          </brightness-curve>
-                        </brightness-configuration>
-                        <display-mode>
-                          <resolution-width>1200</resolution-width>
-                          <resolution-height>600</resolution-height>
-                          <refresh-rate>100</refresh-rate>
-                        </display-mode>
-                        <connection-preference>4</connection-preference>
-                        <hdr-preference>0</hdr-preference>
-                      </display>
-
-                      <display unique-id="%s">
-                        <color-mode>5</color-mode>
-                        <brightness>0.75</brightness>
-                        <connection-preference>2</connection-preference>
-                        <hdr-preference>1</hdr-preference>
-                      </display>
-                    </display-states>
-                  </user>
-                </user-states>
-              </display-manager-state>
+                    <display unique-id="%s">
+                      <color-mode>5</color-mode>
+                      <brightness>0.75</brightness>
+                      <connection-preference>2</connection-preference>
+                      <hdr-preference>1</hdr-preference>
+                    </display>
+                  </display-states>
+                </user>
+              </user-states>
+            </display-manager-state>
             """,
             USER_SERIALS[0], DISPLAY_UNIQUE_IDS[0], DISPLAY_UNIQUE_IDS[1],
             USER_SERIALS[1], DISPLAY_UNIQUE_IDS[0], DISPLAY_UNIQUE_IDS[1]);
@@ -203,7 +202,6 @@ public class PersistentDataStoreTest {
     private static final String XML_CONTENTS_BAD_NUMBER_FORMAT = String.format("""
             <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
               <display-manager-state version="2">
-
                 <stable-device-values>
                   <stable-display-width>bad</stable-display-width>
                   <stable-display-height>bad</stable-display-height>
@@ -234,7 +232,6 @@ public class PersistentDataStoreTest {
     private static final String XML_CONTENTS_ID_MISSING = """
             <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
               <display-manager-state version="2">
-
                 <remembered-wifi-displays>
                   <wifi-display deviceName="someName1"
                       deviceAlias="someAlias1" />
@@ -269,7 +266,6 @@ public class PersistentDataStoreTest {
     private static final String XML_CONTENTS_UNRECOGNIZED_KEY = String.format("""
             <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
               <display-manager-state version="2">
-
                 <unrecognized-key />
 
                 <user-states>

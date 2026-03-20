@@ -25,9 +25,8 @@ import android.util.Slog;
 import android.util.Xml;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
-import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -55,7 +54,7 @@ import java.util.function.Function;
  *
  * <p>File format:
  * <pre>{@code
- * <display-manager-state version="2">
+ * <display-manager-state>
  *
  *   <remembered-wifi-displays>
  *     <wifi-display deviceAddress="00:00:00:00:00:00" deviceName="XXXX" deviceAlias="YYYY" />
@@ -311,11 +310,6 @@ public final class PersistentDataStore extends GenericStore {
     private final Handler mHandler;
     private final Object mFileAccessLock = new Object();
 
-    PersistentDataStore(PersistentDataStoreDelegate.Injector injector) {
-        this(injector, new Handler(BackgroundThread.getHandler().getLooper()));
-    }
-
-    @VisibleForTesting
     PersistentDataStore(PersistentDataStoreDelegate.Injector injector, Handler handler) {
         super(KEYS);
         mInjector = injector;
@@ -350,7 +344,8 @@ public final class PersistentDataStore extends GenericStore {
         removeFromGlobalPropertyMap(USER_STATES_KEY, userSerial);
     }
 
-    private void setDirty() {
+    @VisibleForTesting
+    void setDirty() {
         mDirty = true;
     }
 
@@ -579,21 +574,31 @@ public final class PersistentDataStore extends GenericStore {
      */
     public <T> boolean setDisplayProperty(int userSerial, DisplayDevice displayDevice, Key<T> key,
             T value) {
-        loadIfNeeded();
         if (displayDevice == null || !displayDevice.hasStableUniqueId()
                 || displayDevice.getUniqueId() == null) {
             return false;
         }
+        return setDisplayProperty(userSerial, displayDevice.getUniqueId(), key, value);
+    }
+
+    /**
+     * Used for migrating the LegacyPersistentDataStore, which might contain preferences for an
+     * external display, which is not currently connected. In that case, the display device is
+     * unavailable and the display unique ID needs to be used.
+     */
+    public <T> boolean setDisplayProperty(int userSerial, String displayUniqueId, Key<T> key,
+            T value) {
+        loadIfNeeded();
         UserState userState = getOrCreateUserState(userSerial);
         Map<String, DisplayState> displayStates = userState.get(DISPLAY_STATES_KEY);
         if (displayStates == null) {
             displayStates = new HashMap<>();
             userState.put(DISPLAY_STATES_KEY, displayStates);
         }
-        DisplayState displayState = displayStates.get(displayDevice.getUniqueId());
+        DisplayState displayState = displayStates.get(displayUniqueId);
         if (displayState == null) {
-            displayState = new DisplayState(displayDevice.getUniqueId());
-            displayStates.put(displayDevice.getUniqueId(), displayState);
+            displayState = new DisplayState(displayUniqueId);
+            displayStates.put(displayUniqueId, displayState);
         }
         boolean result = displayState.put(key, key.getCopy(value));
         if (result) {
