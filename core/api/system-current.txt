@@ -3194,6 +3194,7 @@ package android.app.smartspace {
     field public static final int EVENT_TARGET_DISMISS = 4; // 0x4
     field public static final int EVENT_TARGET_HIDDEN = 3; // 0x3
     field public static final int EVENT_TARGET_INTERACTION = 1; // 0x1
+    field @FlaggedApi("android.app.smartspace.flags.event_target_received") public static final int EVENT_TARGET_RECEIVED = 8; // 0x8
     field public static final int EVENT_TARGET_SHOWN = 2; // 0x2
     field public static final int EVENT_UI_SURFACE_HIDDEN = 7; // 0x7
     field public static final int EVENT_UI_SURFACE_SHOWN = 6; // 0x6
