@@ -17,6 +17,7 @@
 package android.companion.virtual.computercontrol;
 
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
+import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -461,6 +462,42 @@ public class ComputerControlSessionTest {
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
         a11yProxy.onAccessibilityEvent(null);
+
+        verify(mMockStabilityListener, timeout(2 * 100)).onSessionStable();
+    }
+
+    @Test
+    public void setStabilityListener_onMirrorInsetsChanged_firesCallback() throws Exception {
+        mLifecycle.onActive();
+        drawFrame(mSurface);
+        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
+
+        mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
+        mSession.onMirrorInsetsChanged();
+
+        verify(mMockStabilityListener, timeout(100))
+                .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
+        verify(mMockStabilityListener, timeout(100)).onSessionStable();
+    }
+
+    @Test
+    public void setStabilityListener_unstableReasonCanChange() throws Exception {
+        mLifecycle.onActive();
+        drawFrame(mSurface);
+        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
+        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
+
+        mSession.onMirrorInsetsChanged();
+        verify(mMockStabilityListener, timeout(100))
+                .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
+
+        mSession.tap(0, 0);
+        verify(mMockStabilityListener, timeout(100))
+                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
+
+        mSession.onMirrorInsetsChanged();
+        verify(mMockStabilityListener, timeout(100).times(2))
+                .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
 
         verify(mMockStabilityListener, timeout(2 * 100)).onSessionStable();
     }
