@@ -659,6 +659,57 @@ public class WallpaperManagerServiceTests {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_DIM_BY_APP_ID)
+    public void testSetWallpaperDimAmount_dimByAppId_multipleWallpapers() throws RemoteException {
+        int testUserId = 10;
+        mService.switchUser(testUserId, null);
+        float dimAmount = 0.7f;
+
+        mService.setWallpaperComponent(sImageWallpaperComponentName, sContext.getOpPackageName(),
+                FLAG_LOCK, testUserId);
+
+        WallpaperData wallpaper = mService.getCurrentWallpaperData(FLAG_SYSTEM, testUserId);
+        WallpaperData lockWallpaper = mService.getCurrentWallpaperData(FLAG_LOCK, testUserId);
+
+        int testAppId = 10001;
+        int differentAppId = 10002;
+        int otherUserId = 11;
+
+        int uid1 = UserHandle.getUid(testUserId, testAppId);
+        int uid2 = UserHandle.getUid(otherUserId, testAppId); // Same app, different user
+        int uid3 = UserHandle.getUid(testUserId, differentAppId); // Different app, same user
+        int appId = testAppId;
+
+        // Simulate old uid-based entries (before flag is acting)
+        wallpaper.mAppIdToDimAmount.put(uid1, 0.4f);
+        wallpaper.mAppIdToDimAmount.put(uid2, 0.5f);
+        wallpaper.mAppIdToDimAmount.put(uid3, 0.6f);
+
+        lockWallpaper.mAppIdToDimAmount.put(uid1, 0.4f);
+        lockWallpaper.mAppIdToDimAmount.put(uid2, 0.5f);
+        lockWallpaper.mAppIdToDimAmount.put(uid3, 0.6f);
+
+        mService.setWallpaperDimAmountForAppId(
+                appId, dimAmount, INVALID_DISPLAY, false /* temporary */);
+
+        // The old uid-based entries for the same app ID should be removed and replaced by appId
+        assertEquals("Getting dim amount should match after setting the dim amount",
+                dimAmount, mService.getWallpaperDimAmount(), 0.0);
+
+        assertFalse(wallpaper.mAppIdToDimAmount.contains(uid1));
+        assertFalse(wallpaper.mAppIdToDimAmount.contains(uid2));
+        assertTrue(wallpaper.mAppIdToDimAmount.contains(uid3));
+        assertTrue(wallpaper.mAppIdToDimAmount.contains(appId));
+        assertEquals(dimAmount, wallpaper.mAppIdToDimAmount.get(appId), 0.0);
+
+        assertFalse(lockWallpaper.mAppIdToDimAmount.contains(uid1));
+        assertFalse(lockWallpaper.mAppIdToDimAmount.contains(uid2));
+        assertTrue(lockWallpaper.mAppIdToDimAmount.contains(uid3));
+        assertTrue(lockWallpaper.mAppIdToDimAmount.contains(appId));
+        assertEquals(dimAmount, lockWallpaper.mAppIdToDimAmount.get(appId), 0.0);
+    }
+
+    @Test
     public void testGetAdjustedWallpaperColorsOnDimming() throws RemoteException {
         final int testUserId = USER_SYSTEM;
         mService.switchUser(testUserId, null);
