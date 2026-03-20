@@ -79,7 +79,7 @@ import com.android.settingslib.widget.AdaptiveIcon;
 import com.android.systemui.ActivityIntentHelper;
 import com.android.systemui.Flags;
 import com.android.systemui.animation.ActivityTransitionAnimator;
-import com.android.systemui.animation.GhostedViewTransitionAnimatorController;
+import com.android.systemui.animation.ViewActivityTransitionController;
 import com.android.systemui.broadcast.BroadcastSender;
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
 import com.android.systemui.communal.widgets.CommunalTransitionAnimatorController;
@@ -1371,7 +1371,7 @@ public class MediaControlPanel {
         // TODO(b/174236650): Make sure that the carousel indicator also fades out.
         // TODO(b/174236650): Instrument the animation to measure jank.
         final ActivityTransitionAnimator.Controller controller =
-                new GhostedViewTransitionAnimatorController(player,
+                new ViewActivityTransitionController(player,
                         InteractionJankMonitor.CUJ_SHADE_APP_LAUNCH_FROM_MEDIA_PLAYER) {
                     @Override
                     protected float getCurrentTopCornerRadius() {

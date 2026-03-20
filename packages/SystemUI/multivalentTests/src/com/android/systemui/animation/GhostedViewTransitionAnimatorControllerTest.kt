@@ -17,15 +17,12 @@
 package com.android.systemui.animation
 
 import android.os.HandlerThread
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.view.LaunchableFrameLayout
 import com.google.common.truth.Truth.assertThat
@@ -44,13 +41,11 @@ class GhostedViewTransitionAnimatorControllerTest : SysuiTestCase() {
     }
 
     private val interactionJankMonitor = FakeInteractionJankMonitor()
-    private lateinit var transitionRegistry: FakeViewTransitionRegistry
     private lateinit var transitioningView: View
 
     @Before
     fun setup() {
         transitioningView = LaunchableFrameLayout(mContext)
-        transitionRegistry = FakeViewTransitionRegistry()
     }
 
     @Test
@@ -58,7 +53,6 @@ class GhostedViewTransitionAnimatorControllerTest : SysuiTestCase() {
         val state = TransitionAnimator.State(top = 0, bottom = 0, left = 0, right = 0)
 
         val controller = GhostedViewTransitionAnimatorController(LaunchableFrameLayout(mContext))
-        controller.onIntentStarted(willAnimate = true)
         controller.onTransitionAnimationStart(isExpandingFullyAbove = true)
         controller.onTransitionAnimationProgress(state, progress = 0f, linearProgress = 0f)
         controller.onTransitionAnimationEnd(isExpandingFullyAbove = true)
@@ -109,26 +103,6 @@ class GhostedViewTransitionAnimatorControllerTest : SysuiTestCase() {
         assertThat(interactionJankMonitor.finished).containsExactly(LAUNCH_CUJ, RETURN_CUJ)
     }
 
-    @EnableFlags(Flags.FLAG_DECOUPLE_VIEW_CONTROLLER_IN_ANIMLIB)
-    @Test
-    fun testViewsAreRegisteredInTransitionRegistry() {
-        GhostedViewTransitionAnimatorController(
-            transitioningView = transitioningView,
-            transitionRegistry = transitionRegistry,
-        )
-        assertThat(transitionRegistry.registry).isNotEmpty()
-    }
-
-    @DisableFlags(Flags.FLAG_DECOUPLE_VIEW_CONTROLLER_IN_ANIMLIB)
-    @Test
-    fun testNotUseRegistryIfDecouplingFlagDisabled() {
-        GhostedViewTransitionAnimatorController(
-            transitioningView = transitioningView,
-            transitionRegistry = transitionRegistry,
-        )
-        assertThat(transitionRegistry.registry).isEmpty()
-    }
-
     /**
      * A fake implementation of [InteractionJankMonitor] which stores ongoing and finished CUJs and
      * allows inspection.
@@ -146,34 +120,6 @@ class GhostedViewTransitionAnimatorControllerTest : SysuiTestCase() {
             ongoing.remove(cujType)
             finished.add(cujType)
             return true
-        }
-    }
-
-    private class FakeViewTransitionRegistry : ViewTransitionRegistry {
-
-        val registry = mutableMapOf<ViewTransitionToken, View>()
-        val token = ViewTransitionToken()
-
-        override fun register(view: View): ViewTransitionToken {
-            registry[token] = view
-            view.setTag(R.id.tag_view_transition_token, token)
-            return token
-        }
-
-        override fun unregister(token: ViewTransitionToken) {
-            registry.remove(token)?.setTag(R.id.tag_view_transition_token, null)
-        }
-
-        override fun getView(token: ViewTransitionToken): View? {
-            return registry[token]
-        }
-
-        override fun getViewToken(view: View): ViewTransitionToken? {
-            return view.getTag(R.id.tag_view_transition_token) as? ViewTransitionToken
-        }
-
-        override fun onRegistryUpdate() {
-            // empty
         }
     }
 }

@@ -1093,13 +1093,13 @@ constructor(
                     return null
                 }
 
-                return GhostedViewTransitionAnimatorController(
+                return ViewActivityTransitionController(
                     view,
-                    cujType,
-                    cookie,
-                    component,
-                    returnCujType,
-                    isEphemeral,
+                    launchCujType = cujType,
+                    returnCujType = returnCujType,
+                    transitionCookie = cookie,
+                    component = component,
+                    isEphemeral = isEphemeral,
                 )
             }
         }
