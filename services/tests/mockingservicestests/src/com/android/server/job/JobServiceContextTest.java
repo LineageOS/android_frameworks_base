@@ -16,7 +16,6 @@
 
 package com.android.server.job;
 
-import static android.app.job.Flags.FLAG_HANDLE_ABANDONED_JOBS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.BACK_OFF_POLICY_TYPE;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.DEADLINE_MS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.DELAY_MS;
@@ -223,15 +222,10 @@ public class JobServiceContextTest {
                 getAdvancedClock(JobSchedulerService.sElapsedRealtimeClock, incrementMs);
     }
 
-    /**
-     * Test that with the compat change disabled and the flag enabled, abandoned
-     * jobs that are timed out are stopped with the correct stop reason and the
-     * job is marked as abandoned.
-     */
+    /** Test that timed out abandoned jobs are stopped correctly when compat change is disabled. */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     @DisableCompatChanges({JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS})
-    public void testJobServiceContext_TimeoutAbandonedJob_EnableFlagDisableCompat() {
+    public void testJobServiceContext_TimeoutAbandonedJob_DisableCompat() {
         mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         doNothing().when(mJobServiceContext).sendStopMessageLocked(captor.capture());
@@ -255,15 +249,10 @@ public class JobServiceContextTest {
                         "client timed out and maybe abandoned");
     }
 
-    /**
-     * Test that with the compat change enabled and the flag enabled, abandoned
-     * jobs that are timed out are stopped with the correct stop reason and the
-     * job is not marked as abandoned.
-     */
+    /** Test that timed out abandoned jobs are stopped correctly when compat change is enabled. */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     @EnableCompatChanges({JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS})
-    public void testJobServiceContext_TimeoutAbandonedJob_EnableFlagEnableCompat() {
+    public void testJobServiceContext_TimeoutAbandonedJob_EnableCompat() {
         mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         doNothing().when(mJobServiceContext).sendStopMessageLocked(captor.capture());
@@ -288,44 +277,9 @@ public class JobServiceContextTest {
     }
 
     /**
-     * Test that with the compat change disabled and the flag disabled, abandoned
-     * jobs that are timed out are stopped with the correct stop reason and the
-     * job is not marked as abandoned.
-     */
-    @Test
-    @DisableFlags(FLAG_HANDLE_ABANDONED_JOBS)
-    @DisableCompatChanges({JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS})
-    public void testJobServiceContext_TimeoutAbandonedJob_DisableFlagDisableCompat() {
-        mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        doNothing().when(mJobServiceContext).sendStopMessageLocked(captor.capture());
-
-        advanceElapsedClock(30 * MINUTE_IN_MILLIS); // 30 minutes
-        mJobServiceContext.setPendingStopReasonLockedForTest(JobParameters.STOP_REASON_UNDEFINED);
-
-        mJobServiceContext.setRunningJobLockedForTest(mMockJobStatus);
-        doReturn(true).when(mMockJobStatus).isAbandoned();
-        doReturn(mSourceUid).when(mMockJobStatus).getSourceUid();
-        mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
-
-        synchronized (mLock) {
-            mJobServiceContext.handleOpTimeoutLocked();
-        }
-
-        String stopMessage = captor.getValue();
-        assertEquals("timeout while executing", stopMessage);
-        verify(mMockJobParameters)
-                .setStopReason(
-                        JobParameters.STOP_REASON_TIMEOUT,
-                        JobParameters.INTERNAL_STOP_REASON_TIMEOUT,
-                        "client timed out");
-    }
-
-    /**
      * Test that non-abandoned jobs that are timed out are stopped with the correct stop reason
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     @DisableCompatChanges({JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS})
     public void testJobServiceContext_TimeoutNoAbandonedJob() {
         mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
@@ -356,7 +310,6 @@ public class JobServiceContextTest {
      * receives a MSG_HANDLE_ABANDONED_JOB message
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     public void testJobServiceContext_HandleAbandonedJob() {
         final int jobId = ABANDONED_JOB_ID;
         mJobServiceContext.setRunningJobLockedForTest(mMockJobStatus);
@@ -375,7 +328,6 @@ public class JobServiceContextTest {
      * JobServiceContext is not running a job
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     public void testJobServiceContext_HandleAbandonedJob_notRunningJob() {
         final int jobId = ABANDONED_JOB_ID;
         mJobServiceContext.setRunningJobLockedForTest(null);
@@ -410,7 +362,6 @@ public class JobServiceContextTest {
      * JobServiceContext is running a job with a different jobId
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     public void testJobServiceContext_HandleAbandonedJob_differentJobId() {
         final int jobId = ABANDONED_JOB_ID;
         final int differentJobId = TEST_JOB_ID;

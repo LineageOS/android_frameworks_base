@@ -16,7 +16,6 @@
 
 package com.android.server.job;
 
-import static android.app.job.Flags.FLAG_HANDLE_ABANDONED_JOBS;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
@@ -29,10 +28,6 @@ import android.app.job.IJobCallback;
 import android.app.job.JobParameters;
 import android.net.Uri;
 import android.os.Parcel;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import libcore.junit.util.compat.CoreCompatChangeRule;
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
@@ -53,12 +48,7 @@ public class JobParametersTest {
     private static final String TEST_NAMESPACE = "TEST_NAMESPACE";
     private static final String TEST_DEBUG_STOP_REASON = "TEST_DEBUG_STOP_REASON";
     @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-    @Rule
     public TestRule compatChangeRule = new CoreCompatChangeRule();
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private MockitoSession mMockingSession;
     @Mock private Parcel mMockParcel;
@@ -138,9 +128,8 @@ public class JobParametersTest {
 
     /** Test to verify that the JobParameters Cleaner is disabled */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     @DisableCompatChanges({JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS})
-    public void testCleanerWithLeakedNoJobCleaner_EnableFlagDisableCompatHandleAbandonedJobs() {
+    public void testCleanerWithLeakedNoJobCleaner_DisableCompatHandleAbandonedJobs() {
         // Inject real JobCallbackCleanup
         JobParameters jobParameters = JobParameters.CREATOR.createFromParcel(mMockParcel);
 
@@ -162,12 +151,11 @@ public class JobParametersTest {
 
     /**
      * Test to verify that the JobParameters Cleaner is not enabled
-     * when the compat change is enabled and the flag is enabled
+     * when the compat change is enabled.
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     @EnableCompatChanges({JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS})
-    public void testCleanerWithLeakedNoJobCleaner_EnableFlagEnableCompatHandleAbandonedJobs() {
+    public void testCleanerWithLeakedNoJobCleaner_EnableCompatHandleAbandonedJobs() {
         // Inject real JobCallbackCleanup
         JobParameters jobParameters = JobParameters.CREATOR.createFromParcel(mMockParcel);
 

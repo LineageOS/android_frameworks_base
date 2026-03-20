@@ -3363,8 +3363,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 || internalStopReason == JobParameters.INTERNAL_STOP_REASON_ANR
                 || stopReason == JobParameters.STOP_REASON_USER) {
             numFailures++;
-        } else if (android.app.job.Flags.handleAbandonedJobs()
-                && !CompatChanges.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS, uid)
+        } else if (!CompatChanges.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS, uid)
                 && internalStopReason == JobParameters.INTERNAL_STOP_REASON_TIMEOUT_ABANDONED) {
             numAbandonedFailures++;
             numFailures++;
@@ -3445,8 +3444,7 @@ public class JobSchedulerService extends com.android.server.SystemService
      *     should use an aggressive backoff policy.
      */
     public boolean shouldUseAggressiveBackoff(int numAbandonedFailures, int uid) {
-        return android.app.job.Flags.handleAbandonedJobs()
-                && !CompatChanges.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS, uid)
+        return !CompatChanges.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS, uid)
                 && numAbandonedFailures
                         > mConstants.ABANDONED_JOB_TIMEOUTS_BEFORE_AGGRESSIVE_BACKOFF;
     }
@@ -3556,9 +3554,8 @@ public class JobSchedulerService extends com.android.server.SystemService
     @VisibleForTesting
     void maybeProcessBuggyJob(@NonNull JobStatus jobStatus, int debugStopReason) {
         boolean jobTimedOut = debugStopReason == JobParameters.INTERNAL_STOP_REASON_TIMEOUT;
-        if (android.app.job.Flags.handleAbandonedJobs()
-                && !CompatChanges.isChangeEnabled(
-                        OVERRIDE_HANDLE_ABANDONED_JOBS, jobStatus.getSourceUid())) {
+        if (!CompatChanges.isChangeEnabled(
+                OVERRIDE_HANDLE_ABANDONED_JOBS, jobStatus.getSourceUid())) {
             jobTimedOut |= (debugStopReason
                 == JobParameters.INTERNAL_STOP_REASON_TIMEOUT_ABANDONED);
         }
@@ -3643,9 +3640,8 @@ public class JobSchedulerService extends com.android.server.SystemService
         // we stop it.
         final JobStatus rescheduledJob = needsReschedule
                 ? getRescheduleJobForFailureLocked(jobStatus, stopReason, debugStopReason) : null;
-        final boolean isStopReasonAbandoned = android.app.job.Flags.handleAbandonedJobs()
-                && !CompatChanges.isChangeEnabled(
-                        OVERRIDE_HANDLE_ABANDONED_JOBS, jobStatus.getSourceUid())
+        final boolean isStopReasonAbandoned = !CompatChanges.isChangeEnabled(
+                OVERRIDE_HANDLE_ABANDONED_JOBS, jobStatus.getSourceUid())
                 && (debugStopReason == JobParameters.INTERNAL_STOP_REASON_TIMEOUT_ABANDONED);
         if (rescheduledJob != null
                 && !rescheduledJob.shouldTreatAsUserInitiatedJob()
