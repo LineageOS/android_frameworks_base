@@ -140,6 +140,17 @@ public final class InputWindowHandle {
     public int displayId;
 
     /**
+     * Indicates whether the window's underlying graphics buffer is composed strictly of opaque
+     * pixels lacking an active alpha channel. If the window has client-drawn rounded corners, it
+     * may still be considered opaque if the window is otherwise completely opaque (except for those
+     * rounded corners). This window also has an alpha of 1.0. This field is used for occlusion
+     * detection.
+     *
+     * This will be ignored if passed as input data.
+     */
+    public boolean opaque;
+
+    /**
      * Crops the {@link #touchableRegion} to the bounds of the surface provided.
      *
      * This can be used in cases where the window should be constrained to the bounds of a parent
@@ -162,7 +173,12 @@ public final class InputWindowHandle {
     public Matrix transform;
 
     /**
-     * The alpha value returned from SurfaceFlinger. This will be ignored if passed as input data.
+     * Opacity of the window, represented as a value between 0.0 (fully transparent)
+     * and 1.0 (fully opaque). This value acts as a uniform multiplier for the entire layer. Note
+     * this is distinct from any per-pixel alpha channel in the graphics buffer. InputDispatcher
+     * uses this value along with the window's geometry, to calculate touch occlusion.
+     *
+     * This will be ignored if passed as input data.
      */
     public float alpha;
 
@@ -218,6 +234,7 @@ public final class InputWindowHandle {
         contentSize = new Size(other.contentSize.getWidth(), other.contentSize.getHeight());
         alpha = other.alpha;
         canOccludePresentation = other.canOccludePresentation;
+        opaque = other.opaque;
     }
 
     @Override
@@ -233,6 +250,7 @@ public final class InputWindowHandle {
                 .append(", contentSize=").append(contentSize)
                 .append(", alpha=").append(alpha)
                 .append(", canOccludePresentation=").append(canOccludePresentation)
+                .append(", opaque=").append(opaque)
                 .toString();
 
     }

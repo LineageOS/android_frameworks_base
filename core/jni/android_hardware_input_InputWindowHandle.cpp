@@ -77,6 +77,7 @@ static struct {
     jfieldID focusTransferTarget;
     jfieldID alpha;
     jfieldID canOccludePresentation;
+    jfieldID opaque;
 } gInputWindowHandleClassInfo;
 
 static struct {
@@ -298,6 +299,7 @@ jobject android_view_InputWindowHandle_fromWindowInfo(JNIEnv* env,
     env->SetFloatField(inputWindowHandle, gInputWindowHandleClassInfo.alpha, windowInfo.alpha);
     env->SetBooleanField(inputWindowHandle, gInputWindowHandleClassInfo.canOccludePresentation,
                          windowInfo.canOccludePresentation);
+    env->SetBooleanField(inputWindowHandle, gInputWindowHandleClassInfo.opaque, windowInfo.opaque);
 
     return inputWindowHandle;
 }
@@ -423,6 +425,8 @@ int register_android_view_InputWindowHandle(JNIEnv* env) {
 
     GET_FIELD_ID(gInputWindowHandleClassInfo.canOccludePresentation, clazz,
                  "canOccludePresentation", "Z");
+
+    GET_FIELD_ID(gInputWindowHandleClassInfo.opaque, clazz, "opaque", "Z");
 
     jclass surfaceControlClazz;
     FIND_CLASS(surfaceControlClazz, "android/view/SurfaceControl");
