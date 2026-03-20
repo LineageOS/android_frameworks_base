@@ -198,8 +198,8 @@ constructor(
                     edgeWithoutSceneContainer = Edge.create(from = PRIMARY_BOUNCER, to = LOCKSCREEN),
                 ),
                 isOnOrGoingToLockscreen,
-                shadeInteractor.qsExpansion,
-                shadeInteractor.shadeExpansion,
+                shadeInteractor.qsExpansionFlow,
+                shadeInteractor.shadeExpansionFlow,
             ) { disabledTransitionRunning, isOnOrGoingToLockscreen, qsExpansion, shadeExpansion ->
                 // Fade out quickly as the shade expands
                 if (isOnOrGoingToLockscreen && !disabledTransitionRunning) {

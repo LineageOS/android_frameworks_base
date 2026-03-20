@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ContentKey
@@ -182,7 +181,8 @@ constructor(
      * The amount [0-1] that quick settings has been opened. At 0, the shade may be open or closed;
      * at 1, the quick settings are open.
      */
-    val shadeToQsFraction: Flow<Float> = shadeInteractor.qsExpansion.dumpValue("shadeToQsFraction")
+    val shadeToQsFraction: Flow<Float> =
+        shadeInteractor.qsExpansionFlow.dumpValue("shadeToQsFraction")
 
     /**
      * TODO(b/412986215) fix and wire in syntheticScroll updates

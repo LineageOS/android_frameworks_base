@@ -130,7 +130,7 @@ constructor(
             }
             if (useInlinePowerMenu) {
                 launch {
-                    shadeInteractor.qsExpansion
+                    shadeInteractor.qsExpansionFlow
                         .map { it == 1.0f }
                         .distinctUntilChanged()
                         .collect { fullyExpanded ->

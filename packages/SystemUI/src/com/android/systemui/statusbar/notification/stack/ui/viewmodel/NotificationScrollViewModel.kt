@@ -128,11 +128,11 @@ constructor(
                 isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
                     isTransitioningBetween(Scenes.Occluded, Scenes.Shade) ||
                     isTransitioning(from = Scenes.Shade, to = Scenes.Lockscreen) ->
-                    shadeInteractor.shadeExpansion
+                    shadeInteractor.shadeExpansionFlow
 
                 // Transitions following delayed variable QS expansion
                 isTransitioningBetween(Scenes.Gone, Scenes.QuickSettings) ->
-                    shadeInteractor.qsExpansion
+                    shadeInteractor.qsExpansionFlow
                         .map { qsExpansion ->
                             // During QS expansion, increase fraction at same rate as scrim alpha,
                             // but start when scrim alpha is at EXPANSION_FOR_DELAYED_STACK_FADE_IN.
@@ -159,7 +159,7 @@ constructor(
         }
 
     val lockScreenToShadeTransitionProgress: Flow<Float> =
-        combine(shadeInteractor.shadeExpansion, sceneInteractor.transitionStateFlow) {
+        combine(shadeInteractor.shadeExpansionFlow, sceneInteractor.transitionStateFlow) {
                 shadeExp,
                 transitionState ->
                 when (transitionState) {
@@ -198,13 +198,13 @@ constructor(
         when {
             currentScene.showsNotifications() -> flowOf(1f)
             transitionState.isTransitioningFromOrTo(Overlays.NotificationsShade) ->
-                shadeInteractor.shadeExpansion
+                shadeInteractor.shadeExpansionFlow
             Overlays.NotificationsShade in currentOverlays -> flowOf(1f)
             else -> flowOf(0f)
         }
 
     val qsExpandFraction: Flow<Float> =
-        shadeInteractor.qsExpansion.dumpWhileCollecting("qsExpandFraction")
+        shadeInteractor.qsExpansionFlow.dumpWhileCollecting("qsExpandFraction")
 
     /**
      * Level of height suppression state. Higher suppressionLevel number represents stricter
@@ -350,7 +350,7 @@ constructor(
             shadeModeInteractor.shadeModeFlow
                 .flatMapLatest { shadeMode ->
                     when (shadeMode) {
-                        ShadeMode.Dual -> shadeInteractor.qsExpansion
+                        ShadeMode.Dual -> shadeInteractor.qsExpansionFlow
                         else -> flowOf(0f)
                     }
                 }
@@ -440,7 +440,7 @@ constructor(
                         }
 
                     is ShadeMode.Split -> flowOf(true)
-                    is ShadeMode.Single -> shadeInteractor.qsExpansion.map { it < 0.5f }
+                    is ShadeMode.Single -> shadeInteractor.qsExpansionFlow.map { it < 0.5f }
                 }
             }
             .distinctUntilChanged()

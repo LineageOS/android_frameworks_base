@@ -152,7 +152,7 @@ class MediaHierarchyManagerTest : SysuiTestCase() {
         shadeExpansion = MutableStateFlow(0f)
         anyShadeExpanded = MutableStateFlow(false)
         whenever(shadeInteractor.isQsBypassingShade).thenReturn(isQsBypassingShade)
-        whenever(shadeInteractor.shadeExpansion).thenReturn(shadeExpansion)
+        whenever(shadeInteractor.shadeExpansionFlow).thenReturn(shadeExpansion)
         whenever(shadeInteractor.isAnyFullyExpanded).thenReturn(anyShadeExpanded)
         mediaHierarchyManager =
             MediaHierarchyManager(

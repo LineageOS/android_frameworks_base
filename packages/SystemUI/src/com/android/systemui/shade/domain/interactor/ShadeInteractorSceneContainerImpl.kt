@@ -22,6 +22,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.shared.model.KeyguardTransitionKeys.WithAnimationOverLockscreen
@@ -65,23 +66,29 @@ constructor(
         SceneContainerFlag.unsafeAssertInNewMode()
     }
 
-    override val shadeExpansion: StateFlow<Float> =
+    override val shadeExpansionFlow: StateFlow<Float> =
         shadeModeInteractor.shadeModeFlow
             .flatMapLatest { shadeMode ->
-                transitionProgressExpansion(shadeMode.notificationsContentKey)
+                transitionProgressExpansionFlow(shadeMode.notificationsContentKey)
             }
             .stateIn(scope, SharingStarted.Eagerly, 0f)
 
-    override val isNotificationsExpanded: StateFlow<Boolean> =
-        shadeExpansion.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
+    override val shadeExpansion: Float
+        get() = transitionProgressExpansion(shadeModeInteractor.shadeMode.notificationsContentKey)
 
-    override val qsExpansion: StateFlow<Float> =
+    override val isNotificationsExpanded: StateFlow<Boolean> =
+        shadeExpansionFlow.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    override val qsExpansionFlow: StateFlow<Float> =
         shadeModeInteractor.shadeModeFlow
-            .flatMapLatest { shadeMode -> transitionProgressExpansion(shadeMode.qsContentKey) }
+            .flatMapLatest { shadeMode -> transitionProgressExpansionFlow(shadeMode.qsContentKey) }
             .stateIn(scope, SharingStarted.Eagerly, 0f)
 
+    override val qsExpansion: Float
+        get() = transitionProgressExpansion(shadeModeInteractor.shadeMode.qsContentKey)
+
     override val isQsExpanded: StateFlow<Boolean> =
-        qsExpansion.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
+        qsExpansionFlow.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
 
     override val isQsBypassingShade: Flow<Boolean> =
         shadeModeInteractor.shadeModeFlow
@@ -111,7 +118,7 @@ constructor(
             .distinctUntilChanged()
 
     override val anyExpansion: StateFlow<Float> =
-        createAnyExpansionFlow(scope, shadeExpansion, qsExpansion)
+        createAnyExpansionFlow(scope, shadeExpansionFlow, qsExpansionFlow)
 
     override val isAnyExpanded =
         anyExpansion.map { it > 0f }.stateIn(scope, SharingStarted.Eagerly, false)
@@ -312,7 +319,7 @@ constructor(
     override fun collapseEitherShade(loggingReason: String, transitionKey: TransitionKey?) {
         // Note: The notifications shade and QS shade may be both partially expanded simultaneously,
         // so we don't use an 'else' clause here.
-        if (shadeExpansion.value > 0) {
+        if (shadeExpansionFlow.value > 0) {
             collapseNotificationsShade(loggingReason = loggingReason, transitionKey = transitionKey)
         }
         if (isQsExpanded.value) {
@@ -340,10 +347,22 @@ constructor(
      * Returns a flow that uses scene transition progress to and from a content to a 0-1 expansion
      * amount float.
      */
-    private fun transitionProgressExpansion(contentKey: ContentKey): Flow<Float> {
+    private fun transitionProgressExpansionFlow(contentKey: ContentKey): Flow<Float> {
         return when (contentKey) {
             is SceneKey -> sceneBasedExpansion(sceneInteractor, contentKey)
-            is OverlayKey -> overlayBasedExpansion(sceneInteractor, contentKey)
+            is OverlayKey -> overlayBasedExpansionFlow(sceneInteractor, contentKey)
+        }
+    }
+
+    /**
+     * Synchronously evaluates the scene transition progress to and from a content key to a 0-1
+     * expansion amount float based on Snapshot state.
+     */
+    private fun transitionProgressExpansion(contentKey: ContentKey): Float {
+        val transitionState = sceneInteractor.transitionState
+        return when (contentKey) {
+            is SceneKey -> transitionState.sceneExpansionAmount(contentKey)
+            is OverlayKey -> transitionState.expansionAmount(contentKey)
         }
     }
 
@@ -408,7 +427,7 @@ constructor(
      * Returns a flow that uses scene transition progress to and from [overlay] to a 0-1 expansion
      * amount float.
      */
-    private fun overlayBasedExpansion(sceneInteractor: SceneInteractor, overlay: OverlayKey) =
+    private fun overlayBasedExpansionFlow(sceneInteractor: SceneInteractor, overlay: OverlayKey) =
         sceneInteractor.transitionStateFlow
             .flatMapLatestConflated { state ->
                 when (state) {
@@ -435,6 +454,49 @@ constructor(
                 }
             }
             .distinctUntilChanged()
+
+    private fun TransitionState.expansionAmount(overlay: OverlayKey): Float =
+        when (this) {
+            is TransitionState.Idle -> if (overlay in currentOverlays) 1f else 0f
+
+            is TransitionState.Transition -> {
+                if (toContent == overlay) {
+                    progress
+                } else if (fromContent == overlay) {
+                    if (key == ToAlwaysOnDisplay || key == WithAnimationOverLockscreen) {
+                        1f
+                    } else {
+                        1f - progress
+                    }
+                } else {
+                    if (overlay in currentOverlays) 1f else 0f
+                }
+            }
+        }
+
+    /**
+     * Synchronously evaluates the scene transition progress to and from a scene to a 0-1 expansion
+     * amount float.
+     */
+    private fun TransitionState.sceneExpansionAmount(sceneKey: SceneKey): Float {
+        return when (this) {
+            is TransitionState.Idle -> if (currentScene == sceneKey) 1f else 0f
+
+            is TransitionState.Transition -> {
+                if (toContent == sceneKey) {
+                    progress
+                } else if (fromContent == sceneKey) {
+                    if (key == ToAlwaysOnDisplay || key == WithAnimationOverLockscreen) {
+                        1f
+                    } else {
+                        1f - progress
+                    }
+                } else {
+                    0f
+                }
+            }
+        }
+    }
 
     /**
      * Returns a flow that uses scene transition data to determine whether the user is interacting

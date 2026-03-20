@@ -643,7 +643,7 @@ constructor(
         }
 
         coroutineScope.launch {
-            shadeInteractor.shadeExpansion.collect { expansion ->
+            shadeInteractor.shadeExpansionFlow.collect { expansion ->
                 if (expansion >= 1f || expansion <= 0f) {
                     // Shade has fully expanded or collapsed: force transition amount update
                     setTransitionToFullShadeAmount(expansion)
@@ -691,7 +691,7 @@ constructor(
                     // keep on communal before the shade is expanded enough to show the elements
                     // in
                     // QS
-                    shadeInteractor.shadeExpansion
+                    shadeInteractor.shadeExpansionFlow
                         .mapDirect { it < EXPANSION_THRESHOLD }
                         .distinctUntilChanged(),
                     ::Triple,

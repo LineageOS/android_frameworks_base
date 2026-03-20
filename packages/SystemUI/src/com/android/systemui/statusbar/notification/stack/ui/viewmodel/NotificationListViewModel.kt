@@ -114,7 +114,7 @@ constructor(
         combine(
                 activeNotificationsInteractor.areAnyNotificationsPresent,
                 mediaCarouselInteractor.hasActiveMedia,
-                shadeInteractor.qsExpansion
+                shadeInteractor.qsExpansionFlow
                     .map { it >= QS_EXPANSION_THRESHOLD }
                     .distinctUntilChanged(),
                 shadeModeInteractor.shadeModeFlow,
@@ -173,7 +173,7 @@ constructor(
         // When the shade is closed, the footer is still present in the list, but not visible.
         // This prevents the footer from being shown when a HUN is present, while still allowing
         // the footer to be counted as part of the shade for measurements.
-        shadeInteractor.shadeExpansion
+        shadeInteractor.shadeExpansionFlow
             .map { it == 0f }
             .distinctUntilChanged()
             .dumpWhileCollecting("shouldHideFooterView")

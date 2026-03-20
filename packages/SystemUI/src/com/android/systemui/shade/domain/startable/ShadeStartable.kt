@@ -111,7 +111,7 @@ constructor(
                 .launchIn(applicationScope)
 
             applicationScope.launch {
-                shadeInteractor.qsExpansion.collect { depthController.qsPanelExpansion = it }
+                shadeInteractor.qsExpansionFlow.collect { depthController.qsPanelExpansion = it }
             }
 
             applicationScope.launch {

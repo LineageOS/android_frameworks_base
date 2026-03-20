@@ -67,7 +67,7 @@ constructor(
     val dialogHideAffordancesRequest: Flow<Boolean> = dialogManager.hideAffordancesRequest
 
     val qsProgress: Flow<Float> =
-        shadeInteractor.qsExpansion // swipe from top of LS
+        shadeInteractor.qsExpansionFlow // swipe from top of LS
             .map { (it * 2).coerceIn(0f, 1f) }
             .onStart { emit(0f) }
             .let { if (SceneContainerFlag.isEnabled) it.distinctUntilChanged() else it }

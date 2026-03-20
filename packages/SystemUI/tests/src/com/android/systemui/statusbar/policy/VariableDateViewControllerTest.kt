@@ -29,6 +29,7 @@ import com.android.systemui.util.mockito.capture
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
+import java.util.Date
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
@@ -40,7 +41,6 @@ import org.mockito.Mockito.anyString
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
-import java.util.Date
 
 @RunWith(AndroidTestingRunner::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
@@ -54,12 +54,9 @@ class VariableDateViewControllerTest : SysuiTestCase() {
         private const val CHAR_WIDTH = 10f
     }
 
-    @Mock
-    private lateinit var broadcastDispatcher: BroadcastDispatcher
-    @Mock
-    private lateinit var view: VariableDateView
-    @Mock
-    private lateinit var shadeInteractor: ShadeInteractor
+    @Mock private lateinit var broadcastDispatcher: BroadcastDispatcher
+    @Mock private lateinit var view: VariableDateView
+    @Mock private lateinit var shadeInteractor: ShadeInteractor
     @Captor
     private lateinit var onMeasureListenerCaptor: ArgumentCaptor<VariableDateView.OnMeasureListener>
 
@@ -84,7 +81,7 @@ class VariableDateViewControllerTest : SysuiTestCase() {
         systemClock = FakeSystemClock()
         systemClock.setCurrentTimeMillis(TIME_STAMP)
 
-        `when`(shadeInteractor.qsExpansion).thenReturn(qsExpansion)
+        `when`(shadeInteractor.qsExpansionFlow).thenReturn(qsExpansion)
 
         `when`(view.longerPattern).thenReturn(LONG_PATTERN)
         `when`(view.shorterPattern).thenReturn(SHORT_PATTERN)
@@ -107,14 +104,15 @@ class VariableDateViewControllerTest : SysuiTestCase() {
             getTextLength(it.arguments[0] as CharSequence)
         }
 
-        controller = VariableDateViewController(
-            systemClock,
-            broadcastDispatcher,
-            shadeInteractor,
-            mock(),
-            testableHandler,
-            view
-        )
+        controller =
+            VariableDateViewController(
+                systemClock,
+                broadcastDispatcher,
+                shadeInteractor,
+                mock(),
+                testableHandler,
+                view,
+            )
 
         controller.init()
         testableLooper.processAllMessages()
@@ -188,9 +186,9 @@ class VariableDateViewControllerTest : SysuiTestCase() {
         qsExpansion.value = 0f
 
         onMeasureListenerCaptor.value.onMeasureAction(
-                getTextLength(shortText).toInt(),
-                View.MeasureSpec.EXACTLY
-            )
+            getTextLength(shortText).toInt(),
+            View.MeasureSpec.EXACTLY,
+        )
         testableLooper.processAllMessages()
 
         onMeasureListenerCaptor.value.onMeasureAction(10000, View.MeasureSpec.AT_MOST)
@@ -203,8 +201,8 @@ class VariableDateViewControllerTest : SysuiTestCase() {
         qsExpansion.value = 1f
 
         onMeasureListenerCaptor.value.onMeasureAction(
-                getTextLength(shortText).toInt(),
-                View.MeasureSpec.EXACTLY
+            getTextLength(shortText).toInt(),
+            View.MeasureSpec.EXACTLY,
         )
         testableLooper.processAllMessages()
 

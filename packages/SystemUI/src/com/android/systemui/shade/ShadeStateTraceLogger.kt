@@ -63,7 +63,7 @@ constructor(
                 shadeModeInteractor.shadeModeFlow.collect { stateLogger.log(it.toString()) }
             }
             launch {
-                shadeInteractor.shadeExpansion.collect {
+                shadeInteractor.shadeExpansionFlow.collect {
                     instantForGroup(TRACK_GROUP_NAME, "shadeExpansion", it)
                 }
             }

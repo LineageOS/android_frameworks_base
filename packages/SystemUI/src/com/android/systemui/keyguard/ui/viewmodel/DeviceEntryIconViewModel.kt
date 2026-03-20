@@ -91,8 +91,9 @@ constructor(
         transitionInteractor.startedKeyguardTransitionStep.map { keyguardStep ->
             keyguardStep.to == KeyguardState.ALTERNATE_BOUNCER
         }
-    private val qsProgress: Flow<Float> = shadeInteractor.qsExpansion.onStart { emit(0f) }
-    private val shadeExpansion: Flow<Float> = shadeInteractor.shadeExpansion.onStart { emit(0f) }
+    private val qsProgress: Flow<Float> = shadeInteractor.qsExpansionFlow.onStart { emit(0f) }
+    private val shadeExpansion: Flow<Float> =
+        shadeInteractor.shadeExpansionFlow.onStart { emit(0f) }
     private val transitionAlpha: Flow<Float> =
         transitions
             .map { it.deviceEntryParentViewAlpha }
