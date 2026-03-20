@@ -43,6 +43,7 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.devicestate.DeviceStateManager;
+import android.hardware.display.DisplayManagerInternal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -112,6 +113,15 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     public static final int DISPLAY_GROUP_EVENT_ADDED = 1;
     public static final int DISPLAY_GROUP_EVENT_CHANGED = 2;
     public static final int DISPLAY_GROUP_EVENT_REMOVED = 3;
+
+    /**
+     * Event mask for {@link DisplayManagerInternal.MultiDisplayListener}
+     * clients (WindowManager)
+     */
+    private static final int DISPLAYS_LISTENER_EVENT_MASK = LOGICAL_DISPLAY_EVENT_ADDED
+            | LOGICAL_DISPLAY_EVENT_BASIC_CHANGED
+            | LOGICAL_DISPLAY_EVENT_REMOVED
+            | LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
 
     private static final int TIMEOUT_STATE_TRANSITION_MILLIS = 500;
 
@@ -1036,6 +1046,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             mUpdatedDisplayGroups.put(groupId, changeCount);
         }
 
+        sendDisplaysListenerUpdates();
+
         // Send the display and display group updates in order by message type. This is important
         // to ensure that addition and removal notifications happen in the right order.
         sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION);
@@ -1142,6 +1154,23 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             }
 
             mListener.onLogicalDisplayEventLocked(display, eventsToDispatch);
+        }
+    }
+
+    private void sendDisplaysListenerUpdates() {
+        // We should notify if any display has changes in DISPLAYS_LISTENER_EVENT_MASK properties
+        boolean hasChangesToNotify = false;
+        for (int i = mLogicalDisplaysToUpdate.size() - 1; i >= 0; --i) {
+            final int logicalDisplayEventMask = mLogicalDisplaysToUpdate.valueAt(i);
+            final int eventsToDispatch = DISPLAYS_LISTENER_EVENT_MASK & logicalDisplayEventMask;
+            if (eventsToDispatch != 0) {
+                hasChangesToNotify = true;
+                break;
+            }
+        }
+
+        if (hasChangesToNotify) {
+            mListener.onDisplaysChangedLocked();
         }
     }
 
@@ -1734,6 +1763,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
 
     public interface Listener {
         void onLogicalDisplayEventLocked(LogicalDisplay display, int eventMask);
+        void onDisplaysChangedLocked();
         void onDisplayGroupEventLocked(int groupId, int event);
         void onTraversalRequested();
     }

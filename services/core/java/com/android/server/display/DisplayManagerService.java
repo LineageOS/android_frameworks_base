@@ -118,7 +118,9 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayManagerInternal.DisplayGroupListener;
+import android.hardware.display.DisplayManagerInternal.DisplayInfos;
 import android.hardware.display.DisplayManagerInternal.DisplayTransactionListener;
+import android.hardware.display.DisplayManagerInternal.MultiDisplayListener;
 import android.hardware.display.DisplayTopology;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
@@ -160,6 +162,7 @@ import android.provider.DeviceConfigInterface;
 import android.provider.Settings;
 import android.sysprop.DisplayProperties;
 import android.text.TextUtils;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.CopyOnWriteSparseArray;
 import android.util.EventLog;
@@ -194,6 +197,7 @@ import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.SettingsWrapper;
+import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.AnimationThread;
 import com.android.server.DisplayThread;
 import com.android.server.LocalServices;
@@ -421,6 +425,10 @@ public final class DisplayManagerService extends SystemService {
     /** List of all display group listeners. */
     private final CopyOnWriteArrayList<DisplayGroupListener> mDisplayGroupListeners =
             new CopyOnWriteArrayList<>();
+
+    /** List of all multi-display listeners. */
+    @GuardedBy("mSyncRoot")
+    private final ArrayMap<MultiDisplayListener, Handler> mMultiDisplayListeners = new ArrayMap<>();
 
     /** All {@link DisplayPowerController}s indexed by {@link LogicalDisplay} ID. */
     private final SparseArray<DisplayPowerController> mDisplayPowerControllers =
@@ -1676,15 +1684,17 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
-    private DisplayManagerInternal.DisplayInfos getNonOverrideDisplayInfosInternal() {
+    private DisplayInfos getNonOverrideDisplayInfosInternal() {
         SparseArray<DisplayInfo> infos = new SparseArray<>();
         synchronized (mSyncRoot) {
             mLogicalDisplayMapper.forEachLocked(display -> {
                 int displayId = display.getDisplayIdLocked();
+                final DisplayInfo baseDisplayInfo = new DisplayInfo();
+                display.getNonOverrideDisplayInfoLocked(baseDisplayInfo);
                 infos.put(displayId, mModeRequestManager.getDisplayInfo(displayId,
-                        display.getDisplayInfoLocked()));
-            }, /* includeDisabled= */false);
-            return new DisplayManagerInternal.DisplayInfos(infos);
+                        baseDisplayInfo));
+            }, /* includeDisabled= */ false);
+            return new DisplayInfos(infos);
         }
     }
 
@@ -4124,6 +4134,23 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
+    private void deliverDisplaysChangedEventLocked(
+            @Nullable SurfaceControl.Transaction transaction) {
+        if (DEBUG) {
+            Slog.d(TAG, "Delivering displays changed event, has transaction = "
+                            + (transaction != null));
+        }
+
+        final DisplayInfos displayInfos = getNonOverrideDisplayInfosInternal();
+
+        for (int i = 0; i < mMultiDisplayListeners.size(); i++) {
+            final MultiDisplayListener listener = mMultiDisplayListeners.keyAt(i);
+            final Handler handler = mMultiDisplayListeners.valueAt(i);
+            handler.post(PooledLambda.obtainRunnable(MultiDisplayListener::onDisplaysChanged,
+                            listener, displayInfos, transaction).recycleOnUse());
+        }
+    }
+
     private void setupTaskStackListener() {
         mTaskStackListener = new TaskStackListener() {
             @Override
@@ -4787,6 +4814,12 @@ public final class DisplayManagerService extends SystemService {
             // It is important to keep the "before" and "after" logic in this order
             // and separated to avoid race conditions.
             handleAfterLogicalDisplayEventsLocked(display, eventMask);
+        }
+
+        @GuardedBy("mSyncRoot")
+        @Override
+        public void onDisplaysChangedLocked() {
+            deliverDisplaysChangedEventLocked(/* transaction= */ null);
         }
 
         /** Handles all preliminary logic before display events are sent. */
@@ -6653,6 +6686,24 @@ public final class DisplayManagerService extends SystemService {
         @Override
         public void unregisterDisplayGroupListener(DisplayGroupListener listener) {
             mDisplayGroupListeners.remove(listener);
+        }
+
+        @Override
+        public void registerMultiDisplayListener(MultiDisplayListener listener, Handler handler) {
+            if (!com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                throw new IllegalStateException("registerMultiDisplaysListener should not be "
+                        + "called when modeset multi-display flag is disabled");
+            }
+            synchronized (mSyncRoot) {
+                mMultiDisplayListeners.put(listener, handler);
+            }
+        }
+
+        @Override
+        public void unregisterMultiDisplayListener(MultiDisplayListener listener) {
+            synchronized (mSyncRoot) {
+                mMultiDisplayListeners.remove(listener);
+            }
         }
 
         @Override

@@ -1747,6 +1747,70 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
+    public void testUpdateLogicalDisplay_displaysChangedListenerIsInvoked() {
+        initLogicalDisplayMapper();
+
+        // 1. Add an initial display device and let it settle.
+        TestDisplayDevice device = createDisplayDevice(TYPE_INTERNAL, 600, 800,
+                FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+        add(device);
+        clearInvocations(mListenerMock);
+
+        // 2. Modify a property of the display device info to trigger an update
+        DisplayDeviceInfo info = device.getSourceInfo();
+        info.width = 601; // Triggers BASIC_CHANGED
+
+        // 3. Trigger an update by signaling that the display device has changed.
+        mDisplayDeviceRepo.onDisplayDeviceEvent(device, DISPLAY_DEVICE_EVENT_CHANGED);
+
+        // 4. Verify that a display update event is sent
+        verify(mListenerMock).onDisplaysChangedLocked();
+    }
+
+    @Test
+    public void testUpdateLogicalDisplay_multipleProperties_displaysChangedListenerIsInvokedOnce() {
+        initLogicalDisplayMapper();
+
+        // 1. Add an initial display device and let it settle.
+        TestDisplayDevice device = createDisplayDevice(TYPE_INTERNAL, 600, 800,
+                FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+        add(device);
+        clearInvocations(mListenerMock);
+
+        // 2. Modify multiple properties of the display device info to trigger an update
+        DisplayDeviceInfo info = device.getSourceInfo();
+        info.width = 601; // Triggers BASIC_CHANGED
+        info.state = STATE_OFF; // Triggers STATE_CHANGED
+
+        // 3. Trigger an update by signaling that the display device has changed.
+        mDisplayDeviceRepo.onDisplayDeviceEvent(device, DISPLAY_DEVICE_EVENT_CHANGED);
+
+        // 4. Verify that only single event is sent
+        verify(mListenerMock).onDisplaysChangedLocked();
+    }
+
+    @Test
+    public void testUpdateLogicalDisplay_refreshRateChanged_displaysChangedListenerIsNotInvoked() {
+        initLogicalDisplayMapper();
+
+        // 1. Add an initial display device and let it settle.
+        TestDisplayDevice device = createDisplayDevice(TYPE_INTERNAL, 600, 800,
+                FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+        add(device);
+        clearInvocations(mListenerMock);
+
+        // 2. Modify refresh rate property
+        DisplayDeviceInfo info = device.getSourceInfo();
+        info.modeId = 1; // Triggers REFRESH_RATE_CHANGED
+
+        // 3. Trigger an update by signaling that the display device has changed.
+        mDisplayDeviceRepo.onDisplayDeviceEvent(device, DISPLAY_DEVICE_EVENT_CHANGED);
+
+        // 4. Verify that event is not sent
+        verify(mListenerMock, never()).onDisplaysChangedLocked();
+    }
+
+    @Test
     @RequiresFlagsEnabled({Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
             Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
             Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS})

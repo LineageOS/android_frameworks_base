@@ -18,6 +18,7 @@ package android.hardware.display;
 
 import android.annotation.FloatRange;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.companion.virtual.IVirtualDevice;
 import android.graphics.Point;
@@ -115,6 +116,24 @@ public abstract class DisplayManagerInternal {
      * @param listener The listener to unregister.
      */
     public abstract void unregisterDisplayGroupListener(DisplayGroupListener listener);
+
+    /**
+     * Registers multi-display update listener which will be informed of the addition, removal, or
+     * change of any display. Whenever fired it reports a snapshot of all displays available
+     * in the system.
+     *
+     * @param listener The listener to register.
+     * @param handler The handler to deliver the events.
+     */
+    public abstract void registerMultiDisplayListener(MultiDisplayListener listener,
+            Handler handler);
+
+    /**
+     * Unregisters multi-display update listener.
+     *
+     * @param listener The listener to unregister.
+     */
+    public abstract void unregisterMultiDisplayListener(MultiDisplayListener listener);
 
     /**
      * Screenshot for internal system-only use such as rotation, etc. This method includes secure
@@ -851,6 +870,22 @@ public abstract class DisplayManagerInternal {
          * </ol>
          */
         void onDisplayGroupChanged(int groupId);
+    }
+
+    /**
+     * Called when there are changes to any display in the system
+     */
+    public interface MultiDisplayListener {
+        /**
+         * Called when there was a change in the basic display properties or a display was added
+         * or removed. This is intended to be used only by WindowManager.
+         *
+         * @param displayInfos new snapshot of all displays in the system
+         * @param transaction a surface control transaction that must be applied by WindowManager
+         *                    together with the respective window updates (such as resize)
+         */
+        void onDisplaysChanged(@NonNull DisplayInfos displayInfos,
+                @Nullable SurfaceControl.Transaction transaction);
     }
 
     /**
