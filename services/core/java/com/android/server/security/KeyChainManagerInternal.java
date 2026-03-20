@@ -18,7 +18,7 @@ package com.android.server.security;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.security.KeyChainException;
+import android.os.ServiceSpecificException;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
 
@@ -72,7 +72,7 @@ public abstract class KeyChainManagerInternal {
     public abstract KeymasterCertificateChain generateUserKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            int userId) throws KeyChainException;
+            int userId) throws ServiceSpecificException;
 
     /**
      * Generates a key pair within KeyChain device-wide.
@@ -84,7 +84,7 @@ public abstract class KeyChainManagerInternal {
      */
     public abstract KeymasterCertificateChain generateDeviceKeyPair(
             @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec)
-            throws KeyChainException;
+            throws ServiceSpecificException;
 
     /**
      * Sets the certificate chain for an existing key pair for the specified user.

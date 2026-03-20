@@ -18,7 +18,7 @@ package com.android.server.security;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.security.KeyChainException;
+import android.os.ServiceSpecificException;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
 
@@ -62,13 +62,13 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     public KeymasterCertificateChain generateUserKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            int userId) throws KeyChainException {
+            int userId) throws ServiceSpecificException {
         return mService.generateUserKeyPair(algorithm, keySpec, userId);
     }
 
     @Override
     public KeymasterCertificateChain generateDeviceKeyPair(@NonNull String algorithm,
-            @NonNull KeyGenParameterSpec keySpec) throws KeyChainException {
+            @NonNull KeyGenParameterSpec keySpec) throws ServiceSpecificException {
         return mService.generateDeviceKeyPair(algorithm, keySpec);
     }
 
