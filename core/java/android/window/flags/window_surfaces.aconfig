@@ -105,6 +105,7 @@ flag {
     namespace: "window_surfaces"
     description: "Enable strict occlusion for TrustedPresentationListener"
     bug: "498719725"
+    is_exported: true
 }
 
 flag {

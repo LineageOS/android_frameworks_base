@@ -65008,12 +65008,16 @@ package android.window {
 
   public final class TrustedPresentationThresholds implements android.os.Parcelable {
     ctor public TrustedPresentationThresholds(@FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @IntRange(from=1) int);
+    ctor @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public TrustedPresentationThresholds(@FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @IntRange(from=1) int, int);
     method public int describeContents();
     method @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) public float getMinAlpha();
     method @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) public float getMinFractionRendered();
+    method @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public int getSignalMode();
     method @IntRange(from=1) public int getStabilityRequirementMillis();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.window.TrustedPresentationThresholds> CREATOR;
+    field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_STRICT_OCCLUSION = 1; // 0x1
+    field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_TRUSTED_PRESENTATION = 0; // 0x0
   }
 
 }
