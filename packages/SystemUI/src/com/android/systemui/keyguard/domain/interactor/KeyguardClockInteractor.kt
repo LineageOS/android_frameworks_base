@@ -106,7 +106,7 @@ constructor(
         if (SceneContainerFlag.isEnabled) {
             combine(
                 keyguardClockRepository.forcedClockSize,
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 areAnyNotificationsPresent,
                 mediaCarouselInteractor.hasActiveMedia,
                 keyguardInteractor.isDozing,
@@ -141,7 +141,7 @@ constructor(
     val clockShouldBeCentered: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
             combine(
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 areAnyNotificationsPresent,
                 isAodPromotedNotificationPresent,
                 isOnAod,
@@ -165,7 +165,7 @@ constructor(
             }
         } else {
             combine(
-                    shadeModeInteractor.isFullWidthShade,
+                    shadeModeInteractor.isFullWidthShadeFlow,
                     areAnyNotificationsPresent,
                     isAodPromotedNotificationPresent,
                     keyguardInteractor.dozeTransitionModel,

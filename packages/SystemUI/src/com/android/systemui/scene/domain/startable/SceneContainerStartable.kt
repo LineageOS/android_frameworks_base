@@ -230,7 +230,7 @@ constructor(
                 printSection("Framework state") {
                     sceneInteractor.dump(this)
                     println("backStack", sceneBackInteractor.backStack.value)
-                    println("shadeMode", shadeModeInteractor.shadeMode.value)
+                    println("shadeMode", shadeModeInteractor.shadeMode)
                 }
 
                 printSection("Authentication state") {
@@ -613,7 +613,7 @@ constructor(
                     sceneInteractor.isVisibleFlow,
                     shadePendingDisplayId,
                     sceneBackInteractor.backStack,
-                    shadeModeInteractor.shadeMode,
+                    shadeModeInteractor.shadeModeFlow,
                 ) { idleState, isVisible, displayId, backStack, shadeMode ->
                     displayId to
                         SceneContainerPlugin.SceneContainerPluginState(

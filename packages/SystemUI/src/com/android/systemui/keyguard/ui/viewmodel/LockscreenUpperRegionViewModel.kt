@@ -85,7 +85,8 @@ constructor(
                     .hydratedStateOf(traceName = "unfoldTranslations.end", initialValue = 0f)
         }
 
-    val shadeMode: ShadeMode by shadeModeInteractor.shadeMode.hydratedStateOf()
+    val shadeMode: ShadeMode
+        get() = shadeModeInteractor.shadeMode
 
     val useDesktopStatusBar: Boolean by
         desktopInteractor.useDesktopStatusBar.hydratedStateOf(

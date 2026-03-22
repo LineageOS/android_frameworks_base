@@ -379,7 +379,7 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun inSplitShade_differentStatusBarState_mediaSquishinessSet() = runTest {
-        val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+        val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
         assumeTrue(shadeMode is ShadeMode.Split)
 
         underTest.isInSplitShade = true
@@ -402,7 +402,7 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun disappearParams() = runTest {
-        val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+        val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
         setMediaState(ACTIVE_MEDIA)
 
         setConfigurationForMediaInRow(false)
@@ -504,7 +504,7 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
 
     // TODO(b/478844187): This should be removed once the bug is fixed.
     private fun Kosmos.skipInSplitShade() {
-        val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+        val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
         runCurrent()
         assumeFalse(shadeMode is ShadeMode.Split)
     }

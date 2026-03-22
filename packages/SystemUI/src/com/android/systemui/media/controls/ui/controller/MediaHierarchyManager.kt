@@ -652,7 +652,7 @@ constructor(
         }
 
         coroutineScope.launch {
-            shadeModeInteractor.shadeMode.collect { shadeMode ->
+            shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
                 inSplitShade = shadeMode is ShadeMode.Split
                 updateConfiguration()
                 updateDesiredLocation(forceNoAnimation = true, forceStateUpdate = true)

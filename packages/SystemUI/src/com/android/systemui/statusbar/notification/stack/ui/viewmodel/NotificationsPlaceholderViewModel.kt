@@ -51,7 +51,6 @@ import java.util.function.Consumer
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 
 /**
  * ViewModel used by the Notification placeholders inside the scene container to update the
@@ -65,7 +64,7 @@ constructor(
     private val interactor: NotificationStackAppearanceInteractor,
     private val sceneInteractor: SceneInteractor,
     shadeInteractor: ShadeInteractor,
-    shadeModeInteractor: ShadeModeInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     remoteInputInteractor: RemoteInputInteractor,
     dumpManager: DumpManager,
@@ -118,16 +117,12 @@ constructor(
     }
 
     /** The content key to use for the notification shade. */
-    val notificationsShadeContentKey: ContentKey by
-        shadeModeInteractor.shadeMode
-            .map { getNotificationsShadeContentKey(it) }
-            .hydratedStateOf(
-                initialValue = getNotificationsShadeContentKey(shadeModeInteractor.shadeMode.value)
-            )
+    val notificationsShadeContentKey: ContentKey
+        get() = getNotificationsShadeContentKey(shadeModeInteractor.shadeMode)
 
     /** @see NotificationStackAppearanceInteractor.notificationStackHorizontalAlignment */
-    val horizontalAlignment: Alignment.Horizontal by
-        shadeModeInteractor.notificationStackHorizontalAlignment.hydratedStateOf()
+    val horizontalAlignment: Alignment.Horizontal
+        get() = shadeModeInteractor.notificationStackHorizontalAlignment
 
     /**
      * Whether the current gesture is expanding a Notification. If true, the NSSL has already

@@ -38,7 +38,7 @@ constructor(
     val mediaViewModelFactory: MediaViewModel.Factory,
     private val mediaCarouselInteractor: MediaCarouselInteractor,
     private val keyguardInteractor: KeyguardInteractor,
-    shadeModeInteractor: ShadeModeInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
     deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
 ) : HydratedActivatable() {
 
@@ -55,7 +55,8 @@ constructor(
     /** Whether the media notification can be visible on keyguard. */
     val isMediaVisible: Boolean by isMediaVisibleFlow.hydratedStateOf(initialValue = false)
 
-    val shadeMode: ShadeMode by shadeModeInteractor.shadeMode.hydratedStateOf()
+    val shadeMode: ShadeMode
+        get() = shadeModeInteractor.shadeMode
 
     val isDozing: Boolean by keyguardInteractor.isDozing.hydratedStateOf()
 

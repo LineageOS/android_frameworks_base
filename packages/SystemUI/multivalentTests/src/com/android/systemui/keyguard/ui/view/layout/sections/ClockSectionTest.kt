@@ -18,8 +18,6 @@
 package com.android.systemui.keyguard.ui.view.layout.sections
 
 import android.content.res.Resources
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import androidx.constraintlayout.widget.ConstraintSet
@@ -135,7 +133,7 @@ class ClockSectionTest : SysuiTestCase() {
     @Test
     fun testApplyDefaultConstraints_LargeClock_NonSplitShade_reactiveVariantsOn() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
+            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             val isLargeClockVisible by collectLastValue(keyguardClockViewModel.isLargeClockVisible)
 
             enableSingleShade()
@@ -157,7 +155,7 @@ class ClockSectionTest : SysuiTestCase() {
     @Test
     fun testApplyDefaultConstraints_SmallClock_SplitShade_ReactiveVariantsOn() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
+            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             val isLargeClockVisible by collectLastValue(keyguardClockViewModel.isLargeClockVisible)
 
             enableSplitShade()
@@ -179,7 +177,7 @@ class ClockSectionTest : SysuiTestCase() {
     @Test
     fun testApplyDefaultConstraints_SmallClock_NonSplitShade_ReactiveVariantsOn() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
+            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             val isLargeClockVisible by collectLastValue(keyguardClockViewModel.isLargeClockVisible)
 
             enableSingleShade()

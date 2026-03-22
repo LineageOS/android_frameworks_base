@@ -910,7 +910,7 @@ class MediaHierarchyManagerTest : SysuiTestCase() {
         }
 
     private fun enableSplitShade() {
-        fakeShadeModeInteractor.shadeMode = MutableStateFlow(ShadeMode.Split)
+        fakeShadeModeInteractor.shadeMode = ShadeMode.Split
         context
             .getOrCreateTestableResources()
             .addOverride(R.bool.config_use_split_notification_shade, true)

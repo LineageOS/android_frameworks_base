@@ -16,10 +16,12 @@
 
 package com.android.systemui.shade.domain.startable
 
+import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.dagger.ShadeTouchLog
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -27,6 +29,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeExpansionStateManager
 import com.android.systemui.shade.TouchLogger.Companion.logTouchesTo
+import com.android.systemui.shade.data.repository.ShadeConfigRepository
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -34,6 +37,7 @@ import com.android.systemui.shade.transition.ScrimShadeTransitionController
 import com.android.systemui.statusbar.NotificationShadeDepthController
 import com.android.systemui.statusbar.PulseExpansionHandler
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayoutController
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
@@ -54,9 +58,12 @@ constructor(
     private val pulseExpansionHandler: PulseExpansionHandler,
     private val nsslc: NotificationStackScrollLayoutController,
     private val depthController: NotificationShadeDepthController,
+    private val shadeConfigRepository: ShadeConfigRepository,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : CoreStartable {
 
     override fun start() {
+        applicationScope.launch { shadeConfigRepository.activate() }
         hydrateFullWidth()
         hydrateShadeExpansionStateManager()
         logTouchesTo(touchLog)
@@ -70,7 +77,9 @@ constructor(
 
             combine(
                     shadeInteractor.anyExpansion,
-                    shadeModeInteractorProvider.get().shadeMode,
+                    snapshotFlowBuilder.snapshotFlow {
+                        shadeModeInteractorProvider.get().shadeMode
+                    },
                     sceneInteractorProvider.get().isTransitionUserInputOngoing,
                     sceneInteractorProvider.get().transitionStateFlow,
                 ) { panelExpansion, shadeMode, tracking, transitionState ->
@@ -117,7 +126,7 @@ constructor(
         if (SceneContainerFlag.isEnabled) {
             val shadeModeInteractor = shadeModeInteractorProvider.get()
             applicationScope.launch {
-                shadeModeInteractor.isFullWidthShade.collect { isFullWidth ->
+                shadeModeInteractor.isFullWidthShadeFlow.collect { isFullWidth ->
                     nsslc.setIsFullWidth(isFullWidth)
                 }
             }

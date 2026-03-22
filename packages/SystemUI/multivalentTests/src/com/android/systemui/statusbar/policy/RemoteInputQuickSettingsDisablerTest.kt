@@ -27,7 +27,6 @@ import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,7 +73,7 @@ class RemoteInputQuickSettingsDisablerTest : SysuiTestCase() {
 
     @Test
     fun whenSplitShadeEnabled_shouldNotDisableQs() {
-        fakeShadeModeInteractor.shadeMode = MutableStateFlow(ShadeMode.Split)
+        fakeShadeModeInteractor.shadeMode = ShadeMode.Split
         remoteInputQuickSettingsDisabler = createTestRemoteInputQuickSettingsDisabler()
         mContext.orCreateTestableResources.addOverride(
             R.bool.config_use_split_notification_shade,

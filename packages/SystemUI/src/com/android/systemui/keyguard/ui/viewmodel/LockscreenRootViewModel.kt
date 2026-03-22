@@ -33,7 +33,7 @@ class LockscreenRootViewModel
 @AssistedInject
 constructor(
     val touchHandlingFactory: KeyguardTouchHandlingViewModel.Factory,
-    shadeModeInteractor: ShadeModeInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
     deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
     deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
     burnInMovementFactory: BurnInMovementState.Factory,
@@ -43,7 +43,8 @@ constructor(
     val burnIn: BurnInMovementState = burnInMovementFactory.create()
 
     /** @see ShadeModeInteractor.isFullWidthShade */
-    val isFullWidthShade: Boolean by shadeModeInteractor.isFullWidthShade.hydratedStateOf()
+    val isFullWidthShade: Boolean
+        get() = shadeModeInteractor.isFullWidthShade
 
     /** @see DeviceEntryBypassInteractor.isBypassEnabled */
     val isBypassEnabled: Boolean by deviceEntryBypassInteractor.isBypassEnabled.hydratedStateOf()

@@ -132,7 +132,7 @@ constructor(
      * the panel is always center-aligned.
      */
     val alignmentOnWideScreens: Alignment.Horizontal by
-        shadeModeInteractor.notificationStackHorizontalAlignment.hydratedStateOf(
+        shadeModeInteractor.notificationStackHorizontalAlignmentFlow.hydratedStateOf(
             initialValue = Alignment.Start
         )
 
@@ -184,7 +184,7 @@ constructor(
             //  just like the QuickSettingsShadeOverlayContentViewModel, now that the ShadeScene is
             //  always composed?
             launch {
-                shadeModeInteractor.shadeMode
+                shadeModeInteractor.shadeModeFlow
                     .filter { it !is ShadeMode.Dual }
                     .distinctUntilChanged()
                     .collect {

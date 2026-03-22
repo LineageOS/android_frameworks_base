@@ -58,7 +58,7 @@ constructor(
     /** Should the shelf be aligned to the end in the current configuration? */
     val isAlignedToEnd: Flow<Boolean>
         get() =
-            shadeModeInteractor.shadeMode.map { shadeMode ->
+            shadeModeInteractor.shadeModeFlow.map { shadeMode ->
                 when (shadeMode) {
                     ShadeMode.Split -> true
                     else -> false

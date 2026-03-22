@@ -58,7 +58,7 @@ constructor(
                 combine(
                     deviceEntryInteractor.isUnlocked,
                     communalInteractor.isCommunalAvailable,
-                    shadeModeInteractor.shadeMode,
+                    shadeModeInteractor.shadeModeFlow,
                 ) { isDeviceUnlocked, isCommunalAvailable, shadeMode ->
                     buildList {
                             if (isCommunalAvailable) {

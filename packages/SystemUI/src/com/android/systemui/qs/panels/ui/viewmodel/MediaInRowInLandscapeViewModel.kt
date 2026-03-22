@@ -62,9 +62,9 @@ constructor(
         get() = usingMedia && inSingleShade && isLandscapeAndLong && isMediaVisible
 
     private val inSingleShade: Boolean by
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .map { it == ShadeMode.Single }
-            .hydratedStateOf(initialValue = shadeModeInteractor.shadeMode.value == ShadeMode.Single)
+            .hydratedStateOf(initialValue = shadeModeInteractor.shadeMode == ShadeMode.Single)
 
     private val isLandscapeAndLong: Boolean by
         configurationInteractor.configurationValues

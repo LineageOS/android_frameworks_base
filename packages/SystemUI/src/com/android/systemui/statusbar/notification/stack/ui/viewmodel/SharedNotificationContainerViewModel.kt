@@ -153,7 +153,7 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.isActive
 
 /** View-model for the shared notification container, used by both the shade and keyguard spaces. */
-@SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to Views
+@SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to a Views
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class SharedNotificationContainerViewModel
@@ -292,9 +292,9 @@ constructor(
     val configurationBasedDimensions: Flow<ConfigurationBasedDimensions> =
         if (SceneContainerFlag.isEnabled) {
                 combine(
-                    shadeModeInteractor.notificationStackHorizontalAlignment,
-                    shadeModeInteractor.shadeMode,
-                    shadeModeInteractor.isFullWidthShade,
+                    shadeModeInteractor.notificationStackHorizontalAlignmentFlow,
+                    shadeModeInteractor.shadeModeFlow,
+                    shadeModeInteractor.isFullWidthShadeFlow,
                     configurationInteractor.onAnyConfigurationChange,
                 ) { horizontalAlignment, shadeMode, isFullWidthShade, _ ->
                     with(context.resources) {
@@ -597,7 +597,7 @@ constructor(
      */
     private val alphaForShadeAndQsExpansion: Flow<Float> =
         if (SceneContainerFlag.isEnabled) {
-                shadeModeInteractor.shadeMode.flatMapLatest { shadeMode ->
+                shadeModeInteractor.shadeModeFlow.flatMapLatest { shadeMode ->
                     @Suppress("DEPRECATION") // to handle split shade
                     when (shadeMode) {
                         Single,

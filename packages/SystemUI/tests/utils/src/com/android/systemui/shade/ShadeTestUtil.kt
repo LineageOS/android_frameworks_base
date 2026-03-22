@@ -207,7 +207,7 @@ class ShadeTestUtilSceneImpl(
 
     private val quickSettingsShade: ContentKey
         get() {
-            return when (shadeModeInteractor.shadeMode.value) {
+            return when (shadeModeInteractor.shadeMode) {
                 is ShadeMode.Dual -> Overlays.QuickSettingsShade
                 is ShadeMode.Single -> Scenes.QuickSettings
                 is ShadeMode.Split -> Scenes.Shade

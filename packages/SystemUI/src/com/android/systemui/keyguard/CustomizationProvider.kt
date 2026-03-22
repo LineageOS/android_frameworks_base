@@ -365,7 +365,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                 addRow(
                     arrayOf<Any?>(
                         Contract.RuntimeValuesTable.KEY_IS_SHADE_LAYOUT_WIDE,
-                        if (shadeModeInteractor.get().isFullWidthShade.value) 0 else 1,
+                        if (shadeModeInteractor.get().isFullWidthShade) 0 else 1,
                     )
                 )
                 addRow(

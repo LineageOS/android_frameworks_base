@@ -108,9 +108,19 @@ constructor(
     /* trigger clock and smartspace constraints change when smartspace appears */
     val bcSmartspaceVisibility: StateFlow<Int> = smartspaceInteractor.bcSmartspaceVisibility
 
-    val shadeMode: StateFlow<ShadeMode> = shadeModeInteractor.shadeMode
+    val shadeMode: StateFlow<ShadeMode> =
+        shadeModeInteractor.shadeModeFlow.stateIn(
+            scope = applicationScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = shadeModeInteractor.shadeMode,
+        )
 
-    val isFullWidthShade: StateFlow<Boolean> = shadeModeInteractor.isFullWidthShade
+    val isFullWidthShade: StateFlow<Boolean> =
+        shadeModeInteractor.isFullWidthShadeFlow.stateIn(
+            scope = applicationScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = shadeModeInteractor.isFullWidthShade,
+        )
 
     companion object {
         fun getDateWeatherStartMargin(context: Context): Int {

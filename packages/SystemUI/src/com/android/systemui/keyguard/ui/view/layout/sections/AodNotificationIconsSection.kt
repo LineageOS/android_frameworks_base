@@ -98,7 +98,7 @@ constructor(
             context.resources.getDimensionPixelSize(clocksR.dimen.status_view_margin_horizontal)
         val height = context.resources.getDimensionPixelSize(R.dimen.notification_shelf_height)
         val isVisible = rootViewModel.isNotifIconContainerVisible.value
-        val isFullWidthShade = shadeModeInteractor.isFullWidthShade.value
+        val isFullWidthShade = shadeModeInteractor.isFullWidthShade
 
         constraintSet.apply {
             connect(nicId, TOP, AodPromotedNotificationSection.viewId, BOTTOM, bottomMargin)

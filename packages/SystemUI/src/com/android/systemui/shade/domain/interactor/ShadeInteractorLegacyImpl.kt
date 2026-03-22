@@ -69,7 +69,7 @@ constructor(
                 keyguardRepository.statusBarState,
                 repository.legacyShadeExpansion,
                 repository.qsExpansion,
-                shadeConfigRepository.legacyUseSplitShade,
+                shadeConfigRepository.legacyUseSplitShadeFlow,
             ) {
                 lockscreenShadeExpansion,
                 statusBarState,

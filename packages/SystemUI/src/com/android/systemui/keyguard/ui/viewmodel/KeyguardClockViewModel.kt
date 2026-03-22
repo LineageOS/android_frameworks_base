@@ -121,7 +121,7 @@ constructor(
         combine(
                 isLargeClockVisible,
                 clockShouldBeCentered,
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 currentClock,
             ) { isLargeClockVisible, clockShouldBeCentered, isFullWidthShade, currentClock ->
                 val isShadeLayoutWide = !isFullWidthShade
@@ -166,7 +166,7 @@ constructor(
     /** Calculates the top margin for the small clock. */
     fun getSmallClockTopMargin(): Int {
         return ClockPreviewConfig(
-                isFullWidthShade = shadeModeInteractor.isFullWidthShade.value,
+                isFullWidthShade = shadeModeInteractor.isFullWidthShade,
                 isSceneContainerFlagEnabled = SceneContainerFlag.isEnabled,
                 statusBarHeight = systemBarUtils.getStatusBarHeaderHeightKeyguard(),
                 splitShadeTopMargin =
@@ -186,7 +186,7 @@ constructor(
     val smallClockTopMargin =
         combine(
             configurationInteractor.onAnyConfigurationChange,
-            shadeModeInteractor.isFullWidthShade,
+            shadeModeInteractor.isFullWidthShadeFlow,
         ) { _, _ ->
             getSmallClockTopMargin()
         }
@@ -202,7 +202,7 @@ constructor(
 
     val shouldDateWeatherBeBelowLargeClock: StateFlow<Boolean> =
         combine(
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 configurationInteractor.configurationValues,
                 keyguardClockInteractor.currentClock,
             ) { isFullWidthShade, configurationValues, currentClock ->
@@ -237,7 +237,7 @@ constructor(
     val shouldDateWeatherBeBelowSmallClock: StateFlow<Boolean> =
         combine(
                 hasCustomWeatherDataDisplay,
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 configurationInteractor.configurationValues,
                 keyguardClockInteractor.currentClock,
                 zenModeInteractor.hasNextAlarm,

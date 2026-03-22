@@ -109,7 +109,7 @@ constructor(
     /** Executes [cancellable] whenever it is appropriate for the tooltip to appear. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun repeatWhenSpaceIsAvailable(cancellable: suspend () -> Unit) {
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .map { it == ShadeMode.Dual }
             .distinctUntilChanged()
             .flatMapLatest { isDualShade ->

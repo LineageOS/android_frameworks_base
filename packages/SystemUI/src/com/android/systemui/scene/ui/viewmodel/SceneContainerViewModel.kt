@@ -121,7 +121,7 @@ constructor(
     val isAodOrDozing: Boolean by
         keyguardTransitionInteractor.startedKeyguardTransitionStep
             .map { it.to == KeyguardState.DOZING || it.to == KeyguardState.AOD }
-            .hydratedStateOf(false)
+            .hydratedStateOf(initialValue = false)
 
     /**
      * Whether to reject the transition to this ContentKey because the FalsingManager believes the
@@ -148,7 +148,7 @@ constructor(
      * [UserAction]s for this container.
      */
     val swipeSourceDetector: SwipeSourceDetector by
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .map {
                 if (it is ShadeMode.Dual) {
                     SceneContainerSwipeDetector(

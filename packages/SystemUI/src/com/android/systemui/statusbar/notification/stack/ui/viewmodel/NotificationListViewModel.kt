@@ -117,7 +117,7 @@ constructor(
                 shadeInteractor.qsExpansion
                     .map { it >= QS_EXPANSION_THRESHOLD }
                     .distinctUntilChanged(),
-                shadeModeInteractor.shadeMode,
+                shadeModeInteractor.shadeModeFlow,
                 notificationStackInteractor.isShowingOnLockscreen,
             ) { hasNotifications, hasMedia, qsExpandedEnough, shadeMode, isShowingOnLockscreen ->
                 val dualShade = shadeMode is ShadeMode.Dual
@@ -256,7 +256,7 @@ constructor(
             flowOf(AnimatedValue.NotAnimating(false))
         } else {
             combine(
-                    shadeModeInteractor.shadeMode,
+                    shadeModeInteractor.shadeModeFlow,
                     activeNotificationsInteractor.areAnyNotificationsPresent,
                     userSetupInteractor.isUserSetUp,
                     notificationStackInteractor.isShowingOnLockscreen,

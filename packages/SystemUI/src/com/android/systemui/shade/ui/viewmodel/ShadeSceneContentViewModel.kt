@@ -49,6 +49,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -94,7 +95,8 @@ constructor(
             }
             .hydratedStateOf()
 
-    val shadeMode: ShadeMode by shadeModeInteractor.shadeMode.hydratedStateOf()
+    val shadeMode: ShadeMode
+        get() = shadeModeInteractor.shadeMode
 
     val isDeviceEntered: Boolean by deviceEntryInteractor.isDeviceEntered.hydratedStateOf()
 
@@ -147,7 +149,7 @@ constructor(
      * [onActivated()] while this scene uses `alwaysCompose`.
      */
     suspend fun detectShadeModeChanges(): Nothing {
-        shadeModeInteractor.shadeMode.collect { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
             withContext(mainDispatcher) {
                 val loggingReason = "Unfold while on notifications shade"
                 when (shadeMode) {
@@ -162,6 +164,7 @@ constructor(
                 }
             }
         }
+        awaitCancellation()
     }
 
     /**

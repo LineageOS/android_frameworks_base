@@ -295,7 +295,7 @@ constructor(
 
     /** Whether or not Split Shade is enabled. */
     val isSplitShade: Flow<Boolean> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .map { shadeMode -> shadeMode is ShadeMode.Split }
             .distinctUntilChanged()
 
@@ -314,9 +314,10 @@ constructor(
     )
 
     val sidePaddingConfig: Flow<SidePaddingConfig> =
-        combine(shadeModeInteractor.shadeMode, configurationInteractor.onAnyConfigurationChange) {
-                shadeMode,
-                _ ->
+        combine(
+                shadeModeInteractor.shadeModeFlow,
+                configurationInteractor.onAnyConfigurationChange,
+            ) { shadeMode, _ ->
                 with(context.resources) {
                     val orientation = configuration.orientation
                     val baseSidePaddings =
@@ -346,7 +347,7 @@ constructor(
      */
     private val blurFraction: Flow<Float> =
         if (SceneContainerFlag.isEnabled) {
-            shadeModeInteractor.shadeMode
+            shadeModeInteractor.shadeModeFlow
                 .flatMapLatest { shadeMode ->
                     when (shadeMode) {
                         ShadeMode.Dual -> shadeInteractor.qsExpansion
@@ -427,7 +428,7 @@ constructor(
         sceneInteractor.currentScene.map { it == Scenes.Lockscreen }.distinctUntilChanged()
 
     val allowScrimClipping: Flow<Boolean> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatestConflated { shadeMode ->
                 @Suppress("DEPRECATION") // to handle split shade
                 when (shadeMode) {
@@ -487,7 +488,7 @@ constructor(
 
     /** Flow of the scrim clipping radius. */
     val scrimClippingRadius: Flow<Int> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatest { shadeMode ->
                 configuration.getDimensionPixelOffset(
                     if (shadeMode is ShadeMode.Dual) {

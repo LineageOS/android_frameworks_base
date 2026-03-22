@@ -57,7 +57,7 @@ abstract class AbstractLockscreenShadeTransitionController(
 
     private fun observeSplitShadeState() {
         backgroundScope.launch {
-            shadeModeInteractor.shadeMode.collect { shadeMode ->
+            shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
                 useSplitShade = shadeMode is ShadeMode.Split
             }
         }

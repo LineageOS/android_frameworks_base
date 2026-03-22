@@ -163,7 +163,7 @@ constructor(
     @VisibleForTesting
     val wallpaperFocalAreaBounds: Flow<RectF> =
         combine(
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 wallpaperFocalAreaRepository.notificationStackAbsoluteBottom,
                 wallpaperFocalAreaRepository.shortcutAbsoluteTop,
                 topAreaSectionBottom,

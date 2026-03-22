@@ -362,7 +362,7 @@ class LockScreenMinimalismCoordinatorTest : SysuiTestCase() {
             assertThatTopUnseenKey().isEqualTo(solo2.key)
 
             // Skip this test for Split Shade because Split Shade doesn't have QS Shade on landscape
-            if (kosmos.shadeModeInteractor.shadeMode.value != ShadeMode.Split) {
+            if (kosmos.shadeModeInteractor.shadeMode != ShadeMode.Split) {
                 // TEST: QS Expansion does not mark entries as seen
                 // Expand QS
                 setShadeAndQsExpansionThenWait(0f, 1f)

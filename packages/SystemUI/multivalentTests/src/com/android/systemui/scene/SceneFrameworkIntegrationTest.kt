@@ -409,7 +409,7 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
     @Test
     fun swipeDownOnShade_goesToQuickSettings() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
             // The transition to Scenes.QuickSettings is only available in Single shade mode.
             assumeTrue(shadeMode is ShadeMode.Single)
 

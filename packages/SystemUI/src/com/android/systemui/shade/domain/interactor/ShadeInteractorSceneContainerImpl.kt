@@ -66,7 +66,7 @@ constructor(
     }
 
     override val shadeExpansion: StateFlow<Float> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatest { shadeMode ->
                 transitionProgressExpansion(shadeMode.notificationsContentKey)
             }
@@ -76,7 +76,7 @@ constructor(
         shadeExpansion.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
 
     override val qsExpansion: StateFlow<Float> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatest { shadeMode -> transitionProgressExpansion(shadeMode.qsContentKey) }
             .stateIn(scope, SharingStarted.Eagerly, 0f)
 
@@ -84,7 +84,7 @@ constructor(
         qsExpansion.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
 
     override val isQsBypassingShade: Flow<Boolean> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatestConflated { shadeMode ->
                 sceneInteractor.transitionStateFlow
                     .map { state ->
@@ -100,7 +100,7 @@ constructor(
             .distinctUntilChanged()
 
     override val isQsFullscreen: Flow<Boolean> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatest { shadeMode ->
                 when (shadeMode) {
                     ShadeMode.Single -> Scenes.QuickSettings.isShownAndIdle
@@ -120,7 +120,7 @@ constructor(
     override val isAnyExpansionGreaterThanZero: StateFlow<Boolean> = isAnyExpanded
 
     override val isUserInteractingWithShade: Flow<Boolean> =
-        shadeModeInteractor.shadeMode.flatMapLatest { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.flatMapLatest { shadeMode ->
             when (shadeMode) {
                 ShadeMode.Single,
                 ShadeMode.Split -> sceneBasedInteracting(sceneInteractor, Scenes.Shade)
@@ -130,7 +130,7 @@ constructor(
         }
 
     override val isUserInteractingWithQs: Flow<Boolean> =
-        shadeModeInteractor.shadeMode.flatMapLatest { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.flatMapLatest { shadeMode ->
             when (shadeMode) {
                 ShadeMode.Single -> sceneBasedInteracting(sceneInteractor, Scenes.QuickSettings)
                 ShadeMode.Split -> sceneBasedInteracting(sceneInteractor, Scenes.Shade)

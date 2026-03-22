@@ -30,7 +30,7 @@ class GridLayoutTypeInteractor
 @Inject
 constructor(private val repo: GridLayoutTypeRepository, shadeModeInteractor: ShadeModeInteractor) {
     val layout: Flow<GridLayoutType> =
-        shadeModeInteractor.shadeMode.flatMapLatest { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.flatMapLatest { shadeMode ->
             when (shadeMode) {
                 is ShadeMode.Dual -> repo.dualShadeLayoutType
                 else -> repo.defaultLayoutType

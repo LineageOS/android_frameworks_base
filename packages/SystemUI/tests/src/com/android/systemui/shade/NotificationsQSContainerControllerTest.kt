@@ -117,7 +117,8 @@ class NotificationsQSContainerControllerTest : SysuiTestCase() {
         whenever(fragmentService.getFragmentHostManager(any())).thenReturn(fragmentHostManager)
 
         whenever(shadeInteractor.isQsExpanded).thenReturn(MutableStateFlow(false))
-        whenever(shadeModeInteractor.shadeMode).thenReturn(MutableStateFlow(ShadeMode.Dual))
+        whenever(shadeModeInteractor.shadeMode).thenReturn(ShadeMode.Dual)
+        whenever(shadeModeInteractor.shadeModeFlow).thenReturn(MutableStateFlow(ShadeMode.Dual))
 
         underTest =
             NotificationsQSContainerController(
@@ -568,8 +569,9 @@ class NotificationsQSContainerControllerTest : SysuiTestCase() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun TestScope.setSplitShadeEnabled(enabled: Boolean) {
-        whenever(shadeModeInteractor.shadeMode)
-            .thenReturn(MutableStateFlow(if (enabled) ShadeMode.Split else ShadeMode.Dual))
+        val mode = if (enabled) ShadeMode.Split else ShadeMode.Dual
+        whenever(shadeModeInteractor.shadeMode).thenReturn(mode)
+        whenever(shadeModeInteractor.shadeModeFlow).thenReturn(MutableStateFlow(mode))
         overrideResource(R.bool.config_use_split_notification_shade, enabled)
         underTest.observeSplitShadeState()
         advanceUntilIdle()
