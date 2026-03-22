@@ -21,12 +21,15 @@ import android.content.Context
 import android.content.pm.PackageManagerInternal
 import android.graphics.PointF
 import android.hardware.display.DisplayManager
+import android.hardware.display.DisplayManagerInternal
 import android.hardware.display.DisplayViewport
 import android.hardware.display.VirtualDisplay
 import android.hardware.input.IKeyEventActivityListener
 import android.hardware.input.InputManager
 import android.hardware.input.InputSettings
 import android.hardware.input.KeyGestureEvent
+import android.hardware.input.VirtualMouseConfig
+import android.os.Binder
 import android.os.InputEventInjectionSync
 import android.os.PermissionEnforcer
 import android.os.SystemClock
@@ -39,6 +42,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.Settings
 import android.testing.TestableContext
 import android.view.Display
+import android.view.DisplayInfo
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -54,6 +58,7 @@ import com.android.server.LocalServices
 import com.android.server.uri.UriGrantsManagerInternal
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -585,6 +590,72 @@ class InputManagerServiceTests {
         val position = service.getCursorPositionInPhysicalDisplay(0)
 
         assertThat(position).isNull()
+    }
+
+    @Test
+    fun createVirtualMouse_withoutInjectEventsPermission_throwsException() {
+        val token = Binder()
+        val config =
+            VirtualMouseConfig.Builder()
+                .setInputDeviceName("test")
+                .setVendorId(1)
+                .setProductId(2)
+                .setAssociatedDisplayId(Display.DEFAULT_DISPLAY)
+                .build()
+
+        assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
+    }
+
+    @Test
+    fun createVirtualMouse_associatedWithDisplayOwnedByAnotherUser_throwsException() {
+        // Grant INJECT_EVENTS so we can test the display association permission check
+        fakePermissionEnforcer.grant(Manifest.permission.INJECT_EVENTS)
+        val token = Binder()
+        val displayId = 10
+        val config =
+            VirtualMouseConfig.Builder()
+                .setInputDeviceName("test")
+                .setVendorId(1)
+                .setProductId(2)
+                .setAssociatedDisplayId(displayId)
+                .build()
+
+        val displayManagerInternal = mock(DisplayManagerInternal::class.java)
+        val displayInfo = DisplayInfo()
+        displayInfo.ownerUid = Binder.getCallingUid() + 1
+        whenever(displayManagerInternal.getDisplayInfo(displayId)).thenReturn(displayInfo)
+        ExtendedMockito.doReturn(displayManagerInternal).`when` {
+            LocalServices.getService(DisplayManagerInternal::class.java)
+        }
+        runWithShellPermissionIdentity { service.systemRunning() }
+
+        assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
+    }
+
+    @Test
+    fun createVirtualMouse_associatedWithUnownedDisplay_throwsException() {
+        // Grant INJECT_EVENTS so we can test the display association permission check
+        fakePermissionEnforcer.grant(Manifest.permission.INJECT_EVENTS)
+        val token = Binder()
+        val displayId = 10
+        val config =
+            VirtualMouseConfig.Builder()
+                .setInputDeviceName("test")
+                .setVendorId(1)
+                .setProductId(2)
+                .setAssociatedDisplayId(displayId)
+                .build()
+
+        val displayManagerInternal = mock(DisplayManagerInternal::class.java)
+        val displayInfo = DisplayInfo()
+        displayInfo.ownerUid = 0 // Set owner to 0 (unowned display)
+        whenever(displayManagerInternal.getDisplayInfo(displayId)).thenReturn(displayInfo)
+        ExtendedMockito.doReturn(displayManagerInternal).`when` {
+            LocalServices.getService(DisplayManagerInternal::class.java)
+        }
+        runWithShellPermissionIdentity { service.systemRunning() }
+
+        assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
     }
 
     inner class KeyEventListener(private var listener: () -> Boolean) :
