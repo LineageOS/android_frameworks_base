@@ -746,7 +746,14 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
                     for (Intent intent : intentInfo.getBackStack()) {
                         tsb.addNextIntent(intent);
                     }
-                    tsb.addNextIntent(intentInfo.getTargetIntent());
+                    Intent targetIntent = intentInfo.getTargetIntent();
+                    // Prevents intent dropping on large screens. TaskStackBuilder attempts to stack
+                    // multiple instances of the Settings host activity which breaks 2-pane layouts.
+                    // The flags force the target intent to route via onNewIntent() to to the single
+                    // shared host, ensuring the secondary pane updates correctly.
+                    targetIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    tsb.addNextIntent(targetIntent);
 
                     Controller expandableController =
                             target.activityTransitionController(intentInfo.getCujType());
@@ -763,7 +770,7 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
                                     true /* isActivityIntent */);
 
                     mActivityTransitionAnimator.startIntentWithAnimation(
-                            animationController, animate, intentInfo.getTargetIntent().getPackage(),
+                            animationController, animate, targetIntent.getPackage(),
                             (adapter) -> tsb.startActivities(
                                     createActivityOptions(displayId, adapter),
                                     mUserTracker.getUserHandle()));
