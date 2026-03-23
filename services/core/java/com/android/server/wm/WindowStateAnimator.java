@@ -41,6 +41,7 @@ import static com.android.server.wm.WindowManagerService.logWithStack;
 import android.content.Context;
 import android.os.Debug;
 import android.os.Trace;
+import android.tracing.changelogging.TrackedField;
 import android.util.EventLog;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
@@ -90,6 +91,7 @@ class WindowStateAnimator {
     boolean mAnimationIsEntrance;
 
     SurfaceControl mSurfaceControl;
+    @TrackedField(proto = {SURFACE, SHOWN})
     private boolean mSurfaceShown;
     private String mTitle;
 
@@ -131,6 +133,7 @@ class WindowStateAnimator {
             default: return Integer.toString(mDrawState);
         }
     }
+    @TrackedField(proto = DRAW_STATE)
     int mDrawState;
 
     /** Was this window last hidden? */

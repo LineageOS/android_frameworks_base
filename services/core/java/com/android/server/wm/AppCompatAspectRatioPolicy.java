@@ -38,6 +38,7 @@ import android.app.WindowConfiguration;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.window.flags.Flags;
@@ -57,6 +58,7 @@ class AppCompatAspectRatioPolicy {
     @NonNull
     private final AppCompatOverrides mAppCompatOverrides;
     @NonNull
+    @TrackedField(isProtoInlined = true)
     private final AppCompatAspectRatioState mAppCompatAspectRatioState;
 
     private final Rect mTmpBounds = new Rect();
@@ -433,6 +435,7 @@ class AppCompatAspectRatioPolicy {
         private boolean mIsAspectRatioApplied = false;
 
         // The cached value of the min aspect ratio, used only for tracing.
+        @TrackedField(proto = MIN_ASPECT_RATIO)
         private float mCachedMinAspectRatio = 0f;
 
         // Bounds populated in resolveAspectRatioRestriction when this activity is letterboxed for

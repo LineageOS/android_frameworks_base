@@ -30,8 +30,11 @@ import static android.view.WindowInsetsController.BEHAVIOR_DEFAULT;
 import static android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;
 
 import android.annotation.Hide;
+import android.tracing.changelogging.TrackedField;
 import android.view.WindowInsetsController.Appearance;
 import android.view.WindowInsetsController.Behavior;
+
+import com.android.internal.tracing.winscope.protos.Windowlayoutparams.WindowLayoutParamsProto;
 
 /**
  * Contains the information about {@link Appearance} and {@link Behavior} of system windows which
@@ -82,6 +85,7 @@ public class InsetsFlags {
                     equals = APPEARANCE_LIGHT_CAPTION_BARS,
                     name = "APPEARANCE_LIGHT_CAPTION_BARS")
     })
+    @TrackedField(proto = WindowLayoutParamsProto.APPEARANCE)
     public @Appearance int appearance;
 
     @ViewDebug.ExportedProperty(flagMapping = {
@@ -94,5 +98,6 @@ public class InsetsFlags {
                     equals = BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE,
                     name = "SHOW_TRANSIENT_BARS_BY_SWIPE")
     })
+    @TrackedField(proto = WindowLayoutParamsProto.BEHAVIOR)
     public @Behavior int behavior = BEHAVIOR_DEFAULT;
 }

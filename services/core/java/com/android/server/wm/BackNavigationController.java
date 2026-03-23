@@ -53,6 +53,7 @@ import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.text.TextUtils;
+import android.tracing.changelogging.TrackedField;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
@@ -84,11 +85,15 @@ import java.util.Objects;
 class BackNavigationController {
     private static final String TAG = "CoreBackPreview";
     private WindowManagerService mWindowManagerService;
+    @TrackedField(proto = ANIMATION_IN_PROGRESS)
     private boolean mBackAnimationInProgress;
+    @TrackedField(proto = LAST_BACK_TYPE)
     private @BackNavigationInfo.BackTargetType int mLastBackType;
+    @TrackedField(proto = SHOW_WALLPAPER)
     private boolean mShowWallpaper;
     private Runnable mPendingAnimation;
     private final NavigationMonitor mNavigationMonitor = new NavigationMonitor();
+    @TrackedField(isProtoInlined = true)
     private AnimationHandler mAnimationHandler;
 
     private final ArrayList<WindowContainer> mTmpOpenApps = new ArrayList<>();
@@ -1232,6 +1237,7 @@ class BackNavigationController {
         private final WindowManagerService mWindowManagerService;
         private BackWindowAnimationAdaptor mCloseAdaptor;
         private BackWindowAnimationAdaptorWrapper mOpenAnimAdaptor;
+        @TrackedField(proto = ANIMATION_RUNNING)
         private boolean mComposed;
         private int mSwitchType = UNKNOWN;
 

@@ -290,6 +290,8 @@ import android.os.UserHandle;
 import android.service.contentcapture.ActivityEvent;
 import android.service.dreams.DreamActivity;
 import android.service.voice.IVoiceInteractionSession;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.EventLog;
 import android.util.Log;
 import android.util.MergedConfiguration;
@@ -368,6 +370,7 @@ import java.util.function.Predicate;
 /**
  * An entry in the history task, representing an activity.
  */
+@TrackedType(entryPointProto = ACTIVITY, parentProto = WINDOW_TOKEN)
 final class ActivityRecord extends WindowToken {
     private static final String TAG = TAG_WITH_CLASS_NAME ? "ActivityRecord" : TAG_ATM;
     private static final String TAG_ADD_REMOVE = TAG + POSTFIX_ADD_REMOVE;
@@ -448,6 +451,7 @@ final class ActivityRecord extends WindowToken {
     @LaunchSourceType
     int mLaunchSourceType; // latest launch source type
     final Intent intent;    // the original intent that generated us
+    @TrackedField(proto = NAME)
     final String shortComponentName; // the short component name of the intent
     final String resolvedType; // as per original caller;
     final String processName; // process where this component wants to run
@@ -516,11 +520,13 @@ final class ActivityRecord extends WindowToken {
     private boolean keysPaused;     // has key dispatching been paused for it?
     int launchMode;         // the launch mode activity attribute.
     int lockTaskLaunchMode; // the lockTaskMode manifest attribute, subject to override
+    @TrackedField(proto = VISIBLE)
     private boolean mVisible;        // Should this token's windows be visible?
     boolean visibleIgnoringKeyguard; // is this activity visible, ignoring the fact that Keyguard
                                      // might hide this activity?
     // True if the visible state of this token was forced to true due to a transferred starting
     // window.
+    @TrackedField(proto = VISIBLE_SET_FROM_TRANSFERRED_STARTING_WINDOW)
     private boolean mVisibleSetFromTransferredStartingWindow;
     boolean nowVisible;     // is this activity's window visible?
     boolean idle;           // has the activity gone idle?
@@ -595,6 +601,7 @@ final class ActivityRecord extends WindowToken {
     private LocusId mLocusId;
 
     // The timestamp of the last request to show the "Open in browser" education
+    @TrackedField(proto = REQUEST_OPEN_IN_BROWSER_EDUCATION_TIMESTAMP)
     public long mRequestOpenInBrowserEducationTimestamp;
 
     // Whether the activity was launched from a bubble.
@@ -648,6 +655,7 @@ final class ActivityRecord extends WindowToken {
     boolean firstWindowDrawn;
     /** Whether the visible window(s) of this activity is drawn. */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @TrackedField(proto = REPORTED_DRAWN)
     boolean mReportedDrawn;
     private final WindowState.UpdateReportedVisibilityResults mReportedVisibilityResults =
             new WindowState.UpdateReportedVisibilityResults();
@@ -699,8 +707,11 @@ final class ActivityRecord extends WindowToken {
     // at the same time.
     // initialize so that it doesn't match mTransactionSequence which is an int.
     private long mLastTransactionSequence = Long.MIN_VALUE;
+    @TrackedField(proto = NUM_INTERESTING_WINDOWS)
     private int mNumInterestingWindows;
+    @TrackedField(proto = NUM_DRAWN_WINDOWS)
     private int mNumDrawnWindows;
+    @TrackedField(proto = ALL_DRAWN)
     boolean allDrawn;
 
     /**
@@ -722,9 +733,11 @@ final class ActivityRecord extends WindowToken {
      * App Compat Facade
      */
     @NonNull
+    @TrackedField(isProtoInlined = true)
     final AppCompatController mAppCompatController;
 
     // The cached value of the override orientation, used only for tracing.
+    @TrackedField(proto = OVERRIDE_ORIENTATION)
     private @ActivityInfo.ScreenOrientation int mCachedOverrideOrientation =
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 
@@ -737,19 +750,25 @@ final class ActivityRecord extends WindowToken {
     int mTargetSdk;
 
     // Last visibility state we reported to the app token.
+    @TrackedField(proto = REPORTED_VISIBLE)
     boolean reportedVisible;
 
+    @TrackedField(proto = ENABLE_RECENTS_SCREENSHOT)
     boolean mEnableRecentsScreenshot = true;
 
     // Information about an application starting window if displayed.
     // Note: these are de-referenced before the starting window animates away.
     StartingData mStartingData;
+    @TrackedField(proto = {STARTING_WINDOW, HASH_CODE},
+            transform = TrackedField.Transform.IDENTITY_HASH)
     WindowState mStartingWindow;
     StartingSurfaceController.StartingSurface mStartingSurface;
+    @TrackedField(proto = STARTING_MOVED)
     boolean startingMoved;
 
     /** The last set {@link DropInputMode} for this activity surface. */
     @DropInputMode
+    @TrackedField(proto = LAST_DROP_INPUT_MODE)
     private int mLastDropInputMode = DropInputMode.NONE;
     /** Whether the input to this activity will be dropped during the current playing animation. */
     private boolean mIsInputDroppedForAnimation;
@@ -816,6 +835,7 @@ final class ActivityRecord extends WindowToken {
     boolean mShareIdentity;
 
     /** True if the activity has reported stopped; False if the activity becomes visible. */
+    @TrackedField(proto = APP_STOPPED)
     boolean mAppStopped;
     // A hint to override the window specified rotation animation, or -1 to use the window specified
     // value. We use this so that we can select the right animation in the cases of starting
@@ -848,6 +868,7 @@ final class ActivityRecord extends WindowToken {
      * @see #providesMaxBounds()
      */
     // TODO: b/442542243 - Consider cache after first onParentChanged -> onConfigurationChanged.
+    @TrackedField(proto = PROVIDES_MAX_BOUNDS)
     private boolean mProvidesMaxBounds;
 
     /**

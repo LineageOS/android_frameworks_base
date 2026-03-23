@@ -221,6 +221,8 @@ import android.os.Trace;
 import android.os.WorkSource;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.MergedConfiguration;
@@ -281,6 +283,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** A window in the window manager. */
+@TrackedType(entryPointProto = WINDOW, parentProto = WINDOW_CONTAINER)
 class WindowState extends WindowContainer<WindowState> implements WindowManagerPolicy.WindowState,
         InsetsControlTarget, InputTarget {
     static final String TAG = TAG_WITH_CLASS_NAME ? "WindowState" : TAG_WM;
@@ -320,6 +323,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     // mAttrs.flags is tested in animation without being locked. If the bits tested are ever
     // modified they will need to be locked.
+    @TrackedField(proto = ATTRIBUTES)
     final WindowManager.LayoutParams mAttrs = new WindowManager.LayoutParams();
     private boolean mIsChildWindow;
     final int mBaseLayer;
@@ -327,6 +331,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     final boolean mLayoutAttached;
     final boolean mIsImWindow;
     final boolean mIsWallpaper;
+    @TrackedField(proto = VIEW_VISIBILITY)
     int mViewVisibility;
 
     private String mName;
@@ -395,6 +400,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * the latest MSG_RESIZED or an earlier one. For a detailed discussion,
      * examine the git commit message introducing this comment and variable.2
      */
+    @TrackedField(proto = SYNC_SEQ_ID)
     int mSyncSeqId = 0;
 
     /**
@@ -407,6 +413,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * The latest (or future) seqId requiring a buffer from the client. If this is > mSyncSeqId, it
      * means that a BLAST sync is pending but hasn't been sent to client yet.
      */
+    @TrackedField(proto = BUFFER_SEQ_ID)
     int mBufferSeqId = 0;
 
     private int mDragResizingSeqIdRequested = Integer.MIN_VALUE;
@@ -425,6 +432,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * transition, we un-rotate the window token such that the window appears as it did before the
      * rotation.
      */
+    @TrackedField(proto = FORCE_SEAMLESS_ROTATION)
     final boolean mForceSeamlesslyRotate;
 
     private RemoteCallbackList<IWindowFocusObserver> mFocusCallbacks;
@@ -433,7 +441,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * The window size that was requested by the application.  These are in
      * the application's coordinate space (without compatibility scale applied).
      */
+    @TrackedField(proto = REQUESTED_WIDTH)
     int mRequestedWidth;
+    @TrackedField(proto = REQUESTED_HEIGHT)
     int mRequestedHeight;
     private int mLastRequestedWidth;
     private int mLastRequestedHeight;
@@ -482,6 +492,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * windows behind it.
      * This is only applied to IME windows when corresponding process in DisplayPolicy executed.
      */
+    @TrackedField(proto = GIVEN_CONTENT_INSETS)
     final Rect mGivenContentInsets = new Rect();
 
     /**
@@ -504,6 +515,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     int mTouchableInsets = ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_FRAME;
 
     // Current transformation being applied.
+    @TrackedField(proto = GLOBAL_SCALE)
     float mGlobalScale = 1f;
     float mInvGlobalScale = 1f;
     float mCompatScale = 1f;
@@ -524,6 +536,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     final Matrix mTmpMatrix = new Matrix();
     final float[] mTmpMatrixArray = new float[9];
 
+    @TrackedField(proto = WINDOW_FRAMES)
     private final WindowFrames mWindowFrames = new WindowFrames();
 
     /**
@@ -537,12 +550,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      *
      * Coordinates are relative to the window's position.
      */
+    @TrackedField(proto = KEEP_CLEAR_AREAS)
     private final List<Rect> mKeepClearAreas = new ArrayList<>();
 
     /**
      * Like mKeepClearAreas, but the unrestricted ones can be trusted to behave nicely.
      * Floating windows (like Pip) will be moved away from them without applying restrictions.
      */
+    @TrackedField(proto = UNRESTRICTED_KEEP_CLEAR_AREAS)
     private final List<Rect> mUnrestrictedKeepClearAreas = new ArrayList<>();
 
     // 0 = left, 1 = right
@@ -555,11 +570,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     // If a window showing a wallpaper: the requested offset for the
     // wallpaper; if a wallpaper window: the currently applied offset.
+    @TrackedField(proto = WALLPAPER_OFFSET_X)
     float mWallpaperX = -1;
+    @TrackedField(proto = WALLPAPER_OFFSET_Y)
     float mWallpaperY = -1;
 
     // If a window showing a wallpaper: the requested zoom out for the
     // wallpaper; if a wallpaper window: the currently applied zoom.
+    @TrackedField(proto = WALLPAPER_ZOOM_OUT)
     float mWallpaperZoomOut = -1;
 
     // If a wallpaper window: whether the wallpaper should be scaled when zoomed, if set
@@ -602,15 +620,18 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     boolean mSurfacePlacementNeeded;
 
     /** Currently running an exit animation? */
+    @TrackedField(proto = ANIMATING_EXIT)
     boolean mAnimatingExit;
 
     /** Currently on the mDestroySurface list? */
+    @TrackedField(proto = DESTROYING)
     boolean mDestroying;
 
     /** The time when the window was last requested to redraw for orientation change. */
     private long mOrientationChangeRedrawRequestTime;
 
     /** Is this window now (or just being) removed? */
+    @TrackedField(proto = REMOVED)
     boolean mRemoved;
 
     /**
@@ -636,9 +657,11 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     private CharSequence mLastTitle;
     private boolean mWasExiting;
 
+    @TrackedField(proto = ANIMATOR)
     final WindowStateAnimator mWinAnimator;
 
     /** Whether the client surface ({@code mWinAnimator.mSurfaceControl}) is attached. */
+    @TrackedField(proto = HAS_SURFACE)
     boolean mHasSurface = false;
 
     // Whether this window is being moved via the resize API
@@ -679,6 +702,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     /**
      * The insets state of sources provided by the overrides set on any parent up the hierarchy.
      */
+    @TrackedField(proto = MERGED_LOCAL_INSETS_SOURCES)
     SparseArray<InsetsSource> mMergedLocalInsetsSources = null;
 
     /**
@@ -695,6 +719,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     private boolean mDrawnStateEvaluated;
 
     /** The surface position relative to the parent container. */
+    @TrackedField(proto = SURFACE_POSITION)
     final Point mSurfacePosition = new Point();
 
     /**
@@ -740,8 +765,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     @Nullable
     private SparseArray<InsetsSourceProvider> mInsetsSourceProviders = null;
 
+    @TrackedField(proto = REQUESTED_VISIBLE_TYPES)
     private @InsetsType int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
 
+    @TrackedField(proto = ANIMATING_TYPES)
     private @InsetsType int mAnimatingTypes = 0;
 
     /**
@@ -6148,11 +6175,15 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         return mInsetsSourceProviders;
     }
 
+    @TrackedType(entryPointProto = MOVE)
     private final class MoveAnimationSpec implements AnimationSpec {
 
+        @TrackedField(proto = DURATION_MS)
         private final long mDuration;
         private final Interpolator mInterpolator;
+        @TrackedField(proto = FROM)
         private final Point mFrom = new Point();
+        @TrackedField(proto = TO)
         private final Point mTo = new Point();
 
         private MoveAnimationSpec(int fromX, int fromY, int toX, int toY) {

@@ -28,6 +28,7 @@ import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.SystemClock;
+import android.tracing.changelogging.TrackedType;
 import android.util.proto.ProtoOutputStream;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
@@ -44,6 +45,7 @@ import java.io.PrintWriter;
 /**
  * Animation spec for regular window animations.
  */
+@TrackedType(entryPointProto = WINDOW)
 public class WindowAnimationSpec implements AnimationSpec {
 
     @NonNull

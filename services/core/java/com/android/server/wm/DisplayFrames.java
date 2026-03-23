@@ -26,6 +26,7 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 import android.view.DisplayCutout;
 import android.view.DisplayInfo;
@@ -60,9 +61,12 @@ public class DisplayFrames {
      */
     public final Rect mDisplayCutoutSafe = new Rect();
 
+    @TrackedField(proto = WIDTH)
     public int mWidth;
+    @TrackedField(proto = HEIGHT)
     public int mHeight;
 
+    @TrackedField(proto = ROTATION)
     public int mRotation;
 
     public DisplayFrames(InsetsState insetsState, DisplayInfo info, DisplayCutout cutout,

@@ -26,6 +26,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.tracing.changelogging.TrackedType;
 import android.util.Slog;
 
 import com.android.server.policy.WindowManagerPolicy;
@@ -40,6 +41,7 @@ import java.util.Map;
  * of the whole logical display, or a {@link DisplayAreaGroup} as the root of a partition of the
  * logical display.
  */
+@TrackedType(isParentProtoInlined = true)
 class RootDisplayArea extends DisplayArea.Dimmable {
 
     /** {@link Feature} that are supported in this {@link DisplayArea} hierarchy. */

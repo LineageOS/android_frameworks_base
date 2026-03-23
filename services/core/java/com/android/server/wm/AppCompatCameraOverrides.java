@@ -42,6 +42,7 @@ import android.annotation.NonNull;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraManager;
 import android.os.SystemProperties;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.wm.utils.OptPropFactory;
@@ -98,6 +99,7 @@ class AppCompatCameraOverrides {
     @NonNull
     private final OptPropFactory.OptProp mCameraCompatAllowLandscapeToPortraitTreatmentOptProp;
 
+    @TrackedField(proto = SHOULD_FORCE_ROTATE_FOR_CAMERA_COMPAT)
     private final boolean mShouldForceRotateForCameraCompat;
 
     AppCompatCameraOverrides(@NonNull ActivityRecord activityRecord,

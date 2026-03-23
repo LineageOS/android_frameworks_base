@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import android.annotation.NonNull;
 import android.content.pm.PackageManager;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.wm.utils.OptPropFactory;
@@ -33,6 +34,7 @@ class AppCompatController {
     @NonNull
     private final AppCompatOrientationPolicy mOrientationPolicy;
     @NonNull
+    @TrackedField(isProtoInlined = true)
     private final AppCompatAspectRatioPolicy mAspectRatioPolicy;
     @NonNull
     private final AppCompatSafeRegionPolicy mSafeRegionPolicy;
@@ -41,6 +43,7 @@ class AppCompatController {
     @NonNull
     private final DesktopAppCompatAspectRatioPolicy mDesktopAspectRatioPolicy;
     @NonNull
+    @TrackedField(isProtoInlined = true)
     private final AppCompatOverrides mAppCompatOverrides;
     @NonNull
     private final AppCompatDeviceStateQuery mDeviceStateQuery;

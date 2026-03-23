@@ -91,6 +91,7 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayPolicyProto.STATUS_BAR_BACKGROUND_WINDOWS_IDENTIFIER;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayPolicyProto.SYSTEM_BAR_VISIBILITY_OVERRIDE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayPolicyProto.TOP_GESTURE_HOST_IDENTIFIER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.HASH_CODE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.SystemBarVisibilityOverrideProto.CALLER;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.SystemBarVisibilityOverrideProto.HIDE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.SystemBarVisibilityOverrideProto.SHOW;
@@ -130,6 +131,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -269,8 +271,10 @@ public class DisplayPolicy {
     // Will be null in client transient mode.
     private SystemGesturesPointerEventListener mSystemGestures;
 
+    @TrackedField(proto = DECOR_INSETS)
     final DecorInsets mDecorInsets;
     /** Currently it can only be non-null when physical display switch happens. */
+    @TrackedField(proto = CACHED_DECOR_INSETS)
     private DecorInsets.Cache mCachedDecorInsets;
 
     private volatile int mLidState = LID_ABSENT;
@@ -318,6 +322,7 @@ public class DisplayPolicy {
      * Insets types requested to be shown transiently which won't affect the insets visibility
      * received by clients windows, so they don't need to update their layout when this changes.
      */
+    @TrackedField(proto = SHOWING_TRANSIENT_INSETS_TYPES)
     private @InsetsType int mShowingTransientInsetsTypes;
 
     /**
@@ -336,6 +341,7 @@ public class DisplayPolicy {
     private final ArrayMap<IBinder, SystemBarVisibilityOverride> mSystemBarVisibilityOverrideMap =
             new ArrayMap<>();
 
+    @TrackedField(proto = IME_INSETS_CONSUMED)
     private boolean mImeInsetsConsumed;
 
     private boolean mIsImmersiveMode;
@@ -353,6 +359,8 @@ public class DisplayPolicy {
 
     // Candidate window to determine opacity and background of translucent navigation bar.
     // The window frame must intersect the frame of navigation bar.
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {NAV_BAR_BACKGROUND_WINDOW_CANDIDATE_IDENTIFIER, HASH_CODE})
     private WindowState mNavBarBackgroundWindowCandidate;
 
     /**
@@ -365,6 +373,8 @@ public class DisplayPolicy {
      * Windows to determine opacity and background of translucent status bar. The window needs to be
      * opaque
      */
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {STATUS_BAR_BACKGROUND_WINDOWS_IDENTIFIER, HASH_CODE})
     private final ArrayList<WindowState> mStatusBarBackgroundWindows = new ArrayList<>();
 
     /**
@@ -374,10 +384,14 @@ public class DisplayPolicy {
     private final ArrayList<LetterboxDetails> mLetterboxDetails = new ArrayList<>();
 
     private String mFocusedPackageName;
+    @TrackedField(proto = LAST_DISABLE_FLAGS)
     private int mLastDisableFlags;
+    @TrackedField(proto = LAST_APPEARANCE)
     private int mLastAppearance;
+    @TrackedField(proto = LAST_BEHAVIOR)
     private int mLastBehavior;
     private int mLastRequestedVisibleTypes = Type.defaultVisible();
+    @TrackedField(proto = LAST_STATUS_BAR_APPEARANCE_REGIONS)
     private AppearanceRegion[] mLastStatusBarAppearanceRegions;
     private LetterboxDetails[] mLastLetterboxDetails;
 
@@ -407,9 +421,17 @@ public class DisplayPolicy {
      * Windows that provides gesture insets. If multiple windows provide gesture insets at the same
      * side, the window with the highest z-order wins.
      */
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {LEFT_GESTURE_HOST_IDENTIFIER, HASH_CODE})
     private WindowState mLeftGestureHost;
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {TOP_GESTURE_HOST_IDENTIFIER, HASH_CODE})
     private WindowState mTopGestureHost;
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {RIGHT_GESTURE_HOST_IDENTIFIER, HASH_CODE})
     private WindowState mRightGestureHost;
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {BOTTOM_GESTURE_HOST_IDENTIFIER, HASH_CODE})
     private WindowState mBottomGestureHost;
 
     private boolean mShowingDream;
@@ -437,6 +459,7 @@ public class DisplayPolicy {
     private final WindowManagerInternal.AppTransitionListener mAppTransitionListener;
 
     private final ForceShowNavBarSettingsObserver mForceShowNavBarSettingsObserver;
+    @TrackedField(proto = FORCE_SHOW_NAVIGATION_BAR_ENABLED)
     private boolean mForceShowNavigationBarEnabled;
 
     private class PolicyHandler extends Handler {
@@ -2158,12 +2181,14 @@ public class DisplayPolicy {
              * Override value of stable insets (display cutout, navigation bar, and status bar)
              * that can affect configuration for app compatibility purpose.
              */
+            @TrackedField(proto = OVERRIDE_CONFIG_INSETS)
             final Rect mOverrideConfigInsets = new Rect();
 
             /**
              * Override value of decor insets (display cutout and navigation bar) for
              * app compatibility purpose.
              */
+            @TrackedField(proto = OVERRIDE_NON_DECOR_INSETS)
             final Rect mOverrideNonDecorInsets = new Rect();
 
             /**
@@ -2171,12 +2196,14 @@ public class DisplayPolicy {
              * This must be no larger than {@link #mOverrideNonDecorFrame}; it may be smaller than
              * that to account for more transient decoration like a status bar.
              */
+            @TrackedField(proto = OVERRIDE_CONFIG_FRAME)
             final Rect mOverrideConfigFrame = new Rect();
 
             /**
              * Override display frame which excludes {@link #mOverrideNonDecorInsets} for app
              * compatibility purpose.
              */
+            @TrackedField(proto = OVERRIDE_NON_DECOR_FRAME)
             final Rect mOverrideNonDecorFrame = new Rect();
 
             private boolean mNeedUpdate = true;
@@ -2244,6 +2271,7 @@ public class DisplayPolicy {
         }
 
         private final DisplayContent mDisplayContent;
+        @TrackedField(proto = DECOR_INSETS_INFO)
         private final Info[] mInfoForRotation = new Info[4];
         final Info mTmpInfo = new Info();
 
@@ -2306,6 +2334,7 @@ public class DisplayPolicy {
              * configuration before a transition is started. Then the active cache should be used.
              */
             static final int ID_UPDATING_CONFIG = -1;
+            @TrackedField(isProtoInlined = true)
             final DecorInsets mDecorInsets;
             int mPreserveId;
             boolean mActive;
@@ -2614,8 +2643,11 @@ public class DisplayPolicy {
 
     private class SystemBarVisibilityOverride implements IBinder.DeathRecipient {
 
+        @TrackedField(proto = CALLER, transform = TrackedField.Transform.IDENTITY_HASH)
         private final IBinder mCaller;
+        @TrackedField(proto = SHOW)
         private @InsetsType int mForciblyShowingInsetsTypes;
+        @TrackedField(proto = HIDE)
         private @InsetsType int mForciblyHidingInsetsTypes;
 
         SystemBarVisibilityOverride(@NonNull IBinder caller) throws RemoteException {

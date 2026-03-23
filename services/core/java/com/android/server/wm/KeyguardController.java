@@ -54,6 +54,7 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
+import android.tracing.changelogging.TrackedField;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
@@ -90,6 +91,7 @@ class KeyguardController {
     private final ActivityTaskSupervisor mTaskSupervisor;
     private WindowManagerService mWindowManager;
 
+    @TrackedField(proto = KEYGUARD_PER_DISPLAY)
     private final SparseArray<KeyguardDisplayState> mDisplayStates = new SparseArray<>();
     private final ActivityTaskManagerService mService;
     private RootWindowContainer mRootWindowContainer;
@@ -701,9 +703,13 @@ class KeyguardController {
 
     /** Represents Keyguard state per individual display. */
     private static class KeyguardDisplayState {
+        @TrackedField(proto = KeyguardPerDisplayProto.DISPLAY_ID)
         private final int mDisplayId;
+        @TrackedField(proto = KeyguardPerDisplayProto.KEYGUARD_SHOWING)
         private boolean mKeyguardShowing;
+        @TrackedField(proto = KeyguardPerDisplayProto.AOD_SHOWING)
         private boolean mAodShowing;
+        @TrackedField(proto = KeyguardPerDisplayProto.KEYGUARD_GOING_AWAY)
         private boolean mKeyguardGoingAway;
         private boolean mDismissalRequested;
 
@@ -711,6 +717,7 @@ class KeyguardController {
          * True if the top activity on the display can occlude keyguard or the device is dreaming.
          * Note that this can be true even if the keyguard is disabled or not showing.
          */
+        @TrackedField(proto = KeyguardPerDisplayProto.KEYGUARD_OCCLUDED)
         private boolean mOccluded;
 
         private ActivityRecord mTopOccludesActivity;
