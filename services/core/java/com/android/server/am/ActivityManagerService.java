@@ -11593,8 +11593,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             } else if ("oom".equals(cmd) || "o".equals(cmd)) {
-                synchronized (mGlobalLock) {
-                    mProcessList.dumpOomLocked(fd, pw, false, args, opti, true, dumpPackage, true);
+                // TODO: b/492052422 - Use IndentingPrintWriter for all the other dump methods.
+                final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                        ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
+                ipw.increaseIndent();
+                try {
+                    synchronized (mGlobalLock) {
+                        mProcessList.dumpOomLocked(ipw, false, dumpPackage);
+                    }
+                } finally {
+                    ipw.decreaseIndent();
                 }
             } else if ("lmk".equals(cmd)) {
                 synchronized (mGlobalLock) {
