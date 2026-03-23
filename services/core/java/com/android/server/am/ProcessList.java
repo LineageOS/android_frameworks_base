@@ -4558,8 +4558,11 @@ public final class ProcessList extends ProcessListInternal
     }
 
     @GuardedBy("mService")
-    private void dumpLruEntryLocked(PrintWriter pw, int index, ProcessRecord proc, String prefix) {
-        pw.print(prefix);
+    /**
+     * Dumps a single LRU process entry with formatted output.
+     */
+    private void dumpLruEntryLocked(@NonNull IndentingPrintWriter pw, int index,
+            ProcessRecord proc) {
         pw.print('#');
         if (index < 10) {
             pw.print(' ');
@@ -4606,30 +4609,36 @@ public final class ProcessList extends ProcessListInternal
         pw.println();
     }
 
+    /**
+     * Returns true if there is any LRU process that needs to be dumped.
+     *
+     * @param dumpPackage The package name to filter by, or null to dump all.
+     */
     @GuardedBy("mService")
-    boolean dumpLruLocked(PrintWriter pw, String dumpPackage, String prefix) {
-        final int lruSize = mLruProcesses.size();
-        final String innerPrefix;
-        if (prefix == null) {
-            pw.println("ACTIVITY MANAGER LRU PROCESSES (dumpsys activity lru)");
-            innerPrefix = "  ";
-        } else {
-            boolean haveAny = false;
-            for (int i = lruSize - 1; i >= 0; i--) {
-                final ProcessRecord r = mLruProcesses.get(i);
-                if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                    continue;
-                }
-                haveAny = true;
-                break;
-            }
-            if (!haveAny) {
-                return false;
-            }
-            pw.print(prefix);
-            pw.println("Raw LRU list (dumpsys activity lru):");
-            innerPrefix = prefix + "  ";
+    private boolean needDumpLruLocked(@Nullable String dumpPackage) {
+        if (mLruProcesses.isEmpty()) {
+            return false;
         }
+
+        if (dumpPackage == null) {
+            return true;
+        }
+        for (int i = mLruProcesses.size() - 1; i >= 0; i--) {
+            final ProcessRecord r = mLruProcesses.get(i);
+            if (r.getPkgList().containsKey(dumpPackage)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Dumps the LRU process list, categorized into Activities, Services, and Other.
+     */
+    @GuardedBy("mService")
+    void dumpLruLocked(@NonNull IndentingPrintWriter pw, String dumpPackage) {
+        final int lruSize = mLruProcesses.size();
         int i;
         boolean first = true;
         for (i = lruSize - 1; i >= mLruProcessActivityStart; i--) {
@@ -4638,11 +4647,10 @@ public final class ProcessList extends ProcessListInternal
                 continue;
             }
             if (first) {
-                pw.print(innerPrefix);
                 pw.println("Activities:");
                 first = false;
             }
-            dumpLruEntryLocked(pw, i, r, innerPrefix);
+            dumpLruEntryLocked(pw, i, r);
         }
         first = true;
         for (; i >= mLruProcessServiceStart; i--) {
@@ -4651,11 +4659,10 @@ public final class ProcessList extends ProcessListInternal
                 continue;
             }
             if (first) {
-                pw.print(innerPrefix);
                 pw.println("Services:");
                 first = false;
             }
-            dumpLruEntryLocked(pw, i, r, innerPrefix);
+            dumpLruEntryLocked(pw, i, r);
         }
         first = true;
         for (; i >= 0; i--) {
@@ -4664,13 +4671,11 @@ public final class ProcessList extends ProcessListInternal
                 continue;
             }
             if (first) {
-                pw.print(innerPrefix);
                 pw.println("Other:");
                 first = false;
             }
-            dumpLruEntryLocked(pw, i, r, innerPrefix);
+            dumpLruEntryLocked(pw, i, r);
         }
-        return true;
     }
 
     @GuardedBy({"mService", "mProcLock"})
@@ -4782,8 +4787,13 @@ public final class ProcessList extends ProcessListInternal
         if (needSep) {
             ipw.println();
         }
-        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpLruLocked().
-        if (dumpLruLocked(pw, dumpPackage, "  ")) {
+        if (needDumpLruLocked(dumpPackage)) {
+            ipw.increaseIndent();
+            ipw.println("Raw LRU list (dumpsys activity lru):");
+            ipw.increaseIndent();
+            dumpLruLocked(ipw, dumpPackage);
+            ipw.decreaseIndent();
+            ipw.decreaseIndent();
             needSep = true;
         }
 

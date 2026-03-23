@@ -11343,6 +11343,9 @@ public class ActivityManagerService extends IActivityManager.Stub
     private void doDump(FileDescriptor fd, PrintWriter pw, String[] args, boolean useProto) {
         if (!DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw)) return;
 
+        // TODO: b/492052422 - Use IndentingPrintWriter for all the dump methods.
+        final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
         boolean dumpAll = false;
         boolean dumpClient = false;
         boolean dumpCheckin = false;
@@ -11593,9 +11596,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             } else if ("oom".equals(cmd) || "o".equals(cmd)) {
-                // TODO: b/492052422 - Use IndentingPrintWriter for all the other dump methods.
-                final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
-                        ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
                 ipw.increaseIndent();
                 try {
                     synchronized (mGlobalLock) {
@@ -11610,7 +11610,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
             } else if ("lru".equals(cmd)) {
                 synchronized (mGlobalLock) {
-                    mProcessList.dumpLruLocked(pw, dumpPackage, null);
+                    ipw.println("ACTIVITY MANAGER LRU PROCESSES (dumpsys activity lru)");
+                    ipw.increaseIndent();
+                    mProcessList.dumpLruLocked(ipw, dumpPackage);
+                    ipw.decreaseIndent();
                 }
             } else if ("permissions".equals(cmd) || "perm".equals(cmd)) {
                 dumpPermissions(fd, pw, args, opti, true, dumpPackage);
