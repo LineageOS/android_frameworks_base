@@ -970,7 +970,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals(99, si.getExtras().getInt("x"));
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad() throws InterruptedException {
+    @Test
+    public void testShortcutInfoSaveAndLoad() throws InterruptedException {
         mRunningUsers.put(USER_11, true);
 
         setCaller(CALLING_PACKAGE_1, USER_11);
@@ -1083,7 +1084,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         dumpUserFile(USER_11);
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_maskableBitmap() throws InterruptedException {
+    @Test
+    public void testShortcutInfoSaveAndLoad_maskableBitmap() throws InterruptedException {
         mRunningUsers.put(USER_11, true);
 
         setCaller(CALLING_PACKAGE_1, USER_11);
@@ -1152,7 +1154,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         dumpUserFile(USER_11);
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_resId() throws InterruptedException {
+    @Test
+    public void testShortcutInfoSaveAndLoad_resId() throws InterruptedException {
         mRunningUsers.put(USER_11, true);
 
         setCaller(CALLING_PACKAGE_1, USER_11);
@@ -1195,6 +1198,11 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         initService();
         mService.handleUnlockUser(USER_11);
 
+        // As packages are re-scanned after user unlock, the timestamp check is modified.
+        mInjectedCurrentTimeMillis += 1;
+        final long timeAfterUnlock = mInjectedCurrentTimeMillis;
+        mInjectedCurrentTimeMillis += 1;
+
         ShortcutInfo si;
         si = mService.getPackageShortcutForTest(CALLING_PACKAGE_1, "id", USER_11);
 
@@ -1221,7 +1229,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertNull(si.getBitmapPath());
         assertNull(si.getIconUri());
         assertEquals(R.drawable.black_32x32, si.getIconResourceId());
-        assertTrue(si.getLastChangedTimestamp() < now);
+        assertTrue(si.getLastChangedTimestamp() < timeAfterUnlock);
+        assertTrue(si.getLastChangedTimestamp() > now);
 
         // Make sure ranks are saved too.  Because of the auto-adjusting, we need two shortcuts
         // to test it.
@@ -1229,7 +1238,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals(1, si.getRank());
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_uri() throws InterruptedException {
+    @Test
+    public void testShortcutInfoSaveAndLoad_uri() throws InterruptedException {
         mRunningUsers.put(USER_11, true);
 
         setCaller(CALLING_PACKAGE_1, USER_11);
@@ -1275,6 +1285,11 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         initService();
         mService.handleUnlockUser(USER_11);
 
+        // As packages are re-scanned after user unlock, the timestamp check is modified.
+        mInjectedCurrentTimeMillis += 1;
+        final long timeAfterUnlock = mInjectedCurrentTimeMillis;
+        mInjectedCurrentTimeMillis += 1;
+
         ShortcutInfo si;
         si = mService.getPackageShortcutForTest(CALLING_PACKAGE_1, "id", USER_11);
 
@@ -1302,7 +1317,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertNull(si.getIconResName());
         assertEquals(0, si.getIconResourceId());
         assertEquals("test_uri", si.getIconUri());
-        assertTrue(si.getLastChangedTimestamp() < now);
+        assertTrue(si.getLastChangedTimestamp() < timeAfterUnlock);
+        assertTrue(si.getLastChangedTimestamp() > now);
 
         // Make sure ranks are saved too.  Because of the auto-adjusting, we need two shortcuts
         // to test it.
@@ -1317,7 +1333,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals("uri_maskable", si.getIconUri());
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_forBackup() {
+    @Test
+    public void testShortcutInfoSaveAndLoad_forBackup() {
         setCaller(CALLING_PACKAGE_1, USER_10);
 
         final Icon bmp32x32 = Icon.createWithBitmap(BitmapFactory.decodeResource(
@@ -1386,7 +1403,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals(0, si.getRank());
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_forBackup_resId() {
+    @Test
+    public void testShortcutInfoSaveAndLoad_forBackup_resId() {
         setCaller(CALLING_PACKAGE_1, USER_10);
 
         final Icon res32x32 = Icon.createWithResource(mClientContext, R.drawable.black_32x32);
@@ -1456,7 +1474,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals(0, si.getRank());
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_forBackup_uri() {
+    @Test
+    public void testShortcutInfoSaveAndLoad_forBackup_uri() {
         setCaller(CALLING_PACKAGE_1, USER_10);
 
         final Icon uriIcon = Icon.createWithContentUri("test_uri");
@@ -1565,7 +1584,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
                 });
     }
 
-    public void disabled_testShortcutInfoSaveAndLoad_intents() {
+    @Test
+    public void testShortcutInfoSaveAndLoad_intents() {
         checkShortcutInfoSaveAndLoad_intents(new Intent(Intent.ACTION_VIEW));
 
         mInjectedCurrentTimeMillis += INTERVAL; // reset throttling.
@@ -1630,7 +1650,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
                 );
     }
 
-    public void disabled_testThrottling() {
+    @Test
+    public void testThrottling() {
         final ShortcutInfo si1 = makeShortcut("shortcut1");
 
         assertTrue(mManager.setDynamicShortcuts(list(si1)));
@@ -1703,7 +1724,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals(START_TIME + INTERVAL * 9, mManager.getRateLimitResetTime());
     }
 
-    public void disabled_testThrottling_rewind() {
+    @Test
+    public void testThrottling_rewind() {
         final ShortcutInfo si1 = makeShortcut("shortcut1");
 
         assertTrue(mManager.setDynamicShortcuts(list(si1)));
@@ -1733,7 +1755,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertEquals(3, mManager.getRemainingCallCount());
     }
 
-    public void disabled_testThrottling_perPackage() {
+    @Test
+    public void testThrottling_perPackage() {
         final ShortcutInfo si1 = makeShortcut("shortcut1");
 
         assertTrue(mManager.setDynamicShortcuts(list(si1)));
@@ -1807,7 +1830,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         assertFalse(mManager.setDynamicShortcuts(list(si2)));
     }
 
-    public void disabled_testThrottling_localeChanges() {
+    @Test
+    public void testThrottling_localeChanges() {
         prepareCrossProfileDataSet();
 
         dumpsysOnLogcat("Before save & load");
@@ -1865,7 +1889,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         });
     }
 
-    public void disabled_testThrottling_foreground() throws Exception {
+    @Test
+    public void testThrottling_foreground() throws Exception {
         prepareCrossProfileDataSet();
 
         dumpsysOnLogcat("Before save & load");
@@ -2095,8 +2120,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         });
     }
 
-
-    public void disabled_testThrottling_resetByInternalCall() throws Exception {
+    @Test
+    public void testThrottling_resetByInternalCall() throws Exception {
         prepareCrossProfileDataSet();
 
         dumpsysOnLogcat("Before save & load");
@@ -2191,7 +2216,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
         });
     }
 
-    public void disabled_testReportShortcutUsed() {
+    @Test
+    public void testReportShortcutUsed() {
         mRunningUsers.put(USER_11, true);
 
         runWithCaller(CALLING_PACKAGE_1, USER_11, () -> {
@@ -2348,7 +2374,8 @@ public class ShortcutManagerTest2 extends BaseShortcutManagerTest {
                         getTestContext().getPackageName()));
     }
 
-    public void disabled_testDumpCheckin() throws IOException {
+    @Test
+    public void testDumpCheckin() throws IOException {
         prepareCrossProfileDataSet();
 
         // prepareCrossProfileDataSet() doesn't set any icons, so do set here.

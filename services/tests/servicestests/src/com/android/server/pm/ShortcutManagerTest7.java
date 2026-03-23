@@ -296,7 +296,8 @@ public class ShortcutManagerTest7 extends BaseShortcutManagerTest {
         assertNull(mService.getShortcutsForTest().get(USER_11));
     }
 
-    public void disabled_testClearShortcuts() throws Exception {
+    @Test
+    public void testClearShortcuts() throws Exception {
 
         mRunningUsers.put(USER_11, true);
 

@@ -35,7 +35,8 @@ import org.junit.Test;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ShortcutManagerTest6 extends BaseShortcutManagerTest {
-    public void disabled_testHasShortcutHostPermissionInner_with3pLauncher_complicated() {
+    @Test
+    public void testHasShortcutHostPermissionInner_with3pLauncher_complicated() {
         // Set the default launcher.
         prepareGetRoleHoldersAsUser(CALLING_PACKAGE_2, USER_10);
         assertFalse(mService.hasShortcutHostPermissionInner(PACKAGE_SYSTEM_LAUNCHER, USER_10));

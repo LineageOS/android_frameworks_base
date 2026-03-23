@@ -79,7 +79,8 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         mMyUserId = android.os.Process.myUserHandle().getIdentifier();
     }
 
-    public void disabled_testGetPackageUid() {
+    @Test
+    public void testGetPackageUid() {
         assertTrue(mShortcutService.injectGetPackageUid(
                 mMyPackage, mMyUserId) != 0);
 
@@ -87,7 +88,8 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
                 "no.such.package", mMyUserId));
     }
 
-    public void disabled_testGetPackageInfo() {
+    @Test
+    public void testGetPackageInfo() {
         PackageInfo pi = mShortcutService.getPackageInfo(
                 mMyPackage, mMyUserId, /*signature*/ false);
         assertEquals(mMyPackage, pi.packageName);
@@ -147,7 +149,8 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         meta.close();
     }
 
-    public void disabled_testGetInstalledPackages() {
+    @Test
+    public void testGetInstalledPackages() {
         List<PackageInfo> apks = mShortcutService.getInstalledPackages(mMyUserId);
 
         Set<String> expectedPackages = set("com.android.settings", mMyPackage);
