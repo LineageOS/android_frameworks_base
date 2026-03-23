@@ -26,7 +26,6 @@ import android.util.Slog
 import android.util.SparseArray
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
-import android.window.DesktopExperienceFlags
 import android.window.DesktopModeFlags
 import androidx.core.util.forEach
 import androidx.core.util.valueIterator
@@ -46,7 +45,6 @@ import java.io.PrintWriter
 import java.util.concurrent.Executor
 import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /** Tracks desktop data for Android Desktop Windowing. */
 class DesktopRepository(
@@ -728,9 +726,13 @@ class DesktopRepository(
         return desk.activeTasks.size == 1 && desk.activeTasks.single() == taskId
     }
 
-    /** Whether the provided set of taskIds contains all tasks in a given desk. */
-    fun containsAllDeskTasks(taskIds: Set<Int>, deskId: Int): Boolean {
-        return desktopData.getDesk(deskId)?.activeTasks?.let { taskIds.containsAll(it) } == true
+    /** Returns the number of tasks in each desk mapped by deskId. */
+    fun getTasksPerDesk(): MutableMap<Int, Int> {
+        val tasksPerDesk = mutableMapOf<Int, Int>()
+        desktopData.desksSequence().forEach { desk ->
+            tasksPerDesk[desk.deskId] = desk.activeTasks.size
+        }
+        return tasksPerDesk
     }
 
     /** Whether the task is the only visible desktop task in the display. */
@@ -1309,8 +1311,8 @@ class DesktopRepository(
                             .getAllActiveDesks()
                             .map { desk -> desk.uniqueDisplayId to desk.deskId }
                             .toMap(),
-                            preservedDisplaysByUniqueId,
-                            rememberedBoundsRatioByPackageName,
+                        preservedDisplaysByUniqueId,
+                        rememberedBoundsRatioByPackageName,
                     )
                 } catch (exception: Exception) {
                     logE(
@@ -1476,7 +1478,6 @@ class DesktopRepository(
         /** Perform needed cleanup when a display is removed. */
         fun removeDisplay(displayId: Int)
     }
-
 
     /** A [DesktopData] implementation that supports multiple desks. */
     private class MultiDesktopData : DesktopData {
