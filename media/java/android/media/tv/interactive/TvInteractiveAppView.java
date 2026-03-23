@@ -497,19 +497,40 @@ public class TvInteractiveAppView extends ViewGroup {
      *
      * @param iAppServiceId the interactive app service ID, which can be found in
      *                      {@link TvInteractiveAppServiceInfo#getId()}.
+     * @param type The type of the TV interactive app.
      *
      * @see android.media.tv.interactive.TvInteractiveAppManager#getTvInteractiveAppServiceList()
      */
     public void prepareInteractiveApp(
             @NonNull String iAppServiceId,
             @TvInteractiveAppServiceInfo.InteractiveAppType int type) {
+        prepareInteractiveApp(iAppServiceId, type,
+                TvInteractiveAppServiceInfo.INTERACTIVE_APP_SUBTYPE_NONE);
+    }
+
+    /**
+     * Prepares the interactive application runtime environment of corresponding
+     * {@link TvInteractiveAppService} with a designated subtype.
+     *
+     * @param iAppServiceId the interactive app service ID, which can be found in
+     *                      {@link TvInteractiveAppServiceInfo#getId()}.
+     * @param type The type of the TV interactive app.
+     * @param subtype The subtype of the TV interactive app.
+     * @see android.media.tv.interactive.TvInteractiveAppManager#getTvInteractiveAppServiceList()
+     * @hide
+     */
+    public void prepareInteractiveApp(
+            @NonNull String iAppServiceId,
+            @TvInteractiveAppServiceInfo.InteractiveAppType int type,
+            @TvInteractiveAppServiceInfo.InteractiveAppSubtype int subtype) {
         // TODO: document and handle the cases that this method is called multiple times.
         if (DEBUG) {
             Log.d(TAG, "prepareInteractiveApp");
         }
-        mSessionCallback = new MySessionCallback(iAppServiceId, type);
+        mSessionCallback = new MySessionCallback(iAppServiceId, type, subtype);
         if (mTvInteractiveAppManager != null) {
-            mTvInteractiveAppManager.createSession(iAppServiceId, type, mSessionCallback, mHandler);
+            mTvInteractiveAppManager.createSession(
+                    iAppServiceId, type, subtype, mSessionCallback, mHandler);
         }
     }
 
@@ -1767,10 +1788,12 @@ public class TvInteractiveAppView extends ViewGroup {
     private class MySessionCallback extends SessionCallback {
         final String mIAppServiceId;
         int mType;
+        int mSubtype;
 
-        MySessionCallback(String iAppServiceId, int type) {
+        MySessionCallback(String iAppServiceId, int type, int subtype) {
             mIAppServiceId = iAppServiceId;
             mType = type;
+            mSubtype = subtype;
         }
 
         @Override

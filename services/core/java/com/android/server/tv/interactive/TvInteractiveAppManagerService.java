@@ -1642,7 +1642,7 @@ public class TvInteractiveAppManagerService extends SystemService {
         @Override
         public void createSession(
                 final ITvInteractiveAppClient client, final String iAppServiceId, int type,
-                int seq, int userId) {
+                int subtype, int seq, int userId) {
             final int callingUid = Binder.getCallingUid();
             final int callingPid = Binder.getCallingPid();
             final int resolvedUserId = resolveCallingUserId(callingPid, callingUid,
@@ -1682,7 +1682,7 @@ public class TvInteractiveAppManagerService extends SystemService {
                     // Create a new session token and a session state.
                     IBinder sessionToken = new Binder();
                     SessionState sessionState = new SessionState(sessionToken, iAppServiceId, type,
-                            iAppState.mComponentName, client, seq, callingUid,
+                            subtype, iAppState.mComponentName, client, seq, callingUid,
                             callingPid, resolvedUserId);
 
                     // Add them to the global session state map of the current user.
@@ -3240,7 +3240,8 @@ public class TvInteractiveAppManagerService extends SystemService {
         // Create a session. When failed, send a null token immediately.
         try {
             service.createSession(
-                    channels[1], callback, sessionState.mIAppServiceId, sessionState.mType);
+                    channels[1], callback, sessionState.mIAppServiceId, sessionState.mType,
+                    sessionState.mSubtype);
         } catch (RemoteException e) {
             Slogf.e(TAG, "error in createSession", e);
             sendSessionTokenToClientLocked(sessionState.mClient, sessionState.mIAppServiceId, null,
@@ -3579,6 +3580,7 @@ public class TvInteractiveAppManagerService extends SystemService {
         private ITvInteractiveAppSession mSession;
         private final String mIAppServiceId;
         private final int mType;
+        private final int mSubtype;
         private final ITvInteractiveAppClient mClient;
         private final int mSeq;
         private final ComponentName mComponent;
@@ -3593,13 +3595,14 @@ public class TvInteractiveAppManagerService extends SystemService {
 
         private final int mUserId;
 
-        private SessionState(IBinder sessionToken, String iAppServiceId, int type,
+        private SessionState(IBinder sessionToken, String iAppServiceId, int type, int subtype,
                 ComponentName componentName, ITvInteractiveAppClient client, int seq,
                 int callingUid, int callingPid, int userId) {
             mSessionToken = sessionToken;
             mIAppServiceId = iAppServiceId;
             mComponent = componentName;
             mType = type;
+            mSubtype = subtype;
             mClient = client;
             mSeq = seq;
             mCallingUid = callingUid;

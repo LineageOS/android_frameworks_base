@@ -327,7 +327,7 @@ public abstract class TvInteractiveAppService extends Service {
 
             @Override
             public void createSession(InputChannel channel, ITvInteractiveAppSessionCallback cb,
-                    String iAppServiceId, int type) {
+                    String iAppServiceId, int type, int subtype) {
                 if (cb == null) {
                     return;
                 }
@@ -336,6 +336,7 @@ public abstract class TvInteractiveAppService extends Service {
                 args.arg2 = cb;
                 args.arg3 = iAppServiceId;
                 args.arg4 = type;
+                args.arg5 = subtype;
                 mServiceHandler.obtainMessage(ServiceHandler.DO_CREATE_SESSION, args)
                         .sendToTarget();
             }
@@ -392,6 +393,25 @@ public abstract class TvInteractiveAppService extends Service {
     public abstract Session onCreateSession(
             @NonNull String iAppServiceId,
             @TvInteractiveAppServiceInfo.InteractiveAppType int type);
+
+    /**
+     * Returns a concrete implementation of {@link Session} with a designated subtype.
+     *
+     * <p>May return {@code null} if this TV Interactive App service fails to create a session for
+     * some reason.
+     *
+     * @param iAppServiceId The ID of the TV Interactive App associated with the session.
+     * @param type The type of the TV Interactive App associated with the session.
+     * @param subtype The subtype of the TV Interactive App associated with the session.
+     * @hide
+     */
+    @Nullable
+    public Session onCreateSession(
+            @NonNull String iAppServiceId,
+            @TvInteractiveAppServiceInfo.InteractiveAppType int type,
+            @TvInteractiveAppServiceInfo.InteractiveAppSubtype int subtype) {
+        return onCreateSession(iAppServiceId, type);
+    }
 
     /**
      * Notifies the system when the state of the interactive app RTE has been changed.
@@ -2819,8 +2839,14 @@ public abstract class TvInteractiveAppService extends Service {
                             (ITvInteractiveAppSessionCallback) args.arg2;
                     String iAppServiceId = (String) args.arg3;
                     int type = (int) args.arg4;
+                    int subtype = (int) args.arg5;
                     args.recycle();
-                    Session sessionImpl = onCreateSession(iAppServiceId, type);
+                    Session sessionImpl = null;
+                    if (subtype == TvInteractiveAppServiceInfo.INTERACTIVE_APP_SUBTYPE_NONE) {
+                        sessionImpl = onCreateSession(iAppServiceId, type);
+                    } else {
+                        sessionImpl = onCreateSession(iAppServiceId, type, subtype);
+                    }
                     if (sessionImpl == null) {
                         try {
                             // Failed to create a session.

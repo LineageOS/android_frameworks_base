@@ -1130,24 +1130,25 @@ public final class TvInteractiveAppManager {
     }
 
     /**
-     * Creates a {@link Session} for a given TV interactive application.
+     * Creates a {@link Session} for a given TV interactive application with a designated subtype.
      *
      * <p>The number of sessions that can be created at the same time is limited by the capability
      * of the given interactive application.
      *
      * @param iAppServiceId The ID of the interactive application.
      * @param type the type of the interactive application.
+     * @param subtype the subtype of the interactive application.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
      * @hide
      */
-    public void createSession(@NonNull String iAppServiceId, int type,
+    public void createSession(@NonNull String iAppServiceId, int type, int subtype,
             @NonNull final SessionCallback callback, @NonNull Handler handler) {
-        createSessionInternal(iAppServiceId, type, callback, handler);
+        createSessionInternal(iAppServiceId, type, subtype, callback, handler);
     }
 
-    private void createSessionInternal(String iAppServiceId, int type, SessionCallback callback,
-            Handler handler) {
+    private void createSessionInternal(String iAppServiceId, int type, int subtype,
+            SessionCallback callback, Handler handler) {
         Preconditions.checkNotNull(iAppServiceId);
         Preconditions.checkNotNull(callback);
         Preconditions.checkNotNull(handler);
@@ -1156,7 +1157,7 @@ public final class TvInteractiveAppManager {
             int seq = mNextSeq++;
             mSessionCallbackRecordMap.put(seq, record);
             try {
-                mService.createSession(mClient, iAppServiceId, type, seq, mUserId);
+                mService.createSession(mClient, iAppServiceId, type, subtype, seq, mUserId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
