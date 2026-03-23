@@ -9127,6 +9127,9 @@ package android.app.admin {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SCREEN_CAPTURE;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.companion.universal_clipboard") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD;
+    field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1; // 0x1
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {
