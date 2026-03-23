@@ -4773,9 +4773,10 @@ public final class ProcessList extends ProcessListInternal
         }
 
         if (dumpAll) {
-            // TODO: b/492052422 - Pass IndentingPrintWriter to dumpValidateUids().
-            needSep |= mService.mUidObserverController.dumpValidateUids(pw,
+            ipw.increaseIndent();
+            needSep |= mService.mUidObserverController.dumpValidateUids(ipw,
                     dumpPackage, dumpAppId, "UID validation:", needSep);
+            ipw.decreaseIndent();
         }
 
         if (needSep) {

@@ -38,6 +38,7 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
@@ -493,8 +494,8 @@ public class UidObserverController {
         }
     }
 
-    boolean dumpValidateUids(@NonNull PrintWriter pw, @Nullable String dumpPackage, int dumpAppId,
-            @NonNull String header, boolean needSep) {
+    boolean dumpValidateUids(@NonNull IndentingPrintWriter ipw, @Nullable String dumpPackage,
+            int dumpAppId, @NonNull String header, boolean needSep) {
         synchronized (mLock) {
             boolean printed = false;
             int size = mValidateUids.size();
@@ -506,16 +507,23 @@ public class UidObserverController {
                 if (!printed) {
                     printed = true;
                     if (needSep) {
-                        pw.println();
+                        ipw.println();
                     }
-                    pw.print("  "); pw.println(header);
+                    ipw.println(header);
                 }
-                pw.print("    UID "); UserHandle.formatUid(pw, validateUid.getUid());
-                pw.print(": "); pw.println(validateUid);
-                pw.print("      procState="); pw.print(validateUid.getProcState());
-                pw.print(" capability=");
-                ActivityManager.printCapabilitiesFull(pw, validateUid.getCapability());
-                pw.println();
+
+                ipw.increaseIndent();
+                ipw.print("UID "); UserHandle.formatUid(ipw, validateUid.getUid());
+                ipw.print(": "); ipw.println(validateUid);
+
+                ipw.increaseIndent();
+                ipw.print("procState", validateUid.getProcState());
+                ipw.print("capability=");
+                ActivityManager.printCapabilitiesFull(ipw, validateUid.getCapability());
+                ipw.println();
+                ipw.decreaseIndent();
+
+                ipw.decreaseIndent();
             }
             return printed;
         }
