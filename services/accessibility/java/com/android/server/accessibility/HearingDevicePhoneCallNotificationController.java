@@ -248,9 +248,11 @@ public class HearingDevicePhoneCallNotificationController {
                     mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)).map(
                     AudioDeviceInfo::getAddress).collect(Collectors.toSet());
 
-            //TODO: b/370812132 - Need to update if TYPE_LEA_HEARING_AID is added
+            // TODO: b/370812132 - Need to remove AudioDeviceInfo.TYPE_BLE_HEADSET once
+            // AudioDeviceInfo.TYPE_BLE_HEARING_AID is fully supported
             final AudioDeviceInfo hearingDeviceInfo = infoList.stream()
-                    .filter(info -> info.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET)
+                    .filter(info -> info.getType() == AudioDeviceInfo.TYPE_BLE_HEARING_AID
+                            || info.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET)
                     .filter(info -> inputDeviceAddress.contains(info.getAddress()))
                     .filter(info -> isHapClientDevice(bluetoothAdapter, info))
                     .findAny()
