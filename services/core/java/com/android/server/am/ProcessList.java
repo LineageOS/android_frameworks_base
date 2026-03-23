@@ -4767,9 +4767,9 @@ public final class ProcessList extends ProcessListInternal
         }
 
         if (mActiveUids.size() > 0) {
-            // TODO: b/492052422 - Pass IndentingPrintWriter to mActiveUids.dump().
-            needSep |= mActiveUids.dump(pw, dumpPackage, dumpAppId,
-                    "UID states:", needSep);
+            ipw.increaseIndent();
+            needSep |= mActiveUids.dump(ipw, dumpPackage, dumpAppId, needSep);
+            ipw.decreaseIndent();
         }
 
         if (dumpAll) {
