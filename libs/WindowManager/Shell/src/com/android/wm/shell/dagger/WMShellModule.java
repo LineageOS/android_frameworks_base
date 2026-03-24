@@ -979,7 +979,8 @@ public abstract class WMShellModule {
             ShellInit shellInit,
             ShellController shellController,
             InteractionJankMonitor interactionJankMonitor,
-            DecorThemeUtil.Factory decorThemeUtilFactory
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            @DynamicOverride DesksOrganizer desksOrganizer
     ) {
         return new DesktopTilingDecorViewModel(
                 context,
@@ -1002,7 +1003,8 @@ public abstract class WMShellModule {
                 shellInit,
                 shellController,
                 interactionJankMonitor,
-                decorThemeUtilFactory
+                decorThemeUtilFactory,
+                desksOrganizer
         );
     }
 

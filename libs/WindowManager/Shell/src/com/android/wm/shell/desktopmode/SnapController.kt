@@ -37,10 +37,17 @@ class SnapController() : SnapEventHandler {
         taskInfo: ActivityManager.RunningTaskInfo,
         currentDragBounds: Rect,
         position: DesktopTasksController.SnapPosition,
-    ): Boolean =
-        delegateIfRunning {
-            snapEventHandler.snapToHalfScreen(taskInfo, currentDragBounds, position)
+        destinationDisplayId: Int,
+    ): Boolean {
+        return delegateIfRunning {
+            snapEventHandler.snapToHalfScreen(
+                taskInfo,
+                currentDragBounds,
+                position,
+                destinationDisplayId,
+            )
         } ?: false
+    }
 
     override fun snapPersistedTaskToHalfScreen(
         taskInfo: ActivityManager.RunningTaskInfo,

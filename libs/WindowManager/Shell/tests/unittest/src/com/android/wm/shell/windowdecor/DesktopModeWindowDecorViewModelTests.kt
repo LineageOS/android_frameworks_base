@@ -228,10 +228,11 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             task,
             INITIAL_BOUNDS,
             DesktopTasksController.SnapPosition.LEFT,
+            DEFAULT_DISPLAY,
         )
 
         verify(mockTilingWindowDecoration, times(1))
-            .snapToHalfScreen(any(), anyOrNull(), any(), any(), isNull())
+            .snapToHalfScreen(any(), anyOrNull(), any(), any(), eq(DEFAULT_DISPLAY), isNull())
 
         desktopModeWindowDecorViewModel.snapPersistedTaskToHalfScreen(
             task,
@@ -240,7 +241,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         )
 
         verify(mockTilingWindowDecoration, times(1))
-            .snapToHalfScreen(any(), anyOrNull(), any(), any(), isNotNull())
+            .snapToHalfScreen(any(), anyOrNull(), any(), any(), eq(DEFAULT_DISPLAY), isNotNull())
     }
 
     @Test
@@ -554,6 +555,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 eq(SnapPosition.LEFT),
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
                 eq(InputMethod.UNKNOWN_INPUT_METHOD),
+                eq(DEFAULT_DISPLAY),
             )
     }
 
@@ -592,6 +594,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 eq(SnapPosition.RIGHT),
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
                 eq(InputMethod.UNKNOWN_INPUT_METHOD),
+                eq(DEFAULT_DISPLAY),
             )
     }
 
@@ -1506,6 +1509,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 windowDecoration = any(),
                 position = any(),
                 currentBounds = any(),
+                destinationDisplayId = any(),
                 destinationBounds = any(),
             )
     }
@@ -1530,6 +1534,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 windowDecoration = any(),
                 position = any(),
                 currentBounds = any(),
+                destinationDisplayId = any(),
                 destinationBounds = any(),
             )
     }

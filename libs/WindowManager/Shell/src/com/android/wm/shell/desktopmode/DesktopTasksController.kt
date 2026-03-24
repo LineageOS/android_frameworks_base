@@ -3453,6 +3453,7 @@ class DesktopTasksController(
         position: SnapPosition,
         resizeTrigger: ResizeTrigger,
         inputMethod: InputMethod,
+        destinationDisplayId: Int,
     ) {
         val repository = userRepositories.getProfile(taskInfo.userId)
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
@@ -3466,7 +3467,7 @@ class DesktopTasksController(
             deskId,
         )
 
-        val destinationBounds = getSnapBounds(taskInfo.displayId, position)
+        val destinationBounds = getSnapBounds(destinationDisplayId, position)
         desktopModeEventLogger.logTaskResizingEnded(
             resizeTrigger,
             inputMethod,
@@ -3482,7 +3483,13 @@ class DesktopTasksController(
             repository.saveBoundsBeforeSnapOrMaximize(taskInfo.taskId, previousBounds)
         }
 
-        val isTiled = snapController.snapToHalfScreen(taskInfo, currentDragBounds, position)
+        val isTiled =
+            snapController.snapToHalfScreen(
+                taskInfo,
+                currentDragBounds,
+                position,
+                destinationDisplayId,
+            )
         desktopScrimController.handleOnSnapped(isTiled, taskInfo, position)
     }
 
@@ -3514,6 +3521,7 @@ class DesktopTasksController(
             position,
             resizeTrigger,
             inputMethod,
+            taskInfo.displayId,
         )
     }
 
@@ -3574,6 +3582,7 @@ class DesktopTasksController(
                 position,
                 resizeTrigger,
                 DesktopModeEventLogger.getInputMethodFromMotionEvent(motionEvent),
+                motionEvent.displayId,
             )
         }
     }
@@ -6309,6 +6318,7 @@ class DesktopTasksController(
         if (taskInfo.windowingMode != WINDOWING_MODE_FREEFORM) return
         snapController.removeTaskIfTiled(taskInfo.displayId, taskInfo.taskId)
 
+        if (taskInfo.displayId != displayId && !Flags.enableCrossDisplaySnapSupport()) return
         val indicator =
             getOrCreateVisualIndicator(
                 taskInfo,

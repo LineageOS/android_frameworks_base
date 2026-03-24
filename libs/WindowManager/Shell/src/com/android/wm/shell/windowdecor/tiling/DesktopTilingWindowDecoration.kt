@@ -56,6 +56,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.FocusTransitionListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
@@ -104,6 +105,7 @@ class DesktopTilingWindowDecoration(
     private val desktopState: DesktopState,
     private val shellController: ShellController,
     private val interactionJankMonitor: InteractionJankMonitor,
+    private val desksOrganizer: DesksOrganizer,
     private val transactionSupplier: Supplier<Transaction> = Supplier { Transaction() },
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
@@ -187,7 +189,9 @@ class DesktopTilingWindowDecoration(
                 decorThemeUtilFactory,
             )
         val isFirstTiledApp = leftTaskResizingHelper == null && rightTaskResizingHelper == null
-        val isTiled = destinationBounds != taskInfo.configuration.windowConfiguration.bounds
+        val isTiled =
+            destinationBounds != taskInfo.configuration.windowConfiguration.bounds ||
+                taskInfo.displayId != displayId
 
         initTilingApps(resizeMetadata, position, taskInfo)
         configuration = shellController.lastConfiguration
@@ -207,13 +211,34 @@ class DesktopTilingWindowDecoration(
         }
         updateDesktopRepository(taskInfo.taskId, snapPosition = position)
         logD(
-            "Snapping taskId=%d on deskId=%d to the %s",
+            "Snapping taskId=%d on deskId=%d to the %s on display %d",
             taskInfo.taskId,
             deskId,
             position.toString(),
+            displayId,
         )
         if (isTiled) {
             val wct = WindowContainerTransaction().setBounds(taskInfo.token, destinationBounds)
+            // Reparent the task if it is moving to a different desk or display
+            if (deskId != taskInfo.parentTaskId || displayId != taskInfo.displayId) {
+                try {
+                    desksOrganizer.moveTaskToDesk(wct, deskId, taskInfo)
+                } catch (e: IllegalStateException) {
+                    logW(
+                        "Task reparent cannot find Desk token for deskId=%d, falling back to TDA",
+                        deskId,
+                    )
+                    rootTdaOrganizer.getDisplayAreaInfo(displayId)?.let { displayAreaInfo ->
+                        wct.reparent(taskInfo.token, displayAreaInfo.token, /* onTop= */ true)
+                    }
+                        ?: logW(
+                            "Task reparent cannot find DisplayAreaInfo for displayId=%d",
+                            displayId,
+                        )
+                }
+                // Ensure the task (and its new parent Desk) is brought to the front of the display.
+                wct.reorder(taskInfo.token, /* onTop= */ true, /* includingParents= */ true)
+            }
             toggleResizeDesktopTaskTransitionHandler.startTransition(
                 wct,
                 currentBounds,

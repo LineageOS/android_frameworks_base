@@ -28,6 +28,7 @@ interface SnapEventHandler {
         taskInfo: RunningTaskInfo,
         currentDragBounds: Rect,
         position: SnapPosition,
+        destinationDisplayId: Int,
     ): Boolean
 
     /** Snaps an app to half the screen for tiling after a persistence trigger. */

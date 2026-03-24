@@ -42,6 +42,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -80,6 +81,7 @@ class DesktopTilingDecorViewModel(
     private val shellController: ShellController,
     private val interactionJankMonitor: InteractionJankMonitor,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val desksOrganizer: DesksOrganizer,
 ) : DisplayChangeController.OnDisplayChangingListener {
     @VisibleForTesting
     var tilingHandlerByUserAndDeskId = SparseArray<SparseArray<DesktopTilingWindowDecoration>>()
@@ -96,9 +98,10 @@ class DesktopTilingDecorViewModel(
         windowDecoration: WindowDecorationWrapper,
         position: DesktopTasksController.SnapPosition,
         currentBounds: Rect,
+        destinationDisplayId: Int,
         destinationBounds: Rect? = null,
     ): Boolean {
-        val deskId = getCurrentActiveDeskForDisplay(taskInfo.displayId) ?: return false
+        val deskId = getCurrentActiveOrDefaultDeskForDisplay(destinationDisplayId) ?: return false
         val handler =
             tilingHandlerByUserAndDeskId
                 .getOrElse(currentUserId) {
@@ -116,7 +119,7 @@ class DesktopTilingDecorViewModel(
                             syncQueue,
                             displayController,
                             taskResourceLoader,
-                            taskInfo.displayId,
+                            destinationDisplayId,
                             deskId,
                             rootTdaOrganizer,
                             transitions,
@@ -131,6 +134,7 @@ class DesktopTilingDecorViewModel(
                             shellController,
                             interactionJankMonitor,
                             decorThemeUtilFactory = decorThemeUtilFactory,
+                            desksOrganizer = desksOrganizer,
                         )
                         .also { userHandlerList[deskId] = it }
                 }
@@ -145,12 +149,12 @@ class DesktopTilingDecorViewModel(
     }
 
     fun removeTaskIfTiled(displayId: Int, taskId: Int) {
-        val deskId = getCurrentActiveDeskForDisplay(displayId) ?: return
+        val deskId = getCurrentActiveOrDefaultDeskForDisplay(displayId) ?: return
         tilingHandlerByUserAndDeskId[currentUserId]?.get(deskId)?.removeTaskIfTiled(taskId)
     }
 
     fun moveTaskToFrontIfTiled(taskInfo: RunningTaskInfo): Boolean {
-        val deskId = getCurrentActiveDeskForDisplay(taskInfo.displayId) ?: return false
+        val deskId = getCurrentActiveOrDefaultDeskForDisplay(taskInfo.displayId) ?: return false
         // Always pass focus=true because taskInfo.isFocused is not updated yet.
         return tilingHandlerByUserAndDeskId[currentUserId]
             ?.get(deskId)
@@ -271,7 +275,7 @@ class DesktopTilingDecorViewModel(
                 stableBounds.bottom,
             )
 
-        val deskId = getCurrentActiveDeskForDisplay(displayId) ?: return snapBounds
+        val deskId = getCurrentActiveOrDefaultDeskForDisplay(displayId) ?: return snapBounds
         val tilingHandler = tilingHandlerByUserAndDeskId[currentUserId]?.get(deskId)
         return tilingHandler?.getRightSnapBoundsIfTiled() ?: snapBounds
     }
@@ -292,7 +296,7 @@ class DesktopTilingDecorViewModel(
                 stableBounds.bottom,
             )
 
-        val deskId = getCurrentActiveDeskForDisplay(displayId) ?: return snapBounds
+        val deskId = getCurrentActiveOrDefaultDeskForDisplay(displayId) ?: return snapBounds
         val tilingHandler = tilingHandlerByUserAndDeskId[currentUserId]?.get(deskId)
         return tilingHandler?.getLeftSnapBoundsIfTiled() ?: snapBounds
     }
@@ -316,8 +320,9 @@ class DesktopTilingDecorViewModel(
         tilingHandlerByUserAndDeskId[currentUserId]?.get(deskId)?.onExplodedViewReorder(topTaskId)
     }
 
-    fun getCurrentActiveDeskForDisplay(displayId: Int): Int? =
+    fun getCurrentActiveOrDefaultDeskForDisplay(displayId: Int): Int? =
         desktopUserRepositories.current.getActiveDeskId(displayId)
+            ?: desktopUserRepositories.current.getDefaultDeskId(displayId)
 
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")

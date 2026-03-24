@@ -11248,7 +11248,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_singleTiled_taskbarCornerNotRounded() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
 
         val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
         val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
@@ -11267,6 +11267,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
             InputMethod.TOUCH,
+            DEFAULT_DISPLAY,
         )
 
         // Verify that onTaskbarCornerRoundingUpdate(false) is called because it's just
@@ -11277,7 +11278,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_doubleTiled_taskbarCornerRounded() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
 
         val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
         val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
@@ -11303,6 +11304,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
             InputMethod.TOUCH,
+            DEFAULT_DISPLAY,
         )
 
         // Verify that onTaskbarCornerRoundingUpdate(true) is called because it's now double-tiled.
@@ -11312,7 +11314,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_singleTiledButAnotherTaskIsMaximized_taskbarCornerRounded() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
 
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task1 = setUpFreeformTask(bounds = stableBounds)
@@ -11332,6 +11334,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
             InputMethod.TOUCH,
+            DEFAULT_DISPLAY,
         )
 
         // Verify that onTaskbarCornerRoundingUpdate(true) is called although it's single-tiled
@@ -11342,7 +11345,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_maximizedTaskIsSnappedToSingleTiled_taskbarCornerNotRounded() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
 
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task1 = setUpFreeformTask(bounds = stableBounds)
@@ -11362,11 +11365,81 @@ class DesktopTasksControllerTest : ShellTestCase() {
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
             InputMethod.TOUCH,
+            DEFAULT_DISPLAY,
         )
 
         // Verify that onTaskbarCornerRoundingUpdate(false) is called because it's now just
         // single-tiled.
         verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(eq(false), eq(DEFAULT_DISPLAY))
+    }
+
+    @Test
+    fun snapToHalfScreen_crossDisplay_usesDestinationDisplayBounds() {
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
+
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, bounds = TASK_BOUNDS)
+        val secondDisplayId = 1
+        val secondDisplayStableBounds = Rect(0, 0, 2000, 2000)
+        val secondDisplayLayout = mock(DisplayLayout::class.java)
+        whenever(displayController.getDisplayLayout(secondDisplayId))
+            .thenReturn(secondDisplayLayout)
+        whenever(secondDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(secondDisplayStableBounds)
+        }
+
+        controller.snapToHalfScreen(
+            task,
+            mockSurface,
+            TASK_BOUNDS,
+            SnapPosition.LEFT,
+            ResizeTrigger.SNAP_LEFT_MENU,
+            InputMethod.TOUCH,
+            secondDisplayId,
+        )
+
+        verify(snapEventHandler)
+            .snapToHalfScreen(eq(task), eq(TASK_BOUNDS), eq(SnapPosition.LEFT), eq(secondDisplayId))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun onDragPositioningMove_crossDisplay_crossDisplayDisabled_noIndicator() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val spyController = spy(controller)
+        whenever(displayLayout.localPxToGlobalDp(any(), any())).thenReturn(PointF(0f, 0f))
+        whenever(displayLayout.globalDpToLocalPx(any(), any())).thenReturn(PointF(0f, 0f))
+
+        spyController.onDragPositioningMove(
+            task,
+            mockSurface,
+            SECONDARY_DISPLAY_ID,
+            100f,
+            100f,
+            TASK_BOUNDS,
+        )
+
+        verify(spyController, never()).getOrCreateVisualIndicator(any(), any(), anyInt(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun onDragPositioningMove_crossDisplay_crossDisplayEnabled_getsIndicator() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val spyController = spy(controller)
+        whenever(displayLayout.localPxToGlobalDp(any(), any())).thenReturn(PointF(0f, 0f))
+        whenever(displayLayout.globalDpToLocalPx(any(), any())).thenReturn(PointF(0f, 0f))
+
+        spyController.onDragPositioningMove(
+            task,
+            mockSurface,
+            SECONDARY_DISPLAY_ID,
+            100f,
+            100f,
+            TASK_BOUNDS,
+        )
+
+        verify(spyController)
+            .getOrCreateVisualIndicator(eq(task), eq(mockSurface), eq(SECONDARY_DISPLAY_ID), any())
     }
 
     @Test
