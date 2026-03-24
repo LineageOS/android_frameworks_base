@@ -94,6 +94,7 @@ android_test {
         "guava-android-testlib",
         "junit-params",
         "kotlin-test",
+        "kotlin-reflect",
         "mockito-kotlin2",
         "mockito-target-extended-minus-junit4",
         "mockito-target-minus-junit4",
