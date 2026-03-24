@@ -28,6 +28,7 @@ import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
 import com.android.server.wm.flicker.helpers.NonResizeableAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
+import com.android.wm.shell.Utils
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -68,7 +69,7 @@ abstract class ClearOpenAppsFromOverview(val rotation: Rotation = Rotation.ROTAT
 
     @Test
     open fun clearAllAppsFromOverview() {
-        tapl.launchedAppState.switchToOverview().dismissAllTasks()
+        Utils.switchToOverview(tapl, wmHelper).dismissAllTasks()
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle()
