@@ -17,6 +17,7 @@ package com.android.settingslib.media;
 
 import static android.media.MediaRoute2Info.TYPE_AUX_LINE;
 import static android.media.MediaRoute2Info.TYPE_BLE_HEADSET;
+import static android.media.MediaRoute2Info.TYPE_BLE_HEARING_AID;
 import static android.media.MediaRoute2Info.TYPE_BLUETOOTH_A2DP;
 import static android.media.MediaRoute2Info.TYPE_BUILTIN_SPEAKER;
 import static android.media.MediaRoute2Info.TYPE_DOCK;
@@ -196,6 +197,7 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
             case TYPE_HEARING_AID:
             case TYPE_BLUETOOTH_A2DP:
             case TYPE_BLE_HEADSET:
+            case TYPE_BLE_HEARING_AID:
                 mType = MediaDeviceType.TYPE_BLUETOOTH_DEVICE;
                 break;
             case TYPE_REMOTE_AUDIO_VIDEO_RECEIVER:
@@ -456,7 +458,8 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     // MediaRoute2Info.getType was made public on API 34, but exists since API 30.
     @SuppressWarnings("NewApi")
     public boolean isBLEDevice() {
-        return mRouteInfo.getType() == TYPE_BLE_HEADSET;
+        return mRouteInfo.getType() == TYPE_BLE_HEADSET
+                || mRouteInfo.getType() == TYPE_BLE_HEARING_AID;
     }
 
     public boolean isInputDevice() {

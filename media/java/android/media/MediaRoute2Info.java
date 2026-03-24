@@ -167,6 +167,7 @@ public final class MediaRoute2Info implements Parcelable {
                 TYPE_USB_HEADSET,
                 TYPE_HEARING_AID,
                 TYPE_BLE_HEADSET,
+                TYPE_BLE_HEARING_AID,
                 TYPE_MULTICHANNEL_SPEAKER_GROUP,
                 TYPE_REMOTE_TV,
                 TYPE_REMOTE_SPEAKER,
@@ -323,6 +324,15 @@ public final class MediaRoute2Info implements Parcelable {
      * @see AudioDeviceInfo#TYPE_BLE_HEADSET
      */
     public static final int TYPE_BLE_HEADSET = AudioDeviceInfo.TYPE_BLE_HEADSET;
+
+    /**
+     * Indicates the route is a Bluetooth Low Energy (BLE) HEARING AID.
+     *
+     * @see #getType
+     * @see AudioDeviceInfo#TYPE_BLE_HEARING_AID
+     * @hide
+     */
+    public static final int TYPE_BLE_HEARING_AID = AudioDeviceInfo.TYPE_BLE_HEARING_AID;
 
     /**
      * Indicates the route is a speaker group supporting multichannel contents.
@@ -1077,6 +1087,7 @@ public final class MediaRoute2Info implements Parcelable {
                             TYPE_BLUETOOTH_A2DP,
                             TYPE_DOCK,
                             TYPE_BLE_HEADSET,
+                            TYPE_BLE_HEARING_AID,
                             TYPE_HEARING_AID,
                             TYPE_HDMI,
                             TYPE_HDMI_ARC,
@@ -1362,6 +1373,10 @@ public final class MediaRoute2Info implements Parcelable {
                 return "USB_ACCESSORY";
             case TYPE_USB_HEADSET:
                 return "USB_HEADSET";
+            case TYPE_BLE_HEADSET:
+                return "BLE_HEADSET";
+            case TYPE_BLE_HEARING_AID:
+                return "BLE_HEARING_AID";
             case TYPE_HEARING_AID:
                 return "HEARING_AID";
             case TYPE_MULTICHANNEL_SPEAKER_GROUP:
