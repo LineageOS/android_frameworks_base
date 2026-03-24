@@ -4818,9 +4818,10 @@ public final class ProcessList extends ProcessListInternal
             needSep = true;
         }
 
-        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpOtherProcessesInfoLSP().
-        mService.dumpOtherProcessesInfoLSP(fd, pw, dumpAll, dumpPackage, dumpAppId, numPers,
+        ipw.increaseIndent();
+        mService.dumpOtherProcessesInfoLSP(fd, ipw, dumpAll, dumpPackage, dumpAppId, numPers,
                 needSep);
+        ipw.decreaseIndent();
     }
 
     @GuardedBy({"mService", "mProcLock"})

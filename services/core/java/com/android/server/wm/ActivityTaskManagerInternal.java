@@ -39,6 +39,7 @@ import android.os.IBinder;
 import android.os.LocaleList;
 import android.os.RemoteException;
 import android.service.voice.IVoiceInteractionSession;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.proto.ProtoOutputStream;
 import android.window.TaskSnapshot;
@@ -552,9 +553,9 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
             int displayIdFilter);
 
     /** Dump the current state for inclusion in process dump. */
-    public abstract boolean dumpForProcesses(FileDescriptor fd, PrintWriter pw, boolean dumpAll,
-            String dumpPackage, int dumpAppId, boolean needSep, boolean testPssMode,
-            int wakefulness);
+    public abstract boolean dumpForProcesses(FileDescriptor fd, @NonNull IndentingPrintWriter pw,
+            boolean dumpAll, String dumpPackage, int dumpAppId, boolean needSep,
+            boolean testPssMode, int wakefulness);
 
     /** Writes the current window process states to the proto stream. */
     public abstract void writeProcessesToProto(ProtoOutputStream proto, String dumpPackage,

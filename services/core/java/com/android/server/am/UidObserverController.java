@@ -50,7 +50,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto.UidObserverRegistrationProto;
 import com.android.server.am.psc.Constants.OomAdjust;
 
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.UUID;
@@ -444,7 +443,7 @@ public class UidObserverController {
         }
     }
 
-    void dump(@NonNull PrintWriter pw, @Nullable String dumpPackage) {
+    void dump(@NonNull IndentingPrintWriter pw, @Nullable String dumpPackage) {
         synchronized (mLock) {
             final int count = mUidObservers.getRegisteredCallbackCount();
             boolean printed = false;
@@ -453,23 +452,25 @@ public class UidObserverController {
                         mUidObservers.getRegisteredCallbackCookie(i);
                 if (dumpPackage == null || dumpPackage.equals(reg.mPkg)) {
                     if (!printed) {
-                        pw.println("  mUidObservers:");
+                        pw.println("mUidObservers:");
                         printed = true;
                     }
+                    pw.increaseIndent();
                     reg.dump(pw, mUidObservers.getRegisteredCallbackItem(i));
+                    pw.decreaseIndent();
                 }
             }
 
             if (dumpPackage == null) {
                 pw.println();
-                pw.print("  mUidChangeDispatchCount=");
+                pw.print("mUidChangeDispatchCount=");
                 pw.print(mUidChangeDispatchCount);
                 pw.println();
-                pw.println("  Slow UID dispatches:");
+                pw.println("Slow UID dispatches:");
+                pw.increaseIndent();
                 for (int i = 0; i < count; i++) {
                     final UidObserverRegistration reg = (UidObserverRegistration)
                             mUidObservers.getRegisteredCallbackCookie(i);
-                    pw.print("    ");
                     pw.print(mUidObservers.getRegisteredCallbackItem(i).getClass().getTypeName());
                     pw.print(": ");
                     pw.print(reg.mSlowDispatchCount);
@@ -477,6 +478,7 @@ public class UidObserverController {
                     pw.print(reg.mMaxDispatchTime);
                     pw.println("ms");
                 }
+                pw.decreaseIndent();
             }
         }
     }
@@ -767,8 +769,7 @@ public class UidObserverController {
             return mToken;
         }
 
-        void dump(@NonNull PrintWriter pw, @NonNull IUidObserver observer) {
-            pw.print("    ");
+        void dump(@NonNull IndentingPrintWriter pw, @NonNull IUidObserver observer) {
             UserHandle.formatUid(pw, mUid);
             pw.print(" ");
             pw.print(mPkg);
@@ -796,12 +797,14 @@ public class UidObserverController {
             pw.println();
             if (mLastProcStates != null) {
                 final int size = mLastProcStates.size();
+                pw.increaseIndent();
                 for (int j = 0; j < size; j++) {
-                    pw.print("      Last ");
+                    pw.print("Last ");
                     UserHandle.formatUid(pw, mLastProcStates.keyAt(j));
                     pw.print(": ");
                     pw.println(mLastProcStates.valueAt(j));
                 }
+                pw.decreaseIndent();
             }
         }
 

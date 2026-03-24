@@ -30,6 +30,7 @@ import static com.android.server.am.ActivityManagerService.MY_PID;
 import static com.android.server.wm.ActivityTaskManagerService.RELAUNCH_REASON_FREE_RESIZE;
 import static com.android.server.wm.ActivityTaskManagerService.RELAUNCH_REASON_NONE;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -56,6 +57,7 @@ import android.provider.Settings;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.EventLog;
+import android.util.IndentingPrintWriter;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -72,8 +74,6 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.usage.AppStandbyInternal;
 import com.android.server.wm.WindowProcessController;
 
-import java.io.FileDescriptor;
-import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.List;
 
@@ -243,7 +243,7 @@ class AppErrors {
     }
 
     @GuardedBy("mProcLock")
-    boolean dumpLPr(FileDescriptor fd, PrintWriter pw, boolean needSep, String dumpPackage) {
+    boolean dumpLPr(@NonNull IndentingPrintWriter pw, boolean needSep, String dumpPackage) {
         final long now = SystemClock.uptimeMillis();
         synchronized (mBadProcessLock) {
             if (!mProcessCrashTimes.getMap().isEmpty()) {
@@ -264,14 +264,16 @@ class AppErrors {
                         if (!printed) {
                             if (needSep) pw.println();
                             needSep = true;
-                            pw.println("  Time since processes crashed:");
+                            pw.println("Time since processes crashed:");
                             printed = true;
                         }
-                        pw.print("    Process "); pw.print(pname);
+                        pw.increaseIndent();
+                        pw.print("Process "); pw.print(pname);
                         pw.print(" uid "); pw.print(puid);
                         pw.print(": last crashed ");
                         TimeUtils.formatDuration(now - uids.valueAt(i), pw);
                         pw.println(" ago");
+                        pw.decreaseIndent();
                     }
                 }
             }
@@ -295,14 +297,16 @@ class AppErrors {
                         if (!printed) {
                             if (needSep) pw.println();
                             needSep = true;
-                            pw.println("  First time processes crashed and counts:");
+                            pw.println("First time processes crashed and counts:");
                             printed = true;
                         }
-                        pw.print("    Process "); pw.print(pname);
+                        pw.increaseIndent();
+                        pw.print("Process "); pw.print(pname);
                         pw.print(" uid "); pw.print(puid);
                         pw.print(": first crashed ");
                         TimeUtils.formatDuration(now - uids.valueAt(i).first, pw);
                         pw.print(" ago; crashes since then: "); pw.println(uids.valueAt(i).second);
+                        pw.decreaseIndent();
                     }
                 }
             }
@@ -327,36 +331,32 @@ class AppErrors {
                     if (!printed) {
                         if (needSep) pw.println();
                         needSep = true;
-                        pw.println("  Bad processes:");
+                        pw.println("Bad processes:");
                         printed = true;
                     }
                     final BadProcessInfo info = uids.valueAt(i);
-                    pw.print("    Bad process "); pw.print(pname);
+                    pw.increaseIndent();
+                    pw.print("Bad process "); pw.print(pname);
                     pw.print(" uid "); pw.print(puid);
                     pw.print(": crashed at time "); pw.println(info.time);
+                    pw.increaseIndent();
                     if (info.shortMsg != null) {
-                        pw.print("      Short msg: "); pw.println(info.shortMsg);
+                        pw.print("Short msg: "); pw.println(info.shortMsg);
                     }
                     if (info.longMsg != null) {
-                        pw.print("      Long msg: "); pw.println(info.longMsg);
+                        pw.print("Long msg: "); pw.println(info.longMsg);
                     }
                     if (info.stack != null) {
-                        pw.println("      Stack:");
-                        int lastPos = 0;
-                        for (int pos = 0; pos < info.stack.length(); pos++) {
-                            if (info.stack.charAt(pos) == '\n') {
-                                pw.print("        ");
-                                pw.write(info.stack, lastPos, pos - lastPos);
-                                pw.println();
-                                lastPos = pos + 1;
-                            }
-                        }
-                        if (lastPos < info.stack.length()) {
-                            pw.print("        ");
-                            pw.write(info.stack, lastPos, info.stack.length() - lastPos);
+                        pw.println("Stack:");
+                        pw.increaseIndent();
+                        pw.print(info.stack);
+                        if (!info.stack.isEmpty() && !info.stack.endsWith("\n")) {
                             pw.println();
                         }
+                        pw.decreaseIndent();
                     }
+                    pw.decreaseIndent();
+                    pw.decreaseIndent();
                 }
             }
         }

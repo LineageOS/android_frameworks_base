@@ -244,6 +244,7 @@ import android.sysprop.DisplayProperties;
 import android.telecom.TelecomManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.Slog;
@@ -7741,9 +7742,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
 
         @Override
-        public boolean dumpForProcesses(FileDescriptor fd, PrintWriter pw, boolean dumpAll,
-                String dumpPackage, int dumpAppId, boolean needSep, boolean testPssMode,
-                int wakefulness) {
+        public boolean dumpForProcesses(FileDescriptor fd, @NonNull IndentingPrintWriter pw,
+                boolean dumpAll, String dumpPackage, int dumpAppId, boolean needSep,
+                boolean testPssMode, int wakefulness) {
             synchronized (mGlobalLock) {
                 if (mHomeProcess != null && (dumpPackage == null
                         || mHomeProcess.containsPackage(dumpPackage))) {
@@ -7751,7 +7752,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         pw.println();
                         needSep = false;
                     }
-                    pw.println("  mHomeProcess: " + mHomeProcess);
+                    pw.println("mHomeProcess: " + mHomeProcess);
                 }
                 if (mPreviousProcess != null && (dumpPackage == null
                         || mPreviousProcess.containsPackage(dumpPackage))) {
@@ -7759,12 +7760,12 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         pw.println();
                         needSep = false;
                     }
-                    pw.println("  mPreviousProcess: " + mPreviousProcess);
+                    pw.println("mPreviousProcess: " + mPreviousProcess);
                 }
                 if (dumpAll && (mPreviousProcess == null || dumpPackage == null
                         || mPreviousProcess.containsPackage(dumpPackage))) {
                     StringBuilder sb = new StringBuilder(128);
-                    sb.append("  mPreviousProcessVisibleTime: ");
+                    sb.append("mPreviousProcessVisibleTime: ");
                     TimeUtils.formatDuration(mPreviousProcessVisibleTime, sb);
                     pw.println(sb);
                 }
@@ -7774,11 +7775,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         pw.println();
                         needSep = false;
                     }
-                    pw.println("  mHeavyWeightProcess: " + mHeavyWeightProcess);
+                    pw.println("mHeavyWeightProcess: " + mHeavyWeightProcess);
                 }
                 if (dumpPackage == null) {
-                    pw.println("  mGlobalConfiguration: " + getGlobalConfiguration());
-                    mRootWindowContainer.dumpDisplayConfigs(pw, "  ");
+                    pw.println("mGlobalConfiguration: " + getGlobalConfiguration());
+                    mRootWindowContainer.dumpDisplayConfigs(pw);
                 }
                 if (dumpAll) {
                     if (mCompatModePackages.getPackages().size() > 0) {
