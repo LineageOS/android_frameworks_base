@@ -21,6 +21,7 @@ import com.android.launcher3.icons.BubbleIconFactory
 import com.android.wm.shell.bubbles.appinfo.BubbleAppInfoProvider
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView
 import com.android.wm.shell.bubbles.user.data.BubbleUserResolver
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import java.util.concurrent.Executor
 
 /** An implementation of [BubbleViewInfoTask.Factory] for testing. */
@@ -58,5 +59,6 @@ class FakeBubbleViewInfoTaskFactory(
             mainExecutor,
             backgroundExecutor,
             userResolver,
+            FakeBubbleFeatureConfig(),
         )
 }

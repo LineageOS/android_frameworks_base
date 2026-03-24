@@ -45,6 +45,7 @@ import com.android.wm.shell.bubbles.user.data.BubbleUserResolver;
 import com.android.wm.shell.bubbles.user.model.BubbleUserInfo;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 
 import dagger.assisted.Assisted;
@@ -85,6 +86,7 @@ public class BubbleViewInfoTask {
     private final Executor mBgExecutor;
     private final BubbleAppInfoProvider mAppInfoProvider;
     private final BubbleUserResolver mUserResolver;
+    private final BubbleFeatureConfig mFeatureConfig;
 
     private final AtomicBoolean mStarted = new AtomicBoolean();
     private final AtomicBoolean mCancelled = new AtomicBoolean();
@@ -104,7 +106,8 @@ public class BubbleViewInfoTask {
             BubbleAppInfoProvider appInfoProvider,
             @ShellMainThread Executor mainExecutor,
             @ShellBackgroundThread Executor bgExecutor,
-            BubbleUserResolver userResolver) {
+            BubbleUserResolver userResolver,
+            BubbleFeatureConfig featureConfig) {
         mBubble = b;
         mContext = new WeakReference<>(context);
         mExpandedViewManager = new WeakReference<>(expandedViewManager);
@@ -119,6 +122,7 @@ public class BubbleViewInfoTask {
         mMainExecutor = mainExecutor;
         mBgExecutor = bgExecutor;
         mUserResolver = userResolver;
+        mFeatureConfig = featureConfig;
     }
 
     /**
@@ -220,17 +224,23 @@ public class BubbleViewInfoTask {
         }
         BubbleLog.d("BubbleViewInfoTask.updateViewInfo() key=%s", mBubble.getKey());
         if (!mBubble.isInflated()) {
+            BubblePositioner positioner = mPositioner.get();
+            if (positioner == null) {
+                Log.w(TAG, "BubblePositioner is null, cannot initialize");
+                return;
+            }
             if (viewInfo.expandedView != null) {
                 BubbleLog.d(
                         "BubbleViewInfoTask.updateViewInfo() initializing floating expanded view"
                         + " key=%s", mBubble.getKey());
                 viewInfo.expandedView.initialize(mExpandedViewManager.get(), mStackView.get(),
-                        mPositioner.get(), false /* isOverflow */, viewInfo.taskView);
+                        positioner, false /* isOverflow */, viewInfo.taskView);
             } else if (viewInfo.bubbleBarExpandedView != null) {
                 BubbleLog.d("BubbleViewInfoTask.updateViewInfo() initializing bubble bar"
                         + " expanded view key=%s", mBubble.getKey());
                 viewInfo.bubbleBarExpandedView.initialize(mExpandedViewManager.get(),
-                        mPositioner.get(), false /* isOverflow */, mBubble, viewInfo.taskView);
+                        positioner, mFeatureConfig, false /* isOverflow */, mBubble,
+                        viewInfo.taskView);
             }
         }
 

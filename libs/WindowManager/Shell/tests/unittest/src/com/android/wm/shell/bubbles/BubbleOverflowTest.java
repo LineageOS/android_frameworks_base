@@ -33,6 +33,7 @@ import androidx.test.filters.SmallTest;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -56,6 +57,8 @@ public class BubbleOverflowTest extends ShellTestCase {
     private BubbleController mBubbleController;
     @Mock
     private BubbleStackView mBubbleStackView;
+    @Mock
+    private BubbleFeatureConfig mFeatureConfig;
     @Mock
     private BubbleExpandedView mMockExpandedView;
     @Mock
@@ -89,7 +92,7 @@ public class BubbleOverflowTest extends ShellTestCase {
 
     @Test
     public void test_initialize_forBubbleBar() {
-        mOverflow.initializeForBubbleBar(mExpandedViewManager, mPositioner);
+        mOverflow.initializeForBubbleBar(mExpandedViewManager, mPositioner, mFeatureConfig);
 
         assertThat(mOverflow.getBubbleBarExpandedView()).isNotNull();
         assertThat(mOverflow.getExpandedView()).isNull();
@@ -177,6 +180,6 @@ public class BubbleOverflowTest extends ShellTestCase {
 
         when(mMockInflater.inflate(R.layout.bubble_bar_expanded_view, null, false))
                 .thenReturn(mMockBubbleBarExpandedView);
-        mOverflow.initializeForBubbleBar(mExpandedViewManager, mPositioner);
+        mOverflow.initializeForBubbleBar(mExpandedViewManager, mPositioner, mFeatureConfig);
     }
 }
