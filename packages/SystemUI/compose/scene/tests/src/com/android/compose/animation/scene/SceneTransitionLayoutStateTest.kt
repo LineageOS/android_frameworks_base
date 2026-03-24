@@ -54,7 +54,7 @@ import platform.test.motion.compose.runMonotonicClockTest
 
 @RunWith(AndroidJUnit4::class)
 class SceneTransitionLayoutStateTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = false)
 
     @Test
     fun isTransitioningTo_idle() {

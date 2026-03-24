@@ -100,7 +100,7 @@ import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class ElementTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = false)
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Composable

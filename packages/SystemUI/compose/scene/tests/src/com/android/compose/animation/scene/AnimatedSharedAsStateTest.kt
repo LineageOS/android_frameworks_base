@@ -58,7 +58,7 @@ import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class AnimatedSharedAsStateTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = false)
 
     private data class Values(val int: Int, val float: Float, val dp: Dp, val color: Color)
 

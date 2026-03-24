@@ -49,7 +49,7 @@ import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class OffsetSharedElementWithAnchorTest {
-    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = true)
+    @get:Rule val rule = createComposeRule()
 
     @Composable
     private fun ContentScope.Foo(modifier: Modifier = Modifier) {
