@@ -41,7 +41,6 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper
 class ExpandableTest : SysuiTestCase() {
-
     private lateinit var expandable: Expandable
     private lateinit var source1: TransitionSource
     private lateinit var source2: TransitionSource

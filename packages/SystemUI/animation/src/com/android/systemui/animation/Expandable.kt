@@ -18,29 +18,38 @@ package com.android.systemui.animation
 
 import android.content.ComponentName
 import android.view.View
+import androidx.compose.runtime.mutableStateSetOf
 
 /**
  * A long-lived coordinator for a logical transition.
  *
- * This class manages a [TransitionSource] UI components that correspond to the same logical target.
- * Its primary role is to resolve the "best" active [TransitionSource] from its set when an
+ * This class manages a set of [TransitionSource] UI components that correspond to the same logical
+ * target. Its primary role is to resolve the "best" active [TransitionSource] from its set when an
  * animation is requested.
  *
  * This object is designed to be long-lived (e.g., held in a ViewModel or Interactor) to survive
- * configuration changes, while the [TransitionSource] it manages are short-lived and tied to the
+ * configuration changes, while the [TransitionSource]s it manages are short-lived and tied to the
  * View/Composable lifecycle.
  */
 class Expandable(
     // TODO(b/412899675) remove this once flag rolls out.
-    val transitionSources: MutableSet<TransitionSource> = mutableSetOf()
+    transitionSources: Set<TransitionSource> = setOf()
 ) {
+    private val _transitionSources =
+        mutableStateSetOf<TransitionSource>().apply { addAll(transitionSources) }
+    val transitionSources: Set<TransitionSource>
+        get() = _transitionSources.toSet()
 
-    constructor(transitionSource: TransitionSource) : this() {
-        transitionSources.add(transitionSource)
-    }
-
-    // Hide the source if the associated launch is visible
+    // Hide the source if the associated launch is visible.
     private var isSourceVisible: Boolean = true
+
+    constructor(transitionSource: TransitionSource) : this(setOf(transitionSource))
+
+    private fun setTransitionSources(sources: Set<TransitionSource>) {
+        if (_transitionSources == sources) return
+        _transitionSources.clear()
+        _transitionSources.addAll(sources)
+    }
 
     private fun updateSourceVisibility(sourceVisible: Boolean) {
         isSourceVisible = sourceVisible
@@ -56,7 +65,7 @@ class Expandable(
     fun addSource(source: TransitionSource) {
         source.isSourceVisible = isSourceVisible
         source.onSourceVisibilityChanged = this::updateSourceVisibility
-        transitionSources.add(source)
+        _transitionSources.add(source)
     }
 
     /**
@@ -67,7 +76,7 @@ class Expandable(
      * @param source The [TransitionSource] to remove.
      */
     fun removeSource(source: TransitionSource) {
-        transitionSources.remove(source)
+        _transitionSources.remove(source)
     }
 
     private fun requiredTransitionSource(): TransitionSource? {
