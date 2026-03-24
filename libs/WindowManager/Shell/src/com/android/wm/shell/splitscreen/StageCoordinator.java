@@ -120,7 +120,6 @@ import android.view.IRemoteAnimationFinishedCallback;
 import android.view.IRemoteAnimationRunner;
 import android.view.RemoteAnimationAdapter;
 import android.view.RemoteAnimationTarget;
-import android.view.RoundedCorner;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.widget.Toast;
@@ -157,6 +156,7 @@ import com.android.wm.shell.common.TouchInterceptLayer;
 import com.android.wm.shell.common.split.OffscreenTouchZone;
 import com.android.wm.shell.common.split.SplitDecorManager;
 import com.android.wm.shell.common.split.SplitLayout;
+import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.common.split.SplitTransitionUtils;
 import com.android.wm.shell.common.split.SplitWindowManager;
@@ -4434,8 +4434,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         return mMainStage.getChildCount() == 0 || mSideStage.getChildCount() == 0;
     }
 
-    RoundedCorner getRoundedCorner() {
-        return mContext.getDisplay().getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
+    float getSplitInnerCornerRadius() {
+        return SplitScreenUtils.getSplitInnerCornerRadius(mContext);
     }
 
     /**

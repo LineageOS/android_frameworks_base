@@ -105,6 +105,9 @@
     <dimen name="split_divider_bar_width">10dp</dimen>
     <dimen name="split_divider_corner_size">42dp</dimen>
 
+    <!-- The inner corner radius for split-screen tasks. -->
+    <dimen name="split_inner_corner_radius">12dp</dimen>
+
     <!-- The distance from the edge of the screen to invoke splitscreen when the user is dragging
          an intent that can be launched into split. -->
     <dimen name="drag_launchable_intent_edge_margin">48dp</dimen>

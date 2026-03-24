@@ -74,7 +74,6 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.protolog.ProtoLog;
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
@@ -1190,9 +1189,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         final float diffHeight = tempEnd.height() - tempStart.height();
 
         // Get display measurements (for possible shrink animation).
-        final RoundedCorner roundedCorner = mSplitWindowManager.getDividerView().getDisplay()
-                .getRoundedCorner(0 /* position */);
-        float cornerRadius = roundedCorner == null ? 0 : roundedCorner.getRadius();
+        float cornerRadius = SplitScreenUtils.getSplitInnerCornerRadius(mContext);
         float shrinkMarginPx = PipUtils.dpToPx(
                 SWAP_ANIMATION_SHRINK_MARGIN_DP, mContext.getResources().getDisplayMetrics());
         float shrinkAmountPx = shrinkMarginPx * 2;
