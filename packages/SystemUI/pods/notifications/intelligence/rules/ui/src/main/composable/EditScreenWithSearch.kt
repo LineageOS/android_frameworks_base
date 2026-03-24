@@ -81,13 +81,14 @@ fun <T> EditScreenWithSearch(
     initialSelection: List<T>,
     onSelectionSaved: (List<T>) -> Unit,
     onDismissRequest: () -> Unit,
-    allSearchResults: List<SearchResultsPage<T>>? = null,
+    allSearchResults: List<SearchResultsPage<T>>?,
     fetchSearchResults: suspend (query: String) -> List<SearchResultsPage<T>>?,
     sortKey: (T) -> String,
     uniqueId: (T) -> Any,
     icon: @Composable (T) -> Unit,
     itemTitle: (T) -> String,
     itemSubtitle: (@Composable (T) -> String)?,
+    modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
 
@@ -133,6 +134,7 @@ fun <T> EditScreenWithSearch(
         itemTitle = itemTitle,
         itemSubtitle = itemSubtitle,
         inputSlot = { SearchBar(state = searchBarState, inputField = inputField) },
+        modifier = modifier,
     ) { currentSelection, selectionHandler ->
         ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
             Box {

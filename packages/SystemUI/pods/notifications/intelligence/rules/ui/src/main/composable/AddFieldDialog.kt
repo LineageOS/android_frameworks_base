@@ -16,31 +16,105 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowColumn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastForEach
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RulesScreenViewState
 import com.android.systemui.res.R
 
 /** Renders an inline menu to choose a new field to add to the rule. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddFieldDialog(
     options: List<RulesScreenViewState.EditField>,
     onDismissRequest: () -> Unit,
     onOptionSelected: (RulesScreenViewState.EditField) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    DropdownMenu(expanded = true, onDismissRequest = onDismissRequest) {
-        for (option in options) {
-            DropdownMenuItem(
-                text = { Text(option.toText()) },
-                onClick = {
-                    onDismissRequest.invoke()
-                    onOptionSelected.invoke(option)
-                },
+    val horizontalPadding = 20.dp
+    val verticalHalfPadding = 6.dp
+
+    FlowColumn(
+        maxItemsInEachColumn = Int.MAX_VALUE,
+        modifier =
+            modifier
+                .background(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = MaterialTheme.shapes.medium,
+                )
+                .padding(vertical = verticalHalfPadding),
+    ) {
+        AddHeader(
+            modifier =
+                Modifier.padding(
+                    start = horizontalPadding,
+                    end = horizontalPadding,
+                    top = verticalHalfPadding,
+                )
+        )
+
+        options.fastForEach { option ->
+            AddFieldOption(
+                option = option,
+                modifier =
+                    Modifier.fillMaxColumnWidth()
+                        // Include the clickable before the padding so the entire row, including the
+                        // padding, is clickable
+                        .clickable(
+                            onClickLabel = option.toText(),
+                            onClick = {
+                                onDismissRequest.invoke()
+                                onOptionSelected.invoke(option)
+                            },
+                        )
+                        .minimumInteractiveComponentSize()
+                        .padding(horizontal = horizontalPadding, vertical = verticalHalfPadding),
             )
         }
+    }
+}
+
+@Composable
+private fun AddHeader(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.notification_rules_add_ellipsis),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        style = MaterialTheme.typography.titleSmallEmphasized,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun AddFieldOption(option: RulesScreenViewState.EditField, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Icon(
+            painter = option.toIconPainter(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            text = option.toText(),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 
@@ -57,4 +131,19 @@ private fun RulesScreenViewState.EditField.toText(): String {
                 )
         }
     return stringResource(resourceId)
+}
+
+@Composable
+private fun RulesScreenViewState.EditField.toIconPainter(): Painter {
+    val resourceId =
+        when (this) {
+            is RulesScreenViewState.EditField.People -> R.drawable.ic_person
+            is RulesScreenViewState.EditField.Apps -> R.drawable.ic_apps_expressive
+            is RulesScreenViewState.EditField.Keywords -> R.drawable.ic_key
+            is RulesScreenViewState.EditField.Action ->
+                throw IllegalStateException(
+                    "Actions should always be edited inline, not via the `Add` button"
+                )
+        }
+    return painterResource(resourceId)
 }

@@ -109,6 +109,7 @@ private fun FreeformTextArea(
                 action = action,
                 onEnterEditField = onEnterEditField,
                 onActionSaved = onActionSaved,
+                modifier = Modifier.align(Alignment.Start).padding(start = 8.dp),
             )
         }
 

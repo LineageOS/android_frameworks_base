@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -48,6 +47,7 @@ fun EditableAction(
     action: ActionModel,
     onEnterEditField: (RulesScreenViewState.EditField) -> Unit,
     onActionSaved: (ActionModel) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Action(
         action,
@@ -59,20 +59,21 @@ fun EditableAction(
                 )
             )
         },
+        modifier = modifier,
     )
 }
 
 /** Renders the given action as a non-clickable item. */
 @Composable
-fun ReadOnlyAction(action: ActionModel) {
-    Action(action, onClick = null)
+fun ReadOnlyAction(action: ActionModel, modifier: Modifier = Modifier) {
+    Action(action, onClick = null, modifier)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun Action(action: ActionModel, onClick: (() -> Unit)?) {
+private fun Action(action: ActionModel, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val actionColor = action.toColor()
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Icon(
             painter = action.toIconPainter(),
             contentDescription = null,
@@ -86,7 +87,7 @@ fun Action(action: ActionModel, onClick: (() -> Unit)?) {
             text = action.toText(),
             color = actionColor,
             style = MaterialTheme.typography.titleMediumEmphasized,
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            modifier = Modifier.padding(start = 8.dp),
         )
         onClick?.let {
             Box(
@@ -111,7 +112,7 @@ fun Action(action: ActionModel, onClick: (() -> Unit)?) {
 }
 
 @Composable
-fun ActionModel.toText(): String {
+private fun ActionModel.toText(): String {
     val resourceId =
         when (this) {
             ActionModel.HighlightAndAlert -> R.string.notification_rules_action_highlight_and_alert
@@ -138,7 +139,7 @@ fun ActionModel.toDescription(): String {
 }
 
 @Composable
-fun ActionModel.toIconPainter(): Painter {
+private fun ActionModel.toIconPainter(): Painter {
     val resourceId =
         when (this) {
             ActionModel.HighlightAndAlert -> R.drawable.ic_star_shine

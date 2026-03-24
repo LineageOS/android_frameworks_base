@@ -18,13 +18,25 @@ package com.android.systemui.notifications.intelligence.rules.ui.composable
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -33,12 +45,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleEditViewModel
@@ -63,6 +79,7 @@ fun NotificationRuleEdit(
     onDismissRuleEditScreen: () -> Unit,
     onEnterEditField: (RulesScreenViewState.EditField) -> Unit,
     onExitEditField: () -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     DisposableEffect(viewModel) { onDispose { viewModel.cleanUp() } }
@@ -71,6 +88,7 @@ fun NotificationRuleEdit(
     val addFieldOptions: List<RulesScreenViewState.EditField> =
         buildAddFieldOptions(viewModel, onExitEditField = onExitEditField)
     var isAddFieldDialogShowing by remember { mutableStateOf(false) }
+    var addFieldDialogYOffset by remember { mutableStateOf<Float?>(null) }
 
     val textStyles = rememberTextStyles()
     val textSize = textStyles.defaultStyle.fontSize
@@ -112,67 +130,122 @@ fun NotificationRuleEdit(
         }
 
     BackHandler(enabled = true, onBack = onDismissRuleEditScreen)
-    Column(modifier = modifier) {
-        Header(
-            title =
-                if (viewModel.rule is DraftRuleModel.New) {
-                    stringResource(R.string.notification_rules_create_new_title)
-                } else {
-                    stringResource(R.string.notification_rules_edit)
-                },
-            onDismissRequest = onDismissRuleEditScreen,
-        )
-        EditableAction(
-            action = viewModel.rule.action,
-            onEnterEditField = onEnterEditField,
-            onActionSaved = { newAction ->
-                viewModel.rule = viewModel.rule.copyDraft(action = newAction)
-            },
-        )
-        Text(
-            text = text,
-            inlineContent = inlineTextContent,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = textStyles.defaultStyle,
-        )
 
-        AddButton(
-            addFieldOptions = addFieldOptions,
-            toggleAddFieldDialogShowing = { isAddFieldDialogShowing = !isAddFieldDialogShowing },
-        )
+    Box(modifier = modifier.padding(contentPadding)) {
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    // Don't apply the horizontal padding on the full `Box` so that the add field
+                    // dialog & scrim reach the edges
+                    .padding(horizontal = NotificationRules.Dimensions.PageHorizontalPadding)
+        ) {
+            Header(
+                title =
+                    if (viewModel.rule is DraftRuleModel.New) {
+                        stringResource(R.string.notification_rules_create_new_title)
+                    } else {
+                        stringResource(R.string.notification_rules_edit)
+                    },
+                onDismissRequest = onDismissRuleEditScreen,
+            )
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                EditableAction(
+                    action = viewModel.rule.action,
+                    onEnterEditField = onEnterEditField,
+                    onActionSaved = { newAction ->
+                        viewModel.rule = viewModel.rule.copyDraft(action = newAction)
+                    },
+                )
+
+                if (addFieldOptions.isNotEmpty()) {
+                    Spacer(Modifier.weight(1f))
+                    AddButton(
+                        addFieldOptions = addFieldOptions,
+                        onClick = { isAddFieldDialogShowing = true },
+                        modifier =
+                            Modifier.onGloballyPositioned { coordinates ->
+                                // Position the dialog just below the add button
+                                addFieldDialogYOffset =
+                                    coordinates.positionInRoot().y + coordinates.size.height
+                            },
+                    )
+                }
+            }
+
+            Text(
+                text = text,
+                inlineContent = inlineTextContent,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = textStyles.defaultStyle,
+            )
+
+            if (viewModel.isErrorVisible) {
+                ErrorMessage(
+                    modifier = Modifier.fillMaxWidth(0.8f).align(Alignment.CenterHorizontally)
+                )
+            }
+
+            SaveRuleButton(
+                // Only let the user save the rule once all ambiguous values have been fixed.
+                isEnabled = !viewModel.rule.hasAmbiguousValues,
+                isRuleNew = viewModel.rule is DraftRuleModel.New,
+                onClick = { viewModel.saveRule() },
+                modifier = Modifier.fillMaxWidth(0.8f).align(Alignment.CenterHorizontally),
+            )
+        }
+
         if (isAddFieldDialogShowing) {
+            // Dim the rest of the rules page with a scrim
+            AddFieldDialogScrim(dismissAddFieldDialog = { isAddFieldDialogShowing = false })
+
             AddFieldDialog(
                 options = addFieldOptions,
                 onDismissRequest = { isAddFieldDialogShowing = false },
                 onOptionSelected = { editField -> onEnterEditField(editField) },
+                modifier =
+                    Modifier.align(Alignment.TopEnd).offset {
+                        IntOffset(
+                            x = -24.dp.toPx().toInt(),
+                            y = addFieldDialogYOffset?.toInt() ?: 0,
+                        )
+                    },
             )
         }
-
-        if (viewModel.isErrorVisible) {
-            ErrorMessage(modifier = Modifier.fillMaxWidth(0.8f).align(Alignment.CenterHorizontally))
-        }
-
-        SaveRuleButton(
-            // Only let the user save the rule once all ambiguous values have been fixed.
-            isEnabled = !viewModel.rule.hasAmbiguousValues,
-            isRuleNew = viewModel.rule is DraftRuleModel.New,
-            onClick = { viewModel.saveRule() },
-            modifier = Modifier.fillMaxWidth(0.8f).align(Alignment.CenterHorizontally),
-        )
     }
+}
+
+@Composable
+private fun AddFieldDialogScrim(dismissAddFieldDialog: () -> Unit) {
+    Box(
+        modifier =
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).clickable {
+                dismissAddFieldDialog()
+            }
+    )
 }
 
 /** Renders a '+' button letting users add additional fields to the rule. */
 @Composable
 private fun AddButton(
     addFieldOptions: List<RulesScreenViewState.EditField>,
-    toggleAddFieldDialogShowing: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (addFieldOptions.isEmpty()) {
-        return
+    check(addFieldOptions.isNotEmpty())
+    Box(
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .clickable(onClickLabel = stringResource(R.string.add), onClick = onClick)
+    ) {
+        Icon(
+            Icons.Filled.Add,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(24.dp),
+        )
     }
-
-    Button(onClick = { toggleAddFieldDialogShowing() }) { Text(stringResource(R.string.add)) }
 }
 
 /**

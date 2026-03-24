@@ -35,6 +35,7 @@ import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConn
 fun KeywordChoiceScreen(
     viewState: RulesScreenViewState.EditField.Keywords,
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val viewModel = viewState.viewModel
     val initialSelection: List<String> = viewModel.rule.filter.keywords?.keywords ?: emptyList()
@@ -52,6 +53,7 @@ fun KeywordChoiceScreen(
         inputSlot = { selectionHandler ->
             KeywordInputField(viewModel.selectedUserId, selectionHandler)
         },
+        modifier = modifier,
         additionalContentSlot = null,
     )
 }
