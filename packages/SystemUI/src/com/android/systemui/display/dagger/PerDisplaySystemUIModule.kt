@@ -26,6 +26,7 @@ import com.android.systemui.SysUICutoutProviderImpl
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.decor.dagger.PerDisplaySystemDecorationsModule
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
@@ -54,6 +55,7 @@ import kotlinx.coroutines.CoroutineScope
         [
             PerDisplayStatusBarModule::class,
             PerDisplayConfigurationModule::class,
+            PerDisplaySystemDecorationsModule::class,
             PerDisplayWallpaperModule::class,
         ]
 )

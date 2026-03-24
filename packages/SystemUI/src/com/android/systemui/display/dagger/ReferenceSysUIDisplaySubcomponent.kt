@@ -16,6 +16,7 @@
 
 package com.android.systemui.display.dagger
 
+import com.android.systemui.decor.dagger.ReferenceSystemDecorationsSubcomponentRepository
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
@@ -56,6 +57,10 @@ interface ReferenceSysUIDisplaySubcomponent : SystemUIDisplaySubcomponent {
     @get:DisplayAware val statusBarRootFactory: StatusBarRootFactory
 
     @get:DisplayAware val statusBarWindowStateRepository: StatusBarWindowStatePerDisplayRepository
+
+    @get:DisplayAware
+    val referenceSystemDecorationsSubcomponentRepository:
+        ReferenceSystemDecorationsSubcomponentRepository
 
     @Subcomponent.Factory
     interface Factory : SystemUIDisplaySubcomponent.Factory {
