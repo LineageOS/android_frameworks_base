@@ -1,0 +1,4 @@
+# Bug component: 78010
+set noparent
+
+file:../../BUILD_OWNERS
