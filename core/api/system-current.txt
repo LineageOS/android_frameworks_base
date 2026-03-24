@@ -15123,6 +15123,16 @@ package android.service.personalcontext {
 
 }
 
+package android.service.personalcontext.attribution {
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_attribution_support") public abstract class AttributionHandlerService extends android.app.Service {
+    ctor public AttributionHandlerService();
+    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method public abstract void onHandleInsightAttribution(@NonNull android.service.personalcontext.insight.InsightDisplayDetails, @NonNull android.service.personalcontext.insight.interaction.AttributionDetails);
+  }
+
+}
+
 package android.service.personalcontext.embedded {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class ClientUpdateException extends RuntimeException implements android.os.Parcelable {
