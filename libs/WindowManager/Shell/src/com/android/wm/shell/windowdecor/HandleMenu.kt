@@ -30,6 +30,7 @@ import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
+import android.graphics.drawable.LayerDrawable
 import android.view.Display
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -574,13 +575,6 @@ private constructor(
             )
         private val handleMenuCornerRadius =
             context.resources.getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_corner_radius)
-        private val iconButtonDrawableInsetsBase =
-            DrawableInsets(
-                t = iconButtondrawableBaseInset,
-                b = iconButtondrawableBaseInset,
-                l = iconButtondrawableBaseInset,
-                r = iconButtondrawableBaseInset,
-            )
         private val iconButtonDrawableInsetsLeft =
             DrawableInsets(
                 t = iconButtondrawableBaseInset,
@@ -604,15 +598,15 @@ private constructor(
                 if (context.isRtl) iconButtonDrawableInsetsLeft else iconButtonDrawableInsetsRight
 
         // App Info Pill.
-        private val appInfoPill = rootView.requireViewById<View>(R.id.app_info_pill)
-        private val collapseMenuButton =
-            appInfoPill.requireViewById<HandleMenuImageButton>(R.id.collapse_menu_button)
+        private val appInfoPillBtn = rootView.requireViewById<View>(R.id.app_info_pill)
+        private val collapseMenuImage =
+            appInfoPillBtn.requireViewById<ImageView>(R.id.collapse_menu_image)
 
         @VisibleForTesting
-        val appIconView = appInfoPill.requireViewById<ImageView>(R.id.application_icon)
+        val appIconView = appInfoPillBtn.requireViewById<ImageView>(R.id.application_icon)
 
         @VisibleForTesting
-        val appNameView = appInfoPill.requireViewById<MarqueedTextView>(R.id.application_name)
+        val appNameView = appInfoPillBtn.requireViewById<MarqueedTextView>(R.id.application_name)
 
         // Windowing Pill.
         @VisibleForTesting
@@ -654,9 +648,9 @@ private constructor(
                 gameControlsBtn,
                 restartBtn,
                 manageWindowBtn,
-                collapseMenuButton,
                 openByDefaultBtn,
                 openInAppOrBrowserBtn,
+                appInfoPillBtn,
             )
 
         private val decorThemeUtil = decorThemeUtilFactory.create(context)
@@ -679,7 +673,6 @@ private constructor(
                 onPillItemClicked = { onHandleMenuClicked?.invoke() },
             )
             menuButtons.forEach { it.setOnClickListener(this) }
-
             rootView.setOnTouchListener { _, event ->
                 if (event.actionMasked == ACTION_OUTSIDE) {
                     onOutsideTouchListener?.invoke()
@@ -706,14 +699,14 @@ private constructor(
                 R.id.manage_windows_button -> {
                     windowDecorationActions.onManageWindows(taskInfo.taskId)
                 }
-                R.id.collapse_menu_button -> {
-                    onCloseMenuClickListener?.invoke()
-                }
                 R.id.open_by_default_button -> {
                     onOpenByDefaultClickListener?.invoke()
                 }
                 R.id.open_in_app_or_browser_button -> {
                     onOpenInAppOrBrowserClickListener?.invoke()
+                }
+                R.id.app_info_pill -> {
+                    onCloseMenuClickListener?.invoke()
                 }
             }
             onHandleMenuClicked?.invoke()
@@ -770,15 +763,17 @@ private constructor(
          * button if needed. Note: should only be called when regular click detection doesn't work
          * because input is detected through the status bar layer with a global input monitor.
          */
+        @Deprecated(
+            "Handle menu can no longer overlap with status bar so input should be handled directly"
+        )
         fun checkMotionEvent(ev: MotionEvent, inputPointLocal: PointF) {
             val inputInCollapseButton =
-                pointInView(collapseMenuButton, inputPointLocal.x, inputPointLocal.y)
+                pointInView(collapseMenuImage, inputPointLocal.x, inputPointLocal.y)
             val action = ev.actionMasked
-            collapseMenuButton.isHovered = inputInCollapseButton && action != MotionEvent.ACTION_UP
-            collapseMenuButton.isPressed =
-                inputInCollapseButton && action == MotionEvent.ACTION_DOWN
+            collapseMenuImage.isHovered = inputInCollapseButton && action != MotionEvent.ACTION_UP
+            collapseMenuImage.isPressed = inputInCollapseButton && action == MotionEvent.ACTION_DOWN
             if (action == MotionEvent.ACTION_UP && inputInCollapseButton) {
-                collapseMenuButton.performClick()
+                collapseMenuImage.performClick()
             }
         }
 
@@ -795,19 +790,19 @@ private constructor(
         }
 
         private fun bindAppInfoPill(style: MenuStyle) {
-            appInfoPill.background.setTint(style.backgroundColor)
-
-            collapseMenuButton.apply {
-                imageTintList = ColorStateList.valueOf(style.textColor)
-                this.taskInfo = this@HandleMenuView.taskInfo
-
-                background =
-                    createBackgroundDrawable(
-                        color = style.textColor,
-                        cornerRadius = iconButtonRippleRadius,
-                        drawableInsets = iconButtonDrawableInsetsBase,
+            appInfoPillBtn.background =
+                LayerDrawable(
+                    arrayOf(
+                        appInfoPillBtn.background.apply { setTint(style.backgroundColor) },
+                        createBackgroundDrawable(
+                            color = style.textColor,
+                            cornerRadius = iconButtonRippleRadius,
+                            drawableInsets = DrawableInsets(),
+                        ),
                     )
-            }
+                )
+
+            collapseMenuImage.imageTintList = ColorStateList.valueOf(style.textColor)
             appNameView.setTextColor(style.textColor)
             appNameView.startMarquee()
         }

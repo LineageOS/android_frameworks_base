@@ -141,9 +141,7 @@ class HandleMenuAnimator(
         }
         val animationCallback: () -> Unit = {
             appInfoPill.post {
-                appInfoPill
-                    .requireViewById<View>(R.id.collapse_menu_button)
-                    .sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+                appInfoPill.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
             }
         }
         if (!handleMenu.isAttachedToWindow) {
@@ -181,9 +179,7 @@ class HandleMenuAnimator(
         }
         val animationCallback: () -> Unit = {
             appInfoPill.post {
-                appInfoPill
-                    .requireViewById<View>(R.id.collapse_menu_button)
-                    .sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+                appInfoPill.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
             }
         }
         if (!handleMenu.isAttachedToWindow) {
@@ -392,7 +388,7 @@ class HandleMenuAnimator(
             }
             val collapsedMenuButtonAnimationProgress: Float =
                 (progress - HEADER_ICON_NAME_SWAP_FRACTION) / (1 - HEADER_ICON_NAME_SWAP_FRACTION)
-            val collapseMenuButton = appInfoPill.findViewById<View>(R.id.collapse_menu_button)
+            val collapseMenuButton = appInfoPill.findViewById<View>(R.id.collapse_menu_image)
             collapseMenuButton.alpha = collapsedMenuButtonAnimationProgress
 
             animateRestOfTheMenu(progress)
