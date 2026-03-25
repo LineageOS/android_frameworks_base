@@ -36,7 +36,7 @@ import java.util.Objects;
  */
 public final class ComputerControlSessionParams implements Parcelable {
 
-    private static final int MAX_TARGET_PACKAGES = 6;
+    public static final int MAX_TARGET_PACKAGES = 6;
 
     public static final int MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 = 5;
 

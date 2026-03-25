@@ -5,6 +5,7 @@ package com.android.extensions.computercontrol {
   public class ComputerControlExtensions {
     method @Deprecated @Nullable public static com.android.extensions.computercontrol.ComputerControlExtensions getInstance(@NonNull android.content.Context);
     method @Nullable public static com.android.extensions.computercontrol.ComputerControlExtensions getInstance(@NonNull android.content.Context, int);
+    method public int getMaxTargetPackages();
     method public static int getVersion();
     method @Deprecated public static boolean isSessionCreationAvailable(@NonNull android.content.Context);
     method public static boolean isSessionCreationAvailable(@NonNull android.content.Context, int);
@@ -126,6 +127,14 @@ package com.android.extensions.computercontrol {
   public static interface ComputerControlSession.StabilityListener {
     method public void onSessionStable();
     method public default void onSessionUnstable(int);
+  }
+
+  public static interface ComputerControlSession.TargetPackagesAdditionCallback {
+    method public void onTargetPackagesAdditionFailure(int);
+    method public void onTargetPackagesAdditionPending(@NonNull android.content.IntentSender);
+    method public void onTargetPackagesAdditionSuccess();
+    field public static final int ERROR_PERMISSION_DENIED = 3; // 0x3
+    field public static final int ERROR_UNKNOWN = 0; // 0x0
   }
 
 }

@@ -865,6 +865,113 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Adds the package names of the applications that may be automated during this session.
+     *
+     * <p>Adding new packages to an ongoing session always requires user consent, irrespective of
+     * previous consent from the user for the same package.</p>
+     *
+     * <p>Any package names specified in the list that are already allowed in the session will be
+     * ignored. If all package names specified in the list are already allowed, the callback will
+     * be notified with success immediately.</p>
+     *
+     * <p>The caller app can use this before calling {@link #launchApplication(String)} API to
+     * launch a new application mid-way through the session or to unblock itself from unexpected
+     * app launches on the CC display. We send the package name of the blocking package in
+     * {@link LifecycleCallback#onBlocked(int, String)}, which the caller can add to target package
+     * list and subsequently call {@link #requestUnblock()} to unblock itself to continue automating
+     * the newly opened application.</p>
+     *
+     * <p>If the user approves the request, all the specified package names will be added to the
+     * session. If the user denies the request for any of the packages, none of the package names
+     * will be added, and the session remains in its previous state.</p>
+     *
+     * @param packageNames list of package names to be added as target packages.
+     * @param executor executor to run the callback on.
+     * @param callback callback to be notified about the result of the operation.
+     * @throws Exception if any of the provided package names are invalid or if adding them would
+     *         exceed the maximum number of target packages.
+     * @hide
+     */
+    public void addPackagesForAutomation(@NonNull List<String> packageNames,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull TargetPackagesAdditionCallback callback) {
+        Objects.requireNonNull(packageNames);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+        mSession.addPackagesForAutomation(packageNames, executor,
+                new android.companion.virtual.computercontrol.ComputerControlSession
+                        .TargetPackagesAdditionCallback() {
+                    @Override
+                    public void onTargetPackagesAdditionPending(
+                            @NonNull IntentSender intentSender) {
+                        callback.onTargetPackagesAdditionPending(intentSender);
+                    }
+
+                    @Override
+                    public void onTargetPackagesAdditionSuccess() {
+                        callback.onTargetPackagesAdditionSuccess();
+                    }
+
+                    @Override
+                    public void onTargetPackagesAdditionFailure(
+                            @TargetPackagesAdditionCallback.TargetPackagesAdditionError
+                                    int errorCode) {
+                        callback.onTargetPackagesAdditionFailure(errorCode);
+                    }
+                });
+    }
+
+    /**
+     * Callback for target packages addition operation
+     * (e.g. {@link #addPackagesForAutomation(List, Executor, TargetPackagesAdditionCallback)})
+     */
+    public interface TargetPackagesAdditionCallback {
+
+        /** @hide */
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(prefix = "ERROR_", value = {
+                ERROR_UNKNOWN,
+                ERROR_PERMISSION_DENIED})
+        @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
+        @interface TargetPackagesAdditionError {
+        }
+
+        /**
+         * Unknown target packages addition error.
+         */
+        int ERROR_UNKNOWN =
+                android.companion.virtual.computercontrol.ComputerControlSession.ERROR_UNKNOWN;
+
+        /**
+         * Error code indicating that the caller does not have permission to perform the operation.
+         *
+         * <p>This can occur if the user did not approve the addition of new packages, or if the
+         * caller does not have a visible non-toast window on any display.</p>
+         */
+        int ERROR_PERMISSION_DENIED =
+                android.companion.virtual.computercontrol.ComputerControlSession
+                        .ERROR_PERMISSION_DENIED;
+
+        /**
+         * Called when the target packages addition request needs to be approved by the user.
+         *
+         * @param intentSender an {@link IntentSender} which applications should use to launch
+         *   the UI for the user to allow the change.
+         */
+        void onTargetPackagesAdditionPending(@NonNull IntentSender intentSender);
+
+        /** Called when the target packages have been successfully added. */
+        void onTargetPackagesAdditionSuccess();
+
+        /**
+         * Called when the target packages addition failed.
+         *
+         * @param errorCode the reason for failure.
+         */
+        void onTargetPackagesAdditionFailure(@TargetPackagesAdditionError int errorCode);
+    }
+
+    /**
      * Closes the ComputerControl session and release resources. The session can no longer be used
      * after calling this method.
      */
@@ -885,6 +992,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * {@link ComputerControlExtensions#requestSession}.
      */
     public static class Params {
+
         @NonNull private final Context mContext;
         @NonNull private final String mName;
         @NonNull private final List<String> mTargetPackageNames;

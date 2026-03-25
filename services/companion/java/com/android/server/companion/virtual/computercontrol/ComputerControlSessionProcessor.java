@@ -16,9 +16,6 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
-import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
-import static android.app.PendingIntent.FLAG_IMMUTABLE;
-import static android.app.PendingIntent.FLAG_ONE_SHOT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17;
 
@@ -32,7 +29,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.Activity;
-import android.app.ActivityOptions;
 import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.KeyguardManager;
@@ -104,7 +100,7 @@ public final class ComputerControlSessionProcessor {
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
     private final VirtualDeviceFactory mVirtualDeviceFactory;
-    private final PendingIntentFactory mPendingIntentFactory;
+    private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlAllowlistController mAllowlistController;
 
     // Lazily initialized on-demand by getAuthenticationPolicyManager()
@@ -126,7 +122,7 @@ public final class ComputerControlSessionProcessor {
             Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
             VirtualDeviceFactory virtualDeviceFactory) {
         this(context, virtualDeviceManagerInternal, virtualDeviceFactory,
-                ComputerControlSessionProcessor::createPendingIntent,
+                ComputerControlPendingIntentFactory.DEFAULT,
                 new ComputerControlAllowlistController(context));
     }
 
@@ -134,7 +130,7 @@ public final class ComputerControlSessionProcessor {
     ComputerControlSessionProcessor(
             Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
             VirtualDeviceFactory virtualDeviceFactory,
-            PendingIntentFactory pendingIntentFactory,
+            ComputerControlPendingIntentFactory pendingIntentFactory,
             ComputerControlAllowlistController allowlistController) {
         mContext = context;
         mVirtualDeviceManagerInternal = virtualDeviceManagerInternal;
@@ -600,18 +596,6 @@ public final class ComputerControlSessionProcessor {
                 mPackageManager, request.attributionSource(), request.params(), reason);
     }
 
-    private static PendingIntent createPendingIntent(Context context, int uid, Intent intent) {
-        return Binder.withCleanCallingIdentity(() ->
-                PendingIntent.getActivityAsUser(
-                        context, /*requestCode= */ uid, intent,
-                        FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
-                        ActivityOptions.makeBasic()
-                                .setPendingIntentCreatorBackgroundActivityStartMode(
-                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                                .toBundle(),
-                        UserHandle.CURRENT));
-    }
-
     /**
      * Dump debug information about the state of ComputerControl sessions.
      */
@@ -754,16 +738,5 @@ public final class ComputerControlSessionProcessor {
                 IBinder token,
                 AttributionSource attributionSource,
                 VirtualDeviceParams params);
-    }
-
-    /**
-     * Interface for creating a pending intent for a computer control session.
-     */
-    @VisibleForTesting
-    public interface PendingIntentFactory {
-        /**
-         * Creates a new pending intent.
-         */
-        PendingIntent create(Context context, int uid, Intent intent);
     }
 }
