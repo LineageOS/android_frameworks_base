@@ -36,6 +36,7 @@ import com.android.systemui.scene.domain.interactor.SceneInteractor
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 
@@ -48,13 +49,13 @@ constructor(
     @Background private val backgroundContext: CoroutineContext,
 ) : ExclusiveActivatable() {
 
-    private val queue = Channel<() -> Unit>(Channel.UNLIMITED)
+    private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
     override suspend fun onActivated() {
         withContext(backgroundContext) { queue.receiveAsFlow().collect { runnable -> runnable() } }
     }
 
-    private fun withQueue(block: () -> Unit) {
+    private fun withQueue(block: suspend () -> Unit) {
         queue.trySend(block)
     }
 
@@ -196,8 +197,11 @@ constructor(
                     messageInitializer = {
                         str1 = transitionState.fromContent.debugName
                         str2 = transitionState.toContent.debugName
+                        str3 = transitionState.currentScene().firstOrNull()?.debugName
                     },
-                    messagePrinter = { "Scene transition started: $str1 → $str2" },
+                    messagePrinter = {
+                        "Scene transition updated: $str1 → $str2 (currentScene: $str3)"
+                    },
                 )
             }
             is ObservableTransitionState.Idle -> {

@@ -447,6 +447,212 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
             )
         }
 
+    /** STL: Ls -> Gone, interrupted by reversed Ls -> Gone. */
+    @Test
+    fun transition_from_ls_scene_interrupted_by_reversed_transition() =
+        testScope.runTest {
+            sceneTransitions.value = lsToGone
+
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.4f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.4f)
+
+            val reversedProgress = MutableStateFlow(0.4f)
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Gone,
+                    flowOf(Scenes.Lockscreen),
+                    reversedProgress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            reversedProgress.value = 0.2f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.8f)
+        }
+
+    /** STL: Ls -> Gone, interrupted by reversed Ls -> Gone (with AOD target). */
+    @Test
+    fun transition_from_ls_scene_interrupted_by_reversed_transition_to_aod() =
+        testScope.runTest {
+            sceneTransitions.value = lsToGone
+
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.4f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.4f)
+
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+            val reversedProgress = MutableStateFlow(0.4f)
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Gone,
+                    flowOf(Scenes.Lockscreen),
+                    reversedProgress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.STARTED,
+                progress = 0.0f,
+            )
+
+            reversedProgress.value = 0.2f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.8f)
+        }
+
+    /** STL: Gone -> Ls, currentScene: [Ls, Gone, Ls, Gone] */
+    @Test
+    fun transition_to_ls_scene_interrupted_by_reversed_currentScene_twice() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            val currentScene = MutableStateFlow(Scenes.Gone)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Gone,
+                    Scenes.Lockscreen,
+                    currentScene,
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            // We commit to Lockscreen, but nothing happens as we already transition Gone -> Ls
+            currentScene.value = Scenes.Lockscreen
+            progress.value = 0.4f
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            // We commit towards Gone, now we need to reverse KTF and reverse progress
+            currentScene.value = Scenes.Gone
+            runCurrent()
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            // Progress is reversed so should be 0.9f here
+            progress.value = 0.1f
+            runCurrent()
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.9f,
+            )
+
+            // We commit back to Lockscreen, now we need to reverse KTF again
+            currentScene.value = Scenes.Lockscreen
+            runCurrent()
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.9f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.1f,
+            )
+
+            // Since we transition the original path Gone -> Ls again, progress should be 0.3f
+            progress.value = 0.3f
+            runCurrent()
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.3f,
+            )
+        }
+
     /**
      * STL: Gone -> Ls, then settle with Idle(Gone). KTF in this scenario needs to invert the
      * transition UNDEFINED -> LS to LS -> UNDEFINED as there is no mechanism in KTF to
@@ -1433,16 +1639,16 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 from = KeyguardState.UNDEFINED,
                 to = KeyguardState.LOCKSCREEN,
                 state = TransitionState.STARTED,
-                progress = 0f,
+                progress = 0.6f,
             )
 
-            progress.value = 0.2f
+            progress.value = 0.8f
             assertTransition(
                 step = allSteps[allSteps.size - 1],
                 from = KeyguardState.UNDEFINED,
                 to = KeyguardState.LOCKSCREEN,
                 state = TransitionState.RUNNING,
-                progress = 0.2f,
+                progress = 0.8f,
             )
         }
 
@@ -1633,15 +1839,6 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
 
             underTest.setNextLockscreenTargetState(KeyguardState.AOD)
             kosmos.powerInteractor.setAsleepForTest()
-            sceneTransitions.value =
-                ObservableTransitionState.Transition(
-                    Scenes.Lockscreen,
-                    Scenes.Shade,
-                    flowOf(Scenes.Lockscreen),
-                    progress,
-                    false,
-                    flowOf(false),
-                )
             runCurrent()
 
             // The original, canceled Lockscreen -> Shade transition is just going to run backwards
@@ -2472,9 +2669,59 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
         state: TransitionState? = null,
         progress: Float? = null,
     ) {
-        if (from != null) assertThat(step.from).isEqualTo(from)
-        if (to != null) assertThat(step.to).isEqualTo(to)
-        if (state != null) assertThat(step.transitionState).isEqualTo(state)
-        if (progress != null) assertThat(step.value).isEqualTo(progress)
+        val mismatches = mutableListOf<String>()
+
+        val fromMismatch = from != null && step.from != from
+        val toMismatch = to != null && step.to != to
+        val stateMismatch = state != null && step.transitionState != state
+        val progressMismatch = progress != null && Math.abs(step.value - progress) > 1e-4f
+
+        if (fromMismatch) mismatches.add("from")
+        if (toMismatch) mismatches.add("to")
+        if (stateMismatch) mismatches.add("state")
+        if (progressMismatch) mismatches.add("progress")
+
+        if (mismatches.isNotEmpty()) {
+            val expectedStr =
+                buildString {
+                        if (from != null) append("from=$from ")
+                        if (to != null) append("to=$to ")
+                        if (state != null) append("state=$state ")
+                        if (progress != null) append("progress=$progress ")
+                    }
+                    .trim()
+
+            val actualStr =
+                buildString {
+                        if (from != null) append("from=${step.from} ")
+                        if (to != null) append("to=${step.to} ")
+                        if (state != null) append("state=${step.transitionState} ")
+                        if (progress != null) append("progress=${step.value} ")
+                    }
+                    .trim()
+
+            val failureMessage = buildString {
+                append("TransitionStep mismatch!")
+                append(getCallerInfo())
+                append("\nExpected:      $expectedStr")
+                append("\nActual:        $actualStr")
+                append("\nMismatched:    ${mismatches.joinToString(", ")}")
+            }
+
+            throw AssertionError(failureMessage)
+        }
+    }
+
+    private fun getCallerInfo(): String {
+        val caller =
+            Throwable()
+                .stackTrace
+                .dropWhile {
+                    it.methodName.contains("assertTransition") ||
+                        it.methodName.contains("getCallerInfo")
+                }
+                .firstOrNull()
+        if (caller == null) return ""
+        return " @ (${caller.fileName}:${caller.lineNumber})"
     }
 }
