@@ -108,6 +108,7 @@ public abstract class ExtconUEventObserver extends UEventObserver {
         public static final String EXTCON_HEADPHONE = "HEADPHONE";
 
         public static final String EXTCON_HDMI = "HDMI";
+        public static final String EXTCON_DP = "DP";
         public static final String EXTCON_MHL = "MHL";
         public static final String EXTCON_DVI = "DVI";
         public static final String EXTCON_VGA = "VGA";
@@ -133,6 +134,7 @@ public abstract class ExtconUEventObserver extends UEventObserver {
                 EXTCON_MICROPHONE,
                 EXTCON_HEADPHONE,
                 EXTCON_HDMI,
+                EXTCON_DP,
                 EXTCON_MHL,
                 EXTCON_DVI,
                 EXTCON_VGA,
