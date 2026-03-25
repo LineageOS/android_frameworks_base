@@ -52,6 +52,7 @@ interface DesksOrganizer {
         deskId: Int,
         task: TaskInfo,
         minimized: Boolean = false,
+        toTop: Boolean = true,
     )
 
     /** Reorders a desk's task to the front. */

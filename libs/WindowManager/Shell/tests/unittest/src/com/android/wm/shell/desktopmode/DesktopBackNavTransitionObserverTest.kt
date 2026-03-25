@@ -254,7 +254,8 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
 
         transitionObserver.onTransitionReady(transition = mock(), info = transitionInfo)
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task), minimized = eq(true))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(deskId), eq(task), minimized = eq(true), toTop = eq(true))
     }
 
     private fun createBackNavigationTransition(

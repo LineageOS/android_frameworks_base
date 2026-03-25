@@ -956,9 +956,16 @@ class DesktopTasksController(
         destDisplayLayout: DisplayLayout?,
         userId: Int,
     ) {
+        val disconnectedActiveDeskId = desktopRepository.getActiveDeskId(disconnectedDisplayId)
+        val destinationDeskId =
+            desktopRepository.getActiveDeskId(destinationDisplayId)
+                ?: desktopRepository.getDefaultDeskId(destinationDisplayId)
+                ?: INVALID_DESK_ID
         // Desktop supported on display; reparent desks, focused desk on top.
         for (deskId in deskIds) {
             val deskTasks = desktopRepository.getActiveTaskIdsInDesk(deskId)
+            val isDisconnectedActiveDesk = deskId == disconnectedActiveDeskId
+
             // Remove desk if it's empty.
             if (deskTasks.isEmpty()) {
                 logD(
@@ -981,92 +988,289 @@ class DesktopTasksController(
                         )
                     )
                 }
+                // Merge desks if this was the active desk and we have a valid destination.
+            } else if (
+                Flags.enableDisplayDisconnectMerge() &&
+                    isDisconnectedActiveDesk &&
+                    destinationDeskId != INVALID_DESK_ID
+            ) {
+                handleMergeDesks(
+                    deskId,
+                    deskTasks,
+                    destinationDeskId,
+                    disconnectedDisplayId,
+                    destinationDisplayId,
+                    destDisplayLayout,
+                    userId,
+                    wct,
+                    desktopRepository,
+                    runOnTransitStartList,
+                )
             } else {
-                logD(
-                    "handleExtendedModeDisconnect: " +
-                        "reparenting desk=%d to display=%d for user=%d",
+                handleReparentDesk(
                     deskId,
                     destinationDisplayId,
+                    destDisplayLayout,
+                    deskTasks,
                     userId,
+                    wct,
+                    desktopRepository,
+                    runOnTransitStartList,
                 )
-                // Otherwise, reparent it to the destination display.
-                val toTop = deskTasks.contains(focusTransitionObserver.globallyFocusedTaskId)
-                desksOrganizer.moveDeskToDisplay(wct, deskId, destinationDisplayId, toTop)
-                val taskIds = desktopRepository.getActiveTaskIdsInDesk(deskId)
-                for (taskId in taskIds) {
-                    val task = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
-                    val taskTilingState =
-                        when (taskId) {
-                            desktopRepository.getLeftTiledTask(deskId) ->
-                                DesktopTaskTilingState.LEFT
-                            desktopRepository.getRightTiledTask(deskId) ->
-                                DesktopTaskTilingState.RIGHT
-                            else -> DesktopTaskTilingState.NONE
-                        }
-                    val newStableBounds = Rect()
-                    val oldStableBounds = Rect()
-                    val sourceLayout = displayController.getDisplayLayout(task.displayId) ?: return
-                    val destLayout = destDisplayLayout ?: return
-                    destLayout.getStableBounds(newStableBounds)
-                    sourceLayout.getStableBounds(oldStableBounds)
-                    val newDisplayContext =
-                        displayController.getDisplayContext(destinationDisplayId) ?: return
-                    val newToOldDpiRatio =
-                        destLayout.densityDpi().toDouble() / sourceLayout.densityDpi().toDouble()
-                    val dividerBounds: Rect? =
-                        when (taskTilingState) {
-                            DesktopTaskTilingState.LEFT ->
-                                getDividerBoundsForZombieSession(
-                                    task.configuration.windowConfiguration.bounds,
-                                    null,
-                                    newStableBounds,
-                                    oldStableBounds,
-                                    newToOldDpiRatio,
-                                    newDisplayContext,
-                                )
-                            DesktopTaskTilingState.RIGHT ->
-                                getDividerBoundsForZombieSession(
-                                    null,
-                                    task.configuration.windowConfiguration.bounds,
-                                    newStableBounds,
-                                    oldStableBounds,
-                                    newToOldDpiRatio,
-                                    newDisplayContext,
-                                )
-                            else -> null
-                        }
-                    applyFreeformDisplayChange(
-                        wct,
-                        task,
-                        destDisplayLayout,
-                        displayController.getDisplayLayout(task.displayId),
-                        taskTilingState,
-                        deskId,
-                        dividerBounds,
-                    )
-                }
-                runOnTransitStartList.add { transition ->
-                    desksTransitionObserver.addPendingTransition(
-                        DeskTransition.ChangeDeskDisplay(
-                            token = transition,
-                            userId = userId,
-                            deskId = deskId,
-                            displayId = destinationDisplayId,
-                            uniqueDisplayId =
-                                displayController.getDisplayUniqueId(destinationDisplayId),
-                        )
-                    )
-                }
-                updateDesksActivationOnDisconnection(
-                        disconnectedDisplayActiveDesk = deskId,
-                        destinationDisplayId = destinationDisplayId,
-                        userId = userId,
-                        wct = wct,
-                        toTop = toTop,
-                    )
-                    ?.let { runOnTransitStartList.add(it) }
             }
         }
+    }
+
+    // TODO(b/502694127): Handle cases where tasks are not running, i.e., only found by
+    //  recentTasksController.
+    private fun handleMergeDesks(
+        deskId: Int,
+        deskTasks: Set<Int>,
+        destinationDeskId: Int,
+        disconnectedDisplayId: Int,
+        destinationDisplayId: Int,
+        destDisplayLayout: DisplayLayout?,
+        userId: Int,
+        wct: WindowContainerTransaction,
+        desktopRepository: DesktopRepository,
+        runOnTransitStartList: MutableList<RunOnTransitStart>,
+    ) {
+        logD(
+            "handleMergeDesks: merging desk=%d into desk=%d for user=%d",
+            deskId,
+            destinationDeskId,
+            userId,
+        )
+        val disconnectedDeskToTop =
+            deskTasks.contains(focusTransitionObserver.globallyFocusedTaskId)
+        val disconnectedVisibleTasks = desktopRepository.getExpandedTasksIdsInDeskOrdered(deskId)
+        val disconnectedMinimizedTasks =
+            desktopRepository.getMinimizedTaskIdsInDesk(deskId).toList()
+        val destinationVisibleTasks =
+            desktopRepository.getExpandedTasksIdsInDeskOrdered(destinationDeskId)
+
+        val limit =
+            if (desktopConfig.maxTaskLimit > 0) desktopConfig.maxTaskLimit else Int.MAX_VALUE
+
+        // Visible tasks on the disconnected display to remain visible after merging desks.
+        val visibleTasksToMove = mutableListOf<Int>()
+        // Tasks from the disconnected display that should be minimized after merging desks.
+        // This is primarily minimized tasks from the disconnected display, but can also include
+        // visible tasks that exceed the task limit, depending on which desk is focused.
+        val minimizedTasksToMove = mutableListOf<Int>()
+
+        minimizedTasksToMove.addAll(disconnectedMinimizedTasks)
+
+        if (disconnectedDeskToTop) {
+            // If disconnected display's desk was focused, its tasks will be on top.
+            // Then the other desks, up to the task limit. Beyond that will be minimized.
+            val combined = disconnectedVisibleTasks + destinationVisibleTasks
+            val tasksToKeepVisibleInOrder = combined.take(limit).toSet()
+            val tasksToMinimizeInOrder = combined.drop(limit).toSet()
+
+            visibleTasksToMove.addAll(tasksToKeepVisibleInOrder.take(limit))
+            minimizedTasksToMove.addAll(
+                disconnectedVisibleTasks.filter { tasksToMinimizeInOrder.contains(it) }
+            )
+
+            val destinationTasksToMinimize =
+                destinationVisibleTasks.filter { tasksToMinimizeInOrder.contains(it) }
+            for (taskId in destinationTasksToMinimize.reversed()) {
+                val task = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
+                desksOrganizer.minimizeTask(wct, destinationDeskId, task)
+            }
+        } else {
+            // Otherwise, we move the disconnected desk's tasks, minimizing once the
+            // task limit is reached.
+            val remainingCapacity = (limit - destinationVisibleTasks.size).coerceAtLeast(0)
+            visibleTasksToMove.addAll(disconnectedVisibleTasks.take(remainingCapacity))
+            minimizedTasksToMove.addAll(disconnectedVisibleTasks.drop(remainingCapacity))
+        }
+
+        // The tasks from the disconnecting desk that need to be moved to the destination
+        // desk, ordered bottom->top
+        val tasksToMove = minimizedTasksToMove.reversed() + visibleTasksToMove.reversed()
+
+        for (taskId in tasksToMove) {
+            val task = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
+            val minimized = minimizedTasksToMove.contains(taskId)
+            desksOrganizer.moveTaskToDesk(
+                wct,
+                destinationDeskId,
+                task,
+                minimized = minimized,
+                toTop = !minimized && disconnectedDeskToTop,
+            )
+            val taskTilingState =
+                when (taskId) {
+                    desktopRepository.getLeftTiledTask(deskId) -> DesktopTaskTilingState.LEFT
+
+                    desktopRepository.getRightTiledTask(deskId) -> DesktopTaskTilingState.RIGHT
+
+                    else -> DesktopTaskTilingState.NONE
+                }
+            val newBounds =
+                applyPostDisconnectBounds(
+                    task,
+                    destDisplayLayout,
+                    destinationDisplayId,
+                    taskTilingState,
+                    destinationDeskId,
+                    wct,
+                )
+            runOnTransitStartList.add { transition ->
+                desksTransitionObserver.addPendingTransition(
+                    DeskTransition.AddTaskToDesk(
+                        token = transition,
+                        userId = userId,
+                        displayId = destinationDisplayId,
+                        deskId = destinationDeskId,
+                        taskId = taskId,
+                        taskBounds = newBounds,
+                        minimized = minimized,
+                    )
+                )
+            }
+        }
+
+        desksOrganizer.removeDesk(wct, deskId, userId)
+        runOnTransitStartList.add { transition ->
+            desksTransitionObserver.addPendingTransition(
+                DeskTransition.RemoveDesk(
+                    token = transition,
+                    userId = userId,
+                    displayId = disconnectedDisplayId,
+                    deskId = deskId,
+                    tasks = emptySet(),
+                    onDeskRemovedListener = onDeskRemovedListener,
+                    exitReason = ExitReason.DISPLAY_DISCONNECTED,
+                    runOnTransitEnd = { snapController.onDeskRemoved(deskId) },
+                )
+            )
+        }
+        updateDesksActivationOnDisconnectionForMerge(
+                destinationDeskId = destinationDeskId,
+                destinationDisplayId = destinationDisplayId,
+                userId = userId,
+                wct = wct,
+                toTop = disconnectedDeskToTop,
+                desktopRepository = desktopRepository,
+            )
+            ?.let { runOnTransitStartList.add(it) }
+    }
+
+    private fun handleReparentDesk(
+        deskId: Int,
+        destinationDisplayId: Int,
+        destDisplayLayout: DisplayLayout?,
+        deskTasks: Set<Int>,
+        userId: Int,
+        wct: WindowContainerTransaction,
+        desktopRepository: DesktopRepository,
+        runOnTransitStartList: MutableList<RunOnTransitStart>,
+    ) {
+        logD(
+            "handleReparentDesk: reparenting desk=%d to display=%d for user=%d",
+            deskId,
+            destinationDisplayId,
+            userId,
+        )
+        // Otherwise, reparent it to the destination display.
+        val toTop = deskTasks.contains(focusTransitionObserver.globallyFocusedTaskId)
+        desksOrganizer.moveDeskToDisplay(wct, deskId, destinationDisplayId, toTop)
+        val taskIds = desktopRepository.getActiveTaskIdsInDesk(deskId)
+        for (taskId in taskIds) {
+            val task = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
+            val taskTilingState =
+                when (taskId) {
+                    desktopRepository.getLeftTiledTask(deskId) -> DesktopTaskTilingState.LEFT
+                    desktopRepository.getRightTiledTask(deskId) -> DesktopTaskTilingState.RIGHT
+                    else -> DesktopTaskTilingState.NONE
+                }
+            applyPostDisconnectBounds(
+                task,
+                destDisplayLayout,
+                destinationDisplayId,
+                taskTilingState,
+                deskId,
+                wct,
+            )
+        }
+        runOnTransitStartList.add { transition ->
+            desksTransitionObserver.addPendingTransition(
+                DeskTransition.ChangeDeskDisplay(
+                    token = transition,
+                    userId = userId,
+                    deskId = deskId,
+                    displayId = destinationDisplayId,
+                    uniqueDisplayId = displayController.getDisplayUniqueId(destinationDisplayId),
+                )
+            )
+        }
+        updateDesksActivationOnDisconnectionForReparent(
+                disconnectedDeskId = deskId,
+                destinationDisplayId = destinationDisplayId,
+                userId = userId,
+                wct = wct,
+                toTop = toTop,
+            )
+            ?.let { runOnTransitStartList.add(it) }
+    }
+
+    private fun applyPostDisconnectBounds(
+        task: RunningTaskInfo,
+        destLayout: DisplayLayout?,
+        destinationDisplayId: Int,
+        taskTilingState: DesktopTaskTilingState,
+        destinationDeskId: Int,
+        wct: WindowContainerTransaction,
+    ): Rect {
+        val sourceLayout = displayController.getDisplayLayout(task.displayId)
+        var dividerBounds: Rect? = null
+        if (sourceLayout != null && destLayout != null) {
+            val newStableBounds = Rect()
+            val oldStableBounds = Rect()
+            destLayout.getStableBounds(newStableBounds)
+            sourceLayout.getStableBounds(oldStableBounds)
+            val newDisplayContext = displayController.getDisplayContext(destinationDisplayId)
+            if (newDisplayContext != null) {
+                val newToOldDpiRatio =
+                    destLayout.densityDpi().toDouble() / sourceLayout.densityDpi().toDouble()
+                dividerBounds =
+                    when (taskTilingState) {
+                        DesktopTaskTilingState.LEFT ->
+                            getDividerBoundsForZombieSession(
+                                task.configuration.windowConfiguration.bounds,
+                                null,
+                                newStableBounds,
+                                oldStableBounds,
+                                newToOldDpiRatio,
+                                newDisplayContext,
+                            )
+
+                        DesktopTaskTilingState.RIGHT ->
+                            getDividerBoundsForZombieSession(
+                                null,
+                                task.configuration.windowConfiguration.bounds,
+                                newStableBounds,
+                                oldStableBounds,
+                                newToOldDpiRatio,
+                                newDisplayContext,
+                            )
+
+                        else -> null
+                    }
+            }
+        }
+        return applyFreeformDisplayChange(
+            wct,
+            task,
+            destLayout,
+            sourceLayout,
+            taskTilingState,
+            destinationDeskId,
+            dividerBounds,
+        )
     }
 
     fun onDisplayResolutionOrSizeChanging(
@@ -1093,7 +1297,7 @@ class DesktopTasksController(
             newToOldDpiRatio,
         )
         val stableBounds = Rect()
-        newDisplayLayout?.getStableBounds(stableBounds)
+        newDisplayLayout.getStableBounds(stableBounds)
 
         val wct = WindowContainerTransaction()
         val userId = userRepositories.current.userId
@@ -1453,12 +1657,13 @@ class DesktopTasksController(
      * to a display that supports desks. The previously focused display will determine which desk
      * will move to the front.
      *
-     * @param disconnectedDisplayActiveDesk the id of the active desk on the disconnected display
+     * @param disconnectedDeskId the id of the target desk on the disconnected display
+     * @param destinationDisplayId the displayId of the display hosting the target desk
      * @param toTop whether this desk was reordered to the top
      */
     @VisibleForTesting
-    fun updateDesksActivationOnDisconnection(
-        disconnectedDisplayActiveDesk: Int,
+    fun updateDesksActivationOnDisconnectionForReparent(
+        disconnectedDeskId: Int,
         destinationDisplayId: Int,
         userId: Int,
         wct: WindowContainerTransaction,
@@ -1469,7 +1674,7 @@ class DesktopTasksController(
                 // The disconnected display's active desk was reparented to the top, activate it
                 // here.
                 addDeskActivationChanges(
-                    deskId = disconnectedDisplayActiveDesk,
+                    deskId = disconnectedDeskId,
                     wct = wct,
                     displayId = destinationDisplayId,
                     userId = userId,
@@ -1480,13 +1685,43 @@ class DesktopTasksController(
                 // no longer an active launch root.
                 addDeskDeactivationChanges(
                     wct = wct,
-                    deskId = disconnectedDisplayActiveDesk,
+                    deskId = disconnectedDeskId,
                     userId = userId,
                     displayId = destinationDisplayId,
                     exitReason = ExitReason.DISPLAY_DISCONNECTED,
                 )
             }
         return runOnTransitStart
+    }
+
+    /**
+     * Handle desk operations when disconnecting a display and all desktop tasks are being merged
+     * into a desk on the internal display.
+     *
+     * @param destinationDeskId the id of the target desk on the destination display
+     * @param destinationDisplayId the displayId of the display hosting the target desk
+     * @param toTop whether this desk was reordered to the top
+     */
+    private fun updateDesksActivationOnDisconnectionForMerge(
+        destinationDeskId: Int,
+        destinationDisplayId: Int,
+        userId: Int,
+        wct: WindowContainerTransaction,
+        toTop: Boolean,
+        desktopRepository: DesktopRepository,
+    ): RunOnTransitStart? {
+        return if (toTop && !desktopRepository.isDeskActive(destinationDeskId)) {
+            // The destination desk is not active, activate it.
+            addDeskActivationChanges(
+                deskId = destinationDeskId,
+                wct = wct,
+                displayId = destinationDisplayId,
+                userId = userId,
+                enterReason = EnterReason.DESK_REPARENT,
+            )
+        } else {
+            null
+        }
     }
 
     private fun getDisplayIdForTaskOrDefault(task: TaskInfo?): Int {
@@ -5188,6 +5423,8 @@ class DesktopTasksController(
     /**
      * Apply changes to move a freeform task on display or it's setting changing, which includes
      * handling density changes between displays or on the same display.
+     *
+     * @return the bounds the task is set to
      */
     private fun applyFreeformDisplayChange(
         wct: WindowContainerTransaction,
@@ -5197,9 +5434,12 @@ class DesktopTasksController(
         taskTilingState: DesktopTaskTilingState,
         deskId: Int,
         updatedDividerBounds: Rect? = null,
-    ) {
-        if (sourceLayout == null || destLayout == null) return
+    ): Rect {
         val bounds = taskInfo.configuration.windowConfiguration.bounds
+        if (sourceLayout == null || destLayout == null) {
+            logW("applyFreeformDisplayChange: missing DisplayLayout")
+            return bounds
+        }
         val newToOldDpiRatio =
             destLayout.densityDpi().toDouble() / sourceLayout.densityDpi().toDouble()
         val scaledWidth = bounds.width() * newToOldDpiRatio
@@ -5257,6 +5497,7 @@ class DesktopTasksController(
                 calculateMaximizeBounds(destLayout, taskInfo)
             }
         wct.setBounds(taskInfo.token, boundsWithinDisplay)
+        return boundsWithinDisplay
     }
 
     @VisibleForTesting

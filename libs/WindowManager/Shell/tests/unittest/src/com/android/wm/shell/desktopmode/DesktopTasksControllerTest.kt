@@ -510,7 +510,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 fullscreenDisconnectHandler = Optional.of(fullscreenDisconnectHandler),
                 pinnedLayerController = Optional.of(pinnedLayerController),
                 pipDisplayDisconnectHandler = Optional.of(pipDisconnectHandler),
-                displayController = displayController
+                displayController = displayController,
             )
 
         shellInit.init()
@@ -3160,7 +3160,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.handleRequest(transition, createTransition(freeformTask, TRANSIT_OPEN))
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(freeformTask), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(deskId), eq(freeformTask), eq(false), eq(true))
     }
 
     @Test
@@ -3312,7 +3313,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         controller.moveToNextDisplay(task.taskId, EnterReason.UNKNOWN_ENTER)
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false), eq(true))
     }
 
     @Test
@@ -3330,7 +3332,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFreeformTask(displayId = SECOND_DISPLAY)
         controller.moveToNextDisplay(task.taskId, EnterReason.UNKNOWN_ENTER)
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false), eq(true))
     }
 
     @Test
@@ -3652,7 +3655,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
         controller.moveToNextDisplay(task.taskId, EnterReason.UNKNOWN_ENTER)
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false), eq(true))
         verify(desksOrganizer).activateDesk(any(), eq(targetDeskId), skipReorder = eq(false))
         verify(desksTransitionsObserver)
             .addPendingTransition(
@@ -3905,7 +3909,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             enterReason = EnterReason.UNKNOWN_ENTER,
         )
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(SECOND_DISPLAY), eq(task), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(SECOND_DISPLAY), eq(task), eq(false), eq(true))
     }
 
     @Test
@@ -3927,7 +3932,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             enterReason = EnterReason.UNKNOWN_ENTER,
         )
 
-        verify(desksOrganizer, never()).moveTaskToDesk(any(), any(), eq(task), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(any(), any(), eq(task), any(), any())
     }
 
     private fun moveToNextDesktopDisplay_moveIifDesktopModeSupportedOnDestination(
@@ -7265,7 +7270,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             motionEvent = motionEvent,
         )
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(SECONDARY_DISPLAY_ID), eq(task), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(SECONDARY_DISPLAY_ID), eq(task), eq(false), eq(true))
     }
 
     @Test
@@ -8775,8 +8781,11 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
-    fun onDisplayDisconnect_desktopModeSupported_reparentsDesks_nonFocusedDeskDeactivated() {
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_MERGE,
+    )
+    fun onDisplayDisconnect_desktopModeSupported_mergesActiveDesk_destinationDeskActive_doesNotActivateDesk() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
@@ -8792,37 +8801,37 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer)
-            .moveDeskToDisplay(any(), eq(DISCONNECTED_DESK_ID), eq(DEFAULT_DISPLAY), eq(false))
-        verify(desksTransitionsObserver)
-            .addPendingTransition(
-                argThat {
-                    this is DeskTransition.ChangeDeskDisplay &&
-                        this.token == transition &&
-                        this.displayId == DEFAULT_DISPLAY &&
-                        this.deskId == DISCONNECTED_DESK_ID
-                }
-            )
+            .moveTaskToDesk(any(), eq(0), eq(secondDisplayTask), eq(false), eq(false))
         verify(desksOrganizer)
-            .deactivateDesk(any(), eq(DISCONNECTED_DESK_ID), skipReorder = eq(false))
+            .removeDesk(any(), eq(DISCONNECTED_DESK_ID), eq(taskRepository.userId))
         verify(desksTransitionsObserver)
             .addPendingTransition(
                 argThat {
-                    this is DeskTransition.DeactivateDesk &&
+                    this is DeskTransition.RemoveDesk &&
                         this.token == transition &&
+                        this.displayId == SECOND_DISPLAY &&
                         this.deskId == DISCONNECTED_DESK_ID
                 }
             )
+        // Desk 0 is already active, so it should not be activated again
+        verify(desksOrganizer, never()).activateDesk(any(), eq(0), skipReorder = eq(false))
         verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
-    fun onDisplayDisconnect_desktopModeSupported_reparentsDesks_focusedDeskActivated() {
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_MERGE,
+    )
+    fun onDisplayDisconnect_desktopModeSupported_mergesActiveDesk_destinationDeskInactive_activatesDesk() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
         taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask = setUpFreeformTask(SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+
+        // Deactivate the destination desk
+        taskRepository.setDeskInactive(0)
 
         performDisplayDisconnectTransition(
             transition = transition,
@@ -8833,28 +8842,74 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer)
-            .moveDeskToDisplay(any(), eq(DISCONNECTED_DESK_ID), eq(DEFAULT_DISPLAY), eq(true))
+            .moveTaskToDesk(any(), eq(0), eq(secondDisplayTask), eq(false), eq(true))
+        verify(desksOrganizer)
+            .removeDesk(any(), eq(DISCONNECTED_DESK_ID), eq(taskRepository.userId))
         verify(desksTransitionsObserver)
             .addPendingTransition(
                 argThat {
-                    this is DeskTransition.ChangeDeskDisplay &&
+                    this is DeskTransition.RemoveDesk &&
                         this.token == transition &&
-                        this.displayId == DEFAULT_DISPLAY &&
+                        this.displayId == SECOND_DISPLAY &&
                         this.deskId == DISCONNECTED_DESK_ID
                 }
             )
-        verify(desksOrganizer)
-            .activateDesk(any(), eq(DISCONNECTED_DESK_ID), skipReorder = eq(false))
+        // Desk 0 is inactive, so it should be activated
+        verify(desksOrganizer).activateDesk(any(), eq(0), skipReorder = eq(false))
         verify(desksTransitionsObserver)
             .addPendingTransition(
                 argThat {
                     this is DeskTransition.ActivateDesk &&
                         this.token == transition &&
                         this.displayId == DEFAULT_DISPLAY &&
-                        this.deskId == DISCONNECTED_DESK_ID
+                        this.deskId == 0
                 }
             )
         verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_MERGE,
+    )
+    fun onDisplayDisconnect_desktopModeSupported_reparentsNonActiveDesks() {
+        val defaultDisplayTask = setUpFreeformTask()
+        val transition = Binder()
+        val activeDeskId = DISCONNECTED_DESK_ID
+        val inactiveDeskId = DISCONNECTED_DESK_ID + 1
+
+        taskRepository.addDesk(SECOND_DISPLAY, activeDeskId)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = activeDeskId)
+        val activeDeskTask = setUpFreeformTask(SECOND_DISPLAY, deskId = activeDeskId)
+
+        taskRepository.addDesk(SECOND_DISPLAY, inactiveDeskId)
+        val inactiveDeskTask = setUpFreeformTask(SECOND_DISPLAY, deskId = inactiveDeskId)
+
+        performDisplayDisconnectTransition(
+            transition = transition,
+            desktopSupportedOnDefaultDisplay = true,
+            taskOnSecondDisplayHasFocus = true,
+            defaultDisplayTask = defaultDisplayTask,
+            secondDisplayTask = activeDeskTask,
+        )
+
+        // The active desk should be merged
+        verify(desksOrganizer).moveTaskToDesk(any(), eq(0), eq(activeDeskTask), eq(false), eq(true))
+        verify(desksOrganizer).removeDesk(any(), eq(activeDeskId), eq(taskRepository.userId))
+
+        // The inactive desk should be reparented to the destination display
+        verify(desksOrganizer)
+            .moveDeskToDisplay(any(), eq(inactiveDeskId), eq(DEFAULT_DISPLAY), eq(false))
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                argThat {
+                    this is DeskTransition.ChangeDeskDisplay &&
+                        this.token == transition &&
+                        this.displayId == DEFAULT_DISPLAY &&
+                        this.deskId == inactiveDeskId
+                }
+            )
     }
 
     @Test
@@ -8866,6 +8921,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
         taskRepository.setActiveDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        // Ensure destination desk is inactive so we can verify it doesn't get activated
+        taskRepository.setDeskInactive(0)
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         whenever(desksOrganizer.removeDesk(wctCaptor.capture(), anyInt(), anyInt())).thenAnswer {
             wctCaptor.firstValue.removeTask(mock(WindowContainerToken::class.java))
@@ -8889,6 +8946,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                         this.deskId == DISCONNECTED_DESK_ID
                 }
             )
+        verify(desksOrganizer, never()).activateDesk(any(), anyInt(), anyBoolean())
         verify(taskSnapshotManager, never()).takeTaskSnapshot(any(), any())
     }
 
@@ -9024,8 +9082,10 @@ class DesktopTasksControllerTest : ShellTestCase() {
             val wct = wctCaptor.firstValue
             assertThat(findBoundsChange(wct, firstTask)).isEqualTo(firstTaskBounds)
             assertThat(findBoundsChange(wct, secondTask)).isEqualTo(secondTaskBounds)
-            verify(desksOrganizer).moveTaskToDesk(any(), anyInt(), eq(firstTask), eq(false))
-            verify(desksOrganizer).moveTaskToDesk(any(), anyInt(), eq(secondTask), eq(false))
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), anyInt(), eq(firstTask), eq(false), eq(true))
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), anyInt(), eq(secondTask), eq(false), eq(true))
             val deskIds = taskRepository.getDeskIds(SECOND_DISPLAY_ON_RECONNECT)
             assertThat(deskIds.size).isEqualTo(1)
             verify(desksTransitionsObserver)
@@ -10295,7 +10355,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertNotNull(wct, "should handle request")
         val finalBounds = findBoundsChange(wct, task)
         assertThat(finalBounds).isEqualTo(requestedBounds)
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false))
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(targetDeskId), eq(task), eq(false), eq(true))
     }
 
     @Test
@@ -10396,7 +10457,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         assertNotNull(wct, "should handle request")
         assertThat(findBoundsChange(wct, task)).isEqualTo(requestedBounds)
-        verify(desksOrganizer, never()).moveTaskToDesk(eq(wct), any(), any(), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(eq(wct), any(), any(), any(), any())
         verify(desksOrganizer, never()).unminimizeTask(eq(wct), any(), any())
         verify(desksOrganizer, never()).reorderTaskToFront(eq(wct), any(), any())
     }
@@ -10457,7 +10518,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         assertNotNull(wct, "should handle request")
         assertThat(findBoundsChange(wct, task)).isEqualTo(requestedBounds)
-        verify(desksOrganizer, never()).moveTaskToDesk(eq(wct), any(), any(), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(eq(wct), any(), any(), any(), any())
         verify(desksOrganizer, never()).unminimizeTask(eq(wct), any(), any())
         verify(desksOrganizer, never()).reorderTaskToFront(eq(wct), any(), any())
     }
@@ -10710,7 +10771,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             enterReason = EnterReason.UNKNOWN_ENTER,
         )
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(suggestedDeskId), eq(task), anyBoolean())
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(suggestedDeskId), eq(task), anyBoolean(), anyBoolean())
     }
 
     @Test
@@ -10733,7 +10795,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         // Should stay in source desk instead of moving to active desk.
-        verify(desksOrganizer, never()).moveTaskToDesk(any(), eq(1), eq(task), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(any(), eq(1), eq(task), any(), any())
     }
 
     @Test
@@ -10754,7 +10816,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             enterReason = EnterReason.UNKNOWN_ENTER,
         )
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(activeDeskId), eq(task), anyBoolean())
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(activeDeskId), eq(task), anyBoolean(), anyBoolean())
     }
 
     @Test
@@ -10774,7 +10837,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             enterReason = EnterReason.UNKNOWN_ENTER,
         )
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(0), eq(task), anyBoolean())
+        verify(desksOrganizer).moveTaskToDesk(any(), eq(0), eq(task), anyBoolean(), anyBoolean())
     }
 
     @Test
@@ -10802,7 +10865,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         // Should move to deskId because deskIdFromOrganizer != targetDeskId
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task), anyBoolean())
+        verify(desksOrganizer)
+            .moveTaskToDesk(any(), eq(deskId), eq(task), anyBoolean(), anyBoolean())
     }
 
     @Test

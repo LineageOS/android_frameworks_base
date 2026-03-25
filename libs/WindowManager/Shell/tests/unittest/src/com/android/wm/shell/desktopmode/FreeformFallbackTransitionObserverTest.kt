@@ -121,7 +121,8 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
 
             transitionObserver.onTransitionReady(info)
 
-            verify(desksOrganizer).moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any())
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
             verify(transitions).startTransition(any(), any(), any())
         }
     }
@@ -143,7 +144,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             transitionObserver.onTransitionReady(info)
 
             verify(desksOrganizer, never())
-                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any())
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
             verify(transitions, never()).startTransition(any(), any(), any())
         }
     }
@@ -165,7 +166,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             transitionObserver.onTransitionReady(info)
 
             verify(desksOrganizer, never())
-                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any())
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
             verify(transitions, never()).startTransition(any(), any(), any())
         }
     }
@@ -184,7 +185,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             transitionObserver.onTransitionReady(info)
 
             verify(desksOrganizer, never())
-                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any())
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
             verify(transitions, never()).startTransition(any(), any(), any())
         }
     }
