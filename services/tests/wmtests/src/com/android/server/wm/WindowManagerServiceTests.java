@@ -2848,6 +2848,31 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
+    public void testSetCanStealTopFocusForDisplay_validDisplay_updatesSetting() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+        final DisplayContent dc = createNewDisplay();
+
+        // By default, a new display can steal top focus
+        assertTrue(dc.canStealTopFocus());
+
+        // Update the setting
+        wmInternal.setCanStealTopFocusForDisplay(dc.getDisplayId(), false);
+
+        // Verify the observable state is updated
+        assertFalse(dc.canStealTopFocus());
+    }
+
+    @Test
+    public void testSetCanStealTopFocusForDisplay_invalidDisplay_doesNotCrash() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+
+        // Verify that providing an invalid display ID is handled gracefully without crashing
+        wmInternal.setCanStealTopFocusForDisplay(INVALID_DISPLAY, false);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_SYNC_BEFORE_ENABLING_SCREEN)
     public void testSyncBeforeEnablingScreen() throws Exception {
         final StorageManagerInternal smInternal = mock(StorageManagerInternal.class);
