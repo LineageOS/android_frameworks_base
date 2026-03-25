@@ -16,16 +16,15 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
-import android.app.contextualsearch.ContextualSearchManager
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.systemui.CoreStartable
-import com.android.systemui.LauncherProxyService
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
+import java.util.Optional
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
@@ -41,15 +40,20 @@ constructor(
     private val userLogoutInteractor: UserLogoutInteractor,
     private val userSetupInteractor: UserSetupInteractor,
     private val gestureDetectionInteractor: GestureDetectionInteractor,
-    launcherProxyService: LauncherProxyService,
+    optionalContextualCursorLauncher: Optional<ContextualCursorLauncher>,
     @param:Background private val backgroundScope: CoroutineScope,
 ) : CoreStartable {
-    private val shakeGestureListener = ShakeGestureListener(launcherProxyService)
+    private val shakeGestureListener: ShakeGestureListener? =
+        optionalContextualCursorLauncher
+            .map { launcher -> ShakeGestureListener(launcher) }
+            .orElse(null)
 
     override fun start() {
         if (!enableContextualCursorDesktopEntrypoints()) {
             return
         }
+
+        val listener = shakeGestureListener ?: return
 
         backgroundScope.launch {
             /** The combination indicates user has been in a proper logged-in status */
@@ -64,23 +68,19 @@ constructor(
                 .distinctUntilChanged()
                 .collect { shouldListen ->
                     if (shouldListen) {
-                        gestureDetectionInteractor.addShakeGestureListener(shakeGestureListener)
+                        gestureDetectionInteractor.addShakeGestureListener(listener)
                     } else {
-                        gestureDetectionInteractor.removeShakeGestureListener(shakeGestureListener)
+                        gestureDetectionInteractor.removeShakeGestureListener(listener)
                     }
                 }
         }
     }
 
-    private class ShakeGestureListener(private val launcherProxyService: LauncherProxyService) :
-        GestureDetectionInteractor.OnShakeGestureListener {
+    private class ShakeGestureListener(
+        private val contextualCursorLauncher: ContextualCursorLauncher
+    ) : GestureDetectionInteractor.OnShakeGestureListener {
         override fun onShakeGestureDetected() {
-            // TODO: b/484184229 - temporarily invoke contextual search before the actual
-            //  launch method is landed.]
-            launcherProxyService.proxy?.invokeContextualSearch(
-                ContextualSearchManager.ENTRYPOINT_SYSTEM_ACTION,
-                /* config= */ null,
-            )
+            contextualCursorLauncher.launch(EntryPointType.CURSOR_SHAKE)
         }
     }
 }

@@ -20,10 +20,10 @@ import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.backgroundScope
-import com.android.systemui.launcherProxyService
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.userSetupInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
+import java.util.Optional
 
 val Kosmos.contextualCursorInteractor by Fixture {
     ContextualCursorInteractor(
@@ -32,7 +32,7 @@ val Kosmos.contextualCursorInteractor by Fixture {
         userSetupInteractor = userSetupInteractor,
         userLogoutInteractor = userLogoutInteractor,
         gestureDetectionInteractor = gestureDetectionInteractor,
-        launcherProxyService = launcherProxyService,
+        optionalContextualCursorLauncher = Optional.of(contextualCursorLauncher),
         backgroundScope = backgroundScope,
     )
 }
