@@ -669,6 +669,7 @@ class ContextImpl extends Context {
     }
 
     @RavenwoodIgnore(blockedBy = UserManager.class)
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private void credentialProtectedStorageCheck() {
         if (getApplicationInfo().targetSdkVersion >= android.os.Build.VERSION_CODES.O) {
             if (isCredentialProtectedStorage()) {
@@ -678,10 +679,13 @@ class ContextImpl extends Context {
                             + "if UserManager is not available. "
                             + "(e.g. from inside an isolated process)");
                 }
-                if (!um.isUserUnlockingOrUnlocked(UserHandle.myUserId())) {
+                int userId = android.app.Flags.fixUserIdUsageOnContextImpl()
+                        ? getUserId()
+                        : UserHandle.myUserId();
+                if (!um.isUserUnlockingOrUnlocked(userId)) {
                     throw new IllegalStateException("SharedPreferences in "
                             + "credential encrypted storage are not available until after "
-                            + "user (id " + UserHandle.myUserId() + ") is unlocked");
+                            + "user (id " + userId + ") is unlocked");
                 }
             }
         }
