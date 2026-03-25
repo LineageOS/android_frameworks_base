@@ -663,6 +663,11 @@
   <java-symbol type="string" name="CLIRDefaultOnNextCallOn" />
   <java-symbol type="string" name="CLIRPermanent" />
   <java-symbol type="string" name="CfMmi" />
+  <java-symbol type="string" name="CfMmiAlwaysForward" />
+  <java-symbol type="string" name="CfMmiBusy" />
+  <java-symbol type="string" name="CfMmiNoReply" />
+  <java-symbol type="string" name="CfMmiNotReachable" />
+  <java-symbol type="string" name="CfMmiConditional" />
   <java-symbol type="string" name="ClipMmi" />
   <java-symbol type="string" name="ClirMmi" />
   <java-symbol type="string" name="ColpMmi" />
@@ -6635,4 +6640,5 @@
 
   <!-- Whether to allow extended shutdown timeout -->
   <java-symbol type="bool" name="config_allowExtendedShutdownBroadcastTimeout" />
+
 </resources>

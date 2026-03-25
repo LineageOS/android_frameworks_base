@@ -171,6 +171,16 @@
     <!-- Displayed as the title for a success/failure report enabling/disabling call forwarding.
          See {@link #serviceEnabled}, {@link #serviceDisabled}. -->
     <string name="CfMmi">Call forwarding</string>
+    <!-- Displayed as the title for a success/failure report enabling/disabling call forwarding always. -->
+    <string name="CfMmiAlwaysForward">Call forwarding\nAlways forward</string>
+    <!-- Displayed as the title for a success/failure report enabling/disabling call forwarding when busy. -->
+    <string name="CfMmiBusy">Call forwarding\nWhen busy</string>
+    <!-- Displayed as the title for a success/failure report enabling/disabling call forwarding when unanswered. -->
+    <string name="CfMmiNoReply">Call forwarding\nWhen unanswered</string>
+    <!-- Displayed as the title for a success/failure report enabling/disabling call forwarding when unreachable. -->
+    <string name="CfMmiNotReachable">Call forwarding\nWhen unreachable</string>
+    <!-- Displayed as the title for a success/failure report enabling/disabling conditional call forwarding. -->
+    <string name="CfMmiConditional">Call forwarding\nConditional call forwarding</string>
     <!-- Displayed as the title for a success/failure report enabling/disabling call waiting.
          See {@link #serviceEnabled}, {@link #serviceDisabled}. -->
     <string name="CwMmi">Call waiting</string>
