@@ -1762,9 +1762,7 @@ public class ComputerControlSessionImplTest {
         setupMockMirror();
         IInteractiveMirror mirror = mSession.createInteractiveMirror(
                 mA11yEmbeddedConnectionReceiver, new SurfaceControl());
-        // DISPLAY_WIDTH = 600, DISPLAY_HEIGHT = 1000
-        // resize to 300x500 -> scale = 2.0
-        mirror.resize(300, 500);
+        mirror.updateScale(/* sessionToMirrorScale= */0.5f);
         Insets insets = Insets.of(10, 20, 30, 40);
 
         mirror.updateInsets(insets);

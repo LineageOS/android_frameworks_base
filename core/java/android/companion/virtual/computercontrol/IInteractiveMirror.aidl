@@ -30,8 +30,8 @@ oneway interface IInteractiveMirror {
     /** Sets whether the user can interact with the contents of the mirror. */
     void setInteractive(boolean interactive);
 
-    /** Resizes the mirror. */
-    void resize(int width, int height);
+    /** Updates the mirror scale. */
+    void updateScale(float sessionToMirrorScale);
 
     /** Propagates insets provided in the mirror's coordinate space to the session display. */
     void updateInsets(in Insets insets);
