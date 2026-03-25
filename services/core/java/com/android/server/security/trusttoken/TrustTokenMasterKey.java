@@ -18,6 +18,7 @@ package com.android.server.security.trusttoken;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.CancellationSignal;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Slog;
@@ -138,13 +139,18 @@ final class TrustTokenMasterKey {
     }
 
     @NonNull
-    TrustTokenBatchAttestation attest(@NonNull List<TrustTokenKey> keys) {
-        for (TrustTokenKey key : keys) {
+    TrustTokenBatchAttestation attest(
+            @NonNull List<TrustTokenKey> keys, CancellationSignal cancellation) {
+        MessageDigest digest = mHelper.sha256Digest();
+        for (int i = 0; i < keys.size(); i += 1) {
+            // It takes ~10ms to unwrap one key. Check for cancellation every 50 keys
+            // to balance between the cancellation latency and the performance.
+            if (i % 50 == 0) {
+                cancellation.throwIfCanceled();
+            }
+            var key = keys.get(i);
             // Verify the keys are valid and owned by this master key.
             mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
-        }
-        MessageDigest digest = mHelper.sha256Digest();
-        for (TrustTokenKey key : keys) {
             digest.update(key.getPublicKey());
         }
         byte[] batchHash = digest.digest();

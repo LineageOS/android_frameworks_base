@@ -32,6 +32,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Binder;
 import android.os.CancellationSignal;
+import android.os.OperationCanceledException;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.PermissionEnforcer;
@@ -415,34 +416,62 @@ public class TrustTokenManagerService extends SystemService {
     private final TrustTokenManagerInternal mInternal =
             new TrustTokenManagerInternal() {
                 @Override
-                public CancellationSignal refillTokens(
+                public void refillTokens(
                         TrustTokenProvider provider,
                         int num,
+                        CancellationSignal cancellation,
                         OutcomeReceiver<Void, Throwable> callback) {
-                    List<TrustTokenKey> keys = generateKeys(num);
-                    TrustTokenBatchAttestation attestation = attestKeys(keys);
-                    return provider.requestVerifiedDeviceTokens(
-                            keys,
-                            attestation,
-                            new OutcomeReceiver<
-                                    Pair<TrustConfiguration, List<byte[]>>, Throwable>() {
-                                @Override
-                                public void onResult(
-                                        Pair<TrustConfiguration, List<byte[]>> result) {
-                                    try {
-                                        updateTrustConfiguration(result.first);
-                                        addTrustTokens(keys, result.second);
-                                        callback.onResult(null);
-                                    } catch (Exception e) {
-                                        callback.onError(e);
-                                    }
-                                }
+                    List<TrustTokenKey> keys;
+                    TrustTokenBatchAttestation attestation;
+                    try {
+                        long startMs = mClock.elapsedRealtime();
+                        keys = generateKeys(num, cancellation);
+                        Slog.i(
+                                TAG,
+                                "Generated "
+                                        + num
+                                        + " keys in "
+                                        + (mClock.elapsedRealtime() - startMs)
+                                        + "ms");
+                        cancellation.throwIfCanceled();
+                        startMs = mClock.elapsedRealtime();
+                        attestation = attestKeys(keys, cancellation);
+                        Slog.i(
+                                TAG,
+                                "Attested "
+                                        + num
+                                        + " keys in "
+                                        + (mClock.elapsedRealtime() - startMs)
+                                        + "ms");
+                    } catch (OperationCanceledException e) {
+                        Slog.i(TAG, "Refill cancelled");
+                        callback.onError(e);
+                        return;
+                    }
+                    CancellationSignal remoteCancellation =
+                            provider.requestVerifiedDeviceTokens(
+                                    keys,
+                                    attestation,
+                                    new OutcomeReceiver<
+                                            Pair<TrustConfiguration, List<byte[]>>, Throwable>() {
+                                        @Override
+                                        public void onResult(
+                                                Pair<TrustConfiguration, List<byte[]>> result) {
+                                            try {
+                                                updateTrustConfiguration(result.first);
+                                                addTrustTokens(keys, result.second);
+                                                callback.onResult(null);
+                                            } catch (Exception e) {
+                                                callback.onError(e);
+                                            }
+                                        }
 
-                                @Override
-                                public void onError(Throwable throwable) {
-                                    callback.onError(throwable);
-                                }
-                            });
+                                        @Override
+                                        public void onError(Throwable throwable) {
+                                            callback.onError(throwable);
+                                        }
+                                    });
+                    cancellation.setOnCancelListener(() -> remoteCancellation.cancel());
                 }
 
                 @Override
@@ -463,16 +492,22 @@ public class TrustTokenManagerService extends SystemService {
                             });
                 }
 
-                private List<TrustTokenKey> generateKeys(int num) {
+                private List<TrustTokenKey> generateKeys(int num, CancellationSignal cancellation) {
                     var keys = new ArrayList<TrustTokenKey>(num);
                     for (int i = 0; i < num; ++i) {
+                        // It takes ~10ms to generate one key. Check for cancellation every 50 keys
+                        // to balance between the cancellation latency and the performance.
+                        if (i % 50 == 0) {
+                            cancellation.throwIfCanceled();
+                        }
                         keys.add(getOrInitMasterKey().generatePerTokenKey());
                     }
                     return keys;
                 }
 
-                private TrustTokenBatchAttestation attestKeys(List<TrustTokenKey> keys) {
-                    return getOrInitMasterKey().attest(keys);
+                private TrustTokenBatchAttestation attestKeys(
+                        List<TrustTokenKey> keys, CancellationSignal cancellation) {
+                    return getOrInitMasterKey().attest(keys, cancellation);
                 }
 
                 private void addTrustTokens(

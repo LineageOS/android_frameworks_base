@@ -24,12 +24,15 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -42,12 +45,13 @@ public class TrustTokenRefreshService extends JobService {
     private static final String NAMESPACE = "trust_token";
     private static final ComponentName REFRESH_SERVICE_COMPONENT =
             new ComponentName("android", TrustTokenRefreshService.class.getName());
-    private static final int REGULAR_REFRESH_JOB_ID = 1;
-    private static final int URGENT_REFRESH_JOB_ID = 2;
+    @VisibleForTesting static final int REGULAR_REFRESH_JOB_ID = 1;
+    @VisibleForTesting static final int URGENT_REFRESH_JOB_ID = 2;
 
     @NonNull private ExecutorService mExecutorService;
     @NonNull private TrustTokenManagerInternal mInternal;
     @Nullable private TrustTokenProvider mProvider;
+    private final HashMap<Integer, CancellationSignal> mCancellations = new HashMap<>();
 
     @Override
     public void onCreate() {
@@ -73,7 +77,7 @@ public class TrustTokenRefreshService extends JobService {
 
     @Override
     public void onDestroy() {
-        mExecutorService.close();
+        mExecutorService.shutdown();
     }
 
     @Override
@@ -107,9 +111,14 @@ public class TrustTokenRefreshService extends JobService {
                     } else if (params.getJobId() == REGULAR_REFRESH_JOB_ID) {
                         num = 5000;
                     }
+                    var cancellation = new CancellationSignal();
+                    synchronized (mCancellations) {
+                        mCancellations.put(params.getJobId(), cancellation);
+                    }
                     mInternal.refillTokens(
                             mProvider,
                             num,
+                            cancellation,
                             new OutcomeReceiver<Void, Throwable>() {
                                 @Override
                                 public void onResult(Void unused) {
@@ -149,8 +158,13 @@ public class TrustTokenRefreshService extends JobService {
     @Override
     public boolean onStopJob(JobParameters params) {
         Slog.i(TAG, "stop job " + params.toString());
-        // TODO(b/418280383): cancel the on-going request
-        return false;
+        synchronized (mCancellations) {
+            for (CancellationSignal cancellation : mCancellations.values()) {
+                cancellation.cancel();
+            }
+            mCancellations.clear();
+        }
+        return true;
     }
 
     static class Scheduler {

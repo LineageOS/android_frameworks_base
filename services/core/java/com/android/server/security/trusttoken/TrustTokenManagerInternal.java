@@ -21,8 +21,11 @@ import android.os.OutcomeReceiver;
 
 /** The internal interface for TrustTokenManagerService. */
 interface TrustTokenManagerInternal {
-    CancellationSignal refillTokens(
-            TrustTokenProvider provider, int num, OutcomeReceiver<Void, Throwable> callback);
+    void refillTokens(
+            TrustTokenProvider provider,
+            int num,
+            CancellationSignal cancellation,
+            OutcomeReceiver<Void, Throwable> callback);
 
     void cleanUpDatabase();
 }

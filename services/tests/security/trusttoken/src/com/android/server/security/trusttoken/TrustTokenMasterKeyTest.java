@@ -20,6 +20,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.*;
 
+import android.os.CancellationSignal;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Test;
@@ -106,7 +108,8 @@ public final class TrustTokenMasterKeyTest {
     public void attest_success() throws Exception {
         var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
         TrustTokenKey tokenKey = masterKey.generatePerTokenKey();
-        TrustTokenBatchAttestation attestation = masterKey.attest(Arrays.asList(tokenKey));
+        TrustTokenBatchAttestation attestation =
+                masterKey.attest(Arrays.asList(tokenKey), new CancellationSignal());
         assertThat(attestation.getBatchHash().length).isGreaterThan(0);
         assertThat(attestation.getSignature().length).isGreaterThan(0);
         assertThat(attestation.getCertificates().size()).isAtLeast(2);
@@ -125,7 +128,8 @@ public final class TrustTokenMasterKeyTest {
         var masterKey2 = TrustTokenMasterKey.generateMasterKey("trust_token2-");
         TrustTokenKey tokenKey = masterKey1.generatePerTokenKey();
         assertThrows(
-                IllegalArgumentException.class, () -> masterKey2.attest(Arrays.asList(tokenKey)));
+                IllegalArgumentException.class,
+                () -> masterKey2.attest(Arrays.asList(tokenKey), new CancellationSignal()));
     }
 
     private PublicKey decodeCoseKey(byte[] encoded) throws Exception {

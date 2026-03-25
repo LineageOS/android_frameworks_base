@@ -19,6 +19,7 @@ package com.android.server.security.trusttoken;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.ShellCommand;
 
@@ -74,6 +75,7 @@ final class TrustTokenShellCommand extends ShellCommand {
                     }
                     var provider =
                             new TrustTokenProvider(mContext, mExecutorService, providerComponent);
+                    var cancellation = new CancellationSignal();
                     if (wait) {
                         var done = new CountDownLatch(1);
                         var callback =
@@ -93,7 +95,7 @@ final class TrustTokenShellCommand extends ShellCommand {
                                         throwable.printStackTrace(errOut);
                                     }
                                 };
-                        var cancellation = mInternal.refillTokens(provider, num, callback);
+                        mInternal.refillTokens(provider, num, cancellation, callback);
                         if (!done.await(timeoutSeconds, TimeUnit.SECONDS)) {
                             errOut.println("Timed out while refilling tokens, cancelling");
                             cancellation.cancel();
@@ -102,6 +104,7 @@ final class TrustTokenShellCommand extends ShellCommand {
                         mInternal.refillTokens(
                                 provider,
                                 num,
+                                cancellation,
                                 new OutcomeReceiver<Void, Throwable>() {
                                     @Override
                                     public void onResult(Void unused) {}

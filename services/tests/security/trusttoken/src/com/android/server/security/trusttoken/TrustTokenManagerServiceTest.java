@@ -39,6 +39,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.app.StatsManager;
+import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -174,7 +175,7 @@ public final class TrustTokenManagerServiceTest {
         doReturn(CHALLENGE_RESPONSE)
                 .when(mMasterKey)
                 .sign(any(TrustTokenKey.class), aryEq(CHALLENGE));
-        doReturn(FAKE_ATTESTATION).when(mMasterKey).attest(any());
+        doReturn(FAKE_ATTESTATION).when(mMasterKey).attest(any(), any());
         doReturn(TRUST_TOKEN_KEY_1, TRUST_TOKEN_KEY_2).when(mMasterKey).generatePerTokenKey();
         mContext.getOrCreateTestableResources()
                 .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
@@ -249,7 +250,7 @@ public final class TrustTokenManagerServiceTest {
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void acquireVerifiedDeviceToken_success() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
-        mInternal.refillTokens(mProvider, 0, mCallback);
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         assertThrows(
                 TrustTokenUnavailableException.class,
                 () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
@@ -260,7 +261,7 @@ public final class TrustTokenManagerServiceTest {
                 .isEqualTo(AcquireTrustTokenCalled.Outcome.OUTCOME_TOKEN_EXHAUSTED);
 
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         var token = mManager.acquireVerifiedDeviceToken(CHALLENGE);
         log = getLogEvent(TrustTokenExtensionAtomsProto.acquireTrustTokenCalled);
         assertThat(log.getTokenType()).isEqualTo(TrustTokenType.TRUST_TOKEN_TYPE_DEVICE);
@@ -275,7 +276,7 @@ public final class TrustTokenManagerServiceTest {
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void verifyTrustTokenAndChallenge_success() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
-        mInternal.refillTokens(mProvider, 0, mCallback);
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         assertThat(
                         mManager.verifyTrustToken(
                                 new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE))
@@ -291,7 +292,7 @@ public final class TrustTokenManagerServiceTest {
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void verifyTrustTokenAndChallenge_errors() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
-        mInternal.refillTokens(mProvider, 0, mCallback);
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         assertThat(
                         mManager.verifyTrustToken(
                                 new TrustToken(TRUST_TOKEN_1),
@@ -304,7 +305,7 @@ public final class TrustTokenManagerServiceTest {
                 .isEqualTo(VerifyTrustTokenCalled.Outcome.OUTCOME_CHALLENGE_INCORRECT);
 
         setProviderResult(TRUST_CONFIGURATION_2, List.of());
-        mInternal.refillTokens(mProvider, 0, mCallback);
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         assertThat(
                         mManager.verifyTrustToken(
                                 new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE))
@@ -331,14 +332,14 @@ public final class TrustTokenManagerServiceTest {
     @Test
     public void refillTokens_success() {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
     }
 
     @Test
     public void refillTokens_invalidToken() {
         setProviderResult(TRUST_CONFIGURATION_2, List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(IllegalArgumentException.class));
     }
 
@@ -359,7 +360,7 @@ public final class TrustTokenManagerServiceTest {
                         .setUpdatedAt(Instant.ofEpochMilli(300000))
                         .build(),
                 List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
         TrustTokenState state = pullState();
         assertFalse(state.getAuthorityFallback());
@@ -383,7 +384,7 @@ public final class TrustTokenManagerServiceTest {
                                 Instant.ofEpochMilli(300000 + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS))
                         .build(),
                 List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
         TrustTokenState state = pullState();
         assertFalse(state.getAuthorityFallback());
@@ -406,7 +407,7 @@ public final class TrustTokenManagerServiceTest {
                         .setUpdatedAt(Instant.ofEpochMilli(300000))
                         .build(),
                 List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
         TrustTokenState state = pullState();
         assertFalse(state.getAuthorityFallback());
@@ -429,7 +430,7 @@ public final class TrustTokenManagerServiceTest {
                                 Instant.ofEpochMilli(300000 + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS))
                         .build(),
                 List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 1, mCallback);
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
         TrustTokenState state = pullState();
         assertTrue(state.getAuthorityFallback());
@@ -439,7 +440,7 @@ public final class TrustTokenManagerServiceTest {
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void refillTokens_keysAndTokensInOrder() {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
         var tokens =
                 List.of(
@@ -453,7 +454,7 @@ public final class TrustTokenManagerServiceTest {
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void refillTokens_keysAndTokensOutOfOrder() {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_2, TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
         var tokens =
                 List.of(
@@ -466,14 +467,14 @@ public final class TrustTokenManagerServiceTest {
     @Test
     public void refillTokens_missingToken() {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(IllegalArgumentException.class));
     }
 
     @Test
     public void refillTokens_duplicateToken() {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(IllegalArgumentException.class));
     }
 
@@ -481,17 +482,17 @@ public final class TrustTokenManagerServiceTest {
     public void refillTokens_duplicateKey() {
         doReturn(TRUST_TOKEN_KEY_1, TRUST_TOKEN_KEY_1).when(mMasterKey).generatePerTokenKey();
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_1));
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(IllegalArgumentException.class));
     }
 
     @Test
     public void refillTokens_requestSeemsValid() {
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mProvider)
                 .requestVerifiedDeviceTokens(
                         argThat((keys) -> keys.size() == 2), notNull(), notNull());
-        mInternal.refillTokens(mProvider, 3, mCallback);
+        mInternal.refillTokens(mProvider, 3, new CancellationSignal(), mCallback);
         verify(mProvider)
                 .requestVerifiedDeviceTokens(
                         argThat((keys) -> keys.size() == 3), notNull(), notNull());
@@ -503,13 +504,13 @@ public final class TrustTokenManagerServiceTest {
         assertFalse(state.getHasTrustAnchor());
 
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
-        mInternal.refillTokens(mProvider, 0, mCallback);
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         state = pullState();
         assertTrue(state.getHasTrustAnchor());
         assertThat(state.getRootKeyCount()).isEqualTo(1);
 
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
-        mInternal.refillTokens(mProvider, 2, mCallback);
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         state = pullState();
         assertThat(state.getDeviceTokenCount()).isEqualTo(2);
     }
