@@ -217,6 +217,10 @@ public final class BatteryStatsService extends IBatteryStats.Stub
     private final Clock mClock = Clock.SYSTEM_CLOCK;
     private final ConditionVariable mSystemReady = new ConditionVariable(false);
 
+    // Internal helper class for delegating external notifications to the internal Handler.
+    // TODO(b/489331065): Introduce lockless version of BatteryStatsServiceProxy behind a flag.
+    private final BatteryStatsServiceProxy mProxy = new LockingProxy();
+
     private final Object mPowerStatsLock = new Object();
     @GuardedBy("mPowerStatsLock")
     private PowerStatsInternal mPowerStatsInternal = null;
@@ -3755,24 +3759,24 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     void updateBatteryStatsOnActivityUsage(final String packageName, final String className,
             final int uid, final int userId, final boolean resumed) {
-        synchronized (mClock) {
-            final long elapsedRealtime = mClock.elapsedRealtime();
-            final long uptime = mClock.uptimeMillis();
-            mHandler.post(() -> {
-                synchronized (mStats) {
-                    if (resumed) {
-                        mStats.noteActivityResumedLocked(uid, elapsedRealtime, uptime);
-                    } else {
-                        mStats.noteActivityPausedLocked(uid, elapsedRealtime, uptime);
-                    }
-                }
-            });
-        }
+        mProxy.updateBatteryStatsOnActivityUsage(uid, resumed);
         FrameworkStatsLog.write(FrameworkStatsLog.ACTIVITY_FOREGROUND_STATE_CHANGED,
                 uid, packageName, className,
                 resumed
                         ? FrameworkStatsLog.ACTIVITY_FOREGROUND_STATE_CHANGED__STATE__FOREGROUND
                         : FrameworkStatsLog.ACTIVITY_FOREGROUND_STATE_CHANGED__STATE__BACKGROUND);
+    }
+
+    /** Should only be called on the internal BatteryStatsService's Handler. */
+    private void noteActivityUsageForUid(
+            final long elapsedRealtime, final long uptime, final int uid, final boolean resumed) {
+        synchronized (mStats) {
+            if (resumed) {
+                mStats.noteActivityResumedLocked(uid, elapsedRealtime, uptime);
+            } else {
+                mStats.noteActivityPausedLocked(uid, elapsedRealtime, uptime);
+            }
+        }
     }
 
     void noteProcessDied(final int uid, final int pid) {
@@ -3951,5 +3955,35 @@ public final class BatteryStatsService extends IBatteryStats.Stub
         super.suspendBatteryInput_enforcePermission();
 
         mBatteryManagerInternal.suspendBatteryInput();
+    }
+
+    /**
+     * Abstract interface used for delegating external notifications about battery events to the
+     * internal Handler. This layer is responsible for taking timestamps consistent with the order
+     * of processing these external notification on the internal BatteryStatsService's Handler i.e.
+     * if two events are processed one after the other on the internal Handler, their respective
+     * timestamps must be ordered as such.
+     */
+    private interface BatteryStatsServiceProxy {
+        void updateBatteryStatsOnActivityUsage(int uid, boolean resumed);
+    }
+
+    /**
+     * Current implementation of BatteryStatsServiceProxy that takes a lock on {@code mClock} when
+     * taking timestamp values and posting an event onto the internal Handler to ensure consistency
+     * of timestamp ordering and event ordering.
+     */
+    private class LockingProxy implements BatteryStatsServiceProxy {
+        @Override
+        public void updateBatteryStatsOnActivityUsage(int uid, boolean resumed) {
+            synchronized (mClock) {
+                final long elapsedRealtime = mClock.elapsedRealtime();
+                final long uptime = mClock.uptimeMillis();
+                mHandler.post(
+                        () -> {
+                            noteActivityUsageForUid(elapsedRealtime, uptime, uid, resumed);
+                        });
+            }
+        }
     }
 }
