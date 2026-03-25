@@ -225,11 +225,9 @@ import static android.app.admin.ProvisioningException.ERROR_ADMIN_PACKAGE_INSTAL
 import static android.app.admin.ProvisioningException.ERROR_PRE_CONDITION_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_PROFILE_CREATION_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_REMOVE_NON_REQUIRED_APPS_FAILED;
-import static android.app.admin.ProvisioningException.ERROR_SET_DEVICE_CONTROLLER_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_SETTING_PROFILE_OWNER_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_SET_DEVICE_OWNER_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_STARTING_PROFILE_FAILED;
-import static android.app.admin.ProvisioningException.ERROR_UNKNOWN;
 import static android.app.supervision.flags.Flags.enableRemoveDeviceAdminChecksForResetPasswordToken;
 import static android.content.Context.RECEIVER_NOT_EXPORTED;
 import static android.content.Intent.ACTION_MANAGED_PROFILE_AVAILABLE;
@@ -3667,7 +3665,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public void forceRemoveActiveAdmin(ComponentName adminReceiver, int userHandle) {
-        if (!mHasFeature) {
+        boolean shouldSkipFeatureCheckForRetailDemo =
+                Flags.forceRemoveAdminSkipFeatureCheckForRetailDemo()
+                    && shouldEnableForRetailDemoPackage(adminReceiver.getPackageName());
+        if (!mHasFeature && !shouldSkipFeatureCheckForRetailDemo) {
             return;
         }
         Objects.requireNonNull(adminReceiver, "ComponentName is null");
