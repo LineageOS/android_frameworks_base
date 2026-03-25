@@ -31,6 +31,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import javax.inject.Inject
 
 class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewModel {
@@ -96,6 +97,21 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
     }
 
     override fun onItemClicked(item: HeadlineItemViewModel) {
+        when (val clickBehavior = item.clickBehavior) {
+            is OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification -> {
+                clickBehavior.onClick()
+            }
+            is OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification -> {
+                clickBehavior.onClick()
+            }
+            // TODO(b/489457110): Support expandables
+            is OngoingActivityChipModel.ClickBehavior.ExpandAction,
+            OngoingActivityChipModel.ClickBehavior.None -> {}
+        }
+    }
+
+    override fun onDotClicked(item: HeadlineItemViewModel) {
+        // Animate (or snap) to the item
         animateOrSnapTo(item.key.toSceneKey())
     }
 

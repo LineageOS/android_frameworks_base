@@ -59,6 +59,7 @@ constructor(
                         key = HeadlineItemKey.HeadlineChipItemKey(it.key),
                         startContents = it.startContents(),
                         endContents = it.endContents(),
+                        clickBehavior = it.clickBehavior,
                     )
                 }
             } else {

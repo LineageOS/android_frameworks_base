@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +55,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -78,6 +80,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
 import com.android.systemui.statusbar.chips.ui.compose.neverDecreaseWidth
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.viewmodel.formatTimeRemainingData
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberTimeRemainingState
@@ -127,6 +130,7 @@ public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier)
                         previousItem,
                         nextItem,
                         viewModel::onItemClicked,
+                        viewModel::onDotClicked,
                         viewModel::iconView,
                     )
                 }
@@ -170,13 +174,7 @@ private fun ContentScope.HeadlineBriefItemScene(
 ) {
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
-            Box(
-                modifier =
-                    Modifier.element(item.key.toPillElementKey())
-                        .clickable { onItemClicked(item) }
-                        .clip(CircleShape)
-                        .background(color = Color.Black)
-            ) {
+            HeadlinePill(item, onItemClicked) {
                 HeadlineBriefPill(
                     startContent = {
                         HeadlineItemContents(
@@ -200,11 +198,35 @@ private fun ContentScope.HeadlineBriefItemScene(
 }
 
 @Composable
+private fun ContentScope.HeadlinePill(
+    item: HeadlineItemViewModel,
+    onItemClicked: (HeadlineItemViewModel) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isClickable = item.clickBehavior !is ClickBehavior.None
+    val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
+    Box(
+        // TODO(b/489457110): Support expandables
+        modifier =
+            modifier
+                .element(item.key.toPillElementKey())
+                .clip(CircleShape)
+                .background(color = Color.Black)
+                .clickable(enabled = isClickable, onClickLabel = clickLabel) {
+                    onItemClicked(item)
+                },
+        content = content,
+    )
+}
+
+@Composable
 private fun ContentScope.HeadlineItemScene(
     item: HeadlineItemViewModel,
     previousItem: HeadlineItemViewModel?,
     nextItem: HeadlineItemViewModel?,
     onItemClicked: (HeadlineItemViewModel) -> Unit,
+    onDotClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     modifier: Modifier = Modifier,
 ) {
@@ -214,26 +236,19 @@ private fun ContentScope.HeadlineItemScene(
             DotIndicator(
                 modifier = Modifier.align(Alignment.CenterStart).offset(-DotIndicatorOffset),
                 item = previousItem,
-                onClick = onItemClicked,
+                onClick = onDotClicked,
             )
 
             // Dot indicator after the pill.
             DotIndicator(
                 modifier = Modifier.align(Alignment.CenterEnd).offset(DotIndicatorOffset),
                 item = nextItem,
-                onClick = onItemClicked,
+                onClick = onDotClicked,
             )
 
             // Pill.
-            Box(
-                // TODO(b/449675581): Use Modifier.expandable() instead once it is public.
-                modifier =
-                    Modifier.element(item.key.toPillElementKey())
-                        .clip(CircleShape)
-                        .clickable { onItemClicked(item) }
-                        .background(color = Color.Black)
-            ) {
-                HeadlinePill(
+            HeadlinePill(item, onItemClicked) {
+                HeadlinePillContentsLayout(
                     startContent = {
                         HeadlineItemContents(
                             key = item.key.toStartContentElementKey(),
@@ -308,7 +323,7 @@ private fun ContentScope.DotIndicator(
 }
 
 @Composable
-private fun HeadlinePill(
+private fun HeadlinePillContentsLayout(
     startContent: @Composable () -> Unit,
     endContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,

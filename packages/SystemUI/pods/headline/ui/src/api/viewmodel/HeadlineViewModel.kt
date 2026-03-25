@@ -58,11 +58,11 @@ public interface HeadlineViewModel {
      */
     public val briefs: List<HeadlineBriefItemViewModel>
 
-    /**
-     * Called when an item is clicked, whether it was shown as the current item/scene/pill or shown
-     * as a dot indicator.
-     */
+    /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
     public fun onItemClicked(item: HeadlineItemViewModel)
+
+    /** Called when a collapsed item is clicked, i.e. it is shown as a dot indicator. */
+    public fun onDotClicked(item: HeadlineItemViewModel)
 
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],

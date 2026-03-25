@@ -62,6 +62,10 @@ class FakeHeadlineViewModel(
         onItemClicked.invoke(item)
     }
 
+    override fun onDotClicked(item: HeadlineItemViewModel) {
+        onItemClicked.invoke(item)
+    }
+
     override fun iconView(key: String): ImageView? = iconViewStore.invoke(key)
 
     override var uiBounds: Rect by mutableStateOf(Rect.Zero)

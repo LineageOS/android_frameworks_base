@@ -16,6 +16,8 @@
 
 package com.android.systemui.headline.ui.viewmodel
 
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
+
 /** A single item in the Headline. */
 sealed interface HeadlineItemViewModel {
     /** The unique key for this item. */
@@ -48,15 +50,20 @@ sealed interface HeadlineItemViewModel {
      */
     val endContents: List<HeadlineItemContent>
 
+    /** The [ClickBehavior] to use for this item. */
+    val clickBehavior: ClickBehavior
+
     data class HeadlineBriefItemViewModel(
         override val key: HeadlineItemKey.HeadlineBriefItemKey,
         override val startContents: List<HeadlineItemContent>,
         override val endContents: List<HeadlineItemContent>,
+        override val clickBehavior: ClickBehavior = ClickBehavior.None,
     ) : HeadlineItemViewModel
 
     data class HeadlineChipItemViewModel(
         override val key: HeadlineItemKey.HeadlineChipItemKey,
         override val startContents: List<HeadlineItemContent>,
         override val endContents: List<HeadlineItemContent>,
+        override val clickBehavior: ClickBehavior = ClickBehavior.None,
     ) : HeadlineItemViewModel
 }
