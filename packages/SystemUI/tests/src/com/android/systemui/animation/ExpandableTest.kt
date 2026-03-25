@@ -21,10 +21,14 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import android.view.View
+import android.widget.FrameLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -41,6 +45,8 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper
 class ExpandableTest : SysuiTestCase() {
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+
     private lateinit var expandable: Expandable
     private lateinit var source1: TransitionSource
     private lateinit var source2: TransitionSource
@@ -117,6 +123,89 @@ class ExpandableTest : SysuiTestCase() {
         val controller = expandable.activityTransitionController()
 
         assertThat(controller).isSameInstanceAs(mockController)
+    }
+
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_SHARED_CONTAINER)
+    @Test
+    fun containerTransitionController_returnsControllerFromSource() {
+        kosmos.runTest {
+            var started = false
+            var ended = false
+            val containerController =
+                FakeSharedContainerTransitionController(
+                    FrameLayout(context),
+                    onStart = { started = true },
+                    onEnd = { ended = true },
+                )
+            whenever(source1.containerTransitionController()).thenReturn(containerController)
+            expandable.addSource(source1)
+
+            val controller = expandable.containerTransitionController(isTarget = true)
+            assertThat(controller).isNotNull()
+
+            val internalController = controller!!.createTransitionController()
+            internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(started).isTrue()
+
+            internalController.onTransitionAnimationEnd(isExpandingFullyAbove = true)
+            assertThat(ended).isTrue()
+        }
+    }
+
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_SHARED_CONTAINER)
+    @Test
+    fun containerTransitionController_setsPresent() {
+        kosmos.runTest {
+            val containerController = FakeSharedContainerTransitionController(FrameLayout(context))
+            whenever(source1.containerTransitionController()).thenReturn(containerController)
+            expandable.addSource(source1)
+            assertThat(expandable.shouldBePresent(default = true)).isTrue()
+            assertThat(expandable.shouldBePresent(default = false)).isFalse()
+
+            var controller = expandable.containerTransitionController(isTarget = false)
+            assertThat(expandable.shouldBePresent(default = false)).isTrue()
+            var internalController = controller!!.createTransitionController()
+            internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBePresent(default = false)).isTrue()
+            internalController.onTransitionAnimationEnd(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBePresent(default = false)).isFalse()
+
+            controller = expandable.containerTransitionController(isTarget = true)
+            assertThat(expandable.shouldBePresent(default = false)).isTrue()
+            internalController = controller!!.createTransitionController()
+            internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBePresent(default = false)).isTrue()
+            internalController.onTransitionAnimationEnd(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBePresent(default = false)).isFalse()
+        }
+    }
+
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_SHARED_CONTAINER)
+    @Test
+    fun containerTransitionController_setsInvisible_onlyIfTarget() {
+        kosmos.runTest {
+            val containerController = FakeSharedContainerTransitionController(FrameLayout(context))
+            whenever(source1.containerTransitionController()).thenReturn(containerController)
+            expandable.addSource(source1)
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+            assertThat(expandable.shouldBeVisible(default = false)).isFalse()
+
+            var controller = expandable.containerTransitionController(isTarget = false)
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+            var internalController = controller!!.createTransitionController()
+            internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+            internalController.onTransitionAnimationEnd(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+
+            controller = expandable.containerTransitionController(isTarget = true)
+            assertThat(expandable.shouldBeVisible(default = true)).isFalse()
+            internalController = controller!!.createTransitionController()
+            internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+            internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+        }
     }
 
     @Test

@@ -18,7 +18,12 @@ package com.android.systemui.animation
 
 import android.content.ComponentName
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * A long-lived coordinator for a logical transition.
@@ -42,6 +47,8 @@ class Expandable(
 
     // Hide the source if the associated launch is visible.
     private var isSourceVisible: Boolean = true
+    private var shouldBeInvisibleForAnimation by mutableStateOf(false)
+    private var shouldBePresentForAnimation by mutableStateOf(false)
 
     constructor(transitionSource: TransitionSource) : this(setOf(transitionSource))
 
@@ -54,6 +61,32 @@ class Expandable(
     private fun updateSourceVisibility(sourceVisible: Boolean) {
         isSourceVisible = sourceVisible
         transitionSources.forEach { source -> source.isSourceVisible = sourceVisible }
+    }
+
+    /**
+     * Controls whether the source of this expandable should be visible, based on the [default]
+     * value requested by the user and the internal animation override. The latter is backed by a
+     * [MutableState], so this function can be used by Compose if needed.
+     */
+    fun shouldBeVisible(default: Boolean): Boolean {
+        return if (SharedContainerTransitionAnimator.isEnabled()) {
+            !shouldBeInvisibleForAnimation && default
+        } else {
+            default
+        }
+    }
+
+    /**
+     * Controls whether the source of this expandable should be present, based on the [default]
+     * value requested by the user and the internal animation override. The latter is backed by a
+     * [MutableState], so this function can be used by Compose if needed.
+     */
+    fun shouldBePresent(default: Boolean): Boolean {
+        return if (SharedContainerTransitionAnimator.isEnabled()) {
+            shouldBePresentForAnimation || default
+        } else {
+            default
+        }
     }
 
     /**
@@ -145,6 +178,40 @@ class Expandable(
                 returnCujType,
                 isEphemeral,
             )
+    }
+
+    /**
+     * Create a [SharedContainerTransitionAnimator.Controller] that can be used to expand this
+     * [Expandable] into another or another into this one, or return `null` if this [Expandable]
+     * should not be animated (e.g. if it is currently not attached or visible).
+     */
+    suspend fun containerTransitionController(
+        isTarget: Boolean
+    ): SharedContainerTransitionAnimator.Controller? {
+        SharedContainerTransitionAnimator.assertEnabled()
+
+        if (isTarget) shouldBeInvisibleForAnimation = true
+        shouldBePresentForAnimation = true
+
+        val source = snapshotFlow { transitionSources }.first { it.isNotEmpty() }.first()
+        return source.containerTransitionController()?.let { containerController ->
+            object : SharedContainerTransitionAnimator.Controller by containerController {
+                override fun createTransitionController(): TransitionAnimator.Controller {
+                    val delegate = containerController.createTransitionController()
+                    return object : TransitionAnimator.Controller by delegate {
+                        override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
+                            delegate.onTransitionAnimationStart(isExpandingFullyAbove)
+                            if (isTarget) shouldBeInvisibleForAnimation = false
+                        }
+
+                        override fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {
+                            delegate.onTransitionAnimationEnd(isExpandingFullyAbove)
+                            shouldBePresentForAnimation = false
+                        }
+                    }
+                }
+            }
+        }
     }
 
     companion object {

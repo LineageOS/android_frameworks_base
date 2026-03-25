@@ -34,6 +34,7 @@ import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
+import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.animation.TransitionSource
 
@@ -120,6 +121,7 @@ class ComposeTransitionSource(
     private val transitionDelegate: TransitionDelegate =
         TransitionDelegate(
             shape,
+            color,
             composeViewRoot,
             density,
             layoutDirection,
@@ -153,5 +155,10 @@ class ComposeTransitionSource(
             component,
             returnCujType,
         )
+    }
+
+    override fun containerTransitionController(): SharedContainerTransitionAnimator.Controller {
+        SharedContainerTransitionAnimator.assertEnabled()
+        return transitionDelegate.containerController()
     }
 }

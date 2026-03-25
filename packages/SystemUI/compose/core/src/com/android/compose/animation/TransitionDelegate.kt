@@ -24,8 +24,10 @@ import android.view.ViewRootImpl
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.Density
@@ -34,14 +36,17 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
+import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.animation.TransitionSource
+import com.android.systemui.animation.WindowSyncTransitionController
 import kotlin.math.roundToInt
 
 /** Holds the actual implementation details and business logic for the transitions. */
 class TransitionDelegate(
     // Immutable Data dependencies
     private val shape: Shape,
+    private val color: () -> Color,
     private val composeViewRoot: View,
     private val density: Density,
     private val layoutDirection: LayoutDirection,
@@ -92,6 +97,13 @@ class TransitionDelegate(
                 if (!isComposed()) return null
                 return dialogController(cuj)
             }
+
+            override fun containerTransitionController():
+                SharedContainerTransitionAnimator.Controller? {
+                SharedContainerTransitionAnimator.assertEnabled()
+                if (!isComposed()) return null
+                return containerController()
+            }
         }
     }
 
@@ -134,23 +146,12 @@ class TransitionDelegate(
     }
 
     fun dialogController(cuj: DialogCuj?): DialogTransitionAnimator.Controller {
-        return object : DialogTransitionAnimator.Controller {
+        val windowSync = windowSyncController()
+        return object :
+            DialogTransitionAnimator.Controller, WindowSyncTransitionController by windowSync {
             override val viewRoot: ViewRootImpl? = composeViewRoot.viewRootImpl
             override val dialogIdentity: Any = this@TransitionDelegate
             override val cuj: DialogCuj? = cuj
-
-            override fun startDrawingInOverlayOf(viewGroup: ViewGroup) {
-                val newOverlay = viewGroup.overlay as ViewGroupOverlay
-                if (newOverlay != mutableTransitionState.overlay) {
-                    mutableTransitionState.overlay = newOverlay
-                }
-            }
-
-            override fun stopDrawingInOverlay() {
-                if (mutableTransitionState.overlay != null) {
-                    mutableTransitionState.overlay = null
-                }
-            }
 
             override fun createTransitionController(): TransitionAnimator.Controller {
                 val delegate = transitionController()
@@ -186,6 +187,36 @@ class TransitionDelegate(
             }
         }
     }
+
+    fun containerController(): SharedContainerTransitionAnimator.Controller {
+        SharedContainerTransitionAnimator.assertEnabled()
+        val windowSync = windowSyncController()
+        return object :
+            SharedContainerTransitionAnimator.Controller,
+            WindowSyncTransitionController by windowSync {
+            override val transitionContainer: ViewGroup = composeViewRoot as ViewGroup
+            override val backgroundColor: Int = color().toArgb()
+
+            override fun createTransitionController(): TransitionAnimator.Controller =
+                transitionController()
+        }
+    }
+
+    private fun windowSyncController(): WindowSyncTransitionController =
+        object : WindowSyncTransitionController {
+            override fun startDrawingInOverlayOf(viewGroup: ViewGroup) {
+                val newOverlay = viewGroup.overlay as ViewGroupOverlay
+                if (newOverlay != mutableTransitionState.overlay) {
+                    mutableTransitionState.overlay = newOverlay
+                }
+            }
+
+            override fun stopDrawingInOverlay() {
+                if (mutableTransitionState.overlay != null) {
+                    mutableTransitionState.overlay = null
+                }
+            }
+        }
 
     /** Private helper containing the common animator state logic. */
     private fun transitionController(): TransitionAnimator.Controller {
