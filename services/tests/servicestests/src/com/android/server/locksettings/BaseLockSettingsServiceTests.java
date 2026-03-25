@@ -25,9 +25,12 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.app.IActivityManager;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
@@ -83,7 +86,7 @@ import java.util.Arrays;
 
 @RunWith(AndroidJUnit4.class)
 public abstract class BaseLockSettingsServiceTests {
-    protected static final int PRIMARY_USER_ID = 0;
+    protected static final int PRIMARY_USER_ID = UserHandle.USER_SYSTEM;
     protected static final int MANAGED_PROFILE_USER_ID = 12;
     protected static final int TURNED_OFF_PROFILE_USER_ID = 17;
     protected static final int SECONDARY_USER_ID = 20;
@@ -109,6 +112,7 @@ public abstract class BaseLockSettingsServiceTests {
     UserManager mUserManager;
     SupervisionManagerInternal mSupervisionManagerInternal;
     FakeStorageManager mStorageManager;
+    IStorageManager mMockIStorageManager;
     IActivityManager mActivityManager;
     DevicePolicyManager mDevicePolicyManager;
     DevicePolicyManagerInternal mDevicePolicyManagerInternal;
@@ -143,6 +147,7 @@ public abstract class BaseLockSettingsServiceTests {
         mUserManager = mock(UserManager.class);
         mSupervisionManagerInternal = mock(SupervisionManagerInternal.class);
         mStorageManager = new FakeStorageManager();
+        mMockIStorageManager = mock(IStorageManager.class);
         mActivityManager = mock(IActivityManager.class);
         mDevicePolicyManager = mock(DevicePolicyManager.class);
         mDevicePolicyManagerInternal = mock(DevicePolicyManagerInternal.class);
@@ -204,7 +209,7 @@ public abstract class BaseLockSettingsServiceTests {
                         mStrongAuth,
                         mStrongAuthTracker,
                         mActivityManager,
-                        mock(IStorageManager.class),
+                        mMockIStorageManager,
                         setUpStorageManagerInternalMock(),
                         mSpManager,
                         mSupervisionManagerInternal,
@@ -396,6 +401,22 @@ public abstract class BaseLockSettingsServiceTests {
                 return null;
             }
         }).when(mFaceManager).removeAll(eq(userId), any());
+    }
+
+    protected final void mockIsUserRunning(@UserIdInt int userId, boolean running) {
+        when(mUserManagerInternal.isUserRunning(userId)).thenReturn(running);
+    }
+
+    protected final void mockExceptionOnIsUserRunning(@UserIdInt int userId) {
+        when(mUserManagerInternal.isUserRunning(userId)).thenThrow(new RuntimeException("D'OH!"));
+    }
+
+    protected final void verifyCeStorageLocked(@UserIdInt int userId) throws RemoteException {
+        verify(mMockIStorageManager).lockCeStorage(userId);
+    }
+
+    protected final void verifyCeStorageNotLocked(@UserIdInt int userId) throws RemoteException {
+        verify(mMockIStorageManager, never()).lockCeStorage(userId);
     }
 
     @After
