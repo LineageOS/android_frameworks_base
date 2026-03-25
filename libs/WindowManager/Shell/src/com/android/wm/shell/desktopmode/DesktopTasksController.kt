@@ -145,7 +145,6 @@ import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
 import com.android.wm.shell.desktopmode.data.persistence.DesktopTaskTilingState
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
-import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityUtils
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -283,7 +282,6 @@ class DesktopTasksController(
     private val desktopTasksTransitionObserver: DesktopTasksTransitionObserver,
     private val snapController: SnapController,
     private val desktopRemoteListener: DesktopRemoteListener,
-    private val desktopWallpaperActivityUtils: DesktopWallpaperActivityUtils,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -2318,9 +2316,11 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-        if (!Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix()
-            || Flags.updateDesktopScrimOnDesktopTaskLaunch()
-            || task == null ) {
+        if (
+            !Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix() ||
+                Flags.updateDesktopScrimOnDesktopTaskLaunch() ||
+                task == null
+        ) {
             return
         }
         desktopScrimController.updateDesktopScrimIfNeeded(task.displayId, userId)
@@ -3509,8 +3509,7 @@ class DesktopTasksController(
         )
         // Move home to front, ensures that we go back home when all desktop windows are closed
         moveHomeTaskToTop(displayId = displayId, wct = wct)
-        // Currently, we only handle the desktop on the default display really.
-        if (desktopWallpaperActivityUtils.hasDesktopWallpaperActivityEnabled(displayId)) {
+        if (!desktopState.shouldShowHomeBehindDesktop) {
             // Add translucent wallpaper activity to show the wallpaper underneath.
             addWallpaperActivity(displayId, wct)
         }
