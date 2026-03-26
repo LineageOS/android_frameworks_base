@@ -301,7 +301,6 @@ import android.util.AtomicFile;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.Pair;
-import android.util.Slog;
 import android.util.SparseArray;
 import android.util.Xml;
 import android.view.accessibility.AccessibilityManager;
@@ -532,6 +531,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Mock private ConditionProviders mConditionProviders;
     private ManagedServices.ManagedServiceInfo mListenerInfo;
     private ManagedServices.ManagedServiceInfo mListenerSecondaryInfo;
+    private ServiceInfo mServiceInfo;
     @Mock private ICompanionDeviceManager mCompanionMgr;
     @Mock SnoozeHelper mSnoozeHelper;
     GroupHelper mGroupHelper;
@@ -847,11 +847,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         List<ResolveInfo> approved = new ArrayList<>();
         ResolveInfo resolve = new ResolveInfo();
         approved.add(resolve);
-        ServiceInfo info = new ServiceInfo();
-        info.packageName = mAssistantComponent.getPackageName();
-        info.name = mAssistantComponent.getClassName();
-        info.permission = Manifest.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE;
-        resolve.serviceInfo = info;
+        mServiceInfo = new ServiceInfo();
+        mServiceInfo.packageName = mAssistantComponent.getPackageName();
+        mServiceInfo.name = mAssistantComponent.getClassName();
+        mServiceInfo.permission = Manifest.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE;
+        resolve.serviceInfo = mServiceInfo;
+        when(mPackageManager.getServiceInfo(eq(mAssistantComponent), anyLong(),
+                anyInt())).thenReturn(mServiceInfo);
         when(mPackageManagerClient.queryIntentServicesAsUser(any(), anyInt(), anyInt()))
                 .thenReturn(approved);
         TestableResources tr = mContext.getOrCreateTestableResources();
@@ -7829,6 +7831,56 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testLoadPolicyXml_skipsProfileUsersWithFlagOn() throws Exception {
+        final String policyXml = "<notification-policy version=\"1\">"
+                + "<ranking></ranking>"
+                + "<enabled_listeners>"
+                + "<service_listing approved=\"test\" user=\"" + mZero.id + "\" primary=\"true\" />"
+                + "</enabled_listeners>"
+                + "<enabled_assistants>"
+                + "<service_listing approved=\"" + mAssistantComponent.flattenToString()
+                + "\" user=\"" + mZero.id + "\" primary=\"true\" />"
+                + "<service_listing approved=\"" + mAssistantComponent.flattenToString()
+                + "\" user=\"" + mZeroManagedProfile.id + "\" primary=\"true\" />"
+                + "</enabled_assistants>"
+                + "</notification-policy>";
+        FileOutputStream fos = mPolicyFile.startWrite();
+        fos.write(policyXml.getBytes());
+        mPolicyFile.finishWrite(fos);
+        mService.loadPolicyFile();
+
+        verify(mAssistants, times(1)).readXml(any(), any(), anyBoolean(), anyInt(), any());
+        verify(mAssistants, times(1)).registerService(any(), eq(mZero.id));
+        verify(mAssistants, never()).registerService(any(), eq(mZeroManagedProfile.id));
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testLoadPolicyXml_registersAllUsersWithFlagOff() throws Exception {
+        final String policyXml = "<notification-policy version=\"1\">"
+                + "<ranking></ranking>"
+                + "<enabled_listeners>"
+                + "<service_listing approved=\"test\" user=\"" + mZero.id + "\" primary=\"true\" />"
+                + "</enabled_listeners>"
+                + "<enabled_assistants>"
+                + "<service_listing approved=\"" + mAssistantComponent.flattenToString()
+                + "\" user=\"" + mZero.id + "\" primary=\"true\" />"
+                + "<service_listing approved=\"" + mAssistantComponent.flattenToString()
+                + "\" user=\"" + mZeroManagedProfile.id + "\" primary=\"true\" />"
+                + "</enabled_assistants>"
+                + "</notification-policy>";
+        FileOutputStream fos = mPolicyFile.startWrite();
+        fos.write(policyXml.getBytes());
+        mPolicyFile.finishWrite(fos);
+        mService.loadPolicyFile();
+
+        verify(mAssistants, times(1)).readXml(any(), any(), anyBoolean(), anyInt(), any());
+        verify(mAssistants, times(1)).registerService(any(), eq(mZero.id));
+        verify(mAssistants, times(1)).registerService(any(), eq(mZeroManagedProfile.id));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyRestore_containsPolicyAndRules() throws Exception {
         NotificationRuleManager ruleManager = mock(NotificationRuleManager.class);
         mService.setNotificationRuleManager(ruleManager);
@@ -8478,8 +8530,10 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyAdjustmentMultiUser_notAllowed() throws Exception {
-        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
+                mZeroManagedProfile.id);
         mService.addNotification(r);
 
         Bundle signals = new Bundle();
@@ -8487,7 +8541,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 USER_SENTIMENT_NEGATIVE);
         Adjustment adjustment = new Adjustment(
                 r.getSbn().getPackageName(), r.getKey(), signals, "", r.getUser().getIdentifier());
-        mBinderService.applyAdjustmentFromAssistant(mAssistantManagedProfile, adjustment);
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
 
         NotificationManagerService.PostNotificationRunnable runnable =
                 mService.new PostNotificationRunnable(r.getKey(),
@@ -8499,6 +8553,34 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         assertThat(r.getUserSentiment()).isEqualTo(USER_SENTIMENT_NEUTRAL);
         verify(mWorkerHandler, timeout(300).times(0)).scheduleSendRankingUpdate();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testApplyAdjustmentToProfileOfUser_allowedWithFlagOn() throws Exception {
+        // notification record is for managed profile, which will then be adjusted from the parent
+        // user's assistant
+        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
+                mZeroManagedProfile.id);
+        mService.addNotification(r);
+
+        Bundle signals = new Bundle();
+        signals.putInt(Adjustment.KEY_USER_SENTIMENT,
+                USER_SENTIMENT_NEGATIVE);
+        Adjustment adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "", r.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+
+        NotificationManagerService.PostNotificationRunnable runnable =
+                mService.new PostNotificationRunnable(r.getKey(),
+                        r.getSbn().getPackageName(),
+                        r.getUid(),
+                        mPostNotificationTrackerFactory.newTracker(null, r.getKey()));
+        runnable.run();
+        waitForIdle();
+
+        assertThat(r.getUserSentiment()).isEqualTo(USER_SENTIMENT_NEGATIVE);
+        verify(mWorkerHandler, timeout(300).times(1)).scheduleSendRankingUpdate();
     }
 
     @Test
@@ -8570,8 +8652,10 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyEnqueuedAdjustmentFromAssistant_crossUser() throws Exception {
-        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
+                mZeroManagedProfile.id);
         mService.addEnqueuedNotification(r);
 
         Bundle signals = new Bundle();
@@ -8579,7 +8663,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 USER_SENTIMENT_NEGATIVE);
         Adjustment adjustment = new Adjustment(
                 r.getSbn().getPackageName(), r.getKey(), signals, "", r.getUser().getIdentifier());
-        mBinderService.applyEnqueuedAdjustmentFromAssistant(mAssistantManagedProfile, adjustment);
+        mBinderService.applyEnqueuedAdjustmentFromAssistant(mAssistant, adjustment);
 
         assertEquals(USER_SENTIMENT_NEUTRAL, r.getUserSentiment());
 
@@ -8592,6 +8676,35 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         waitForIdle();
 
         assertThat(r.getUserSentiment()).isEqualTo(USER_SENTIMENT_NEUTRAL);
+        verify(mWorkerHandler, timeout(300).times(0)).scheduleSendRankingUpdate();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testApplyEnqueuedAdjustmentFromAssistant_crossUser_allowedWhenFlagOn()
+            throws Exception {
+        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
+                mZeroManagedProfile.id);
+        mService.addEnqueuedNotification(r);
+
+        Bundle signals = new Bundle();
+        signals.putInt(Adjustment.KEY_USER_SENTIMENT,
+                USER_SENTIMENT_NEGATIVE);
+        Adjustment adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "", r.getUser().getIdentifier());
+        mBinderService.applyEnqueuedAdjustmentFromAssistant(mAssistant, adjustment);
+
+        assertEquals(USER_SENTIMENT_NEUTRAL, r.getUserSentiment());
+
+        NotificationManagerService.PostNotificationRunnable runnable =
+                mService.new PostNotificationRunnable(r.getKey(),
+                        r.getSbn().getPackageName(),
+                        r.getUid(),
+                        mPostNotificationTrackerFactory.newTracker(null, r.getKey()));
+        runnable.run();
+        waitForIdle();
+
+        assertThat(r.getUserSentiment()).isEqualTo(USER_SENTIMENT_NEGATIVE);
         verify(mWorkerHandler, timeout(300).times(0)).scheduleSendRankingUpdate();
     }
 
@@ -13776,6 +13889,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testIsVisibleToListener_assistant_differentUser() {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         assertThat(mService.isVisibleToListener(r.getSbn(), 0, mAssistantManagedProfileInfo))
@@ -20346,6 +20460,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void enableNotificationAssistantsOnProfileAdded() throws Exception {
         final Intent intent = new Intent(Intent.ACTION_USER_ADDED);
         intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
@@ -20359,6 +20474,24 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
         mUserIntentReceiver.onReceive(mContext, intent);
         verify(mConditionProviders, times(0)).getDefaultComponents();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void onUserUnlocked_fullUser_rebindAssistants() {
+        final Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, mZero.id);
+        mUserIntentReceiver.onReceive(mContext, intent);
+        verify(mAssistants, times(1)).rebindServices(anyBoolean(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void onUserUnlocked_profileUser_doesNotRebindAssistants() {
+        final Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
+        mUserIntentReceiver.onReceive(mContext, intent);
+        verify(mAssistants, never()).rebindServices(anyBoolean(), anyInt());
     }
 
     @Test

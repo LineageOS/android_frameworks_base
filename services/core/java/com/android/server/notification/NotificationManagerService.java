@@ -1055,9 +1055,15 @@ public class NotificationManagerService extends SystemService {
             }
 
             allowDndPackages(userId);
+
+            if (nmContextualDisplayLaunch()) {
+                setDefaultAssistantForUser(userId);
+            }
         }
 
-        setDefaultAssistantForUser(userId);
+        if (!nmContextualDisplayLaunch()) {
+            setDefaultAssistantForUser(userId);
+        }
     }
 
     @VisibleForTesting
@@ -2662,9 +2668,17 @@ public class NotificationManagerService extends SystemService {
                         mListeners.onUserSwitched(userId);
                         mZenModeHelper.onUserSwitched(userId);
                         mPreferencesHelper.syncHasPriorityChannels();
+                        if (nmContextualDisplayLaunch()) {
+                            // when nm_contextual_display_launch is enabled, assistants are only
+                            // bound to full users like any other listeners
+                            mAssistants.onUserSwitched(userId);
+                        }
                     }
-                    // assistant is the only thing that cares about managed profiles specifically
-                    mAssistants.onUserSwitched(userId);
+                    if (!nmContextualDisplayLaunch()) {
+                        // assistant is the only thing that cares about managed profiles
+                        // specifically
+                        mAssistants.onUserSwitched(userId);
+                    }
                 }
             } else if (action.equals(Intent.ACTION_USER_ADDED)) {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
@@ -2692,10 +2706,15 @@ public class NotificationManagerService extends SystemService {
             } else if (action.equals(Intent.ACTION_USER_UNLOCKED)) {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
                 mUserProfiles.updateCache(context);
-                mAssistants.onUserUnlocked(userId);
+                if (!nmContextualDisplayLaunch()) {
+                    mAssistants.onUserUnlocked(userId);
+                }
                 if (!mUserProfiles.isProfileUser(userId, context)) {
                     mConditionProviders.onUserUnlocked(userId);
                     mListeners.onUserUnlocked(userId);
+                    if (nmContextualDisplayLaunch()) {
+                        mAssistants.onUserUnlocked(userId);
+                    }
                 }
             }
         }
@@ -7684,13 +7703,17 @@ public class NotificationManagerService extends SystemService {
             final long identity = Binder.clearCallingIdentity();
             try {
                 synchronized (mNotificationLock) {
-                    mAssistants.checkServiceTokenLocked(token);
+                    final ManagedServiceInfo info = mAssistants.checkServiceTokenLocked(token);
                     ArrayList<NotificationRecord> enqueuedRecords = new ArrayList<>();
                     for (int i = 0; i < mEnqueuedNotifications.size(); i++) {
                         final NotificationRecord r = mEnqueuedNotifications.get(i);
+                        boolean canAdjustNotification =
+                                nmContextualDisplayLaunch()
+                                        ? info.enabledAndUserMatches(r.getUserId())
+                                        : mAssistants.isSameUser(token, r.getUserId());
                         if (Objects.equals(adjustment.getKey(), r.getKey())
                                 && adjustment.getUser() == r.getUserId()
-                                && mAssistants.isSameUser(token, r.getUserId())) {
+                                && canAdjustNotification) {
                             enqueuedRecords.add(r);
                         }
                     }
@@ -7738,23 +7761,32 @@ public class NotificationManagerService extends SystemService {
             final long identity = Binder.clearCallingIdentity();
             try {
                 synchronized (mNotificationLock) {
-                    mAssistants.checkServiceTokenLocked(token);
+                    final ManagedServiceInfo info = mAssistants.checkServiceTokenLocked(token);
+
                     for (Adjustment adjustment : adjustments) {
                         NotificationRecord r = mNotificationsByKey.get(adjustment.getKey());
-                        if (r != null
-                                && adjustment.getUser() == r.getUserId()
-                                && mAssistants.isSameUser(token, r.getUserId())) {
-                            applyAdjustmentLocked(r, adjustment, true);
-                            // If the assistant has blocked the notification, cancel it
-                            // This will trigger a sort, so we don't have to explicitly ask for
-                            // one here.
-                            if (adjustment.getSignals().containsKey(Adjustment.KEY_IMPORTANCE)
-                                    && adjustment.getSignals().getInt(Adjustment.KEY_IMPORTANCE)
-                                    == IMPORTANCE_NONE) {
-                                cancelNotificationsFromListener(token, new String[]{r.getKey()});
-                            } else {
-                                r.setPendingLogUpdate(true);
-                                needsSort = true;
+                        if (r != null && adjustment.getUser() == r.getUserId()) {
+                            // Prior to nm_contextual_display_launch, assistants could only adjust
+                            // notifications for the user they are bound to (with a separate
+                            // assistant per profile).
+                            boolean canAdjustNotification =
+                                    nmContextualDisplayLaunch()
+                                            ? info.enabledAndUserMatches(r.getUserId())
+                                            : mAssistants.isSameUser(token, r.getUserId());
+                            if (canAdjustNotification) {
+                                applyAdjustmentLocked(r, adjustment, true);
+                                // If the assistant has blocked the notification, cancel it
+                                // This will trigger a sort, so we don't have to explicitly ask for
+                                // one here.
+                                if (adjustment.getSignals().containsKey(Adjustment.KEY_IMPORTANCE)
+                                        && adjustment.getSignals().getInt(Adjustment.KEY_IMPORTANCE)
+                                        == IMPORTANCE_NONE) {
+                                    cancelNotificationsFromListener(token,
+                                            new String[]{r.getKey()});
+                                } else {
+                                    r.setPendingLogUpdate(true);
+                                    needsSort = true;
+                                }
                             }
                         }
                     }
@@ -13452,12 +13484,20 @@ public class NotificationManagerService extends SystemService {
      * Returns whether the given assistant should be informed about interactions on the given user.
      *
      * Normally an assistant would be able to see all interactions on the current user and any
-     * associated profiles because they are notification listeners, but since NASes have one
-     * instance per user, we want to filter out interactions that are not for the user that the
-     * given NAS is bound in.
+     * associated profiles because they are notification listeners, but prior to
+     * nm_contextual_display_launch NASes have one instance per user, so when this flag is off
+     * we want to filter out interactions that are not for the user that the given NAS is bound in.
+     *
+     * When nm_contextual_display_launch is true, assistants will be bound to only full users, and
+     * thus should be permitted to see notifications for profiles like any other listener.
      */
     @VisibleForTesting
     boolean isInteractionVisibleToListener(ManagedServiceInfo info, int userId) {
+        if (nmContextualDisplayLaunch()) {
+            // call sites enforce user-based visibility for non-assistant listeners, so this method
+            // does not also need to check for permissions
+            return true;
+        }
         boolean isAssistantService = isNotificationAssistant(info.getService());
         return !isAssistantService || info.isSameUser(userId);
     }
@@ -13683,6 +13723,23 @@ public class NotificationManagerService extends SystemService {
         @Override
         protected boolean allowRebindForParentUser() {
             return false;
+        }
+
+        @Override
+        protected boolean shouldSkipUserForRebindServices(int userId) {
+            if (nmContextualDisplayLaunch()) {
+                // When nm_contextual_display_launch is on, we only bind to full users and not their
+                // profiles. In order to maintain the allowed set of components between the flag on
+                // and flag off states, keep those components allowed for profile users, but skip
+                // them when rebinding.
+                // TODO: b/438704204 - when removing the flag, consider whether to also simplify
+                //                     this handling to remove profile users' components from XML
+                if (getUserProfiles().isProfileUser(userId, mContext)) {
+                    if (DEBUG) Slog.d(TAG, "skip user for rebindServices u=" + userId);
+                    return true;
+                }
+            }
+            return super.shouldSkipUserForRebindServices(userId);
         }
 
         @Override
