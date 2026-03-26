@@ -30,6 +30,8 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.database.MatrixCursor.RowBuilder;
+import android.icu.lang.UCharacter;
+import android.icu.lang.UProperty;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
@@ -60,6 +62,7 @@ import android.util.Pair;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.FileSystemProvider;
+import com.android.internal.content.storage.flags.Flags;
 import com.android.internal.util.IndentingPrintWriter;
 
 import java.io.File;
@@ -69,6 +72,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -379,6 +383,12 @@ public class ExternalStorageProvider extends FileSystemProvider {
             return true;
         }
 
+        if (Flags.espPerformanceOptimizations()) {
+            final String normalizedPath =
+                    normalizeAndFilterDefaultIgnorableCodepoints(canonicalPath);
+            return isRestrictedPathFast(normalizedPath);
+        }
+
         final String rootPath;
         if (rootId.equalsIgnoreCase(ROOT_ID_PRIMARY_EMULATED)) {
             // Creates "/storage/emulated/<user-id>"
@@ -420,6 +430,38 @@ public class ExternalStorageProvider extends FileSystemProvider {
         return isRestricted;
     }
 
+    /**
+     * Checks if the given normalized path is restricted under scoped storage policies.
+     *
+     * <p>Enforces restrictions on Android/data, Android/obb, and Android/sandbox using fast
+     * string-based matching.
+     *
+     * @param normalizedPath the canonicalized and normalized path to check
+     * @return true if the path is restricted
+     */
+    private boolean isRestrictedPathFast(String normalizedPath) {
+        return matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/data")
+                || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/obb")
+                || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/sandbox");
+    }
+
+    /**
+     * Checks if the given path matches a restricted path prefix.
+     *
+     * <p>Matches either the restricted path exactly or as a parent directory of the given path.
+     * Performs case-insensitive matching to ensure consistency with the underlying filesystem.
+     *
+     * @param path the normalized path to check
+     * @param restrictedPath the prefix path to match against (e.g., "Android/data")
+     * @return true if the path matches the restricted prefix
+     */
+    private boolean matchesRestrictedPathCaseInsensitive(String path, String restrictedPath) {
+        // Case-insensitive check because some volumes might be case-insensitive
+        final String lowerPath = path.toLowerCase(Locale.ROOT);
+        final String lowerRestrictedPath = restrictedPath.toLowerCase(Locale.ROOT);
+        return lowerPath.equals(lowerRestrictedPath)
+                || lowerPath.startsWith(lowerRestrictedPath + "/");
+    }
 
     /**
      * Check that the directory is the root of storage or blocked file from tree.
@@ -1006,5 +1048,48 @@ public class ExternalStorageProvider extends FileSystemProvider {
     private boolean isFileExistInTrashLocation(@NonNull RootInfo rootInfo, @NonNull File file) {
         File trashDir = new File(rootInfo.visiblePath, DIRECTORY_TRASH_STORAGE);
         return file.getAbsolutePath().startsWith(trashDir.getAbsolutePath());
+    }
+
+    /**
+     * Normalizes the given path to NFD form and removes all default ignorable Unicode characters.
+     * These include characters (e.g., invisible zero-width spaces) that are ignored by the lower
+     * file system, but can be exploited by malicious apps to bypass path-based regex checks.
+     *
+     * <p>Wholesale copied from MediaProvider at the path:
+     * //packages/providers/MediaProvider/src/com/android/providers/media/util/FileUtils.java
+     *
+     * @param path the input file path, possibly containing invisible Unicode characters
+     * @return a normalized path string with ignorable characters removed
+     */
+    @VisibleForTesting
+    static String normalizeAndFilterDefaultIgnorableCodepoints(String path) {
+        // Nothing to normalize.
+        if (path == null || path.isEmpty()) {
+            return path;
+        }
+
+        path = Normalizer.normalize(path, Normalizer.Form.NFD);
+        final int[] codePoints = path.codePoints().toArray();
+
+        boolean hasIgnorableCodepoints = false;
+        for (int codePoint : codePoints) {
+            if (UCharacter.hasBinaryProperty(codePoint, UProperty.DEFAULT_IGNORABLE_CODE_POINT)) {
+                hasIgnorableCodepoints = true;
+                break;
+            }
+        }
+        // Input is already normalized.
+        if (!hasIgnorableCodepoints) {
+            return path;
+        }
+
+        // Remove default ignorable code points.
+        StringBuilder normalizedPath = new StringBuilder(codePoints.length);
+        for (int codePoint : codePoints) {
+            if (!UCharacter.hasBinaryProperty(codePoint, UProperty.DEFAULT_IGNORABLE_CODE_POINT)) {
+                normalizedPath.appendCodePoint(codePoint);
+            }
+        }
+        return normalizedPath.toString();
     }
 }
