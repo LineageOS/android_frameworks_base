@@ -52,6 +52,7 @@ android_library {
         "BiometricsSharedLib",
         "PlatformAnimationLib",
         "PluginCoreLib",
+        "SystemUI-compile-constants",
         "SystemUIPluginLib",
         "SystemUIUnfoldLib",
         "SystemUISharedLib-Keyguard",
