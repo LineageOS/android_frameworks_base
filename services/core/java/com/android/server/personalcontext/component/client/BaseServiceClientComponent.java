@@ -16,6 +16,8 @@
 
 package com.android.server.personalcontext.component.client;
 
+import static android.service.personalcontext.Flags.debounceComponentServiceUnbind;
+
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
@@ -35,6 +37,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Component;
@@ -55,6 +58,9 @@ import java.util.concurrent.TimeUnit;
 public abstract class BaseServiceClientComponent<C> implements Component {
     // TODO(b/484984634): Determine the optimal timeout value for binder connections.
     private static final long BINDER_CONNECTION_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(30);
+
+    @VisibleForTesting
+    protected static final long UNBIND_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(10);
     protected static final String TAG = "PersonalContextClient";
     private final Executor mExecutor;
 
@@ -73,6 +79,8 @@ public abstract class BaseServiceClientComponent<C> implements Component {
      * should not be bound again and should be unbound when finished.
      */
     private boolean mBindingStarted = false;
+
+    private Runnable mPendingUnbindRunnable;
 
     private C mClient;
 
@@ -332,43 +340,66 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
     protected final void stop() {
         mExecutor.execute(() -> {
-            if (Flags.serviceClientCleanup()) {
-                if (!mActiveScopedCallbacks.isEmpty()) {
-                    // Calls are still running, don't clean up yet.
-                    return;
-                }
-
-                if (!mScopedPendingCalls.isEmpty()) {
-                    // If there are still pending calls, they were not executed because something
-                    // went wrong with the service connection, clear them to avoid memory leaks.
-                    Slog.w(TAG, this + " calls pending when cleaning up service connection");
-                    mScopedPendingCalls.clear();
-                }
-
-                if (mBindingStarted) {
-                    if (Log.isLoggable(TAG, Log.DEBUG)) {
-                        Slog.d(TAG, this + " unbinding from service");
-                    }
-                    mContext.unbindService(mServiceConnection);
-                    mBindingStarted = false;
-                }
-
-                mClient = null;
-                return;
+            if (debounceComponentServiceUnbind()) {
+                scheduleDebouncedUnbind();
+            } else {
+                performUnbind();
             }
-
-            if (!mActiveScopedCallbacks.isEmpty() || mClient == null) {
-                return;
-            }
-
-            mBindingStarted = false;
-            mClient = null;
-
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, this + " service is stopping");
-            }
-            mContext.unbindService(mServiceConnection);
         });
+    }
+
+    private void scheduleDebouncedUnbind() {
+        cancelPendingUnbind();
+        mPendingUnbindRunnable = this::performScheduledUnbind;
+        mHandler.postDelayed(mPendingUnbindRunnable, UNBIND_TIMEOUT_MS);
+    }
+
+    private void performScheduledUnbind() {
+        mExecutor.execute(this::performUnbind);
+    }
+
+    private void performUnbind() {
+        if (Flags.serviceClientCleanup()) {
+            if (!mActiveScopedCallbacks.isEmpty()) {
+                // Calls are still running, don't clean up yet.
+                return;
+            }
+
+            if (!mScopedPendingCalls.isEmpty()) {
+                // If there are still pending calls, they were not executed because something
+                // went wrong with the service connection, clear them to avoid memory leaks.
+                Slog.w(TAG, this + " calls pending when cleaning up service connection");
+                mScopedPendingCalls.clear();
+            }
+
+            if (mBindingStarted) {
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, this + " unbinding from service");
+                }
+                mContext.unbindService(mServiceConnection);
+                mBindingStarted = false;
+            }
+
+            mClient = null;
+            return;
+        }
+
+        if (!mActiveScopedCallbacks.isEmpty() || mClient == null) {
+            return;
+        }
+        mBindingStarted = false;
+        mClient = null;
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, this + " service is stopping");
+        }
+        mContext.unbindService(mServiceConnection);
+    }
+
+    private void cancelPendingUnbind() {
+        if (mPendingUnbindRunnable != null) {
+            mHandler.removeCallbacks(mPendingUnbindRunnable);
+            mPendingUnbindRunnable = null;
+        }
     }
 
     protected abstract C getServiceWrapper(IBinder binder);

@@ -16,6 +16,8 @@
 
 package com.android.server.personalcontext.component.client;
 
+import static com.android.server.personalcontext.component.client.BaseServiceClientComponent.UNBIND_TIMEOUT_MS;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -32,11 +34,12 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
-import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
@@ -67,8 +70,7 @@ import java.util.concurrent.Executor;
 @RunWith(AndroidJUnit4.class)
 public class BaseServiceClientComponentTest {
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private Context mContext;
@@ -77,16 +79,14 @@ public class BaseServiceClientComponentTest {
     @Mock private UserHandle mUserHandle;
     @Mock private AccessController mAccessController;
 
-    private HandlerThread mTestHandlerThread;
-
+    private TestLooper mTestLooper;
     private Handler mTestHandler;
 
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        mTestHandlerThread = new HandlerThread("TestHandlerThread");
-        mTestHandlerThread.start();
-        mTestHandler = new Handler(mTestHandlerThread.getLooper());
+        mTestLooper = new TestLooper();
+        mTestHandler = new Handler(mTestLooper.getLooper());
     }
 
     private static class TestServiceClientComponent
@@ -128,8 +128,7 @@ public class BaseServiceClientComponentTest {
         }
     }
 
-    @Test
-    public void unbindAfterAllCompletions() throws RemoteException {
+    private TestServiceClientComponent createComponent() {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = "com.foo.bar";
         serviceInfo.name = "baz";
@@ -151,11 +150,31 @@ public class BaseServiceClientComponentTest {
                 mUserHandle,
                 mFakeExecutor,
                 mTestHandler);
-        ServiceConnection connection = connectToService(component);
-        connection.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
+        return component;
+    }
 
-        // Ensure request was made, capture callback
+    private void connectComponent(TestServiceClientComponent component,
+            ArrayDeque<IOpCallback> receivedCallbacks) {
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.addFirst(opCallback);
+            }
+        };
+        ServiceConnection connection = connectToService(component);
+        connection.onServiceConnected(mock(ComponentName.class),
+                testServiceBinder.asBinder());
         mFakeExecutor.runAll();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void unbindAfterAllCompletions_withDebounce() throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
         assertThat(receivedCallbacks).hasSize(1);
 
         // Make another request, capture this callback as well.
@@ -164,40 +183,108 @@ public class BaseServiceClientComponentTest {
         assertThat(receivedCallbacks).hasSize(2);
 
         // Close one request, ensure binding connection left open.
-        receivedCallbacks.pop().signalCompletion();
+        receivedCallbacks.removeFirst().signalCompletion();
         mFakeExecutor.runAll();
         verify(mContext, never()).unbindService(any());
 
-        // Cancel last request, making sure that the connection is closed.
-        receivedCallbacks.pop().signalCompletion();
+        // Cancel last request, making sure that the connection is closed after debounce.
+        receivedCallbacks.removeFirst().signalCompletion();
         mFakeExecutor.runAll();
+
+        // Unbind is debounced, so it shouldn't happen immediately
+        verify(mContext, never()).unbindService(any());
+
+        // Advance time to trigger the debounced unbind
+        mTestLooper.moveTimeForward(BaseServiceClientComponent.UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext).unbindService(any());
+    }
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void testDebouncedUnbind_reschedulesOnSubsequentStop() throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
+        // Complete first operation, scheduling unbind at T+DEBOUNCE
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Advance time by one half a debounce
+        mTestLooper.moveTimeForward((long) (UNBIND_TIMEOUT_MS * 0.5));
+        mTestLooper.dispatchAll();
+
+        // Start second operation
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Complete second operation, rescheduling unbind to T+(1.5*DEBOUNCE)
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Advance time by 3 / 5 a debounce (Total 11 tenths since first completion)
+        mTestLooper.moveTimeForward((long) (UNBIND_TIMEOUT_MS * .6));
+        mTestLooper.dispatchAll();
+
+        // Verify unbind was not called (original unbind was cancelled)
+        verify(mContext, never()).unbindService(any());
+
+        // Advance time by 2 / 5 a debounce (One complete debounce since second completion)
+        mTestLooper.moveTimeForward((long) (UNBIND_TIMEOUT_MS * .4));
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        // Verify unbind is now called
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void unbindAfterAllCompletions_WithoutDebounce() throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
+        assertThat(receivedCallbacks).hasSize(1);
+
+        // Make another request, capture this callback as well.
+        component.runOp();
+        mFakeExecutor.runAll();
+        assertThat(receivedCallbacks).hasSize(2);
+
+        // Close one request, ensure binding connection left open.
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+        verify(mContext, never()).unbindService(any());
+
+        // Cancel last request, making sure that the connection is closed after debounce.
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Verify unbind is now called.
         verify(mContext).unbindService(any());
     }
 
     @Test
     public void testBindOnRequest() {
-        final ServiceInfo serviceInfo = new ServiceInfo();
-        serviceInfo.packageName = "com.foo.bar";
-        serviceInfo.name = "baz";
-        TestServiceClientComponent component = new TestServiceClientComponent(
-                mContext,
-                mAccessController,
-                UUID.randomUUID(),
-                serviceInfo,
-                mUserHandle,
-                mFakeExecutor,
-                mTestHandler);
+        TestServiceClientComponent component = createComponent();
         component.runOp();
         mFakeExecutor.runAll();
         ArgumentCaptor<Intent> intentArgumentCaptor = ArgumentCaptor.forClass(Intent.class);
         verify(mContext).bindServiceAsUser(intentArgumentCaptor.capture(), any(), anyInt(),
                 eq(mUserHandle));
         assertThat(intentArgumentCaptor.getValue().getComponent())
-                .isEqualTo(serviceInfo.getComponentName());
+                .isEqualTo(component.getServiceInfo().getComponentName());
     }
 
+
     @Test
-    public void startAgainAfterExceptionInOnServiceConnected() {
+    public void startAgainAfterExceptionInOnServiceConnected() throws RemoteException {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = "com.foo.bar";
         serviceInfo.name = "baz";

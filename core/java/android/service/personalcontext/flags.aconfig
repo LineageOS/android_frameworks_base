@@ -99,3 +99,12 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+flag {
+    namespace: "personal_context"
+    name: "debounce_component_service_unbind"
+    description: "Adds a debounce whenever a client unbinds a component service"
+    bug: "489274682"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
