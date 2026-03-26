@@ -58,11 +58,13 @@ using namespace android;
 jclass gImageDecoder_class;
 jmethodID gImageDecoder_isP010SupportedForHEVCMethodID;
 static jclass    gSize_class;
+static jclass    gRect_class;
 static jclass    gDecodeException_class;
 static jclass    gCanvas_class;
 static jmethodID gImageDecoder_constructorMethodID;
 static jmethodID gImageDecoder_postProcessMethodID;
 static jmethodID gSize_constructorMethodID;
+static jmethodID gRect_constructorMethodID;
 static jmethodID gDecodeException_constructorMethodID;
 static jmethodID gCallback_onPartialImageMethodID;
 static jmethodID gCanvas_constructorMethodID;
@@ -138,6 +140,13 @@ static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
     }
 
     const bool isNinePatch = peeker->mPatch != nullptr;
+    jobject jPadding = nullptr;
+    if (isNinePatch) {
+        jPadding = env->NewObject(gRect_class, gRect_constructorMethodID,
+                                  peeker->mPatch->paddingLeft, peeker->mPatch->paddingTop,
+                                  peeker->mPatch->paddingRight, peeker->mPatch->paddingBottom);
+    }
+
     ImageDecoder* decoder = new ImageDecoder(std::move(androidCodec), std::move(peeker),
                                              SkCodec::kYes_ZeroInitialized);
 
@@ -149,7 +158,7 @@ static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
 
     return env->NewObject(gImageDecoder_class, gImageDecoder_constructorMethodID,
                           reinterpret_cast<jlong>(decoder), decoder->width(), decoder->height(),
-                          animated, isNinePatch, mimeType);
+                          animated, isNinePatch, mimeType, jPadding);
 }
 
 // Gets the 'handle' field from a FileDescriptor object. This field is only
@@ -527,13 +536,6 @@ static jobject ImageDecoder_nGetSampledSize(JNIEnv* env, jobject /*clazz*/, jlon
     return env->NewObject(gSize_class, gSize_constructorMethodID, size.width(), size.height());
 }
 
-static void ImageDecoder_nGetPadding(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
-                                     jobject outPadding) {
-    auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
-    auto* peeker = reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get());
-    NinePatchPeeker_getPadding(env, *peeker, outPadding);
-}
-
 static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong nativePtr) {
     delete reinterpret_cast<ImageDecoder*>(nativePtr);
 }
@@ -559,7 +561,6 @@ static const JNINativeMethod gImageDecoderMethods[] = {
     { "nDecodeBitmap",  "(JLandroid/graphics/ImageDecoder;IILandroid/graphics/Rect;IIJJ)Landroid/graphics/Bitmap;",
                                                                  (void*) ImageDecoder_nDecodeBitmap },
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
-    { "nGetPadding",    "(JLandroid/graphics/Rect;)V",           (void*) ImageDecoder_nGetPadding },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
     { "nGetColorSpace", "(J)Landroid/graphics/ColorSpace;",      (void*) ImageDecoder_nGetColorSpace },
     { "nIsF16Supported", "()Z",                                  (void*) ImageDecoder_nIsF16Supported },
@@ -567,13 +568,16 @@ static const JNINativeMethod gImageDecoderMethods[] = {
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {
     gImageDecoder_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder"));
-    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;)V");
+    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;Landroid/graphics/Rect;)V");
     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
     gImageDecoder_isP010SupportedForHEVCMethodID =
             GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");
 
     gSize_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/util/Size"));
     gSize_constructorMethodID = GetMethodIDOrDie(env, gSize_class, "<init>", "(II)V");
+
+    gRect_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/Rect"));
+    gRect_constructorMethodID = GetMethodIDOrDie(env, gRect_class, "<init>", "(IIII)V");
 
     gDecodeException_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder$DecodeException"));
     gDecodeException_constructorMethodID = GetMethodIDOrDie(env, gDecodeException_class, "<init>", "(ILjava/lang/String;Ljava/lang/Throwable;Landroid/graphics/ImageDecoder$Source;)V");

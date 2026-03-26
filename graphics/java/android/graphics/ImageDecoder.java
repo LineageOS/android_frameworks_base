@@ -848,6 +848,9 @@ public final class ImageDecoder implements AutoCloseable {
     private final boolean mIsNinePatch;
     private final String  mMimeType;
 
+    @Nullable
+    private final Rect mPadding;
+
     private int        mDesiredWidth;
     private int        mDesiredHeight;
     private int        mAllocator = ALLOCATOR_DEFAULT;
@@ -878,7 +881,8 @@ public final class ImageDecoder implements AutoCloseable {
      */
     @SuppressWarnings("unused")
     private ImageDecoder(long nativePtr, int width, int height,
-            boolean animated, boolean isNinePatch, String mimeType) {
+            boolean animated, boolean isNinePatch, String mimeType,
+            @Nullable Rect padding) {
         mNativePtr = nativePtr;
         mWidth = width;
         mHeight = height;
@@ -887,6 +891,7 @@ public final class ImageDecoder implements AutoCloseable {
         mAnimated = animated;
         mIsNinePatch = isNinePatch;
         mMimeType = mimeType;
+        mPadding = padding;
         mCloseGuard.open("close");
     }
 
@@ -1959,7 +1964,11 @@ public final class ImageDecoder implements AutoCloseable {
                     if (padding == null) {
                         padding = new Rect();
                     }
-                    nGetPadding(decoder.mNativePtr, padding);
+                    if (decoder.mPadding != null) {
+                        padding.set(decoder.mPadding);
+                    } else {
+                        padding.set(new Rect(-1, -1, -1, -1));
+                    }
                     return new NinePatchDrawable(res, bm, np, padding,
                             opticalInsets, null);
                 }
@@ -2033,7 +2042,11 @@ public final class ImageDecoder implements AutoCloseable {
                 if (padding != null) {
                     byte[] np = bm.getNinePatchChunk();
                     if (np != null && NinePatch.isNinePatchChunk(np)) {
-                        nGetPadding(decoder.mNativePtr, padding);
+                        if (decoder.mPadding != null) {
+                            padding.set(decoder.mPadding);
+                        } else {
+                            padding.set(new Rect(-1, -1, -1, -1));
+                        }
                     }
                 }
                 return bm;
@@ -2343,7 +2356,6 @@ public final class ImageDecoder implements AutoCloseable {
     private static native Size nGetSampledSize(long nativePtr,
                                                int sampleSize);
     private static native boolean nIsF16Supported();
-    private static native void nGetPadding(long nativePtr, @NonNull Rect outRect);
     private static native void nClose(long nativePtr);
     private static native ColorSpace nGetColorSpace(long nativePtr);
 }
