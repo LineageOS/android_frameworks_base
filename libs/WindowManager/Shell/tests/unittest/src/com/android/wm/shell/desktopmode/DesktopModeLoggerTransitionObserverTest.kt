@@ -34,7 +34,6 @@ import android.view.WindowManager.TRANSIT_SLEEP
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.view.WindowManager.TRANSIT_WAKE
-import android.window.DesktopExperienceFlags
 import android.window.IWindowContainerToken
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
@@ -67,8 +66,6 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions.TRANSIT_MINIMIZE
 import java.util.Optional
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -866,7 +863,7 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
             .thenReturn(
                 DesktopTasksLimiter.TaskDetails(
                     taskInfo2.displayId,
-                    taskInfo2.taskId,
+                    listOf(taskInfo2.taskId),
                     minimizeReason = MinimizeReason.TASK_LIMIT,
                 )
             )
@@ -901,7 +898,7 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
             .thenReturn(
                 DesktopTasksLimiter.TaskDetails(
                     taskInfo2.displayId,
-                    taskInfo2.taskId,
+                    listOf(taskInfo2.taskId),
                     unminimizeReason = UnminimizeReason.TASKBAR_MANAGE_WINDOW,
                 )
             )

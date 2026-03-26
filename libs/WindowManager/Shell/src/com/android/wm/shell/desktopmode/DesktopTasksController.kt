@@ -1997,7 +1997,7 @@ class DesktopTasksController(
                 it.addPendingMinimizeChange(
                     transition = transition,
                     displayId = displayId,
-                    taskId = taskId,
+                    taskIds = listOf(taskId),
                     minimizeReason = minimizeReason,
                 )
             }
@@ -2036,7 +2036,7 @@ class DesktopTasksController(
                 it.addPendingMinimizeChange(
                     transition = transition,
                     displayId = task.displayId,
-                    taskId = task.taskId,
+                    taskIds = listOf(task.taskId),
                     minimizeReason = MinimizeReason.MULTI_ACTIVITY_PIP,
                 )
             }
@@ -5355,7 +5355,7 @@ class DesktopTasksController(
             it.addPendingMinimizeChange(
                 transition = transition,
                 displayId = taskToMinimize?.displayId ?: DEFAULT_DISPLAY,
-                taskId = taskIdToMinimize,
+                taskIds = listOf(taskIdToMinimize),
                 minimizeReason = minimizeReason,
             )
         }

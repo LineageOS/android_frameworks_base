@@ -26,16 +26,15 @@ import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
-import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_OPEN
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK
-import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.StubTransaction
 import com.android.testing.wm.util.TransitionInfoBuilder
+import com.android.window.flags.Flags.FLAG_DESKTOP_MINIMIZE_MULTIPLE_TASKS_BUGFIX
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -67,7 +66,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyList
 import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.spy
@@ -197,7 +196,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val task = setUpFreeformTask()
         markTaskHidden(task)
 
-        addPendingMinimizeChange(Binder(), displayId = 1, taskId = task.taskId)
+        addPendingMinimizeChange(Binder(), displayId = 1, taskIds = listOf(task.taskId))
 
         assertThat(desktopTaskRepo.isMinimizedTask(taskId = task.taskId)).isFalse()
     }
@@ -225,7 +224,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val taskTransition = Binder()
         val task = setUpFreeformTask()
         markTaskHidden(task)
-        addPendingMinimizeChange(pendingTransition, taskId = task.taskId)
+        addPendingMinimizeChange(pendingTransition, taskIds = listOf(task.taskId))
 
         callOnTransitionReady(
             taskTransition,
@@ -242,7 +241,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val transition = Binder()
         val task = setUpFreeformTask()
         markTaskVisible(task)
-        addPendingMinimizeChange(transition, taskId = task.taskId)
+        addPendingMinimizeChange(transition, taskIds = listOf(task.taskId))
         task.isVisible = false
 
         callOnTransitionReady(transition, TransitionInfoBuilder(TRANSIT_OPEN).build())
@@ -257,7 +256,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val transition = Binder()
         val task = setUpFreeformTask()
         markTaskVisible(task)
-        addPendingMinimizeChange(transition, taskId = task.taskId)
+        addPendingMinimizeChange(transition, taskIds = listOf(task.taskId))
         task.isVisible = true
 
         callOnTransitionReady(transition, TransitionInfoBuilder(TRANSIT_OPEN).build())
@@ -272,7 +271,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         desktopTaskRepo.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
         val task = setUpFreeformTask()
         markTaskHidden(task)
-        addPendingMinimizeChange(transition, taskId = task.taskId)
+        addPendingMinimizeChange(transition, taskIds = listOf(task.taskId))
 
         callOnTransitionReady(transition, TransitionInfoBuilder(TRANSIT_OPEN).build())
 
@@ -285,7 +284,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         desktopTaskRepo.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
         val transition = Binder()
         val task = setUpFreeformTask()
-        addPendingMinimizeChange(transition, taskId = task.taskId)
+        addPendingMinimizeChange(transition, taskIds = listOf(task.taskId))
 
         callOnTransitionReady(
             transition,
@@ -302,7 +301,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val bounds = Rect(0, 0, 200, 200)
         val transition = Binder()
         val task = setUpFreeformTask()
-        addPendingMinimizeChange(transition, taskId = task.taskId)
+        addPendingMinimizeChange(transition, taskIds = listOf(task.taskId))
 
         val change =
             TransitionInfo.Change(task.token, mock(SurfaceControl::class.java)).apply {
@@ -327,7 +326,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val mergedTransition = Binder()
         val newTransition = Binder()
         val task = setUpFreeformTask()
-        addPendingMinimizeChange(mergedTransition, taskId = task.taskId)
+        addPendingMinimizeChange(mergedTransition, taskIds = listOf(task.taskId))
         desktopTasksLimiter
             .getTransitionObserver()
             .onTransitionMerged(mergedTransition, newTransition)
@@ -577,13 +576,16 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val task = setUpFreeformTask()
         addPendingMinimizeChange(
             transition,
-            taskId = task.taskId,
+            taskIds = listOf(task.taskId),
             minimizeReason = MinimizeReason.TASK_LIMIT,
         )
 
         assertThat(desktopTasksLimiter.getMinimizingTask(transition))
             .isEqualTo(
-                createTaskDetails(taskId = task.taskId, minimizeReason = MinimizeReason.TASK_LIMIT)
+                createTaskDetails(
+                    taskIds = listOf(task.taskId),
+                    minimizeReason = MinimizeReason.TASK_LIMIT,
+                )
             )
     }
 
@@ -595,7 +597,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val task = setUpFreeformTask()
         addPendingMinimizeChange(
             transition,
-            taskId = task.taskId,
+            taskIds = listOf(task.taskId),
             minimizeReason = MinimizeReason.TASK_LIMIT,
         )
         val transitionInfo =
@@ -606,7 +608,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         assertThat(desktopTasksLimiter.getMinimizingTask(transition))
             .isEqualTo(
                 createTaskDetails(
-                    taskId = task.taskId,
+                    taskIds = listOf(task.taskId),
                     transitionInfo = transitionInfo,
                     minimizeReason = MinimizeReason.TASK_LIMIT,
                 )
@@ -635,7 +637,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         assertThat(desktopTasksLimiter.getUnminimizingTask(transition))
             .isEqualTo(
                 createTaskDetails(
-                    taskId = task.taskId,
+                    taskIds = listOf(task.taskId),
                     unminimizeReason = UnminimizeReason.TASKBAR_TAP,
                 )
             )
@@ -649,7 +651,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val task = setUpFreeformTask()
         addPendingMinimizeChange(
             transition,
-            taskId = task.taskId,
+            taskIds = listOf(task.taskId),
             minimizeReason = MinimizeReason.TASK_LIMIT,
         )
         val transitionInfo =
@@ -660,7 +662,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         assertThat(desktopTasksLimiter.getMinimizingTask(transition))
             .isEqualTo(
                 createTaskDetails(
-                    taskId = task.taskId,
+                    taskIds = listOf(task.taskId),
                     transitionInfo = transitionInfo,
                     minimizeReason = MinimizeReason.TASK_LIMIT,
                 )
@@ -682,7 +684,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         )
         val transitionInfo =
             TransitionInfoBuilder(TRANSIT_OPEN).addChange(TRANSIT_OPEN, launchTask).build()
-        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyInt()))
+        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyList()))
             .thenReturn(minimizeTransition)
 
         callOnTransitionReady(transition, transitionInfo)
@@ -690,9 +692,46 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val onIdleArgumentCaptor = argumentCaptor<Runnable>()
         verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
         onIdleArgumentCaptor.lastValue.run()
-        verify(desktopMixedTransitionHandler).startTaskLimitMinimizeTransition(any(), any())
-        assertThat(desktopTasksLimiter.getMinimizingTask(minimizeTransition)?.taskId)
-            .isEqualTo(existingTasks.first().taskId)
+        verify(desktopMixedTransitionHandler).startTaskLimitMinimizeTransition(any(), anyList())
+        assertThat(desktopTasksLimiter.getMinimizingTask(minimizeTransition)?.taskIds)
+            .isEqualTo(listOf(existingTasks.first().taskId))
+        verify(snapEventHandler)
+            .removeTaskIfTiled(existingTasks.first().displayId, existingTasks.first().taskId)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_MINIMIZE_MULTIPLE_TASKS_BUGFIX)
+    fun onTransitionReady_taskLimitTransition_tasksOverLimit_startsMinimizeTransitionInRunOnIdle_forMultiple() {
+        desktopTaskRepo.addDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
+        desktopTaskRepo.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
+        val transition = Binder()
+        val minimizeTransition = Binder()
+        val existingTasks = (1..MAX_TASK_LIMIT).map { setUpFreeformTask() }
+        val launchTask = setUpFreeformTask()
+        val launchTask2 = setUpFreeformTask()
+        val launchTask3 = setUpFreeformTask()
+        desktopTasksLimiter.addPendingTaskLimitTransition(
+            transition,
+            deskId = 0,
+            taskId = launchTask.taskId,
+        )
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN, launchTask)
+                .addChange(TRANSIT_OPEN, launchTask2)
+                .addChange(TRANSIT_OPEN, launchTask3)
+                .build()
+        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyList()))
+            .thenReturn(minimizeTransition)
+
+        callOnTransitionReady(transition, transitionInfo)
+
+        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
+        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
+        onIdleArgumentCaptor.lastValue.run()
+        verify(desktopMixedTransitionHandler).startTaskLimitMinimizeTransition(any(), anyList())
+        assertThat(desktopTasksLimiter.getMinimizingTask(minimizeTransition)?.taskIds)
+            .isEqualTo(existingTasks.subList(0, 3).map { it.taskId })
         verify(snapEventHandler)
             .removeTaskIfTiled(existingTasks.first().displayId, existingTasks.first().taskId)
     }
@@ -714,7 +753,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         )
         val transitionInfo =
             TransitionInfoBuilder(TRANSIT_OPEN).addChange(TRANSIT_OPEN, launchTask).build()
-        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyInt()))
+        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyList()))
             .thenReturn(minimizeTransition)
 
         callOnTransitionReady(transition, transitionInfo)
@@ -722,10 +761,10 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val onIdleArgumentCaptor = argumentCaptor<Runnable>()
         verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
         onIdleArgumentCaptor.lastValue.run()
-        verify(desktopMixedTransitionHandler).startTaskLimitMinimizeTransition(any(), any())
+        verify(desktopMixedTransitionHandler).startTaskLimitMinimizeTransition(any(), anyList())
         // Ensure we minimize the second task, since the first one is not available
-        assertThat(desktopTasksLimiter.getMinimizingTask(minimizeTransition)?.taskId)
-            .isEqualTo(existingTasks[1].taskId)
+        assertThat(desktopTasksLimiter.getMinimizingTask(minimizeTransition)?.taskIds)
+            .isEqualTo(listOf(existingTasks[1].taskId))
     }
 
     @Test
@@ -751,7 +790,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
         onIdleArgumentCaptor.lastValue.run()
         verify(desktopMixedTransitionHandler, never())
-            .startTaskLimitMinimizeTransition(any(), any())
+            .startTaskLimitMinimizeTransition(any(), anyList())
     }
 
     @Test
@@ -763,14 +802,14 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         val launchTask = setUpFreeformTask()
         val transitionInfo =
             TransitionInfoBuilder(TRANSIT_OPEN).addChange(TRANSIT_OPEN, launchTask).build()
-        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyInt()))
+        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyList()))
             .thenReturn(Binder())
 
         callOnTransitionReady(transition, transitionInfo)
 
         verify(transitions, never()).runOnIdle(any())
         verify(desktopMixedTransitionHandler, never())
-            .startTaskLimitMinimizeTransition(any(), any())
+            .startTaskLimitMinimizeTransition(any(), anyList())
     }
 
     @Test
@@ -786,7 +825,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         )
         val transitionInfo =
             TransitionInfoBuilder(TRANSIT_OPEN).addChange(TRANSIT_OPEN, task).build()
-        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyInt()))
+        whenever(desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(any(), anyList()))
             .thenReturn(Binder())
 
         callOnTransitionReady(transition, transitionInfo)
@@ -795,7 +834,7 @@ class DesktopTasksLimiterTest : ShellTestCase() {
         verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
         onIdleArgumentCaptor.value.run()
         verify(desktopMixedTransitionHandler, never())
-            .startTaskLimitMinimizeTransition(any(), any())
+            .startTaskLimitMinimizeTransition(any(), anyList())
     }
 
     private fun setUpFreeformTask(displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo {
@@ -808,14 +847,14 @@ class DesktopTasksLimiterTest : ShellTestCase() {
 
     private fun createTaskDetails(
         displayId: Int = DEFAULT_DISPLAY,
-        taskId: Int,
+        taskIds: List<Int> = listOf(),
         transitionInfo: TransitionInfo? = null,
         minimizeReason: MinimizeReason? = null,
         unminimizeReason: UnminimizeReason? = null,
     ) =
         DesktopTasksLimiter.TaskDetails(
             displayId,
-            taskId,
+            taskIds,
             transitionInfo,
             minimizeReason,
             unminimizeReason,
@@ -834,9 +873,9 @@ class DesktopTasksLimiterTest : ShellTestCase() {
     private fun addPendingMinimizeChange(
         transition: IBinder,
         displayId: Int = DEFAULT_DISPLAY,
-        taskId: Int,
+        taskIds: List<Int> = listOf(),
         minimizeReason: MinimizeReason = MinimizeReason.TASK_LIMIT,
-    ) = desktopTasksLimiter.addPendingMinimizeChange(transition, displayId, taskId, minimizeReason)
+    ) = desktopTasksLimiter.addPendingMinimizeChange(transition, displayId, taskIds, minimizeReason)
 
     private fun addPendingUnminimizeChange(
         transition: IBinder,

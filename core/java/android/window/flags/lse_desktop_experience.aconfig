@@ -116,6 +116,16 @@ flag {
 }
 
 flag {
+    name: "desktop_minimize_multiple_tasks_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where starting multiple tasks at once only minimizes one."
+    bug: "492626556"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "desktop_overview_rotation_task_resize_bugfix"
     namespace: "lse_desktop_experience"
     description: "Does not resize task due to rotation only display changes when in overview."

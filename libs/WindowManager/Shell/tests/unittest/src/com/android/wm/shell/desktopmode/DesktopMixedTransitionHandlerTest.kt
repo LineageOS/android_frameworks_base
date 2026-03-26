@@ -593,7 +593,10 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
             .thenReturn(transition)
 
-        mixedHandler.startTaskLimitMinimizeTransition(wct = wct, taskId = minimizingTask.taskId)
+        mixedHandler.startTaskLimitMinimizeTransition(
+            wct = wct,
+            taskIds = listOf(minimizingTask.taskId),
+        )
         val started =
             mixedHandler.startAnimation(
                 transition = transition,
@@ -714,7 +717,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         mixedHandler.addPendingMixedTransition(
             PendingMixedTransition.Minimize(
                 transition = transition,
-                minimizingTask = minimizingTask.taskId,
+                minimizingTasks = listOf(minimizingTask.taskId),
                 isLastTask = false,
             )
         )
@@ -750,7 +753,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         mixedHandler.addPendingMixedTransition(
             PendingMixedTransition.Minimize(
                 transition = transition,
-                minimizingTask = minimizingTask.taskId,
+                minimizingTasks = listOf(minimizingTask.taskId),
                 isLastTask = true,
             )
         )

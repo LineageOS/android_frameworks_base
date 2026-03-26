@@ -24,7 +24,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.FlagsParameterization
+import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_OPEN
@@ -55,7 +55,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import android.testing.AndroidTestingRunner
 
 /**
  * Tests for [@link DesktopTasksTransitionObserver].
@@ -117,9 +116,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun backNavigation_nonFreeformDesktopTask_taskMinimized() {
         val task = createTaskInfo(1, windowingMode = WINDOWING_MODE_FULLSCREEN)
         val deskId = 0
@@ -161,7 +158,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
         val pendingTransition =
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,
-                task.taskId,
+                listOf(task.taskId),
                 isLastTask = false,
             )
         verify(mixedHandler).addPendingMixedTransition(pendingTransition)
@@ -190,7 +187,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
         val pendingTransition =
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,
-                task.taskId,
+                listOf(task.taskId),
                 isLastTask = true,
             )
         verify(mixedHandler).addPendingMixedTransition(pendingTransition)
@@ -221,7 +218,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
         val pendingTransition =
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,
-                task.taskId,
+                listOf(task.taskId),
                 isLastTask = true,
             )
         verify(mixedHandler).addPendingMixedTransition(pendingTransition)
@@ -244,9 +241,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun backNavigation_withToBackTransitionOfDesktopTask_taskReparentedAndMinimized() {
         val task = createTaskInfo(1)
         val deskId = 0
@@ -291,9 +286,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun removeTasks_onTaskFullscreenInDeskLaunchWithOpenTransition_taskNotRemovedFromRepo() {
         val deskId = 0
         val task = createTaskInfo(1, WINDOWING_MODE_FULLSCREEN)
@@ -309,9 +302,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun removeTasks_onTaskOutsideDeskLaunchWithOpenTransition_taskRemovedFromRepo() {
         val task = createTaskInfo(1, WINDOWING_MODE_FULLSCREEN)
         val deskId = 0
@@ -329,9 +320,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun removeTasks_onTaskFullscreenInDeskLaunchExitDesktopTransition_taskNotRemovedFromRepo() {
         val deskId = 0
         val task = createTaskInfo(1, WINDOWING_MODE_FULLSCREEN)
@@ -347,9 +336,7 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun removeTasks_onTaskOutsideDeskLaunchExitDesktopTransition_taskRemovedFromRepo() {
         val deskId = 0
         val task = createTaskInfo(1, WINDOWING_MODE_FULLSCREEN)
@@ -397,5 +384,4 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
             baseIntent =
                 Intent().apply { component = DesktopWallpaperActivity.wallpaperActivityComponent }
         }
-
 }

@@ -27,7 +27,6 @@ import android.util.SparseArray
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_OPEN
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import androidx.annotation.VisibleForTesting
@@ -402,7 +401,7 @@ class DesktopModeLoggerTransitionObserver(
         }
         val minimizingTask =
             transition?.let { desktopTasksLimiter.getOrNull()?.getMinimizingTask(transition) }
-        if (minimizingTask?.taskId == taskInfo.taskId) {
+        if (minimizingTask?.taskIds?.any { it == taskInfo.taskId } ?: false) {
             return minimizingTask.minimizeReason
         }
         return null
@@ -411,7 +410,7 @@ class DesktopModeLoggerTransitionObserver(
     private fun getUnminimizeReason(transition: IBinder?, taskInfo: TaskInfo): UnminimizeReason? {
         val unminimizingTask =
             transition?.let { desktopTasksLimiter.getOrNull()?.getUnminimizingTask(transition) }
-        if (unminimizingTask?.taskId == taskInfo.taskId) {
+        if (unminimizingTask?.taskIds?.any { it == taskInfo.taskId } ?: false) {
             return unminimizingTask.unminimizeReason
         }
         return null
