@@ -22,6 +22,7 @@ import static android.media.quality.AmbientBacklightEvent.AMBIENT_BACKLIGHT_EVEN
 import static android.media.quality.AmbientBacklightEvent.AMBIENT_BACKLIGHT_EVENT_INTERRUPTED;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -243,6 +244,44 @@ public class MediaQualityService extends SystemService {
         }
 
         publishBinderService(Context.MEDIA_QUALITY_SERVICE, new BinderService());
+    }
+
+    @Override
+    public void onBootPhase(int phase) {
+        if (phase == PHASE_BOOT_COMPLETED) {
+            mHandler.post(() -> {
+                synchronized (mPictureProfileLock) {
+                    // Find SDR global default profile for the system.
+                    // The global default should have TYPE_SYSTEM, NAME_DEFAULT/SDR, and null
+                    // inputId.
+                    PictureProfile sdrGlobalDefault = getPictureProfileInternal(
+                            PictureProfile.TYPE_SYSTEM,
+                            PictureProfile.NAME_DEFAULT + "/" + PictureProfile.STATUS_SDR,
+                            /* includeParams= */ true, /* packageName= */ null);
+
+                    // Fallback to "default" if "default/SDR" not found
+                    if (sdrGlobalDefault == null) {
+                        sdrGlobalDefault = getPictureProfileInternal(
+                                PictureProfile.TYPE_SYSTEM,
+                                PictureProfile.NAME_DEFAULT,
+                                /* includeParams= */ true, /* packageName= */ null);
+                    }
+
+                    if (sdrGlobalDefault != null) {
+                        Slog.v(TAG, "the default profile id send to the HAL is "
+                                + sdrGlobalDefault.getHandle().getId()
+                                + " from package " + sdrGlobalDefault.getPackageName());
+                        boolean succeed = setDefaultPictureProfileInternal(
+                                sdrGlobalDefault.getHandle().getId());
+                        if (!succeed) {
+                            Slog.e(TAG, "send default picture profile failed during on boot");
+                        }
+                    } else {
+                        Slog.w(TAG, "onBootPhase: Could not find global default picture profile");
+                    }
+                }
+            });
+        }
     }
 
     private void handleOnActivePicturesChanged(SurfaceControlActivePicture[] scActivePictures) {
@@ -623,39 +662,8 @@ public class MediaQualityService extends SystemService {
                 Slog.d(TAG, "getPictureProfile: get " + name);
             }
             int callingUid = Binder.getCallingUid();
-            String selection = BaseParameters.PARAMETER_TYPE + " = ? AND "
-                    + BaseParameters.PARAMETER_NAME + " = ? AND "
-                    + BaseParameters.PARAMETER_PACKAGE + " = ? AND "
-                    + BaseParameters.PARAMETER_INPUT_ID + " IS NULL";
-            String[] selectionArguments = {
-                    Integer.toString(type), name, getPackageOfUid(callingUid)};
-
-            synchronized (mPictureProfileLock) {
-                try (
-                        Cursor cursor = mMqDatabaseUtils.getCursorAfterQuerying(
-                                mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME,
-                                MediaQualityUtils.getMediaProfileColumns(includeParams), selection,
-                                selectionArguments)
-                ) {
-                    int count = cursor.getCount();
-                    if (count == 0) {
-                        Slog.e(TAG, "getPictureProfile: "
-                                + "no picture profile found for " + name);
-                        return null;
-                    }
-                    if (count > 1) {
-                        Log.wtf(TAG,
-                                TextUtils.formatSimple("%d entries found for type=%d and name=%s "
-                                                       + "in %s. Should only ever be 0 or 1.",
-                                        count, type, name,
-                                        mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME));
-                        return null;
-                    }
-                    cursor.moveToFirst();
-                    return MediaQualityUtils.convertCursorToPictureProfileWithTempId(cursor,
-                            mPictureProfileTempIdMap);
-                }
-            }
+            return getPictureProfileInternal(
+                    type, name, includeParams, getPackageOfUid(callingUid));
         }
 
         @GuardedBy("mPictureProfileLock")
@@ -770,42 +778,9 @@ public class MediaQualityService extends SystemService {
                         + "can not find the default picture profile");
                 return false;
             }
+            Slog.d(TAG, "the long id to set default is " + longId);
 
-            mPictureProfileForHal.add(longId);
-            SharedPreferences.Editor editor = mPictureProfileSharedPreference.edit();
-            editor.putLong(DEFAULT_PICTURE_PROFILE_ID, longId);
-            editor.apply();
-
-            PictureProfile pictureProfile = mMqDatabaseUtils.getPictureProfile(longId, true);
-            PersistableBundle params = pictureProfile.getParameters();
-
-            try {
-                if (mMediaQuality != null) {
-                    PictureParameters pp = new PictureParameters();
-                    // put ID in params for profile update in HAL
-                    // TODO: update HAL API for this case
-                    params.putLong(BaseParameters.PARAMETER_ID, longId);
-                    params.putBoolean("default_picture_profile", true);
-                    PictureParameter[] pictureParameters = MediaQualityUtils
-                            .convertPersistableBundleToPictureParameterList(params);
-
-                    Parcel parcel = Parcel.obtain();
-                    setVendorPictureParameters(pp, parcel, params);
-
-                    pp.pictureParameters = pictureParameters;
-
-                    mMediaQuality.sendDefaultPictureParameters(pp);
-                    if (mMediaQuality.getInterfaceVersion() > 1) {
-                        mMediaQuality.sendDefaultPictureProfile(
-                                mHalNotifier.convertToHalPictureProfile(longId, params));
-                    }
-                    parcel.recycle();
-                    return true;
-                }
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to set default picture profile", e);
-            }
-            return false;
+            return setDefaultPictureProfileInternal(longId);
         }
 
         @Override
@@ -1561,14 +1536,6 @@ public class MediaQualityService extends SystemService {
             }
         }
 
-        private String getPackageOfUid(int uid) {
-            String[] packageNames = mPackageManager.getPackagesForUid(uid);
-            if (packageNames != null && packageNames.length == 1 && !packageNames[0].isEmpty()) {
-                return packageNames[0];
-            }
-            return null;
-        }
-
         private boolean incomingPackageEqualsUidPackage(String incomingPackage, int uid) {
             return incomingPackage.equalsIgnoreCase(getPackageOfUid(uid));
         }
@@ -2146,6 +2113,51 @@ public class MediaQualityService extends SystemService {
         @Override
         public boolean isAmbientBacklightEnabled(int userId) {
             return false;
+        }
+    }
+
+    @GuardedBy("mPictureProfileLock")
+    private PictureProfile getPictureProfileInternal(int type, String name, boolean includeParams,
+            @Nullable String packageName) {
+        StringBuilder selection = new StringBuilder();
+        selection.append(BaseParameters.PARAMETER_TYPE).append(" = ? AND ")
+                .append(BaseParameters.PARAMETER_NAME).append(" = ? AND ")
+                .append(BaseParameters.PARAMETER_INPUT_ID).append(" IS NULL");
+        List<String> selectionArguments = new ArrayList<>();
+        selectionArguments.add(Integer.toString(type));
+        selectionArguments.add(name);
+        if (packageName != null) {
+            selection.append(" AND ").append(BaseParameters.PARAMETER_PACKAGE).append(" = ?");
+            selectionArguments.add(packageName);
+        }
+
+        synchronized (mPictureProfileLock) {
+            try (
+                    Cursor cursor = mMqDatabaseUtils.getCursorAfterQuerying(
+                            mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME,
+                            MediaQualityUtils.getMediaProfileColumns(includeParams),
+                            selection.toString(),
+                            selectionArguments.toArray(new String[0]))
+            ) {
+                int count = cursor.getCount();
+                if (count == 0) {
+                    Slog.e(TAG, "getPictureProfile: "
+                            + "no picture profile found for " + name
+                            + (packageName != null ? " and package " + packageName : ""));
+                    return null;
+                }
+                if (count > 1) {
+                    Log.wtf(TAG,
+                            TextUtils.formatSimple("%d entries found for type=%d and name=%s "
+                                            + "in %s. Should only ever be 0 or 1.",
+                                    count, type, name,
+                                    mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME));
+                    return null;
+                }
+                cursor.moveToFirst();
+                return MediaQualityUtils.convertCursorToPictureProfileWithTempId(cursor,
+                        mPictureProfileTempIdMap);
+            }
         }
     }
 
@@ -3334,6 +3346,52 @@ public class MediaQualityService extends SystemService {
         soundParameters.vendorSoundParameters.setParcelable(defaultExtension);
     }
 
+    @GuardedBy("mPictureProfileLock")
+    private boolean setDefaultPictureProfileInternal(Long longId) {
+        synchronized (mPictureProfileLock) {
+            mPictureProfileForHal.add(longId);
+            SharedPreferences.Editor editor = mPictureProfileSharedPreference.edit();
+            editor.putLong(DEFAULT_PICTURE_PROFILE_ID, longId);
+            editor.apply();
+
+            PictureProfile pictureProfile = mMqDatabaseUtils.getPictureProfile(longId, true);
+            if (pictureProfile == null) {
+                Slog.e(TAG, "setDefaultPictureProfileInternal: "
+                        + "can not find the default picture profile in database");
+                return false;
+            }
+            PersistableBundle params = pictureProfile.getParameters();
+
+            try {
+                if (mMediaQuality != null) {
+                    PictureParameters pp = new PictureParameters();
+                    // put ID in params for profile update in HAL
+                    // TODO: update HAL API for this case
+                    params.putLong(BaseParameters.PARAMETER_ID, longId);
+                    params.putBoolean("default_picture_profile", true);
+                    PictureParameter[] pictureParameters = MediaQualityUtils
+                            .convertPersistableBundleToPictureParameterList(params);
+
+                    Parcel parcel = Parcel.obtain();
+                    setVendorPictureParameters(pp, parcel, params);
+
+                    pp.pictureParameters = pictureParameters;
+
+                    mMediaQuality.sendDefaultPictureParameters(pp);
+                    if (mMediaQuality.getInterfaceVersion() > 1) {
+                        mMediaQuality.sendDefaultPictureProfile(
+                                mHalNotifier.convertToHalPictureProfile(longId, params));
+                    }
+                    parcel.recycle();
+                    return true;
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to set default picture profile", e);
+            }
+            return false;
+        }
+    }
+
     private boolean isPackageDefaultPictureProfile(PictureProfile pp) {
         if (pp == null || pp.getProfileType() != PictureProfile.TYPE_SYSTEM
                 || pp.getInputId() != null) {
@@ -3434,5 +3492,13 @@ public class MediaQualityService extends SystemService {
                 Log.d(TAG, "putParamCapDefaultValueIntoBundle: "
                         + "default value type is not supported for tag " + defaultValue.getTag());
         }
+    }
+
+    private String getPackageOfUid(int uid) {
+        String[] packageNames = mPackageManager.getPackagesForUid(uid);
+        if (packageNames != null && packageNames.length == 1 && !packageNames[0].isEmpty()) {
+            return packageNames[0];
+        }
+        return null;
     }
 }
