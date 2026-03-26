@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -56,7 +57,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrain
@@ -247,7 +248,7 @@ private fun ContentScope.HeadlineItemScene(
             )
 
             // Pill.
-            HeadlinePill(item, onItemClicked) {
+            HeadlinePill(item, onItemClicked, Modifier.widthIn(max = 166.dp)) {
                 HeadlinePillContentsLayout(
                     startContent = {
                         HeadlineItemContents(
@@ -448,24 +449,18 @@ private fun TextBasedHeadlineItem(
     isLast: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // Ensure that there is a minimum spacing between a Text and its siblings.
-    val textModifier =
-        when {
-            isReversed && !isLast -> modifier.padding(end = 4.dp)
-            !isReversed && !isFirst -> modifier.padding(start = 4.dp)
-            else -> modifier
-        }
     val density = LocalDensity.current
     val locale: Locale? = LocalConfiguration.current.locales[0]
 
     when (content) {
         is HeadlineItemContent.TextBasedContent.TextItem -> {
             content.text.load()?.let {
-                Text(
-                    modifier = textModifier,
+                HeadlineText(
                     text = it,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    isReversed = isReversed,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier,
                 )
             }
         }
@@ -477,11 +472,12 @@ private fun TextBasedHeadlineItem(
                 )
             timeRemainingState.timeRemainingData?.let {
                 val text = formatTimeRemainingData(it)
-                Text(
-                    modifier = textModifier.neverDecreaseWidth(density, locale, text.length),
+                HeadlineText(
                     text = text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    isReversed = isReversed,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier.neverDecreaseWidth(density, locale, text.length),
                 )
             }
         }
@@ -493,15 +489,45 @@ private fun TextBasedHeadlineItem(
                     timeSource = content.timer.timeSource,
                 )
             timerState.currentTimeText?.let {
-                Text(
-                    modifier = textModifier.neverDecreaseWidth(density, locale, it.length),
+                HeadlineText(
                     text = it,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    isReversed = isReversed,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier.neverDecreaseWidth(density, locale, it.length),
                 )
             }
         }
     }
+}
+
+@Composable
+private fun HeadlineText(
+    text: String,
+    isReversed: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // Ensure that there is a minimum spacing between a Text and its siblings.
+    val textModifier =
+        when {
+            isReversed && !isLast -> modifier.padding(end = 4.dp)
+            !isReversed && !isFirst -> modifier.padding(start = 4.dp)
+            else -> modifier
+        }
+    val style = LocalTextStyle.current
+    val textMeasurer = rememberTextMeasurer()
+    Text(
+        text = text,
+        maxLines = 1,
+        style = style,
+        softWrap = false,
+        modifier =
+            textModifier.thenIf(isLast) {
+                Modifier.fadeEdgeIfTextDoesNotFit(text, style, textMeasurer)
+            },
+    )
 }
 
 @Composable
