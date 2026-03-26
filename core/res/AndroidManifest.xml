@@ -6412,6 +6412,9 @@
         android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
         android:protectionLevel="signature"
         android:featureFlag="android.security.talisman_service_api" />
+    <uses-permission
+        android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
+        android:featureFlag="android.security.talisman_service_api" />
 
     <!-- @SystemApi Must be required by the RuntimePermissionPresenterService to ensure
          that only the system can bind to it.
