@@ -64,7 +64,12 @@ constructor(
             verticalChange,
         )
         val finalBounds = wmHelper.getWindowRegion(mailApp).bounds
-        assertWindowExpandedFromTopRight(initialBounds, finalBounds)
+        assertWindowResizedFromTopRight(
+            initialBounds,
+            finalBounds,
+            horizontalChange,
+            verticalChange,
+        )
     }
 
     @After

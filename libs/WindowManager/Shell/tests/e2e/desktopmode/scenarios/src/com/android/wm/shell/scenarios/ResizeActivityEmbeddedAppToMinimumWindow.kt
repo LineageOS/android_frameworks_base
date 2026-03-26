@@ -24,7 +24,6 @@ import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
-import com.google.common.truth.Truth.assertWithMessage
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -37,7 +36,7 @@ import org.junit.Test
 @Ignore("Test Base Class")
 abstract class ResizeActivityEmbeddedAppToMinimumWindow(
     val rotation: Rotation = Rotation.ROTATION_0
-) : TestScenarioBase(rotation) {
+) : ResizeAppScenarioTestBase(rotation) {
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
@@ -52,7 +51,12 @@ abstract class ResizeActivityEmbeddedAppToMinimumWindow(
 
     @Test
     open fun resizeAppWithCornerResize() {
-        val initialBounds = wmHelper.getWindowRegion(settingsApp).bounds
+        val task =
+            wmHelper.currentState.wmState.getTaskForActivity(settingsApp)
+                ?: error("Unable to find task for $settingsApp")
+        val initialBounds =
+            Rect(task.bounds.left, task.bounds.top, task.bounds.right, task.bounds.bottom)
+
         settingsApp.cornerResize(
             wmHelper,
             device,
@@ -61,17 +65,23 @@ abstract class ResizeActivityEmbeddedAppToMinimumWindow(
             verticalChange = 1500,
         )
 
-        val finalBounds = wmHelper.getWindowRegion(settingsApp).bounds
-        assertWindowShrunkFromTopRight(initialBounds, finalBounds)
-    }
+        val finalTask =
+            wmHelper.currentState.wmState.getTaskForActivity(settingsApp)
+                ?: error("Unable to find task for $settingsApp")
+        val finalBounds =
+            Rect(
+                finalTask.bounds.left,
+                finalTask.bounds.top,
+                finalTask.bounds.right,
+                finalTask.bounds.bottom,
+            )
 
-    private fun assertWindowShrunkFromTopRight(initialBounds: Rect, finalBounds: Rect) {
-        assertWithMessage("Window width should have decreased")
-            .that(finalBounds.width())
-            .isLessThan(initialBounds.width())
-        assertWithMessage("Window height should have decreased")
-            .that(finalBounds.height())
-            .isLessThan(initialBounds.height())
+        assertWindowResizedFromTopRight(
+            initialBounds,
+            finalBounds,
+            horizontalChange = -1500,
+            verticalChange = 1500,
+        )
     }
 
     @After
