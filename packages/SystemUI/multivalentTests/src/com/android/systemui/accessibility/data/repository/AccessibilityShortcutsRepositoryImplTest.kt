@@ -22,6 +22,7 @@ import android.content.packageManager
 import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.content.res.mainResources
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -56,6 +57,7 @@ import com.google.common.truth.Truth.assertThat
 import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,7 +75,6 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
-
     private val Kosmos.underTest by
         Kosmos.Fixture {
             AccessibilityShortcutsRepositoryImpl(
@@ -92,6 +93,13 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        val originalConfig = Configuration(context.resources.configuration)
+        onTeardown {
+            context.resources.updateConfiguration(
+                originalConfig,
+                context.resources.displayMetrics,
+            )
+        }
         with(kosmos) {
             whenever(packageManager.getDrawable(anyString(), anyInt(), any()))
                 .thenReturn(ColorDrawable(Color.RED))
