@@ -26,6 +26,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.security.intrusiondetection.IIntrusionDetectionEventTransport;
 import android.security.intrusiondetection.IntrusionDetectionEvent;
@@ -34,9 +35,6 @@ import android.util.Slog;
 
 import com.android.internal.infra.AndroidFuture;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
@@ -152,23 +150,8 @@ public class IntrusionDetectionEventTransportConnection implements ServiceConnec
         }
     }
 
-    private String getSystemPropertyValue(String propertyName) {
-        String commandString = "getprop " + propertyName;
-        try {
-            java.lang.Process process = Runtime.getRuntime().exec(commandString);
-            BufferedReader reader =
-                    new BufferedReader(new InputStreamReader(process.getInputStream()));
-            String propertyValue = reader.readLine();
-            reader.close();
-            return propertyValue;
-        } catch (IOException e) {
-            Slog.e(TAG, "Failed to get system property value:", e);
-            return null;
-        }
-    }
-
     private boolean bindService() {
-        String buildType = getSystemPropertyValue(PROPERTY_BUILD_TYPE);
+        String buildType = SystemProperties.get(PROPERTY_BUILD_TYPE);
         mIntrusionDetectionEventTransportConfig =
                 mContext.getString(
                         com.android.internal.R.string.config_intrusionDetectionEventTransport);
@@ -177,9 +160,9 @@ public class IntrusionDetectionEventTransportConnection implements ServiceConnec
         // This allows us to test the service with a different config.
         if (!buildType.equals(PRODUCTION_BUILD)
                 && !TextUtils.isEmpty(
-                        getSystemPropertyValue(PROPERTY_INTRUSION_DETECTION_SERVICE_NAME))) {
+                        SystemProperties.get(PROPERTY_INTRUSION_DETECTION_SERVICE_NAME))) {
             mIntrusionDetectionEventTransportConfig =
-                    getSystemPropertyValue(PROPERTY_INTRUSION_DETECTION_SERVICE_NAME);
+                    SystemProperties.get(PROPERTY_INTRUSION_DETECTION_SERVICE_NAME);
         }
         Slog.d(
                 TAG,
