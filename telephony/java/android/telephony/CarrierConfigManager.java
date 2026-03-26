@@ -301,6 +301,19 @@ public class CarrierConfigManager {
             "call_barring_supports_deactivate_all_bool";
 
     /**
+     * Specifies whether call barring requires a password or not.
+     * If true, the user will be prompted for a password when enabling or disabling call barring.
+     * If false, the user will not be prompted for a password.
+     *
+     * Enabled by default.
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_SKIP_PASSWORD_VALIDATION_FOR_CALL_BARRING)
+    public static final String KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL =
+            "call_barring_requires_password_bool";
+
+    /**
      * Specifies the service class for call barring service. Default value is
      * {@link #SERVICE_CLASS_VOICE}.
      * The value set as below:
@@ -11803,6 +11816,7 @@ public class CarrierConfigManager {
         sDefaults.putBoolean(KEY_CALL_BARRING_VISIBILITY_BOOL, false);
         sDefaults.putBoolean(KEY_CALL_BARRING_SUPPORTS_PASSWORD_CHANGE_BOOL, true);
         sDefaults.putBoolean(KEY_CALL_BARRING_SUPPORTS_DEACTIVATE_ALL_BOOL, true);
+        sDefaults.putBoolean(KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL, true);
         sDefaults.putInt(KEY_CALL_BARRING_DEFAULT_SERVICE_CLASS_INT, SERVICE_CLASS_VOICE);
         sDefaults.putBoolean(KEY_SUPPORT_SS_OVER_CDMA_BOOL, false);
         sDefaults.putBoolean(KEY_CALL_FORWARDING_VISIBILITY_BOOL, true);
