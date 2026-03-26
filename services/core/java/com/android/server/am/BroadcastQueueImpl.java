@@ -2429,6 +2429,10 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     ? SERVICE_REQUEST_EVENT_REPORTED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_STOPPED
                     : SERVICE_REQUEST_EVENT_REPORTED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_NORMAL;
             final int broadcastType = r.calculateTypeForLogging();
+            final String receiverProcessName = BroadcastRecord.getReceiverProcessNameOrNull(
+                    receiver);
+            final String senderProcessName = (r.callerApp != null)
+                    ? r.callerApp.processName : null;
             FrameworkStatsLog.write(BROADCAST_DELIVERY_EVENT_REPORTED, uid, senderUid, actionName,
                     receiverType, type, dispatchDelay, receiveDelay, finishDelay, packageState,
                     app != null ? app.info.packageName : null, r.callerPackage,
@@ -2436,7 +2440,8 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     BroadcastRecord.getReceiverPriority(receiver),
                     ActivityManager.processStateAmToProto(r.callerProcState),
                     ActivityManager.processStateAmToProto(receiverProcessState),
-                    queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */);
+                    queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */,
+                    receiverProcessName, senderProcessName);
             if (android.os.Flags.perfettoSdkTracingV3()) {
                 PerfettoTrackEventBuilder builder = PerfettoTrace
                         .instant(BROADCASTS_CATEGORY, "broadcast_delivered")
