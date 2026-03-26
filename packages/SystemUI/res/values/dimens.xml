@@ -2288,9 +2288,9 @@
     <!-- Bouncer containerization on large screens end -->
 
     <!-- Lockscreen blur values -->
-    <dimen name="keyguard_shortcuts_blur_radius">15dp</dimen>
-    <dimen name="fingerprint_icon_blur_radius">15dp</dimen>
-    <dimen name="notification_background_blur_radius">25dp</dimen>
+    <dimen name="keyguard_shortcuts_blur_radius">34dp</dimen>
+    <dimen name="fingerprint_icon_blur_radius">34dp</dimen>
+    <dimen name="notification_background_blur_radius">34dp</dimen>
     <!-- Lockscreen blur values end -->
 
     <!-- Usb Device Dialog values -->
