@@ -492,6 +492,13 @@ flag {
 }
 
 flag {
+    name: "predictive_back_synced_ime_animation"
+    namespace: "windowing_frontend"
+    description: "Enable predictive back IME animation for SOFT_INPUT_MODE_ADJUST_RESIZE windows."
+    bug: "496941677"
+}
+
+flag {
     name: "cross_display_transition_v2"
     namespace: "windowing_frontend"
     description: "Cross fade transition between two displays"

@@ -124,7 +124,8 @@ public class InsetsAnimationThreadControlRunner implements InsetsAnimationContro
         mOuterCallbacks = controller;
         mControl = new InsetsAnimationControlImpl(controls, frame, bounds, state, listener, types,
                 mCallbacks, mSurfaceParamsApplier, insetsAnimationSpec, animationType,
-                layoutInsetsDuringAnimation, translator, statsToken);
+                layoutInsetsDuringAnimation, translator, statsToken,
+                false /* hasAnimationCallback */, false /* fromPredictiveBack */);
         InsetsAnimationThread.getHandler().post(() -> {
             if (mControl.isCancelled()) {
                 return;

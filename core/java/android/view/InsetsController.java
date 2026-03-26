@@ -634,7 +634,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
 
         RunningAnimation(@NonNull InsetsAnimationControlRunner runner, @AnimationType int type) {
             mRunner = runner;
-            this.mType = type;
+            mType = type;
         }
     }
 
@@ -654,16 +654,18 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         final int mAnimationType;
         @Nullable
         final CancellationSignal mCancellationSignal;
+        final boolean mHasAnimationCallbacks;
 
         PendingControlRequest(@InsetsType int types,
                 @NonNull WindowInsetsAnimationControlListener listener,
                 @NonNull InsetsAnimationSpec insetsAnimationSpec, @AnimationType int animationType,
-                @Nullable CancellationSignal cancellationSignal) {
+                @Nullable CancellationSignal cancellationSignal, boolean hasAnimationCallbacks) {
             mTypes = types;
             mListener = listener;
             mInsetsAnimationSpec = insetsAnimationSpec;
             mAnimationType = animationType;
             mCancellationSignal = cancellationSignal;
+            mHasAnimationCallbacks = hasAnimationCallbacks;
         }
     }
 
@@ -880,7 +882,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                         && runningAnimation.mType == ANIMATION_TYPE_HIDE) {
                     hidingTypes |= runner.getControllingTypes();
                 }
-                hasUserAnimation |= runner.getAnimationType() == ANIMATION_TYPE_USER;
+                hasUserAnimation |= isRealUserAnimation(runner);
                 hasResizeAnimation |= runner.getAnimationType() == ANIMATION_TYPE_RESIZE;
                 hasAnimationCallback |= runner.hasAnimationCallback();
                 if (runner instanceof WindowInsetsAnimationController) {
@@ -916,7 +918,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 final var runner = finishedRunners.get(i);
                 dispatchAnimationEnd(
                         runner.getAnimation(),
-                        runner.getAnimationType() == ANIMATION_TYPE_USER,
+                        isRealUserAnimation(runner),
                         runner.getAnimationType() == ANIMATION_TYPE_RESIZE,
                         runner.hasAnimationCallback());
             }
@@ -1314,7 +1316,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 pendingRequest.mListener, null /* frame */, null /* bounds */,
                 pendingRequest.mInsetsAnimationSpec, pendingRequest.mAnimationType,
                 LAYOUT_INSETS_DURING_ANIMATION_SHOWN, false /* useInsetsAnimationThread */,
-                statsToken, false /* fromPredictiveBack */);
+                statsToken, pendingRequest.mHasAnimationCallbacks, false /* fromPredictiveBack */);
     }
 
     @Override
@@ -1426,9 +1428,11 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                         mHost.isHandlingPointerEvent() /* fromUser */,  UserHandle.myUserId(),
                         mHost.getRootViewContext().getDisplayId()
                 );
+        final boolean hasAnimationCallbacks = mHost.hasAnimationCallbacks();
         controlAnimationUnchecked(types, cancellationSignal, listener, mFrame, mBounds, spec,
-                animationType, getLayoutInsetsDuringAnimationMode(types, fromPredictiveBack),
-                false /* useInsetsAnimationThread */, statsToken, fromPredictiveBack);
+                animationType, getLayoutInsetsDuringAnimationMode(types, fromPredictiveBack,
+                        hasAnimationCallbacks), false /* useInsetsAnimationThread */, statsToken,
+                hasAnimationCallbacks, fromPredictiveBack);
     }
 
     private void controlAnimationUnchecked(@InsetsType int types,
@@ -1438,7 +1442,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             @AnimationType int animationType,
             @LayoutInsetsDuringAnimation int layoutInsetsDuringAnimation,
             boolean useInsetsAnimationThread, @Nullable ImeTracker.Token statsToken,
-            boolean fromPredictiveBack) {
+            boolean hasAnimationCallbacks, boolean fromPredictiveBack) {
         final boolean visible = layoutInsetsDuringAnimation == LAYOUT_INSETS_DURING_ANIMATION_SHOWN;
 
         if (!fromPredictiveBack && !visible && (types & ime()) != 0
@@ -1453,7 +1457,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         // rejecting showing IME.
         controlAnimationUncheckedInner(types, cancellationSignal, listener, frame, bounds,
                 insetsAnimationSpec, animationType, layoutInsetsDuringAnimation,
-                useInsetsAnimationThread, statsToken);
+                useInsetsAnimationThread, statsToken, hasAnimationCallbacks, fromPredictiveBack);
 
         // We are finishing setting the requested visible types. Report them to the server
         // and/or the app.
@@ -1466,7 +1470,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             @Nullable Rect bounds, @NonNull InsetsAnimationSpec insetsAnimationSpec,
             @AnimationType int animationType,
             @LayoutInsetsDuringAnimation int layoutInsetsDuringAnimation,
-            boolean useInsetsAnimationThread, @Nullable ImeTracker.Token statsToken) {
+            boolean useInsetsAnimationThread, @Nullable ImeTracker.Token statsToken,
+            boolean hasAnimationCallbacks, boolean fromPredictiveBack) {
         if ((types & mTypesBeingCancelled) != 0) {
             final boolean monitoredAnimation =
                     animationType == ANIMATION_TYPE_SHOW || animationType == ANIMATION_TYPE_HIDE;
@@ -1522,7 +1527,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 // wait until the leashes are ready. Thus, creating a PendingControlRequest
                 // is always for showing, not hiding.
                 final PendingControlRequest request = new PendingControlRequest(types,
-                        listener, insetsAnimationSpec, animationType, cancellationSignal);
+                        listener, insetsAnimationSpec, animationType, cancellationSignal,
+                        hasAnimationCallbacks);
                 mPendingImeControlRequest = request;
                 // only add a timeout when the control is not currently showing
                 mHandler.postDelayed(mPendingControlTimeout, PENDING_CONTROL_TIMEOUT_MS);
@@ -1570,7 +1576,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 : new InsetsAnimationControlImpl(controls,
                         frame, bounds, mState, listener, typesReady, this, this,
                         insetsAnimationSpec, animationType, layoutInsetsDuringAnimation,
-                        mHost.getTranslator(), statsToken);
+                        mHost.getTranslator(), statsToken, hasAnimationCallbacks,
+                        fromPredictiveBack);
         for (int i = controls.size() - 1; i >= 0; i--) {
             final InsetsSourceConsumer consumer = mSourceConsumers.get(controls.keyAt(i));
             if (consumer != null) {
@@ -1659,8 +1666,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
 
     @LayoutInsetsDuringAnimation
     private int getLayoutInsetsDuringAnimationMode(@InsetsType int types,
-            boolean fromPredictiveBack) {
-        if (fromPredictiveBack && !mHost.hasAnimationCallbacks()) {
+            boolean fromPredictiveBack, boolean hasAnimationCallbacks) {
+        if (fromPredictiveBack && !hasAnimationCallbacks) {
             // When insets are animated by predictive back and the app does not have an animation
             // callback, we want insets to be shown to prevent a jump cut from shown to hidden at
             // the start of the predictive back animation
@@ -1784,7 +1791,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 removedTypes = runner.getTypes();
                 if (invokeCallback) {
                     dispatchAnimationEnd(runner.getAnimation(),
-                            runner.getAnimationType() == ANIMATION_TYPE_USER,
+                            isRealUserAnimation(runner),
                             runner.getAnimationType() == ANIMATION_TYPE_RESIZE,
                             runner.hasAnimationCallback());
                 } else {
@@ -1913,6 +1920,15 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         return false;
     }
 
+    private static boolean isRealUserAnimation(InsetsAnimationControlRunner runner) {
+        // In case of a user animation that comes from predictive back, we actually don't want to
+        // treat it as such (if flag is enabled), as otherwise the synced animation would not
+        // been played.
+        return runner.getAnimationType() == ANIMATION_TYPE_USER && !(
+                com.android.window.flags.Flags.predictiveBackSyncedImeAnimation()
+                        && runner.isFromPredictiveBack());
+    }
+
     @VisibleForTesting(visibility = PACKAGE)
     public void setRequestedVisibleTypes(@InsetsType int visibleTypes, @InsetsType int mask) {
         @InsetsType
@@ -2032,7 +2048,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 listener /* insetsAnimationSpec */,
                 show ? ANIMATION_TYPE_SHOW : ANIMATION_TYPE_HIDE,
                 show ? LAYOUT_INSETS_DURING_ANIMATION_SHOWN : LAYOUT_INSETS_DURING_ANIMATION_HIDDEN,
-                useInsetsAnimationThread, statsToken, false /* fromPredictiveBack */);
+                useInsetsAnimationThread, statsToken, hasAnimationCallbacks,
+                false /* fromPredictiveBack */);
     }
 
     /**
@@ -2067,8 +2084,9 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
     void startAnimation(@NonNull T runner, @NonNull WindowInsetsAnimationControlListener listener,
             @InsetsType int types, @NonNull WindowInsetsAnimation animation,
             @NonNull Bounds bounds) {
+        final boolean isUserAnimation = isRealUserAnimation(runner);
         mHost.dispatchWindowInsetsAnimationPrepare(animation,
-                runner.getAnimationType() == ANIMATION_TYPE_USER,
+                isUserAnimation,
                 runner.getAnimationType() == ANIMATION_TYPE_RESIZE,
                 runner.hasAnimationCallback());
         mHost.addOnPreDrawRunnable(() -> {
@@ -2088,7 +2106,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             }
             Trace.asyncTraceEnd(TRACE_TAG_VIEW, "IC.pendingAnim", 0);
             mHost.dispatchWindowInsetsAnimationStart(animation, bounds,
-                    runner.getAnimationType() == ANIMATION_TYPE_USER,
+                    isUserAnimation,
                     runner.getAnimationType() == ANIMATION_TYPE_RESIZE,
                     runner.hasAnimationCallback());
             mStartingAnimation = true;
