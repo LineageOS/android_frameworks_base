@@ -16,6 +16,9 @@
 
 package com.android.systemui.notetask
 
+import android.content.ContentResolver
+import android.content.Context
+import android.content.res.Resources
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -27,8 +30,12 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.notetask.LockscreenNoteTakingAvailability.Companion.CONSENT_GRANTED
+import com.android.systemui.notetask.LockscreenNoteTakingAvailability.Companion.CONSENT_NOT_GRANTED
 import com.android.systemui.res.R
+import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import com.android.systemui.testKosmos
+import com.android.systemui.util.settings.SecureSettings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -38,6 +45,8 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /** atest SystemUITests:LockscreenNoteTakingAvailabilityTest */
@@ -49,20 +58,34 @@ class LockscreenNoteTakingAvailabilityTest : SysuiTestCase() {
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Mock private lateinit var userResolver: NoteTaskUserResolver
+    @Mock private lateinit var secureSettings: SecureSettings
+    @Mock private lateinit var mockContext: Context
+    @Mock private lateinit var contentResolver: ContentResolver
+    @Mock private lateinit var mockResources: Resources
 
     private val kosmos = testKosmos()
     private lateinit var underTest: LockscreenNoteTakingAvailability
 
     @Before
     fun setUp() {
-        underTest = LockscreenNoteTakingAvailability(mContext, kosmos.testDispatcher, userResolver)
+        whenever(mockContext.createContextAsUser(any(), any())).thenReturn(mockContext)
+        whenever(mockContext.contentResolver).thenReturn(contentResolver)
+        whenever(mockContext.resources).thenReturn(mockResources)
+
+        underTest =
+            LockscreenNoteTakingAvailability(
+                mockContext,
+                kosmos.testDispatcher,
+                secureSettings,
+                userResolver,
+            )
     }
 
     private fun setLegacyUnconsentedLockscreenNoteTakingConfig(supported: Boolean) {
-        mContext.orCreateTestableResources.addOverride(
-            R.bool.config_supportLegacyUnconsentedLockScreenNoteTaking,
-            supported,
-        )
+        whenever(
+                mockResources.getBoolean(R.bool.config_supportLegacyUnconsentedLockScreenNoteTaking)
+            )
+            .thenReturn(supported)
     }
 
     private suspend fun setConsent(
@@ -73,12 +96,12 @@ class LockscreenNoteTakingAvailabilityTest : SysuiTestCase() {
         whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(noteTakingUser)
         whenever(userResolver.resolveParentUserIfManaged(noteTakingUser)).thenReturn(resolvedUser)
         Settings.Secure.putIntForUser(
-            mContext.contentResolver,
+            contentResolver,
             Settings.Secure.LOCK_SCREEN_NOTE_TAKING_CONSENT,
             if (accepted) {
-                LockscreenNoteTakingAvailability.CONSENT_GRANTED
+                CONSENT_GRANTED
             } else {
-                LockscreenNoteTakingAvailability.CONSENT_NOT_GRANTED
+                CONSENT_NOT_GRANTED
             },
             resolvedUser.identifier,
         )
@@ -167,6 +190,42 @@ class LockscreenNoteTakingAvailabilityTest : SysuiTestCase() {
             setLegacyUnconsentedLockscreenNoteTakingConfig(false)
 
             assertThat(underTest.shouldShowNotesInLockscreenShortcutPicker()).isTrue()
+        }
+
+    @Test
+    fun setLockscreenNoteTakingAccepted_true_shouldUpdateSettingsAndNotifyChange() =
+        kosmos.runTest {
+            val user = UserHandle.of(10)
+            whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(user)
+
+            underTest.setLockscreenNoteTakingAccepted(true)
+
+            verify(secureSettings)
+                .putIntForUser(
+                    eq(Settings.Secure.LOCK_SCREEN_NOTE_TAKING_CONSENT),
+                    eq(CONSENT_GRANTED),
+                    eq(user.identifier),
+                )
+            verify(contentResolver)
+                .notifyChange(eq(Contract.LockScreenQuickAffordances.AffordanceTable.URI), eq(null))
+        }
+
+    @Test
+    fun setLockscreenNoteTakingAccepted_false_shouldUpdateSettingsAndNotifyChange() =
+        kosmos.runTest {
+            val user = UserHandle.of(10)
+            whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(user)
+
+            underTest.setLockscreenNoteTakingAccepted(false)
+
+            verify(secureSettings)
+                .putIntForUser(
+                    eq(Settings.Secure.LOCK_SCREEN_NOTE_TAKING_CONSENT),
+                    eq(CONSENT_NOT_GRANTED),
+                    eq(user.identifier),
+                )
+            verify(contentResolver)
+                .notifyChange(eq(Contract.LockScreenQuickAffordances.AffordanceTable.URI), eq(null))
         }
 
     private companion object {

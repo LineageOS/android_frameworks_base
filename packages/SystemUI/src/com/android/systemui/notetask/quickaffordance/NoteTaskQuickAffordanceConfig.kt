@@ -27,6 +27,7 @@ import android.os.UserManager
 import android.util.Log
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
+import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -43,6 +44,7 @@ import com.android.systemui.notetask.NoteTaskController
 import com.android.systemui.notetask.NoteTaskEnabledKey
 import com.android.systemui.notetask.NoteTaskEntryPoint.QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskInfoResolver
+import com.android.systemui.notetask.NoteTaskSetConsentActivity
 import com.android.systemui.notetask.NoteTaskUserResolver
 import com.android.systemui.res.R
 import com.android.systemui.stylus.StylusManager
@@ -158,6 +160,20 @@ constructor(
                             setPackage(context.packageName)
                         },
                 )
+
+            Flags.enabledNotesLockscreenConsentFlow() &&
+                !lockscreenNoteTakingAvailability.isLockscreenNoteTakingEnabled() -> {
+                PickerScreenState.Disabled(
+                    explanation =
+                        context.getString(R.string.notes_lockscreen_shortcut_consent_description),
+                    actionText =
+                        context.getString(R.string.notes_lockscreen_shortcut_consent_action),
+                    actionIntent =
+                        Intent(context, NoteTaskSetConsentActivity::class.java).apply {
+                            setPackage(context.packageName)
+                        },
+                )
+            }
 
             else -> PickerScreenState.Default()
         }

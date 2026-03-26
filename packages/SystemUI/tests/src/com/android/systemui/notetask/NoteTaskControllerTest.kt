@@ -42,9 +42,12 @@ import android.content.res.Resources
 import android.graphics.drawable.Icon
 import android.os.UserHandle
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.ext.truth.content.IntentSubject.assertThat
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notetask.NoteTaskController.Companion.EXTRA_SHORTCUT_BADGE_OVERRIDE_PACKAGE
 import com.android.systemui.notetask.NoteTaskController.Companion.SHORTCUT_ID
@@ -710,20 +713,24 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
 
     // region internalUpdateNoteTaskAsUser
     @Test
-    fun updateNoteTaskAsUserInternal_withNotesRole_withShortcuts_shouldUpdateShortcuts() {
+    @EnableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun updateNoteTaskAsUserInternal_withNotesRole_consentFlagEnabled_shouldEnableShortcutAndConsent() {
         createNoteTaskController(isEnabled = true)
             .launchUpdateNoteTaskAsUser(userTracker.userHandle)
         testScope.runCurrent()
 
         val actualComponent = argumentCaptor<ComponentName>()
-        verify(context.packageManager)
+        verify(context.packageManager, atLeastOnce())
             .setComponentEnabledSetting(
                 actualComponent.capture(),
                 eq(COMPONENT_ENABLED_STATE_ENABLED),
                 eq(PackageManager.DONT_KILL_APP),
             )
-        assertThat(actualComponent.lastValue.className)
-            .isEqualTo(CreateNoteTaskShortcutActivity::class.java.name)
+        assertThat(actualComponent.allValues.map { it.className })
+            .containsExactly(
+                CreateNoteTaskShortcutActivity::class.java.name,
+                NoteTaskSetConsentActivity::class.java.name,
+            )
         verify(shortcutManager, never()).disableShortcuts(any())
         verify(shortcutManager).enableShortcuts(listOf(SHORTCUT_ID))
         val shortcutInfoCaptor = argumentCaptor<List<ShortcutInfo>>()
@@ -744,7 +751,8 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateNoteTaskAsUserInternal_noNotesRole_shouldDisableShortcuts() {
+    @EnableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun updateNoteTaskAsUserInternal_noNotesRole_consentFlagEnabled_shouldDisableShortcutAndConsent() {
         whenever(roleManager.getRoleHoldersAsUser(ROLE_NOTES, userTracker.userHandle))
             .thenReturn(emptyList())
 
@@ -752,38 +760,72 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
             .launchUpdateNoteTaskAsUser(userTracker.userHandle)
         testScope.runCurrent()
 
-        val argument = argumentCaptor<ComponentName>()
-        verify(context.packageManager)
+        val actualComponent = argumentCaptor<ComponentName>()
+        verify(context.packageManager, atLeastOnce())
             .setComponentEnabledSetting(
-                argument.capture(),
+                actualComponent.capture(),
                 eq(COMPONENT_ENABLED_STATE_DISABLED),
                 eq(PackageManager.DONT_KILL_APP),
             )
-        assertThat(argument.lastValue.className)
-            .isEqualTo(CreateNoteTaskShortcutActivity::class.java.name)
+        assertThat(actualComponent.allValues.map { it.className })
+            .containsExactly(
+                CreateNoteTaskShortcutActivity::class.java.name,
+                NoteTaskSetConsentActivity::class.java.name,
+            )
         verify(shortcutManager).disableShortcuts(listOf(SHORTCUT_ID))
         verify(shortcutManager, never()).enableShortcuts(any())
         verify(shortcutManager, never()).updateShortcuts(any())
     }
 
     @Test
-    fun updateNoteTaskAsUserInternal_flagDisabled_shouldDisableShortcuts() {
-        createNoteTaskController(isEnabled = false)
+    @DisableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun updateNoteTaskAsUserInternal_withNotesRole_consentFlagDisabled_shouldEnableShortcutAndDisableConsent() {
+        createNoteTaskController(isEnabled = true)
             .launchUpdateNoteTaskAsUser(userTracker.userHandle)
         testScope.runCurrent()
 
-        val argument = argumentCaptor<ComponentName>()
-        verify(context.packageManager)
+        val componentCaptor = argumentCaptor<ComponentName>()
+        val stateCaptor = argumentCaptor<Int>()
+        verify(context.packageManager, atLeastOnce())
             .setComponentEnabledSetting(
-                argument.capture(),
+                componentCaptor.capture(),
+                stateCaptor.capture(),
+                eq(PackageManager.DONT_KILL_APP),
+            )
+        val componentToState =
+            componentCaptor.allValues.map { it.className }.zip(stateCaptor.allValues).toMap()
+        assertThat(componentToState[CreateNoteTaskShortcutActivity::class.java.name])
+            .isEqualTo(COMPONENT_ENABLED_STATE_ENABLED)
+        assertThat(componentToState[NoteTaskSetConsentActivity::class.java.name])
+            .isEqualTo(COMPONENT_ENABLED_STATE_DISABLED)
+
+        verify(shortcutManager, never()).disableShortcuts(any())
+        verify(shortcutManager).enableShortcuts(listOf(SHORTCUT_ID))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun updateNoteTaskAsUserInternal_noNotesRole_consentFlagDisabled_shouldDisableShortcutAndConsent() {
+        whenever(roleManager.getRoleHoldersAsUser(ROLE_NOTES, userTracker.userHandle))
+            .thenReturn(emptyList())
+
+        createNoteTaskController(isEnabled = true)
+            .launchUpdateNoteTaskAsUser(userTracker.userHandle)
+        testScope.runCurrent()
+
+        val actualComponent = argumentCaptor<ComponentName>()
+        verify(context.packageManager, atLeastOnce())
+            .setComponentEnabledSetting(
+                actualComponent.capture(),
                 eq(COMPONENT_ENABLED_STATE_DISABLED),
                 eq(PackageManager.DONT_KILL_APP),
             )
-        assertThat(argument.lastValue.className)
-            .isEqualTo(CreateNoteTaskShortcutActivity::class.java.name)
+        assertThat(actualComponent.allValues.map { it.className })
+            .containsExactly(
+                CreateNoteTaskShortcutActivity::class.java.name,
+                NoteTaskSetConsentActivity::class.java.name,
+            )
         verify(shortcutManager).disableShortcuts(listOf(SHORTCUT_ID))
-        verify(shortcutManager, never()).enableShortcuts(any())
-        verify(shortcutManager, never()).updateShortcuts(any())
     }
 
     // endregion
