@@ -256,7 +256,6 @@ class BubbleBarLayerViewTest {
             BubbleDataRepository(
                 mock<LauncherApps>(),
                 mainExecutor,
-                bgExecutor,
                 BubblePersistentRepository(context),
             )
 

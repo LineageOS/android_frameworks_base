@@ -139,7 +139,6 @@ class BubbleControllerBubbleBarTest {
                 BubbleEducationController(context),
                 FakeBubbleAppInfoProvider(),
                 mainExecutor,
-                bgExecutor,
             )
 
         val shellInit = ShellInit(mainExecutor)
@@ -544,7 +543,6 @@ class BubbleControllerBubbleBarTest {
             BubbleDataRepository(
                 mock<LauncherApps>(),
                 mainExecutor,
-                bgExecutor,
                 BubblePersistentRepository(context),
             )
 

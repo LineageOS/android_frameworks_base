@@ -474,7 +474,7 @@ public class BubblesTest extends SysuiTestCase {
         mPositioner.setMaxBubbles(5);
         mAppInfoProvider = new PackageManagerBubbleAppInfoProvider();
         mBubbleData = new BubbleData(mContext, mBubbleLogger, mPositioner, mEducationController,
-                mAppInfoProvider, syncExecutor, syncExecutor);
+                mAppInfoProvider, syncExecutor);
         int currentUserId = ActivityManager.getCurrentUser();
         UserInfo currentUserInfo = createUserInfo(currentUserId);
         when(mUserManager.getProfiles(currentUserId)).thenReturn(

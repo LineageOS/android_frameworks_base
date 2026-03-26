@@ -76,9 +76,6 @@ public class ExpandedAnimationController
     /** Stiffness for the expand/collapse path-following animation. */
     private static final int EXPAND_COLLAPSE_ANIM_STIFFNESS = 400;
 
-    /** Stiffness for the expand/collapse animation when home gesture handling is off */
-    private static final int EXPAND_COLLAPSE_ANIM_STIFFNESS_WITHOUT_HOME_GESTURE = 1000;
-
     /**
      * Velocity required to dismiss an individual bubble without dragging it into the dismiss
      * target.

@@ -224,7 +224,6 @@ class BubbleControllerTest {
                 eduController,
                 bubbleAppInfoProvider,
                 mainExecutor,
-                bgExecutor,
             )
 
         val shellTaskOrganizer =
@@ -1336,7 +1335,6 @@ class BubbleControllerTest {
             BubbleDataRepository(
                 mock<LauncherApps>(),
                 mainExecutor,
-                bgExecutor,
                 BubblePersistentRepository(context),
             )
 

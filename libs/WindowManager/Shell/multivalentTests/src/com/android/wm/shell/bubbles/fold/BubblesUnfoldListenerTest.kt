@@ -66,7 +66,6 @@ class BubblesUnfoldListenerTest {
         bubblePositioner = BubblePositioner(context, deviceConfig)
         bubbleLogger = BubbleLogger(UiEventLoggerFake())
         val mainExecutor = TestShellExecutor()
-        val backgroundExecutor = TestShellExecutor()
         bubbleData =
             BubbleData(
                 context,
@@ -75,7 +74,6 @@ class BubblesUnfoldListenerTest {
                 BubbleEducationController(context),
                 FakeBubbleAppInfoProvider(),
                 mainExecutor,
-                backgroundExecutor,
             )
         foldLockSettingsObserver = BubblesFoldLockSettingsObserver { isStayAwakeOnFold }
         unfoldListener =
