@@ -56,7 +56,6 @@ import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlay
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayContentViewModel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.res.R
-import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
@@ -76,7 +75,6 @@ constructor(
     private val contentViewModelFactory: NotificationsShadeOverlayContentViewModel.Factory,
     private val notificationRulesParentViewModelFactory: NotificationRulesParentViewModel.Factory,
     private val lockscreenElements: LockscreenElements,
-    private val shadeSession: SaveableSession,
     private val stackScrollView: Lazy<NotificationScrollView>,
     private val jankMonitor: InteractionJankMonitor,
 ) : Overlay {
@@ -192,7 +190,6 @@ constructor(
                 val stackScrollView = stackScrollView.get()
                 ScrollingNotificationPanel(
                     tag = "NotifShadeOverlay",
-                    shadeSession = shadeSession,
                     stackScrollView = stackScrollView,
                     viewModel = placeholderViewModel,
                     notificationRulesParentViewModel = notificationRulesParentViewModel,

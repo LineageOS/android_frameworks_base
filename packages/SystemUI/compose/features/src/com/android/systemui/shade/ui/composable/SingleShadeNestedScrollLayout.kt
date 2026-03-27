@@ -29,6 +29,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -50,8 +51,6 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
 import com.android.systemui.notifications.ui.composable.notificationScrimNestedScrollConnection
 import com.android.systemui.notifications.ui.composable.trackScrolling
-import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.roundToInt
@@ -80,7 +79,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ContentScope.SingleShadeNestedScrollLayout(
     modifier: Modifier = Modifier,
-    shadeSession: SaveableSession,
     viewModel: NotificationsPlaceholderViewModel,
     contentScrollState: ScrollState,
     scrollingContentOverscrollEffect: OffsetOverscrollEffect,
@@ -93,7 +91,7 @@ fun ContentScope.SingleShadeNestedScrollLayout(
         (onContentHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean) -> Unit,
     cutoutInsetsProvider: () -> WindowInsets?,
 ) {
-    val coroutineScope = shadeSession.sessionCoroutineScope(key = "SingleShadeNestedScrollLayout")
+    val coroutineScope = rememberCoroutineScope()
     val composeViewRoot = LocalView.current
     // The offset for the notifications scrim. Its upper bound is 0, and its lower bound is
     // calculated in minScrimOffset. The scrim is the same height as the screen minus the
@@ -101,16 +99,13 @@ fun ContentScope.SingleShadeNestedScrollLayout(
     // When fully expanded (scrimOffset = minScrimOffset), its top bound is at minScrimStartY,
     // which is equal to the height of the Shade Header. Thus, when the scrim is fully expanded, the
     // entire height of the scrim is visible on screen.
-    val scrimOffset = shadeSession.rememberSession(key = "ScrimOffset") { Animatable(0f) }
+    val scrimOffset = remember(isAlwaysComposedContentVisible()) { Animatable(0f) }
     // Height of the header part that can overlap with the nested scrolling scrim (QQS + Media).
-    val overlappableHeaderHeight =
-        shadeSession.rememberSession(key = "OverlappableHeaderHeight") { mutableIntStateOf(0) }
+    val overlappableHeaderHeight = remember { mutableIntStateOf(0) }
     // Scrim height at rest, when the collapsibleHeader (QQS + Media) is fully visible.
-    val minScrimHeight =
-        shadeSession.rememberSession(key = "MinScrimHeight") { mutableIntStateOf(0) }
+    val minScrimHeight = remember { mutableIntStateOf(0) }
     // The height in px of the contents of the scrollable content.
-    val contentHeight =
-        shadeSession.rememberSession(key = "ScrimContentHeight") { mutableIntStateOf(0) }
+    val contentHeight = remember { mutableIntStateOf(0) }
 
     // Some scenes or overlays that use this Composable may be using alwaysCompose=true which will
     // cause them to compose everything but not be visible. Because these side effects push UI state

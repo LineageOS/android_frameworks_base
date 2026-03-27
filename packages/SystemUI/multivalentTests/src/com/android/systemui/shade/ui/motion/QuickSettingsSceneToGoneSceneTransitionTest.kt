@@ -70,8 +70,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.junit.Rule
 import org.junit.Ignore
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.motion.compose.ComposeRecordingSpec
@@ -123,7 +123,6 @@ class QuickSettingsSceneToGoneSceneTransitionTest : SysuiTestCase() {
 
     private val quickSettingsScene =
         QuickSettingsScene(
-            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,

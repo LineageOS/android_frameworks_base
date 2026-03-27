@@ -47,7 +47,6 @@ val Kosmos.fakeShadeSession: SaveableSession by
 val Kosmos.shadeScene by
     Kosmos.Fixture {
         ShadeScene(
-            shadeSession = fakeShadeSession,
             notificationStackScrollView = { notificationScrollView },
             actionsViewModelFactory = shadeUserActionsViewModelFactory,
             contentViewModelFactory = shadeSceneContentViewModelFactory,
