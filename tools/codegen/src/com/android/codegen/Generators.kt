@@ -554,20 +554,27 @@ fun ClassPrinter.generateParcelable() {
 
                     // Determine method args
                     when {
-                        ParcelMethodsSuffix == "Parcelable" ->
+                        ParcelMethodsSuffix == "Parcelable" -> {
                             methodArgs += "$FieldClass.class.getClassLoader()"
-                        ParcelMethodsSuffix == "SparseArray" ->
+                            methodArgs += "$FieldClass.class"
+                        }
+                        ParcelMethodsSuffix == "SparseArray" -> {
                             methodArgs += "$FieldInnerClass.class.getClassLoader()"
+                            methodArgs += "$FieldInnerClass.class"
+                        }
                         ParcelMethodsSuffix == "TypedObject" ->
                             methodArgs += "$FieldClass.CREATOR"
                         ParcelMethodsSuffix == "TypedArray" ->
                             methodArgs += "$FieldInnerClass.CREATOR"
-                        ParcelMethodsSuffix == "Map" ->
+                        ParcelMethodsSuffix == "Map" -> {
                             methodArgs += "${fieldTypeGenegicArgs[1].substringBefore("<")}.class.getClassLoader()"
-                        ParcelMethodsSuffix.startsWith("Parcelable")
-                                || (isList || isArray)
-                                && FieldInnerType !in PRIMITIVE_TYPES + "String" ->
+                            methodArgs += "${fieldTypeGenegicArgs[0].substringBefore("<")}.class"
+                            methodArgs += "${fieldTypeGenegicArgs[1].substringBefore("<")}.class"
+                        }
+                        ParcelMethodsSuffix.startsWith("Parcelable") -> {
                             methodArgs += "$FieldInnerClass.class.getClassLoader()"
+                            methodArgs += "$FieldInnerClass.class"
+                        }
                     }
 
                     // ...in.readFieldType(args...);
@@ -962,3 +969,4 @@ fun ClassPrinter.generateMetadata(file: File) {
     +"@Deprecated"
     +"private void __metadata() {}\n"
 }
+
