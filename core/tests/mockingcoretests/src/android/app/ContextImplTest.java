@@ -16,17 +16,29 @@
 
 package android.app;
 
+import static android.os.Process.myUid;
+
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyInt;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.eq;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.same;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.startsWith;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.content.Context;
+import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -42,10 +54,13 @@ import com.google.errorprone.annotations.FormatString;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.mockito.Mock;
 
 import java.io.File;
 
 public final class ContextImplTest {
+
+    private static final String CONTEXT_IMPL_TAG = "ContextImpl";
 
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
@@ -53,11 +68,20 @@ public final class ContextImplTest {
             .spyStatic(Os.class)
             .build();
 
+    @Rule
+    public final SetFlagsRule setFlagsRule =
+            new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
+
     private final Context mSpiedContext =
             InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private final String mMyPackageName = mSpiedContext.getPackageName();
+    private final @UserIdInt int mMyUserId = mSpiedContext.getUserId();
 
     private final ErrnoException mErrornoException =
             new ErrnoException("D'OH!", OsConstants.EACCES);
+
+    @Mock
+    private UserManager mMockUserManager;
 
     @Before
     public void setFixtures() {
@@ -67,16 +91,71 @@ public final class ContextImplTest {
         spyOn(mSpiedContext);
     }
 
-    @Test
-    public void testGetSharedPreferencesPath_logsFailure() throws Exception {
+    /**
+     * Template method for tests that verify what's logged when {@code getSharedPreferencesPath()}
+     * fails.
+     *
+     * <p>NOTE: In reality, it's testing {@code ensurePrivateDirExists()} /
+     * {@code logStorageError()}, but those methods are private, so it's instead using the most
+     * common public method that triggers such warnings.
+     */
+    @FormatMethod
+    private void assertGetSharedPreferencesPathLogsWarning(@FormatString String msgFmt,
+            @Nullable Object... msgArgs) throws Exception {
+        String msg = String.format(msgFmt, msgArgs);
         File dataDir = mockGetDataDir("whatever");
         mockMkdirFailure(dataDir, mErrornoException);
 
         File prefsPath = mSpiedContext.getSharedPreferencesPath("whatsoever");
 
-        assertWithMessage("getSharedPreferencesPath(whatever)")
-                .that(prefsPath).isNotNull();
-        verifyWarningLogged(mErrornoException, "Failed to ensure %s", prefsPath.getParentFile());
+        assertWithMessage("getSharedPreferencesPath(whatever)").that(prefsPath).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", prefsPath.getParentFile(),
+                msg);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetSharedPreferencesPath_logsFailure_flagDisabled() throws Exception {
+        assertGetSharedPreferencesPathLogsWarning("");
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetSharedPreferencesPath_logsFailure_noUserManager() throws Exception {
+        mockContextUserManager(null);
+
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser: %d - "
+                + "can't check if user is unlocked because UserManager is not set yet)",
+                mMyPackageName, myUid(), mMyUserId);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetSharedPreferencesPath_logsFailure_userUnlocked() throws Exception {
+        mockUserUnlockingOrUnlocked(true);
+
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
+                + "unlock[ing|ed]:true)", mMyPackageName, myUid(), mMyUserId);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetSharedPreferencesPath_logsFailure_userLocked() throws Exception {
+        mockUserUnlockingOrUnlocked(false);
+
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
+                + "unlock[ing|ed]:false)", mMyPackageName, myUid(), mMyUserId);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetSharedPreferencesPath_logsFailure_noPermissionToCheckIfUserIsUnlocked()
+            throws Exception {
+        Exception e = mockUserUnlockingOrUnlockedThrowsPermissionException();
+
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
+                + "unlock[ing|ed]:N/A)", mMyPackageName, myUid(), mMyUserId);
+        verifyExceptionNotLogged(e);
     }
 
     private File mockGetDataDir(String path) {
@@ -85,17 +164,45 @@ public final class ContextImplTest {
         return dir;
     }
 
-    private void mockMkdirFailure(File dirOrParentDir, ErrnoException e) throws Exception {
+    private void mockMkdirFailure(File dirOrParentDir, ErrnoException e) throws ErrnoException {
         // NOTE: we could pass the full path, but then the caller would need to know what the child
         // directory is (for example, "shared_prefs"); using the parent is enough for this test
         // purposes.
+
         doThrow(e).when(
                 () -> Os.mkdir(startsWith(dirOrParentDir.getAbsolutePath()), /* mode= */ anyInt()));
     }
 
+    private void mockContextUserManager(@Nullable UserManager mgr) {
+        doReturn(mgr).when(mSpiedContext).getSystemService(UserManager.class);
+        doReturn(mgr).when(mSpiedContext).getSystemService(Context.USER_SERVICE);
+    }
+
+    private void mockUserUnlockingOrUnlocked(boolean value) {
+        mockContextUserManager(mMockUserManager);
+        when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenReturn(value);
+    }
+
+    private SecurityException mockUserUnlockingOrUnlockedThrowsPermissionException() {
+        SecurityException e = new SecurityException("Thou shall not pass!");
+        mockContextUserManager(mMockUserManager);
+        when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenThrow(e);
+        return e;
+    }
+
     @FormatMethod
-    private void verifyWarningLogged(Throwable expectedException, @FormatString String msgFmt,
+    private void verifyWarningLogged(Throwable exception, @FormatString String msgFmt,
             @Nullable Object... msgArgs) {
-        verify(() -> Log.w("ContextImpl", String.format(msgFmt, msgArgs), expectedException));
+        verify(() -> Log.w(CONTEXT_IMPL_TAG, String.format(msgFmt, msgArgs), exception));
+    }
+
+    private void verifyExceptionNotLogged(Throwable exception) {
+        verify(() -> Log.w(eq(CONTEXT_IMPL_TAG), /* msg= */ any(), same(exception)), never());
+        verify(() -> Log.w(eq(CONTEXT_IMPL_TAG), same(exception)), never());
+
+        verify(() -> Log.e(eq(CONTEXT_IMPL_TAG), /* msg= */ any(), same(exception)), never());
+
+        verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), /* msg= */ any(), same(exception)), never());
+        verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), same(exception)), never());
     }
 }

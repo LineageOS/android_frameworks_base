@@ -212,8 +212,8 @@ class ReceiverRestrictedContext extends ContextWrapper {
 @RavenwoodRedirectionClass("ContextImpl_ravenwood")
 @RavenwoodProvidingImplementation(target = Context.class)
 class ContextImpl extends Context {
-    private final static String TAG = "ContextImpl";
-    private final static boolean DEBUG = false;
+    private static final String TAG = "ContextImpl";
+    private static final boolean DEBUG = false; // Should never be merged as true
 
     private static final String XATTR_INODE_CACHE = "user.inode_cache";
     private static final String XATTR_INODE_CODE_CACHE = "user.inode_code_cache";
@@ -685,6 +685,9 @@ class ContextImpl extends Context {
                         ? getUserId()
                         : UserHandle.myUserId();
                 if (!um.isUserUnlockingOrUnlocked(userId)) {
+                    // TODO(b/414326600): for now it's only throwing, but ideally it should also
+                    // log / report to UserManager (similar to what's done on logStorageError) so
+                    // it's shown on bugreports and statsd) - that will be done in a separate CL.
                     throw new IllegalStateException("SharedPreferences in "
                             + "credential encrypted storage are not available until after "
                             + "user (id " + userId + ") is unlocked");
@@ -857,18 +860,18 @@ class ContextImpl extends Context {
      * Common-path handling of app data dir creation
      */
     @RavenwoodKeep
-    private static File ensurePrivateDirExists(File file) {
+    private File ensurePrivateDirExists(File file) {
         return ensurePrivateDirExists(file, 0771, -1, null);
     }
 
     @RavenwoodKeep(comment = "xattr is ignored")
-    private static File ensurePrivateCacheDirExists(File file, String xattr) {
+    private File ensurePrivateCacheDirExists(File file, String xattr) {
         final int gid = UserHandle.getCacheAppGid(Process.myUid());
         return ensurePrivateDirExists(file, 02771, gid, xattr);
     }
 
     @RavenwoodRedirect(comment = "gid, xattr are ignored")
-    private static File ensurePrivateDirExists(File file, int mode, int gid, String xattr) {
+    private File ensurePrivateDirExists(File file, int mode, int gid, String xattr) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             try {
@@ -881,9 +884,13 @@ class ContextImpl extends Context {
                 if (e.errno == OsConstants.EEXIST) {
                     // We must have raced with someone; that's okay
                 } else {
-                    // NOTE: if you change call below, you'll need to update ContextImplTest as
-                    // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
-                    Log.w(TAG, "Failed to ensure " + file, e);
+                    if (DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                        logStorageError(file, e);
+                    } else {
+                        // NOTE: if you change call below, you'll need to update ContextImplTest as
+                        // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
+                        Log.w(TAG, "Failed to ensure " + file, e);
+                    }
                 }
             }
 
@@ -899,6 +906,42 @@ class ContextImpl extends Context {
             }
         }
         return file;
+    }
+
+    // NOTE: isUserUnlockingOrUnlocked() requires permissions because it takes a userId, but
+    // it's only checked when the userId is not different than the calling. Since we're making
+    // this call for logging purposes it, we can ignore it.
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    @RavenwoodIgnore(comment = "No storage encryption on Ravenwood")
+    private void logStorageError(File file, Exception e) {
+        if (!(DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess())) {
+            // NOTE: caller should have already checked, but it doesn't hurt to check again...
+            Log.wtf(TAG, "logStorageError() called when flag is not set");
+            return;
+        }
+        // NOTE: if you change any Log call below, you'll need to update ContextImplTest as
+        // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
+
+        int userId = getUserId();
+        int uid = Process.myUid();
+        UserManager um = getSystemService(UserManager.class);
+        if (um == null) {
+            Log.w(TAG, "Failed to ensure " + file + " (package:" + getPackageName() + ", uid:"
+                    + uid + ", contextUser: " + userId + " - can't check if user is unlocked "
+                            + "because UserManager is not set yet)", e);
+            return;
+        }
+        String unlocking;
+        try {
+            unlocking = Boolean.toString(um.isUserUnlockingOrUnlocked(userId));
+        } catch (Exception ignored) {
+            unlocking = "N/A";
+        }
+        Log.w(TAG, "Failed to ensure " + file + " (package:" + getPackageName() + ", uid:" + uid
+                + ", contextUser:" + userId + ", unlock[ing|ed]:" + unlocking + ")", e);
+        // TODO(b/414326600): for now it's only logging (on logcat), but it should also report the
+        // error to UserManager (so it's shown on bugreports and statsd) - that will be done in a
+        // separate CL
     }
 
     @Override
@@ -2865,6 +2908,8 @@ class ContextImpl extends Context {
      */
     private void warnIfCallingFromSystemProcess() {
         if (Process.myUid() == Process.SYSTEM_UID) {
+            // TODO(414326600): for now it's only logging (on logcat), but it might be useful to
+            // also report the error to UserManager (so it's shown on bugreports and statsd)
             Slog.w(TAG, "Calling a method in the system process without a qualified user: "
                     + Debug.getCallers(5));
         }
