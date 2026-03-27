@@ -15,15 +15,12 @@
  */
 package com.android.wm.shell.windowdecor.caption.util
 
-import android.graphics.Rect
 import com.android.wm.shell.windowdecor.common.DrawableInsets
 
 /** Provides the dimensions to use for drawing the header. */
 interface HeaderDimensions {
     /** The height of the app header. */
     val height: Int
-    /** The corner radius to apply to the app chip, maximize and close button's background. */
-    val buttonCornerRadius: Int
     /** The max width of the app name. */
     val appNameMaxWidth: Int
     /** The width of the expand menu error image on the app header. */
@@ -32,18 +29,14 @@ interface HeaderDimensions {
     val expandMenuErrorImageMargin: Int
     /** The insets to apply to the app chip's background drawable. */
     val appChipBackgroundInsets: DrawableInsets
-    /** The insets to apply to the minimize button's background drawable. */
-    val minimizeBackgroundInsets: DrawableInsets
-    /** The insets to apply to the maximize button's background drawable. */
-    val maximizeBackgroundInsets: DrawableInsets
-    /** The insets to apply to the close button's background drawable. */
-    val closeBackgroundInsets: DrawableInsets
+    /** The corner radius to apply to the header's window control buttons' background drawable. */
+    val windowControlButtonCornerRadius: Int
+    /** The insets to apply to the header's window control buttons' background drawable. */
+    val windowControlButtonBackgroundInsets: DrawableInsets
     /** The width of the window control buttons. */
-    val windowControlButtonWidth: Int
-    /** The height of the window control buttons. */
-    val windowControlButtonHeight: Int
+    val windowControlButtonSize: Int
     /** The padding to apply to the window control buttons. */
-    val windowControlButtonPadding: Rect
+    val windowControlButtonPadding: Int
     /** The end margin of the window control buttons. */
     val windowControlButtonMarginEnd: Int
     /** The start margin of the customizable region. */

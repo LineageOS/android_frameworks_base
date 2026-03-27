@@ -17,6 +17,7 @@
 package com.android.wm.shell.windowdecor.extension
 
 import android.view.View
+import android.view.ViewGroup.LayoutParams
 
 /**
  * Throttles clicking on the view - if a view gets a click/tap within the delay given, then the
@@ -28,4 +29,13 @@ fun View.throttleFirstClicks(delay: Long, onClick: (View) -> Unit) {
         isClickable = false
         postDelayed({ isClickable = true }, delay)
     }
+}
+
+/** Sets the view's width and height, utilizing the existing layout params if they are not null. */
+fun View.setDimensions(width: Int, height: Int) {
+    layoutParams =
+        layoutParams?.apply {
+            this.width = width
+            this.height = height
+        } ?: LayoutParams(width, height)
 }

@@ -18,7 +18,6 @@ package com.android.wm.shell.windowdecor.caption.appheader
 
 import android.app.ActivityManager
 import android.content.Context
-import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -124,11 +123,9 @@ class AppHeaderViewHolderTest : ShellTestCase() {
         doReturn(mock<ViewGroup.LayoutParams>()).whenever(mockMinimizeWindowButton).layoutParams
         doReturn(mock<ViewGroup.LayoutParams>()).whenever(mockCloseWindowButton).layoutParams
 
-        doReturn(Rect()).whenever(mockDimensions).windowControlButtonPadding
+        doReturn(0).whenever(mockDimensions).windowControlButtonPadding
         doReturn(DrawableInsets()).whenever(mockDimensions).appChipBackgroundInsets
-        doReturn(DrawableInsets()).whenever(mockDimensions).minimizeBackgroundInsets
-        doReturn(DrawableInsets()).whenever(mockDimensions).maximizeBackgroundInsets
-        doReturn(DrawableInsets()).whenever(mockDimensions).closeBackgroundInsets
+        doReturn(DrawableInsets()).whenever(mockDimensions).windowControlButtonBackgroundInsets
 
         mContext.addMockSystemService(Context.ACCESSIBILITY_SERVICE, mock<AccessibilityManager>())
         listOf(
@@ -150,7 +147,7 @@ class AppHeaderViewHolderTest : ShellTestCase() {
         doReturn(APP_NAME_MARGIN_START).whenever(appTextViewLayoutParams).marginStart
         doReturn(appTextViewLayoutParams).whenever(mockAppTextView).layoutParams
 
-        doReturn(WINDOW_CONTROL_BUTTON_WIDTH).whenever(mockDimensions).windowControlButtonWidth
+        doReturn(WINDOW_CONTROL_BUTTON_WIDTH).whenever(mockDimensions).windowControlButtonSize
         doReturn(WINDOW_CONTROL_BUTTON_MARGIN_END)
             .whenever(mockDimensions)
             .windowControlButtonMarginEnd

@@ -76,7 +76,7 @@ import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderViewHolder.HeaderData
-import com.android.wm.shell.windowdecor.caption.util.LargeHeaderDimensions
+import com.android.wm.shell.windowdecor.caption.util.DefaultHeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
@@ -167,7 +167,7 @@ class FullscreenHeaderController(
         get() = openByDefaultDialog != null
 
     private val closeLayoutMenuRunnable = Runnable { closeLayoutMenu() }
-    private val dimensions = LargeHeaderDimensions(decorWindowContext.resources)
+    private val dimensions = DefaultHeaderDimensions(decorWindowContext.resources)
 
     private var isLayoutMenuHovered = false
     private var isFullscreenHeaderExitFullscreenButtonHovered = false

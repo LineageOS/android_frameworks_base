@@ -122,7 +122,7 @@ class HandleMenuAnimator(
     private val menuAppIconHeight: Int =
         context.resources.getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_icon_radius)
     private val headerAppIconHeight: Int =
-        context.resources.getDimensionPixelSize(R.dimen.desktop_mode_caption_icon_radius)
+        context.resources.getDimensionPixelSize(R.dimen.desktop_mode_caption_icon_size)
 
     /**
      * Animates the App Header from resting state to the menu, giving an illusion they are the same

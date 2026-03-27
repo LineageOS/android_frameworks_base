@@ -29,6 +29,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnLongClickListener
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -47,6 +48,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import androidx.core.view.isVisible
 import androidx.core.view.marginStart
 import androidx.core.view.postDelayed
+import androidx.core.view.setPadding
 import com.android.internal.R.color.materialColorOnSecondaryContainer
 import com.android.internal.R.color.materialColorOnSurface
 import com.android.internal.R.color.materialColorSecondaryContainer
@@ -81,6 +83,7 @@ import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.identityHashCode
 import com.android.wm.shell.windowdecor.extension.isLightCaptionBarAppearance
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
+import com.android.wm.shell.windowdecor.extension.setDimensions
 import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
 
 /**
@@ -211,30 +214,19 @@ class AppHeaderViewHolder(
         maximizeButtonView.onHoverAnimationFinishedListener =
             onMaximizeHoverAnimationFinishedListener
 
-        openMenuButton.layoutParams =
-            openMenuButton.layoutParams.apply { height = dimensions.windowControlButtonHeight }
+        // Bind the header dimensions to the views
+        captionView.setDimensions(ViewGroup.LayoutParams.MATCH_PARENT, dimensions.height)
         listOf(minimizeWindowButton, closeWindowButton).forEach { button ->
-            button.layoutParams =
-                button.layoutParams.apply {
-                    width = dimensions.windowControlButtonWidth
-                    height = dimensions.windowControlButtonHeight
-                }
-            button.setPadding(
-                dimensions.windowControlButtonPadding.left,
-                dimensions.windowControlButtonPadding.top,
-                dimensions.windowControlButtonPadding.right,
-                dimensions.windowControlButtonPadding.bottom,
+            button.setDimensions(
+                width = dimensions.windowControlButtonSize,
+                height = dimensions.windowControlButtonSize,
             )
+            button.setPadding(dimensions.windowControlButtonPadding)
         }
         maximizeButtonView.setDimensions(
-            dimensions.windowControlButtonWidth,
-            dimensions.windowControlButtonHeight,
-            Rect(
-                dimensions.windowControlButtonPadding.left,
-                dimensions.windowControlButtonPadding.top,
-                dimensions.windowControlButtonPadding.right,
-                dimensions.windowControlButtonPadding.bottom,
-            ),
+            width = dimensions.windowControlButtonSize,
+            height = dimensions.windowControlButtonSize,
+            padding = dimensions.windowControlButtonPadding,
         )
 
         val a11yActionSnapLeft =
@@ -595,7 +587,7 @@ class AppHeaderViewHolder(
             background =
                 createBackgroundDrawable(
                     color = foregroundColor,
-                    cornerRadius = dimensions.buttonCornerRadius,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.appChipBackgroundInsets,
                 )
             expandMenuButton.imageTintList = colorStateList
@@ -622,8 +614,8 @@ class AppHeaderViewHolder(
             background =
                 createBackgroundDrawable(
                     color = foregroundColor,
-                    cornerRadius = dimensions.buttonCornerRadius,
-                    drawableInsets = dimensions.minimizeBackgroundInsets,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                 )
         }
         // Maximize button.
@@ -635,8 +627,8 @@ class AppHeaderViewHolder(
                 backgroundDrawable =
                     createBackgroundDrawable(
                         color = foregroundColor,
-                        cornerRadius = dimensions.buttonCornerRadius,
-                        drawableInsets = dimensions.maximizeBackgroundInsets,
+                        cornerRadius = dimensions.windowControlButtonCornerRadius,
+                        drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                     ),
             )
             val icon = getMaximizeButtonIcon(isTaskMaximized, inFullImmersiveState)
@@ -674,8 +666,8 @@ class AppHeaderViewHolder(
             background =
                 createBackgroundDrawable(
                     color = foregroundColor,
-                    cornerRadius = dimensions.buttonCornerRadius,
-                    drawableInsets = dimensions.closeBackgroundInsets,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                 )
         }
         if (!enableMaximizeLongClick) {
@@ -722,7 +714,7 @@ class AppHeaderViewHolder(
             }
 
         val controlButtonsWidth: Int =
-            (dimensions.windowControlButtonWidth + dimensions.windowControlButtonMarginEnd) *
+            (dimensions.windowControlButtonSize + dimensions.windowControlButtonMarginEnd) *
                 WINDOW_CONTROLS_BUTTONS_COUNT
 
         return (openMenuWidthWithText + controlButtonsWidth) <= captionView.width

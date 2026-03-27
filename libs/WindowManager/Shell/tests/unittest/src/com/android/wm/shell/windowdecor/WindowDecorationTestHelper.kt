@@ -57,8 +57,8 @@ import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestHeaderDimensions.Companion.CUSTOMIZABLE_REGION_MARGIN_START
 import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder
+import com.android.wm.shell.windowdecor.caption.util.DefaultHeaderDimensions
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
-import com.android.wm.shell.windowdecor.caption.util.LargeHeaderDimensions
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
@@ -398,23 +398,21 @@ object WindowDecorationTestHelper {
      * them from a context.
      */
     class TestHeaderDimensions
-    private constructor(private val largeHeaderDimensions: LargeHeaderDimensions) :
-        HeaderDimensions by largeHeaderDimensions {
+    private constructor(private val defaultHeaderDimensions: DefaultHeaderDimensions) :
+        HeaderDimensions by defaultHeaderDimensions {
 
-        constructor(resources: Resources) : this(LargeHeaderDimensions(resources))
+        constructor(resources: Resources) : this(DefaultHeaderDimensions(resources))
 
         override val height: Int = APP_HEADER_HEIGHT
-        override val buttonCornerRadius: Int = 16
+        override val windowControlButtonCornerRadius: Int = 16
         override val appNameMaxWidth: Int = 130
         override val expandMenuErrorImageWidth: Int = 16
         override val expandMenuErrorImageMargin: Int = 8
         override val appChipBackgroundInsets: DrawableInsets = DrawableInsets(0, 0, 0, 0)
-        override val minimizeBackgroundInsets: DrawableInsets = DrawableInsets(0, 0, 0, 0)
-        override val maximizeBackgroundInsets: DrawableInsets = DrawableInsets(0, 0, 0, 0)
-        override val closeBackgroundInsets: DrawableInsets = DrawableInsets(0, 0, 0, 0)
-        override val windowControlButtonWidth: Int = BUTTON_SIZE
-        override val windowControlButtonHeight: Int = BUTTON_SIZE
-        override val windowControlButtonPadding: Rect = Rect(12, 12, 12, 12)
+        override val windowControlButtonBackgroundInsets: DrawableInsets =
+            DrawableInsets(0, 0, 0, 0)
+        override val windowControlButtonSize: Int = BUTTON_SIZE
+        override val windowControlButtonPadding: Int = 12
         override val windowControlButtonMarginEnd: Int = 8
         override val customizableRegionMarginStart: Int = CUSTOMIZABLE_REGION_MARGIN_START
         override val customizableRegionMarginEnd: Int = 10

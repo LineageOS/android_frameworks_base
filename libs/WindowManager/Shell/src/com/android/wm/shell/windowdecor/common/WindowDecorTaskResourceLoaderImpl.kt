@@ -82,7 +82,7 @@ class WindowDecorTaskResourceLoaderImpl(
         shellCommandHandler,
         userProfileContexts,
         IconProvider(context),
-        headerIconFactory = context.createIconFactory(R.dimen.desktop_mode_caption_icon_radius),
+        headerIconFactory = context.createIconFactory(R.dimen.desktop_mode_caption_icon_size),
         veilIconFactory = context.createIconFactory(R.dimen.desktop_mode_resize_veil_icon_size),
     )
 

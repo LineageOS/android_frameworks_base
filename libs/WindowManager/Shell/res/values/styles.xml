@@ -99,6 +99,13 @@
         <item name="android:padding">4dp</item>
     </style>
 
+    <style name="AppHeaderButtonStyle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_gravity">center_vertical|end</item>
+        <item name="android:layout_marginEnd">@dimen/desktop_mode_header_window_control_button_margin_end</item>
+    </style>
+
     <style name="DockedDividerBackground">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>

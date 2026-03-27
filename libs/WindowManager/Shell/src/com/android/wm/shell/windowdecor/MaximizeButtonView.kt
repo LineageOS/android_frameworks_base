@@ -22,7 +22,6 @@ import android.annotation.DrawableRes
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -33,7 +32,9 @@ import android.widget.ImageButton
 import android.widget.ProgressBar
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
+import androidx.core.view.setPadding
 import com.android.wm.shell.R
+import com.android.wm.shell.windowdecor.extension.setDimensions
 
 private const val OPEN_LAYOUT_MENU_DELAY_ON_HOVER_MS = 350
 private const val MAX_DRAWABLE_ALPHA = 255
@@ -127,35 +128,14 @@ class MaximizeButtonView(context: Context, attrs: AttributeSet) : FrameLayout(co
     }
 
     /** Sets the dimensions of the maximize button. */
-    fun setDimensions(width: Int, height: Int, padding: Rect) {
-        this.layoutParams =
-            this.layoutParams.apply {
-                this.width = width
-                this.height = height
-            }
-        maximizeWindow.layoutParams =
-            maximizeWindow.layoutParams.apply {
-                this.width = width
-                this.height = height
-            }
-        maximizeWindow.setPadding(padding.left, padding.top, padding.right, padding.bottom)
-
-        stubProgressBarContainer.layoutParams =
-            stubProgressBarContainer.layoutParams.apply {
-                this.width = width
-                this.height = height
-            }
+    fun setDimensions(width: Int, height: Int, padding: Int) {
+        this.setDimensions(width, height)
+        maximizeWindow.setDimensions(width, height)
+        maximizeWindow.setPadding(padding)
+        stubProgressBarContainer.setDimensions(width, height)
         onProgressBarInflated { container, progressBar ->
-            container.layoutParams =
-                container.layoutParams.apply {
-                    this.width = width
-                    this.height = height
-                }
-            progressBar.layoutParams =
-                progressBar.layoutParams.apply {
-                    this.width = width
-                    this.height = height
-                }
+            container.setDimensions(width, height)
+            progressBar.setDimensions(width, height)
         }
     }
 
