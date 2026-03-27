@@ -29,6 +29,8 @@ class GrDirectContext;
 namespace android {
 class GraphicBuffer;
 class RenderCommandBuffer;
+class RenderCommandBufferProducer;
+class IPCRecordingCanvas;
 }
 
 namespace android {
@@ -94,7 +96,8 @@ public:
     void registerBitmap(const SkBitmap& bitmap, const sk_sp<SkImage>& image);
     void deregisterBuffer(const sk_sp<SkImage>& image);
 
-    void sendPendingBitmapRegistrations(RenderCommandBuffer* cmds);
+    void flushCanvasRegistrations(IPCRecordingCanvas* canvas);
+    void flushBinderRegistrations();
 
 private:
     OoprClient();
@@ -104,18 +107,22 @@ private:
     sp<BBinder> mToken;
     std::unique_ptr<IPCClientResourceCache> mCache;
 
-    struct Registration {
+    struct GraphicBufferRegistration {
         sp<GraphicBuffer> buffer;
+        sk_sp<SkImage> image;
+    };
+
+    struct BitmapRegistration {
         sk_sp<SkImage> image;
         SkBitmap bitmap;
     };
 
     struct Deregistration {
-        uint64_t imageId;
-        uint64_t bufferId = 0;
+        uint64_t remoteId = 0;
     };
 
-    std::vector<Registration> mRegistrations;
+    std::vector<GraphicBufferRegistration> mGraphicBufferRegistrations;
+    std::vector<BitmapRegistration> mBitmapRegistrations;
     std::vector<Deregistration> mDeregistrations;
 };
 

@@ -16,6 +16,7 @@
 #include "pipeline/skia/SkiaIpcPipeline.h"
 
 #include <android/ipcrenderbuffer/IPCRecordingCanvas.h>
+#include <android/ipcrenderbuffer/RenderBufferOps.h>
 #include <com_android_graphics_libgui_flags.h>
 #include <gui/TraceUtils.h>
 #include <include/core/SkImage.h>
@@ -162,28 +163,27 @@ IRenderPipeline::DrawResult SkiaIpcPipeline::draw(
         const HardwareBufferRenderParams& bufferParams, std::mutex& profilerLock) {
     std::function<void(SurfaceComposerClient::Transaction*)> transactionReadyCallback;
     LightingInfo::updateLighting(lightGeometry, lightInfo);
-    SkCanvas* canvas = mIPCRecordingCanvas.get();
+    IPCRecordingCanvas* canvas = mIPCRecordingCanvas.get();
     ATRACE_CALL();
 
-    if (!mIPCRecordingCanvas->canRecord()) {
-        IRenderPipeline::DrawResult result;
-        result.success = false;
-        return result;
+    // This should be the size plummed down from ViewRoot instead.
+    if (!canvas->startRecording(mWidth, mHeight)) {
+        return IRenderPipeline::DrawResult{.success = false};
     }
 
-    // This should be the size plummed down from ViewRoot instead.
-    mIPCRecordingCanvas->storeSize(mWidth, mHeight);
-    // draw all layers up front
-    mIPCRecordingCanvas->startRecording();
+    canvas->setRecordingMode(IPCRecordingCanvas::MODE_OFFSCREEN);
 
     renderLayersImpl(*layerUpdateQueue, opaque);
     layerUpdateQueue->clear();
+
+    canvas->setRecordingMode(IPCRecordingCanvas::MODE_MAIN);
     renderFrameImpl(dirty, renderNodes, opaque, contentDrawBounds, canvas, SkMatrix::I());
 
-    // Send queued bitmaps registrations (e.g. created during this frame)
-    mOoprClient->sendPendingBitmapRegistrations(mIPCRecordingCanvas->getRenderCommandBuffer());
+    mOoprClient->flushCanvasRegistrations(canvas);
 
-    mIPCRecordingCanvas->endRecording();
+    canvas->endRecording();
+
+    mOoprClient->flushBinderRegistrations();
 
     return {true, IRenderPipeline::DrawResult::kUnknownTime, android::base::unique_fd{}};
 }
@@ -398,7 +398,7 @@ bool SkiaIpcPipeline::mergePendingTransactions(SurfaceComposerClient::Transactio
 }
 
 uint64_t SkiaIpcPipeline::getFrameNumber() {
-    return mIPCRecordingCanvas->getRenderCommandBufferProducer()->getFrameNumber();
+    return mIPCRecordingCanvas->getRenderCommandBufferProducer()->getProducerFrameId();
 }
 
 int SkiaIpcPipeline::getFrameTimestamps(uint64_t frameNumber, nsecs_t* outRequestedPresentTime,
