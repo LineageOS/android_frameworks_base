@@ -22,6 +22,7 @@ import android.view.SurfaceControl.WorkDuration;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.display.feature.flags.Flags;
 
 import java.util.Collections;
 import java.util.List;
@@ -148,12 +149,18 @@ public class RefreshRateData {
      */
     public final int defaultRefreshRateInHbmSunlight;
 
+    /**
+     * Default work durations in nanoseconds.
+     */
     public final WorkDuration defaultWorkDurations;
 
     public final List<SupportedModeData> lowPowerSupportedModes;
 
     public final List<SupportedModeData> lowLightBlockingZoneSupportedModes;
 
+    /**
+     * Low power work durations in nanoseconds.
+     */
     public final WorkDuration lowPowerWorkDurations;
 
     @VisibleForTesting
@@ -200,8 +207,24 @@ public class RefreshRateData {
         int defaultRefreshRateInHbmHdr = loadDefaultRefreshRateInHbm(refreshRateConfigs, resources);
         int defaultRefreshRateInHbmSunlight = loadDefaultRefreshRateInHbmSunlight(
                 refreshRateConfigs, resources);
+
+        // Retrieving the per-display work duration config.
         WorkDuration defaultWorkDurations = refreshRateConfigs == null ? null
                 : WorkDurationsConfigLoader.loadDefaultWorkDurations(refreshRateConfigs);
+
+        if (Flags.enableGlobalDefaultWorkDurations() && defaultWorkDurations == null
+                && resources != null) {
+            int lateWorkDuration = resources.getInteger(
+                    R.integer.config_globalDefaultLateWorkDuration);
+            int earlyWorkDuration = resources.getInteger(
+                    R.integer.config_globalDefaultEarlyWorkDuration);
+            int appWorkDuration = resources.getInteger(
+                    R.integer.config_globalDefaultAppWorkDuration);
+            if (lateWorkDuration != -1 && earlyWorkDuration != -1 && appWorkDuration != -1) {
+                defaultWorkDurations = new WorkDuration(
+                        lateWorkDuration, earlyWorkDuration, appWorkDuration);
+            }
+        }
         NonNegativeFloatToFloatMap lowPowerModes =
                 refreshRateConfigs == null ? null : refreshRateConfigs.getLowPowerSupportedModes();
         List<SupportedModeData> lowPowerSupportedModes = SupportedModeData.load(lowPowerModes);
