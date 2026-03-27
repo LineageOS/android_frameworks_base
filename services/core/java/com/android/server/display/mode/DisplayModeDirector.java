@@ -32,6 +32,7 @@ import android.annotation.IntegerRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.annotation.TestApi;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Resources;
@@ -595,6 +596,15 @@ public class DisplayModeDirector {
      */
     public void onSwitchUser() {
         mHandler.obtainMessage(MSG_SWITCH_USER).sendToTarget();
+    }
+
+    /**
+     * Sets the app requested resolution switch enabled or default for testing purposes.
+     * @param value - true means always enabled, and false is default
+     */
+    @TestApi
+    public void setAppRequestEnabledForTesting(boolean value) {
+        mSettingsObserver.setAppRequestEnabledForTesting(value);
     }
 
     /**
@@ -1342,6 +1352,11 @@ public class DisplayModeDirector {
             }
         }
 
+        @TestApi
+        public void setAppRequestEnabledForTesting(boolean value) {
+            mAppRequestObserver.setEnabledForTesting(value);
+        }
+
         @GuardedBy("mLock")
         public void dumpLocked(PrintWriter pw) {
             pw.println("  SettingsObserver");
@@ -1355,6 +1370,7 @@ public class DisplayModeDirector {
      */
     public final class AppRequestObserver {
         private final boolean mEnableSizeVote;
+        private boolean mEnabledForTesting = false;
 
 
         AppRequestObserver(DisplayManagerFlags flags) {
@@ -1385,7 +1401,7 @@ public class DisplayModeDirector {
             mVotesStorage.updateVote(displayId, Vote.PRIORITY_APP_REQUEST_BASE_MODE_REFRESH_RATE,
                     baseModeRefreshRateVote);
 
-            if (!isExternalDisplay && mEnableSizeVote) {
+            if ((!isExternalDisplay && mEnableSizeVote) || mEnabledForTesting) {
                 Vote sizeVote = getSizeVote(requestedMode);
                 mVotesStorage.updateVote(displayId, Vote.PRIORITY_APP_REQUEST_SIZE, sizeVote);
             }
@@ -1446,6 +1462,11 @@ public class DisplayModeDirector {
                 }
             }
             return null;
+        }
+
+        @TestApi
+        void setEnabledForTesting(boolean value) {
+            mEnabledForTesting = value;
         }
 
         @GuardedBy("mLock")

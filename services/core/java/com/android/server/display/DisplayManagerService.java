@@ -6456,6 +6456,11 @@ public final class DisplayManagerService extends SystemService {
             DisplayManagerService.this.enableConnectedDisplay(displayId, false);
         }
 
+        @Override
+        public void setAppRequestEnabledForTesting(boolean enabled) {
+            mDisplayModeDirector.setAppRequestEnabledForTesting(enabled);
+        }
+
         @EnforcePermission(MANAGE_DISPLAYS)
         public boolean requestDisplayPower(int displayId, int state) {
             requestDisplayPower_enforcePermission();
