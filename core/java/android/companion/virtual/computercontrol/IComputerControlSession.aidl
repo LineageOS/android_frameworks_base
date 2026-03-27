@@ -19,6 +19,7 @@ package android.companion.virtual.computercontrol;
 import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
+import android.os.ICancellationSignal;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import com.android.internal.os.IResultReceiver;
@@ -46,12 +47,16 @@ interface IComputerControlSession {
     void tap(int x, int y);
 
     /* Injects a swipe event into the trusted virtual display. */
-    void swipe(int fromX, int fromY, int toX, int toY);
+    @nullable
+    ICancellationSignal swipe(int fromX, int fromY, int toX, int toY,
+            in IInteractionResultReceiver receiver);
 
     /** Injects a long press event into the trusted virtual display. */
-    void longPress(int x, int y);
+    @nullable
+    ICancellationSignal longPress(int x, int y, in IInteractionResultReceiver receiver);
 
     /** Creates an interactive mirror of the session's virtual display. */
+    @nullable
     IInteractiveMirror createInteractiveMirror(in IResultReceiver a11yEmbeddedConnectionReceiver,
             out SurfaceControl mirrorSurface);
 
@@ -64,7 +69,9 @@ interface IComputerControlSession {
      *                        {@code false}, we will insert the text the current cursor position.
      * @param commit whether the text should be submitted after insertion
      */
-    void insertText(in String text, boolean replaceExisting, boolean commit);
+    @nullable
+    ICancellationSignal insertText(in String text, boolean replaceExisting, boolean commit,
+            in IInteractionResultReceiver receiver);
 
     /** Performs computer control action on the computer control display. */
     void performAction(int actionCode);
@@ -112,4 +119,18 @@ interface IComputerControlSession {
 
     /** Closes this session. */
     void close();
+
+    /** Callback for receiving a result of an interaction. */
+    oneway interface IInteractionResultReceiver {
+
+        @Backing(type="int")
+        enum Result {
+          SUCCESS,
+          CANCELLED,
+          FAILED,
+          NOT_PERMITTED,
+        }
+
+        void onInteractionResult(Result result);
+    }
 }

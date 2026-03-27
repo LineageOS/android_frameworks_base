@@ -29,6 +29,7 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.C
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.ActivityOptions;
@@ -68,6 +69,7 @@ import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.ICancellationSignal;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.os.UserHandle;
@@ -114,7 +116,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -255,7 +259,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 @Override
                 public void onBlocked(@ComputerControlSession.SessionBlockReason int reason,
                         @Nullable String blockingPackage) {
-                    cancelOngoingInteractions();
+                    cancelOngoingInputInteraction();
                     handleStateTransition();
                     mStatsController.onSessionBlocked(reason);
                     mSessionTimeoutTimer.pause();
@@ -294,10 +298,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @GuardedBy("mInteractiveMirrors")
     private boolean mIsVirtualDeviceAsleep = false;
 
+    private final Object mInputInteractionLock = new Object();
+    @GuardedBy("mInputInteractionLock")
     @Nullable
-    private ScheduledFuture<?> mSwipeFuture;
-    @Nullable
-    private ScheduledFuture<?> mInsertTextFuture;
+    private AsyncInteraction mInputInteraction = null;
     @Nullable
     private ScheduledFuture<?> mDisplayEmptyScheduledAction;
     @Nullable
@@ -622,6 +626,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         synchronized (mNotificationLock) { /* no-op */ }
         synchronized (mPreviewIntentLock) { /* no-op */ }
         synchronized (mWindowDrawLock) { /* no-op */ }
+        synchronized (mInputInteractionLock) { /* no-op */ }
         synchronized (mInteractiveMirrors) {
             for (int i = 0; i < mInteractiveMirrors.size(); i++) {
                 mInteractiveMirrors.get(i).monitor();
@@ -672,7 +677,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             Slog.e(TAG, "Cannot launch application: Agent interaction is not available");
             return;
         }
-        cancelOngoingInteractions();
+        cancelOngoingInputInteraction();
         // If we block input and screenshots in the blocked state, we simply allow all
         // activities to launch. We detect blocked state automatically when an activity
         // launch request comes in for a package that's not allowed to launch.
@@ -697,41 +702,42 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (shouldDisallowInteractions("tap")) {
             return;
         }
-        cancelOngoingInteractions();
+        cancelOngoingInputInteraction();
         mVirtualTouchscreen.sendTouchEvent(createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
         mVirtualTouchscreen.sendTouchEvent(createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
         mStatsController.onTap();
     }
 
     @Override
-    public void swipe(
+    @Nullable
+    public ICancellationSignal swipe(
             @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
-            @IntRange(from = 0) int toX, @IntRange(from = 0) int  toY) throws RemoteException {
+            @IntRange(from = 0) int toX, @IntRange(from = 0) int toY,
+            IInteractionResultReceiver receiver) throws RemoteException {
         if (shouldDisallowInteractions("swipe")) {
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
         }
-        cancelOngoingInteractions();
-        mVirtualTouchscreen.sendTouchEvent(
-                createTouchEvent(fromX, fromY, VirtualTouchEvent.ACTION_DOWN));
-        performSwipeStep(fromX, fromY, toX, toY, /* step= */ 0, SWIPE_STEPS);
         mStatsController.onSwipe();
+        return performAsyncInteraction(receiver, result ->
+                createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS));
     }
 
     @Override
-    public void longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y)
-            throws RemoteException {
+    @Nullable
+    public ICancellationSignal longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            IInteractionResultReceiver receiver) throws RemoteException {
         if (shouldDisallowInteractions("longPress")) {
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
         }
-        cancelOngoingInteractions();
-        mVirtualTouchscreen.sendTouchEvent(
-                createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
         int longPressStepCount =
                 (int) Math.ceil(
-                        (double) mViewConfiguration.getLongPressTimeoutMillis() *
-                                LONG_PRESS_TIMEOUT_MULTIPLIER / TOUCH_EVENT_DELAY_MS);
-        performSwipeStep(x, y, x, y, /* step= */ 0, longPressStepCount);
+                        (double) mViewConfiguration.getLongPressTimeoutMillis()
+                                * LONG_PRESS_TIMEOUT_MULTIPLIER / TOUCH_EVENT_DELAY_MS);
         mStatsController.onLongPress();
+        return performAsyncInteraction(receiver, result ->
+                createSwipeInteraction(result, x, y, x, y, longPressStepCount));
     }
 
     @Override
@@ -740,7 +746,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (shouldDisallowInteractions("performAction")) {
             return;
         }
-        cancelOngoingInteractions();
+        cancelOngoingInputInteraction();
         if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
             mVirtualDpad.sendKeyEvent(
                     createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
@@ -947,66 +953,118 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @SuppressLint("WrongConstant")
     @Override
-    public void insertText(@NonNull String text, boolean replaceExisting, boolean commit) {
+    @Nullable
+    public ICancellationSignal insertText(@NonNull String text, boolean replaceExisting,
+            boolean commit, IInteractionResultReceiver receiver) {
         if (shouldDisallowInteractions("insertText")) {
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
         }
-        cancelOngoingInteractions();
 
         InputMethodManagerInternal.ComputerControlInputConnectionData data = getInputConnectionData(
                 mVirtualDisplayId);
         if (data == null) {
             Slog.e(TAG, "Unable to insert text: No input connection data found!");
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return null;
         }
         final IRemoteComputerControlInputConnection ic = data.inputConnection();
         if (ic == null) {
             Slog.e(TAG, "Unable to insert text: No input connection found!");
-            return;
-        }
-        // TODO(b/422134565): Implement client invoker logic to pass the correct session id when
-        //  "client text view" invalidates input while view remains focused.
-        //  Currently, if we set text using A11y nodes or the application sets text into the
-        //  text field outside of input connection (while text view is focused), CC session will
-        //  no longer be able to insert text until the text view restarts the input connection.
-        try {
-            if (replaceExisting) {
-                ic.replaceText(new InputConnectionCommandHeader(0), 0 /* start */,
-                        Integer.MAX_VALUE /* end */, text, 1 /* newCursorPosition */);
-            } else {
-                ic.commitText(new InputConnectionCommandHeader(0), text,
-                        1 /* newCursorPosition */);
-            }
-            if (commit) {
-                // Use the saved editor info of the current client on CC display to perform the
-                // default editor action (if any). Otherwise fallback to pressing enter key.
-                // Introduced a delay for performing editor action/pressing enter key to let the
-                // text be committed to text field first. Some apps might be processing input
-                // connection actions differently causing race conditions between "insertion of
-                // text" and "committing the text" actions. Introducing a small delay (50 ms),
-                // would ensure things happen in order.
-                final EditorInfo editorInfo = data.editorInfo();
-                mInsertTextFuture = mScheduler.schedule(() -> {
-                    try {
-                        if (!performDefaultEditorAction(editorInfo, ic)) {
-                            Slog.w(TAG,
-                                    "Unable to perform editor action to commit text: defaulting "
-                                            + "to pressing enter key");
-                            ic.sendKeyEvent(new InputConnectionCommandHeader(0),
-                                    new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
-                            ic.sendKeyEvent(new InputConnectionCommandHeader(0),
-                                    new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
-                        }
-                    } catch (RemoteException e) {
-                        Slog.e(TAG, "Unable to commit text through InputConnection", e);
-                    }
-                }, KEY_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
-            }
-        } catch (RemoteException e) {
-            Slog.e(TAG, "Unable to insert text through InputConnection", e);
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return null;
         }
         mStatsController.onInsertText();
+        return performAsyncInteraction(receiver, result ->
+                createInsertTextInteraction(result, ic, data.editorInfo(), text,
+                        replaceExisting, commit));
+    }
+
+    private AsyncInteraction createInsertTextInteraction(AsyncInteractionResultSender result,
+            IRemoteComputerControlInputConnection ic, EditorInfo editorInfo, String text,
+            boolean replaceExisting, boolean commit) {
+        return new AsyncInteraction() {
+
+            // Null indicates that the commit task is not scheduled or already completed.
+            private final AtomicReference<ScheduledFuture<?>> mCommitFuture =
+                    new AtomicReference<>();
+
+            @Override
+            public void run() {
+                // TODO(b/422134565): Implement client invoker logic to pass the correct session
+                // id when "client text view" invalidates input while view remains focused.
+                // Currently, if we set text using A11y nodes or the application sets text into
+                // the text field outside of input connection (while text view is focused), CC
+                // session will no longer be able to insert text until the text view restarts
+                // the input connection.
+                try {
+                    if (replaceExisting) {
+                        ic.replaceText(new InputConnectionCommandHeader(0), 0 /* start */,
+                                Integer.MAX_VALUE /* end */, text, 1 /* newCursorPosition */);
+                    } else {
+                        ic.commitText(new InputConnectionCommandHeader(0), text,
+                                1 /* newCursorPosition */);
+                    }
+
+                    if (!commit) {
+                        result.send(IInteractionResultReceiver.Result.SUCCESS);
+                        return;
+                    }
+
+                    mCommitFuture.set(
+                            mScheduler.schedule(this::performCommit, KEY_EVENT_DELAY_MS,
+                                     TimeUnit.MILLISECONDS));
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Unable to insert text through InputConnection", e);
+                    result.send(IInteractionResultReceiver.Result.FAILED);
+                }
+            }
+
+            // Use the saved editor info of the current client on CC display to perform the
+            // default editor action (if any). Otherwise fallback to pressing enter key.
+            // Introduced a delay for performing editor action/pressing enter key to let the
+            // text be committed to text field first. Some apps might be processing input
+            // connection actions differently causing race conditions between "insertion of
+            // text" and "committing the text" actions. Introducing a small delay (50 ms),
+            // would ensure things happen in order.
+            private void performCommit() {
+                ScheduledFuture<?> future = mCommitFuture.getAndSet(null);
+                if (future == null) {
+                    // Already cancelled or complete.
+                    return;
+                }
+
+                try {
+                    if (!performDefaultEditorAction(editorInfo, ic)) {
+                        Slog.w(TAG,
+                                "Unable to perform editor action to commit text: defaulting "
+                                        + "to pressing enter key");
+                        ic.sendKeyEvent(new InputConnectionCommandHeader(0),
+                                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+                        ic.sendKeyEvent(new InputConnectionCommandHeader(0),
+                                new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Unable to commit text through InputConnection", e);
+                    result.send(IInteractionResultReceiver.Result.FAILED);
+                    return;
+                }
+                result.send(IInteractionResultReceiver.Result.SUCCESS);
+            }
+
+            @Override
+            public void cancel(boolean isRemoteCancelRequest) {
+                ScheduledFuture<?> future = mCommitFuture.getAndSet(null);
+                if (future == null) {
+                    // Already cancelled or complete.
+                    return;
+                }
+                future.cancel(false);
+                result.send(isRemoteCancelRequest
+                        ? IInteractionResultReceiver.Result.CANCELLED
+                        : IInteractionResultReceiver.Result.FAILED);
+            }
+        };
     }
 
     @Override
@@ -1152,7 +1210,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     private void releaseResources() {
-        cancelOngoingInteractions();
+        cancelOngoingInputInteraction();
         mSessionTimeoutTimer.close();
         mAudioInjector.stopAudioInjection();
         mAudioCapture.stopAudioCapture();
@@ -1187,30 +1245,80 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
-    private void performSwipeStep(int fromX, int fromY, int toX, int toY, int step, int stepCount) {
-        final double fraction = ((double) step) / stepCount;
-        // This makes the movement distance smaller towards the end.
-        final double easedFraction = Math.sin(fraction * Math.PI / 2);
-        final int currentX = (int) (fromX + (toX - fromX) * easedFraction);
-        final int currentY = (int) (fromY + (toY - fromY) * easedFraction);
-        final int nextStep = step + 1;
+    private AsyncInteraction createSwipeInteraction(AsyncInteractionResultSender result, int fromX,
+            int fromY, int toX, int toY, int stepCount) {
+        return new AsyncInteraction() {
 
-        mVirtualTouchscreen.sendTouchEvent(
-                createTouchEvent(currentX, currentY, VirtualTouchEvent.ACTION_MOVE));
+            @GuardedBy("this")
+            @Nullable
+            private ScheduledFuture<?> mSwipeFuture;
+            @GuardedBy("this")
+            private boolean mCompletedOrCancelled = false;
 
-        if (nextStep > stepCount) {
-            mVirtualTouchscreen.sendTouchEvent(
-                    createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_UP));
-            mSwipeFuture = null;
-            return;
-        }
+            @Override
+            public void run() {
+                mVirtualTouchscreen.sendTouchEvent(
+                        createTouchEvent(fromX, fromY, VirtualTouchEvent.ACTION_DOWN));
 
-        mSwipeFuture = mScheduler.schedule(
-                () -> performSwipeStep(fromX, fromY, toX, toY, nextStep, stepCount),
-                TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
+                performSwipeStepInternal(/* step= */0);
+            }
+
+            private void performSwipeStepInternal(int step) {
+                synchronized (this) {
+                    if (mCompletedOrCancelled) {
+                        // The swipe was already cancelled or completed.
+                        return;
+                    }
+
+                    final double fraction = ((double) step) / stepCount;
+                    // This makes the movement distance smaller towards the end.
+                    final double easedFraction = Math.sin(fraction * Math.PI / 2);
+                    final int currentX = (int) (fromX + (toX - fromX) * easedFraction);
+                    final int currentY = (int) (fromY + (toY - fromY) * easedFraction);
+                    final int nextStep = step + 1;
+
+                    mVirtualTouchscreen.sendTouchEvent(
+                            createTouchEvent(currentX, currentY, VirtualTouchEvent.ACTION_MOVE));
+
+                    if (nextStep > stepCount) {
+                        mVirtualTouchscreen.sendTouchEvent(
+                                createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_UP));
+                        result.send(IInteractionResultReceiver.Result.SUCCESS);
+                        mCompletedOrCancelled = true;
+                        mSwipeFuture = null;
+                        return;
+                    }
+
+                    mSwipeFuture = mScheduler.schedule(
+                            () -> performSwipeStepInternal(nextStep),
+                            TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
+
+                }
+            }
+
+            @Override
+            public void cancel(boolean isRemoteCancelRequest) {
+                synchronized (this) {
+                    if (mCompletedOrCancelled) {
+                        // The swipe is already complete.
+                        return;
+                    }
+                    if (mSwipeFuture != null) {
+                        mSwipeFuture.cancel(false);
+                    }
+                    mVirtualTouchscreen.sendTouchEvent(
+                            createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_CANCEL));
+                    result.send(isRemoteCancelRequest
+                            ? IInteractionResultReceiver.Result.CANCELLED
+                            : IInteractionResultReceiver.Result.FAILED);
+                    mCompletedOrCancelled = true;
+                    mSwipeFuture = null;
+                }
+            }
+        };
     }
 
-    private boolean performDefaultEditorAction(@Nullable EditorInfo editorInfo,
+    private static boolean performDefaultEditorAction(@Nullable EditorInfo editorInfo,
             @NonNull IRemoteComputerControlInputConnection ic) throws RemoteException {
         // Check if currently active input connection on CC display has a valid editor action
         // provided by the client view
@@ -1224,14 +1332,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return false;
     }
 
-    private void cancelOngoingInteractions() {
-        if (mInsertTextFuture != null) {
-            mInsertTextFuture.cancel(false);
-            mInsertTextFuture = null;
-        }
-        if (mSwipeFuture != null && mSwipeFuture.cancel(false)) {
-            mVirtualTouchscreen.sendTouchEvent(
-                    createTouchEvent(0, 0, VirtualTouchEvent.ACTION_CANCEL));
+    private void cancelOngoingInputInteraction() {
+        synchronized (mInputInteractionLock) {
+            AsyncInteraction interaction = mInputInteraction;
+            mInputInteraction = null;
+            if (interaction != null) {
+                Slog.d(TAG, "Canceling input interaction: cancelOngoingInputInteraction");
+                interaction.cancel(/* isRemoteCancelRequest= */false);
+            }
         }
     }
 
@@ -1520,6 +1628,107 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     (config) -> {
                         config.mAuthenticationPromptPackage = packageName;
                     });
+        }
+    }
+
+    /**
+     * Executes the given {@link AsyncInteraction} while ensuring that at most one
+     * asynchronous input interaction is active at any given time.
+     *
+     * <p>If a previous interaction is still ongoing when this method is called,
+     * it will be cancelled before the new interaction is started.
+     *
+     * @param clientReceiver The receiver provided by the client to get the result of the
+     *                       interaction.
+     * @param interactionBuilder A function that creates the new input interaction to schedule
+     *                           and run. It receives a wrapper receiver that handles cleaning up
+     *                           internal state before delivering the result to the client's
+     *                           receiver. This wrapper MUST be used by the interaction instead
+     *                           of the client's receiver.
+     * @return An {@link ICancellationSignal} that can be used by the client to cancel the
+     * new interaction.
+     */
+    private ICancellationSignal performAsyncInteraction(
+            IInteractionResultReceiver clientReceiver,
+            Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder) {
+        AtomicReference<AsyncInteraction> currentInteractionRef = new AtomicReference<>();
+        AsyncInteractionResultSender sender = (result) -> {
+            AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
+            if (interaction == null) {
+                throw new IllegalStateException("Interaction result callback fired more than"
+                        + " once");
+            }
+            // Clean up the ongoing interaction, since it is now complete.
+            synchronized (mInputInteractionLock) {
+                if (mInputInteraction == interaction) {
+                    mInputInteraction = null;
+                }
+            }
+
+            deliverResult(clientReceiver, result);
+        };
+
+        AsyncInteraction interaction = interactionBuilder.apply(sender);
+        currentInteractionRef.set(interaction);
+
+        synchronized (mInputInteractionLock) {
+            var ongoingInteraction = mInputInteraction;
+            mInputInteraction = interaction;
+            if (ongoingInteraction != null) {
+                Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+            }
+            interaction.run();
+        }
+        return new ICancellationSignal.Stub() {
+            @Override
+            @RequiresNoPermission
+            public void cancel() {
+                Slog.d(TAG, "Canceling input interaction: remote cancel request");
+                interaction.cancel(/* isRemoteCancelRequest= */true);
+            }
+        };
+    }
+
+    /**
+     * Interface for sending the result of an asynchronous interaction.
+     */
+    private interface AsyncInteractionResultSender {
+        /**
+         * Sends the result of the interaction to the client.
+         *
+         * @param result The result of the interaction, one of the values defined in
+         *               {@link IInteractionResultReceiver.Result}.
+         */
+        void send(@IInteractionResultReceiver.Result int result);
+    }
+
+    /**
+     * Interface for managing the lifecycle of asynchronous operations running on the session.
+     *
+     * <p>This class encapsulates the logic for starting ({@link #run()}) and
+     * aborting ({@link #cancel(boolean)}) an operation. Cancel is guaranteed to only
+     * be called after run() has been called. Cancelling MUST be an idempotent operation.
+     *
+     * <p>Implementations MUST use {@link AsyncInteractionResultSender} to send the result of the
+     * interaction exactly once throughout the lifecycle of the interaction.
+     */
+    private interface AsyncInteraction {
+
+        void run();
+
+        void cancel(boolean isRemoteCancelRequest);
+    }
+
+    private static void deliverResult(@Nullable IInteractionResultReceiver receiver,
+            @IInteractionResultReceiver.Result int result) {
+        if (receiver == null) {
+            return;
+        }
+        try {
+            receiver.onInteractionResult(result);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to deliver interaction result", e);
         }
     }
 

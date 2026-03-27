@@ -432,6 +432,77 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Exception used to indicate how an interaction request failed.
+     */
+    public static class InteractionException extends Exception {
+
+        /** An unknown error occurred when processing this interaction request. */
+        public static final int ERROR_UNKNOWN =
+                android.companion.virtual.computercontrol.ComputerControlSession
+                        .InteractionException.ERROR_UNKNOWN;
+
+        /** The interaction was canceled, as requested by the caller. */
+        public static final int ERROR_CANCELED =
+                android.companion.virtual.computercontrol.ComputerControlSession
+                        .InteractionException.ERROR_CANCELED;
+
+        /** The interaction failed. */
+        public static final int ERROR_FAILED =
+                android.companion.virtual.computercontrol.ComputerControlSession
+                        .InteractionException.ERROR_FAILED;
+
+        /** The interaction was not permitted in the current session state. */
+        public static final int ERROR_NOT_PERMITTED =
+                android.companion.virtual.computercontrol.ComputerControlSession
+                        .InteractionException.ERROR_NOT_PERMITTED;
+
+        @ErrorCode
+        private final int mErrorCode;
+
+        /**
+         * Get the error code that describes the failure mode.
+         */
+        @ErrorCode
+        public int getErrorCode() {
+            return mErrorCode;
+        }
+
+        /** @hide */
+        @IntDef({ERROR_UNKNOWN, ERROR_CANCELED, ERROR_FAILED, ERROR_NOT_PERMITTED})
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface ErrorCode {
+        }
+
+        /** @hide */
+        public InteractionException(@ErrorCode int errorCode) {
+            super("errorCode=" + errorCode);
+            mErrorCode = errorCode;
+        }
+    }
+
+    @Nullable
+    private OutcomeReceiver<Void, android.companion.virtual.computercontrol
+            .ComputerControlSession.InteractionException> wrapOutcomeReceiver(
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        if (receiver == null) {
+            return null;
+        }
+        return new OutcomeReceiver<>() {
+            @Override
+            public void onResult(Void result) {
+                receiver.onResult(null);
+            }
+
+            @Override
+            public void onError(
+                    @NonNull android.companion.virtual.computercontrol.ComputerControlSession
+                            .InteractionException error) {
+                receiver.onError(new InteractionException(error.getErrorCode()));
+            }
+        };
+    }
+
+    /**
      * Sends a tap event to the computer control session for the given coordinates.
      */
     public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
@@ -444,18 +515,72 @@ public final class ComputerControlSession implements AutoCloseable {
      * <p>To avoid misinterpreting the swipe as a fling, the individual touches are throttled, so
      * the entire action will take ~500ms. However, this is done in the background and this method
      * returns immediately. Any ongoing swipe will be canceled if a new swipe is requested.</p>
+     *
+     * @deprecated Instead, use
+     * {@link #swipe(int, int, int, int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void swipe(
             @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
             @IntRange(from = 0) int toX, @IntRange(from = 0) int toY) {
-        mSession.swipe(fromX, fromY, toX, toY);
+        mSession.swipe(fromX, fromY, toX, toY, null, null, null);
+    }
+
+    /**
+     * Sends a swipe event to the computer control session for the given coordinates.
+     *
+     * <p>To avoid misinterpreting the swipe as a fling, the individual touches are throttled, so
+     * the entire action will take ~500ms. However, this is done in the background and this method
+     * returns immediately. Any ongoing swipe will be canceled if a new swipe is requested.</p>
+     *
+     * @param fromX              x-coordinate of the start position
+     * @param fromY              y-coordinate of the start position
+     * @param toX                x-coordinate of the end position
+     * @param toY                y-coordinate of the end position
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void swipe(@IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
+            @IntRange(from = 0) int toX, @IntRange(from = 0) int toY,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(receiver);
+        mSession.swipe(fromX, fromY, toX, toY, cancellationSignal, executor,
+                wrapOutcomeReceiver(receiver));
     }
 
     /**
      * Sends a long press event to the computer control session for the given coordinates.
+     *
+     * @deprecated Instead, use
+     * {@link #longPress(int, int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
-        mSession.longPress(x, y);
+        mSession.longPress(x, y, null, null, null);
+    }
+
+    /**
+     * Sends a long press event to the computer control session for the given coordinates.
+     *
+     * @param x                  the x coordinate for the long press
+     * @param y                  the y coordinate for the long press
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(receiver);
+        mSession.longPress(x, y, cancellationSignal, executor, wrapOutcomeReceiver(receiver));
     }
 
     /**
@@ -469,9 +594,39 @@ public final class ComputerControlSession implements AutoCloseable {
      * @param text to be inserted
      * @param replaceExisting whether the current text in the text field needs to be overwritten
      * @param commit whether the text should be submitted after insertion
+     *
+     * @deprecated Instead, use
+     * {@link #insertText(String, boolean, boolean, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void insertText(@NonNull String text, boolean replaceExisting, boolean commit) {
-        mSession.insertText(text, replaceExisting, commit);
+        mSession.insertText(text, replaceExisting, commit, null, null, null);
+    }
+
+    /**
+     * Inserts provided text into the currently active text field on the display associated with
+     * the {@link ComputerControlSession}.
+     *
+     * <p> This method expects a text field to be in focus with an active {@link InputConnection}.
+     * It inserts text at the current cursor position in the text field and moves the cursor to
+     * the end of inserted text. </p>
+     *
+     * @param text               to be inserted
+     * @param replaceExisting    whether the current text in the text field needs to be overwritten
+     * @param commit             whether the text should be submitted after insertion
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void insertText(@NonNull String text, boolean replaceExisting, boolean commit,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(receiver);
+        mSession.insertText(text, replaceExisting, commit, cancellationSignal, executor,
+                wrapOutcomeReceiver(receiver));
     }
 
     /**
