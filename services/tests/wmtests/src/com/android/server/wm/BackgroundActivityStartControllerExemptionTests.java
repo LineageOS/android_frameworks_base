@@ -640,7 +640,6 @@ public class BackgroundActivityStartControllerExemptionTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BAL_ADDITIONAL_START_MODES)
     public void testRealCaller_appHasVisibleWindowWithIfVisibleOptIn() {
         int callingUid = REGULAR_UID_1;
         int callingPid = REGULAR_PID_1;
