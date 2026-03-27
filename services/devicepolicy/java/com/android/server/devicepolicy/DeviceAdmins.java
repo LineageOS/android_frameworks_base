@@ -23,6 +23,9 @@ import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_FINANCED;
 import static android.app.admin.DevicePolicyManager.FINANCED_DEVICE_OWNER;
 import static android.app.admin.DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE;
 import static android.app.admin.DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE;
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED;
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED;
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 import static android.app.admin.DevicePolicyManager.NOT_A_DPC;
 import static android.app.admin.DevicePolicyManager.PROFILE_OWNER_ON_USER_0;
 import static android.app.admin.DevicePolicyManager.UNAFFILIATED_FULL_USER_PROFILE_OWNER;
@@ -844,6 +847,11 @@ class DeviceAdmins {
 
     public boolean isDeviceManaged() {
         return mOwners.isDeviceManaged();
+    }
+
+    public boolean isDeviceMultiuserUnmanaged() {
+        return mOwners.getMultiuserManagedDeviceProvisioningState()
+                == MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
     }
 
     public Pair<Integer, ComponentName> getDeviceOwnerUserIdAndComponent() {
