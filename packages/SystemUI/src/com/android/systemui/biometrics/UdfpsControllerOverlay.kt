@@ -354,16 +354,17 @@ constructor(
         val paddingX = animation?.paddingX ?: 0
         val paddingY = animation?.paddingY ?: 0
 
-        val isEnrollment =
+        val isEnrollmentOrBiometricPrompt =
             when (requestReason) {
                 REASON_ENROLL_FIND_SENSOR,
-                REASON_ENROLL_ENROLLING -> true
+                REASON_ENROLL_ENROLLING,
+                REASON_AUTH_BP -> true
                 else -> false
             }
 
-        // Use expanded overlay unless touchExploration enabled
+        // Use expanded overlay unless touchExploration enabled and enrollment or BiometricPrompt flow is active
         var rotatedBounds =
-            if (accessibilityManager.isTouchExplorationEnabled && isEnrollment) {
+            if (accessibilityManager.isTouchExplorationEnabled && isEnrollmentOrBiometricPrompt) {
                 Rect(overlayParams.sensorBounds)
             } else {
                 Rect(0, 0, overlayParams.naturalDisplayWidth, overlayParams.naturalDisplayHeight)

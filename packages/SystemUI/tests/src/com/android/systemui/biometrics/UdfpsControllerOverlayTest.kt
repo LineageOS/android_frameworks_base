@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics
 
+import android.graphics.Rect
 import android.hardware.biometrics.BiometricRequestConstants.REASON_AUTH_BP
 import android.hardware.biometrics.BiometricRequestConstants.REASON_AUTH_KEYGUARD
 import android.hardware.biometrics.BiometricRequestConstants.REASON_AUTH_OTHER
@@ -73,6 +74,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 
 private const val REQUEST_ID = 2L
@@ -447,6 +449,78 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
 
                 // THEN handle touches outside of the overlayTouchViewLifecycle
                 verify(udfpsOverlayInteractor, never()).setTouchHandlingViewModel(any())
+            }
+        }
+
+    @Test
+    fun biometricPrompt_usesSensorBounds_forOverlayDimensions_whenTouchExplorationEnabled() =
+        testScope.runTest {
+            whenever(accessibilityManager.isTouchExplorationEnabled).thenReturn(true)
+            withReasonSuspend(REASON_AUTH_BP) {
+                val testSensorBounds = Rect(10, 20, 30, 40)
+                val params = UdfpsOverlayParams(
+                    sensorBounds = testSensorBounds,
+                    naturalDisplayWidth = 100,
+                    naturalDisplayHeight = 200
+                )
+
+                powerRepository.updateWakefulness(
+                    rawState = WakefulnessState.AWAKE,
+                    lastWakeReason = WakeSleepReason.POWER_BUTTON,
+                    lastSleepReason = WakeSleepReason.OTHER,
+                )
+                runCurrent()
+
+                controllerOverlay.show(params)
+                runCurrent()
+
+                val captor = argumentCaptor<WindowManager.LayoutParams>()
+                verify(windowManager).addView(any(), captor.capture())
+
+                val lp = captor.firstValue
+                assertThat(lp.x).isEqualTo(testSensorBounds.left)
+                assertThat(lp.y).isEqualTo(testSensorBounds.top)
+                assertThat(lp.width).isEqualTo(testSensorBounds.width())
+                assertThat(lp.height).isEqualTo(testSensorBounds.height())
+
+                controllerOverlay.hide()
+            }
+        }
+
+    @Test
+    fun biometricPrompt_usesDisplayBounds_forOverlayDimensions_whenTouchExplorationDisabled() =
+        testScope.runTest {
+            whenever(accessibilityManager.isTouchExplorationEnabled).thenReturn(false)
+            withReasonSuspend(REASON_AUTH_BP) {
+                val testSensorBounds = Rect(10, 20, 30, 40)
+                val displayWidth = 100
+                val displayHeight = 200
+                val params = UdfpsOverlayParams(
+                    sensorBounds = testSensorBounds,
+                    naturalDisplayWidth = displayWidth,
+                    naturalDisplayHeight = displayHeight
+                )
+
+                powerRepository.updateWakefulness(
+                    rawState = WakefulnessState.AWAKE,
+                    lastWakeReason = WakeSleepReason.POWER_BUTTON,
+                    lastSleepReason = WakeSleepReason.OTHER,
+                )
+                runCurrent()
+
+                controllerOverlay.show(params)
+                runCurrent()
+
+                val captor = argumentCaptor<WindowManager.LayoutParams>()
+                verify(windowManager).addView(any(), captor.capture())
+
+                val lp = captor.firstValue
+                assertThat(lp.x).isEqualTo(0)
+                assertThat(lp.y).isEqualTo(0)
+                assertThat(lp.width).isEqualTo(displayWidth)
+                assertThat(lp.height).isEqualTo(displayHeight)
+
+                controllerOverlay.hide()
             }
         }
 }
