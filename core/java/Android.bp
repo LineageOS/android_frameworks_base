@@ -1087,7 +1087,7 @@ aidl_interface {
     host_supported: true,
     unstable: true,
     srcs: [
-        "android/hardware/hid/IHidManager.aidl",
+        "android/hardware/hid/*.aidl",
     ],
     backend: {
         java: {
