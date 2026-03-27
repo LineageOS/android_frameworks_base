@@ -1177,11 +1177,13 @@ public final class ComputerControlSession implements AutoCloseable {
             throw new IllegalArgumentException(
                     "executor must not be null when receiver is provided");
         }
+        var unstablePeriod = mAccessibilityProxy.newUnstablePeriod(
+                UNSTABLE_REASON_CALLER_INTERACTION);
+
         return new IInteractionResultReceiver.Stub() {
             @Override
             public void onInteractionResult(int result) {
-                // Always assume the interaction caused instability
-                mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+                unstablePeriod.close();
 
                 // Notify the callback
                 if (executor == null || receiver == null) {

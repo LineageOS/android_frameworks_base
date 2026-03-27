@@ -630,6 +630,30 @@ public class ComputerControlSessionTest {
     }
 
     @Test
+    public void asyncInteraction_keepsSessionUnstableUntilResult() throws Exception {
+        mLifecycle.onActive();
+        verify(mA11yManager).registerDisplayProxy(mProxyCaptor.capture());
+        drawFrame(mSurface);
+
+        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
+
+        mSession.swipe(1, 2, 3, 4, null, Runnable::run, mOutcomeReceiver);
+
+        verify(mMockStabilityListener, timeout(100))
+                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
+
+        SystemClock.sleep(200);
+
+        verify(mMockStabilityListener, never()).onSessionStable();
+
+        verify(mMockSession).swipe(eq(1), eq(2), eq(3), eq(4), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
+        verify(mMockStabilityListener, timeout(200)).onSessionStable();
+    }
+
+    @Test
     public void requestScreenshot_sessionActive_succeeds() throws RemoteException {
         var callback = Mockito.mock(ScreenshotCallback.class);
         mLifecycle.onActive();
