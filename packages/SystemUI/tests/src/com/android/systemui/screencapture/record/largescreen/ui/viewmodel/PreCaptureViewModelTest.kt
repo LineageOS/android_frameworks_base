@@ -28,6 +28,8 @@ import android.platform.test.annotations.EnableFlags
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.WindowManager
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -35,6 +37,7 @@ import com.android.internal.logging.uiEventLoggerFake
 import com.android.internal.util.ScreenshotRequest
 import com.android.internal.util.mockScreenshotHelper
 import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_SCREENSHOT_EXCLUDE_LAYERS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.advanceUntilIdle
@@ -552,6 +555,7 @@ class PreCaptureViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
     fun beginCapture_forPartialScreenshot_makesCorrectRequest() =
         kosmos.runTest {
             setupViewModel()
@@ -562,7 +566,13 @@ class PreCaptureViewModelTest : SysuiTestCase() {
             val regionBox = Rect(0, 0, 100, 100)
             viewModel.updateRegionBoxBounds(regionBox)
 
-            whenever(kosmos.mockImageCapture.captureDisplay(any(), eq(regionBox)))
+            whenever(
+                    kosmos.mockImageCapture.captureDisplay(
+                        any(),
+                        eq(regionBox),
+                        eq(EXCLUSION_FLAGS),
+                    )
+                )
                 .thenReturn(mockBitmap)
 
             viewModel.beginCapture()
@@ -584,6 +594,7 @@ class PreCaptureViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
     fun beginCapture_forPartialScreenshot_closesUi() =
         kosmos.runTest {
             setupViewModel()
@@ -594,7 +605,13 @@ class PreCaptureViewModelTest : SysuiTestCase() {
             val regionBox = Rect(0, 0, 100, 100)
             viewModel.updateRegionBoxBounds(regionBox)
 
-            whenever(kosmos.mockImageCapture.captureDisplay(any(), eq(regionBox)))
+            whenever(
+                    kosmos.mockImageCapture.captureDisplay(
+                        any(),
+                        eq(regionBox),
+                        eq(EXCLUSION_FLAGS),
+                    )
+                )
                 .thenReturn(mockBitmap)
 
             viewModel.beginCapture()
@@ -1084,5 +1101,9 @@ class PreCaptureViewModelTest : SysuiTestCase() {
             }
             this.numActivities = numActivities
         }
+    }
+
+    companion object {
+        private const val EXCLUSION_FLAGS = FLAG_MOUSE_CURSOR or FLAG_SCREENSHOT_UI
     }
 }

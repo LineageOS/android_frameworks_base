@@ -20,13 +20,16 @@ import android.content.pm.UserInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
-import android.view.Display.DEFAULT_DISPLAY
+import android.platform.test.annotations.EnableFlags
 import android.view.WindowManager
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.internal.util.ScreenshotRequest
 import com.android.internal.util.mockScreenshotHelper
+import com.android.systemui.Flags.FLAG_SCREENSHOT_EXCLUDE_LAYERS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.screencapture.ScreenCaptureEvent
@@ -48,6 +51,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
+@EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
 @RunWith(AndroidJUnit4::class)
 class ScreenshotInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
@@ -133,7 +137,9 @@ class ScreenshotInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val bounds = Rect(0, 0, 100, 100)
             val displayId = 3
-            whenever(mockImageCapture.captureDisplay(eq(displayId), eq(bounds)))
+            whenever(
+                    mockImageCapture.captureDisplay(eq(displayId), eq(bounds), eq(EXCLUSION_FLAGS))
+                )
                 .thenReturn(mockBitmap)
 
             val mainUser = UserInfo(0, "primary user", UserInfo.FLAG_MAIN)
@@ -144,7 +150,7 @@ class ScreenshotInteractorTest : SysuiTestCase() {
             interactor.requestPartialScreenshot(bounds, displayId, null)
 
             val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
-            verify(mockImageCapture).captureDisplay(any(), eq(bounds))
+            verify(mockImageCapture).captureDisplay(any(), eq(bounds), eq(EXCLUSION_FLAGS))
             verify(mockScreenshotHelper)
                 .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
 
@@ -166,7 +172,9 @@ class ScreenshotInteractorTest : SysuiTestCase() {
             val displayId = 3
             val customUri =
                 Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ATest")
-            whenever(mockImageCapture.captureDisplay(eq(displayId), eq(bounds)))
+            whenever(
+                    mockImageCapture.captureDisplay(eq(displayId), eq(bounds), eq(EXCLUSION_FLAGS))
+                )
                 .thenReturn(mockBitmap)
 
             interactor.requestPartialScreenshot(bounds, displayId, customUri)
@@ -185,7 +193,9 @@ class ScreenshotInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val bounds = Rect(0, 0, 100, 100)
             val displayId = 3
-            whenever(mockImageCapture.captureDisplay(eq(displayId), eq(bounds)))
+            whenever(
+                    mockImageCapture.captureDisplay(eq(displayId), eq(bounds), eq(EXCLUSION_FLAGS))
+                )
                 .thenReturn(mockBitmap)
 
             interactor.requestPartialScreenshot(bounds, displayId, null)
@@ -198,6 +208,7 @@ class ScreenshotInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
     fun requestAppWindowScreenshot_callsScreenshotHelper_withCorrectRequest() {
         kosmos.runTest {
             val taskId = 1
@@ -242,4 +253,8 @@ class ScreenshotInteractorTest : SysuiTestCase() {
                         .id
                 )
         }
+
+    companion object {
+        private const val EXCLUSION_FLAGS = FLAG_MOUSE_CURSOR or FLAG_SCREENSHOT_UI
+    }
 }
