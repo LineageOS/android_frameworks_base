@@ -23,7 +23,6 @@ import android.util.Printer;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
@@ -245,16 +244,6 @@ public class FastPrintWriter extends PrintWriter {
         mAutoFlush = true;
         mSeparator = System.lineSeparator();
         initDefaultEncoder();
-    }
-
-    private final void initEncoder(String csn) throws UnsupportedEncodingException {
-        try {
-            mCharset = Charset.forName(csn).newEncoder();
-        } catch (Exception e) {
-            throw new UnsupportedEncodingException(csn);
-        }
-        mCharset.onMalformedInput(CodingErrorAction.REPLACE);
-        mCharset.onUnmappableCharacter(CodingErrorAction.REPLACE);
     }
 
     /**
