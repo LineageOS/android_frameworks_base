@@ -516,6 +516,20 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Returns the hash code of the window token for the media view.
+         * This can be used to check if 2 sessions' {@code TvInteractiveAppView}s are attached
+         * to the same window.
+         * @see android.view.WindowManager.LayoutParams.token
+         *
+         * @return The hash code of the window token. {@code null} if the window token is null.
+         * @hide
+         */
+        @Nullable
+        public Integer getMediaViewWindowTokenHashCode() {
+            return mWindowToken == null ? null : mWindowToken.hashCode();
+        }
+
+        /**
          * Starts TvInteractiveAppService session.
          */
         public void onStartInteractiveApp() {
@@ -888,6 +902,15 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Called when the window token of this session is cleared, which will happen when the
+         * {@link TvInteractiveAppView} related to the session become not visible or detached from
+         * window, or the session is released.
+         * @hide
+         */
+        public void onWindowTokenCleared() {
+        }
+
+        /**
          * Releases TvInteractiveAppService session.
          */
         public abstract void onRelease();
@@ -992,10 +1015,10 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
-         * @hide
          * Called when interactive app focus is changed.
          *
          * @param focusLost Whether or not the focus is lost.
+         * @hide
          */
         public void onInteractiveAppFocusChanged(boolean focusLost) {
         }
@@ -2763,6 +2786,7 @@ public abstract class TvInteractiveAppService extends Service {
             if (clearWindowToken) {
                 mWindowToken = null;
                 mMediaFrame = null;
+                onWindowTokenCleared();
             }
             if (mMediaViewContainer != null) {
                 // Removes the media view from the view hierarchy in advance so that it can be
