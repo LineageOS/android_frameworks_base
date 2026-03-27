@@ -107,7 +107,6 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
         )
 
     @get:Rule val motionRule = createFixedConfigurationComposeMotionTestRule(goldenPaths)
-    private val composeRule = motionRule.toolkit.composeContentTestRule
 
     @Test
     fun dragGesture_lowVelocity_animatesWithSpring() =
@@ -125,6 +124,32 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
         }
 
     @Test
+    fun dragGesture_lowVelocityInOppositeDirection_animatesToTargetWithOvershoot() =
+        motionRule.runTest {
+            // Ensure the overshoot is animated on the target scene. This is a regression test for
+            // b/457159797.
+            val motion =
+                recordSceneTransition(initialScene = SceneA) {
+                    performTouchInputAsync(onNodeWithTag("stl")) {
+                        down(centerLeft)
+                        repeat(4) { moveTo(Offset((width / 6f) * (it + 1), centerY)) }
+
+                        // Last pointer moves into opposite direction, yet positional threshold
+                        // transition commit and  velocity is below fling threshold
+                        moveTo(Offset(((width / 6f) * 4) - 10, centerY))
+                        up()
+                    }
+                    awaitIdle()
+                }
+
+            motionRule
+                .assertThat(motion)
+                .timeSeriesMatchesGolden(
+                    "dragGesture_lowVelocityInOppositeDirection_animatesToTargetWithOvershoot"
+                )
+        }
+
+    @Test
     fun dragGesture_overdrag_animatesBack() =
         motionRule.runTest {
             val motion =
@@ -138,6 +163,31 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
             motionRule
                 .assertThat(motion)
                 .timeSeriesMatchesGolden("dragGesture_overdrag_animatesBack")
+        }
+
+    @Test
+    fun flingGesture_whileOverdragged_immediatelyAnimatesToTarget() =
+        motionRule.runTest {
+            val motion =
+                recordSceneTransition(initialScene = SceneA) {
+                    performTouchInputAsync(onNodeWithTag("stl")) {
+                        // This gesture overdrags by half the width, then moves back wards and
+                        // releases the fling while still overdragging.
+                        down(centerLeft)
+                        listOf(0.5f, 1f, 1.5f, 1.4f, 1.3f, 1.2f).forEach {
+                            moveTo(Offset(width * it, centerY))
+                        }
+
+                        up()
+                    }
+                    awaitIdle()
+                }
+
+            motionRule
+                .assertThat(motion)
+                .timeSeriesMatchesGolden(
+                    "flingGesture_whileOverdragged_immediatelyAnimatesToTarget"
+                )
         }
 
     @Test
