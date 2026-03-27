@@ -49,6 +49,7 @@ android_library {
     ],
     static_libs: [
         "WindowManager-Shell-shared-aidls",
+        "WindowManager-Shell-shared-AOSP",
         "androidx.core_core-animation",
         "androidx.dynamicanimation_dynamicanimation",
         "com_android_wm_shell_flags_lib",
@@ -87,8 +88,8 @@ java_library {
     sdk_version: "current",
 
     srcs: [
-        "src/com/android/wm/shell/shared/bubbles/BubbleFlagHelper.java",
-        "src/com/android/wm/shell/shared/bubbles/logging/EntryPoint.kt",
+        "src-aosp/**/*.java",
+        "src-aosp/**/*.kt",
     ],
     static_libs: [
         "com_android_wm_shell_flags_lib",
