@@ -435,9 +435,20 @@ private fun Card(
     expansion: () -> Float,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
+    val initialScene = remember {
+        if (Flags.mediaComposeCompressedDefaultTransition()) {
+            if (cardStyle == MediaPresentationStyle.Compressed && expansion() > 0.5f) {
+                Media.Scenes.Default
+            } else {
+                cardStyle.toScene()
+            }
+        } else {
+            cardStyle.toScene()
+        }
+    }
     val stlState =
         rememberMutableSceneTransitionLayoutState(
-            initialScene = cardStyle.toScene(),
+            initialScene = initialScene,
             transitions = Media.Transitions,
         )
 
@@ -2041,9 +2052,17 @@ object Media {
     val Transitions = transitions {
         from(Scenes.Default, to = Scenes.Compact) {}
         from(Scenes.Default, to = Scenes.Large) {}
-        from(Scenes.Default, to = Scenes.Compressed) { fade(Elements.SeekBarSlider) }
+        from(Scenes.Default, to = Scenes.Compressed) {
+            fractionRange(start = 0f, end = 0.7f) {
+                fade(Elements.SeekBarSlider)
+                fade(Elements.PrevButton)
+                for (i in 0..5) {
+                    fade(Elements.additionalActionButton(i))
+                }
+            }
+        }
         from(Scenes.Compressed, to = Scenes.Default) {
-            fractionRange(start = 0.35f) {
+            fractionRange(start = 0.3f) {
                 fade(Elements.SeekBarSlider)
                 fade(Elements.PrevButton)
                 for (i in 0..5) {
