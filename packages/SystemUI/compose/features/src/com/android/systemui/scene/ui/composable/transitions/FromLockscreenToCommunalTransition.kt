@@ -61,12 +61,20 @@ private fun TransitionBuilder.lockscreenToCommunalTransition() {
         endMillis = (TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS * 0.8f).toInt(),
         easing = FastOutSlowInEasing,
     ) {
-        // Lockscreen depth push
-        scaleDraw(LockscreenElementKeys.Root, scaleX = 0.9f, scaleY = 0.9f)
+        // Lockscreen depth push: scale individual regions instead of the entire Root.
+        // This prevents the Status Bar from moving downwards.
+        scaleDraw(LockscreenElementKeys.Region.Upper, scaleX = 0.9f, scaleY = 0.9f)
+        scaleDraw(LockscreenElementKeys.Region.Lower, scaleX = 0.9f, scaleY = 0.9f)
+        scaleDraw(LockscreenElementKeys.LockIcon, scaleX = 0.9f, scaleY = 0.9f)
+        scaleDraw(LockscreenElementKeys.AmbientIndicationArea, scaleX = 0.9f, scaleY = 0.9f)
         scaleDraw(Notifications.Elements.StackPlaceholder, scaleX = 0.9f, scaleY = 0.9f)
 
-        // Lockscreen fade out
-        fade(LockscreenElementKeys.Root)
+        // Lockscreen fade out: fade individual regions instead of the entire Root.
+        // This prevents the Status Bar from flickering in the lockscreen -> hub transition process.
+        fade(LockscreenElementKeys.Region.Upper)
+        fade(LockscreenElementKeys.Region.Lower)
+        fade(LockscreenElementKeys.LockIcon)
+        fade(LockscreenElementKeys.AmbientIndicationArea)
         fade(LockscreenElementKeys.BehindScrim)
         // Avoid issues with overlapping layers when animating the alpha (the widgets overlapping
         // with the shortcuts)
