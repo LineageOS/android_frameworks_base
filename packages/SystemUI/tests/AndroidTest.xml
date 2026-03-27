@@ -26,6 +26,13 @@
 
     <target_preparer class="com.android.tradefed.targetprep.DeviceSetup">
         <option name="screen-always-on" value="on" />
+        <option name="set-system-setting" key="system_locales" value="en-US" />
+    </target_preparer>
+
+    <!-- Reboot [after DeviceSetup.setUp] [before tests] to apply the locale change -->
+    <target_preparer class="com.android.tradefed.targetprep.RebootTargetPreparer">
+        <option name="pre-reboot" value="true" />
+        <option name="post-reboot" value="false" />
     </target_preparer>
 
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
