@@ -48,6 +48,7 @@ import android.window.WindowContext;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.systemui.Dumpable;
+import com.android.systemui.Flags;
 import com.android.systemui.biometrics.AuthController;
 import com.android.systemui.colorextraction.SysuiColorExtractor;
 import com.android.systemui.communal.domain.interactor.CommunalInteractor;
@@ -62,7 +63,9 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardSurfaceBehindInte
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.plugins.statusbar.StatusBarStateController.StateListener;
 import com.android.systemui.res.R;
+import com.android.systemui.scene.domain.interactor.SceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
+import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.scene.ui.view.WindowRootViewComponent;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.display.EnsureWallpaperDrawnOnDisplaySwitch;
@@ -81,7 +84,6 @@ import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.topui.TopUiController;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 import com.android.systemui.util.kotlin.JavaAdapter;
-import com.android.systemui.Flags;
 
 import dagger.Lazy;
 
@@ -124,6 +126,7 @@ public class NotificationShadeWindowControllerImpl
     private final Lazy<SelectedUserInteractor> mUserInteractor;
     private final Lazy<ShadeInteractor> mShadeInteractorLazy;
     private final Lazy<CommunalSceneInteractor> mCommunalSceneInteractor;
+    private final Lazy<SceneInteractor> mSceneInteractor;
     private ViewGroup mWindowRootView;
     private LayoutParams mLp;
     private boolean mHasTopUi;
@@ -176,6 +179,7 @@ public class NotificationShadeWindowControllerImpl
             UserTracker userTracker,
             NotificationShadeWindowModel notificationShadeWindowModel,
             Lazy<CommunalSceneInteractor> communalSceneInteractor,
+            Lazy<SceneInteractor> sceneInteractor,
             @ShadeDisplayAware LayoutParams shadeWindowLayoutParams,
             TopUiController topUiController,
             KeyguardSurfaceBehindInteractor keyguardSurfaceBehindInteractor,
@@ -200,6 +204,7 @@ public class NotificationShadeWindowControllerImpl
         mAuthController = authController;
         mUserInteractor = userInteractor;
         mCommunalSceneInteractor = communalSceneInteractor;
+        mSceneInteractor = sceneInteractor;
         mLastKeyguardRotationAllowed = mKeyguardStateController.isKeyguardScreenRotationAllowed();
         mLockScreenDisplayTimeout =
                 context.getResources().getInteger(R.integer.config_lockScreenDisplayTimeout);
@@ -520,7 +525,11 @@ public class NotificationShadeWindowControllerImpl
     }
 
     private void applyFocusableFlag(NotificationShadeWindowState state) {
-        boolean panelFocusable = state.notificationShadeFocusable && state.shadeOrQsExpanded;
+        boolean isQuickActionsVisible = SceneContainerFlag.isEnabled()
+                && mSceneInteractor.get().getTransitionState().getCurrentOverlays()
+                        .contains(Overlays.QuickActions);
+        boolean panelFocusable = state.notificationShadeFocusable
+                && (state.shadeOrQsExpanded || isQuickActionsVisible);
         if (state.bouncerShowing && (state.keyguardOccluded || state.keyguardNeedsInput)
                 || (ENABLE_REMOTE_INPUT && state.remoteInputActive)
                 || state.glanceableHubShowing) {

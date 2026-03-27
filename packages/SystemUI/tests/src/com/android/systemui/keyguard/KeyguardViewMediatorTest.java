@@ -330,6 +330,7 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
                 mock(UserTracker.class),
                 mKosmos.getNotificationShadeWindowModel(),
                 mKosmos::getCommunalSceneInteractor,
+                mKosmos::getSceneInteractor,
                 mKosmos.getShadeLayoutParams(),
                 mKosmos.getTopUiController(),
                 mKosmos.getKeyguardSurfaceBehindInteractor(),
