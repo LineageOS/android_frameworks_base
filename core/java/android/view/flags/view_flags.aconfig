@@ -223,3 +223,11 @@ flag {
   description: "Control whether Choreographer no longer resyncs animnation time."
   bug: "470321586"
 }
+
+flag {
+    name: "hw_rotary_navigation"
+    namespace: "wear_frameworks"
+    description: "API flag for rotary hardware navigation"
+    bug: "497070036"
+    is_exported: true
+}
