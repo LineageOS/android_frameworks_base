@@ -123,7 +123,8 @@ public class SupervisionAppServiceFinder
                 int userId = user.getIdentifier();
                 if ((RoleManager.ROLE_SYSTEM_SUPERVISION.equals(role)
                         || RoleManager.ROLE_SUPERVISION.equals(role))
-                        && isSupervisionEnabledForUser(userId)) {
+                        && (isSupervisionEnabledForUser(userId) ||
+                        Flags.removeRoleAfterEventDispatch())) {
                     mListener.accept(SupervisionAppServiceFinder.this, userId);
                 }
             };
