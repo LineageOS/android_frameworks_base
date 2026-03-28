@@ -17,23 +17,30 @@
 package com.android.server.companion.datatransfer.continuity;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.verify;
 
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
+
+import com.android.framework.protobuf.ByteString;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
-import java.util.Collections;
+import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.Collections;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
@@ -126,5 +133,38 @@ public class FeatureControllerTest {
                                 new HandoffRequestResultMessage(0, 0, Collections.emptyList()))
                         .build());
         assertThat(mFakeFeatureController.mHandoffRequestResultMessages).hasSize(1);
+    }
+
+    @Test
+    public void
+            testOnMessageReceived_universalClipboardClipMetadata_callsOnUniversalClipboardClipMetadataReceived() {
+        mFakeFeatureController.onMessageReceived(
+                /* associationId= */ 1,
+                new TaskContinuityMessage.Builder()
+                        .setUniversalClipboardClipMetadata(
+                                new UniversalClipboardClipMetadata.Builder()
+                                        .setTransferId("123")
+                                        .setMimeType("text/plain")
+                                        .setTotalSize(10)
+                                        .build())
+                        .build());
+        assertThat(mFakeFeatureController.mUniversalClipboardClipMetadata).hasSize(1);
+    }
+
+    @Test
+    public void
+            testOnMessageReceived_universalClipboardClipChunkData_callsOnUniversalClipboardClipChunkDataReceived() {
+        mFakeFeatureController.onMessageReceived(
+                /* associationId= */ 1,
+                new TaskContinuityMessage.Builder()
+                        .setUniversalClipboardClipChunkData(
+                                new UniversalClipboardClipChunkData.Builder()
+                                        .setTransferId("123")
+                                        .setChunkId(0)
+                                        .setIsFinalChunk(true)
+                                        .setChunkContent(ByteString.EMPTY)
+                                        .build())
+                        .build());
+        assertThat(mFakeFeatureController.mUniversalClipboardClipChunkData).hasSize(1);
     }
 }

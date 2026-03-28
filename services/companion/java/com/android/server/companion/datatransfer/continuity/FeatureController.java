@@ -25,6 +25,9 @@ import com.android.server.companion.datatransfer.continuity.messages.HandoffRequ
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+
 import java.util.Objects;
 
 /**
@@ -123,6 +126,24 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             int associationId, @NonNull HandoffRequestResultMessage handoffRequestResultMessage) {}
 
     /**
+     * Called when a UniversalClipboardClipMetadata message is received.
+     *
+     * @param associationId The association ID of the device that sent the message.
+     * @param metadata The UniversalClipboardClipMetadata message.
+     */
+    protected void onUniversalClipboardClipMetadataReceived(
+            int associationId, @NonNull UniversalClipboardClipMetadata metadata) {}
+
+    /**
+     * Called when a UniversalClipboardClipChunkData message is received.
+     *
+     * @param associationId The association ID of the device that sent the message.
+     * @param chunkData The UniversalClipboardClipChunkData message.
+     */
+    protected void onUniversalClipboardClipChunkDataReceived(
+            int associationId, @NonNull UniversalClipboardClipChunkData chunkData) {}
+
+    /**
      * Called when an association is connected.
      *
      * @param associationInfo The AssociationInfo of the connected device.
@@ -155,6 +176,16 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
         if (taskContinuityMessage.handoffRequestResultMessage() != null) {
             onHandoffRequestResultMessageReceived(
                     associationId, taskContinuityMessage.handoffRequestResultMessage());
+        }
+
+        if (taskContinuityMessage.universalClipboardClipMetadata() != null) {
+            onUniversalClipboardClipMetadataReceived(
+                    associationId, taskContinuityMessage.universalClipboardClipMetadata());
+        }
+
+        if (taskContinuityMessage.universalClipboardClipChunkData() != null) {
+            onUniversalClipboardClipChunkDataReceived(
+                    associationId, taskContinuityMessage.universalClipboardClipChunkData());
         }
     }
 }
