@@ -48,6 +48,7 @@ import android.util.Log;
 
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.util.TelephonyUtils;
+import com.android.internal.util.ArrayUtils;
 import com.android.telephony.Rlog;
 
 import java.util.ArrayList;
@@ -705,8 +706,8 @@ public class SubscriptionInfo implements Parcelable {
     }
 
     /**
-     * @return The {@link UiccAccessRule}s that are stored in Uicc, dictating who is authorized to
-     * manage this subscription.
+     * @return a merged list of {@link UiccAccessRule}s that are stored in the (e)UICC profile
+     * metadata and those provided by Carrier Config.
      *
      * @hide
      */
@@ -721,6 +722,16 @@ public class SubscriptionInfo implements Parcelable {
             merged.addAll(Arrays.asList(mCarrierConfigAccessRules));
         }
         return merged.isEmpty() ? null : Collections.unmodifiableList(merged);
+    }
+
+    /**
+     * @return a list of {@link UiccAccessRule}s that are stored in eUICC profile metadata.
+     *
+     * @hide
+     */
+    @Nullable
+    public List<UiccAccessRule> getNativeAccessRules() {
+        return ArrayUtils.isEmpty(mNativeAccessRules) ? null : List.of(mNativeAccessRules);
     }
 
     /**
