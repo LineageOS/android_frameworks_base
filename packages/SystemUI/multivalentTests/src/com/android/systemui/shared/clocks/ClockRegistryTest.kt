@@ -25,6 +25,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.plugins.PluginLifecycleManager
 import com.android.systemui.plugins.PluginListener
 import com.android.systemui.plugins.PluginManager
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockAssets
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockEventListeners
@@ -136,7 +137,11 @@ class ClockRegistryTest : SysuiTestCase() {
 
         override fun getClocks() = metadata
 
-        override fun createClock(ctx: Context, settings: ClockSettings): ClockController {
+        override fun createClock(
+            ctx: Context,
+            settings: ClockSettings,
+            assets: ClockAssets?,
+        ): ClockController {
             val clockId = settings.clockId ?: throw IllegalArgumentException("No clockId specified")
             return createCallbacks[clockId]?.invoke(clockId)
                 ?: throw NotImplementedError("No callback for '$clockId'")

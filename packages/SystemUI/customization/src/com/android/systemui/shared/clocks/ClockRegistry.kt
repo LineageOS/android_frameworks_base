@@ -31,6 +31,7 @@ import com.android.systemui.plugins.PluginListener
 import com.android.systemui.plugins.PluginManager
 import com.android.systemui.plugins.keyguard.VPointF
 import com.android.systemui.plugins.keyguard.VRectF
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockAssets
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockEventListener
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockId
@@ -618,19 +619,24 @@ open class ClockRegistry(
         return availableClocks[clockId]?.provider?.getClockPickerConfig(clockSettings)
     }
 
-    fun createExampleClock(ctx: Context, clockId: ClockId): ClockController? {
-        return createClock(ctx, clockId)
+    fun createExampleClock(
+        ctx: Context,
+        clockId: ClockId,
+        assets: ClockAssets? = null,
+    ): ClockController? {
+        return createClock(ctx, clockId, assets)
     }
 
     suspend fun createPreviewClockAsync(
         ctx: Context,
         settings: ClockSettings,
+        assets: ClockAssets? = null,
     ): Deferred<ClockController> {
         return withContext(bgDispatcher) {
             async {
                 synchronized(availableClocks) {
                     availableClocks[settings.clockId]?.manager?.loadPlugin()
-                    val result = createClock(ctx, settings)
+                    val result = createClock(ctx, settings, assets)
                     verifyLoadedProviders()
 
                     if (result != null) {
@@ -697,16 +703,24 @@ open class ClockRegistry(
         return createDefaultClock(ctx) { attachEndChangeTrace(this) }
     }
 
-    private fun createClock(ctx: Context, targetClockId: ClockId): ClockController? {
+    private fun createClock(
+        ctx: Context,
+        targetClockId: ClockId,
+        assets: ClockAssets? = null,
+    ): ClockController? {
         var settings = this.settings ?: ClockSettings()
         if (targetClockId != settings.clockId) {
             settings = settings.copy(clockId = targetClockId)
         }
-        return createClock(ctx, settings)
+        return createClock(ctx, settings, assets)
     }
 
-    private fun createClock(ctx: Context, settings: ClockSettings): ClockController? {
-        return availableClocks[settings.clockId]?.provider?.createClock(ctx, settings)
+    private fun createClock(
+        ctx: Context,
+        settings: ClockSettings,
+        assets: ClockAssets? = null,
+    ): ClockController? {
+        return availableClocks[settings.clockId]?.provider?.createClock(ctx, settings, assets)
     }
 
     fun dump(pw: PrintWriter, args: Array<out String>) {
