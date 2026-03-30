@@ -30,6 +30,9 @@ interface HierarchyUpdateRequester {
      * and an optional mode to directly associate with the created task. If a mode is specified,
      * {@link Mode#attachToContainer()} will also be called after the task is created.
      *
+     * The new task will by default be created in the TaskDisplayArea of the display specified in
+     * the given parameters.
+     *
      * Because this is creating a new, empty container in both WM and the Shell hierarchy, it can be
      * called while another update is in progress.
      */

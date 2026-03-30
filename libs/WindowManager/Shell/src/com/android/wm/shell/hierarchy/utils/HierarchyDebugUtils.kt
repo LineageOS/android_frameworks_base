@@ -38,7 +38,6 @@ import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_USER_PROFILES
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_VISIBILITY
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_WINDOWING_MODE
-import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.ROOT_CONTAINER_OFFSET
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 
 /**

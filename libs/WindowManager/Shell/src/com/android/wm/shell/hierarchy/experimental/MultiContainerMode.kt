@@ -34,12 +34,11 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import java.io.PrintWriter
-
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 
 /**
  * An example mode implementation for a non-trivial windowing feature.
@@ -105,7 +104,7 @@ class MultiContainerMode(
         val newBounds = RectF(overlay.props.bounds)
         newBounds.offset(100f, 100f)
 
-        val tx = updateContext.preTransitionTx!!
+        val tx = updateContext.preTransitionTx
         overlay.surface
             .setBounds(tx, newBounds)
             .setLayer(tx, Integer.MAX_VALUE)
@@ -191,13 +190,13 @@ class MultiContainerMode(
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
-            val tx = updateContext.preTransitionTx!!
+            val tx = updateContext.preTransitionTx
             overlay.release(tx)
             overlay.parent = null
         }
     }
 
-    /** @see Mode.displayChanging */
+    /** @see Mode.requestUpdateForDisplayChange */
     override fun requestUpdateForDisplayChange(
         directlyAssignedContainer: Container,
         curDisplayProps: DisplayContainerProperties,
@@ -215,14 +214,20 @@ class MultiContainerMode(
 
     /** @see Mode.requestEnterMode */
     override fun requestEnterMode(
-        task: Container,
         request: Mode.EnterRequestContext,
         wct: WindowContainerTransaction
     ): Boolean {
+        val task = request.tasks.first()
         val childRootToken = addContainer(request.displayId)
         wct.reparent(task.token, childRootToken, true)
         wct.reorder(childRootToken, true, true)
         return true
+    }
+
+    /** @see Mode.printShellCommandHelp */
+    override fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
+        pw.println("${prefix}launch_new_activity")
+        pw.println("${prefix}move_focused_task")
     }
 
     /** @see Mode.requestEnterMode */
@@ -247,7 +252,7 @@ class MultiContainerMode(
                 }
 
                 val wct = WindowContainerTransaction()
-                requestEnterMode(task, Mode.EnterRequestContext(displayId), wct)
+                requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
                 hierarchy.update.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

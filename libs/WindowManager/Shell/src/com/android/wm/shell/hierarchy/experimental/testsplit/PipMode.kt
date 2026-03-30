@@ -22,6 +22,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.Log
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.SurfaceControl
 import android.view.View
@@ -30,7 +31,6 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.util.TypedValue
 import android.window.TaskCreationParams
 import android.window.TransitionInfo
 import android.window.WindowAnimationState
@@ -99,7 +99,7 @@ class PipMode(
         overlay.initialize(windowContext)
         overlays[root.token] = overlay
 
-        val tx = updateContext.preTransitionTx!!
+        val tx = updateContext.preTransitionTx
         overlay.surface.setLayer(tx, Integer.MAX_VALUE).hide(tx)
     }
 
@@ -122,8 +122,9 @@ class PipMode(
                     val child = activeContainer
                     if (child != null) {
                         val display = HierarchyUtils.getAncestorDisplay(child)
-                        val wct = modeRequester.requestEnterSplitMode(child,
-                            Mode.EnterRequestContext(display!!.displayProps().displayId)
+                        val wct = modeRequester.requestEnterSplitMode(
+                            Mode.EnterRequestContext(display!!.displayProps().displayId,
+                            listOf(child))
                         )
                         wct?.let {
                             hierarchy.update.wm("PIP back to split", TRANSIT_CHANGE, it)
@@ -176,10 +177,10 @@ class PipMode(
     }
 
     override fun requestEnterMode(
-        task: Container,
         request: Mode.EnterRequestContext,
         wct: WindowContainerTransaction,
     ): Boolean {
+        val task = request.tasks.first()
         Log.d(TAG, "Entering PIP mode for $task")
         val displayId = request.displayId
         val root = rootsPerDisplay[displayId] ?: return false
@@ -217,7 +218,7 @@ class PipMode(
         val overlay = overlays[root.token] ?: return
         val child = activeContainer
 
-        val tx = updateContext.preTransitionTx ?: return
+        val tx = updateContext.preTransitionTx
 
         if (child != null && child.parent == root) {
             val displayBounds = root.props.bounds
@@ -266,7 +267,7 @@ class PipMode(
             val root = rootsPerDisplay[displayId]
             val overlay = root?.let { overlays[it.token] }
             val tx = updateContext.preTransitionTx
-            if (overlay != null && tx != null) {
+            if (overlay != null) {
                 overlay.surface.hide(tx)
             }
             activeContainer = null

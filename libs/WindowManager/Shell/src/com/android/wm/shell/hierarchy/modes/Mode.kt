@@ -21,9 +21,9 @@ import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 import com.android.wm.shell.transition.AnimationPlan
-import com.android.wm.shell.transition.DetachResult
-import com.android.wm.shell.transition.ITransitionAnimation
 import java.io.PrintWriter
+
+val NULL_SURFACE_TRANSACTION = SurfaceControl.Transaction()
 
 /**
  * Encapsulates logic for a particular container in the hierarchy.
@@ -134,7 +134,7 @@ interface Mode {
 
     /**
      * Requests this mode to update the given {@param wct} to start managing the given
-     * {@param task}. For example, this can mean reparenting the task into one of the root
+     * tasks (in the request). For example, this can mean reparenting the task into one of the root
      * containers that is associated with this mode.
      *
      * A mode implementing this method is not expected to request an update to the hierarchy, only
@@ -147,7 +147,6 @@ interface Mode {
      * If the mode supports a more specific request type, then it must validate the request given.
      */
     fun requestEnterMode(
-        task: Container,
         request: EnterRequestContext,
         wct: WindowContainerTransaction
     ): Boolean {
@@ -180,8 +179,19 @@ interface Mode {
      * Returns an identifier that can be used to resolve the mode directly if needed (ie. from
      * shell commands)
      */
-    open fun getId(): String {
+    fun getId(): String {
         return this::class.simpleName!!
+    }
+
+    //
+    // Shell commands
+    //
+
+    /**
+     * Prints the help text for this mode's shell commands, and returns whether it printed or not.
+     */
+    fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
+        pw.println("${prefix}No actions supported")
     }
 
     /**
@@ -208,7 +218,7 @@ interface Mode {
         // The surface transactions that are to be applied if there is an associated transition
         // with the update, if there isn't then these will be null, and the logic doing the update
         // must apply and surface updates itself.
-        var preTransitionTx: SurfaceControl.Transaction? = null,
+        var preTransitionTx: SurfaceControl.Transaction = NULL_SURFACE_TRANSACTION,
         // The specific container to dump (otherwise the full hierarchy will be dumped)
         var dumpOnlyContainer: Container? = null,
     )
@@ -220,7 +230,10 @@ interface Mode {
      *
      * @see requestEnterMode
      */
-    class EnterRequestContext(
-        val displayId: Int
+    open class EnterRequestContext(
+        // The display this request is associated with
+        val displayId: Int,
+        // The tasks this request is associated with
+        val tasks: List<Container>,
     )
 }

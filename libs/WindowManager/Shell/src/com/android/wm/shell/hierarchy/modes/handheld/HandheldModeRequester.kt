@@ -16,7 +16,6 @@
 package com.android.wm.shell.hierarchy.modes.handheld
 
 import android.window.WindowContainerTransaction
-import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.experimental.AlwaysOnTopMode
 import com.android.wm.shell.hierarchy.experimental.MultiContainerMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
@@ -36,37 +35,33 @@ class HandheldModeRequester(
 
     /** @see HandheldModeRequester.requestEnterPipMode */
     fun requestEnterPipMode(
-        task: Container,
         request: EnterRequestContext
     ): WindowContainerTransaction? {
         val wct = WindowContainerTransaction()
-        return if (pipModeLazy.get().requestEnterMode(task, request, wct)) wct else null
+        return if (pipModeLazy.get().requestEnterMode(request, wct)) wct else null
     }
 
     /** @see HandheldModeRequester.requestEnterAlwaysOnTopMode */
     fun requestEnterAlwaysOnTopMode(
-        task: Container,
         request: EnterRequestContext
     ): WindowContainerTransaction? {
         val wct = WindowContainerTransaction()
-        return if (alwaysOnTopModeLazy.get().requestEnterMode(task, request, wct)) wct else null
+        return if (alwaysOnTopModeLazy.get().requestEnterMode(request, wct)) wct else null
     }
 
     /** @see HandheldModeRequester.requestEnterMultiContainerMode */
     fun requestEnterMultiContainerMode(
-        task: Container,
         request: EnterRequestContext
     ): WindowContainerTransaction? {
         val wct = WindowContainerTransaction()
-        return if (multiContainerModeLazy.get().requestEnterMode(task, request, wct)) wct else null
+        return if (multiContainerModeLazy.get().requestEnterMode(request, wct)) wct else null
     }
 
     /** @see HandheldModeRequester.requestEnterSplitMode */
     fun requestEnterSplitMode(
-        task: Container,
         request: EnterRequestContext
     ): WindowContainerTransaction? {
         val wct = WindowContainerTransaction()
-        return if (splitModeLazy.get().requestEnterMode(task, request, wct)) wct else null
+        return if (splitModeLazy.get().requestEnterMode(request, wct)) wct else null
     }
 }

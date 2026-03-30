@@ -217,19 +217,32 @@ class SurfaceProperties(
     }
 
     /**
+     * Sets the assignable surface properties to the values in the other given properties.
+     * This is a deep copy -- changes in the other container should not affect this property's
+     * values.
+     */
+    fun copyFrom(other: SurfaceProperties) {
+        if (this == other) {
+            throw IllegalStateException(
+                "You've probably accidentally passed in the same instance into the copy method.")
+        }
+        alpha = other.alpha
+        crop.set(other.crop)
+        cornerRadius = other.cornerRadius.copyOf()
+        relativeToContainer = other.relativeToContainer
+        layer = other.layer
+        backgroundBlurRadius = other.backgroundBlurRadius
+        backgroundBlurScale = other.backgroundBlurScale
+        visibleRequested = other.visibleRequested
+    }
+
+    /**
      * Returns a copy of the surface container properties.
      */
     fun copy(): SurfaceProperties {
-        val props = SurfaceProperties(container)
-        props.alpha = alpha
-        props.crop.set(crop)
-        props.cornerRadius = cornerRadius.copyOf()
-        props.relativeToContainer = relativeToContainer
-        props.layer = layer
-        props.backgroundBlurRadius = backgroundBlurRadius
-        props.backgroundBlurScale = backgroundBlurScale
-        props.visibleRequested = visibleRequested
-        return props
+        return SurfaceProperties(container).apply {
+            copyFrom(this@SurfaceProperties)
+        }
     }
 
     override fun toString(): String {
