@@ -18,10 +18,6 @@ package com.android.systemfeatures;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.Mockito.anyInt;
-import static org.mockito.Mockito.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -80,36 +76,13 @@ public class SystemFeaturesGeneratorTest {
         assertThat(RoNoFeatures.maybeHasFeature(PackageManager.FEATURE_VULKAN, 0)).isNull();
         assertThat(RoNoFeatures.maybeHasFeature(PackageManager.FEATURE_AUTO, 0)).isNull();
         assertThat(RoNoFeatures.maybeHasFeature("com.arbitrary.feature", 0)).isNull();
-        assertThat(RwNoFeatures.maybeHasFeature("", 0)).isNull();
-        assertThat(RwNoFeatures.maybeHasFeature(null, 0)).isNull();
+        assertThat(RoNoFeatures.maybeHasFeature("", 0)).isNull();
+        assertThat(RoNoFeatures.maybeHasFeature(null, 0)).isNull();
         assertThat(RoNoFeatures.getReadOnlySystemEnabledFeatures()).isEmpty();
-
-        // Also ensure we fall back to the PackageManager for feature APIs without an accompanying
-        // versioned feature definition.
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
-        assertThat(RwFeatures.hasFeatureWatch(mContext)).isTrue();
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(false);
-        assertThat(RwFeatures.hasFeatureWatch(mContext)).isFalse();
     }
 
     @Test
     public void testReadonlyDisabledWithDefinedFeatures() {
-        // Always fall back to the PackageManager for defined, explicit features queries.
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
-        assertThat(RwFeatures.hasFeatureWatch(mContext)).isTrue();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(false);
-        assertThat(RwFeatures.hasFeatureWatch(mContext)).isFalse();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)).thenReturn(true);
-        assertThat(RwFeatures.hasFeatureWifi(mContext)).isTrue();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN)).thenReturn(false);
-        assertThat(RwFeatures.hasFeatureVulkan(mContext)).isFalse();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTO)).thenReturn(false);
-        assertThat(RwFeatures.hasFeatureAuto(mContext)).isFalse();
-
         // For defined and undefined features, conditional queries should report null (unknown).
         assertThat(RwFeatures.maybeHasFeature(PackageManager.FEATURE_WATCH, 0)).isNull();
         assertThat(RwFeatures.maybeHasFeature(PackageManager.FEATURE_WIFI, 0)).isNull();
@@ -121,13 +94,6 @@ public class SystemFeaturesGeneratorTest {
 
     @Test
     public void testReadonlyWithDefinedFeatures() {
-        // Always use the build-time feature version for defined, explicit feature queries, never
-        // falling back to the runtime query.
-        assertThat(RoFeatures.hasFeatureWatch(mContext)).isTrue();
-        assertThat(RoFeatures.hasFeatureWifi(mContext)).isTrue();
-        assertThat(RoFeatures.hasFeatureVulkan(mContext)).isFalse();
-        verify(mPackageManager, never()).hasSystemFeature(anyString(), anyInt());
-
         // For defined feature types, conditional queries should reflect either:
         //  * Enabled if the feature version is specified
         //  * Disabled if UNAVAILABLE is specified
@@ -149,20 +115,12 @@ public class SystemFeaturesGeneratorTest {
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_VULKAN, 100)).isFalse();
 
         // VERSION=
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTO)).thenReturn(false);
-        assertThat(RoFeatures.hasFeatureAuto(mContext)).isFalse();
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTO)).thenReturn(true);
-        assertThat(RoFeatures.hasFeatureAuto(mContext)).isTrue();
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_AUTO, -1)).isNull();
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_AUTO, 0)).isNull();
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_AUTO, 100)).isNull();
 
         // For feature APIs without an associated feature definition, conditional queries should
-        // report null, and explicit queries should report runtime-defined versions.
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true);
-        assertThat(RoFeatures.hasFeaturePc(mContext)).isTrue();
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
-        assertThat(RoFeatures.hasFeaturePc(mContext)).isFalse();
+        // report null.
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_PC, -1)).isNull();
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_PC, 0)).isNull();
         assertThat(RoFeatures.maybeHasFeature(PackageManager.FEATURE_PC, 100)).isNull();
@@ -183,22 +141,6 @@ public class SystemFeaturesGeneratorTest {
 
     @Test
     public void testReadonlyDisabledWithDefinedFeaturesFromXml() {
-        // Always fall back to the PackageManager for defined, explicit features queries.
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)).thenReturn(true);
-        assertThat(RwFeaturesFromXml.hasFeatureBluetooth(mContext)).isTrue();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_EMBEDDED)).thenReturn(true);
-        assertThat(RwFeaturesFromXml.hasFeatureEmbedded(mContext)).isTrue();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
-        assertThat(RwFeaturesFromXml.hasFeatureWatch(mContext)).isFalse();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(false);
-        assertThat(RwFeaturesFromXml.hasFeatureWatch(mContext)).isFalse();
-
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)).thenReturn(true);
-        assertThat(RwFeaturesFromXml.hasFeatureWifi(mContext)).isTrue();
-
         // For defined and undefined features, conditional queries should report null (unknown).
         assertThat(RwFeaturesFromXml.maybeHasFeature(PackageManager.FEATURE_BLUETOOTH, 0)).isNull();
         assertThat(RwFeaturesFromXml.maybeHasFeature(PackageManager.FEATURE_EMBEDDED, 0)).isNull();
@@ -211,14 +153,6 @@ public class SystemFeaturesGeneratorTest {
 
     @Test
     public void testReadonlyWithDefinedFeaturesFromXml() {
-        // Always use the build-time feature version for defined, explicit feature queries, never
-        // falling back to the runtime query.
-        assertThat(RoFeaturesFromXml.hasFeatureEmbedded(mContext)).isTrue();
-        assertThat(RoFeaturesFromXml.hasFeaturePc(mContext)).isFalse();
-        assertThat(RoFeaturesFromXml.hasFeatureWatch(mContext)).isFalse();
-        assertThat(RoFeaturesFromXml.hasFeatureWifi(mContext)).isTrue();
-        verify(mPackageManager, never()).hasSystemFeature(anyString(), anyInt());
-
         // For defined feature types from XML, conditional queries should reflect either:
         //  * Disabled if the feature was *ever* declared w/ <unavailable-feature />
         //  * Enabled if the feature was otherwise declared w/ <feature />
@@ -267,12 +201,6 @@ public class SystemFeaturesGeneratorTest {
 
     @Test
     public void testReadonlyWithUnavailableFeaturesFromXml() {
-        // Always use the build-time feature version for explicit feature queries for unavailable
-        // features, never falling back to the runtime query.
-        assertThat(RoUnavailableFeaturesFromXml.hasFeaturePc(mContext)).isFalse();
-        assertThat(RoUnavailableFeaturesFromXml.hasFeatureWatch(mContext)).isFalse();
-        verify(mPackageManager, never()).hasSystemFeature(anyString(), anyInt());
-
         // When parsing only unavailable feature types from XML, conditional queries should reflect:
         //  * Disabled if the feature was *ever* declared w/ <unavailable-feature />
         //  * Unknown otherwise.

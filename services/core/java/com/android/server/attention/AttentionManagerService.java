@@ -71,7 +71,6 @@ import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.pm.RoSystemFeatures;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IndentingPrintWriter;
@@ -217,7 +216,7 @@ public class AttentionManagerService extends SystemService {
     public static boolean isInteractionProviderServiceEnabled(Context context) {
         // Interaction service is not enabled on watch due to lack of use case and to save power.
         return com.android.input.flags.Flags.enableAttentionServiceApis()
-                &&  !RoSystemFeatures.hasFeatureWatch(context);
+                &&  !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
     }
 
     /** Returns {@code true} if attention service is configured on this device. */

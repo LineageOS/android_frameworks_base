@@ -112,7 +112,6 @@ import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.BinderInternal;
 import com.android.internal.os.RuntimeInit;
 import com.android.internal.os.logging.MetricsLoggerWrapper;
-import com.android.internal.pm.RoSystemFeatures;
 import com.android.internal.policy.AttributeCache;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.protolog.ProtoLogConfigurationServiceImpl;
@@ -1574,14 +1573,13 @@ public final class SystemServer implements Dumpable {
         boolean disableCameraService = SystemProperties.getBoolean("config.disable_cameraservice",
                 false);
 
-        boolean isWatch = RoSystemFeatures.hasFeatureWatch(context);
+        boolean isWatch = mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH);
 
-        boolean isArc = context.getPackageManager().hasSystemFeature(
-                "org.chromium.arc");
+        boolean isArc = mPackageManager.hasSystemFeature("org.chromium.arc");
 
-        boolean isTv = RoSystemFeatures.hasFeatureLeanback(context);
+        boolean isTv = mPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
 
-        boolean isAutomotive = RoSystemFeatures.hasFeatureAutomotive(context);
+        boolean isAutomotive = mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
 
         try {
             final String SECONDARY_ZYGOTE_PRELOAD = "SecondaryZygotePreload";
@@ -2952,7 +2950,7 @@ public final class SystemServer implements Dumpable {
             t.traceEnd();
         }
 
-        if (RoSystemFeatures.hasFeatureEmbedded(context)) {
+        if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_EMBEDDED)) {
             t.traceBegin("StartIoTSystemService");
             mSystemServiceManager.startService(IOT_SERVICE_CLASS);
             t.traceEnd();

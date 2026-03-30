@@ -5,7 +5,6 @@ package com.android.systemfeatures;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 import android.content.pm.FeatureInfo;
 import android.util.ArrayMap;
 
@@ -13,10 +12,6 @@ import android.util.ArrayMap;
  * @hide
  */
 public final class RwNoFeatures {
-    private static boolean hasFeatureFallback(Context context, String featureName) {
-        return context.getPackageManager().hasSystemFeature(featureName);
-    }
-
     /**
      * @hide
      */
