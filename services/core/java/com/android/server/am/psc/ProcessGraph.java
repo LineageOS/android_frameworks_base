@@ -57,6 +57,47 @@ final class ProcessGraph {
     // Prevent instantiation of this container class.
     private ProcessGraph() {}
 
+    /** Encapsulates the global arguments needed for evaluating process states in the graph. */
+    static final class GlobalArgs {
+        /** The global state of OomAdjuster. */
+        private final @NonNull OomAdjuster.GlobalState mOomGlobalState;
+        /** The constants used by OomAdjuster. */
+        private final @NonNull OomAdjuster.Constants mOomConstants;
+
+        /** The current process state of the top application. */
+        private @ProcessState int mProcessStateCurTop;
+        /** The process node of the current top application. */
+        private @Nullable ProcessNode mTopAppNode;
+        /** The current system time in milliseconds. */
+        private long mNowMs;
+
+        GlobalArgs(@NonNull OomAdjuster.GlobalState oomGlobalState,
+                @NonNull OomAdjuster.Constants oomConstants) {
+            mOomGlobalState = Objects.requireNonNull(oomGlobalState);
+            mOomConstants = Objects.requireNonNull(oomConstants);
+        }
+
+        /** Updates the global arguments with the current system state. */
+        void updateArgs(@ProcessState int processStateCurTop,
+                @Nullable ProcessNode topAppNode, long nowMs) {
+            mProcessStateCurTop = processStateCurTop;
+            mTopAppNode = topAppNode;
+            mNowMs = nowMs;
+        }
+
+        @Nullable ProcessNode getTopAppNode() {
+            return mTopAppNode;
+        }
+
+        @ProcessState int getProcessStateCurTop() {
+            return mProcessStateCurTop;
+        }
+
+        long getNowMs() {
+            return mNowMs;
+        }
+    }
+
     /**
      * Represents a node within the process graph.
      *
@@ -143,8 +184,8 @@ final class ProcessGraph {
         }
 
         /** Updates the process state by evaluating the edge's properties. */
-        void updateProcState() {
-            mProcState = Math.max(getSource().getProcState(), evaluateProcState());
+        void updateProcState(@NonNull GlobalArgs globalArgs) {
+            mProcState = Math.max(getSource().getProcState(), evaluateProcState(globalArgs));
         }
 
         /** Resets the process state for this edge to {@link PROCESS_STATE_UNKNOWN}. */
@@ -157,7 +198,7 @@ final class ProcessGraph {
          *
          * @return the evaluated {@link ProcessState}.
          */
-        protected abstract @ProcessState int evaluateProcState();
+        protected abstract @ProcessState int evaluateProcState(@NonNull GlobalArgs globalArgs);
     }
 
     /** Represents the system node in the process graph, acting as the root source of importance. */
@@ -581,8 +622,8 @@ final class ProcessGraph {
         }
 
         @Override
-        protected @ProcessState int evaluateProcState() {
-            return ProcStateController.evaluateProcState(this);
+        protected @ProcessState int evaluateProcState(@NonNull GlobalArgs globalArgs) {
+            return ProcStateController.evaluateProcState(this, globalArgs);
         }
     }
 
@@ -715,8 +756,8 @@ final class ProcessGraph {
         }
 
         @Override
-        protected @ProcessState int evaluateProcState() {
-            return ProcStateController.evaluateProcState(this);
+        protected @ProcessState int evaluateProcState(@NonNull GlobalArgs globalArgs) {
+            return ProcStateController.evaluateProcState(this, globalArgs);
         }
     }
 
@@ -763,8 +804,8 @@ final class ProcessGraph {
         }
 
         @Override
-        protected @ProcessState int evaluateProcState() {
-            return ProcStateController.evaluateProcState(this);
+        protected @ProcessState int evaluateProcState(@NonNull GlobalArgs globalArgs) {
+            return ProcStateController.evaluateProcState(this, globalArgs);
         }
     }
 }

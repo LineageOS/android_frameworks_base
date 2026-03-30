@@ -20,10 +20,13 @@ import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.mock;
+
 import android.annotation.NonNull;
 import android.platform.test.annotations.Presubmit;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.TestGraphElements.TestEdge;
@@ -44,11 +47,14 @@ import java.util.List;
 @Presubmit
 @RavenwoodKeepWholeClass
 public class ProcStateControllerTest {
+    private GlobalArgs mGlobalArgs;
     private ProcStateController mProcStateController;
 
     @Before
     public void setUp() {
-        mProcStateController = new ProcStateController();
+        mGlobalArgs = new GlobalArgs(mock(OomAdjuster.GlobalState.class),
+                new OomAdjuster.Constants());
+        mProcStateController = new ProcStateController(mGlobalArgs);
     }
 
     @Test
@@ -223,7 +229,7 @@ public class ProcStateControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        assertThat(ProcStateController.evaluateProcState(edge))
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
     }
 }

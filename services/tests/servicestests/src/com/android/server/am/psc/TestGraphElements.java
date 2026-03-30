@@ -38,6 +38,7 @@ import android.content.pm.ServiceInfo.ForegroundServiceType;
 import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
 import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 import com.android.server.am.psc.OomAdjusterImpl.Connection.CpuTimeTransmissionType;
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
@@ -385,7 +386,7 @@ final class TestGraphElements {
         }
 
         @Override
-        protected int evaluateProcState() {
+        protected int evaluateProcState(@NonNull GlobalArgs globalArgs) {
             return mEvaluatedProcState;
         }
 
