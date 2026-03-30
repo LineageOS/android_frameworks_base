@@ -124,7 +124,6 @@ fun CredentialPasswordView(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done,
                         ),
-                    isError = error.isNotEmpty(),
                     onKeyboardAction = { onSubmit() },
                     shape = RoundedCornerShape(28.dp),
                     colors =
