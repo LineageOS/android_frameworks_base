@@ -40,7 +40,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /** Base class for tests. */
-public abstract class SyncServiceTestBase extends TestBase {
+public abstract class CrossDeviceSyncServiceTestBase extends TestBase {
     protected AirplaneModeSyncManager mAirplaneModeSyncManager;
     protected final StringConverter mStringConverter;
     protected final NetworkManagerImpl mNetworkManagerImpl;
@@ -51,10 +51,10 @@ public abstract class SyncServiceTestBase extends TestBase {
     protected final MetadataPublisherImpl mMetadataPublisher;
     protected final ContextualModeSyncController.Factory mContextualModeSyncControllerFactory;
     protected final NotificationHelperImpl mNotificationHelperImpl;
-    protected final SyncServiceShellCommand mSyncServiceShellCommand;
+    protected final CrossDeviceSyncServiceShellCommand mCrossDeviceSyncServiceShellCommand;
     protected final FakeSharedDataStoreHandleFactory mSharedDataStoreHandleFactory;
 
-    protected SyncServiceTestBase() {
+    protected CrossDeviceSyncServiceTestBase() {
         mStringConverter = new StringConverter();
         Object networkLock = new Object();
 
@@ -92,7 +92,8 @@ public abstract class SyncServiceTestBase extends TestBase {
                                 mFakeNotificationHelper,
                                 user);
 
-        mSyncServiceShellCommand = new SyncServiceShellCommand(mFakeNotificationHelper);
+        mCrossDeviceSyncServiceShellCommand =
+                new CrossDeviceSyncServiceShellCommand(mFakeNotificationHelper);
 
         initializeAirplaneModeSyncManager();
 
@@ -161,7 +162,7 @@ public abstract class SyncServiceTestBase extends TestBase {
         return mFakeNetworkManager;
     }
 
-    public class TestSyncServiceInjector implements SyncServiceInjector {
+    public class TestCrossDeviceSyncServiceInjector implements CrossDeviceSyncServiceInjector {
         @Override
         public NetworkManager getNetworkManager() {
             return mFakeNetworkManager;
@@ -183,8 +184,8 @@ public abstract class SyncServiceTestBase extends TestBase {
         }
 
         @Override
-        public SyncServiceShellCommand getSyncServiceShellCommand() {
-            return mSyncServiceShellCommand;
+        public CrossDeviceSyncServiceShellCommand getSyncServiceShellCommand() {
+            return mCrossDeviceSyncServiceShellCommand;
         }
 
         @Override

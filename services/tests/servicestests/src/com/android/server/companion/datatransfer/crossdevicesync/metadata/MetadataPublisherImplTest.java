@@ -31,14 +31,14 @@ import android.os.UserHandle;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.server.companion.datatransfer.crossdevicesync.network.fake.FakeNetworkManager.FakeRemoteDevice;
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
-public class MetadataPublisherImplTest extends SyncServiceTestBase {
+public class MetadataPublisherImplTest extends CrossDeviceSyncServiceTestBase {
     @Before
     public void setUp() {
         mFakeClock.setCurrentTime(100);

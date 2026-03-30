@@ -22,7 +22,7 @@ import android.content.SharedPreferences;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import org.junit.After;
 import org.junit.Before;
@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
-public class DeviceNodeIdProviderImplTest extends SyncServiceTestBase {
+public class DeviceNodeIdProviderImplTest extends CrossDeviceSyncServiceTestBase {
     private static final String TEST_FILE = "test_prefs";
 
     private SharedPreferences mSharedPreferences;

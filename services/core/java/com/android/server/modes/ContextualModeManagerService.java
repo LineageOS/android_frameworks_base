@@ -147,7 +147,8 @@ public final class ContextualModeManagerService extends SystemService {
     public void onStart() {
         mModeSyncSupported =
                 mResources.getBoolean(com.android.internal.R.bool.config_supportContextualModeSync)
-                        && com.android.crossdevicesync.flags.Flags.startSyncServiceOnBoot();
+                        && (com.android.crossdevicesync.flags.Flags.startSyncServiceOnBoot()
+                        || android.companion.Flags.startCdmSyncService());
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         mActivityManagerInternal = LocalServices.getService(ActivityManagerInternal.class);
         // We can't get notification manager here since it initializes after contextual mode

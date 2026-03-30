@@ -39,7 +39,7 @@ import com.android.server.companion.datatransfer.crossdevicesync.data.fake.TestS
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
 import com.android.server.companion.datatransfer.crossdevicesync.network.NetworkManager.Network;
 import com.android.server.companion.datatransfer.crossdevicesync.notification.NotificationReason;
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import com.google.android.submerge.StorageInterface.StorageException;
 
@@ -50,7 +50,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
-public class ContextualModeSyncControllerTest extends SyncServiceTestBase {
+public class ContextualModeSyncControllerTest extends CrossDeviceSyncServiceTestBase {
     private static final String REMOTE_NODE_ID = "remote_node";
 
     private UserHandle mUser;

@@ -26,14 +26,14 @@ import android.companion.AssociationInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.infra.AndroidFuture;
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
-public class CompanionActionControllerImplTest extends SyncServiceTestBase {
+public class CompanionActionControllerImplTest extends CrossDeviceSyncServiceTestBase {
     private static int ASSOCIATION1_ID = 1;
     private static int ASSOCIATION2_ID = 2;
 

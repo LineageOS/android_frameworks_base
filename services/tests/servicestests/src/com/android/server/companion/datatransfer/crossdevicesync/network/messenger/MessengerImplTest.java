@@ -35,7 +35,7 @@ import com.android.server.companion.datatransfer.crossdevicesync.common.fake.Fak
 import com.android.server.companion.datatransfer.crossdevicesync.network.companion.fake.FakeCompanionActionController;
 import com.android.server.companion.datatransfer.crossdevicesync.network.model.BatchedMessage;
 import com.android.server.companion.datatransfer.crossdevicesync.network.model.Message;
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -48,7 +48,7 @@ import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 @RunWith(AndroidJUnit4.class)
-public class MessengerImplTest extends SyncServiceTestBase {
+public class MessengerImplTest extends CrossDeviceSyncServiceTestBase {
     private static final String TEST_NETWORK = "test_network";
 
     private MessengerImpl mRemoteMessenger1;
@@ -1103,7 +1103,7 @@ public class MessengerImplTest extends SyncServiceTestBase {
         assertThat(Arrays.equals(m1.second, m2.second)).isTrue();
     }
 
-    private static class RemoteDeviceContext extends SyncServiceTestBase {
+    private static class RemoteDeviceContext extends CrossDeviceSyncServiceTestBase {
         RemoteDeviceContext() {
             mFakeCompanionActionController.init();
         }

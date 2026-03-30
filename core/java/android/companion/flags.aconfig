@@ -167,3 +167,10 @@ flag {
     description: "Move the rest cmd optional args to options."
     bug: "478509624"
 }
+
+flag {
+    name: "start_cdm_sync_service"
+    namespace: "wear_frameworks"
+    description: "Start the CrossDeviceSync service in CDM"
+    bug: "485250240"
+}

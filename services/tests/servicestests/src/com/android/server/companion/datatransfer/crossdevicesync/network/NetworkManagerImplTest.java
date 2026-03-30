@@ -53,7 +53,7 @@ import com.android.server.companion.datatransfer.crossdevicesync.network.Network
 import com.android.server.companion.datatransfer.crossdevicesync.network.advertiser.Advertiser.AdvertisingSession;
 import com.android.server.companion.datatransfer.crossdevicesync.network.messenger.fake.FakeMessenger.SentMessage;
 import com.android.server.companion.datatransfer.crossdevicesync.network.scanner.fake.FakeScanner;
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -71,7 +71,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 @RunWith(AndroidJUnit4.class)
-public class NetworkManagerImplTest extends SyncServiceTestBase {
+public class NetworkManagerImplTest extends CrossDeviceSyncServiceTestBase {
     @Rule public final MockitoRule mockito = MockitoJUnit.rule();
 
     private static final Predicate<RemoteDevice> INCLUDE_ALL_DEVICES = device -> true;

@@ -22,13 +22,13 @@ import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.internal.R
 import com.android.server.companion.datatransfer.crossdevicesync.notification.NotificationReason.AIRPLANE_MODE_SYNCED
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class NotificationHelperImplTest : SyncServiceTestBase() {
+class NotificationHelperImplTest : CrossDeviceSyncServiceTestBase() {
 
     @Test
     fun testInit_registersUserListener() {

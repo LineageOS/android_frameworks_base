@@ -38,43 +38,45 @@ import java.util.concurrent.CountDownLatch;
 import java.util.function.Supplier;
 
 /** The main service hosting cross device sync features. */
-public class SyncService {
-    private static final String TAG = "SyncService";
+public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
+    private static final String TAG = "CrossDeviceSyncService";
 
     private final Context mContext;
 
-    /** Sets the {@link SyncServiceInjector} to be used. Only used for testing. */
-    @Nullable private SyncServiceInjector mInjector;
+    /** Sets the {@link CrossDeviceSyncServiceInjector} to be used. Only used for testing. */
+    @Nullable private CrossDeviceSyncServiceInjector mInjector;
 
     private NetworkManager mNetworkManager;
     private MetadataPublisher mMetadataPublisher;
     private NotificationHelper mNotificationHelper;
     private IStorage mGlobalStorage;
-    private SyncServiceShellCommand mSyncServiceShellCommand;
+    private CrossDeviceSyncServiceShellCommand mCrossDeviceSyncServiceShellCommand;
     private Map<String, Supplier<FeatureManager>> mFeatureManagerSuppliers;
     private final Set<FeatureManager> mFeatureManagers = new HashSet<>();
 
     @Nullable private CountDownLatch mDestroyLatch;
 
-    public SyncService(Context context) {
+    public CrossDeviceSyncServiceImpl(Context context) {
         this(context, null);
     }
 
-    SyncService(Context context, @Nullable SyncServiceInjector injector) {
+    CrossDeviceSyncServiceImpl(Context context, @Nullable CrossDeviceSyncServiceInjector injector) {
         mContext = context;
         mInjector = injector;
     }
 
     private void initialize() {
-        mInjector = mInjector != null ? mInjector : new SyncServiceInjectorImpl(mContext);
+        mInjector =
+                mInjector != null ? mInjector : new CrossDeviceSyncServiceInjectorImpl(mContext);
         mNetworkManager = mInjector.getNetworkManager();
         mMetadataPublisher = mInjector.getMetadataPublisher();
         mNotificationHelper = mInjector.getNotificationHelper();
         mGlobalStorage = mInjector.getGlobalStorage();
-        mSyncServiceShellCommand = mInjector.getSyncServiceShellCommand();
+        mCrossDeviceSyncServiceShellCommand = mInjector.getSyncServiceShellCommand();
         mFeatureManagerSuppliers = mInjector.getFeatureManagers();
     }
 
+    @Override
     public void onCreate() {
         Log.i(TAG, "onCreate()");
         initialize();
@@ -93,6 +95,7 @@ public class SyncService {
         }
     }
 
+    @Override
     public void onDestroy() {
         Log.i(TAG, "onDestroy()");
         mFeatureManagers.forEach(FeatureManager::destroy);
@@ -108,13 +111,22 @@ public class SyncService {
         }
     }
 
-    public void dump(FileDescriptor fd, PrintWriter writer, String[] args) {
-        if (Build.IS_DEBUGGABLE
-                && mSyncServiceShellCommand.exec(
-                                new Binder(), null, fd, null, args, null, new ResultReceiver(null))
-                        == 0) {
-            return;
+    @Override
+    public int handleShellCommand(
+            Binder binder,
+            FileDescriptor in,
+            FileDescriptor out,
+            FileDescriptor err,
+            String[] args) {
+        if (Build.IS_DEBUGGABLE) {
+            return mCrossDeviceSyncServiceShellCommand.exec(
+                    binder, in, out, err, args, null, new ResultReceiver(null));
         }
+        return 0;
+    }
+
+    @Override
+    public void dump(FileDescriptor fd, PrintWriter writer, String[] args) {
         IndentingPrintWriter pw = new IndentingPrintWriter(writer, "  ");
         pw.println("SyncService state:");
         pw.increaseIndent();
