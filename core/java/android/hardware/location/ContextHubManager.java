@@ -389,9 +389,8 @@ public final class ContextHubManager {
      * method will claim "Preloaded app, unknown", even though you would
      * have expected "My Name".  For now, as the user, you'll need to
      * separately track the above fields if they are of interest to you.
-     *
-     * TODO(b/30943489): Have the returned NanoAppInstanceInfo contain the
-     *     correct information.
+     * These fields remain unpopulated as this class was deprecated in favor of NanoAppState.
+     * See b/30943489 for context.
      *
      * @param nanoAppHandle handle of the nanoapp instance
      * @return NanoAppInstanceInfo the NanoAppInstanceInfo of the nanoapp, or null if the nanoapp
