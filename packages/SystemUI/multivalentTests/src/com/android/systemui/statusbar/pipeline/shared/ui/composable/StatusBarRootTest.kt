@@ -45,6 +45,7 @@ import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.defaultDisplayHomeStatusBarViewModelFactory
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.displayAwareHeadlineViewModelImplFactory
+import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.largeScreenStatusBarViewModelFactory
 import com.android.systemui.statusbar.ui.viewmodel.statusBarRegionSamplingViewModelFactory
 import com.android.systemui.testKosmosNew
 import com.android.wm.shell.scrolltotop.fakeScrollToTop
@@ -119,6 +120,7 @@ class StatusBarRootTest : SysuiTestCase() {
                 parent = FrameLayout(context),
                 shadeWindowRootView = kosmos.mockShadeRootView,
                 statusBarViewModelFactory = kosmos.defaultDisplayHomeStatusBarViewModelFactory,
+                largeScreenStatusBarViewModelFactory = kosmos.largeScreenStatusBarViewModelFactory,
                 statusBarViewBinder = homeStatusBarViewBinder,
                 notificationIconsBinder = mock(),
                 iconViewStoreFactory =
