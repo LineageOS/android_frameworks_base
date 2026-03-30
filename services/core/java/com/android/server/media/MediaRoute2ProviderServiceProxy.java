@@ -657,9 +657,9 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             pendingTransferCount = mSessionOriginalIdToTransferRequest.size();
         }
         return TextUtils.formatSimple(
-                "ProviderServiceProxy - package: %s, bound: %b, connection (active:%b, ready:%b), "
-                        + "privileged=%b, pending (session creations: %d, transfers: %d)",
-                mComponentName.getPackageName(),
+                "ProviderServiceProxy - component: %s, bound: %b, connection (active:%b, ready:%b),"
+                    + " privileged=%b, pending (session creations: %d, transfers: %d)",
+                mComponentName.toString(),
                 mBound,
                 mActiveConnection != null,
                 mConnectionReady,
