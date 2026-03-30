@@ -21,6 +21,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.annotation.IntDef
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.graph.proto.PreferenceValueProto
 import com.android.settingslib.ipc.ApiDescriptor
 import com.android.settingslib.ipc.ApiHandler
@@ -38,7 +39,8 @@ import com.android.settingslib.metadata.PreferenceRestrictionProvider
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.KeyParameters
-import com.android.settingslib.metadata.PreferenceScreenMetadata import com.android.settingslib.metadata.isExposable
+import com.android.settingslib.metadata.PreferenceScreenMetadata
+import com.android.settingslib.metadata.isExposable
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.toMap
@@ -158,6 +160,7 @@ class PreferenceSetterApiHandler(
         }
         val screenMetadata =
             PreferenceScreenRegistry.create(application, request) ?: return notFound()
+        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
         if(!screenMetadata.isExposable(application)) return notFound()
         val key = request.key
         val metadata =
@@ -167,13 +170,14 @@ class PreferenceSetterApiHandler(
 
         fun <T> PreferenceMetadata.checkWritePermit(value: T): PreferenceSetterResponse {
             @Suppress("UNCHECKED_CAST") val preference = (this as PersistentPreference<T>)
-            return when (preference.evalWritePermit(application, value, callingPid, callingUid)) {
+            return when (preference.evalWritePermit(application, apiContext, value, callingPid, callingUid)) {
                 ReadWritePermit.ALLOW -> PreferenceSetterResult.OK.toPreferenceSetterResponse()
                 ReadWritePermit.DISALLOW -> {
                     val preconditions = if (preference is ApiPreference<* ,*>) {
                         runBlocking {
                             preference.evaluatePreconditions(
                                 application,
+                                apiContext,
                                 preference.set?.preconditions ?: emptyList()
                             )
                         }
@@ -219,7 +223,8 @@ class PreferenceSetterApiHandler(
                 return PreferenceSetterResult.UNAVAILABLE.toPreferenceSetterResponse(failureReason = metadata.availabilityDescription)
             }
 
-            val storage = metadata.storage(application)
+            val storage = metadata.getStorage(application, apiContext)
+
             val value = request.value
             try {
                 if (value.hasBooleanValue()) {
@@ -292,11 +297,12 @@ class PreferenceSetterApiHandler(
 /** Evaluates the write permit of a persistent preference. */
 fun <T> PersistentPreference<T>.evalWritePermit(
     context: Context,
+    apiContext: ApiContext,
     value: T?,
     callingPid: Int,
     callingUid: Int,
 ): Int =
-    evalWritePermit(context, callingPid, callingUid)
+    evalWritePermit(context, apiContext, callingPid, callingUid)
         ?: getWritePermit(context, value, callingPid, callingUid)
 
 /** Message codec for [PreferenceSetterRequest]. */

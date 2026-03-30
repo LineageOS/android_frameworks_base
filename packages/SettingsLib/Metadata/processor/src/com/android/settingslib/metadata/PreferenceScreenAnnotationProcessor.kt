@@ -216,6 +216,7 @@ class PreferenceScreenAnnotationProcessor : AbstractProcessor() {
             it.write("package $outputPkg;\n\n")
             it.write("import android.content.Context;\n")
             it.write("import android.os.Bundle;\n")
+            it.write("import $DATASTORE_PACKAGE.ApiContext;\n")
             it.write("import $PACKAGE.FixedArrayMap;\n")
             it.write("import $PACKAGE.FixedArrayMap.OrderedInitializer;\n")
             it.write("import $PACKAGE.ValidatedKeyParameters;\n")
@@ -281,10 +282,10 @@ class PreferenceScreenAnnotationProcessor : AbstractProcessor() {
                     it.write(" }\n\n")
 
                     // KeyParameters keyParameters method
-                    it.write(" @Override public Flow keyParameters(Context context) {\n")
+                    it.write(" @Override public Flow keyParameters(Context context, ApiContext apiContext) {\n")
                     if (providesParametersNonStatically) {
                         it.write("   $klass instance = new $klass();\n")
-                        it.write("   return instance.getAllPossibleParametersSync(context);\n")
+                        it.write("   return instance.getAllPossibleParametersSync(context, apiContext);\n")
                     } else {
                         it.write(" return $klass.keyParameters(")
                         if (keyParametersHasContextParameter) it.write("context")
@@ -486,6 +487,7 @@ class PreferenceScreenAnnotationProcessor : AbstractProcessor() {
 
     companion object {
         private const val PACKAGE = "com.android.settingslib.metadata"
+        private const val DATASTORE_PACKAGE = "com.android.settingslib.datastore"
         private const val ANNOTATION_NAME = "ProvidePreferenceScreen"
         private const val ANNOTATION = "$PACKAGE.$ANNOTATION_NAME"
         private const val PREFERENCE_SCREEN_METADATA = "PreferenceScreenMetadata"

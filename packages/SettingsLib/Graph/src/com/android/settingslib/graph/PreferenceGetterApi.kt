@@ -18,7 +18,6 @@ package com.android.settingslib.graph
 
 import android.app.Application
 import android.os.SystemClock
-import android.preference.PreferenceScreen
 import androidx.annotation.IntDef
 import com.android.settingslib.graph.proto.PreferenceProto
 import com.android.settingslib.ipc.ApiDescriptor
@@ -119,6 +118,7 @@ class PreferenceGetterApiHandler(
                     PreferenceScreenCoordinate(it.screenKey, it.args)
                 }
             }
+        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
         for ((screen, coordinates) in groups) {
             val screenMetadata = PreferenceScreenRegistry.create(application, screen)
             // If screen is not exposable, act as if it does not exist
@@ -167,6 +167,7 @@ class PreferenceGetterApiHandler(
                         val preferenceProto =
                             metadata.toProto(
                                 application,
+                                apiContext,
                                 callingPid,
                                 callingUid,
                                 screenMetadata,

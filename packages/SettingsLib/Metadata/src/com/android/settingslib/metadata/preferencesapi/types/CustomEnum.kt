@@ -18,11 +18,11 @@ package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
 import androidx.annotation.StringRes
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.preferencesapi.resolveString
 import kotlin.reflect.KClass
 import com.android.settingslib.metadata.preferencesapi.safe
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 inline fun <reified T : Any, E> CustomEnum(
     enumClass: KClass<E>,
@@ -86,13 +86,18 @@ class CustomEnum<EnumType, ExternalType : Any> constructor (
     /** Returns all entries. */
     fun getEntries(): List<EnumType> = entries.toList()
 
-    override suspend fun getOptions(context: Context) = entries.map { entry ->
+    override suspend fun getOptions(
+        context: Context,
+        apiContext: ApiContext
+    ) = entries.map { entry ->
         val purposeString = when (entry) {
             is EnumApiWithString<*> -> entry.purpose
             is EnumApiWithRes<*> -> context.getString(entry.purpose)
 
             // This case is unreachable because of the init block check
-            else -> throw ApiDslValidationException("Enum entry does not implement EnumApiWithString or EnumApiWithRes.")
+            else -> throw ApiDslValidationException(
+                "Enum entry does not implement EnumApiWithString or EnumApiWithRes."
+            )
         }
         entry.asApiValue.safe() to purposeString.safe()
     }.toList()

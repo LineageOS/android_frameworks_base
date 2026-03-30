@@ -18,6 +18,7 @@ package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
 import androidx.annotation.StringRes
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.preferencesapi.resolveString
 import com.android.settingslib.metadata.preferencesapi.safe
@@ -31,7 +32,7 @@ import com.android.settingslib.metadata.preferencesapi.types.EType
  *
  * @property context The application context, used for accessing system services and resources.
  */
-class GeneratedTypeContext(val context: Context)
+class GeneratedTypeContext(val context: Context, val apiContext: ApiContext)
 
 /**
  * Represents a single possible value for a [GeneratedType].
@@ -128,7 +129,8 @@ class GeneratedType<ExternalType : Any> constructor(
     override fun getDescription(context: Context): String =
         resolveString(context, descriptionRes, description)
 
-    override suspend fun getOptions(context: Context) = lambda(GeneratedTypeContext(context)).map{
+    override suspend fun getOptions(context: Context, apiContext: ApiContext) =
+        lambda(GeneratedTypeContext(context, apiContext)).map{
         it.value to it.description
     }
 

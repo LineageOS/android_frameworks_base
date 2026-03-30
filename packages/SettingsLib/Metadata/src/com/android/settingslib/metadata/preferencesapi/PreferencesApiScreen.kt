@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.Permissions
 import com.android.settingslib.datastore.and
 import com.android.settingslib.datastore.or
@@ -30,6 +31,7 @@ import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.Utils.EXCEPTION_MESSAGE_NO_PARAMETER_DEFINED
@@ -54,7 +56,7 @@ import kotlinx.coroutines.runBlocking
 
 /** Interface for preference screens that provide parameters in a non-static method. */
 interface ProvidesParametersNonStatically {
-    suspend fun getAllPossibleParameters(context: Context): Flow<ValidatedKeyParameters>
+    suspend fun getAllPossibleParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters>
 
     /**
      * Synchronous version of [getAllPossibleParameters] for Java.
@@ -62,8 +64,11 @@ interface ProvidesParametersNonStatically {
      * This should go away soon once we support suspending calls throughout.
      */
     // TODO(469317113): Remove this once suspending calls are supported.
-    fun getAllPossibleParametersSync(context: Context) = runBlocking {
-        getAllPossibleParameters(context)
+    fun getAllPossibleParametersSync(
+        context: Context,
+        apiContext: ApiContext
+    ) = runBlocking {
+        getAllPossibleParameters(context, apiContext)
     }
 }
 
@@ -247,10 +252,14 @@ private constructor(
      * Evaluates preconditions in order: screen-level. Returns the first precondition that is not
      * [Allowed], or [Allowed] if all preconditions are met.
      */
-    suspend fun evaluatePreconditions(context: Context): ApiPreconditions {
+    suspend fun evaluatePreconditions(
+        context: Context,
+        apiContext: ApiContext
+    ): ApiPreconditions {
         val opContext =
             ApiOperationContext(
                 context = context,
+                apiContext = apiContext,
                 parameters = keyParameters ?: ValidatedKeyParameters.EMPTY,
             )
 
@@ -264,10 +273,10 @@ private constructor(
         return Allowed
     }
 
-    override fun getLaunchIntent(context: Context, metadata: PreferenceMetadata?): Intent? {
+    fun getLaunchIntent(context: Context, apiContext: ApiContext, metadata: PreferenceMetadata?): Intent? {
         val checkScreenPreconditions =
             // TODO(b/469317113): This should run asynchronously
-            runBlocking { evaluatePreconditions(context) }
+            runBlocking { evaluatePreconditions(context, apiContext) }
 
         if (checkScreenPreconditions != Allowed) {
             return null
@@ -280,6 +289,11 @@ private constructor(
 
         return super.getLaunchIntent(context, metadata)
     }
+
+    override fun getLaunchIntent(context: Context, metadata: PreferenceMetadata?): Intent? =
+        throw ApiDslValidationException(
+            "getLaunchIntent without an ApiContext should not be called in an Api-First context."
+        )
 
     var flag: FlagConfig? = null
     var parametersSchema: KeyParametersSchema? = null
@@ -306,7 +320,8 @@ private constructor(
         val keyParams = keyParameters ?: return bundle
 
         runBlocking {
-            prepareScreenExtras?.invoke(ApiOperationContext(context, parameters = keyParams), bundle)
+            val apiContext = PreferenceScreenRegistry.apiContextGenerator(context)
+            prepareScreenExtras?.invoke(ApiOperationContext(context, apiContext, parameters = keyParams), bundle)
         }
 
         // Cache the result
@@ -321,8 +336,8 @@ private constructor(
     private var prepareScreenExtras: (suspend ApiOperationContext.(Bundle) -> Unit)? = null
     private var prepareSpaRoute: ((ValidatedKeyParameters) -> String)? = null
     private var intentProvider: ((Context) -> Intent)? = null
-    private var allPossibleParameters: suspend ((Context) -> Collection<ValidatedKeyParameters>) = {
-        emptyList()
+    private var allPossibleParameters: suspend ((Context, ApiContext) -> Collection<ValidatedKeyParameters>) = {
+        _, _ -> emptyList()
     }
 
     val preferencesPermissions = mutableListOf<String>()
@@ -436,8 +451,10 @@ private constructor(
      * @param context The application context.
      * @return A [Flow] emitting all possible [ValidatedKeyParameters].
      */
-    override suspend fun getAllPossibleParameters(context: Context) =
-        allPossibleParameters(context).asFlow()
+    override suspend fun getAllPossibleParameters(
+        context: Context,
+        apiContext: ApiContext
+    ) = allPossibleParameters(context, apiContext).asFlow()
 
     /**
      * Returns the SPA route for this screen, generating it dynamically if parameters are present.
@@ -564,8 +581,8 @@ private constructor(
 
             val parameterToUse = scope.parameters.values.first()
 
-            this@PreferencesApiScreen.allPossibleParameters = { context ->
-                parameterToUse.type.getCachedOptions(context).mapNotNull { parameterOption ->
+            this@PreferencesApiScreen.allPossibleParameters = { context, apiContext ->
+                parameterToUse.type.getCachedOptions(context, apiContext).mapNotNull { parameterOption ->
                     parameterOption.first?.let {
                         this@PreferencesApiScreen.parametersSchema!!.prepare(
                             parameterToUse.name.safe() to it

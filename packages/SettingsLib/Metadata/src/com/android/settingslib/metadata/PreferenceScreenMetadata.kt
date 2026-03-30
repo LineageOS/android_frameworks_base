@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.AnyThread
 import androidx.fragment.app.Fragment
+import com.android.settingslib.datastore.ApiContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 
@@ -321,7 +322,7 @@ interface PreferenceScreenMetadataParameterizedFactory : PreferenceScreenMetadat
      * 2. In the [keyParameters] implementation, produce a parametersSchema.prepareEmpty() for the
      *    default case.
      */
-    fun keyParameters(context: Context): Flow<ValidatedKeyParameters>
+    fun keyParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters>
 
     /**
      * Defines the schema for the parameters in order to create an instance of the parameterized

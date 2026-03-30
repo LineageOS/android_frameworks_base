@@ -17,6 +17,7 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
 import java.util.concurrent.ConcurrentHashMap
 
@@ -32,7 +33,7 @@ interface FiniteOptionsType<InternalType, ExternalType : Any> : ApiType<Internal
      * Returns all the values a preference with this type could have, together with their
      * description.
      */
-    suspend fun getOptions(context: Context): List<Pair<SafetyAnnotated<ExternalType>, SafetyAnnotated<String>>>
+    suspend fun getOptions(context: Context, apiContext: ApiContext): List<Pair<SafetyAnnotated<ExternalType>, SafetyAnnotated<String>>>
 
     /**
      * Cached version of [getOptions] that retains the result in memory so it doesn't need to be
@@ -41,6 +42,7 @@ interface FiniteOptionsType<InternalType, ExternalType : Any> : ApiType<Internal
     @Suppress("UNCHECKED_CAST")
     suspend fun getCachedOptions(
         context: Context,
+        apiContext: ApiContext,
         bypassCache: Boolean = false,
     ): List<Pair<SafetyAnnotated<ExternalType>, SafetyAnnotated<String>>> {
         if (bypassCache) {
@@ -48,7 +50,7 @@ interface FiniteOptionsType<InternalType, ExternalType : Any> : ApiType<Internal
         }
         var cached = optionsCache[this.getKey()]
         if (cached == null) {
-            cached = getOptions(context)
+            cached = getOptions(context, apiContext)
             optionsCache[this.getKey()] = cached
         }
         return cached as List<Pair<SafetyAnnotated<ExternalType>, SafetyAnnotated<String>>>
