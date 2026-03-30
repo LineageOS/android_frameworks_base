@@ -40,6 +40,8 @@ java_library {
     static_libs: [
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.notifications.content.ui_api",
+        "com.android.systemui.notifications.content.icon_api",
+        "com.android.systemui.notifications.util.extensions_api",
         "PlatformComposeCore",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",

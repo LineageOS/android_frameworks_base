@@ -17,6 +17,7 @@
 package com.android.systemui.notifications.content.ui.viewmodel
 
 import android.graphics.drawable.Drawable
+import android.service.notification.StatusBarNotification
 
 /** ViewModel representing the content of a notification view. */
 public interface NotificationContentViewModel {
@@ -29,9 +30,10 @@ public interface NotificationContentViewModel {
     public val largeIcon: Drawable?
 
     /** The title of the notification, emphasized in the content. */
-    public val title: String?
+    public fun title(expanded: Boolean): String?
+
     /** The content text of the notification, shown below the title. */
-    public val text: String?
+    public fun text(expanded: Boolean): String?
 
     /**
      * Fields that appear in the top line of the notification, in the order that they appear (when
@@ -44,7 +46,8 @@ public interface NotificationContentViewModel {
     public val verificationText: String?
 
     /** How many lines of text can be displayed for the content [text] */
-    public val maxContentLines: Int
+    public fun maxContentLines(expanded: Boolean): Int
+
     /**
      * The maximum aspect ratio that the large icon supports. The height of the large icon is fixed,
      * so this determines its maximum width relative to that.
@@ -52,6 +55,6 @@ public interface NotificationContentViewModel {
     public val maxLargeIconAspectRatio: Float
 
     public interface Factory {
-        public fun create(): NotificationContentViewModel
+        public fun create(sbn: StatusBarNotification): NotificationContentViewModel
     }
 }

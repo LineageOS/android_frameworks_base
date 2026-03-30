@@ -18,10 +18,17 @@ package com.android.systemui.notifications.content.ui
 
 import com.android.systemui.notifications.content.ui.composable.NotificationContent
 import com.android.systemui.notifications.content.ui.composable.NotificationContentImpl
+import com.android.systemui.notifications.content.ui.viewmodel.NotificationContentViewModel
+import com.android.systemui.notifications.content.ui.viewmodel.NotificationContentViewModelImpl
 import dagger.Binds
 import dagger.Module
 
 @Module
 interface NotificationsContentUiModule {
     @Binds public fun bindNotificationContent(impl: NotificationContentImpl): NotificationContent
+
+    @Binds
+    public fun bindNotificationContentViewModelFactory(
+        impl: NotificationContentViewModelImpl.Factory
+    ): NotificationContentViewModel.Factory
 }
