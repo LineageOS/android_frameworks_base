@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.compose.toolbar
 
+import android.view.WindowManager
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,7 +70,9 @@ fun PowerMenu(
         popupPositionProvider = AnchorBottomEndProvider,
         properties =
             PopupProperties(
-                focusable = true,
+                flags =
+                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 dismissOnClickOutside = true,
                 dismissOnBackPress = true,
             ),
