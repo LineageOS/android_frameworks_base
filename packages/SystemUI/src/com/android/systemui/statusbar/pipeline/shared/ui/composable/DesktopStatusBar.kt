@@ -114,80 +114,110 @@ fun DesktopStatusBar(
             // clickable modifier), so it's included in the click target. Ref: b/494287030.
             modifier.fillMaxSize().padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
     ) {
-        WithAdaptiveTint(
-            highlightModel = ChipHighlightModel.Transparent,
-            isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
-        ) { tint ->
-            Row(
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        DesktopStatusBar.Dimensions.ElementSpacing,
-                        Alignment.Start,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable(onClick = viewModel::onClockClicked),
-            ) {
-                val clockViewModel =
-                    rememberViewModel("HomeStatusBar.Clock") {
-                        clockViewModelFactory.create(AmPmStyle.Gone)
-                    }
-                val textStyle = MaterialTheme.typography.labelLargeEmphasized
+        StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
 
-                if (ClockModernization.isEnabled) {
-                    Clock(clockViewModel = clockViewModel, textColor = tint, textStyle = textStyle)
-                } else {
-                    ClockLegacy(textColor = tint, onClick = null, textStyle = textStyle)
-                }
-
-                VariableDayDate(
-                    longerDateText = clockViewModel.longerDateText,
-                    shorterDateText = clockViewModel.shorterDateText,
-                    textColor = tint,
-                    textStyle = textStyle,
-                )
-            }
-        }
         Spacer(modifier = Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked))
 
+        EndSide(
+            viewModel = viewModel,
+            statusBarIconController = statusBarIconController,
+            iconManagerFactory = iconManagerFactory,
+            iconViewStore = iconViewStore,
+        )
+    }
+}
+
+/**
+ * Represents the start-aligned section of the desktop status bar. Currently contains the clock and
+ * variable day/date implementations.
+ */
+@Composable
+private fun StartSide(
+    viewModel: HomeStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+) {
+    WithAdaptiveTint(
+        highlightModel = ChipHighlightModel.Transparent,
+        isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
+    ) { tint ->
         Row(
             horizontalArrangement =
-                Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.End),
+                Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
             verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable(onClick = viewModel::onClockClicked),
         ) {
-            if (viewModel.isSignOutButtonVisible) {
-                SignOutButton(onSignOut = viewModel::onSignOut)
+            val clockViewModel =
+                rememberViewModel("HomeStatusBar.Clock") {
+                    clockViewModelFactory.create(AmPmStyle.Gone)
+                }
+            val textStyle = MaterialTheme.typography.labelLargeEmphasized
+
+            if (ClockModernization.isEnabled) {
+                Clock(clockViewModel = clockViewModel, textColor = tint, textStyle = textStyle)
+            } else {
+                ClockLegacy(textColor = tint, onClick = null, textStyle = textStyle)
             }
 
-            val chipsVisibilityModel = viewModel.ongoingActivityChips
-            if (chipsVisibilityModel.areChipsAllowed) {
-                OngoingActivityChips(
-                    chips = chipsVisibilityModel.chips,
-                    iconViewStore = iconViewStore,
-                    onChipBoundsChanged = viewModel::onChipBoundsChanged,
-                    modifier = Modifier.sysUiResTagContainer(),
-                )
-            }
+            VariableDayDate(
+                longerDateText = clockViewModel.longerDateText,
+                shorterDateText = clockViewModel.shorterDateText,
+                textColor = tint,
+                textStyle = textStyle,
+            )
+        }
+    }
+}
 
-            if (StatusBarPopupChips.isEnabled) {
-                QuickActionChipsContainer(
-                    chips = viewModel.popupChips,
-                    isDarkProvider = viewModel.areaDark::isDarkTheme,
-                )
-            }
+/**
+ * Represents the end-aligned section of the desktop status bar. Currently contains the sign-out
+ * button, ongoing activity chips, quick action popup chips, notification chip, and quick settings
+ * chip (which includes system icons and battery).
+ */
+@Composable
+private fun EndSide(
+    viewModel: HomeStatusBarViewModel,
+    statusBarIconController: StatusBarIconController,
+    iconManagerFactory: TintedIconManager.Factory,
+    iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
+) {
+    Row(
+        horizontalArrangement =
+            Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (viewModel.isSignOutButtonVisible) {
+            SignOutButton(onSignOut = viewModel::onSignOut)
+        }
 
-            // The wrapper row prevents application of ElementSpacing between the chips. Instead,
-            // they will internally allocate the same padding space to their touch targets.
-            // TODO(b/489444201): Remove this wrapper and `spacedBy` above once all the elements in
-            //  this row have expanded touch targets.
-            Row {
-                NotificationsChip(viewModel = viewModel)
+        val chipsVisibilityModel = viewModel.ongoingActivityChips
+        if (chipsVisibilityModel.areChipsAllowed) {
+            OngoingActivityChips(
+                chips = chipsVisibilityModel.chips,
+                iconViewStore = iconViewStore,
+                onChipBoundsChanged = viewModel::onChipBoundsChanged,
+                modifier = Modifier.sysUiResTagContainer(),
+            )
+        }
 
-                QuickSettingsChip(
-                    viewModel = viewModel,
-                    statusBarIconController = statusBarIconController,
-                    iconManagerFactory = iconManagerFactory,
-                )
-            }
+        if (StatusBarPopupChips.isEnabled) {
+            QuickActionChipsContainer(
+                chips = viewModel.popupChips,
+                isDarkProvider = viewModel.areaDark::isDarkTheme,
+            )
+        }
+
+        // The wrapper row prevents application of ElementSpacing between the chips. Instead,
+        // they will internally allocate the same padding space to their touch targets.
+        // TODO(b/489444201): Remove this wrapper and `spacedBy` above once all the elements in
+        //  this row have expanded touch targets.
+        Row {
+            NotificationsChip(viewModel = viewModel)
+
+            QuickSettingsChip(
+                viewModel = viewModel,
+                statusBarIconController = statusBarIconController,
+                iconManagerFactory = iconManagerFactory,
+            )
         }
     }
 }
