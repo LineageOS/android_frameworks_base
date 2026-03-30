@@ -41,7 +41,7 @@ RENDERTHREAD_TEST(DeferredLayerUpdater, updateLayer) {
     SkBitmap bitmap;
     bitmap.allocN32Pixels(16, 16);
     sk_sp<SkImage> layerImage = SkImages::RasterFromBitmap(bitmap);
-    layerUpdater->updateLayer(true, layerImage, 0, SkRect::MakeEmpty());
+    layerUpdater->updateLayer(true, layerImage, 0, 1, SkRect::MakeEmpty(), -1.0f);
 
     // the backing layer should now have all the properties applied.
     EXPECT_EQ(100u, layerUpdater->backingLayer()->getWidth());

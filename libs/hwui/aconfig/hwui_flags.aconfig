@@ -271,3 +271,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "textureview_scale_modes"
+  namespace: "core_graphics"
+  description: "Support scale modes (crop and no-scale-crop) in TextureView"
+  bug: "490297252"
+}

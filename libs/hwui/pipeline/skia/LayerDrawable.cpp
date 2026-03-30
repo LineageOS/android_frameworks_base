@@ -16,6 +16,7 @@
 
 #include "LayerDrawable.h"
 
+#include <com_android_graphics_hwui_flags.h>
 #include <include/gpu/ganesh/GrBackendSurface.h>
 #include <include/gpu/ganesh/gl/GrGLTypes.h>
 #include <shaders/shaders.h>
@@ -153,6 +154,34 @@ bool LayerDrawable::DrawLayer(GrRecordingContext* context,
                                    : SkRect::MakeIWH(layerWidth, layerHeight);
         }
 
+        uint32_t scalingMode = NATIVE_WINDOW_SCALING_MODE_SCALE_TO_WINDOW;
+        if (com::android::graphics::hwui::flags::textureview_scale_modes()) {
+            scalingMode = layer->getScalingMode();
+        }
+
+        if (scalingMode == NATIVE_WINDOW_SCALING_MODE_SCALE_CROP) {
+            float srcW = skiaSrcRect.width();
+            float srcH = skiaSrcRect.height();
+            float dstW = skiaDestRect.width();
+            float dstH = skiaDestRect.height();
+            if (srcW > 0 && srcH > 0 && dstW > 0 && dstH > 0) {
+                float srcAspect = srcW / srcH;
+                float dstAspect = dstW / dstH;
+                if (srcAspect > dstAspect) {
+                    float newSrcW = srcH * dstAspect;
+                    float cropW = (srcW - newSrcW) / 2.0f;
+                    skiaSrcRect.inset(cropW, 0);
+                } else if (srcAspect < dstAspect) {
+                    float newSrcH = srcW / dstAspect;
+                    float cropH = (srcH - newSrcH) / 2.0f;
+                    skiaSrcRect.inset(0, cropH);
+                }
+            }
+        } else if (scalingMode == NATIVE_WINDOW_SCALING_MODE_NO_SCALE_CROP) {
+            skiaDestRect = SkRect::MakeXYWH(skiaDestRect.left(), skiaDestRect.top(),
+                                            skiaSrcRect.width(), skiaSrcRect.height());
+        }
+
         const float px = skiaDestRect.centerX();
         const float py = skiaDestRect.centerY();
         SkMatrix m;
@@ -167,7 +196,8 @@ bool LayerDrawable::DrawLayer(GrRecordingContext* context,
             m.postTranslate(skiaDestRect.height(), 0);
         }
         auto constraint = SkCanvas::kFast_SrcRectConstraint;
-        if (srcRect && !srcRect->isEmpty()) {
+        if ((srcRect && !srcRect->isEmpty()) ||
+            scalingMode == NATIVE_WINDOW_SCALING_MODE_SCALE_CROP) {
             constraint = SkCanvas::kStrict_SrcRectConstraint;
         }
 
