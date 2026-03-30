@@ -16,6 +16,7 @@
 
 package com.android.server.usage;
 
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.app.usage.UsageEvents.Event.CHOOSER_ACTION;
 import static android.app.usage.UsageEvents.Event.CONFIGURATION_CHANGE;
 import static android.app.usage.UsageEvents.Event.DEVICE_EVENT_PACKAGE_NAME;
@@ -295,6 +296,14 @@ public class UsageStatsService extends SystemService implements
         AppStandbyInternal getAppStandbyController(Context context) {
             return AppStandbyInternal.newAppStandbyController(
                     UsageStatsService.class.getClassLoader(), context);
+        }
+
+        int getCallingUid() {
+            return Binder.getCallingUid();
+        }
+
+        int getCallingPid() {
+            return Binder.getCallingPid();
         }
     }
 
@@ -705,11 +714,6 @@ public class UsageStatsService extends SystemService implements
     @Override
     public void onNewUpdate(int userId) {
         mAppStandby.initializeDefaultsForSystemApps(userId);
-    }
-
-    private boolean sameApp(int callingUid, @UserIdInt int userId, String packageName) {
-        return mPackageManagerInternal.getPackageUid(packageName, 0 /* flags */, userId)
-                == callingUid;
     }
 
     private boolean isInstantApp(String packageName, int userId) {
@@ -2260,10 +2264,10 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
-    private final class BinderService extends IUsageStatsManager.Stub {
+    final class BinderService extends IUsageStatsManager.Stub {
 
         private boolean hasQueryPermission(String callingPackage) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             if (callingUid == Process.SYSTEM_UID) {
                 return true;
             }
@@ -2289,7 +2293,7 @@ public class UsageStatsService extends SystemService implements
         }
 
         private boolean hasObserverPermission() {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             DevicePolicyManagerInternal dpmInternal = getDpmInternal();
             //TODO(b/169395065) Figure out if this flow makes sense in Device Owner mode.
             if (callingUid == Process.SYSTEM_UID
@@ -2304,7 +2308,7 @@ public class UsageStatsService extends SystemService implements
         }
 
         private boolean hasPermissions(String... permissions) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             if (callingUid == Process.SYSTEM_UID) {
                 // Caller is the system, so proceed.
                 return true;
@@ -2327,24 +2331,61 @@ public class UsageStatsService extends SystemService implements
         }
 
         private void checkCallerIsSameApp(String pkg) {
-            final int callingUid = Binder.getCallingUid();
-            final int callingUserId = UserHandle.getUserId(callingUid);
+            if (pkg == null) {
+                throw new IllegalArgumentException("Package cannot be null");
+            }
 
-            if (!mPackageManagerInternal.isSameApp(pkg, callingUid, callingUserId)) {
-                throw new SecurityException("Calling uid " + callingUid + " cannot query events"
-                        + "for package " + pkg);
+            final int callingUid = mInjector.getCallingUid();
+            final int callingUserId = UserHandle.getUserId(callingUid);
+            final int packageUid = mPackageManagerInternal.getPackageUid(pkg, /*flags=*/ 0,
+                    callingUserId);
+            if (!isCallerFromSameUserAndApp(packageUid, callingUid, callingUserId)) {
+                throw new SecurityException("Calling uid " + callingUid
+                        + " cannot query events for package " + pkg);
             }
         }
 
+        /**
+         * Checks if the {@code callingUid} is from the same application as the {@code packageUid}
+         * within the context of the {@code targetUserId}. This includes handling cases where
+         * the call originates from a PCC (Private Compute Core) UID.
+         *
+         * @param packageUid The UID of the package in question.
+         * @param callingUid The UID of the calling application.
+         * @param targetUserId The user ID associated with the package.
+         * @return {@code true} if the calling UID is considered to be from the same app,
+         *         {@code false} otherwise.
+         */
+        private boolean isCallerFromSameUserAndApp(int packageUid, int callingUid,
+                int targetUserId) {
+            if (packageUid < 0) {
+                // Invalid package UID cannot be from the same app.
+                return false;
+            }
+
+            final int callingUserId = UserHandle.getUserId(callingUid);
+
+            if (callingUid == packageUid) {
+                return true;
+            }
+            if (enablePccFrameworkSupport()) {
+                // If call originates from PCC UID, same app check happens against defining app
+                return callingUserId == targetUserId
+                        && UserHandle.isSameAppIdWithPcc(callingUid, packageUid);
+            }
+
+            return false;
+        }
+
         private boolean isCallingUidSystem() {
-            final int uid = UserHandle.getAppId(Binder.getCallingUid()); // ignores user
+            final int uid = UserHandle.getAppId(mInjector.getCallingUid()); // ignores user
             return uid == Process.SYSTEM_UID;
         }
 
         private UsageEvents queryEventsHelper(int userId, long beginTime, long endTime,
                 String callingPackage, int[] eventTypeFilter, ArraySet<String> pkgNameFilter) {
-            final int callingUid = Binder.getCallingUid();
-            final int callingPid = Binder.getCallingPid();
+            final int callingUid = mInjector.getCallingUid();
+            final int callingPid = mInjector.getCallingPid();
             final boolean obfuscateInstantApps = shouldObfuscateInstantAppsForCaller(
                     callingUid, UserHandle.getCallingUserId());
 
@@ -2401,8 +2442,8 @@ public class UsageStatsService extends SystemService implements
                 return null;
             }
 
-            final int callingUid = Binder.getCallingUid();
-            userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(), callingUid,
+            final int callingUid = mInjector.getCallingUid();
+            userId = ActivityManager.handleIncomingUser(mInjector.getCallingPid(), callingUid,
                     userId, false, true, "queryUsageStats", callingPackage);
 
             // Check the caller's userId for obfuscation decision, not the user being queried
@@ -2477,7 +2518,7 @@ public class UsageStatsService extends SystemService implements
                     /* pkgNameFilter= */ null);
             if (events != null) {
                 FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
-                        Binder.getCallingUid(), events.getEventCount(),
+                        mInjector.getCallingUid(), events.getEventCount(),
                         /* timespan= */ (endTime - beginTime));
             }
             return events;
@@ -2510,7 +2551,7 @@ public class UsageStatsService extends SystemService implements
                     /* pkgNameFilter= */ new ArraySet<>(query.getPackageNames()));
             if (events != null) {
                 FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
-                        Binder.getCallingUid(), events.getEventCount(),
+                        mInjector.getCallingUid(), events.getEventCount(),
                         /* timespan= */ (query.getEndTimeMillis() - query.getBeginTimeMillis()));
             }
             return events;
@@ -2520,7 +2561,7 @@ public class UsageStatsService extends SystemService implements
         @Override
         public UsageEvents queryEventsForPackage(long beginTime, long endTime,
                 String callingPackage) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int callingUserId = UserHandle.getUserId(callingUid);
 
             checkCallerIsSameApp(callingPackage);
@@ -2589,9 +2630,9 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public boolean isAppInactive(String packageName, int userId, String callingPackage) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             try {
-                userId = ActivityManager.getService().handleIncomingUser(Binder.getCallingPid(),
+                userId = ActivityManager.getService().handleIncomingUser(mInjector.getCallingPid(),
                         callingUid, userId, false, false, "isAppInactive", null);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
@@ -2599,9 +2640,9 @@ public class UsageStatsService extends SystemService implements
 
             // If the calling app is asking about itself, continue, else check for permission.
             if (packageName.equals(callingPackage)) {
-                final int actualCallingUid = mPackageManagerInternal.getPackageUid(
-                        callingPackage, /* flags= */ 0, userId);
-                if (actualCallingUid != callingUid) {
+                final int packageUid = mPackageManagerInternal.getPackageUid(packageName,
+                        /*flags=*/ 0, userId);
+                if (!isCallerFromSameUserAndApp(packageUid, callingUid, userId)) {
                     return false;
                 }
             } else if (!hasQueryPermission(callingPackage)) {
@@ -2621,10 +2662,10 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public void setAppInactive(String packageName, boolean idle, int userId) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             try {
                 userId = ActivityManager.getService().handleIncomingUser(
-                        Binder.getCallingPid(), callingUid, userId, false, true,
+                        mInjector.getCallingPid(), callingUid, userId, false, true,
                         "setAppInactive", null);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
@@ -2643,17 +2684,17 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public int getAppStandbyBucket(String packageName, String callingPackage, int userId) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             try {
                 userId = ActivityManager.getService().handleIncomingUser(
-                        Binder.getCallingPid(), callingUid, userId, false, false,
+                        mInjector.getCallingPid(), callingUid, userId, false, false,
                         "getAppStandbyBucket", null);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
             }
             final int packageUid = mPackageManagerInternal.getPackageUid(packageName, 0, userId);
             // If the calling app is asking about itself, continue, else check for permission.
-            final boolean sameApp = packageUid == callingUid;
+            final boolean sameApp = isCallerFromSameUserAndApp(packageUid, callingUid, userId);
             if (!sameApp && !hasQueryPermission(callingPackage)) {
                 throw new SecurityException("Don't have permission to query app standby bucket");
             }
@@ -2680,8 +2721,8 @@ public class UsageStatsService extends SystemService implements
 
             super.setAppStandbyBucket_enforcePermission();
 
-            final int callingUid = Binder.getCallingUid();
-            final int callingPid = Binder.getCallingPid();
+            final int callingUid = mInjector.getCallingUid();
+            final int callingPid = mInjector.getCallingPid();
             final long token = Binder.clearCallingIdentity();
             try {
                 mAppStandby.setAppStandbyBucket(packageName, bucket, userId,
@@ -2694,10 +2735,10 @@ public class UsageStatsService extends SystemService implements
         @Override
         public ParceledListSlice<AppStandbyInfo> getAppStandbyBuckets(String callingPackageName,
                 int userId) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             try {
                 userId = ActivityManager.getService().handleIncomingUser(
-                        Binder.getCallingPid(), callingUid, userId, false, false,
+                        mInjector.getCallingPid(), callingUid, userId, false, false,
                         "getAppStandbyBucket", null);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
@@ -2717,9 +2758,16 @@ public class UsageStatsService extends SystemService implements
                 }
                 final int targetUserId = userId;
                 standbyBucketList.removeIf(
-                        i -> !sameApp(callingUid, targetUserId, i.mPackageName)
-                                && isInstantApp(i.mPackageName, targetUserId)
-                                && cannotAccessInstantApps);
+                        i -> {
+                            if (cannotAccessInstantApps
+                                    && isInstantApp(i.mPackageName, targetUserId)) {
+                                final int packageUid = mPackageManagerInternal.getPackageUid(
+                                        i.mPackageName, 0 /* flags */, targetUserId);
+                                return !isCallerFromSameUserAndApp(packageUid, callingUid,
+                                        targetUserId);
+                            }
+                            return false;
+                        });
                 return new ParceledListSlice<>(standbyBucketList);
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -2732,8 +2780,8 @@ public class UsageStatsService extends SystemService implements
 
             super.setAppStandbyBuckets_enforcePermission();
 
-            final int callingUid = Binder.getCallingUid();
-            final int callingPid = Binder.getCallingPid();
+            final int callingUid = mInjector.getCallingUid();
+            final int callingPid = mInjector.getCallingPid();
             final long token = Binder.clearCallingIdentity();
             try {
                 mAppStandby.setAppStandbyBuckets(appBuckets.getList(), userId,
@@ -2745,17 +2793,17 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public int getAppMinStandbyBucket(String packageName, String callingPackage, int userId) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             try {
                 userId = ActivityManager.getService().handleIncomingUser(
-                        Binder.getCallingPid(), callingUid, userId, false, false,
-                        "getAppStandbyBucket", null);
+                        mInjector.getCallingPid(), callingUid, userId, false, false,
+                        "getAppMinStandbyBucket", null);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
             }
             final int packageUid = mPackageManagerInternal.getPackageUid(packageName, 0, userId);
             // If the calling app is asking about itself, continue, else check for permission.
-            if (packageUid != callingUid) {
+            if (!isCallerFromSameUserAndApp(packageUid, callingUid, userId)) {
                 if (!hasQueryPermission(callingPackage)) {
                     throw new SecurityException(
                             "Don't have permission to query min app standby bucket");
@@ -2906,7 +2954,7 @@ public class UsageStatsService extends SystemService implements
             if (callbackIntent == null) {
                 throw new NullPointerException("callbackIntent can't be null");
             }
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long token = Binder.clearCallingIdentity();
             try {
@@ -2923,7 +2971,7 @@ public class UsageStatsService extends SystemService implements
                 throw new SecurityException("Caller doesn't have OBSERVE_APP_USAGE permission");
             }
 
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long token = Binder.clearCallingIdentity();
             try {
@@ -2948,7 +2996,7 @@ public class UsageStatsService extends SystemService implements
             if (limitReachedCallbackIntent == null) {
                 throw new NullPointerException("limitReachedCallbackIntent can't be null");
             }
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long token = Binder.clearCallingIdentity();
             try {
@@ -2966,7 +3014,7 @@ public class UsageStatsService extends SystemService implements
                 throw new SecurityException("Caller doesn't have OBSERVE_APP_USAGE permission");
             }
 
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long token = Binder.clearCallingIdentity();
             try {
@@ -2981,7 +3029,7 @@ public class UsageStatsService extends SystemService implements
         public void registerAppUsageLimitObserver(int observerId, String[] packages,
                 long timeLimitMs, long timeUsedMs, PendingIntent callbackIntent,
                 String callingPackage) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             if (!hasPermissions(
                     Manifest.permission.SUSPEND_APPS, Manifest.permission.OBSERVE_APP_USAGE)
                     && !isSupervisionEnabled(callingUid)) {
@@ -3007,7 +3055,7 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public void unregisterAppUsageLimitObserver(int observerId, String callingPackage) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             if (!hasPermissions(
                     Manifest.permission.SUSPEND_APPS, Manifest.permission.OBSERVE_APP_USAGE)
                     && !isSupervisionEnabled(callingUid)) {
@@ -3034,7 +3082,7 @@ public class UsageStatsService extends SystemService implements
         public void reportPastUsageStart(IBinder activity, String token, long timeAgoMs,
                 String callingPackage) {
 
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long binderToken = Binder.clearCallingIdentity();
             try {
@@ -3063,7 +3111,7 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public void reportUsageStop(IBinder activity, String token, String callingPackage) {
-            final int callingUid = Binder.getCallingUid();
+            final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long binderToken = Binder.clearCallingIdentity();
             try {
@@ -3136,8 +3184,8 @@ public class UsageStatsService extends SystemService implements
             getContext().enforceCallingOrSelfPermission(
                     android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS,
                     "queryBroadcastResponseStats");
-            final int callingUid = Binder.getCallingUid();
-            userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(), callingUid,
+            final int callingUid = mInjector.getCallingUid();
+            userId = ActivityManager.handleIncomingUser(mInjector.getCallingPid(), callingUid,
                     userId, false /* allowAll */, false /* requireFull */,
                     "queryBroadcastResponseStats" /* name */, callingPackage);
             return new BroadcastResponseStatsList(
@@ -3160,8 +3208,8 @@ public class UsageStatsService extends SystemService implements
             getContext().enforceCallingOrSelfPermission(
                     android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS,
                     "clearBroadcastResponseStats");
-            final int callingUid = Binder.getCallingUid();
-            userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(), callingUid,
+            final int callingUid = mInjector.getCallingUid();
+            userId = ActivityManager.handleIncomingUser(mInjector.getCallingPid(), callingUid,
                     userId, false /* allowAll */, false /* requireFull */,
                     "clearBroadcastResponseStats" /* name */, callingPackage);
             mResponseStatsTracker.clearBroadcastResponseStats(callingUid,
@@ -3175,8 +3223,8 @@ public class UsageStatsService extends SystemService implements
             getContext().enforceCallingOrSelfPermission(
                     android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS,
                     "clearBroadcastEvents");
-            final int callingUid = Binder.getCallingUid();
-            userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(), callingUid,
+            final int callingUid = mInjector.getCallingUid();
+            userId = ActivityManager.handleIncomingUser(mInjector.getCallingPid(), callingUid,
                     userId, false /* allowAll */, false /* requireFull */,
                     "clearBroadcastResponseStats" /* name */, callingPackage);
             mResponseStatsTracker.clearBroadcastEvents(callingUid, userId);
