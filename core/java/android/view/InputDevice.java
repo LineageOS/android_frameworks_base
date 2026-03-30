@@ -17,7 +17,6 @@
 package android.view;
 
 import static com.android.input.flags.Flags.FLAG_INPUT_DEVICE_PRIMARY_DIRECTIONAL_MOTION_AXIS_API;
-import static com.android.input.flags.Flags.FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
@@ -1606,7 +1605,6 @@ public final class InputDevice implements Parcelable {
      *
      * @see InputManager#getInputDeviceViewBehavior(int)
      */
-    @FlaggedApi(FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API)
     public static final class ViewBehavior {
         /** @hide */
         public static final boolean DEFAULT_SHOULD_SMOOTH_SCROLL = false;
@@ -1646,7 +1644,6 @@ public final class InputDevice implements Parcelable {
          *      if smooth scrolling is not necessary, or if the provided axis and source combination
          *      is not available for the input device.
          */
-        @FlaggedApi(FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API)
         public boolean shouldSmoothScroll(int axis, int source) {
             // Note: although we currently do not use axis and source in computing the return value,
             // we will keep the API params to avoid further public API changes when we start

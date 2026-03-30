@@ -17,7 +17,6 @@
 package android.hardware.input;
 
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
-import static com.android.input.flags.Flags.FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API;
 import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.keyboardGlyphMap;
@@ -405,7 +404,6 @@ public final class InputManager {
      * @return the view behavior of the input device with the provided id, or {@code null} if there
      *      is not input device with the provided id.
      */
-    @FlaggedApi(FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API)
     @Nullable
     public InputDevice.ViewBehavior getInputDeviceViewBehavior(int deviceId) {
         InputDevice device = getInputDevice(deviceId);
