@@ -1622,8 +1622,7 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     void onTaskFragmentAppearEmptyTimeout(@NonNull TaskFragmentContainer container) {
         final TransactionRecord transactionRecord = mTransactionManager.startNewTransaction();
         onTaskFragmentAppearEmptyTimeout(transactionRecord.getTransaction(), container);
-        // Can be applied independently as a timeout callback.
-        transactionRecord.apply(true /* shouldApplyIndependently */);
+        transactionRecord.apply(false /* shouldApplyIndependently */);
     }
 
     /**
