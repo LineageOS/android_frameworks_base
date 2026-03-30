@@ -1513,8 +1513,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         } else {
             targetsFromSetting.remove(MAGNIFICATION_CONTROLLER_NAME);
         }
-        persistColonDelimitedSetToSettingLocked(Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
-                userState.mUserId, targetsFromSetting, str -> str);
+        persistShortcutTargetToSettingLocked(SOFTWARE,
+                userState.mUserId, targetsFromSetting);
         readAccessibilityShortcutTargetsLocked(userState, SOFTWARE);
         onUserStateChangedLocked(userState);
     }
@@ -2649,8 +2649,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
 
             userState.updateShortcutTargetsLocked(mergedTargets, shortcutType);
-            persistColonDelimitedSetToSettingLocked(ShortcutUtils.convertToKey(shortcutType),
-                    userState.mUserId, mergedTargets, str -> str);
+            persistShortcutTargetToSettingLocked(shortcutType,
+                    userState.mUserId, mergedTargets);
             scheduleNotifyClientsOfServicesStateChangeLocked(userState);
             onUserStateChangedLocked(userState);
         }
@@ -3313,6 +3313,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             Set<T> set, Function<T, String> toString) {
         persistColonDelimitedSetToSettingLocked(settingName, userId, set,
                 toString, /* defaultEmptyString= */ null);
+    }
+
+    private void persistShortcutTargetToSettingLocked(@UserShortcutType int shortcutType,
+            int userId, Set<String> set) {
+        final String settingName = ShortcutUtils.convertToKey(shortcutType);
+        persistColonDelimitedSetToSettingLocked(settingName, userId, set,
+                str -> str, /* defaultEmptyString= */ "");
     }
 
     private <T> void persistColonDelimitedSetToSettingLocked(String settingName, int userId,
@@ -4330,8 +4337,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             return;
         }
         // If there was a change to the targets in userState, save the new targets to Settings.
-        persistColonDelimitedSetToSettingLocked(ShortcutUtils.convertToKey(shortcutType),
-                userState.mUserId, currentTargets, str -> str);
+        persistShortcutTargetToSettingLocked(shortcutType,
+                userState.mUserId, currentTargets);
         scheduleNotifyClientsOfServicesStateChangeLocked(userState);
 
         // Log new shortcut targets in VERBOSE
@@ -4349,8 +4356,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             int type = pair.second;
             if (userState.updateShortcutTargetsLocked(targets, type)) {
                 somethingChanged = true;
-                persistColonDelimitedSetToSettingLocked(ShortcutUtils.convertToKey(type),
-                        userState.mUserId, targets, str -> str);
+                persistShortcutTargetToSettingLocked(type,
+                        userState.mUserId, targets);
             }
         }
         if (somethingChanged) {
@@ -4465,13 +4472,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
         // Update setting key with new value.
         if (softwareShortcutChanged) {
-            persistColonDelimitedSetToSettingLocked(
-                    Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
-                    userState.mUserId, buttonTargets, str -> str);
+            persistShortcutTargetToSettingLocked(
+                    SOFTWARE,
+                    userState.mUserId, buttonTargets);
         }
         if (qsShortcutChanged) {
-            persistColonDelimitedSetToSettingLocked(Settings.Secure.ACCESSIBILITY_QS_TARGETS,
-                    userState.mUserId, newQsShortcutTargets, str -> str);
+            persistShortcutTargetToSettingLocked(QUICK_SETTINGS,
+                    userState.mUserId, newQsShortcutTargets);
 
             mMainHandler.sendMessage(obtainMessage(
                     AccessibilityManagerService::updateA11yTileServicesInQuickSettingsPanel,
@@ -4495,41 +4502,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             return;
         }
 
-        final List<Integer> shortcutTypes = new ArrayList<>(4);
-        shortcutTypes.add(HARDWARE);
-        shortcutTypes.add(SOFTWARE);
-        shortcutTypes.add(QUICK_SETTINGS);
-        shortcutTypes.add(GESTURE);
-        shortcutTypes.add(KEY_GESTURE);
-        shortcutTypes.add(TOP_ROW_KEY);
-        shortcutTypes.add(QUICK_ACCESS);
-
-        final ComponentName serviceName = service.getComponentName();
-        for (Integer shortcutType: shortcutTypes) {
-            String shortcutSettingName = ShortcutUtils.convertToKey(shortcutType);
-            if (userState.removeShortcutTargetLocked(shortcutType, serviceName)) {
-                final Set<String> currentTargets = userState.getShortcutTargetsLocked(shortcutType);
-                persistColonDelimitedSetToSettingLocked(
-                        shortcutSettingName, userState.mUserId, currentTargets,
-                        str -> str, /* defaultEmptyString= */ "");
-
-                if (shortcutType != QUICK_SETTINGS) {
-                    continue;
-                }
-
-                ComponentName tileService =
-                        userState.getA11yFeatureToTileService().getOrDefault(serviceName, null);
-
-                final StatusBarManagerInternal statusBarManagerInternal =
-                        LocalServices.getService(StatusBarManagerInternal.class);
-                // In case it's not initialized yet
-                if (statusBarManagerInternal == null || tileService == null) {
-                    continue;
-                }
-                mMainHandler.sendMessage(obtainMessage(StatusBarManagerInternal::removeQsTile,
-                        statusBarManagerInternal, tileService));
-            }
-        }
+        enableShortcutsForTargetsInternal(false, ALL,
+                Collections.singletonList(service.getComponentName().flattenToString()),
+                userState.mUserId);
     }
 
     private void updateRecommendedUiTimeoutLocked(AccessibilityUserState userState) {
@@ -4831,6 +4806,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             @NonNull List<String> shortcutTargets, @UserIdInt int userId) {
         enableShortcutsForTargets_enforcePermission();
 
+        enableShortcutsForTargetsInternal(enable, shortcutTypes, shortcutTargets, userId);
+    }
+
+    private void enableShortcutsForTargetsInternal(
+            boolean enable, @UserShortcutType int shortcutTypes,
+            @NonNull List<String> shortcutTargets, @UserIdInt int userId) {
         for (int shortcutType : USER_SHORTCUT_TYPES) {
             if ((shortcutTypes & shortcutType) == shortcutType) {
                 enableShortcutForTargets(enable, shortcutType, shortcutTargets, userId);
@@ -4922,12 +4903,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             Slog.d(LOG_TAG, "writing new shortcut targets: target: " + validNewTargets
                     + ", shortcutType: " + shortcutType + ", userId: " + userId);
 
-            persistColonDelimitedSetToSettingLocked(
-                    shortcutTypeSettingKey,
+            persistShortcutTargetToSettingLocked(
+                    shortcutType,
                     userId,
-                    validNewTargets,
-                    str -> str,
-                    /* defaultEmptyString= */ ""
+                    validNewTargets
             );
 
             if (shortcutType == QUICK_SETTINGS) {

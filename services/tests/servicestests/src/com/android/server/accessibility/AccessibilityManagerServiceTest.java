@@ -3194,6 +3194,29 @@ public class AccessibilityManagerServiceTest {
         assertThat(counts.removedShortcuts()).isEqualTo(0);
     }
 
+    @Test
+    public void testRestoreLegacyDisplayMagnificationNavBarIfNeededLocked_addsMagnification() {
+        final AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        userState.updateShortcutTargetsLocked(Set.of(), SOFTWARE);
+        putShortcutSettingForUser(SOFTWARE, "", userState.mUserId);
+
+        Intent intent = new Intent(Intent.ACTION_SETTING_RESTORED)
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+                .putExtra(Intent.EXTRA_SETTING_NAME,
+                        Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_NAVBAR_ENABLED)
+                .putExtra(Intent.EXTRA_SETTING_NEW_VALUE, "1")
+                .putExtra(Intent.EXTRA_SETTING_RESTORED_FROM_SDK_INT, Build.VERSION_CODES.P);
+        sendBroadcastToAccessibilityManagerService(intent, userState.mUserId);
+        mTestableLooper.processAllMessages();
+
+        assertThat(userState.getShortcutTargetsLocked(SOFTWARE)).contains(
+                MAGNIFICATION_CONTROLLER_NAME);
+        assertThat(Settings.Secure.getStringForUser(
+                mTestableContext.getContentResolver(),
+                Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
+                userState.mUserId)).isEqualTo(MAGNIFICATION_CONTROLLER_NAME);
+    }
+
     private AccessibilityServiceInfo getServiceInfoForEnableTrustedServiceTest(
             boolean preinstalled, boolean onAllowlist, boolean samePackage) {
         final AccessibilityServiceInfo info = mockAccessibilityServiceInfo(
