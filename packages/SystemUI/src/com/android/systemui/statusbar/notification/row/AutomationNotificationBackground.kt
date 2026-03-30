@@ -42,5 +42,19 @@ constructor(
     @AttrRes defStyleAttr: Int = 0,
     @StyleRes defStyleRes: Int = 0,
 ) : View(context, attrs, defStyleAttr, defStyleRes) {
-    abstract fun animateEnter()
+
+    /**
+     * Signal that the notification appear animation has started and this background's entry
+     * animations should begin.
+     *
+     * @param[targetWidth] The final width the background should fill
+     * @param[targetHeight] The final height that the background should fill
+     * @param[clipSide] The [ExpandableView.ClipSide] that clips the notification as it translates
+     *   into place.
+     */
+    abstract fun onAppearAnimationStart(
+        targetWidth: Int,
+        targetHeight: Int,
+        clipSide: ExpandableView.ClipSide,
+    )
 }

@@ -16,11 +16,11 @@
 
 package com.android.systemui.statusbar.notification.row;
 
+import static android.app.Flags.enableAutomationNotificationUi;
 import static android.app.Notification.Action.SEMANTIC_ACTION_MARK_CONVERSATION_AS_PRIORITY;
 import static android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_EXPANDED;
 import static android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
 
-import static android.app.Flags.enableAutomationNotificationUi;
 import static com.android.systemui.Flags.notificationRowTransparency;
 import static com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE;
 import static com.android.systemui.statusbar.notification.NotificationUtils.logKey;
@@ -61,7 +61,6 @@ import android.view.MotionEvent;
 import android.view.NotificationHeaderView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewGroup.LayoutParams;
 import android.view.ViewParent;
 import android.view.ViewStub;
 import android.view.accessibility.AccessibilityEvent;
@@ -3674,9 +3673,13 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @Override
-    protected void onAppearAnimationStarted(boolean isAppear) {
+    protected void onAppearAnimationStarted(boolean isAppear, ClipSide clipSide) {
         mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
-        super.onAppearAnimationStarted(isAppear);
+        if (isAppear && mAutomationNotificationBackground != null) {
+            mAutomationNotificationBackground.onAppearAnimationStart(
+                    getWidth(), getIntrinsicHeight(), clipSide);
+        }
+        super.onAppearAnimationStarted(isAppear, clipSide);
     }
 
     @Override

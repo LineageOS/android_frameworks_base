@@ -44,7 +44,6 @@ import static org.mockito.Mockito.when;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.Drawable;
@@ -79,11 +78,11 @@ import com.android.systemui.statusbar.notification.collection.BundleSpec;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.headsup.PinnedStatus;
 import com.android.systemui.statusbar.notification.icon.IconPack;
+import com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide;
 import com.android.systemui.statusbar.notification.row.ExpandableView.OnHeightChangedListener;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
-import java.util.Optional;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -1234,6 +1233,44 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.setAutomationBackgroundEnabled(false);
 
         assertThat(hasChildWithType(row, AutomationNotificationBackground.class)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void automationBgFlagOn_onAppearAnimationStarted_isAppear_automationBgIsCalled() {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAutomationBackgroundEnabled(true);
+        boolean isAppear = true;
+        int targetWidth = row.getWidth();
+        int targetHeight = row.getIntrinsicHeight();
+        ClipSide clipSide = ClipSide.BOTTOM;
+
+        row.onAppearAnimationStarted(isAppear, clipSide);
+
+        verify(mAutomationNotificationBackground).onAppearAnimationStart(eq(targetWidth),
+                eq(targetHeight), eq(clipSide));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void automationBgFlagOn_onAppearAnimationStarted_isNotAppear_automationBgIsNotCalled() {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAutomationBackgroundEnabled(true);
+        boolean isAppear = false;
+        ClipSide clipSide = ClipSide.BOTTOM;
+
+        row.onAppearAnimationStarted(isAppear, clipSide);
+
+        verify(mAutomationNotificationBackground, never()).onAppearAnimationStart(anyInt(),
+                anyInt(), any());
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
