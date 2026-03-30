@@ -883,6 +883,7 @@ public class SecurityLog {
                     }
                     break;
                 case SecurityLog.TAG_PASSWORD_CHANGED:
+                case SecurityLog.TAG_BACKUP_SERVICE_TOGGLED:
                     try {
                         userId = getIntegerData(1);
                     } catch (Exception e) {
