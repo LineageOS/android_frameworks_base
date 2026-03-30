@@ -21,6 +21,7 @@ import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.MailAppHelper
+import com.android.wm.shell.Utils
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -41,12 +42,7 @@ abstract class EnterDesktopViaMenuOfLiveOverviewTask : TestScenarioBase() {
 
     @Test
     open fun desktopViaMenuOfLiveOverviewTask() {
-        tapl
-            .getLaunchedAppState()
-            .switchToOverview()
-            .getCurrentTask()
-            .tapMenu()
-            .tapDesktopMenuItem()
+        Utils.switchToOverview(tapl, wmHelper).getCurrentTask().tapMenu().tapDesktopMenuItem()
     }
 
     @After
