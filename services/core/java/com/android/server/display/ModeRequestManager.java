@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.view.Display;
@@ -45,7 +46,8 @@ public class ModeRequestManager {
         WAITING_FOR_DEVICE_INFO,
         DEVICE_INFO_CREATED,
         WAITING_FOR_MODE_SPECS,
-        MODE_SPECS_SET
+        MODE_SPECS_SET,
+        WAITING_FOR_HWC
     }
     private final Object mLock = new Object();
     static final String TAG = "ModeRequestManager";
@@ -68,6 +70,9 @@ public class ModeRequestManager {
     @GuardedBy("mLock")
     private final Map<DisplayDevice, DisplayModeDirector.DesiredDisplayModeSpecs> mSpecs =
             new HashMap<>();
+
+    @GuardedBy("mLock")
+    private final ArraySet<DisplayDevice> mSurfaceFlingerCallbackCache = new ArraySet<>();
 
     private final HandlerWrapper mHandlerWrapper;
     private static final long MODE_REQUEST_TIMEOUT_MS = 5000;
@@ -145,6 +150,7 @@ public class ModeRequestManager {
             mCachedDisplayInfos.clear();
             mStoreModes.clear();
             mHandlerWrapper.cancelTimeout();
+            mSurfaceFlingerCallbackCache.clear();
         }
     }
 
@@ -256,6 +262,53 @@ public class ModeRequestManager {
                 }
             }
 
+        }
+    }
+
+    /**
+     * Adds a physical display device to the flow which waits for the respective
+     * logical display update. Will be used to match the correct DisplayInfo to the flow.
+     * @param displayDevice the physical device awaiting logical display update
+     */
+    public void onModeAndFrameRateOverridesChanged(DisplayDevice displayDevice) {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            mSurfaceFlingerCallbackCache.add(displayDevice);
+        }
+    }
+
+    /**
+     * Updates the status of a display mode request after the mode and frame rate overrides are set
+     * by SurfaceFlinger.
+     * @param displayId The displayId of the request
+     * @param displayInfo The display info to be updated
+     */
+    public boolean onLogicalDisplayUpdated(int displayId, DisplayInfo displayInfo,
+                                        DisplayDevice displayDevice) {
+        if (isDisabled()) {
+            return false;
+        }
+        synchronized (mLock) {
+            if (!mSurfaceFlingerCallbackCache.contains(displayDevice)
+                    || !mStates.contains(displayId)
+                    || mStates.get(displayId) != RequestStatus.MODE_SPECS_SET) {
+                return false;
+            }
+
+            if (displayInfo != null
+                    && displayInfo.modeId != displayDevice.getDisplayDeviceInfoLocked().modeId) {
+                Slog.w(TAG, "Logical display updated, but not in sync with the physical display yet"
+                        + ", waiting for the next update call.");
+                return false;
+            }
+            Slog.i(TAG, "Logical display updated. Caching DisplayInfo containing new changes.");
+
+            mSurfaceFlingerCallbackCache.remove(displayDevice);
+            updateStatus(displayId, RequestStatus.WAITING_FOR_HWC);
+            mCachedDisplayInfos.put(displayId, displayInfo);
+            return true;
         }
     }
 

@@ -397,8 +397,7 @@ public class DisplayManagerServiceTest {
         @Override
         LocalDisplayAdapter getLocalDisplayAdapter(SyncRoot syncRoot, Context context,
                 Handler handler, DisplayAdapter.Listener displayAdapterListener,
-                DisplayManagerFlags flags,
-                DisplayNotificationManager displayNotificationManager,
+                DisplayManagerFlags flags, DisplayNotificationManager displayNotificationManager,
                 ModeRequestManager modeRequestManager) {
             return new LocalDisplayAdapter(
                     syncRoot,

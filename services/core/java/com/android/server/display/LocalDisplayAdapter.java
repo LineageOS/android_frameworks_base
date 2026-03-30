@@ -110,8 +110,8 @@ final class LocalDisplayAdapter extends DisplayAdapter {
 
     // Called with SyncRoot lock held.
     LocalDisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context,
-            Handler handler, Listener listener, DisplayManagerFlags flags,
-            DisplayNotificationManager displayNotificationManager,
+                        Handler handler, Listener listener, DisplayManagerFlags flags,
+                        DisplayNotificationManager displayNotificationManager,
                         ModeRequestManager modeRequestManager) {
         this(syncRoot, context, handler, listener, flags, displayNotificationManager,
                 new Injector(), modeRequestManager);
@@ -1273,6 +1273,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             if (updateActiveModeAndFrameOverrideChangedLocked(sfModeId,
                     renderFrameRate, appVsyncOffsetNanos,
                     presentationDeadlineNanos, overrides, supportedRefreshRates)) {
+                mModeRequestManager.onModeAndFrameRateOverridesChanged(this);
                 updateDeviceInfoLocked();
             }
         }

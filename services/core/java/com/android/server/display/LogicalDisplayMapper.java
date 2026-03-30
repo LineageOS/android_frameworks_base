@@ -244,12 +244,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private final CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> mDisplayInfoCache;
 
     LogicalDisplayMapper(@NonNull Context context, FoldSettingProvider foldSettingProvider,
-            @NonNull DisplayDeviceRepository repo,
-            @NonNull Listener listener, @NonNull DisplayManagerService.SyncRoot syncRoot,
-            @NonNull Handler handler, DisplayManagerFlags flags,
-            Predicate<DisplayInfo> isDisplayAllowedInTopology,
-            CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
-            ModeRequestManager modeRequestManager) {
+                         @NonNull DisplayDeviceRepository repo,
+                         @NonNull Listener listener,
+                         @NonNull DisplayManagerService.SyncRoot syncRoot,
+                         @NonNull Handler handler, DisplayManagerFlags flags,
+                         Predicate<DisplayInfo> isDisplayAllowedInTopology,
+                         CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
+                         ModeRequestManager modeRequestManager) {
         this(context, foldSettingProvider, repo, listener, syncRoot, handler,
                 new DeviceStateToLayoutMap(
                         (isDefault) -> isDefault ? DEFAULT_DISPLAY
