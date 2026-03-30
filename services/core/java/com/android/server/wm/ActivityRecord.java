@@ -210,7 +210,6 @@ import static com.android.server.wm.TaskPersister.DEBUG;
 import static com.android.server.wm.TaskPersister.IMAGE_EXTENSION;
 import static com.android.server.wm.WindowContainer.AnimationFlags.CHILDREN;
 import static com.android.server.wm.WindowContainer.AnimationFlags.PARENTS;
-import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_CONFIGURATION;
 import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_STARTING_WINDOW_VERBOSE;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.server.wm.WindowManagerService.UPDATE_FOCUS_NORMAL;
@@ -7775,35 +7774,7 @@ final class ActivityRecord extends WindowToken {
         getResolvedOverrideConfiguration().seq = mConfigurationSeq;
 
         sandboxPolicy.sandboxBoundsIfNeeded(resolvedConfig, newParentConfiguration);
-
-        // TODO(b/392069771): Move to AppCompatSandboxingPolicy.
-        // Sandbox max bounds by setting it to the activity bounds, if activity is letterboxed, or
-        // has or will have mAppCompatDisplayInsets for size compat. Also forces an activity to be
-        // sandboxed or not depending upon the configuration settings.
-        if (providesMaxBounds()) {
-            mTmpBounds.set(resolvedConfig.windowConfiguration.getBounds());
-            if (mTmpBounds.isEmpty()) {
-                // When there is no override bounds, the activity will inherit the bounds from
-                // parent.
-                mTmpBounds.set(newParentConfiguration.windowConfiguration.getBounds());
-            }
-            if (DEBUG_CONFIGURATION) {
-                ProtoLog.d(WM_DEBUG_CONFIGURATION, "Sandbox max bounds for uid %s to bounds %s. "
-                                + "config to never sandbox = %s, "
-                                + "config to always sandbox = %s, "
-                                + "letterboxing from mismatch with parent bounds = %s, "
-                                + "has mCompatDisplayInsets = %s, "
-                                + "should create compatDisplayInsets = %s",
-                        getUid(),
-                        mTmpBounds,
-                        info.neverSandboxDisplayApis(getConstrainDisplayApisConfig()),
-                        info.alwaysSandboxDisplayApis(getConstrainDisplayApisConfig()),
-                        !matchParentBounds(),
-                        scmPolicy.hasAppCompatDisplayInsetsWithoutInheritance(),
-                        shouldCreateAppCompatDisplayInsets());
-            }
-            resolvedConfig.windowConfiguration.setMaxBounds(mTmpBounds);
-        }
+        sandboxPolicy.sandboxMaxBoundsIfNeeded(resolvedConfig, newParentConfiguration);
 
         applySizeOverrideIfNeeded(
                 mDisplayContent,
