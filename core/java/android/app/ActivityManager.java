@@ -5390,8 +5390,8 @@ public class ActivityManager {
     }
 
     /**
-     * Returns "true" if the user interface is currently being messed with
-     * by a monkey.
+     * Returns "true" if the user interface is currently being messed with by a
+     * <a href="https://developer.android.com/studio/test/other-testing-tools/monkey">monkey</a>.
      */
     @RavenwoodRedirect
     public static boolean isUserAMonkey() {
