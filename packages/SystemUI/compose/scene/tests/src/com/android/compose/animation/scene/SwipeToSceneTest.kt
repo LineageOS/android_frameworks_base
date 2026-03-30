@@ -16,7 +16,13 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.util.Log
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -25,22 +31,35 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.overscroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
@@ -56,22 +75,39 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.RecordingOverscrollEffect.Companion.SemanticsKey
+import com.android.compose.animation.scene.RecordingOverscrollEffect.PerformFlingInvocation
+import com.android.compose.animation.scene.RecordingOverscrollEffectSubject.Companion.assertThat
 import com.android.compose.animation.scene.TestOverlays.OverlayA
 import com.android.compose.animation.scene.TestOverlays.OverlayB
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.TestScenes.SceneD
+import com.android.compose.animation.scene.inContent as inSemanticContent
 import com.android.compose.animation.scene.subjects.assertThat
+import com.android.compose.gesture.effect.OffsetOverscrollEffect
+import com.android.compose.modifiers.thenIf
+import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
+import com.google.common.truth.FailureMetadata
+import com.google.common.truth.FloatSubject
+import com.google.common.truth.Subject
+import com.google.common.truth.Truth.assertAbout
 import com.google.common.truth.Truth.assertThat
+import com.google.errorprone.annotations.CheckReturnValue
+import kotlinx.coroutines.CoroutineScope
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
-@RunWith(AndroidJUnit4::class)
-class SwipeToSceneTest {
+@RunWith(ParameterizedAndroidJunit4::class)
+class SwipeToSceneTest(val useOverscroll: Boolean) {
+
     companion object {
         private val LayoutWidth = 200.dp
         private val LayoutHeight = 400.dp
@@ -87,9 +123,15 @@ class SwipeToSceneTest {
         /** The middle-left of the layout, in pixels. */
         private val Density.middleLeft: Offset
             get() = Offset(0f, (LayoutHeight / 2).toPx())
+
+        @JvmStatic
+        @Parameters(name = "overscroll={0}")
+        fun getParams(): List<Boolean> = listOf(true, false)
     }
 
     @get:Rule val rule = createComposeRule()
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private fun layoutState(
         initialScene: SceneKey = SceneA,
@@ -100,30 +142,38 @@ class SwipeToSceneTest {
         }
     }
 
+    val mutableUserActionsSceneA =
+        mutableStateMapOf(Swipe.Left to SceneB, Swipe.Down to SceneC, Swipe.Up to SceneB)
+
     /** The content under test. */
     @Composable
     private fun TestContent(
         layoutState: SceneTransitionLayoutState,
         swipesEnabled: () -> Boolean = { true },
     ) {
-        SceneTransitionLayout(
+        SceneTransitionLayoutForTesting(
             state = layoutState,
             modifier = Modifier.size(LayoutWidth, LayoutHeight).testTag(TestElements.Foo.debugName),
         ) {
             scene(
                 key = SceneA,
-                userActions =
-                    if (swipesEnabled())
-                        mapOf(Swipe.Left to SceneB, Swipe.Down to SceneC, Swipe.Up to SceneB)
-                    else emptyMap(),
+                userActions = if (swipesEnabled()) mutableUserActionsSceneA else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
             scene(
                 key = SceneB,
                 userActions = if (swipesEnabled()) mapOf(Swipe.Right to SceneA) else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
             scene(
                 key = SceneC,
@@ -138,13 +188,21 @@ class SwipeToSceneTest {
                         )
                     else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
             scene(
                 key = SceneD,
                 userActions = if (swipesEnabled()) mapOf(Swipe.Up to SceneC) else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
         }
     }
@@ -1011,7 +1069,9 @@ class SwipeToSceneTest {
         // Swiping down from the middle of the screen leads to B.
         onRoot().performTouchInput {
             down(center)
-            moveBy(Offset(0f, touchSlop + 1f))
+            // crossing the touch slop must be a couple frames to keep the velocity below the
+            // fling threshold
+            moveBy(Offset(0f, touchSlop + 1f), delayMillis = 64)
         }
 
         var transition = assertThat(state.transitionState).isSceneTransition()
@@ -1171,6 +1231,320 @@ class SwipeToSceneTest {
         assertThat(state.transitionState).hasCurrentScene(SceneA)
     }
 
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipeUp_delegatesToSceneB() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, -touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneB)
+        }
+
+        val overscrollB = recordingOverscrollEffectOfContent(SceneB)
+        assertThat(overscrollB).overscrollDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -LayoutHeight.toPx())) }
+        assertThat(overscrollB).overscrollDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -50f)) }
+        assertThat(overscrollB).overscrollDistance().isEqualTo(-50f)
+
+        // No overscroll must have been reported on scene A
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        assertThat(overscrollA).hasNoScrollInvocations()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipeDown_delegatesToSceneC() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+        assertThat(overscrollC).overscrollDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, LayoutHeight.toPx())) }
+        assertThat(overscrollC).overscrollDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 50f)) }
+        assertThat(overscrollC).overscrollDistance().isEqualTo(50f)
+
+        // No overscroll must have been reported on scene A
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        assertThat(overscrollA).hasNoScrollInvocations()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipe_delegatesToSceneInDragDirection() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f)
+        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollA).hasNoScrollInvocations()
+        assertThat(overscrollA).overscrollDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f)
+        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollA).verticalScrollsContainExactly(-5f)
+        assertThat(overscrollA).overscrollDistance().isZero()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipe_whileInProgress_dispatchesToLast() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, LayoutHeight.toPx())) }
+
+        overscrollC.scrollInvocations.clear()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f)
+        assertThat(overscrollC).overscrollDistance().isEqualTo(10f)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f, -5f)
+        assertThat(overscrollC).overscrollDistance().isEqualTo(5f)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -6f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f, -5f, -6f)
+        assertThat(overscrollC).overscrollDistance().isZero()
+
+        // Up to now, all invocations were dispatched to C
+        overscrollC.scrollInvocations.clear()
+        assertThat(overscrollA).hasNoScrollInvocations()
+        assertThat(overscrollA).overscrollDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -6f)) }
+        assertThat(overscrollA).verticalScrollsContainExactly(-6f)
+        assertThat(overscrollA).overscrollDistance().isZero()
+
+        assertThat(overscrollC).hasNoScrollInvocations()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_applyToFlingCalledOnAllDelegates() = runSwipeTest {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput { down(middle) }
+        onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 5f)) }
+        onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
+
+        val overscrollA =
+            recordingOverscrollEffectOfContent(SceneA).also {
+                assertThat(it).verticalScrollsContainExactly(-5f)
+                assertThat(it).overscrollDistance().isZero()
+            }
+
+        val overscrollC =
+            recordingOverscrollEffectOfContent(SceneC).also {
+                assertThat(it).verticalScrollsContainExactly(5f)
+                assertThat(it).overscrollDistance().isZero()
+            }
+
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+
+        // Both overscroll must receive an applyToFling invocation at the end of the gesture
+        assertThat(overscrollA.applyToFlingInvocations).isNotEmpty()
+        assertThat(overscrollC.applyToFlingInvocations).isNotEmpty()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_flingToOtherScene_targetSceneReceivesVelocity() = runSwipeTest {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput { down(middle) }
+        onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+        val verticalGestureEndVelocity =
+            endOngoingGestureWithVerticalSwipe(
+                flingDistance = with(rule.density) { LayoutHeight.toPx() }
+            )
+
+        // Both overscrolls receive the full vertical gesture end velocity
+        assertThat(overscrollA).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+        assertThat(overscrollC).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+
+        // A is not the target and must not receive any remaining velocity
+        assertThat(overscrollA).hasSinglePerformFlingInvocationThat().consumedAllAvailableVelocity()
+
+        // C is must receive all the velocity that is left from STL fling
+        assertThat(overscrollC)
+            .hasSinglePerformFlingInvocationThat()
+            .hasSignificantRemainingVelocity(verticalGestureEndVelocity / 10)
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_beforePositionalUnderVelocityThreshold_sourceSceneReceivesVelocity() =
+        runSwipeTest {
+            assumeTrue(useOverscroll)
+
+            var touchSlop = 0f
+            val layoutState = layoutState()
+
+            mutableUserActionsSceneA[Swipe.Down] =
+                UserActionResult(SceneC, requiresFullDistanceSwipe = true)
+
+            setContentWithRecordingOverscrollFactory {
+                touchSlop = LocalViewConfiguration.current.touchSlop
+                TestContent(layoutState)
+            }
+
+            onRoot().performTouchInput { down(middle) }
+            onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+            assertThat(layoutState.transitionState).isSceneTransition().also {
+                assertThat(it).hasToScene(SceneC)
+            }
+
+            val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+            val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+            // swipe half the screen but slowly, for the velocity threshold not to kick in
+            val verticalGestureEndVelocity =
+                endOngoingGestureWithVerticalSwipe(
+                    flingDistance = with(rule.density) { LayoutHeight.toPx() } / 2,
+                    flingFrames = 60,
+                )
+
+            // direction is downwards
+            assertThat(verticalGestureEndVelocity).isGreaterThan(0)
+
+            // Both overscrolls receive the full vertical gesture end velocity
+            assertThat(overscrollA).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+            assertThat(overscrollC).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+
+            // due to requiresFullDistanceSwipe, the transition is aborted and the spring overshoot
+            // velocity is passed to A
+            assertThat(overscrollA)
+                .hasSinglePerformFlingInvocationThat()
+                .hasSignificantRemainingVelocity(-20f)
+
+            // C does not receive any overshoot velocity
+            assertThat(overscrollC)
+                .hasSinglePerformFlingInvocationThat()
+                .consumedAllAvailableVelocity()
+        }
+
+    /** Utility to end an ongoing gesture and return the vertical end velocity of it */
+    private fun ComposeContentTestRule.endOngoingGestureWithVerticalSwipe(
+        flingDistance: Float,
+        flingFrames: Int = 4,
+    ): Float {
+        var terminalVelocity = 0f
+
+        onRoot().performTouchInput {
+            // touch input must be dispatched over a few frames to ensure proper fling velocity is
+            // computed
+            val flingDuration = (flingFrames * 16) / 1000f
+            val flingVelocity = flingDistance / flingDuration
+            repeat(flingFrames) { moveBy(Offset(0f, flingDistance / flingFrames)) }
+            terminalVelocity = flingVelocity
+        }
+
+        // up() must be called in a separate performTouchInput block, otherwise the Compose test
+        // framework does not properly compute velocity.
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        return terminalVelocity
+    }
+
     /**
      * Runs the [testBody], and logs failures.
      *
@@ -1198,4 +1572,187 @@ class SwipeToSceneTest {
             onRoot().performTouchInput { up() }
             waitForIdle()
         }
+}
+
+private fun ComposeContentTestRule.setContentWithRecordingOverscrollFactory(
+    content: @Composable () -> Unit
+) {
+    setContent {
+        val scope = rememberCoroutineScope()
+        val overscrollFactory =
+            remember(scope) {
+                RecordingOverscrollFactory(scope, MotionScheme.standard().defaultSpatialSpec())
+            }
+
+        CompositionLocalProvider(LocalOverscrollFactory provides overscrollFactory) { content() }
+    }
+}
+
+private fun SemanticsNodeInteractionsProvider.recordingOverscrollEffectOfContent(
+    contentKey: ContentKey
+): RecordingOverscrollEffect {
+    return onNode(
+            keyIsDefined(SemanticsKey) and SemanticsMatcher.Companion.inSemanticContent(contentKey)
+        )
+        .fetchSemanticsNode()
+        .config[SemanticsKey]
+}
+
+private data class RecordingOverscrollFactory(
+    val animationScope: CoroutineScope,
+    val animationSpec: AnimationSpec<Float>,
+) : OverscrollFactory {
+    override fun createOverscrollEffect(): OverscrollEffect {
+        return RecordingOverscrollEffect(OffsetOverscrollEffect(animationScope, animationSpec))
+    }
+}
+
+private class RecordingOverscrollEffect(val delegate: OffsetOverscrollEffect) : OverscrollEffect {
+    val scrollInvocations = mutableListOf<Offset>()
+    val applyToFlingInvocations = mutableListOf<Velocity>()
+    val performFlingInvocations = mutableListOf<PerformFlingInvocation>()
+
+    data class PerformFlingInvocation(
+        val availableVelocity: Velocity,
+        val consumedVelocity: Velocity,
+    ) {
+        val remainingVelocity
+            get() = availableVelocity - consumedVelocity
+    }
+
+    override fun applyToScroll(
+        delta: Offset,
+        source: NestedScrollSource,
+        performScroll: (Offset) -> Offset,
+    ): Offset {
+        scrollInvocations.add(delta)
+        return delegate.applyToScroll(delta, source, performScroll)
+    }
+
+    override suspend fun applyToFling(
+        velocity: Velocity,
+        performFling: suspend (Velocity) -> Velocity,
+    ) {
+        applyToFlingInvocations.add(velocity)
+        delegate.applyToFling(velocity) { velocityIn ->
+            performFling(velocityIn).also { velocityOut ->
+                performFlingInvocations.add(PerformFlingInvocation(velocityIn, velocityOut))
+            }
+        }
+    }
+
+    val overscrollDistance
+        get() = delegate.overscrollDistance
+
+    override val isInProgress: Boolean
+        get() = delegate.isInProgress
+
+    override val node: DelegatableNode =
+        object : DelegatingNode(), SemanticsModifierNode {
+            init {
+                delegate(delegate.node)
+            }
+
+            override fun SemanticsPropertyReceiver.applySemantics() {
+                set(SemanticsKey, this@RecordingOverscrollEffect)
+            }
+        }
+
+    companion object {
+        val SemanticsKey =
+            SemanticsPropertyKey<RecordingOverscrollEffect>("RecordingOverscrollEffect")
+    }
+}
+
+private class RecordingOverscrollEffectSubject(
+    metadata: FailureMetadata,
+    private val actual: RecordingOverscrollEffect?,
+) : Subject(metadata, actual) {
+    fun overscrollDistance(): FloatSubject {
+        return check("overscrollDistance").that(actual?.overscrollDistance)
+    }
+
+    fun verticalScrollsContainExactly(vararg expected: Float) {
+        check("scrollInvocations")
+            .that(actual?.scrollInvocations?.map { it.y })
+            .containsExactlyElementsIn(expected.toList())
+            .inOrder()
+    }
+
+    fun hasNoScrollInvocations() {
+        check("scrollInvocations").that(actual?.scrollInvocations).isEmpty()
+    }
+
+    fun verticalFlingsContainExactly(vararg expected: Float, tolerance: Float = 0f) {
+        val actualFlings = actual?.applyToFlingInvocations?.map { it.y } ?: emptyList()
+        check("flingInvocations.size").that(actualFlings.size).isEqualTo(expected.size)
+        expected.forEachIndexed { index, expectedValue ->
+            assertThat(actualFlings[index]).isWithin(tolerance).of(expectedValue)
+        }
+    }
+
+    fun hasSingleVerticalFlingInvocation(expectedVelocity: Float) {
+        verticalFlingsContainExactly(expectedVelocity, tolerance = 1f)
+    }
+
+    fun hasNoFlingInvocations() {
+        check("flingInvocations").that(actual?.applyToFlingInvocations).isEmpty()
+    }
+
+    @CheckReturnValue
+    fun hasSinglePerformFlingInvocationThat(): PerformFlingInvocationSubject {
+        val invocations = actual?.performFlingInvocations ?: emptyList()
+        check("performFlingInvocations.size").that(invocations.size).isEqualTo(1)
+        return assertAbout(PerformFlingInvocationSubject.SubjectFactory)
+            .that(invocations.firstOrNull())
+    }
+
+    companion object {
+        private val SubjectFactory =
+            Factory<RecordingOverscrollEffectSubject, RecordingOverscrollEffect> { metadata, actual
+                ->
+                RecordingOverscrollEffectSubject(metadata, actual)
+            }
+
+        fun assertThat(actual: RecordingOverscrollEffect): RecordingOverscrollEffectSubject {
+            return assertAbout(SubjectFactory).that(actual)
+        }
+    }
+}
+
+private class PerformFlingInvocationSubject(
+    metadata: FailureMetadata,
+    private val actual: PerformFlingInvocation?,
+) : Subject(metadata, actual) {
+
+    @CheckReturnValue
+    fun availableVelocity(): FloatSubject {
+        return check("inVelocity").that(actual?.availableVelocity?.y)
+    }
+
+    @CheckReturnValue
+    fun consumedVelocity(): FloatSubject {
+        return check("consumedVelocity").that(actual?.consumedVelocity?.y)
+    }
+
+    fun consumedAllAvailableVelocity() {
+        check("outVelocity").that(actual?.remainingVelocity?.y).isWithin(0.01f).of(0f)
+    }
+
+    fun hasSignificantRemainingVelocity(minVelocityInDirection: Float) {
+        val remainingY = actual?.remainingVelocity?.y ?: 0f
+
+        if (minVelocityInDirection > 0f) {
+            assertThat(remainingY).isGreaterThan(minVelocityInDirection)
+        } else {
+            assertThat(remainingY).isLessThan(minVelocityInDirection)
+        }
+    }
+
+    companion object {
+        val SubjectFactory =
+            Factory<PerformFlingInvocationSubject, PerformFlingInvocation> { metadata, actual ->
+                PerformFlingInvocationSubject(metadata, actual)
+            }
+    }
 }

@@ -22,8 +22,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 
 /** An overscroll effect that ensures only a single fling animation is triggered. */
-internal class GestureEffect(private val delegate: OverscrollEffect) :
-    OverscrollEffect by delegate {
+internal class GestureEffect(val delegate: OverscrollEffect) : OverscrollEffect by delegate {
     private var shouldFling = false
 
     override fun applyToScroll(
