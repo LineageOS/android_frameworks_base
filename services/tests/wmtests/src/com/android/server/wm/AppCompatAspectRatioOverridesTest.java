@@ -35,7 +35,6 @@ import static org.junit.Assert.assertNotEquals;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.pm.ActivityInfo;
 import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.annotation.NonNull;
@@ -298,7 +297,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testHasFullscreenOverride_displayIgnoreActivitySizeRestrictionsTrue() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -311,7 +309,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testHasFullscreenOverride_displayIgnoreActivitySizeRestrictionsFalse() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -324,7 +321,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testPropFalse_displayIgnoreActivitySizeRestrictionsTrue_notOverridden() {
         runTestScenario((robot) -> {
             robot.prop().disable(PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
@@ -338,7 +334,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testPropTrue_displayIgnoreActivitySizeRestrictionsFalse_notOverridden() {
         runTestScenario((robot) -> {
             robot.prop().enable(PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
@@ -352,7 +347,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testNotInSizeCompatMode_displayIgnoreActivitySizeRestrictionsTrue() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -368,7 +362,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testInSizeCompatMode_displayIgnoreActivitySizeRestrictionsFalse() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {

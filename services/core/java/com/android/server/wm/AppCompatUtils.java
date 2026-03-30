@@ -36,8 +36,6 @@ import android.view.InsetsState;
 import android.view.WindowInsets;
 import android.window.AppCompatTransitionInfo;
 
-import com.android.window.flags.Flags;
-
 import java.util.function.BooleanSupplier;
 
 /**
@@ -106,8 +104,7 @@ final class AppCompatUtils {
     static boolean isDisplayIgnoreActivitySizeRestrictions(
             @NonNull ActivityRecord activityRecord) {
         final DisplayContent dc = activityRecord.mDisplayContent;
-        return Flags.vdmForceAppUniversalResizableApi() && dc != null
-                && dc.isDisplayIgnoreActivitySizeRestrictions();
+        return dc != null && dc.isDisplayIgnoreActivitySizeRestrictions();
     }
 
     /**
