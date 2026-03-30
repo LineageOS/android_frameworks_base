@@ -21958,6 +21958,17 @@ package android.hardware.hid {
 
 package android.hardware.input {
 
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class CustomizationTrigger implements android.os.Parcelable {
+    ctor public CustomizationTrigger(int, int);
+    method @NonNull public static android.hardware.input.CustomizationTrigger createTriggerForKey(int);
+    method public int describeContents();
+    method public int getCode();
+    method public int getType();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.input.CustomizationTrigger> CREATOR;
+    field public static final int TRIGGER_TYPE_KEY = 1; // 0x1
+  }
+
   public final class HostUsiVersion implements android.os.Parcelable {
     method public int describeContents();
     method public int getMajorVersion();
@@ -21967,11 +21978,13 @@ package android.hardware.input {
   }
 
   public final class InputManager {
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public void addPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger, @NonNull android.hardware.input.SystemAction);
     method @Nullable public android.hardware.input.HostUsiVersion getHostUsiVersion(@NonNull android.view.Display);
     method @Nullable public android.view.InputDevice getInputDevice(int);
     method public int[] getInputDeviceIds();
     method @FlaggedApi("com.android.input.flags.input_device_view_behavior_api") @Nullable public android.view.InputDevice.ViewBehavior getInputDeviceViewBehavior(int);
     method @FloatRange(from=0, to=1) public float getMaximumObscuringOpacityForTouch();
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public boolean isKeyAllowedForCustomization(int, int, int);
     method public boolean isStylusPointerIconEnabled();
     method public void registerInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener, android.os.Handler);
     method public void unregisterInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener);
@@ -21984,6 +21997,17 @@ package android.hardware.input {
     method public void onInputDeviceAdded(int);
     method public void onInputDeviceChanged(int);
     method public void onInputDeviceRemoved(int);
+  }
+
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class SystemAction implements android.os.Parcelable {
+    ctor public SystemAction(int);
+    method public int describeContents();
+    method public int getSystemActionType();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.input.SystemAction> CREATOR;
+    field public static final int PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_DOWN = 1; // 0x1
+    field public static final int PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE = 3; // 0x3
+    field public static final int PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_UP = 2; // 0x2
   }
 
 }

@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 import static com.android.input.flags.Flags.FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API;
 import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
@@ -1960,6 +1961,51 @@ public final class InputManager {
             return result;
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Adds a new peripheral customization for a given vendor ID and product ID.
+     * <p>
+     * This will remap a key on all connected peripheral devices matching the vendor and product ID
+     * to a different action.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @param trigger   the trigger for the customization.
+     * @param action    the action to be executed by the trigger.
+     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
+     *                                  connected, the {@code Trigger} contains an unsupported
+     *                                  {@code KeyCode}, or the {@code SystemAction} is unsupported.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public void addPeripheralCustomization(int vendorId, int productId,
+            @NonNull CustomizationTrigger trigger, @NonNull SystemAction action) {
+        try {
+            mIm.addPeripheralCustomization(
+                    new PeripheralCustomizationData(vendorId, productId, trigger, action));
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets whether a keycode can be customized on a device.
+     *
+     * @param vendorId  the vendor ID for the device.
+     * @param productId the product ID for the device.
+     * @param keyCode   the android keycode to check.
+     * @return true if the keycode can be customized on the device. False otherwise.
+     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
+     *                                  connected.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public boolean isKeyAllowedForCustomization(int vendorId, int productId,
+            @CustomizationTrigger.CustomizableKeyCode int keyCode) {
+        try {
+            return mIm.isKeyAllowedForCustomization(vendorId, productId, keyCode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
         }
     }
 

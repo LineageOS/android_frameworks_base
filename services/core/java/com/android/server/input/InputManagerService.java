@@ -51,6 +51,7 @@ import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlInputGestureData;
+import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.IInputDeviceBatteryListener;
 import android.hardware.input.IInputDeviceBatteryState;
@@ -80,6 +81,7 @@ import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.KeyGlyphMap;
 import android.hardware.input.KeyboardLayout;
 import android.hardware.input.KeyboardLayoutSelectionResult;
+import android.hardware.input.PeripheralCustomizationData;
 import android.hardware.input.TouchCalibration;
 import android.hardware.input.ViewBehaviorConfig;
 import android.hardware.input.VirtualDpadConfig;
@@ -398,6 +400,9 @@ public class InputManagerService extends IInputManager.Stub
     // Manages Keyboard glyphs for specific keyboards
     private final KeyboardGlyphManager mKeyboardGlyphManager;
 
+    // Manages input device customizations
+    private final PeripheralCustomizationController mPeripheralCustomizationController;
+
     // Manages loading PointerIcons
     private final PointerIconCache mPointerIconCache;
 
@@ -549,6 +554,11 @@ public class InputManagerService extends IInputManager.Stub
                 NativeInputManagerService nativeService) {
             return new KeyboardBacklightController(mContext, nativeService, mLooper);
         }
+
+        PeripheralCustomizationController getPeripheralCustomizationController(
+                InputDeviceRemapper inputDeviceRemapper) {
+            return new PeripheralCustomizationController(mContext, inputDeviceRemapper);
+        }
     }
 
     public InputManagerService(Context context) {
@@ -590,6 +600,8 @@ public class InputManagerService extends IInputManager.Stub
                 injector.getLooper());
         mInputDeviceRemapper = new InputDeviceRemapper(mContext, mNative, injector.getLooper(),
                 injector.getIoLooper(), mInputDataStore);
+        mPeripheralCustomizationController = injector
+                .getPeripheralCustomizationController(mInputDeviceRemapper);
         mKeyboardGlyphManager = new KeyboardGlyphManager(mContext, injector.getLooper());
         mPointerIconCache = new PointerIconCache(mContext, mNative);
 
@@ -720,6 +732,9 @@ public class InputManagerService extends IInputManager.Stub
         mPointerIconCache.systemRunning();
         mKeyboardGlyphManager.systemRunning();
         mKeyGestureController.systemRunning();
+        if (com.android.hardware.input.Flags.enablePoemInputCustomization()) {
+            mPeripheralCustomizationController.systemRunning();
+        }
 
         if (AttentionManagerService.isInteractionProviderServiceEnabled(mContext)) {
             mNative.setInteractionProviderService(
@@ -3542,6 +3557,19 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     @Override
+    public void addPeripheralCustomization(@NonNull PeripheralCustomizationData customizationData) {
+        Objects.requireNonNull(customizationData);
+        mPeripheralCustomizationController.addPeripheralCustomization(customizationData);
+    }
+
+    @Override
+    public boolean isKeyAllowedForCustomization(int vendorId, int productId,
+            @CustomizationTrigger.CustomizableKeyCode int keyCode) {
+        return mPeripheralCustomizationController.isKeyAllowedForCustomization(vendorId,
+                productId, keyCode);
+    }
+
+    @Override
     public void resetLockedModifierState() {
         mNative.resetLockedModifierState();
     }
@@ -3605,6 +3633,7 @@ public class InputManagerService extends IInputManager.Stub
 
     private void handleCurrentUserChanged(@UserIdInt int userId) {
         mKeyGestureController.setCurrentUserId(userId);
+        mPeripheralCustomizationController.setCurrentUserId(userId);
         if (com.android.hardware.input.Flags.controllerRemapping()) {
             mInputDeviceRemapper.setCurrentUserId(userId);
         }
