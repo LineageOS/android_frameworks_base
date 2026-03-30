@@ -330,10 +330,6 @@ public interface DomainVerificationManagerInternal {
      * to
      * re-verify them when it gets the chance.
      */
-    /*
-     * TODO(b/170746586): Figure out how to verify that package signatures match at snapshot time
-     *  and restore time.
-     */
     void restoreSettings(@NonNull Computer snapshot, @NonNull TypedXmlPullParser parser)
             throws IOException, XmlPullParserException;
 
