@@ -22,6 +22,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.service.notification.StatusBarNotification
+import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
@@ -32,14 +33,24 @@ import dagger.assisted.AssistedInject
 
 class NotificationContentViewModelImpl
 @AssistedInject
-constructor(@Assisted private val sbn: StatusBarNotification, private val context: Context) :
-    NotificationContentViewModel {
+constructor(
+    @Assisted private val sbn: StatusBarNotification,
+    private val context: Context,
+    appIconProvider: AppIconProvider,
+) : NotificationContentViewModel {
 
     private val notification = sbn.notification
     private val style = notification.notificationStyle
 
-    // TODO: Map to actual app icon.
-    override val appIcon: Drawable = ColorDrawable(Color.WHITE)
+    override val appIcon: Drawable =
+        runCatching { // TODO: Remove this when we add small icon support.
+                appIconProvider.getOrFetchAppIcon(
+                    packageName = sbn.packageName,
+                    userHandle = sbn.user,
+                    instanceKey = "COMPOSE",
+                )
+            }
+            .getOrDefault(ColorDrawable(Color.WHITE))
 
     // TODO: Load asynchronously, handle scaling and other edge cases.
     override val largeIcon: Drawable? = notification.getLargeIcon()?.loadDrawable(context)

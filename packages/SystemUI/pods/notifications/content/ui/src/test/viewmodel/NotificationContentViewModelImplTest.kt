@@ -25,6 +25,7 @@ import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.content.icon.mockAppIconProvider
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -134,6 +135,6 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
                 null,
                 0L,
             )
-        return NotificationContentViewModelImpl(sbn, applicationContext)
+        return NotificationContentViewModelImpl(sbn, applicationContext, kosmos.mockAppIconProvider)
     }
 }

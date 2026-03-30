@@ -18,26 +18,23 @@ package com.android.systemui.notifications.content.ui.composable.component
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 
 @Composable
 internal fun AppIcon(drawable: Drawable, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.size(40.dp).clip(CircleShape).background(Color.White)) {
+    Box(modifier = modifier.size(40.dp)) {
         Image(
             painter = rememberDrawablePainter(drawable),
             contentDescription = null,
