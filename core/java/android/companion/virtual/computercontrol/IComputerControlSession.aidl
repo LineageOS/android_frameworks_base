@@ -44,7 +44,8 @@ interface IComputerControlSession {
     void handOverApplications();
 
     /* Injects a tap event into the trusted virtual display. */
-    void tap(int x, int y);
+    @nullable
+    ICancellationSignal tap(int x, int y, in IInteractionResultReceiver receiver);
 
     /* Injects a swipe event into the trusted virtual display. */
     @nullable
@@ -74,7 +75,8 @@ interface IComputerControlSession {
             in IInteractionResultReceiver receiver);
 
     /** Performs computer control action on the computer control display. */
-    void performAction(int actionCode);
+    @nullable
+    ICancellationSignal performAction(int actionCode, in IInteractionResultReceiver receiver);
 
     /** Attaches a notification to the session, to make it non-dismissable. */
     // TODO(b/483645569): Remove when agents start passing a notification as part of the

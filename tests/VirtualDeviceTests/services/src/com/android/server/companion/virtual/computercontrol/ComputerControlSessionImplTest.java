@@ -219,9 +219,9 @@ public class ComputerControlSessionImplTest {
     }
 
     private static final List<Interactor> ALL_INTERACTIONS = List.of(
-            (session) -> session.tap(0, 0), (session) -> session.swipe(0, 0, 1, 1, null),
+            (session) -> session.tap(0, 0, null), (session) -> session.swipe(0, 0, 1, 1, null),
             (session) -> session.longPress(0, 0, null),
-            (session) -> session.performAction(ComputerControlSession.ACTION_GO_BACK),
+            (session) -> session.performAction(ComputerControlSession.ACTION_GO_BACK, null),
             (session) -> session.insertText("text", true, true, null)
     );
 
@@ -769,7 +769,9 @@ public class ComputerControlSessionImplTest {
     @Test
     public void tap_sendsTouchscreenEvents() throws Exception {
         createComputerControlSession(mDefaultParams);
-        mSession.tap(60, 200);
+        mSession.tap(60, 200, mInteractionResultReceiver);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
                 new MatchesTouchEvent(60, 200, VirtualTouchEvent.ACTION_DOWN)));
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
@@ -843,7 +845,7 @@ public class ComputerControlSessionImplTest {
         verify(mInteractionResultReceiver, times(3)).onInteractionResult(
                 IInteractionResultReceiver.Result.FAILED);
 
-        mSession.tap(500, 600);
+        mSession.tap(500, 600, mInteractionResultReceiver);
         verify(mVirtualTouchscreen, times(4)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
         verify(mInteractionResultReceiver, times(4)).onInteractionResult(
@@ -889,7 +891,7 @@ public class ComputerControlSessionImplTest {
             @Override
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
-                session.tap(1, 1);
+                session.tap(1, 1, null);
             }
         },
         INSERT_TEXT {
@@ -903,7 +905,7 @@ public class ComputerControlSessionImplTest {
             @Override
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
-                session.performAction(ComputerControlSession.ACTION_GO_BACK);
+                session.performAction(ComputerControlSession.ACTION_GO_BACK, null);
             }
         },
         LAUNCH_APPLICATION {
@@ -1044,7 +1046,9 @@ public class ComputerControlSessionImplTest {
             throws RemoteException {
         createComputerControlSession(mDefaultParams);
 
-        mSession.performAction(ComputerControlSession.ACTION_GO_BACK);
+        mSession.performAction(ComputerControlSession.ACTION_GO_BACK, mInteractionResultReceiver);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
         verify(mVirtualDpad).sendKeyEvent(argThat(
                 new MatchesVirtualKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN)));
         verify(mVirtualDpad).sendKeyEvent(argThat(

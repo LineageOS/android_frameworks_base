@@ -140,8 +140,14 @@ public class ComputerControlSessionTest {
 
     @Test
     public void performAction_performsAction() throws RemoteException {
-        mSession.performAction(ComputerControlSession.ACTION_GO_BACK);
-        verify(mMockSession).performAction(eq(ComputerControlSession.ACTION_GO_BACK));
+        mSession.performAction(ComputerControlSession.ACTION_GO_BACK, null, mExecutor,
+                mOutcomeReceiver);
+        verify(mMockSession).performAction(eq(ComputerControlSession.ACTION_GO_BACK),
+                mResultReceiverCaptor.capture());
+
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
     }
 
     @Test
@@ -225,30 +231,46 @@ public class ComputerControlSessionTest {
 
     @Test
     public void tap_taps() throws RemoteException {
-        mSession.tap(1, 2);
-        verify(mMockSession).tap(eq(1), eq(2));
+        mSession.tap(1, 2, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(1), eq(2), mResultReceiverCaptor.capture());
+
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
     }
 
     @Test
     public void tapNotInRange_throws() {
         // Negative coordinates
-        assertThrows(IllegalArgumentException.class, () -> mSession.tap(-1, 2));
-        assertThrows(IllegalArgumentException.class, () -> mSession.tap(1, -2));
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.tap(-1, 2, null, mExecutor, mOutcomeReceiver));
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.tap(1, -2, null, mExecutor, mOutcomeReceiver));
 
         // Coordinates outside of display bounds
-        assertThrows(IllegalArgumentException.class, () -> mSession.tap(WIDTH, 2));
-        assertThrows(IllegalArgumentException.class, () -> mSession.tap(1, HEIGHT));
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.tap(WIDTH, 2, null, mExecutor, mOutcomeReceiver));
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.tap(1, HEIGHT, null, mExecutor, mOutcomeReceiver));
     }
 
     @Test
     public void tap_atBounds_succeeds() throws RemoteException {
         // Top-left corner
-        mSession.tap(0, 0);
-        verify(mMockSession).tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
+
+        clearInvocations(mMockSession, mOutcomeReceiver);
 
         // Bottom-right corner
-        mSession.tap(WIDTH - 1, HEIGHT - 1);
-        verify(mMockSession).tap(WIDTH - 1, HEIGHT - 1);
+        mSession.tap(WIDTH - 1, HEIGHT - 1, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(WIDTH - 1), eq(HEIGHT - 1), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
     }
 
     @Test
@@ -474,7 +496,10 @@ public class ComputerControlSessionTest {
     public void setStabilityListener_waitsForFirstFrame() throws Exception {
         mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
 
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
@@ -495,7 +520,11 @@ public class ComputerControlSessionTest {
         var a11yProxy = mProxyCaptor.getValue();
         mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
         verify(mMockStabilityListener, Mockito.after(100).never()).onSessionStable();
@@ -518,7 +547,11 @@ public class ComputerControlSessionTest {
 
         mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
 
@@ -532,18 +565,25 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void setStabilityListener_additionalInteractions_extendsTimeout() {
+    public void setStabilityListener_additionalInteractions_extendsTimeout() throws Exception {
         drawFrame(mSurface);
 
         mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
 
         for (int i = 0; i < 4; i++) {
             SystemClock.sleep(60);
-            mSession.tap(0, 0);
+            mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+            verify(mMockSession, times(i + 2)).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+            mResultReceiverCaptor.getValue().onInteractionResult(
+                    IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
         }
         verify(mMockStabilityListener, never()).onSessionStable();
 
@@ -567,7 +607,10 @@ public class ComputerControlSessionTest {
 
         mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
 
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
@@ -585,7 +628,11 @@ public class ComputerControlSessionTest {
 
         mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
         a11yProxy.onAccessibilityEvent(null);
@@ -618,7 +665,11 @@ public class ComputerControlSessionTest {
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
 
-        mSession.tap(0, 0);
+        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
         verify(mMockStabilityListener, timeout(100))
                 .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
 

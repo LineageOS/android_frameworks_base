@@ -504,9 +504,30 @@ public final class ComputerControlSession implements AutoCloseable {
 
     /**
      * Sends a tap event to the computer control session for the given coordinates.
+     *
+     * @deprecated Instead, use
+     * {@link #tap(int, int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
-        mSession.tap(x, y);
+        mSession.tap(x, y, null, null, null);
+    }
+
+    /**
+     * Sends a tap event to the computer control session for the given coordinates.
+     *
+     * @param x                  the x coordinate for the tap
+     * @param y                  the y coordinate for the tap
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        mSession.tap(x, y, cancellationSignal, executor, wrapOutcomeReceiver(receiver));
     }
 
     /**
@@ -631,9 +652,30 @@ public final class ComputerControlSession implements AutoCloseable {
 
     /**
      * Perform provided action on the display associated with the {@link ComputerControlSession}.
+     *
+     * @deprecated Instead, use
+     * {@link #performAction(int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void performAction(@Action int actionCode) {
-        mSession.performAction(actionCode);
+        mSession.performAction(actionCode, null, null, null);
+    }
+
+    /**
+     * Perform provided action on the display associated with the {@link ComputerControlSession}.
+     *
+     * @param actionCode         the code of the action to perform
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void performAction(@Action int actionCode,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        mSession.performAction(actionCode, cancellationSignal, executor,
+                wrapOutcomeReceiver(receiver));
     }
 
     /**

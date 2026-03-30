@@ -677,15 +677,28 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>The coordinates are in relative display space, e.g. (0.5, 0.5) is the center of the
      * display.</p>
+     *
+     * @param x                  the x coordinate for the tap
+     * @param y                  the y coordinate for the tap
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
-    public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
+    public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
         validateTouchCoordinates(x, y);
+        ICancellationSignal syncSignal;
         try {
-            mSession.tap(x, y);
+            syncSignal = mSession.tap(x, y, createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
     /**
@@ -788,14 +801,29 @@ public final class ComputerControlSession implements AutoCloseable {
         }
     }
 
-    /** Perform provided action on the trusted virtual display. */
-    public void performAction(@Action int actionCode) {
+    /**
+     * Perform provided action on the trusted virtual display.
+     *
+     * @param actionCode         the code of the action to perform
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void performAction(@Action int actionCode,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        ICancellationSignal syncSignal;
         try {
-            mSession.performAction(actionCode);
+            syncSignal = mSession.performAction(actionCode,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
     /** Creates an interactive virtual display, mirroring the trusted one. */

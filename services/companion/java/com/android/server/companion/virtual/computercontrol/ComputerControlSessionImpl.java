@@ -698,14 +698,21 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
-    public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y) throws RemoteException {
+    @Nullable
+    public ICancellationSignal tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            IInteractionResultReceiver receiver) throws RemoteException {
         if (shouldDisallowInteractions("tap")) {
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
         }
-        cancelOngoingInputInteraction();
-        mVirtualTouchscreen.sendTouchEvent(createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
-        mVirtualTouchscreen.sendTouchEvent(createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
         mStatsController.onTap();
+        return performAsyncInteraction(receiver, result -> () -> {
+            mVirtualTouchscreen.sendTouchEvent(
+                    createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
+            mVirtualTouchscreen.sendTouchEvent(
+                    createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
+            result.send(IInteractionResultReceiver.Result.SUCCESS);
+        });
     }
 
     @Override
@@ -741,22 +748,26 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
-    public void performAction(@ComputerControlSession.Action int actionCode)
-            throws RemoteException {
+    @Nullable
+    public ICancellationSignal performAction(@ComputerControlSession.Action int actionCode,
+            IInteractionResultReceiver receiver) throws RemoteException {
         if (shouldDisallowInteractions("performAction")) {
-            return;
-        }
-        cancelOngoingInputInteraction();
-        if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
-            mVirtualDpad.sendKeyEvent(
-                    createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
-            mVirtualDpad.sendKeyEvent(
-                    createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
-        } else {
-            Slog.e(TAG, "Invalid action code for performAction: " + actionCode);
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
         }
         mStatsController.onPerformAction(actionCode);
+        return performAsyncInteraction(receiver, result -> () -> {
+            if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
+                mVirtualDpad.sendKeyEvent(
+                        createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
+                mVirtualDpad.sendKeyEvent(
+                        createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
+                result.send(IInteractionResultReceiver.Result.SUCCESS);
+            } else {
+                Slog.e(TAG, "Invalid action code for performAction: " + actionCode);
+                result.send(IInteractionResultReceiver.Result.FAILED);
+            }
+        });
     }
 
     @Override
@@ -1717,7 +1728,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         void run();
 
-        void cancel(boolean isRemoteCancelRequest);
+        default void cancel(boolean isRemoteCancelRequest) {}
     }
 
     private static void deliverResult(@Nullable IInteractionResultReceiver receiver,
