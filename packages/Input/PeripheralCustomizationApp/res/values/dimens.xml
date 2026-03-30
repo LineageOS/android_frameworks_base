@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<resources>
+    <dimen name="spacing_normal">16.dp</dimen>
+    <dimen name="spacing_small">8.dp</dimen>
+    <dimen name="button_height">56.dp</dimen>
+    <dimen name="row_height">90.dp</dimen>
+    <dimen name="card_corner">12.dp</dimen>
+    <dimen name="avatar_size">48.dp</dimen>
+    <dimen name="progress_bar_height">6dp</dimen>
+    <dimen name="text_size_main">14.sp</dimen>
+    <item name="text_size_header" format="dimension" type="dimen">18.sp</item>
+    <item name="font_size_button" format="dimension" type="dimen">16.sp</item>
+    <item name="font_size_title" format="dimension" type="dimen">16.sp</item>
+    <item name="font_size_icon_label" format="dimension" type="dimen">24.sp</item>
+    <item name="font_size_small" format="dimension" type="dimen">12.sp</item>
+    <item name="font_size_mapping" format="dimension" type="dimen">15.sp</item>
+</resources>
