@@ -350,7 +350,7 @@ public class SettingsProvider extends ContentProvider {
     }
 
     private static final boolean ENABLE_REDACTED_VALUE_FOR_READABLE =
-            android.provider.Flags.enableRedactedValueForReadable();
+            android.provider.Flags.enableRedactedValueForReadableV2();
 
     private static final Set<String> sAllSecureSettings = new ArraySet<>();
     private static final Set<String> sReadableSecureSettings = new ArraySet<>();
