@@ -16,10 +16,10 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
+import android.content.packageManager
 import com.android.systemui.keyboard.shortcut.fakeLauncherApps
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
-import com.android.systemui.notifications.content.icon.realAppIconProvider
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.notificationRulesLogBuffer
 import com.android.systemui.user.data.repository.fakeUserRepository
@@ -28,9 +28,9 @@ val Kosmos.realConversationPartnersRepository by
     Kosmos.Fixture {
         ConversationPartnersRepositoryImpl(
             fakeLauncherApps.launcherApps,
+            packageManager,
             fakePerUserServicesRepository,
             backgroundDispatcher = testDispatcher,
-            realAppIconProvider,
             fakeUserRepository,
             notificationRulesLogBuffer,
         )

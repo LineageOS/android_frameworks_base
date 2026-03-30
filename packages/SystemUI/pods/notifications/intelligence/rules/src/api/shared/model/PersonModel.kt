@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.shared.model
 
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.net.Uri
 
@@ -46,8 +45,8 @@ sealed interface PersonModel {
         override val displayLabel: String,
         /** The main icon representing this conversation partner. */
         val avatarIcon: Icon,
-        /** The icon representing which app this conversation is in. */
-        val appBadgeIcon: Drawable?,
+        /** Information about the app this conversation is in. */
+        val app: AppModel,
     ) : PersonModel
 }
 

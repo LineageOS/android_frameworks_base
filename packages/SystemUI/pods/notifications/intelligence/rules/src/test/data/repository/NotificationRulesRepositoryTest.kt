@@ -26,7 +26,6 @@ import android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT_AND_ALERT
 import android.app.NotificationRule.Action.PRIMARY_ACTION_LOW
 import android.app.notificationManager
 import android.graphics.drawable.Icon
-import android.graphics.drawable.ShapeDrawable
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
@@ -1436,12 +1435,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
         private const val FAKE_APP_UID = 13
         private val FAKE_APP =
-            AppModel(
-                uid = FAKE_APP_UID,
-                label = "app label",
-                icon = ShapeDrawable(),
-                packageName = "app.name",
-            )
+            AppModel(uid = FAKE_APP_UID, label = "app label", packageName = "app.name")
 
         private const val FAKE_CONVERSATION_ID_1 = "5ab"
         private const val FAKE_CONVERSATION_ID_2 = "6cd"
@@ -1453,14 +1447,14 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                 id = FAKE_CONVERSATION_ID_1,
                 displayLabel = "Conversation #1",
                 avatarIcon = FAKE_CONVERSATION_ICON_1,
-                appBadgeIcon = null,
+                app = FAKE_APP,
             )
         private val FAKE_CONVERSATION_PARTNER_2 =
             PersonModel.ConversationPartner(
                 id = FAKE_CONVERSATION_ID_2,
                 displayLabel = "Conversation #2",
                 avatarIcon = FAKE_CONVERSATION_ICON_2,
-                appBadgeIcon = null,
+                app = FAKE_APP,
             )
     }
 }

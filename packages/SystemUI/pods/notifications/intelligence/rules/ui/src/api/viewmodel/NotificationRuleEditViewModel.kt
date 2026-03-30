@@ -20,6 +20,7 @@ import android.annotation.Px
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
@@ -58,11 +59,14 @@ public interface NotificationRuleEditViewModel {
     /** Fetches all people whose name matches [searchQuery]. */
     suspend fun fetchPeople(searchQuery: String): List<PersonModel>
 
+    /** Fetches all apps installed on the device. */
+    suspend fun fetchInstalledApps(context: Context): List<AppModel>
+
     /** Loads the photo thumbnail for a contact from the given [uri]. */
     suspend fun loadContactBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap?
 
-    /** Fetches all apps installed on the device. */
-    public suspend fun fetchInstalledApps(context: Context): List<AppModel>
+    /** Loads the icon for the given app. */
+    suspend fun loadAppIcon(app: AppModel): Drawable?
 
     /**
      * Saves the current version of [rule]. [isErrorVisible] will update based on whether the rule

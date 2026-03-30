@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.shared.model
 
-import android.graphics.drawable.ShapeDrawable
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -259,12 +258,6 @@ class DraftRuleModelTest : SysuiTestCase() {
     companion object {
         private val FAKE_CONTACT =
             PersonModel.Contact(lookupUri = "key".toUri(), name = "name", photoUri = "uri".toUri())
-        private val FAKE_APP =
-            AppModel(
-                uid = 13,
-                label = "app label",
-                icon = ShapeDrawable(),
-                packageName = "app.name",
-            )
+        private val FAKE_APP = AppModel(uid = 13, label = "app label", packageName = "app.name")
     }
 }

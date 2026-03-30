@@ -17,6 +17,7 @@
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleValue
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RulesScreenViewState
@@ -61,7 +63,14 @@ fun PeopleChoiceScreen(
         fetchSearchResults = { query -> viewModel.fetchPeople(query) },
         sortKey = { it.displayLabel },
         uniqueId = { it.id },
-        icon = { PersonIcon(it, EditScreenDimens.iconSize, viewModel::loadContactBitmapFromUri) },
+        icon = {
+            PersonIcon(
+                it,
+                EditScreenDimens.iconSize,
+                viewModel::loadContactBitmapFromUri,
+                viewModel::loadAppIcon,
+            )
+        },
         text = { it.displayLabel },
     )
 }
@@ -71,6 +80,7 @@ fun PersonIcon(
     model: PersonModel,
     size: Dp,
     loadContactBitmap: suspend (Uri, Int) -> Bitmap?,
+    loadAppIcon: suspend (AppModel) -> Drawable?,
     modifier: Modifier = Modifier,
 ) {
     when (model) {
@@ -82,7 +92,12 @@ fun PersonIcon(
                 modifier = modifier.size(size),
             )
         is PersonModel.ConversationPartner ->
-            ConversationPartnerIcon(model, size = size, modifier = modifier.size(size))
+            ConversationPartnerIcon(
+                model,
+                size = size,
+                loadAppIcon = loadAppIcon,
+                modifier = modifier.size(size),
+            )
     }
 }
 
@@ -111,6 +126,7 @@ private fun ContactIcon(
 private fun ConversationPartnerIcon(
     model: PersonModel.ConversationPartner,
     size: Dp,
+    loadAppIcon: suspend (AppModel) -> Drawable?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -120,9 +136,10 @@ private fun ConversationPartnerIcon(
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
         )
-        Image(
-            rememberDrawablePainter(model.appBadgeIcon),
-            contentDescription = null,
+        // Add a badge in the bottom-right corner with app attribution
+        AppIcon(
+            appModel = model.app,
+            loadAppIcon = loadAppIcon,
             modifier = Modifier.size(size * 0.42f).align(Alignment.BottomEnd),
         )
     }

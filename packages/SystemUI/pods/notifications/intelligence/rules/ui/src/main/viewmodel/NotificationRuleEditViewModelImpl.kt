@@ -18,9 +18,12 @@ package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 
 import android.annotation.Px
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.UserHandle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +31,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ContactsInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ConversationPartnersInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.InstalledAppsInteractor
@@ -60,6 +64,7 @@ constructor(
     private val contactsInteractor: ContactsInteractor,
     private val conversationPartnersInteractor: ConversationPartnersInteractor,
     private val installedAppsInteractor: InstalledAppsInteractor,
+    private val appIconProvider: AppIconProvider,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Application private val applicationScope: CoroutineScope,
     @NotificationRulesLog logBuffer: LogBuffer,
@@ -155,6 +160,23 @@ constructor(
 
     override suspend fun loadContactBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap? {
         return contactsInteractor.loadBitmapFromUri(uri, sizePx)
+    }
+
+    override suspend fun loadAppIcon(app: AppModel): Drawable? {
+        return withContext(backgroundDispatcher) {
+            try {
+                appIconProvider.getOrFetchAppIcon(
+                    app.packageName,
+                    UserHandle.of(UserHandle.getUserId(app.uid)),
+                    instanceKey = "notificationRule:edit",
+                )
+            } catch (_: PackageManager.NameNotFoundException) {
+                logger.w({ "Unable to fetch app icon for package $str1" }) {
+                    str1 = app.packageName
+                }
+                null
+            }
+        }
     }
 
     override suspend fun fetchInstalledApps(context: Context): List<AppModel> {

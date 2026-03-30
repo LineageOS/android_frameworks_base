@@ -19,12 +19,11 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 import android.app.people.ConversationChannel
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.notifications.content.icon.AppIconProvider
+import com.android.systemui.notifications.intelligence.rules.data.repository.InstalledAppHelper.fetchAppModel
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -39,9 +38,9 @@ class ConversationPartnersRepositoryImpl
 @Inject
 constructor(
     private val launcherApps: LauncherApps,
+    private val packageManager: PackageManager,
     private val perUserServicesRepository: PerUserServicesRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
-    private val appIconProvider: AppIconProvider,
     private val userRepository: UserRepository,
     @NotificationRulesLog logBuffer: LogBuffer,
 ) : ConversationPartnersRepository {
@@ -64,6 +63,7 @@ constructor(
             return emptyList()
         }
         return withContext(backgroundDispatcher) {
+            val currentUser = userRepository.selectedUser.value.userInfo
             val recentConversations: List<ConversationChannel> =
                 currentPeopleManager.recentConversations.getList() as List<ConversationChannel>
 
@@ -75,22 +75,14 @@ constructor(
                         id = it.id,
                         displayLabel = it.label.toString(),
                         avatarIcon = icon,
-                        appBadgeIcon = fetchAppBadgeIcon(it.`package`),
+                        app =
+                            fetchAppModel(
+                                packageName = it.`package`,
+                                userId = currentUser.id,
+                                packageManager = packageManager,
+                            ),
                     )
                 }
-        }
-    }
-
-    private fun fetchAppBadgeIcon(packageName: String): Drawable? {
-        return try {
-            appIconProvider.getOrFetchAppIcon(
-                packageName,
-                userRepository.selectedUser.value.userInfo.userHandle,
-                instanceKey = "rule:conversation",
-            )
-        } catch (_: PackageManager.NameNotFoundException) {
-            logger.w({ "Could not fetch app icon for package=$str1" }) { str1 = packageName }
-            null
         }
     }
 }
