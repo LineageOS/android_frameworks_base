@@ -21,12 +21,14 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.Assert.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.content.Context;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -255,7 +257,8 @@ public class LockPatternViewTest {
         mLockPatternView.onTouchEvent(
                 MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 1f, 1f, 1));
         assertThat(mLockPatternView.getInputMode(), is(LockPatternView.InputMode.Swipe));
-        verify(mPatternListener).onPatternCleared();
+        // One call from switchInputMode, another from handleActionDown
+        verify(mPatternListener, times(2)).onPatternCleared();
     }
 
     @UiThreadTest
@@ -284,10 +287,16 @@ public class LockPatternViewTest {
         mLockPatternView.setOnPatternListener(mPatternListener);
         mouseClick(mLockPatternView, mDot1x, mDot1y);
         mouseClick(mLockPatternView, mDot3x, mDot3y);
-        verify(mPatternListener, times(2)).onPatternDetected(mCellsArgumentCaptor.capture(), any());
+        verify(mPatternListener, times(2)).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
         List<LockPatternView.Cell> patternCells = mCellsArgumentCaptor.getValue();
         assertThat(patternCells, hasSize(3));
-        verify(mPatternListener, times(3)).onPatternCellAdded(any(), any());
+        assertThat(patternCells, contains(
+                LockPatternView.Cell.of(0, 0),
+                LockPatternView.Cell.of(0, 1),
+                LockPatternView.Cell.of(0, 2)));
+        verify(mPatternListener, times(3)).onPatternCellAdded(any(),
+                eq(LockPatternView.InputMode.Click));
     }
 
     @UiThreadTest
@@ -302,6 +311,198 @@ public class LockPatternViewTest {
         mLockPatternView.onTouchEvent(
                 MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 1f, 1f, 1));
         assertThat(mLockPatternView.getInputMode(), is(LockPatternView.InputMode.Swipe));
+    }
+
+    @UiThreadTest
+    @Test
+    public void keyboardNavigation_movesFocusAndSelectsFocusedCell() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.setOnPatternListener(mPatternListener);
+        mLockPatternView.requestFocus();
+
+        // 1. Initially focus should be on (0,0) index 0.
+        // Press TAB once to show focus if it was hidden, or move to next.
+        // The first tab usually just makes the focus visible at the current (first) position.
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_TAB, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_TAB));
+
+        // 2. Press TAB again to move from (0,0) to (0,1) index 1.
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_TAB, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_TAB));
+
+        // 3. Press ENTER to select the currently focused cell (should be (0,1)).
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_ENTER));
+
+        verify(mPatternListener).onPatternStart(eq(LockPatternView.InputMode.Click));
+        verify(mPatternListener).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
+        assertThat(mCellsArgumentCaptor.getValue(), contains(LockPatternView.Cell.of(0, 1)));
+    }
+
+    @UiThreadTest
+    @Test
+    public void numericKeys_selectsCells() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.setOnPatternListener(mPatternListener);
+
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_1, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_1));
+        verify(mPatternListener).onPatternStart(eq(LockPatternView.InputMode.Click));
+        verify(mPatternListener).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
+        assertThat(mCellsArgumentCaptor.getValue(), contains(LockPatternView.Cell.of(0, 0)));
+
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_5, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_5));
+        verify(mPatternListener, times(2)).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
+        assertThat(mCellsArgumentCaptor.getValue(),
+                contains(LockPatternView.Cell.of(0, 0), LockPatternView.Cell.of(1, 1)));
+    }
+
+    @UiThreadTest
+    @Test
+    public void clickMode_clickAlreadySelectedCell_isIgnored() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.setOnPatternListener(mPatternListener);
+
+        mouseClick(mLockPatternView, mDot1x, mDot1y); // (0,0)
+        mouseClick(mLockPatternView, mDot2x, mDot2y); // (0,1)
+        mouseClick(mLockPatternView, mDot1x, mDot1y); // (0,0) again
+
+        verify(mPatternListener, times(2)).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
+        List<LockPatternView.Cell> patternCells = mCellsArgumentCaptor.getValue();
+        assertThat(patternCells, contains(
+                LockPatternView.Cell.of(0, 0),
+                LockPatternView.Cell.of(0, 1)));
+    }
+
+    @UiThreadTest
+    @Test
+    public void accessibility_virtualView_clickAction() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.setOnPatternListener(mPatternListener);
+
+        android.view.accessibility.AccessibilityNodeProvider provider =
+                mLockPatternView.getAccessibilityNodeProvider();
+        assertThat(provider, is(org.hamcrest.Matchers.notNullValue()));
+
+        int cell00Id = 1;
+        provider.performAction(cell00Id,
+                android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null);
+
+        verify(mPatternListener).onPatternStart(eq(LockPatternView.InputMode.Click));
+    }
+
+    @UiThreadTest
+    @Test
+    public void accessibility_virtualView_announcements() {
+        mLockPatternView.setClickInputSupported(true);
+        android.view.accessibility.AccessibilityNodeProvider provider =
+                mLockPatternView.getAccessibilityNodeProvider();
+
+        int cell00Id = 1;
+
+        // 1. Unselected cell announcement
+        android.view.accessibility.AccessibilityNodeInfo nodeUnselected =
+                provider.createAccessibilityNodeInfo(cell00Id);
+        int unselectedResId = mContext.getResources().getIdentifier(
+                "lockscreen_access_pattern_cell_verbose", "string", "android");
+        String expectedUnselectedText = mContext.getResources().getString(
+                unselectedResId, String.valueOf(cell00Id));
+        assertThat(nodeUnselected.getText().toString().trim(), is(expectedUnselectedText.trim()));
+
+        // 2. Selected cell announcement
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_1, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_1)); // Select (0,0)
+
+        android.view.accessibility.AccessibilityNodeInfo nodeSelected =
+                provider.createAccessibilityNodeInfo(cell00Id);
+        int selectedResId = mContext.getResources().getIdentifier(
+                "lockscreen_access_pattern_cell_added_verbose", "string", "android");
+        String expectedSelectedText = mContext.getResources().getString(
+                selectedResId, String.valueOf(cell00Id));
+        assertThat(nodeSelected.getText().toString().trim(), is(expectedSelectedText.trim()));
+    }
+
+    @UiThreadTest
+    @Test
+    public void dpadNavigation_movesFocus() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.requestFocus();
+
+        // 1. Show focus (initially at (0,0) index 0)
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_DPAD_RIGHT));
+
+        // 2. Move right to (0,1) index 1
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_DPAD_RIGHT));
+
+        // 3. Move down to (1,1) index 4
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_DPAD_DOWN, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_DPAD_DOWN));
+
+        mLockPatternView.setOnPatternListener(mPatternListener);
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_ENTER));
+        verify(mPatternListener).onPatternStart(eq(LockPatternView.InputMode.Click));
+        verify(mPatternListener).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
+        assertThat(mCellsArgumentCaptor.getValue(), contains(LockPatternView.Cell.of(1, 1)));
+    }
+
+    @UiThreadTest
+    @Test
+    public void dpadNavigation_skipsSelectedCells() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.setOnPatternListener(mPatternListener);
+
+        // Select (0,1) index 1
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_2, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_2));
+
+        mLockPatternView.requestFocus();
+        // Show focus at (0,0) index 0
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_DPAD_RIGHT));
+
+        // Move right from (0,0). Since (0,1) is selected, it should skip to (0,2) index 2.
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_DPAD_RIGHT));
+
+        // Select current focused cell (should be (0,2))
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_ENTER));
+
+        verify(mPatternListener, times(2)).onPatternDetected(mCellsArgumentCaptor.capture(),
+                any());
+        List<LockPatternView.Cell> patternCells = mCellsArgumentCaptor.getValue();
+        // Pattern should be (0,1) then (0,2)
+        assertThat(patternCells, contains(
+                LockPatternView.Cell.of(0, 1),
+                LockPatternView.Cell.of(0, 2)));
+    }
+
+    @UiThreadTest
+    @Test
+    public void focusBackward_focusesLastCell() {
+        mLockPatternView.setClickInputSupported(true);
+        mLockPatternView.setOnPatternListener(mPatternListener);
+
+        // Simulate focusing backward (e.g. Shift+Tab from a view after this one)
+        mLockPatternView.requestFocus(View.FOCUS_BACKWARD);
+
+        // Press ENTER to select focused cell
+        mLockPatternView.onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_ENTER));
+
+        verify(mPatternListener).onPatternStart(eq(LockPatternView.InputMode.Click));
+        verify(mPatternListener).onPatternDetected(mCellsArgumentCaptor.capture(),
+                eq(LockPatternView.InputMode.Click));
+        assertThat(mCellsArgumentCaptor.getValue(), contains(LockPatternView.Cell.of(2, 2)));
     }
 
     private void mouseClick(View view, float x, float y) {
