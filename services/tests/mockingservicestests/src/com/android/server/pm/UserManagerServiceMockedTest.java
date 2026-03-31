@@ -30,7 +30,6 @@ import static android.multiuser.Flags.FLAG_BLOCK_PRIVATE_SPACE_CREATION;
 import static android.multiuser.Flags.FLAG_CREATE_INITIAL_USER;
 import static android.multiuser.Flags.FLAG_DEMOTE_MAIN_USER;
 import static android.multiuser.Flags.FLAG_HSU_NOT_ADMIN;
-import static android.multiuser.Flags.FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY;
 import static android.multiuser.Flags.FLAG_USER_FILTER_REFACTORING;
 import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_SYSTEM;
@@ -1868,7 +1867,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY)
     public void testSetUserAdminThrowsSecurityException() {
         addSecondaryUser(USER_ID);
         addSecondaryUser(USER_ID2);
@@ -1933,7 +1931,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY)
     public void testRevokeUserAdminThrowsSecurityException() {
         addAdminUser(USER_ID);
         addSecondaryUser(USER_ID2);

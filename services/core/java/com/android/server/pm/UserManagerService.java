@@ -2522,9 +2522,7 @@ public class UserManagerService extends IUserManager.Stub {
     // NOTE: split in 2 methods because cmd user needs a boolean but the AIDL one doesn't
     boolean setUserAdminInternal(@UserIdInt int userId) {
         checkManageUserAndAcrossUsersFullPermission("set user admin");
-        if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            checkAdminStatusChangeAllowed(userId);
-        }
+        checkAdminStatusChangeAllowed(userId);
 
         mUserJourneyLogger.logUserJourneyBegin(userId, USER_JOURNEY_GRANT_ADMIN);
         UserData user;
@@ -2572,9 +2570,7 @@ public class UserManagerService extends IUserManager.Stub {
     // NOTE: split in 2 methods because cmd user needs a boolean but the AIDL one doesn't
     boolean revokeUserAdminInternal(@UserIdInt int userId) {
         checkManageUserAndAcrossUsersFullPermission("revoke admin privileges");
-        if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            checkAdminStatusChangeAllowed(userId);
-        }
+        checkAdminStatusChangeAllowed(userId);
 
         mUserJourneyLogger.logUserJourneyBegin(userId, USER_JOURNEY_REVOKE_ADMIN);
         UserData user;
@@ -5129,8 +5125,7 @@ public class UserManagerService extends IUserManager.Stub {
         // User Xml re-writes are required when guest restrictions are saved on userlist.xml but
         // as per the feature flag it should be on the SYSTEM user's xml or guest restrictions
         // are saved on SYSTEM user's xml but as per the flags it should not be saved there.
-        if (guestRestrictionsArePresentOnUserListXml
-                == Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
+        if (guestRestrictionsArePresentOnUserListXml) {
             for (int userId: getUserIds()) {
                 writeUserLP(getUserDataNoChecks(userId));
             }
@@ -5784,23 +5779,17 @@ public class UserManagerService extends IUserManager.Stub {
             UserRestrictionsUtils.writeRestrictions(serializer,
                     mBaseUserRestrictions.getRestrictions(userInfo.id), TAG_RESTRICTIONS);
 
-            if (Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
-                if (userInfo.id == UserHandle.USER_SYSTEM) {
-                    UserRestrictionsUtils.writeRestrictions(serializer,
-                            mDevicePolicyUserRestrictions.getRestrictions(UserHandle.USER_ALL),
-                            TAG_DEVICE_POLICY_GLOBAL_RESTRICTIONS);
-
-                    serializer.startTag(null, TAG_GUEST_RESTRICTIONS);
-                    synchronized (mGuestRestrictions) {
-                        UserRestrictionsUtils.writeRestrictions(serializer, mGuestRestrictions,
-                                TAG_RESTRICTIONS);
-                    }
-                    serializer.endTag(null, TAG_GUEST_RESTRICTIONS);
-                }
-            } else {
+            if (userInfo.id == UserHandle.USER_SYSTEM) {
                 UserRestrictionsUtils.writeRestrictions(serializer,
                         mDevicePolicyUserRestrictions.getRestrictions(UserHandle.USER_ALL),
                         TAG_DEVICE_POLICY_GLOBAL_RESTRICTIONS);
+
+                serializer.startTag(null, TAG_GUEST_RESTRICTIONS);
+                synchronized (mGuestRestrictions) {
+                    UserRestrictionsUtils.writeRestrictions(serializer, mGuestRestrictions,
+                            TAG_RESTRICTIONS);
+                }
+                serializer.endTag(null, TAG_GUEST_RESTRICTIONS);
             }
 
             UserRestrictionsUtils.writeRestrictions(serializer,
@@ -5879,15 +5868,6 @@ public class UserManagerService extends IUserManager.Stub {
                 serializer.attributeInt(null, ATTR_USER_VERSION, mUserVersion);
                 serializer.attributeInt(null, ATTR_USER_TYPE_VERSION, mUserTypeVersion);
 
-                if (!Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
-                    serializer.startTag(null, TAG_GUEST_RESTRICTIONS);
-                    synchronized (mGuestRestrictions) {
-                        UserRestrictionsUtils
-                                .writeRestrictions(serializer, mGuestRestrictions,
-                                        TAG_RESTRICTIONS);
-                    }
-                    serializer.endTag(null, TAG_GUEST_RESTRICTIONS);
-                }
                 int[] userIdsToWrite;
                 synchronized (mUsersLock) {
                     userIdsToWrite = new int[mUsers.size()];
@@ -6319,11 +6299,9 @@ public class UserManagerService extends IUserManager.Stub {
                     "Cannot add user");
         }
 
-        if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            if ((flags & UserInfo.FLAG_ADMIN) != 0) {
-                enforceUserRestriction(UserManager.DISALLOW_GRANT_ADMIN,
-                        UserHandle.getCallingUserId(), "Cannot create ADMIN user");
-            }
+        if ((flags & UserInfo.FLAG_ADMIN) != 0) {
+            enforceUserRestriction(UserManager.DISALLOW_GRANT_ADMIN,
+                    UserHandle.getCallingUserId(), "Cannot create ADMIN user");
         }
 
         return createUserInternalUnchecked(name, userType, flags, parentId,
