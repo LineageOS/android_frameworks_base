@@ -21,6 +21,7 @@ import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transformation.AnchoredSize
@@ -186,8 +187,8 @@ internal abstract class BaseTransitionBuilderImpl : BaseTransitionBuilder {
         )
     }
 
-    override fun fade(matcher: ElementMatcher) {
-        addTransformation(matcher, Fade.Factory)
+    override fun fade(matcher: ElementMatcher, compositingStrategy: CompositingStrategy) {
+        addTransformation(matcher, Fade.Factory(compositingStrategy))
     }
 
     override fun translate(matcher: ElementMatcher, x: Dp, y: Dp) {
