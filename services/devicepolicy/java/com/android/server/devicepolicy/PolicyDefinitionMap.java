@@ -132,6 +132,8 @@ public class PolicyDefinitionMap {
                                 + identifier
                                 + "\" was not found.");
             }
+
+            genericPolicyDefinitions.add(definition);
         }
 
         mGenericPolicyDefinitions = Collections.unmodifiableSet(genericPolicyDefinitions);
