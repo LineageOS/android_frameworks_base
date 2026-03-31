@@ -817,7 +817,8 @@ public class AlarmManagerService extends SystemService {
         public int MAX_ALARMS_PER_UID = DEFAULT_MAX_ALARMS_PER_UID;
 
         public long APP_STANDBY_WINDOW = DEFAULT_APP_STANDBY_WINDOW;
-        public int[] APP_STANDBY_QUOTAS = new int[DEFAULT_APP_STANDBY_QUOTAS.length];
+        public final int[] APP_STANDBY_QUOTAS =
+                Arrays.copyOf(DEFAULT_APP_STANDBY_QUOTAS, DEFAULT_APP_STANDBY_QUOTAS.length);
         public int APP_STANDBY_RESTRICTED_QUOTA = DEFAULT_APP_STANDBY_RESTRICTED_QUOTA;
         public long APP_STANDBY_RESTRICTED_WINDOW = DEFAULT_APP_STANDBY_RESTRICTED_WINDOW;
 
@@ -904,9 +905,6 @@ public class AlarmManagerService extends SystemService {
 
         Constants(Handler handler) {
             updateAllowWhileIdleWhitelistDurationLocked();
-            for (int i = 0; i < APP_STANDBY_QUOTAS.length; i++) {
-                APP_STANDBY_QUOTAS[i] = DEFAULT_APP_STANDBY_QUOTAS[i];
-            }
         }
 
         public int getVersion() {
@@ -1168,6 +1166,13 @@ public class AlarmManagerService extends SystemService {
                             DEFAULT_APP_STANDBY_RESTRICTED_WINDOW));
         }
 
+        private void dumpDuration(IndentingPrintWriter pw, String key, long duration) {
+            pw.print(key);
+            pw.print("=");
+            TimeUtils.formatDuration(duration, pw);
+            pw.println();
+        }
+
         void dump(IndentingPrintWriter pw) {
             pw.println("Settings:");
 
@@ -1176,67 +1181,34 @@ public class AlarmManagerService extends SystemService {
             pw.print("version", mVersion);
             pw.println();
 
-            pw.print(KEY_MIN_FUTURITY);
-            pw.print("=");
-            TimeUtils.formatDuration(MIN_FUTURITY, pw);
-            pw.println();
-
-            pw.print(KEY_MIN_INTERVAL);
-            pw.print("=");
-            TimeUtils.formatDuration(MIN_INTERVAL, pw);
-            pw.println();
-
-            pw.print(KEY_MAX_INTERVAL);
-            pw.print("=");
-            TimeUtils.formatDuration(MAX_INTERVAL, pw);
-            pw.println();
-
-            pw.print(KEY_MIN_WINDOW);
-            pw.print("=");
-            TimeUtils.formatDuration(MIN_WINDOW, pw);
-            pw.println();
-
-            pw.print(KEY_LISTENER_TIMEOUT);
-            pw.print("=");
-            TimeUtils.formatDuration(LISTENER_TIMEOUT, pw);
-            pw.println();
+            dumpDuration(pw, KEY_MIN_FUTURITY, MIN_FUTURITY);
+            dumpDuration(pw, KEY_MIN_INTERVAL, MIN_INTERVAL);
+            dumpDuration(pw, KEY_MAX_INTERVAL, MAX_INTERVAL);
+            dumpDuration(pw, KEY_MIN_WINDOW, MIN_WINDOW);
+            dumpDuration(pw, KEY_LISTENER_TIMEOUT, LISTENER_TIMEOUT);
 
             pw.print(KEY_ALLOW_WHILE_IDLE_QUOTA, ALLOW_WHILE_IDLE_QUOTA);
             pw.println();
 
-            pw.print(KEY_ALLOW_WHILE_IDLE_WINDOW);
-            pw.print("=");
-            TimeUtils.formatDuration(ALLOW_WHILE_IDLE_WINDOW, pw);
-            pw.println();
+            dumpDuration(pw, KEY_ALLOW_WHILE_IDLE_WINDOW, ALLOW_WHILE_IDLE_WINDOW);
 
             pw.print(KEY_ALLOW_WHILE_IDLE_COMPAT_QUOTA, ALLOW_WHILE_IDLE_COMPAT_QUOTA);
             pw.println();
 
-            pw.print(KEY_ALLOW_WHILE_IDLE_COMPAT_WINDOW);
-            pw.print("=");
-            TimeUtils.formatDuration(ALLOW_WHILE_IDLE_COMPAT_WINDOW, pw);
-            pw.println();
+            dumpDuration(pw, KEY_ALLOW_WHILE_IDLE_COMPAT_WINDOW, ALLOW_WHILE_IDLE_COMPAT_WINDOW);
 
             pw.print(KEY_ALLOW_WHILE_IDLE_LISTENER_QUOTA, ALLOW_WHILE_IDLE_LISTENER_QUOTA);
             pw.println();
 
-            pw.print(KEY_ALLOW_WHILE_IDLE_LISTENER_WINDOW);
-            pw.print("=");
-            TimeUtils.formatDuration(ALLOW_WHILE_IDLE_LISTENER_WINDOW, pw);
-            pw.println();
-
-            pw.print(KEY_ALLOW_WHILE_IDLE_WHITELIST_DURATION);
-            pw.print("=");
-            TimeUtils.formatDuration(ALLOW_WHILE_IDLE_WHITELIST_DURATION, pw);
-            pw.println();
+            dumpDuration(pw, KEY_ALLOW_WHILE_IDLE_LISTENER_WINDOW,
+                    ALLOW_WHILE_IDLE_LISTENER_WINDOW);
+            dumpDuration(pw, KEY_ALLOW_WHILE_IDLE_WHITELIST_DURATION,
+                    ALLOW_WHILE_IDLE_WHITELIST_DURATION);
 
             pw.print(KEY_MAX_ALARMS_PER_UID, MAX_ALARMS_PER_UID);
             pw.println();
 
-            pw.print(KEY_APP_STANDBY_WINDOW);
-            pw.print("=");
-            TimeUtils.formatDuration(APP_STANDBY_WINDOW, pw);
-            pw.println();
+            dumpDuration(pw, KEY_APP_STANDBY_WINDOW, APP_STANDBY_WINDOW);
 
             for (int i = 0; i < KEYS_APP_STANDBY_QUOTAS.length; i++) {
                 pw.print(KEYS_APP_STANDBY_QUOTAS[i], APP_STANDBY_QUOTAS[i]);
@@ -1246,28 +1218,14 @@ public class AlarmManagerService extends SystemService {
             pw.print(KEY_APP_STANDBY_RESTRICTED_QUOTA, APP_STANDBY_RESTRICTED_QUOTA);
             pw.println();
 
-            pw.print(KEY_APP_STANDBY_RESTRICTED_WINDOW);
-            pw.print("=");
-            TimeUtils.formatDuration(APP_STANDBY_RESTRICTED_WINDOW, pw);
-            pw.println();
+            dumpDuration(pw, KEY_APP_STANDBY_RESTRICTED_WINDOW, APP_STANDBY_RESTRICTED_WINDOW);
 
             pw.print(KEY_TIME_TICK_ALLOWED_WHILE_IDLE, TIME_TICK_ALLOWED_WHILE_IDLE);
             pw.println();
 
-            pw.print(KEY_PRIORITY_ALARM_DELAY);
-            pw.print("=");
-            TimeUtils.formatDuration(PRIORITY_ALARM_DELAY, pw);
-            pw.println();
-
-            pw.print(KEY_MIN_DEVICE_IDLE_FUZZ);
-            pw.print("=");
-            TimeUtils.formatDuration(MIN_DEVICE_IDLE_FUZZ, pw);
-            pw.println();
-
-            pw.print(KEY_MAX_DEVICE_IDLE_FUZZ);
-            pw.print("=");
-            TimeUtils.formatDuration(MAX_DEVICE_IDLE_FUZZ, pw);
-            pw.println();
+            dumpDuration(pw, KEY_PRIORITY_ALARM_DELAY, PRIORITY_ALARM_DELAY);
+            dumpDuration(pw, KEY_MIN_DEVICE_IDLE_FUZZ, MIN_DEVICE_IDLE_FUZZ);
+            dumpDuration(pw, KEY_MAX_DEVICE_IDLE_FUZZ, MAX_DEVICE_IDLE_FUZZ);
 
             pw.print(KEY_TEMPORARY_QUOTA_BUMP, TEMPORARY_QUOTA_BUMP);
             pw.println();
@@ -1276,10 +1234,7 @@ public class AlarmManagerService extends SystemService {
                     DELAY_NONWAKEUP_ALARMS_WHILE_SCREEN_OFF);
             pw.println();
 
-            pw.print(KEY_CACHED_LISTENER_REMOVAL_DELAY);
-            pw.print("=");
-            TimeUtils.formatDuration(CACHED_LISTENER_REMOVAL_DELAY, pw);
-            pw.println();
+            dumpDuration(pw, KEY_CACHED_LISTENER_REMOVAL_DELAY, CACHED_LISTENER_REMOVAL_DELAY);
 
             pw.decreaseIndent();
         }
@@ -1396,7 +1351,7 @@ public class AlarmManagerService extends SystemService {
 
     UserWakeupStore mUserWakeupStore;
     // set to non-null if in idle mode; while in this mode, any alarms we don't want
-    // to run during this time are rescehduled to go off after this alarm.
+    // to run during this time are rescheduled to go off after this alarm.
     Alarm mPendingIdleUntil = null;
     Alarm mNextWakeFromIdle = null;
 
@@ -1549,12 +1504,13 @@ public class AlarmManagerService extends SystemService {
                 Slog.d(TAG, "Sending blocked alarms for uid " + uid + ", package " + packageName);
             }
             alarmsToDeliver = new ArrayList<>();
-            for (int i = alarmsForUid.size() - 1; i >= 0; i--) {
-                final Alarm a = alarmsForUid.get(i);
+            alarmsForUid.removeIf(a -> {
                 if (a.matches(packageName)) {
-                    alarmsToDeliver.add(alarmsForUid.remove(i));
+                    alarmsToDeliver.add(a);
+                    return true;
                 }
-            }
+                return false;
+            });
             if (alarmsForUid.size() == 0) {
                 mPendingBackgroundAlarms.remove(uid);
             }
@@ -1595,16 +1551,13 @@ public class AlarmManagerService extends SystemService {
         for (int uidIndex = pendingAlarms.size() - 1; uidIndex >= 0; uidIndex--) {
             final ArrayList<Alarm> alarmsForUid = pendingAlarms.valueAt(uidIndex);
 
-            for (int alarmIndex = alarmsForUid.size() - 1; alarmIndex >= 0; alarmIndex--) {
-                final Alarm alarm = alarmsForUid.get(alarmIndex);
-
+            alarmsForUid.removeIf(alarm -> {
                 if (isBackgroundRestricted.test(alarm)) {
-                    continue;
+                    return false;
                 }
-
                 unrestrictedAlarms.add(alarm);
-                alarmsForUid.remove(alarmIndex);
-            }
+                return true;
+            });
 
             if (alarmsForUid.size() == 0) {
                 pendingAlarms.removeAt(uidIndex);
