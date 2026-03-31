@@ -824,6 +824,18 @@ public class WindowProcessControllerTests extends WindowTestsBase {
         verify(mAtm, never()).onProcessReadyToBeKilled(activity1.packageName, mWpc);
     }
 
+    @Test
+    public void testSetThreadNull_removesProcessFromStoppingMap() {
+        // Spy on ActivityTaskManagerService to verify the method call
+        spyOn(mAtm);
+
+        // Set the thread to null, simulating the process becoming inactive/killed
+        mWpc.setThread(null);
+
+        // Verify that the process is removed from the stopping map
+        verify(mAtm).removeProcessFromStoppingMap(eq(mWpc.getPackageList()), eq(mWpc.getPid()));
+    }
+
     private TestDisplayContent createTestDisplayContentInContainer() {
         return new TestDisplayContent.Builder(mAtm, 1000, 1500).build();
     }
