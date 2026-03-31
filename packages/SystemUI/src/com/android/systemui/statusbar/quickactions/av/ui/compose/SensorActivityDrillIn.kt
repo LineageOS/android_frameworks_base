@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.ui.compose
 
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,10 +106,7 @@ fun SensorActivityDrillIn(
                     Text(
                         text = stringResource(R.string.sensor_activity_see_all_access_button),
                         textAlign = TextAlign.Center,
-                        style =
-                            typography.labelMedium.copy(
-                                fontWeight = FontWeight.ExtraBold
-                            ),
+                        style = typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -140,7 +139,7 @@ private fun AppDetailItem(
     isLastItem: Boolean,
 ) {
     // TODO(467631762): Enable icons once the icon is available.
-    val ICONS_ENABLED = false
+    val ICONS_ENABLED = com.android.systemui.Flags.desktopAvControlsIcons()
     val colorScheme = MaterialTheme.colorScheme
 
     val bigRadius = 16.dp
@@ -158,7 +157,13 @@ private fun AppDetailItem(
         leadingContent =
             if (ICONS_ENABLED)
                 appIcon?.let {
-                    { Icon(painter = DrawablePainter(drawable = it), contentDescription = null) }
+                    {
+                        Image(
+                            painter = DrawablePainter(drawable = it),
+                            contentDescription = null,
+                            modifier = Modifier.testTag("app_icon_image"),
+                        )
+                    }
                 }
             else null,
         headlineContent = {
@@ -219,11 +224,7 @@ private fun SupportingContent(
                 )
             }
             if (hasCamera && hasMicrophone) {
-                Text(
-                    text = "•",
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
+                Text(text = "•", style = typography.bodySmall, color = colorScheme.onSurfaceVariant)
             }
             if (hasMicrophone) {
                 Icon(

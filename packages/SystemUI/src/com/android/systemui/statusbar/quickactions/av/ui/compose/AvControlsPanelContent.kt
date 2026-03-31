@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.compose
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -270,7 +272,7 @@ private fun SensorAccessButton(
     modifier: Modifier = Modifier,
 ) {
     // TODO(467631762): Enable icons once the icon is available.
-    val ICONS_ENABLED = false
+    val ICONS_ENABLED = com.android.systemui.Flags.desktopAvControlsIcons()
 
     val viewModel =
         rememberViewModel("SensorAccessButton.viewModel", key = setCurrentPage) {
@@ -286,9 +288,10 @@ private fun SensorAccessButton(
                 if (ICONS_ENABLED)
                     viewModel.activeAppsIconDrawable?.let {
                         {
-                            Icon(
+                            Image(
                                 painter = DrawablePainter(drawable = it),
                                 contentDescription = null,
+                                modifier = Modifier.testTag("app_icon_image"),
                             )
                         }
                     }
