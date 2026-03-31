@@ -37,12 +37,12 @@ DemuxClient::~DemuxClient() {
 }
 
 Result DemuxClient::setFrontendDataSource(sp<FrontendClient> frontendClient) {
-    if (frontendClient == nullptr) {
-        return Result::INVALID_ARGUMENT;
+    shared_ptr<ITunerFrontend> tunerFrontend = nullptr;
+    if (frontendClient != nullptr) {
+        tunerFrontend = frontendClient->getAidlFrontend();
     }
-
     if (mTunerDemux != nullptr) {
-        Status s = mTunerDemux->setFrontendDataSource(frontendClient->getAidlFrontend());
+        Status s = mTunerDemux->setFrontendDataSource(tunerFrontend);
         return ClientHelper::getServiceSpecificErrorCode(s);
     }
 
