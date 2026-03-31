@@ -189,6 +189,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 }
                 viewModel.onBackspaceButtonLongPressed()
             },
+            onClickLabel = stringResource(R.string.keyguard_accessibility_pin_delete_click),
             onLongClickLabel =
                 stringResource(R.string.keyguard_accessibility_pin_delete_long_click),
             appearance = viewModel.backspaceButtonAppearance,
@@ -284,6 +285,7 @@ fun ActionButton(
     icon: Icon,
     isInputEnabled: Boolean,
     onClicked: () -> Unit,
+    onClickLabel: String? = null,
     elementId: String,
     onPointerDown: () -> Unit,
     onLongPressed: (() -> Unit)? = null,
@@ -305,6 +307,7 @@ fun ActionButton(
 
     PinPadButton(
         onClicked = onClicked,
+        onClickLabel = onClickLabel,
         onLongPressed = onLongPressed,
         isEnabled = isInputEnabled && !isHidden,
         backgroundColor = backgroundColorOrTransparentWhenHidden,
@@ -328,6 +331,7 @@ fun ActionButton(
 @Composable
 private fun PinPadButton(
     onClicked: () -> Unit,
+    onClickLabel: String? = null,
     isEnabled: Boolean,
     backgroundColor: Color,
     foregroundColor: Color,
@@ -407,6 +411,7 @@ private fun PinPadButton(
                     isEnabled = isEnabled,
                     onPointerDown = onPointerDown,
                     onClicked = onClicked,
+                    onClickLabel = onClickLabel,
                     onLongPressed = onLongPressed,
                     onLongClickLabel = onLongClickLabel,
                     interactionSource = interactionSource,
@@ -428,6 +433,7 @@ private fun Modifier.pinPadButtonInput(
     isEnabled: Boolean,
     onPointerDown: () -> Unit,
     onClicked: () -> Unit,
+    onClickLabel: String?,
     onLongPressed: (() -> Unit)?,
     onLongClickLabel: String?,
     interactionSource: MutableInteractionSource,
@@ -440,7 +446,7 @@ private fun Modifier.pinPadButtonInput(
                         onClicked()
                         true
                     },
-                    label = onLongClickLabel,
+                    label = onClickLabel,
                 )
                 onLongPressed?.let {
                     this.onLongClick(
@@ -456,6 +462,7 @@ private fun Modifier.pinPadButtonInput(
             .pointerInput(
                 onPointerDown,
                 onClicked,
+                onClickLabel,
                 onLongPressed,
                 onLongClickLabel,
                 interactionSource,
