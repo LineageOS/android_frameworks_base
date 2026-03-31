@@ -26,6 +26,7 @@ import androidx.test.filters.SmallTest
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import kotlin.test.Test
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -51,6 +52,7 @@ class AppPinnedViewHolderTest : ShellTestCase() {
     private val mockMotionListener = mock<View.OnGenericMotionListener>()
     private val mockOpenSettings = mock<View.OnClickListener>()
     private val mockCloseWindow = mock<View.OnClickListener>()
+    private val decorThemeUtilFactory = DecorThemeUtil.Factory()
 
     private fun createViewHolder() =
         AppPinnedViewHolder(
@@ -59,6 +61,7 @@ class AppPinnedViewHolderTest : ShellTestCase() {
             mockMotionListener,
             mockOpenSettings,
             mockCloseWindow,
+            decorThemeUtilFactory,
         )
 
     @Before
