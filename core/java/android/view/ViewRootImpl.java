@@ -40,6 +40,8 @@ import static android.internal.perfetto.protos.Viewrootimpl.ViewRootImplProto.VI
 import static android.internal.perfetto.protos.Viewrootimpl.ViewRootImplProto.WIDTH;
 import static android.internal.perfetto.protos.Viewrootimpl.ViewRootImplProto.WINDOW_ATTRIBUTES;
 import static android.internal.perfetto.protos.Viewrootimpl.ViewRootImplProto.WIN_FRAME;
+import static android.internal.perfetto.protos.Viewrootimpl.ViewRootImplProto.CORNER_RADII;
+import static android.internal.perfetto.protos.Viewrootimpl.ViewRootImplProto.LAST_SET_CLIENT_DRAWN_RADII_BOUNDS;
 import static android.os.Trace.TRACE_TAG_VIEW;
 import static android.util.SequenceUtils.getInitSeq;
 import static android.util.SequenceUtils.isIncomingSeqStale;
@@ -10719,6 +10721,9 @@ public final class ViewRootImpl implements ViewParent,
         proto.write(CUR_SCROLL_Y, mCurScrollY);
         proto.write(REMOVED, mRemoved);
         mWindowAttributes.dumpDebug(proto, WINDOW_ATTRIBUTES);
+        proto.write(CORNER_RADII, mCornerRadii.toString());
+        mLastSetClientDrawnRadiiBounds.round(mTempRect);
+        mTempRect.dumpDebug(proto, LAST_SET_CLIENT_DRAWN_RADII_BOUNDS);
         proto.end(token);
         mInsetsController.dumpDebug(proto, INSETS_CONTROLLER);
         mImeFocusController.dumpDebug(proto, IME_FOCUS_CONTROLLER);
@@ -10734,6 +10739,9 @@ public final class ViewRootImpl implements ViewParent,
         writer.println(prefix + "ViewRoot:");
         writer.println(innerPrefix + "mAdded=" + mAdded);
         writer.println(innerPrefix + "mRemoved=" + mRemoved);
+        writer.println(innerPrefix + "mCornerRadii=" + mCornerRadii);
+        writer.println(innerPrefix + "mLastSetClientDrawnRadiiBounds="
+                + mLastSetClientDrawnRadiiBounds);
         writer.println(innerPrefix + "mStopped=" + mStopped);
         writer.println(innerPrefix + "mPausedForTransition=" + mPausedForTransition);
         writer.println(innerPrefix + "mConsumeBatchedInputScheduled="
