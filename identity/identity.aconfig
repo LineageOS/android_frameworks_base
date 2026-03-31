@@ -3,7 +3,7 @@ container: "system"
 
 flag {
   name: "api_deprecation"
-  namespace: "identity"
+  namespace: "hardware_backed_security"
   description: "Flag for adding deprecation annotations to the identity frameworks API"
   bug: "422544286"
   is_exported: true
