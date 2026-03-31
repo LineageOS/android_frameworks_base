@@ -41,7 +41,8 @@ class DevicePolicyAnnotationProcessorTest {
         const val POLICY_IDENTIFIER_LOCATION = "android/app/admin/PolicyIdentifier"
         const val POLICY_IDENTIFIER_TEXTPROTO = "$RESOURCE_ROOT/ExpectedPolicyIdentifier.textproto"
 
-        const val ALLOWED_DPC_TYPES_SNIPPET = PolicyIdentifierCompiler.ALLOWED_DPC_TYPES_SNIPPET
+        const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
+            PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
 
         // A set of source files required to compile `POLICY_IDENTIFIER_JAVA`
         val REQUIRED_SOURCE_FILES = setOf("android/annotation/IntDef.java")
@@ -88,6 +89,7 @@ class DevicePolicyAnnotationProcessorTest {
                     import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
                     import android.processor.devicepolicy.AllowedDpcTypes;
+                    import android.processor.devicepolicy.AllowedRoles;
                     import android.processor.devicepolicy.BooleanPolicyDefinition;
                     import android.processor.devicepolicy.PolicyDefinition;
 
@@ -101,7 +103,7 @@ class DevicePolicyAnnotationProcessorTest {
                                 base = @PolicyDefinition(
                                         allowedScopes = { 1 },
                                         affectedResource = 1,
-                                        $ALLOWED_DPC_TYPES_SNIPPET
+                                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                                 )
                         )
                         public static final PolicyIdentifier<Boolean> LOST_POLICY =
@@ -135,7 +137,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_DEVICE },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Integer> INVALID_TYPE =
@@ -156,7 +158,7 @@ class DevicePolicyAnnotationProcessorTest {
                 @PolicyDefinition(
                         allowedScopes = { POLICY_SCOPE_DEVICE },
                         affectedResource = RESOURCE_DEVICE_WIDE,
-                        $ALLOWED_DPC_TYPES_SNIPPET
+                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                 )
                 public static final PolicyIdentifier<Boolean> INVALID_ANNOTATION =
                     new PolicyIdentifier<>("INVALID_ANNOTATION");
@@ -174,7 +176,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_DEVICE },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> MISSING_DOCS =
@@ -195,7 +197,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = {},
                                 affectedResource = RESOURCE_PER_USER,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> EMPTY_SCOPE_POLICY =
@@ -216,7 +218,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { 100 },
                                 affectedResource = RESOURCE_PER_USER,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> EMPTY_SCOPE_POLICY =
@@ -237,7 +239,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { 0 },
                                 affectedResource = RESOURCE_PER_USER,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> UNDEFINED_SCOPE =
@@ -258,7 +260,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = 100,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> INVALID_AFFECTED_RESOURCE_POLICY =
@@ -279,7 +281,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = 0,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> UNSPECIFIED_AFFECTED_RESOURCE_POLICY =
@@ -301,7 +303,7 @@ class DevicePolicyAnnotationProcessorTest {
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 requiredCrossUserPermission = "my.custom.PERMISSION",
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> INVALID_PERMISSION =
@@ -322,7 +324,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 private PolicyIdentifier<Boolean> MISSING_MODIFIERS =
@@ -345,7 +347,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> INVALID_INITIALIZER =
@@ -366,7 +368,7 @@ class DevicePolicyAnnotationProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         )
                 )
                 public static final PolicyIdentifier<Boolean> INVALID_KEY_POLICY =

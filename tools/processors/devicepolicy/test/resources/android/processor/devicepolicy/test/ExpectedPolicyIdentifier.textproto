@@ -477,6 +477,49 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "TEST_DEVICE_CONTROLLER_ROLE_ALLOWED"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Test policy verifying processing of DEVICE_CONTROLLER role allowed."
+  type_specific_metadata {
+    integer_metadata {
+      resolution_mechanism {
+            custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_DEVICE_WIDE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+}
+policy_metadata {
+  identifier {
+    field_name: "TEST_DEVICE_CONTROLLER_ROLE_DISALLOWED"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Test policy verifying processing of DEVICE_CONTROLLER role disallowed explicitly."
+  type_specific_metadata {
+    integer_metadata {
+      resolution_mechanism {
+            custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_DEVICE_WIDE
+}
+policy_metadata {
+  identifier {
     field_name: "SIMPLE_LONG_POLICY"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"

@@ -20,16 +20,17 @@ import org.junit.Test
 
 class PackageProcessorTest {
 
-  private val compiler = PolicyIdentifierCompiler()
+    private val compiler = PolicyIdentifierCompiler()
 
-  companion object {
-    const val ALLOWED_DPC_TYPES_SNIPPET = PolicyIdentifierCompiler.ALLOWED_DPC_TYPES_SNIPPET
-  }
+    companion object {
+        const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
+            PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+    }
 
-  @Test
-  fun test_packageProcessorWithoutPackageType_failsToCompile() {
-    compiler.compileExpectError(
-      """
+    @Test
+    fun test_packageProcessorWithoutPackageType_failsToCompile() {
+        compiler.compileExpectError(
+            """
           /**
             * PackagePolicyDefinition can only be applied to policies of type PackageIdentifier.
             */
@@ -37,15 +38,15 @@ class PackageProcessorTest {
                   base = @PolicyDefinition(
                           allowedScopes = { POLICY_SCOPE_USER },
                           affectedResource = RESOURCE_DEVICE_WIDE,
-                          $ALLOWED_DPC_TYPES_SNIPPET
+                          $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                   )
           )
           public static final PolicyIdentifier<String> POLICY_KEY =
               new PolicyIdentifier<>("POLICY_KEY");
       """,
-      expectedError =
-        "@PackagePolicyDefinition can only be applied to policies of type " +
-          "android.app.admin.PackageIdentifier",
-    )
-  }
+            expectedError =
+                "@PackagePolicyDefinition can only be applied to policies of type " +
+                    "android.app.admin.PackageIdentifier",
+        )
+    }
 }

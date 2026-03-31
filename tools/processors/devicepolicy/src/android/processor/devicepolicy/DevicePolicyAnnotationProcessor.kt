@@ -64,6 +64,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             // Only processed to report errors.
             add(PolicyDefinition::class.java.name)
             add(AllowedDpcTypes::class.java.name)
+            add(AllowedRoles::class.java.name)
         }
 
     override fun process(
@@ -109,6 +110,10 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
 
         roundEnvironment.getElementsAnnotatedWith(AllowedDpcTypes::class.java).forEach {
             printError(it, "@AllowedDpcTypes can only be used inside @PolicyDefinition")
+        }
+
+        roundEnvironment.getElementsAnnotatedWith(AllowedRoles::class.java).forEach {
+            printError(it, "@AllowedRoles can only be used inside @PolicyDefinition")
         }
     }
 

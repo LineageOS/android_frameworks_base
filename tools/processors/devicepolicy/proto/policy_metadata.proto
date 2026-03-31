@@ -76,8 +76,14 @@ message PolicyMetadata {
   }
   // LINT.ThenChange(/core/java/android/app/admin/DevicePolicyManager.java:dpc_type)
   repeated DpcType allowed_dpc_types = 9;
-
   optional string flag = 10;
+
+  enum Role {
+    // UNSPECIFIED should not be used.
+    ROLE_UNSPECIFIED = 0;
+    ROLE_DEVICE_CONTROLLER = 1;
+  }
+  repeated Role allowed_roles = 11;
 }
 
 message TypeSpecificPolicyMetadata {
