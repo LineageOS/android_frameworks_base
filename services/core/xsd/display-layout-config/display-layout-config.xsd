@@ -55,7 +55,13 @@
             <xs:element name="brightnessThrottlingMapId" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="powerThrottlingMapId" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="refreshRateThermalThrottlingMapId" type="xs:string" minOccurs="0" />
+            <!--
+                It is recommended to set either leadDisplayAddress or leadDisplayPort, with a strong
+                preference for leadDisplayAddress.
+            -->
             <xs:element name="leadDisplayAddress" type="xs:nonNegativeInteger" minOccurs="0" maxOccurs="1" />
+            <xs:element name="leadDisplayPort" type="xs:nonNegativeInteger" minOccurs="0" maxOccurs="1" />
+
         </xs:sequence>
         <xs:attribute name="enabled" type="xs:boolean" use="optional" />
         <xs:attribute name="defaultDisplay" type="xs:boolean" use="optional" />
