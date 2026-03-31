@@ -19,6 +19,7 @@ package com.android.systemui.bundle.phone;
 import com.android.systemui.brightness.BrightnessModule;
 import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
 import com.android.systemui.retail.impl.RetailModeModule;
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.impl.AirplaneModeDataLayerModule;
@@ -32,6 +33,7 @@ import dagger.Module;
 // skip the slower kotlin compilation process for this module.
 
 @Module(includes = {
+        ActiveNotificationListRepositoryModule.class,
         AirplaneModeDataLayerModule.class,
         AirplaneModeSharedModule.class,
         BrightnessModule.class,

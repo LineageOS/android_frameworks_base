@@ -26,15 +26,15 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.CallType
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.data.repository.removeNotif
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.CallType
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -708,7 +708,7 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
 
     private fun Kosmos.setNotifs(notifs: List<ActiveNotificationModel>) {
         activeNotificationListRepository.activeNotifications.value =
-            ActiveNotificationsStore.Builder()
+            ActiveNotificationsStoreImpl.Builder()
                 .apply { notifs.forEach { addIndividualNotif(it) } }
                 .build()
     }

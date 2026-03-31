@@ -15,22 +15,21 @@
 
 package com.android.systemui.statusbar.notification.icon.domain.interactor
 
-import android.content.Context
 import android.graphics.drawable.Icon
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBypassInteractor
 import com.android.systemui.kairos.util.Either
 import com.android.systemui.kairos.util.mergeSecond
+import com.android.systemui.notifications.data.model.ActiveBundleModel
+import com.android.systemui.notifications.data.model.ActiveNotificationEntryModel
+import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.data.repository.get
 import com.android.systemui.statusbar.data.repository.NotificationListenerSettingsRepository
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.NotificationsKeyguardViewStateRepository
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.AODPromotedNotificationInteractor
-import com.android.systemui.statusbar.notification.shared.ActiveBundleModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationEntryModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
 import com.android.wm.shell.bubbles.Bubbles
 import java.util.Optional
 import javax.inject.Inject
@@ -52,7 +51,6 @@ constructor(
     private val bubbles: Optional<Bubbles>,
     aodPromotedNotificationInteractor: AODPromotedNotificationInteractor,
     private val keyguardViewStateRepository: NotificationsKeyguardViewStateRepository,
-    @Application private val appContext: Context,
 ) {
     private val aodPromotedKeyToHide: Flow<String?> =
         combine(
@@ -175,7 +173,7 @@ constructor(
 }
 
 private fun ActiveNotificationModel.toIconModel(): ActiveNotificationIconModel? =
-    groupKey?.let {
+    groupKey?.let { groupKey ->
         ActiveNotificationIconModel(
             notifKey = key,
             groupKey = groupKey,

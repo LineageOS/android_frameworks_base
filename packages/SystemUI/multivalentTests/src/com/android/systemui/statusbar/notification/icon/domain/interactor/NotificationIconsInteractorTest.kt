@@ -15,7 +15,6 @@
 
 package com.android.systemui.statusbar.notification.icon.domain.interactor
 
-import android.content.applicationContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -23,17 +22,17 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryBypassRepository
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.notifications.data.model.ActiveBundleModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.ActivePipelineEntryModel
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.statusbar.data.repository.notificationListenerSettingsRepository
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.getPipelineModels
 import com.android.systemui.statusbar.notification.data.repository.getPopulatedActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.notificationsKeyguardViewStateRepository
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.aodPromotedNotificationInteractor
-import com.android.systemui.statusbar.notification.shared.ActiveBundleModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.ActivePipelineEntryModel
 import com.android.systemui.statusbar.notification.shared.byAssociatedNotifModel
 import com.android.systemui.statusbar.notification.shared.byIconIsAmbient
 import com.android.systemui.statusbar.notification.shared.byIconNotifKey
@@ -68,7 +67,6 @@ class NotificationIconsInteractorTest : SysuiTestCase() {
             kosmos.bubblesOptional,
             kosmos.aodPromotedNotificationInteractor,
             kosmos.notificationsKeyguardViewStateRepository,
-            kosmos.applicationContext,
         )
 
     private lateinit var testIcons: List<ActivePipelineEntryModel>
@@ -411,7 +409,8 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
     fun hasStatusBarNotifications_isFalse_whenRepoIsEmpty() =
         testScope.runTest {
             // GIVEN the repo is empty
-            activeNotificationListRepository.activeNotifications.value = ActiveNotificationsStore()
+            activeNotificationListRepository.activeNotifications.value =
+                ActiveNotificationsStoreImpl()
 
             // WHEN the flow is collected
             val value by collectLastValue(underTest.hasStatusBarNotifications)
@@ -443,7 +442,8 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
             assertThat(value).isTrue()
 
             // WHEN the repo is cleared
-            activeNotificationListRepository.activeNotifications.value = ActiveNotificationsStore()
+            activeNotificationListRepository.activeNotifications.value =
+                ActiveNotificationsStoreImpl()
 
             // THEN the value transitions to false
             assertThat(value).isFalse()
@@ -453,7 +453,8 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
     fun hasStatusBarNotifications_transitionsToTrue_whenRepoIsPopulated() =
         testScope.runTest {
             // GIVEN the repo is empty and value is false
-            activeNotificationListRepository.activeNotifications.value = ActiveNotificationsStore()
+            activeNotificationListRepository.activeNotifications.value =
+                ActiveNotificationsStoreImpl()
             val value by collectLastValue(underTest.hasStatusBarNotifications)
 
             assertThat(value).isFalse()
@@ -475,7 +476,7 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
             val ambientNotif = activeNotificationModel(key = ambientNotifKey, isAmbient = true)
             val ambientNotifMap = mapOf(ambientNotifKey to ambientNotif)
 
-            val ambientOnlyStore = ActiveNotificationsStore(individuals = ambientNotifMap)
+            val ambientOnlyStore = ActiveNotificationsStoreImpl(individuals = ambientNotifMap)
             assertThat(ambientOnlyStore.individuals).isNotEmpty()
             activeNotificationListRepository.activeNotifications.value = ambientOnlyStore
 
@@ -497,7 +498,7 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
             // Mock that this specific key *is* an expanded bubble
             whenever(kosmos.bubbles.isBubbleExpanded(eq(bubbleNotifKey))).thenReturn(true)
 
-            val bubbleOnlyStore = ActiveNotificationsStore(individuals = bubbleNotifMap)
+            val bubbleOnlyStore = ActiveNotificationsStoreImpl(individuals = bubbleNotifMap)
 
             assertThat(bubbleOnlyStore.individuals).isNotEmpty()
             activeNotificationListRepository.activeNotifications.value = bubbleOnlyStore

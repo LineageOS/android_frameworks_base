@@ -31,10 +31,10 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.domain.interactor.activeNotificationsInteractor
 import com.android.systemui.testKosmos
@@ -133,7 +133,7 @@ class LockscreenUpperRegionViewModelTest(flags: FlagsParameterization) : SysuiTe
             collectLastValue(activeNotificationsInteractor.areAnyNotificationsPresent)
         fakeKeyguardClockRepository.setClockSize(ClockSize.SMALL)
         activeNotificationListRepository.activeNotifications.value =
-            ActiveNotificationsStore.Builder()
+            ActiveNotificationsStoreImpl.Builder()
                 .apply {
                     if (hasNotifications) {
                         addIndividualNotif(

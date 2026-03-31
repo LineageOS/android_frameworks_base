@@ -28,8 +28,8 @@ import android.util.Log
 import androidx.core.content.edit
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
-import com.android.systemui.statusbar.notification.shared.NotifStyle
+import com.android.systemui.notifications.data.model.NotifStyle
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.BooleanFlowOperators.allOf
 import com.android.systemui.util.kotlin.SharedPreferencesExt.observeBoolean
@@ -92,7 +92,8 @@ constructor(
                     map = { intent, _ ->
                         intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_SYSTEM)
                     },
-                ).distinctUntilChanged()
+                )
+                .distinctUntilChanged()
                 .filter { it == userId }
                 .onStart { emit(userInteractor.getSelectedUserId()) }
                 .mapLatestConflated { isDisabled(it) }

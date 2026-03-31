@@ -19,7 +19,7 @@ package com.android.systemui.statusbar.notification.stack.domain.interactor
 import android.util.Log
 import androidx.core.content.edit
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
 import com.android.systemui.util.kotlin.BooleanFlowOperators.allOf
 import com.android.systemui.util.kotlin.SharedPreferencesExt.observeBoolean
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
