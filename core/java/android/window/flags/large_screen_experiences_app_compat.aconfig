@@ -56,6 +56,16 @@ flag {
 }
 
 flag {
+    name: "camera_compat_landscape_opt_in"
+    namespace: "large_screen_experiences_app_compat"
+    description: "Whether to opt in to landscape camera compat."
+    bug: "495376944"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "camera_compat_ignore_requested_orientation_allowed"
     namespace: "large_screen_experiences_app_compat"
     description: "Whether to ignore requested orientation when camera compat which simulates requested orientation is active."

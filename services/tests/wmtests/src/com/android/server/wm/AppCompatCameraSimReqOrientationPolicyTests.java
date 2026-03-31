@@ -86,6 +86,7 @@ import android.view.Surface;
 
 import androidx.test.filters.SmallTest;
 
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.Ignore;
@@ -563,6 +564,36 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
             // Rotate and crop value should offset by the change in sensor orientation:
             // (0 - 90) % 360 = 270.
             robot.assertCompatibilityInfoSentWithRotateAndCrop(ROTATION_270);
+        });
+    }
+
+    @Test
+    @DisableCompatChanges(CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT)
+    @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
+    public void testOnCameraOpened_landscapeSensor_overrideDisabled_letterboxNoSandbox() {
+        runTestScenario((robot) -> {
+            robot.configureActivityAndDisplay(SCREEN_ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
+                    WINDOWING_MODE_FREEFORM);
+            robot.setupCameraSensor(0);
+            robot.applyOnConf(c -> {
+                c.enableCameraCompatLandscapeToPortraitTreatment(true);
+                c.enableCameraCompatSimReqOrientationTreatment(true);
+            });
+            robot.rotateDisplay(ROTATION_0);
+
+            robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+
+            // Display rotation for fixed-orientation portrait apps should always be 0.
+            robot.assertCompatibilityInfoSentWithDisplayRotation(ROTATION_0);
+            // Sensor orientation should NOT change since override is disabled.
+            robot.assertCompatibilityInfoSentWithSensorOverride(false);
+            // Letterboxing should still be applied because SRO is enabled.
+            robot.assertCompatibilityInfoSentWithLetterbox(true);
+            // Default is true, and should be disabled (false) for camera compat.
+            robot.assertCompatibilityInfoSentWithInverseTransformAllowed(false);
+            // Rotate and crop value should offset by the change in sensor orientation:
+            // (0 - 0) % 360 = 0.
+            robot.assertCompatibilityInfoSentWithRotateAndCrop(ROTATION_0);
         });
     }
 
