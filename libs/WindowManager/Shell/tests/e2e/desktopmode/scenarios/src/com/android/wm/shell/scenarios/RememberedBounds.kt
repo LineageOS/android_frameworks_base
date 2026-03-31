@@ -214,14 +214,14 @@ abstract class RememberedBounds(val rotation: Rotation = Rotation.ROTATION_0) :
 
     private fun verifyMaximizeRememberedBounds(launchApp: () -> Unit) {
         // Place another app in maximized below the browser app to verify no cascading
-        otherApp.maximiseDesktopApp(wmHelper, device)
+        otherApp.toggleDesktopAppMaximizeState(wmHelper, device)
 
         // 1. Launch
         launchApp()
         targetApp.waitForTransitionToFreeform(wmHelper)
 
         // 2. Maximize it
-        targetApp.maximiseDesktopApp(wmHelper, device)
+        targetApp.toggleDesktopAppMaximizeState(wmHelper, device)
         val maximizedBounds = wmHelper.getWindowRegion(targetApp).bounds
 
         // 3. Close it

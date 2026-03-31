@@ -56,7 +56,7 @@ abstract class MaximizeUnfocusedAppWindow(private val rotation: Rotation = Rotat
             instrumentation.context,
             isLeft = true,
         )
-        testApp.maximiseDesktopApp(wmHelper, device)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device)
     }
 
     @After

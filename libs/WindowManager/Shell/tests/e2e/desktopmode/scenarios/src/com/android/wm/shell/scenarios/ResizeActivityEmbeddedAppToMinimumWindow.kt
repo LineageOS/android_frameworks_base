@@ -47,7 +47,7 @@ abstract class ResizeActivityEmbeddedAppToMinimumWindow(
     fun setup() {
         settingsApp.enterDesktopMode(wmHelper, device)
         // Maximize app windows to see the two-pane view.
-        settingsApp.maximiseDesktopApp(wmHelper, device)
+        settingsApp.toggleDesktopAppMaximizeState(wmHelper, device)
     }
 
     @Test

@@ -72,18 +72,18 @@ abstract class MaximizeAppOnBothDisplays(
         // 1. Move to external display and maximize
         testApp.moveToNextDisplayViaKeyboard(wmHelper, externalDisplayId)
         val initialBoundsExt = wmHelper.getWindowRegion(testApp).bounds
-        testApp.maximiseDesktopApp(wmHelper, device, trigger)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device, trigger)
         val maximizedBoundsExt = wmHelper.getWindowRegion(testApp).bounds
         assertMaximized(externalDisplayId, maximizedBoundsExt)
 
         // 2. Restore to the original size before moving back
-        testApp.maximiseDesktopApp(wmHelper, device, trigger)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device, trigger)
         val restoredBoundsExt = wmHelper.getWindowRegion(testApp).bounds
         assertEquals(initialBoundsExt, restoredBoundsExt)
 
         // 3. Move back to default display and maximize
         testApp.moveToNextDisplayViaKeyboard(wmHelper, DEFAULT_DISPLAY)
-        testApp.maximiseDesktopApp(wmHelper, device, trigger)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device, trigger)
         val maximizedBoundsDef = wmHelper.getWindowRegion(testApp).bounds
         assertMaximized(DEFAULT_DISPLAY, maximizedBoundsDef)
     }
