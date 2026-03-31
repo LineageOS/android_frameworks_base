@@ -3456,7 +3456,7 @@ public final class DisplayManagerService extends SystemService {
     }
 
     @VisibleForTesting
-    void validateBrightnessConfiguration(BrightnessConfiguration config) {
+    void validateBrightnessConfiguration(@Nullable BrightnessConfiguration config) {
         if (config == null) {
             return;
         }
@@ -5933,8 +5933,8 @@ public final class DisplayManagerService extends SystemService {
 
         @EnforcePermission(android.Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
         @Override // Binder call
-        public void setBrightnessConfigurationForUser(
-                BrightnessConfiguration c, @UserIdInt int userId, String packageName) {
+        public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c,
+                @UserIdInt int userId, String packageName) {
             setBrightnessConfigurationForUser_enforcePermission();
             if (userId != UserHandle.getCallingUserId()) {
                 mContext.enforceCallingOrSelfPermission(

@@ -495,31 +495,31 @@ public final class LegacyPersistentDataStore {
 
     /**
      * Sets the brightness configuration for a specific user.
-     * @param c The brightness configuration.
+     * @param c The brightness configuration. If null, the stored value is deleted for the user.
      * @param userSerial The serial number of the user.
      * @param packageName The package name of the app setting the configuration.
      */
     // Used for testing & reset
-    public void setBrightnessConfigurationForUser(BrightnessConfiguration c, int userSerial,
-            @Nullable String packageName) {
+    public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c,
+            int userSerial, @Nullable String packageName) {
         loadIfNeeded();
         if (mGlobalBrightnessConfigurations.setBrightnessConfigurationForUser(c, userSerial,
                 packageName)) {
-
             setDirty();
         }
     }
 
     /**
      * Sets the brightness configuration for a specific display device and user.
-     * @param configuration The brightness configuration.
+     * @param configuration The brightness configuration. If null, the stored value is deleted.
      * @param device The display device.
      * @param userSerial The serial number of the user.
      * @param packageName The package name of the app setting the configuration.
      * @return true if the configuration was changed.
      */
-    public boolean setBrightnessConfigurationForDisplayLocked(BrightnessConfiguration configuration,
-            DisplayDevice device, int userSerial, String packageName) {
+    public boolean setBrightnessConfigurationForDisplayLocked(
+            @Nullable BrightnessConfiguration configuration, DisplayDevice device, int userSerial,
+            String packageName) {
         if (device == null || !device.hasStableUniqueId()) {
             return false;
         }
@@ -933,7 +933,7 @@ public final class LegacyPersistentDataStore {
             return brightness;
         }
 
-        public boolean setBrightnessConfiguration(BrightnessConfiguration configuration,
+        public boolean setBrightnessConfiguration(@Nullable BrightnessConfiguration configuration,
                 int userSerial, String packageName) {
             mDisplayBrightnessConfigurations.setBrightnessConfigurationForUser(
                     configuration, userSerial, packageName);
@@ -1182,7 +1182,7 @@ public final class LegacyPersistentDataStore {
             mPackageNames = new SparseArray<>();
         }
 
-        private boolean setBrightnessConfigurationForUser(BrightnessConfiguration c,
+        private boolean setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c,
                 int userSerial, String packageName) {
             BrightnessConfiguration currentConfig = mConfigurations.get(userSerial);
             if (!Objects.equals(currentConfig, c)) {
