@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -246,15 +245,6 @@ sealed class BatteryViewModel(
     }
 
     companion object {
-        /**
-         * Status bar battery height. This value scales with the user's system font size preference
-         * because it's defined in 'sp' units in the dimens.xml.
-         */
-        @Composable
-        fun getStatusBarBatteryHeight(): Dp {
-            return dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
-        }
-
         /**
          * [TextStyle] for status bar battery text [Composable]s. The size of this text will scale
          * consistent with display size changes

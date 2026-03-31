@@ -25,8 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 
@@ -42,7 +44,7 @@ fun BatteryWithEstimate(
     val viewModel =
         rememberViewModel(traceName = "BatteryWithEstimate") { viewModelFactory.create() }
 
-    val batteryHeight = BatteryViewModel.getStatusBarBatteryHeight()
+    val batteryHeight = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
 
     Row(
         modifier = modifier,
