@@ -259,14 +259,12 @@ public class AccessibilityRecord {
      * @return The window id.
      */
     public int getWindowId() {
-        if (Flags.embeddedUiUsesHostWindowId()) {
-            if (Build.isDebuggable() && Process.myUid() == Process.SYSTEM_UID) {
-                throw new IllegalStateException(
-                        "Internal implementation logic should use getRealWindowId");
-            }
-            if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
-                return mEmbeddingHostWindowId;
-            }
+        if (Build.isDebuggable() && Process.myUid() == Process.SYSTEM_UID) {
+            throw new IllegalStateException(
+                    "Internal implementation logic should use getRealWindowId");
+        }
+        if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
+            return mEmbeddingHostWindowId;
         }
         return mSourceWindowId;
     }

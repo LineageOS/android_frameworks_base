@@ -41,7 +41,6 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.os.Process;
 import android.text.InputType;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
@@ -1368,10 +1367,8 @@ public class AccessibilityNodeInfo implements Parcelable {
     // window ID, so internal implementation logic should instead use #getRealWindowId() to get the
     // ID of the actual window that owns this node.
     public int getWindowId() {
-        if (Flags.embeddedUiUsesHostWindowId()) {
-            if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
-                return mEmbeddingHostWindowId;
-            }
+        if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
+            return mEmbeddingHostWindowId;
         }
         return mWindowId;
     }
@@ -2309,12 +2306,8 @@ public class AccessibilityNodeInfo implements Parcelable {
     public AccessibilityWindowInfo getWindow() {
         enforceSealed();
         final int windowId;
-        if (Flags.embeddedUiUsesHostWindowId()) {
-            if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
-                windowId = mEmbeddingHostWindowId;
-            } else {
-                windowId = mWindowId;
-            }
+        if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
+            windowId = mEmbeddingHostWindowId;
         } else {
             windowId = mWindowId;
         }
