@@ -21,6 +21,7 @@ import com.android.systemui.log.core.LogLevel.ERROR
 import com.android.systemui.log.core.LogLevel.INFO
 import com.android.systemui.log.core.LogLevel.VERBOSE
 import com.android.systemui.log.dagger.NotificationHeadsUpLog
+import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
@@ -40,7 +41,6 @@ constructor(@NotificationHeadsUpLog private val buffer: LogBuffer) {
     fun logIsSnoozedReturned(snoozeKey: String) {
         buffer.log(TAG, INFO, { str1 = snoozeKey }, { "package snoozed when queried $str1" })
     }
-
 
     fun logShowNotificationRequest(entry: NotificationEntry, isFromUserOpenAction: Boolean) {
         buffer.log(
@@ -153,7 +153,6 @@ constructor(@NotificationHeadsUpLog private val buffer: LogBuffer) {
         )
     }
 
-
     fun logAutoRemoveRescheduled(entry: NotificationEntry, delayMillis: Long, reason: String) {
         buffer.log(
             TAG,
@@ -166,7 +165,6 @@ constructor(@NotificationHeadsUpLog private val buffer: LogBuffer) {
             { "reschedule auto remove of $str1 in $long1 ms reason: $str2" },
         )
     }
-
 
     fun logAutoRemoveCanceled(entry: NotificationEntry?, reason: String?) {
         buffer.log(
@@ -183,7 +181,6 @@ constructor(@NotificationHeadsUpLog private val buffer: LogBuffer) {
     fun logAddToNext(entry: NotificationEntry?) {
         buffer.log(TAG, INFO, { str1 = entry?.logKey }, { "Add to next: $str1" })
     }
-
 
     fun logRemoveEntry(key: String, reason: String, isWaiting: Boolean) {
         buffer.log(

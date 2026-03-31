@@ -18,9 +18,9 @@ package com.android.systemui.statusbar.notification.ui.viewbinder
 
 import android.graphics.RectF
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
-import com.android.systemui.statusbar.notification.shared.HeadsUpRowKey
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationListViewModel
 import com.android.systemui.util.kotlin.sample
