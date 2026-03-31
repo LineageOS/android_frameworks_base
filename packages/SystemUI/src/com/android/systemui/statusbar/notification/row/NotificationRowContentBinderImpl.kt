@@ -43,6 +43,7 @@ import com.android.internal.widget.ImageMessageConsumer
 import com.android.server.notification.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.NotifInflation
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.InflationTask
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -54,7 +55,6 @@ import com.android.systemui.statusbar.notification.NmSummarizationAllFlag
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.logKey
 import com.android.systemui.statusbar.notification.promoted.PromotedNotificationContentExtractor
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_CONTRACTED
 import com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_EXPANDED
 import com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_HEADSUP
@@ -350,7 +350,7 @@ constructor(
     @VisibleForTesting
     override fun setUserProfileBadgeProvider(
         userProfileBadgeProvider: Notification.UserProfileBadgeProvider?
-    ): Unit {
+    ) {
         this.userProfileBadgeProvider = userProfileBadgeProvider
     }
 
@@ -604,6 +604,7 @@ constructor(
 
         // Inflated SingleLineView that lacks the UI State
         var inflatedSingleLineView: HybridNotificationView? = null
+
         // Inflated public SingleLineView that lacks the UI State
         var inflatedPublicSingleLineView: HybridNotificationView? = null
     }
@@ -709,7 +710,9 @@ constructor(
             val messagingStyle =
                 if (!NmSummarizationAllFlag.isEnabled || entry.ranking.isConversation) {
                     conversationProcessor.processNotification(entry, builder, logger)
-                } else null
+                } else {
+                    null
+                }
             val metricStyle = builder.style as? Notification.MetricStyle
 
             val remoteViews =
@@ -739,7 +742,9 @@ constructor(
                         summarization =
                             entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT),
                     )
-                } else null
+                } else {
+                    null
+                }
 
             val publicSingleLineViewModel =
                 if (reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0) {
@@ -763,7 +768,9 @@ constructor(
                             entry.ranking.isConversation,
                         )
                     }
-                } else null
+                } else {
+                    null
+                }
 
             val headsUpStatusBarModel =
                 HeadsUpStatusBarModel(
@@ -845,12 +852,16 @@ constructor(
                             "creating contracted remote view",
                         )
                         createContentView(builder, bindParams.isMinimized)
-                    } else null
+                    } else {
+                        null
+                    }
                 val expanded =
                     if (reInflateFlags and FLAG_CONTENT_VIEW_EXPANDED != 0) {
                         logger.logAsyncTaskProgress(row.loggingKey, "creating expanded remote view")
                         createExpandedView(builder, bindParams.isMinimized)
-                    } else null
+                    } else {
+                        null
+                    }
                 val headsUp =
                     if (reInflateFlags and FLAG_CONTENT_VIEW_HEADS_UP != 0) {
                         logger.logAsyncTaskProgress(row.loggingKey, "creating heads up remote view")
@@ -861,7 +872,9 @@ constructor(
                         } else {
                             @Suppress("DEPRECATION") builder.createHeadsUpContentView()
                         }
-                    } else null
+                    } else {
+                        null
+                    }
                 val public =
                     if (reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC != 0) {
                         logger.logAsyncTaskProgress(row.loggingKey, "creating public remote view")
@@ -876,7 +889,9 @@ constructor(
                         } else {
                             builder.makePublicContentView(bindParams.isMinimized)
                         }
-                    } else null
+                    } else {
+                        null
+                    }
                 val normalGroupHeader =
                     if (reInflateFlags and FLAG_GROUP_SUMMARY_HEADER != 0) {
                         logger.logAsyncTaskProgress(
@@ -884,7 +899,9 @@ constructor(
                             "creating group summary remote view",
                         )
                         builder.makeNotificationGroupHeader()
-                    } else null
+                    } else {
+                        null
+                    }
                 val minimizedGroupHeader =
                     if (reInflateFlags and FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER != 0) {
                         logger.logAsyncTaskProgress(
@@ -892,7 +909,9 @@ constructor(
                             "creating low-priority group summary remote view",
                         )
                         builder.makeLowPriorityContentView(true /* useRegularSubtext */)
-                    } else null
+                    } else {
+                        null
+                    }
                 NewRemoteViews(
                         contracted = contracted,
                         headsUp = headsUp,
@@ -909,7 +928,6 @@ constructor(
             row: ExpandableNotificationRow,
             provider: NotifLayoutInflaterFactory.Provider,
         ): NewRemoteViews {
-
             fun RemoteViews?.setLayoutInflaterFactoryRecursively(@InflationFlag layoutType: Int) {
                 val layoutInflaterFactory = provider.provide(row, layoutType)
                 this?.visitRemoteViews { it.layoutInflaterFactory = layoutInflaterFactory }
@@ -1439,7 +1457,7 @@ constructor(
         ): Boolean {
             return if (!requiresHeightCheck(entry)) {
                 true
-            } else
+            } else {
                 TraceUtils.trace("NotificationContentInflater#satisfiesMinHeightRequirement") {
                     val heightSpec =
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -1456,6 +1474,7 @@ constructor(
                         )
                     view.measuredHeight >= minHeight
                 }
+            }
         }
 
         /**

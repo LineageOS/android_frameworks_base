@@ -16,6 +16,9 @@
 
 package com.android.systemui.statusbar.notification.promoted.shared.model
 
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+
 class PromotedNotificationContentBuilder(val key: String) {
     private val sharedBuilder = PromotedNotificationContentModel.Builder(key)
 
