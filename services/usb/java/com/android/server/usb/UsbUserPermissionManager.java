@@ -216,6 +216,7 @@ class UsbUserPermissionManager {
         }
     }
 
+    @VisibleForTesting
     void removePackagePermissions(String packageName, int uid) {
         synchronized (mLock) {
             // Remove this package + uid pair from all permission maps
@@ -229,10 +230,16 @@ class UsbUserPermissionManager {
                     (k, v) -> {
                         v.remove(identifier);
                     });
-            mPersistentDevicePermissionMap.forEach(
-                    (k, v) -> {
-                        v.remove(identifier);
-                    });
+
+            boolean anyPersistentRemovals = false;
+            for (int i = 0; i < mPersistentDevicePermissionMap.size(); ++i) {
+                anyPersistentRemovals |=
+                        mPersistentDevicePermissionMap.valueAt(i).remove(identifier);
+            }
+
+            if (anyPersistentRemovals) {
+                scheduleWritePermissionsLocked();
+            }
         }
     }
 
