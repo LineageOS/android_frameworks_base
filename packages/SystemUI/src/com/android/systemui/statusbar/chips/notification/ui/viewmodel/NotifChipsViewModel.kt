@@ -31,6 +31,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.StatusBarIconView
@@ -52,7 +53,6 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipView
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
-import com.android.systemui.statusbar.notification.shared.Metric
 import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.time.SystemClock
@@ -221,21 +221,28 @@ constructor(
     }
 
     private fun Notification.Metric.TimeDifference.toChronometer(): Chronometer =
-        if (this.pausedDuration != null) Chronometer.Paused(this.pausedDuration!!)
-        else
+        if (this.pausedDuration != null) {
+            Chronometer.Paused(this.pausedDuration!!)
+        } else {
             Chronometer.Running(
-                if (this.zeroElapsedRealtime != null)
+                if (this.zeroElapsedRealtime != null) {
                     EventTime.ElapsedRealtime(this.zeroElapsedRealtime!!)
-                else if (this.zeroTime != null) EventTime.ClockTime(this.zeroTime!!)
-                else throw IllegalArgumentException("Invalid TimeDifference: $this"),
+                } else if (this.zeroTime != null) {
+                    EventTime.ClockTime(this.zeroTime!!)
+                } else {
+                    throw IllegalArgumentException("Invalid TimeDifference: $this")
+                },
                 isCountdown = this.isTimer,
             )
+        }
 
     private fun Notification.Metric.TimeDifference.toChronometerFormat():
         OngoingActivityChipModel.Content.Timer.Format =
-        if (this.format == Notification.Metric.TimeDifference.FORMAT_ADAPTIVE)
+        if (this.format == Notification.Metric.TimeDifference.FORMAT_ADAPTIVE) {
             OngoingActivityChipModel.Content.Timer.Format.ADAPTIVE
-        else OngoingActivityChipModel.Content.Timer.Format.CHRONOMETER
+        } else {
+            OngoingActivityChipModel.Content.Timer.Format.CHRONOMETER
+        }
 
     // TODO: b/462677827 - Delete when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
     private fun Metric.TimeDifference.toWhen(): PromotedNotificationContentModel.When? =

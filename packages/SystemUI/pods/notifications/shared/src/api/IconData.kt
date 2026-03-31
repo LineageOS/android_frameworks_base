@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,19 +14,19 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row.shared
+package com.android.systemui.notifications.shared
 
-import android.annotation.IdRes
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BlendMode
 import android.graphics.drawable.Icon
 import android.net.Uri
+import androidx.annotation.IdRes
 
 /**
- * This is a representation of an [Icon] that supports the [equals] and [hashCode] semantics
- * required for use as a map key, or for change detection.
+ * This is a representation of an [android.graphics.drawable.Icon] that supports the [equals] and
+ * [hashCode] semantics required for use as a map key, or for change detection.
  */
 sealed class IconData {
     abstract fun toIcon(): Icon

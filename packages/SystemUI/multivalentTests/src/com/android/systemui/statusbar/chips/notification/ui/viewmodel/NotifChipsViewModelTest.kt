@@ -41,6 +41,7 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
@@ -58,7 +59,6 @@ import com.android.systemui.statusbar.notification.promoted.shared.model.Promote
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel.When
 import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.Metric
 import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.testKosmos
@@ -926,9 +926,11 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].content)
                 .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled)
+                    if (NotificationChipFromCompactContent.isEnabled) {
                         OngoingActivityChipModel.Content.Timer::class.java
-                    else OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    } else {
+                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    }
                 )
             assertThat(latest!![0].isHidden).isFalse()
 
@@ -1890,9 +1892,11 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             // THEN the chip shows the time
             assertThat(latest!![0].content)
                 .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled)
+                    if (NotificationChipFromCompactContent.isEnabled) {
                         OngoingActivityChipModel.Content.Timer::class.java
-                    else OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    } else {
+                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    }
                 )
         }
 
@@ -1944,9 +1948,11 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             // the system. What we know here is that the chip shouldn't shrink to icon only.)
             assertThat(latest!![0].content)
                 .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled)
+                    if (NotificationChipFromCompactContent.isEnabled) {
                         OngoingActivityChipModel.Content.Timer::class.java
-                    else OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    } else {
+                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    }
                 )
         }
 
@@ -2018,9 +2024,11 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val chip = latest!![0]
             assertThat(latest!![0].content)
                 .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled)
+                    if (NotificationChipFromCompactContent.isEnabled) {
                         OngoingActivityChipModel.Content.Timer::class.java
-                    else OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    } else {
+                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
+                    }
                 )
             assertIsNotifChip(chip, context, "notif")
         }
