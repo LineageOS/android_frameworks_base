@@ -107,6 +107,7 @@ import com.android.wm.shell.shared.ShellTransitions;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
+import com.android.wm.shell.sharedsurface.SharedSurfacePlanner;
 import com.android.wm.shell.sharedsurface.SharedSurfaceTransitionHandler;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
@@ -412,9 +413,11 @@ public class Transitions implements RemoteCallable<Transitions>,
         // The very last handler (0 in the list) should be the default one.
         mHandlers.add(mDefaultTransitionHandler);
         ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Default");
-        // Next lowest priority is shared surface transitions.
-        mHandlers.add(mSharedSurfaceTransitionHandler);
-        ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Shared Surface");
+        if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
+            // Next lowest priority is shared surface transitions.
+            mHandlers.add(mSharedSurfaceTransitionHandler);
+            ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Shared Surface");
+        }
         // Next lowest priority is remote transitions.
         mHandlers.add(mRemoteTransitionHandler);
         ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Remote");
@@ -443,11 +446,14 @@ public class Transitions implements RemoteCallable<Transitions>,
             mDefaultPlanner = new DefaultPlanner(context, pool,
                     displayController, displayInsetsController, mainExecutor,
                     animExecutor);
+            final SharedSurfacePlanner sharedSurfacePlanner =
+                    new SharedSurfacePlanner(mMainExecutor, mAnimExecutor, mTransactionPool);
             addPlanner(mDefaultPlanner);
             addPlanner(mActivityPlanner);
             addPlanner(mTaskPlanner);
             addPlanner(mRotationPlanner);
             addPlanner(mMixpatchLegacyPlanner);
+            addPlanner(sharedSurfacePlanner);
         } else {
             mMixpatcher = null;
             mActivityPlanner = null;

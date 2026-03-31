@@ -16,8 +16,16 @@
 
 package com.android.wm.shell.sharedsurface;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.graphics.Rect;
+import android.util.Pair;
 import android.view.SurfaceControl;
+import android.window.TransitionInfo;
+import android.window.sharedsurface.CommonAnimator;
+import android.window.sharedsurface.SharedSurfaceProviderInfo;
+
+import java.util.List;
 
 public class SharedSurfaceTransitionUtil {
 
@@ -55,6 +63,8 @@ public class SharedSurfaceTransitionUtil {
         volatile float mScaleY = 1.0f;
         volatile float mAlpha;
         volatile float mCornerRadius = -1.0f;
+        @Nullable CommonAnimator mAnimatorX;
+        @Nullable CommonAnimator mAnimatorY;
 
         FrameTransform(boolean isOpening) {
             mAlpha = isOpening ? 1.0f : 0.0f;
@@ -82,6 +92,39 @@ public class SharedSurfaceTransitionUtil {
                     + " scaleX= " + mScaleX + " scaleY= " + mScaleY + " alpha= " + mAlpha
                     + " cornerRadius= " + mCornerRadius;
         }
+    }
+
+    static @Nullable Pair<TransitionInfo.Change, TransitionInfo.Change> findSharedChange(
+            @NonNull TransitionInfo info) {
+        TransitionInfo.Change providerChange = null;
+        SharedSurfaceProviderInfo sharedSurfaceProviderInfo = null;
+        final List<TransitionInfo.Change> changes = info.getChanges();
+        for (int i = changes.size() - 1; i >= 0; --i) {
+            final TransitionInfo.Change change = changes.get(i);
+            final TransitionInfo.AnimationOptions options = change.getAnimationOptions();
+            if (options == null) {
+                continue;
+            }
+            final SharedSurfaceProviderInfo tmpInfo = options.getSharedSurfaceProviderInfo();
+            if (tmpInfo == null) {
+                continue;
+            } else if (tmpInfo.mPivotToken == null
+                    || tmpInfo.mISharedAnimationProvider == null) {
+                break;
+            }
+            sharedSurfaceProviderInfo = tmpInfo;
+            providerChange = change;
+            break;
+        }
+        if (providerChange == null || sharedSurfaceProviderInfo == null) {
+            return null;
+        }
+        final TransitionInfo.Change pivotChange =
+                info.getChange(sharedSurfaceProviderInfo.mPivotToken);
+        if (pivotChange == null) {
+            return null;
+        }
+        return new Pair<>(providerChange, pivotChange);
     }
 
     static void updateAnimation(float startWidth, float startHeight,
@@ -118,6 +161,5 @@ public class SharedSurfaceTransitionUtil {
                     * (frameTransform.mScaleY - uniformScale) / 2f;
             transaction.setPosition(canvas, shiftCanvasXB, shiftCanvasYB);
         }
-        transaction.apply();
     }
 }
