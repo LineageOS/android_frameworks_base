@@ -279,3 +279,13 @@ flag {
   description: "Make text renderer backend configurable per apps for updating screenshot test cases"
   bug: "405267306"
 }
+
+flag {
+  name: "use_region_for_font_fallback"
+  namespace: "text"
+  description: "Include region matching as a factor in the locale matching score for font fallbacks"
+  bug: "428080972"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
