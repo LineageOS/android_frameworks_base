@@ -155,6 +155,13 @@ constructor(
             }
         }
 
+    val blurDrawableAlpha: Flow<Float> =
+        combine(alpha, deviceEntryIconViewModel.currentAlpha) {
+            backgroundAlpha,
+            parentAlpha ->
+            backgroundAlpha * parentAlpha
+        }
+
     private fun calculateDeviceEntryIconBackgroundAlpha(state: KeyguardState): Float {
         return when (state) {
             KeyguardState.GLANCEABLE_HUB,
