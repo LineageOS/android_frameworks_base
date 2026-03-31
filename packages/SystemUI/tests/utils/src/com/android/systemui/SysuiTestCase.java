@@ -57,6 +57,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
@@ -246,6 +247,8 @@ public abstract class SysuiTestCase {
         if (dispatcher != null) {
             dispatcher.cleanUpReceivers(this.getClass().getSimpleName());
         }
+
+        mContext.getResources().getConfiguration().setLocale(Locale.US);
     }
 
     @AfterClass
