@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
@@ -66,11 +64,7 @@ object UnifiedBatteryViewBinder {
                                 }
                             val isDark by
                                 isAreaDark.collectAsStateWithLifecycle(IsAreaDark { true })
-                            val height =
-                                with(LocalDensity.current) {
-                                    BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current)
-                                        .toDp()
-                                }
+                            val height = BatteryViewModel.getStatusBarBatteryHeight()
                             UnifiedBattery(
                                 modifier =
                                     Modifier.height(height)
