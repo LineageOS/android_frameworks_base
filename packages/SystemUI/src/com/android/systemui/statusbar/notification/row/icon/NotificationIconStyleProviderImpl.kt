@@ -24,32 +24,13 @@ import android.service.notification.StatusBarNotification
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.statusbar.notification.collection.NotifCollectionCache
 import com.android.systemui.util.asIndenting
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.util.withIncreasedIndent
 import java.io.PrintWriter
 import javax.inject.Inject
-
-/**
- * A provider used to cache and fetch information about which icon should be displayed by
- * notifications.
- */
-interface NotificationIconStyleProvider {
-    /**
-     * Determines whether the [notification] should display the app icon instead of the small icon.
-     * This can result in a binder call, and therefore should only be called from the background.
-     */
-    @WorkerThread
-    fun shouldShowAppIcon(notification: StatusBarNotification, context: Context): Boolean
-
-    /**
-     * Mark all the entries in the cache that are NOT in [wantedPackages] to be cleared. If they're
-     * still not needed on the next call of this method (made after a timeout of 1s, in case they
-     * happen more frequently than that), they will be purged. This can be done from any thread.
-     */
-    fun purgeCache(wantedPackages: Collection<String>)
-}
 
 /**
  * Base implementation of [NotificationIconStyleProvider] that provides the implementation of

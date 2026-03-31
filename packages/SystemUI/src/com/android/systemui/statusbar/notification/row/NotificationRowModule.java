@@ -18,12 +18,12 @@ package com.android.systemui.statusbar.notification.row;
 
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.statusbar.notification.row.icon.AppIconHelper;
 import com.android.systemui.statusbar.notification.row.icon.AppIconHelperImpl;
 import com.android.systemui.statusbar.notification.row.icon.AppIconProviderImpl;
 import com.android.systemui.statusbar.notification.row.icon.BridgedIconProvider;
 import com.android.systemui.statusbar.notification.row.icon.BridgedIconProviderImpl;
-import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
 import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProviderImpl;
 
 import dagger.Binds;
