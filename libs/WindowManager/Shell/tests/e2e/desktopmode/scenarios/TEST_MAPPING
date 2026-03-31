@@ -311,12 +311,6 @@
       ]
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToDesktopFromOverviewTest",
-      "keywords": [
-        "desktop"
-      ]
-    },
-    {
       "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToHomeFromDesktopTest",
       "keywords": [
         "desktop"
