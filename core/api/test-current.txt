@@ -1309,7 +1309,6 @@ package android.content.pm {
     ctor public UserInfo(int, String, int);
     ctor public UserInfo(int, String, String, int);
     ctor public UserInfo(int, String, String, int, String);
-    method public boolean canHaveProfile();
     method public int describeContents();
     method public android.os.UserHandle getUserHandle();
     method public boolean isAdmin();
