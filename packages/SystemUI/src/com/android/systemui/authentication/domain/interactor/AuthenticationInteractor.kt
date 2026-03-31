@@ -98,12 +98,14 @@ constructor(
      * [hintedPinLength].
      */
     val isAutoConfirmEnabled: StateFlow<Boolean> =
-        combine(repository.isAutoConfirmFeatureEnabled, repository.hasLockoutOccurred) {
-                featureEnabled,
-                hasLockoutOccurred ->
+        combine(
+                authenticationMethod,
+                repository.isAutoConfirmFeatureEnabled,
+                repository.hasLockoutOccurred,
+            ) { authMethod, featureEnabled, hasLockoutOccurred ->
                 // Disable auto-confirm if lockout occurred since the last successful
                 // authentication attempt.
-                featureEnabled && !hasLockoutOccurred
+                authMethod != AuthenticationMethodModel.Sim && featureEnabled && !hasLockoutOccurred
             }
             .stateIn(
                 scope = applicationScope,
