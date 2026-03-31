@@ -216,6 +216,9 @@ public class NotificationShelf extends ActivatableNotificationView {
                             AmbientState ambientState) {
         ExpandableView lastView = ambientState.getLastVisibleBackgroundChild();
         ShelfState viewState = (ShelfState) getViewState();
+        final boolean isCanceledLStoShadeTransition = SceneContainerFlag.isEnabled()
+                ? ambientState.isCurrentSceneLockscreen() && !isOnKeyguard()
+                : false;
         if (mShowNotificationShelf && lastView != null) {
             ExpandableViewState lastViewState = lastView.getViewState();
             viewState.copyFrom(lastViewState);
@@ -256,7 +259,8 @@ public class NotificationShelf extends ActivatableNotificationView {
             viewState.hidden = !mAmbientState.isShadeExpanded()
                     || mAmbientState.isPulsing()
                     || algorithmState.firstViewInShelf == null
-                    || (mAmbientState.isOnKeyguard() && mDisableNotificationShelfOnKeyguard);
+                    || (mAmbientState.isOnKeyguard() && mDisableNotificationShelfOnKeyguard)
+                    || isCanceledLStoShadeTransition;
 
             final int indexOfFirstViewInShelf = algorithmState.visibleChildren.indexOf(
                     algorithmState.firstViewInShelf);
@@ -286,8 +290,10 @@ public class NotificationShelf extends ActivatableNotificationView {
             // if the shelf is hidden, position it at the end of the stack (plus the clip
             // padding), such that when it appears animated, it will smoothly move in from the
             // bottom, without jump cutting any notifications
-            viewState.setYTranslation(stackBottom + mPaddingBetweenElements,
+            if (!isCanceledLStoShadeTransition) {
+                viewState.setYTranslation(stackBottom + mPaddingBetweenElements,
                     "NotificationShelf.updateState.hidden");
+            }
         } else {
             float yTranslation = stackBottom - viewState.height;
             ExpandableNotificationRow trackedHun = ambientState.getTrackedHeadsUpRow();

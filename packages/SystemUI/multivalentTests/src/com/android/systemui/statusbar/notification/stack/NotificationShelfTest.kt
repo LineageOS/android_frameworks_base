@@ -1155,6 +1155,123 @@ open class NotificationShelfTest(flags: FlagsParameterization) : SysuiTestCase()
         assertEquals(fullWidth, shelfSpy.calcActualWidth(numViewsInShelf))
     }
 
+    @Test
+    @EnableSceneContainer
+    fun updateState_isCanceledLStoShadeTransition_hideShelfAndNoYTranslationUpdate() {
+        // GIVEN
+        val stackTop = 200f
+        val stackHeight = 800f
+        whenever(ambientState.stackScrollTop).thenReturn(stackTop)
+        whenever(ambientState.interpolatedStackHeight).thenReturn(stackHeight)
+        val paddingBetweenElements =
+            context.resources.getDimensionPixelSize(R.dimen.notification_divider_height)
+
+        whenever(ambientState.isShadeExpanded).thenReturn(true)
+        val lastVisibleBackgroundChild = mock<ExpandableView>()
+        val expandableViewState = ExpandableViewState()
+        val initialYTranslation = 123f
+        expandableViewState.setYTranslation(initialYTranslation, "test")
+        whenever(lastVisibleBackgroundChild.viewState).thenReturn(expandableViewState)
+        whenever(ambientState.lastVisibleBackgroundChild).thenReturn(lastVisibleBackgroundChild)
+        val stackScrollAlgorithmState = StackScrollAlgorithmState()
+        stackScrollAlgorithmState.firstViewInShelf = mock()
+
+        // GIVEN isCanceledLStoShadeTransition is true
+        whenever(ambientState.isCurrentSceneLockscreen).thenReturn(true)
+        whenever(ambientState.isOnKeyguard).thenReturn(false)
+        whenever(ambientState.isPulsing).thenReturn(false)
+        shelf.setOnKeyguard(false)
+
+        // WHEN
+        shelf.updateState(stackScrollAlgorithmState, ambientState)
+
+        // THEN
+        val shelfState = shelf.viewState as NotificationShelf.ShelfState
+        assertTrue(shelfState.hidden)
+        // yTranslation should NOT be updated to the "hidden" position
+        val hiddenYTranslation = stackTop + stackHeight + paddingBetweenElements
+        assertFalse(shelfState.yTranslation == hiddenYTranslation)
+        assertEquals(initialYTranslation, shelfState.yTranslation)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun updateState_isNotCanceledLStoShadeTransition_hideShelfAndYTranslationUpdate() {
+        // GIVEN
+        val stackTop = 200f
+        val stackHeight = 800f
+        whenever(ambientState.stackScrollTop).thenReturn(stackTop)
+        whenever(ambientState.interpolatedStackHeight).thenReturn(stackHeight)
+        val paddingBetweenElements =
+            context.resources.getDimensionPixelSize(R.dimen.notification_divider_height)
+
+        whenever(ambientState.isShadeExpanded).thenReturn(true)
+        val lastVisibleBackgroundChild = mock<ExpandableView>()
+        val expandableViewState = ExpandableViewState()
+        val initialYTranslation = 123f
+        expandableViewState.setYTranslation(initialYTranslation, "test")
+        whenever(lastVisibleBackgroundChild.viewState).thenReturn(expandableViewState)
+        whenever(ambientState.lastVisibleBackgroundChild).thenReturn(lastVisibleBackgroundChild)
+        val stackScrollAlgorithmState = StackScrollAlgorithmState()
+        stackScrollAlgorithmState.firstViewInShelf = mock()
+
+        // GIVEN isCanceledLStoShadeTransition is false (e.g. current scene is NOT lockscreen)
+        whenever(ambientState.isCurrentSceneLockscreen).thenReturn(false)
+        shelf.setOnKeyguard(false)
+        // Force hidden = true for some other reason
+        whenever(ambientState.isShadeExpanded).thenReturn(false)
+
+        // WHEN
+        shelf.updateState(stackScrollAlgorithmState, ambientState)
+
+        // THEN
+        val shelfState = shelf.viewState as NotificationShelf.ShelfState
+        assertTrue(shelfState.hidden)
+        // yTranslation SHOULD be updated to the "hidden" position
+        val hiddenYTranslation = stackTop + stackHeight + paddingBetweenElements
+        assertEquals(hiddenYTranslation, shelfState.yTranslation)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun updateState_isOnKeyguardAndIsCurrentSceneLockscreen_notCanceledTransition_yTranslationUpdate() {
+        // GIVEN
+        val stackTop = 200f
+        val stackHeight = 800f
+        whenever(ambientState.stackScrollTop).thenReturn(stackTop)
+        whenever(ambientState.interpolatedStackHeight).thenReturn(stackHeight)
+        val paddingBetweenElements =
+            context.resources.getDimensionPixelSize(R.dimen.notification_divider_height)
+
+        whenever(ambientState.isShadeExpanded).thenReturn(true)
+        val lastVisibleBackgroundChild = mock<ExpandableView>()
+        val expandableViewState = ExpandableViewState()
+        val initialYTranslation = 123f
+        expandableViewState.setYTranslation(initialYTranslation, "test")
+        whenever(lastVisibleBackgroundChild.viewState).thenReturn(expandableViewState)
+        whenever(ambientState.lastVisibleBackgroundChild).thenReturn(lastVisibleBackgroundChild)
+        val stackScrollAlgorithmState = StackScrollAlgorithmState()
+        stackScrollAlgorithmState.firstViewInShelf = mock()
+
+        // GIVEN current scene is Lockscreen AND we are on keyguard
+        whenever(ambientState.isCurrentSceneLockscreen).thenReturn(true)
+        whenever(ambientState.isOnKeyguard).thenReturn(true)
+        shelf.setOnKeyguard(true)
+        // Force hidden = true for some other reason (e.g. pulsing)
+        whenever(ambientState.isPulsing).thenReturn(true)
+
+        // WHEN
+        shelf.updateState(stackScrollAlgorithmState, ambientState)
+
+        // THEN
+        val shelfState = shelf.viewState as NotificationShelf.ShelfState
+        assertTrue(shelfState.hidden)
+        // isCanceledLStoShadeTransition should be false (because isOnKeyguard() is true)
+        // yTranslation SHOULD be updated to the "hidden" position
+        val hiddenYTranslation = stackTop + stackHeight + paddingBetweenElements
+        assertEquals(hiddenYTranslation, shelfState.yTranslation)
+    }
+
     private fun setFractionToShade(fraction: Float) {
         whenever(ambientState.fractionToShade).thenReturn(fraction)
     }
