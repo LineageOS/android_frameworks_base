@@ -152,16 +152,6 @@ flag {
 }
 
 flag {
-    name: "disable_edt_for_autofill_inline_view"
-    namespace: "accessibility"
-    description: "Disables expanded dark theme for the autofill inline view that is embedded in an IME"
-    bug: "438345051"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_a11y_top_row_shortcut"
     namespace: "accessibility"
     description: "Support physical keyboard top row accessibility key shortcut"
