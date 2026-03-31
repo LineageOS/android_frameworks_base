@@ -41,6 +41,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
@@ -112,7 +113,9 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.server.IoThread;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.pm.pkg.PackageStateInternal;
 
 import dalvik.annotation.optimization.NeverCompile;
 
@@ -443,6 +446,38 @@ public final class TvInputManagerService extends SystemService {
                 component.getPackageName()) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean isPackageEnabled(String packageName, int userId) {
+        // Using PackageManagerInternal via LocalServices instead of using PackageManager
+        // allows zero-IPC in-process access for better performance inside System Server,
+        // and allows to query fine-grained component states based on user selection.
+        PackageManagerInternal pmInternal = LocalServices.getService(PackageManagerInternal.class);
+        if (pmInternal == null) {
+            return false;
+        }
+        PackageStateInternal packageState = pmInternal.getPackageStateInternal(packageName);
+        if (packageState == null) {
+            return false;
+        }
+        // Check if the package is enabled for the current user.
+        int enabledState = packageState.getUserStateOrDefault(userId).getEnabledState();
+        if (enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                || enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                || enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED) {
+            return false;
+        }
+        // Check if the package is enabled for the system user.
+        // This is required because kid profiles cannot have higher access level than the parent.
+        if (userId != UserHandle.USER_SYSTEM) {
+            int systemEnabledState = packageState.getUserStateOrDefault(UserHandle.USER_SYSTEM)
+                    .getEnabledState();
+            return systemEnabledState != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    && systemEnabledState != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                    && systemEnabledState
+                    != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED;
+        }
+        return true;
+    }
+
     @GuardedBy("mLock")
     private void buildTvInputListLocked(int userId, String[] updatedPackages) {
         UserState userState = getOrCreateUserStateLocked(userId);
@@ -464,6 +499,13 @@ public final class TvInputManagerService extends SystemService {
             }
 
             ComponentName component = new ComponentName(si.packageName, si.name);
+            if (!isPackageEnabled(si.packageName, userId)) {
+                if (DEBUG) {
+                    Slog.d(TAG,
+                            "Skipping TIS service: " + component + " because package is disabled");
+                }
+                continue;
+            }
             if (hasHardwarePermission(pm, component)) {
                 ServiceState serviceState = userState.serviceStateMap.get(component);
                 if (serviceState == null) {
@@ -907,6 +949,14 @@ public final class TvInputManagerService extends SystemService {
             // because other sessions must have been removed while switching user
             // and non-recording sessions are not created by createSession().
             shouldBind = !serviceState.sessionTokens.isEmpty();
+        }
+
+        if (shouldBind && !isPackageEnabled(component.getPackageName(), userId)) {
+            if (DEBUG) {
+                Slog.d(TAG,
+                        "Skipping bind to disabled TIS package: " + component.getPackageName());
+            }
+            shouldBind = false;
         }
 
         // only bind/unbind when necessary.
