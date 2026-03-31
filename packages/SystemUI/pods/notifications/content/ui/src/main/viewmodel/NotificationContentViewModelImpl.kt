@@ -27,6 +27,7 @@ import com.android.systemui.notifications.content.ui.shared.model.NotificationIc
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
+import com.android.systemui.notifications.util.extensions.verificationIcon
 import com.android.systemui.notifications.util.extensions.verificationText
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -89,6 +90,10 @@ constructor(
 
     // TODO: Handle other edge cases for header text.
     override val headerText: String? = notification.subText()?.toString()
+
+    // TODO: Load asynchronously.
+    override val verificationIcon: Drawable? =
+        notification.verificationIcon()?.loadDrawable(context)
 
     override val verificationText: String? = notification.verificationText()?.toString()
 

@@ -42,6 +42,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                     headerText = viewModel.headerText,
                     // TODO: b/431222735 - Implement time/chronometer logic.
                     timeText = "now",
+                    verificationIcon = viewModel.verificationIcon,
                     verificationText = viewModel.verificationText,
                 )
             },
@@ -70,6 +71,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                     headerText = viewModel.headerText,
                     // TODO: b/431222735 - Implement time/chronometer logic.
                     timeText = "now",
+                    verificationIcon = viewModel.verificationIcon,
                     verificationText = viewModel.verificationText,
                 )
             },
@@ -97,6 +99,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                     headerText = viewModel.headerText,
                     // Previews don't have a timestamp.
                     timeText = null,
+                    verificationIcon = viewModel.verificationIcon,
                     verificationText = viewModel.verificationText,
                 )
             },

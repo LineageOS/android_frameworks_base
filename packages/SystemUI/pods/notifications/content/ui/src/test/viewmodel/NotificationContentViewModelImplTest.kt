@@ -17,8 +17,12 @@
 package com.android.systemui.notifications.content.ui.viewmodel
 
 import android.app.Notification
+import android.app.PendingIntent
+import android.app.Person
 import android.content.Context
+import android.content.Intent
 import android.content.applicationContext
+import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.UserHandle
 import android.service.notification.StatusBarNotification
@@ -151,6 +155,52 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
         val viewModel = createViewModel(notification)
 
         assertThat(viewModel.icon).isInstanceOf(NotificationIconModel.AppIcon::class.java)
+    }
+
+    @Test
+    fun testVerificationElements_OnlyWithCallStyle() {
+        val person = Person.Builder().setName("Alice").build()
+        val icon = Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_info)
+        val dummyIntent =
+            PendingIntent.getActivity(applicationContext, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+        val builder =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(Notification.CallStyle.forIncomingCall(person, dummyIntent, dummyIntent))
+                .addExtras(
+                    Bundle().apply {
+                        putCharSequence(Notification.EXTRA_VERIFICATION_TEXT, "Verified")
+                        putParcelable(Notification.EXTRA_VERIFICATION_ICON, icon)
+                    }
+                )
+
+        val notification = builder.build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.verificationText).isEqualTo("Verified")
+        assertThat(viewModel.verificationIcon).isNotNull()
+    }
+
+    @Test
+    fun testVerificationElements_HiddenWithoutCallStyle() {
+        val icon = Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_info)
+        val builder =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .addExtras(
+                    Bundle().apply {
+                        putCharSequence(Notification.EXTRA_VERIFICATION_TEXT, "Verified")
+                        putParcelable(Notification.EXTRA_VERIFICATION_ICON, icon)
+                    }
+                )
+
+        val notification = builder.build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.verificationText).isNull()
+        assertThat(viewModel.verificationIcon).isNull()
     }
 
     private fun createViewModel(notification: Notification): NotificationContentViewModelImpl {

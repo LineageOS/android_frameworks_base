@@ -46,6 +46,7 @@ public interface NotificationContentViewModel {
 
     public val headerTextSecondary: String?
     public val headerText: String?
+    public val verificationIcon: Drawable?
     public val verificationText: String?
 
     /** How many lines of text can be displayed for the content [text] */
