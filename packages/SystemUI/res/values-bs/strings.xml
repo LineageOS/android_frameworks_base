@@ -286,7 +286,7 @@
     <string name="immersive_cling_description" msgid="2717426731830851921">"Da izađete, prevucite s vrha ekrana nadolje"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Razumijem"</string>
     <string name="accessibility_back" msgid="6530104400086152611">"Nazad"</string>
-    <string name="accessibility_home" msgid="5430449841237966217">"Dugme za početnu stranicu"</string>
+    <string name="accessibility_home" msgid="5430449841237966217">"Početna stranica"</string>
     <string name="accessibility_menu" msgid="2701163794470513040">"Dugme Meni"</string>
     <string name="accessibility_accessibility_button" msgid="4089042473497107709">"Pristupačnost"</string>
     <string name="accessibility_rotate_button" msgid="1238584767612362586">"Rotiraj ekran"</string>
