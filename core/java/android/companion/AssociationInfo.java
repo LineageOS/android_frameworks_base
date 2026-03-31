@@ -15,6 +15,8 @@
  */
 package android.companion;
 
+import static android.companion.CompanionResources.ALLOWED_EXTRA_PERMISSIONS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,6 +31,8 @@ import android.os.BaseBundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
+
+import com.android.internal.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -938,6 +942,12 @@ public final class AssociationInfo implements Parcelable {
             }
             if (mMetadata == null) {
                 throw new IllegalArgumentException("Association metadata cannot be null");
+            }
+            if (!CollectionUtils.isEmpty(mExtraPermissions)
+                    && !ALLOWED_EXTRA_PERMISSIONS.containsAll(mExtraPermissions)) {
+                throw new IllegalArgumentException(
+                        "Provided extra permissions contain unsupported permission."
+                );
             }
             return new AssociationInfo(this);
         }
