@@ -913,7 +913,7 @@ public abstract class WMShellModule {
                 desktopModeDragAndDropTransitionHandler,
                 toggleResizeDesktopTaskTransitionHandler,
                 dragToDesktopTransitionHandler,
-                desktopImmersiveController.get(),
+                desktopImmersiveController,
                 desktopFullscreenRequestHandler,
                 desktopUserRepositories,
                 desktopRepositoryInitializer,
@@ -1084,6 +1084,9 @@ public abstract class WMShellModule {
             ShellTaskOrganizer shellTaskOrganizer,
             ShellCommandHandler shellCommandHandler,
             DesktopState desktopState) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) {
+            return Optional.empty();
+        }
         if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.of(
                     new DesktopImmersiveController(
@@ -1387,7 +1390,7 @@ public abstract class WMShellModule {
                 bgExecutor, shellInit, shellCommandHandler, windowManager,
                 taskOrganizer, desktopUserRepositories, displayController, shellController,
                 displayInsetsController, syncQueue, transitions, desktopTasksController,
-                desktopImmersiveController.get(),
+                desktopImmersiveController,
                 rootTaskDisplayAreaOrganizer, interactionJankMonitor, genericLinksParser,
                 appToWebRepository, assistContentRequester, windowDecorViewHostSupplier,
                 multiInstanceHelper, appHandleEducationController,
@@ -1797,7 +1800,7 @@ public abstract class WMShellModule {
                         desktopUserRepositories,
                         freeformTaskTransitionHandler,
                         closeDesktopTaskTransitionHandler,
-                        desktopImmersiveController.get(),
+                        desktopImmersiveController,
                         desktopFullscreenRequestHandler,
                         desktopMinimizationTransitionHandler,
                         desktopModeDragAndDropTransitionHandler,

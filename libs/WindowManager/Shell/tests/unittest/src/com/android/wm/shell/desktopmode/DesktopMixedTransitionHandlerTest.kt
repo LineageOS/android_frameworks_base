@@ -149,7 +149,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 userRepositories,
                 freeformTaskTransitionHandler,
                 closeDesktopTaskTransitionHandler,
-                desktopImmersiveController,
+                Optional.of(desktopImmersiveController),
                 desktopFullscreenRequestHandler,
                 desktopMinimizationTransitionHandler,
                 desktopModeDragAndDropTransitionHandler,

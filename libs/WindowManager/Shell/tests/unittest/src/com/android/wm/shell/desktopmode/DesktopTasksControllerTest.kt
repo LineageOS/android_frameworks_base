@@ -554,7 +554,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             dragAndDropTransitionHandler,
             toggleResizeDesktopTaskTransitionHandler,
             dragToDesktopTransitionHandler,
-            mMockDesktopImmersiveController,
+            Optional.of(mMockDesktopImmersiveController),
             mDesktopFullscreenRequestHandler,
             userRepositories,
             repositoryInitializer,

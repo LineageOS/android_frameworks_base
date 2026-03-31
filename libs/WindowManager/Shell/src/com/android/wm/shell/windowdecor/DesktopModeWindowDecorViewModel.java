@@ -206,7 +206,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final DisplayController mDisplayController;
     private final SyncTransactionQueue mSyncQueue;
     private final DesktopTasksController mDesktopTasksController;
-    private final DesktopImmersiveController mDesktopImmersiveController;
+    private final Optional<DesktopImmersiveController> mDesktopImmersiveController;
     private final InputManager mInputManager;
     private final InteractionJankMonitor mInteractionJankMonitor;
     private final MultiInstanceHelper mMultiInstanceHelper;
@@ -308,7 +308,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SyncTransactionQueue syncQueue,
             Transitions transitions,
             Optional<DesktopTasksController> desktopTasksController,
-            DesktopImmersiveController desktopImmersiveController,
+            Optional<DesktopImmersiveController> desktopImmersiveController,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             InteractionJankMonitor interactionJankMonitor,
             AppToWebGenericLinksParser genericLinksParser,
@@ -426,7 +426,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SyncTransactionQueue syncQueue,
             Transitions transitions,
             Optional<DesktopTasksController> desktopTasksController,
-            DesktopImmersiveController desktopImmersiveController,
+            Optional<DesktopImmersiveController> desktopImmersiveController,
             AppToWebGenericLinksParser genericLinksParser,
             AppToWebRepository appToWebRepository,
             AssistContentRequester assistContentRequester,
@@ -868,16 +868,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         }
         final DesktopRepository desktopRepository = mDesktopUserRepositories.getProfile(
                 taskInfo.userId);
+        if (Flags.disableDesktopWindowingFullImmersive()
+                || !mDesktopImmersiveController.isPresent()) {
+            return;
+        }
         if (desktopRepository.isTaskInFullImmersiveState(taskInfo.taskId)) {
             mDesktopModeUiEventLogger.log(decoration.getTaskInfo(),
                     DesktopUiEventEnum.DESKTOP_WINDOW_MAXIMIZE_BUTTON_MENU_TAP_TO_RESTORE);
-            mDesktopImmersiveController.moveTaskToNonImmersive(decoration.getTaskInfo(),
+            mDesktopImmersiveController.get().moveTaskToNonImmersive(decoration.getTaskInfo(),
                     DesktopImmersiveController.ExitReason.USER_INTERACTION);
         } else {
             mDesktopModeUiEventLogger.log(decoration.getTaskInfo(),
                     DesktopUiEventEnum.DESKTOP_WINDOW_MAXIMIZE_BUTTON_MENU_TAP_TO_IMMERSIVE);
             removeTaskIfTiled(decoration.getTaskInfo().displayId, decoration.getTaskInfo().taskId);
-            mDesktopImmersiveController.moveTaskToImmersive(decoration.getTaskInfo());
+            mDesktopImmersiveController.get().moveTaskToImmersive(decoration.getTaskInfo());
         }
     }
 

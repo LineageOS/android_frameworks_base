@@ -50,8 +50,10 @@ class DesktopInOrderTransitionObserver(
         // TODO(b/367268953): Remove when DesktopTaskListener is introduced and the repository
         //  is updated from there **before** the |mWindowDecorViewModel| methods are invoked.
         //  Otherwise window decoration relayout won't run with the immersive state up to date.
-        desktopImmersiveController.ifPresent {
-            it.onTransitionReady(transition, info, startT, finishT)
+        if (!com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) {
+            desktopImmersiveController.ifPresent {
+                it.onTransitionReady(transition, info, startT, finishT)
+            }
         }
         // Update focus state first to ensure the correct state can be queried from listeners.
         // TODO(371503964): Remove this once the unified task repository is ready.
@@ -65,19 +67,27 @@ class DesktopInOrderTransitionObserver(
 
     override fun onTransitionStarting(transition: IBinder) {
         // TODO(b/367268953): Remove when DesktopTaskListener is introduced.
-        desktopImmersiveController.ifPresent { it.onTransitionStarting(transition) }
+        if (!com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) {
+            desktopImmersiveController.ifPresent { it.onTransitionStarting(transition) }
+        }
     }
 
     override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
         desksTransitionObserver.ifPresent { it.onTransitionMerged(merged, playing) }
         // TODO(b/367268953): Remove when DesktopTaskListener is introduced.
-        desktopImmersiveController.ifPresent { it.onTransitionMerged(merged, playing) }
+        if (!com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) {
+            desktopImmersiveController.ifPresent { it.onTransitionMerged(merged, playing) }
+        }
     }
 
     override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
         desksTransitionObserver.ifPresent { it.onTransitionFinished(transition) }
         // TODO(b/367268953): Remove when DesktopTaskListener is introduced.
-        desktopImmersiveController.ifPresent { h -> h.onTransitionFinished(transition, aborted) }
+        if (!com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) {
+            desktopImmersiveController.ifPresent { h ->
+                h.onTransitionFinished(transition, aborted)
+            }
+        }
         desktopModeLoggerTransitionObserver.onTransitionFinished(transition, aborted)
     }
 
