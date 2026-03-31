@@ -22,6 +22,32 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
+aidl_interface {
+    name: "SystemUIClocks-AIDL",
+    srcs: ["aidl/**/*.aidl"],
+    local_include_dir: "aidl",
+    include_dirs: [
+        "frameworks/base/core/java",
+        "frameworks/base/graphics/java",
+    ],
+    unstable: true,
+    backend: {
+        java: {
+            enabled: true,
+            platform_apis: true,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: false,
+        },
+    },
+}
+
 android_library {
     name: "SystemUIClocks-CommonLib",
     use_resource_processor: true,
@@ -33,6 +59,7 @@ android_library {
     libs: ["SystemUIPluginLib"],
     static_libs: [
         "PlatformAnimationLib",
+        "SystemUIClocks-AIDL-java",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "dagger2",
