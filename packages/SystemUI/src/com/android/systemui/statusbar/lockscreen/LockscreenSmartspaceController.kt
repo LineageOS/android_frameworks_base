@@ -272,6 +272,16 @@ constructor(
                 execution.assertIsMainThread()
                 updateTextColorFromWallpaper()
             }
+
+            override fun onDensityOrFontScaleChanged() {
+                execution.assertIsMainThread()
+                reloadSmartspace()
+            }
+
+            override fun onLayoutDirectionChanged(isLayoutRtl: Boolean) {
+                execution.assertIsMainThread()
+                reloadSmartspace()
+            }
         }
 
     private val statusBarStateListener =

@@ -424,6 +424,24 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
     }
 
     @Test
+    fun onDensityOrFontScaleChanged_reloadsSmartspace() {
+        connectSession()
+
+        configChangeListener.onDensityOrFontScaleChanged()
+
+        verify(smartspaceSession).requestSmartspaceUpdate()
+    }
+
+    @Test
+    fun onLayoutDirectionChanged_reloadsSmartspace() {
+        connectSession()
+
+        configChangeListener.onLayoutDirectionChanged(true)
+
+        verify(smartspaceSession).requestSmartspaceUpdate()
+    }
+
+    @Test
     fun testDozeAmountChange_updatesView() {
         // GIVEN a connected smartspace session
         connectSession()
