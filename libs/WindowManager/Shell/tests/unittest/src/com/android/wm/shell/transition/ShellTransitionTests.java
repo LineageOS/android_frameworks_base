@@ -77,6 +77,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.ArraySet;
 import android.util.Pair;
@@ -152,12 +153,14 @@ public class ShellTransitionTests extends ShellTestCase {
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final ShellExecutor mAnimExecutor = new TestShellExecutor();
     private final TestTransitionHandler mDefaultHandler = new TestTransitionHandler();
+    private FocusTransitionObserver mFocusTransitionObserver;
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private final DisplayInsetsController mDisplayInsets =
             mock(DisplayInsetsController.class);
 
     @Before
     public void setUp() {
+        mFocusTransitionObserver = mock(FocusTransitionObserver.class);
         doAnswer(invocation -> new Binder())
                 .when(mOrganizer).startNewTransition(anyInt(), any());
     }
@@ -169,7 +172,7 @@ public class ShellTransitionTests extends ShellTestCase {
                 mOrganizer, mTransactionPool, createTestDisplayController(), mDisplayInsets,
                 mMainExecutor, mMainHandler, mAnimExecutor,
                 mock(TransitionLeashManager.class),
-                mock(HomeTransitionObserver.class), mock(FocusTransitionObserver.class));
+                mock(HomeTransitionObserver.class), mFocusTransitionObserver);
         // One from Transitions, one from RootTaskDisplayAreaOrganizer
         verify(shellInit).addInitCallback(any(), eq(t));
         verify(shellInit).addInitCallback(any(), isA(RootTaskDisplayAreaOrganizer.class));
@@ -183,7 +186,7 @@ public class ShellTransitionTests extends ShellTestCase {
                 mOrganizer, mTransactionPool, createTestDisplayController(), mDisplayInsets,
                 mMainExecutor, mMainHandler, mAnimExecutor,
                 mock(TransitionLeashManager.class),
-                mock(HomeTransitionObserver.class), mock(FocusTransitionObserver.class));
+                mock(HomeTransitionObserver.class), mFocusTransitionObserver);
         shellInit.init();
         verify(shellController, times(1)).addExternalInterface(
                 eq(IShellTransitions.DESCRIPTOR), any(), any());
@@ -1078,6 +1081,34 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_FOCUS_OBSERVER_PIPELINE_FIX)
+    public void testObserverLifecycle_basicTransitionFlow_withFocusObserverFix() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken = new Binder();
+        transitions.requestStartTransition(transitToken,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).addChange(TRANSIT_CLOSE).build();
+        SurfaceControl.Transaction startT = new StubTransaction();
+        SurfaceControl.Transaction finishT = new StubTransaction();
+        transitions.onTransitionReady(transitToken, info, startT, finishT);
+
+        InOrder observerOrder = inOrder(mFocusTransitionObserver, observer);
+        observerOrder.verify(mFocusTransitionObserver).updateFocusState(info);
+        observerOrder.verify(observer).onTransitionReady(transitToken, info, startT, finishT);
+        observerOrder.verify(observer).onTransitionStarting(transitToken);
+        verify(observer, times(0)).onTransitionFinished(eq(transitToken), anyBoolean());
+        mDefaultHandler.finishAll();
+        mMainExecutor.flushAll();
+        verify(observer).onTransitionFinished(transitToken, false);
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_DESKTOP_FOCUS_OBSERVER_PIPELINE_FIX)
     public void testObserverLifecycle_basicTransitionFlow() {
         Transitions transitions = createTestTransitions();
         Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
@@ -1093,7 +1124,7 @@ public class ShellTransitionTests extends ShellTestCase {
         SurfaceControl.Transaction finishT = new StubTransaction();
         transitions.onTransitionReady(transitToken, info, startT, finishT);
 
-        InOrder observerOrder = inOrder(observer);
+        InOrder observerOrder = inOrder(mFocusTransitionObserver, observer);
         observerOrder.verify(observer).onTransitionReady(transitToken, info, startT, finishT);
         observerOrder.verify(observer).onTransitionStarting(transitToken);
         verify(observer, times(0)).onTransitionFinished(eq(transitToken), anyBoolean());
@@ -1283,7 +1314,7 @@ public class ShellTransitionTests extends ShellTestCase {
                         mTransactionPool, createTestDisplayController(), mDisplayInsets,
                         mMainExecutor, mMainHandler, mAnimExecutor,
                         mock(TransitionLeashManager.class), mock(HomeTransitionObserver.class),
-                        mock(FocusTransitionObserver.class));
+                        mFocusTransitionObserver);
         final RecentTasksController mockRecentsTaskController = mock(RecentTasksController.class);
         doReturn(mContext).when(mockRecentsTaskController).getContext();
         final RecentsTransitionHandler recentsHandler =
@@ -1983,7 +2014,7 @@ public class ShellTransitionTests extends ShellTestCase {
         final Transitions t = new Transitions(mContext, shellInit, mock(ShellController.class),
                 mOrganizer, mTransactionPool, createTestDisplayController(), mDisplayInsets,
                 executor, mMainHandler, mAnimExecutor, mock(TransitionLeashManager.class),
-                mock(HomeTransitionObserver.class), mock(FocusTransitionObserver.class));
+                mock(HomeTransitionObserver.class), mFocusTransitionObserver);
         shellInit.init();
         return t;
     }

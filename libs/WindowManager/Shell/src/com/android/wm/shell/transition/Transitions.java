@@ -832,6 +832,12 @@ public class Transitions implements RemoteCallable<Transitions>,
         final Track track = getOrCreateTrack(info.getTrack());
         track.mReadyTransitions.add(active);
 
+        // Update the global focus state first so that any observers processing this
+        // transition can query the correct, up-to-date focus state.
+        if (com.android.window.flags.Flags.enableDesktopFocusObserverPipelineFix()) {
+            mFocusTransitionObserver.updateFocusState(info);
+        }
+
         for (int i = 0; i < mObservers.size(); ++i) {
             final boolean useTrace = Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER);
             if (useTrace) {

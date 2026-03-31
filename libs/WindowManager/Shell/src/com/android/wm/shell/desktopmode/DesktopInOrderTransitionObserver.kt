@@ -53,9 +53,12 @@ class DesktopInOrderTransitionObserver(
         desktopImmersiveController.ifPresent {
             it.onTransitionReady(transition, info, startT, finishT)
         }
-        // Update focus state first to ensure the correct state can be queried from listeners.
-        // TODO(371503964): Remove this once the unified task repository is ready.
-        focusTransitionObserver.updateFocusState(info)
+
+        if (!com.android.window.flags.Flags.enableDesktopFocusObserverPipelineFix()) {
+            // Update focus state first to ensure the correct state can be queried from listeners.
+            // TODO(371503964): Remove this once the unified task repository is ready.
+            focusTransitionObserver.updateFocusState(info)
+        }
 
         // Call after the focus state update to have the correct focused window.
         desktopImeHandler.ifPresent { it.onTransitionReady(transition, info) }
