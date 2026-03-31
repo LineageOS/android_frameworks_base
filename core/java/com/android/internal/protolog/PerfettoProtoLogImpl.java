@@ -73,6 +73,7 @@ import com.android.internal.protolog.common.InvalidFormatStringException;
 import com.android.internal.protolog.common.LogDataType;
 import com.android.internal.protolog.common.LogLevel;
 
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Arrays;
@@ -99,7 +100,8 @@ import java.util.stream.Stream;
 public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implements IProtoLog,
         ProtoLogTracingInstanceStartCallback,
         ProtoLogDataSource.Instance.ProtoLogTracingInstanceStopCallback,
-        DataSource.TracingInstanceFlushCallback {
+        DataSource.TracingInstanceFlushCallback,
+        ProtoLogNative.NativeDataSourceListener {
     private static final String LOG_TAG = "ProtoLog";
     public static final String NULL_STRING = "null";
     @VisibleForTesting
@@ -233,6 +235,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         }
 
         if (android.tracing.Flags.javaNativeProtolog()) {
+            ProtoLogNative.registerListener(this);
             ProtoLogNative.init();
         }
 
@@ -295,7 +298,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
                 }
             }
 
-            if (async && !android.tracing.Flags.javaNativeProtolog()) {
+            if (async) {
                 // A datasource instance has 5 seconds to report starting before we process the
                 // rest of the queue. We block here because it's possible that a datasource instance
                 // is already running and takes a bit of time to report the onTracingInstanceStart,
@@ -408,6 +411,10 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
 
         if (mConfigurationService != null) {
             disconnectFromConfigurationServiceAsync();
+        }
+
+        if (android.tracing.Flags.javaNativeProtolog()) {
+            ProtoLogNative.unregisterListener(this);
         }
 
         mSingleThreadedExecutor.shutdown();
@@ -1055,6 +1062,20 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     }
 
     @Override
+    public void onTracingInstanceStart(int instanceIdx, byte[] config) {
+        try {
+            final ProtoLogDataSource.ProtoLogConfig parsedConfig =
+                    ProtoLogDataSource.ProtoLogConfig.parseFrom(config);
+            onTracingInstanceStart(instanceIdx, parsedConfig);
+        } catch (IOException e) {
+            Log.wtf(LOG_TAG, "Failed to parse ProtoLogConfig from native", e);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            Log.w(LOG_TAG,
+                    "Failed to queue tracing instance start, executor might be shut down", e);
+        }
+    }
+
+    @Override
     public void onTracingInstanceStart(
             int instanceIdx, @NonNull ProtoLogDataSource.ProtoLogConfig config) {
         Log.d(LOG_TAG, "Executing onTracingInstanceStart");
@@ -1118,6 +1139,20 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         mCacheUpdater.update(this);
 
         this.mTracingInstances.incrementAndGet();
+    }
+
+    @Override
+    public void onTracingInstanceStop(int instanceIdx, byte[] config) {
+        try {
+            final ProtoLogDataSource.ProtoLogConfig parsedConfig =
+                    ProtoLogDataSource.ProtoLogConfig.parseFrom(config);
+            onTracingInstanceStop(instanceIdx, parsedConfig);
+        } catch (IOException e) {
+            Log.wtf(LOG_TAG, "Failed to parse ProtoLogConfig from native", e);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            Log.w(LOG_TAG,
+                    "Failed to queue tracing instance removal, executor might be shut down", e);
+        }
     }
 
     @Override

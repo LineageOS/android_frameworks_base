@@ -19,11 +19,12 @@ package com.android.internal.protolog;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
-import dalvik.annotation.optimization.CriticalNative;
 import dalvik.annotation.optimization.FastNative;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * JNI bridge to native ProtoLog implementation.
@@ -205,7 +206,6 @@ public final class ProtoLogNative {
     /**
      * Initialize the native implementation.
      */
-    @CriticalNative
     public static native void init();
 
     /**
@@ -223,4 +223,67 @@ public final class ProtoLogNative {
     @FastNative
     private static native void log(int level, @NonNull String group, long messageHash,
             long paramsMask, int argCount, long[] primitiveArgs, Object[] stringArgs);
+
+    /**
+     * Listener for native data source events.
+     */
+    public interface NativeDataSourceListener {
+        /**
+         * Called when a tracing instance starts.
+         *
+         * @param instanceIdx The instance index.
+         * @param config      The tracing configuration.
+         */
+        void onTracingInstanceStart(int instanceIdx, byte[] config);
+
+        /**
+         * Called when a tracing instance stops.
+         *
+         * @param instanceIdx The instance index.
+         * @param config      The tracing configuration.
+         */
+        void onTracingInstanceStop(int instanceIdx, byte[] config);
+    }
+
+    private static final Set<NativeDataSourceListener> sListeners = new CopyOnWriteArraySet<>();
+
+    /**
+     * Register a DataSource event listener.
+     * @param listener The listener.
+     */
+    public static void registerListener(NativeDataSourceListener listener) {
+        sListeners.add(listener);
+    }
+
+    /**
+     * Unregister a DataSource event listener.
+     * @param listener The listener.
+     */
+    public static void unregisterListener(NativeDataSourceListener listener) {
+        sListeners.remove(listener);
+    }
+
+    /**
+     * Called from JNI when a tracing instance starts.
+     *
+     * @param instanceIdx The instance index.
+     * @param config      The tracing configuration.
+     */
+    public static void onTracingInstanceStart(int instanceIdx, byte[] config) {
+        for (NativeDataSourceListener listener : sListeners) {
+            listener.onTracingInstanceStart(instanceIdx, config);
+        }
+    }
+
+    /**
+     * Called from JNI when a tracing instance stops.
+     *
+     * @param instanceIdx The instance index.
+     * @param config      The tracing configuration.
+     */
+    public static void onTracingInstanceStop(int instanceIdx, byte[] config) {
+        for (NativeDataSourceListener listener : sListeners) {
+            listener.onTracingInstanceStop(instanceIdx, config);
+        }
+    }
 }

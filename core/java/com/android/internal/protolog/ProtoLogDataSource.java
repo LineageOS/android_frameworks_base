@@ -260,6 +260,21 @@ public class ProtoLogDataSource extends DataSource<ProtoLogDataSource.Instance,
         public Set<String> getGroupTagsWithOverriddenConfigs() {
             return mGroupConfigs.keySet();
         }
+
+        /**
+         * Parse ProtoLogConfig from serialized bytes.
+         */
+        public static ProtoLogConfig parseFrom(byte[] configBytes) throws IOException {
+            ProtoInputStream configStream =
+                    new ProtoInputStream(new java.io.ByteArrayInputStream(configBytes));
+            ProtoLogConfig config = null;
+            while (configStream.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
+                if (configStream.getFieldNumber() == (int) DataSourceConfig.PROTOLOG_CONFIG) {
+                    config = readProtoLogConfig(configStream);
+                }
+            }
+            return config != null ? config : ProtoLogConfig.DEFAULT;
+        }
     }
 
     public static class GroupConfig {
@@ -272,7 +287,7 @@ public class ProtoLogDataSource extends DataSource<ProtoLogDataSource.Instance,
         }
     }
 
-    private ProtoLogConfig readProtoLogConfig(ProtoInputStream configStream)
+    private static ProtoLogConfig readProtoLogConfig(ProtoInputStream configStream)
             throws IOException {
         final long config_token = configStream.start(DataSourceConfig.PROTOLOG_CONFIG);
 
@@ -348,7 +363,7 @@ public class ProtoLogDataSource extends DataSource<ProtoLogDataSource.Instance,
         return new ProtoLogConfig(defaultLogFromLevel, groupConfigs);
     }
 
-    private LogLevel logLevelFromInt(int logFromInt) {
+    private static LogLevel logLevelFromInt(int logFromInt) {
         return switch (logFromInt) {
             case (ProtologCommon.PROTOLOG_LEVEL_DEBUG) -> LogLevel.DEBUG;
             case (ProtologCommon.PROTOLOG_LEVEL_VERBOSE) -> LogLevel.VERBOSE;

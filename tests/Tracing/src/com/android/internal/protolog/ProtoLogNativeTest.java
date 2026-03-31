@@ -661,4 +661,60 @@ public class ProtoLogNativeTest {
                 .that(args.length).isEqualTo(types.size());
         return LogDataType.logDataTypesToBitMask(types);
     }
+
+    @Test
+    public void testMultipleListeners() {
+        class TestListener implements ProtoLogNative.NativeDataSourceListener {
+            int mStartCount = 0;
+            int mStopCount = 0;
+            int mLastInstanceIdx = -1;
+            byte[] mLastConfig = null;
+
+            @Override
+            public void onTracingInstanceStart(int instanceIdx, byte[] config) {
+                mStartCount++;
+                mLastInstanceIdx = instanceIdx;
+                mLastConfig = config;
+            }
+
+            @Override
+            public void onTracingInstanceStop(int instanceIdx, byte[] config) {
+                mStopCount++;
+                mLastInstanceIdx = instanceIdx;
+                mLastConfig = config;
+            }
+        }
+
+        TestListener listener1 = new TestListener();
+        TestListener listener2 = new TestListener();
+
+        ProtoLogNative.registerListener(listener1);
+        ProtoLogNative.registerListener(listener2);
+
+        byte[] config = new byte[]{1, 2, 3};
+        ProtoLogNative.onTracingInstanceStart(1, config);
+
+        Truth.assertThat(listener1.mStartCount).isEqualTo(1);
+        Truth.assertThat(listener1.mLastInstanceIdx).isEqualTo(1);
+        Truth.assertThat(listener1.mLastConfig).isEqualTo(config);
+        Truth.assertThat(listener2.mStartCount).isEqualTo(1);
+        Truth.assertThat(listener2.mLastInstanceIdx).isEqualTo(1);
+        Truth.assertThat(listener2.mLastConfig).isEqualTo(config);
+
+        ProtoLogNative.onTracingInstanceStop(2, config);
+
+        Truth.assertThat(listener1.mStopCount).isEqualTo(1);
+        Truth.assertThat(listener1.mLastInstanceIdx).isEqualTo(2);
+        Truth.assertThat(listener2.mStopCount).isEqualTo(1);
+        Truth.assertThat(listener2.mLastInstanceIdx).isEqualTo(2);
+
+        ProtoLogNative.unregisterListener(listener1);
+        ProtoLogNative.onTracingInstanceStart(3, config);
+
+        Truth.assertThat(listener1.mStartCount).isEqualTo(1); // No increase
+        Truth.assertThat(listener2.mStartCount).isEqualTo(2); // Increased
+
+        // Cleanup
+        ProtoLogNative.unregisterListener(listener2);
+    }
 }
