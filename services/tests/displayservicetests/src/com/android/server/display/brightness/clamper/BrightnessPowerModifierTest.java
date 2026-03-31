@@ -237,6 +237,128 @@ public class BrightnessPowerModifierTest {
                 BRIGHTNESS_MAX, DEFAULT_BRIGHTNESS, CUSTOM_ANIMATION_RATE_NOT_SET, false);
     }
 
+    @Test
+    public void testPmicMonitorActivationDeactivation() {
+        // Start with Temperature.THROTTLING_NONE
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_NONE);
+        mTestHandler.flush();
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isTrue();
+
+        // Notify LIGHT throttling
+        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        listener.notifyThrottling(
+                new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_LIGHT));
+        mTestHandler.flush();
+
+        // Verify PMIC monitor started
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isFalse();
+
+        // Notify NONE throttling
+        listener.notifyThrottling(
+                new Temperature(20f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_NONE));
+        mTestHandler.flush();
+
+        // Verify PMIC monitor stopped
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isTrue();
+    }
+
+    @Test
+    public void testNotifyThrottling_IgnoredBeforeStart() {
+        // Create a new modifier but don't flush the handler.
+        // The start() task is posted but not yet executed, so mStarted is false.
+        BrightnessPowerModifier modifier = new BrightnessPowerModifier(mTestInjector, mTestHandler,
+                mMockClamperChangeListener, ClamperTestUtilsKt.createDisplayDeviceData(
+                mMockDisplayDeviceConfig, mMockBinder, DISPLAY_ID, DisplayDeviceConfig.DEFAULT_ID,
+                DisplayDeviceConfig.DEFAULT_ID), DEFAULT_BRIGHTNESS);
+
+        BrightnessPowerModifier.ThermalLevelListener listener = modifier.getThermalLevelListener();
+
+        // Notify LIGHT throttling
+        listener.notifyThrottling(
+                new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_LIGHT));
+
+        // Flush constructor's start() task
+        mTestHandler.flush();
+
+        // Verify PMIC monitor was NOT started because notifyThrottling returned early
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isTrue();
+    }
+
+    @Test
+    public void testNotifyThrottling_IgnoredAfterStop() {
+        // mModifier is already started in setUp()
+        mModifier.stop();
+        mTestHandler.flush();
+
+        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+
+        // Notify LIGHT throttling after stop
+        listener.notifyThrottling(
+                new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_LIGHT));
+        mTestHandler.flush();
+
+        // Verify PMIC monitor remains stopped
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isTrue();
+    }
+
+    @Test
+    public void testNotifyThrottling_ActiveWhenStarted() {
+        // Normal started state
+        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        listener.notifyThrottling(
+                new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_LIGHT));
+        mTestHandler.flush();
+
+        // Verify PMIC monitor is started
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isFalse();
+    }
+
+    @Test
+    public void testNotifyThrottling_ResetsPowerWhenNone() {
+        // Start with LIGHT throttling
+        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        listener.notifyThrottling(
+                new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_LIGHT));
+        mTestHandler.flush();
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isFalse();
+
+        // Transition to NONE
+        listener.notifyThrottling(
+                new Temperature(20f, Temperature.TYPE_SKIN, "test_skin_temp",
+                        Temperature.THROTTLING_NONE));
+        mTestHandler.flush();
+
+        // Verify PMIC monitor stopped and brightness cap is max
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isTrue();
+        assertModifierState(DEFAULT_BRIGHTNESS, BRIGHTNESS_MAX, DEFAULT_BRIGHTNESS,
+                CUSTOM_ANIMATION_RATE_NOT_SET, false);
+    }
+
+    @Test
+    public void testNotifyThrottling_RedundantActivationPrevention() {
+        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+
+        // Send multiple LIGHT signals
+        listener.notifyThrottling(new Temperature(30f, Temperature.TYPE_SKIN, "t",
+                Temperature.THROTTLING_LIGHT));
+        listener.notifyThrottling(new Temperature(31f, Temperature.TYPE_SKIN, "t",
+                Temperature.THROTTLING_LIGHT));
+        listener.notifyThrottling(new Temperature(32f, Temperature.TYPE_SKIN, "t",
+                Temperature.THROTTLING_LIGHT));
+
+        mTestHandler.flush();
+
+        // Verify monitor is started (logic checks for stop state before posting,
+        // so redundant posts are avoided if monitor is already active)
+        assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isFalse();
+    }
+
     private void onDisplayChanged(List<ThrottlingLevel> throttlingLevels) {
         Map<String, PowerThrottlingData> throttlingLevelsMap = new HashMap<>();
         throttlingLevelsMap.put(DisplayDeviceConfig.DEFAULT_ID,
@@ -278,6 +400,7 @@ public class BrightnessPowerModifierTest {
     private static class TestPmicMonitor extends PmicMonitor {
         private Temperature mCurrentTemperature;
         private float mCurrentAvgPower;
+        private boolean mIsStopped = true;
 
         private final PowerChangeListener mListener;
         TestPmicMonitor(PowerChangeListener listener,
@@ -293,6 +416,21 @@ public class BrightnessPowerModifierTest {
         public void setThermalStatus(@Temperature.ThrottlingStatus int status) {
             mCurrentTemperature = new Temperature(100, Temperature.TYPE_SKIN, "test_temp", status);
             mListener.onChanged(mCurrentAvgPower, mCurrentTemperature.getStatus());
+        }
+
+        @Override
+        public void start() {
+            mIsStopped = false;
+        }
+
+        @Override
+        public void stop() {
+            mIsStopped = true;
+        }
+
+        @Override
+        public boolean isStopped() {
+            return mIsStopped;
         }
     }
 

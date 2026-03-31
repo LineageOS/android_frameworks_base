@@ -416,6 +416,9 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
 
         @Override
         public void notifyThrottling(Temperature temp) {
+            if (!mStarted) {
+                return;
+            }
             @Temperature.ThrottlingStatus int status = temp.getStatus();
             if (status >= Temperature.THROTTLING_LIGHT) {
                 Slog.d(TAG, "Activating pmic monitor due to thermal state:" + status);
