@@ -41,6 +41,13 @@ flag {
 }
 
 flag {
+    name: "enable_hsum_login_screen_in_sysui"
+    namespace: "users_and_accounts"
+    description: "Enable a login screen for Headless System User Mode (HSUM) devices within SystemUI"
+    bug: "491405055"
+}
+
+flag {
     name: "more_indicators_and_buttons_on_password_bouncer_2"
     namespace: "users_and_accounts"
     description: "Enable more indicators and buttons on PasswordBouncer, such as a 'reveal password' button"
