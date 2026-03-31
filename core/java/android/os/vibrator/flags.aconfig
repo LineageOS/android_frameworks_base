@@ -95,3 +95,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "beating_effect_api"
+    description: "Enables beating vibration effect public API support."
+    bug: "494145523"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
