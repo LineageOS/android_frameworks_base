@@ -16,8 +16,8 @@
 package com.android.systemui.statusbar.notification.collection
 
 import android.annotation.UptimeMillisLong
-import com.android.systemui.statusbar.notification.stack.BUCKET_ALERTING
-import com.android.systemui.statusbar.notification.stack.PriorityBucket
+import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
+import com.android.systemui.notifications.stack.shared.PriorityBucket
 
 /**
  * Abstract superclass for top-level entries, i.e. things that can appear in the final notification

@@ -25,11 +25,11 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.android.internal.R
-import com.android.systemui.statusbar.notification.stack.BUCKET_NEWS
-import com.android.systemui.statusbar.notification.stack.BUCKET_PROMO
-import com.android.systemui.statusbar.notification.stack.BUCKET_RECS
-import com.android.systemui.statusbar.notification.stack.BUCKET_RULE_BUNDLE
-import com.android.systemui.statusbar.notification.stack.BUCKET_SOCIAL
+import com.android.systemui.notifications.stack.shared.BUCKET_NEWS
+import com.android.systemui.notifications.stack.shared.BUCKET_PROMO
+import com.android.systemui.notifications.stack.shared.BUCKET_RECS
+import com.android.systemui.notifications.stack.shared.BUCKET_RULE_BUNDLE
+import com.android.systemui.notifications.stack.shared.BUCKET_SOCIAL
 
 /** Represents the title of a bundle. */
 sealed interface BundleTitle {

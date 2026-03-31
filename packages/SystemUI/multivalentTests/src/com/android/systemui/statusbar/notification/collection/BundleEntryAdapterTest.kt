@@ -25,12 +25,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.stack.shared.BUCKET_DYNAMIC_BUNDLE
+import com.android.systemui.notifications.stack.shared.BUCKET_NEWS
+import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier.Companion.TYPE_NON_PERSON
 import com.android.systemui.statusbar.notification.row.data.repository.TEST_BUNDLE_SPEC
 import com.android.systemui.statusbar.notification.row.entryAdapterFactory
-import com.android.systemui.statusbar.notification.stack.BUCKET_DYNAMIC_BUNDLE
-import com.android.systemui.statusbar.notification.stack.BUCKET_NEWS
-import com.android.systemui.statusbar.notification.stack.BUCKET_SILENT
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before

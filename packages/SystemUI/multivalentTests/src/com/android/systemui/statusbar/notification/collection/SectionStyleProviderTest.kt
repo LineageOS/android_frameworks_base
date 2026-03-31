@@ -15,22 +15,20 @@
  */
 package com.android.systemui.statusbar.notification.collection
 
-import android.app.Flags
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
+import com.android.systemui.notifications.stack.shared.BUCKET_PEOPLE
+import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
 import com.android.systemui.statusbar.notification.collection.provider.HighPriorityProvider
 import com.android.systemui.statusbar.notification.collection.provider.SectionStyleProvider
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
-import com.android.systemui.statusbar.notification.stack.BUCKET_ALERTING
-import com.android.systemui.statusbar.notification.stack.BUCKET_PEOPLE
-import com.android.systemui.statusbar.notification.stack.BUCKET_SILENT
 import com.android.systemui.util.mockito.mock
 import com.google.common.collect.ImmutableList
 import com.google.common.truth.Truth.assertThat

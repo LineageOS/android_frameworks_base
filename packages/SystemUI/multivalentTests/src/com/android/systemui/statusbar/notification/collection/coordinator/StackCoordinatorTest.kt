@@ -25,6 +25,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
+import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.collection.BundleEntry
 import com.android.systemui.statusbar.notification.collection.GroupEntry
@@ -35,9 +37,9 @@ import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
-import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifComparator
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection
 import com.android.systemui.statusbar.notification.collection.listbuilder.OnAfterRenderListListener
+import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifComparator
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManagerImpl
 import com.android.systemui.statusbar.notification.data.model.NotifStats
@@ -45,8 +47,6 @@ import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotif
 import com.android.systemui.statusbar.notification.domain.interactor.RenderNotificationListInteractor
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.data.repository.TEST_BUNDLE_SPEC
-import com.android.systemui.statusbar.notification.stack.BUCKET_ALERTING
-import com.android.systemui.statusbar.notification.stack.BUCKET_SILENT
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import com.android.systemui.util.mockito.withArgCaptor
 import org.junit.Before
@@ -70,7 +70,8 @@ class StackCoordinatorTest : SysuiTestCase() {
     private val groupExpansionManagerImpl: GroupExpansionManagerImpl = mock()
     private val renderListInteractor: RenderNotificationListInteractor = mock()
     private val activeNotificationsInteractor: ActiveNotificationsInteractor = mock()
-    private val sensitiveNotificationProtectionController: SensitiveNotificationProtectionController =
+    private val sensitiveNotificationProtectionController:
+        SensitiveNotificationProtectionController =
         mock()
     private val section: NotifSection = mock()
     private val row: ExpandableNotificationRow = mock()
@@ -208,32 +209,33 @@ class StackCoordinatorTest : SysuiTestCase() {
 
     @Test
     fun stats_forBundle_setsAlertingFlags() {
-        val bundle = testUtil.buildBundle(
-            listOf(
-                testUtil.buildEntry(clearableAlerting),
-                testUtil.buildEntry(nonClearableAlerting),
+        val bundle =
+            testUtil.buildBundle(
+                listOf(
+                    testUtil.buildEntry(clearableAlerting),
+                    testUtil.buildEntry(nonClearableAlerting),
+                )
             )
-        )
         runTestAndAssertStats(
             listOf(bundle),
             hasClearableAlertingNotifs = true,
-            hasNonClearableAlertingNotifs = true
+            hasNonClearableAlertingNotifs = true,
         )
     }
 
-
     @Test
     fun stats_forBundle_setsSilentFlags() {
-        val bundle = testUtil.buildBundle(
-            listOf(
-                testUtil.buildEntry(clearableSilent),
-                testUtil.buildEntry(nonClearableSilent),
+        val bundle =
+            testUtil.buildBundle(
+                listOf(
+                    testUtil.buildEntry(clearableSilent),
+                    testUtil.buildEntry(nonClearableSilent),
+                )
             )
-        )
         runTestAndAssertStats(
             listOf(bundle),
             hasClearableSilentNotifs = true,
-            hasNonClearableSilentNotifs = true
+            hasNonClearableSilentNotifs = true,
         )
     }
 
@@ -252,16 +254,11 @@ class StackCoordinatorTest : SysuiTestCase() {
         val nonClearableSilentEntry = testUtil.buildEntry(nonClearableSilent)
 
         runTestAndAssertStats(
-            listOf(
-                alertingBundle,
-                silentGroup,
-                nonClearableAlertingEntry,
-                nonClearableSilentEntry,
-            ),
+            listOf(alertingBundle, silentGroup, nonClearableAlertingEntry, nonClearableSilentEntry),
             hasClearableAlertingNotifs = true,
             hasNonClearableAlertingNotifs = true,
             hasClearableSilentNotifs = true,
-            hasNonClearableSilentNotifs = true
+            hasNonClearableSilentNotifs = true,
         )
     }
 
@@ -273,14 +270,15 @@ class StackCoordinatorTest : SysuiTestCase() {
         hasNonClearableSilentNotifs: Boolean = false,
     ) {
         afterRenderListListener.onAfterRenderList(entries)
-        verify(activeNotificationsInteractor).setNotifStats(
-            NotifStats(
-                hasClearableAlertingNotifs = hasClearableAlertingNotifs,
-                hasNonClearableAlertingNotifs = hasNonClearableAlertingNotifs,
-                hasClearableSilentNotifs = hasClearableSilentNotifs,
-                hasNonClearableSilentNotifs = hasNonClearableSilentNotifs,
+        verify(activeNotificationsInteractor)
+            .setNotifStats(
+                NotifStats(
+                    hasClearableAlertingNotifs = hasClearableAlertingNotifs,
+                    hasNonClearableAlertingNotifs = hasNonClearableAlertingNotifs,
+                    hasClearableSilentNotifs = hasClearableSilentNotifs,
+                    hasNonClearableSilentNotifs = hasNonClearableSilentNotifs,
+                )
             )
-        )
     }
 
     @OptIn(InternalNotificationsApi::class)
@@ -296,10 +294,11 @@ class StackCoordinatorTest : SysuiTestCase() {
         data class TestEntry(val key: String, val isSilent: Boolean, val isClearable: Boolean)
 
         private fun createSbn(key: String): StatusBarNotification {
-            val notification = Notification.Builder(context, "test_channel_id")
-                .setSmallIcon(R.drawable.ic_person)
-                .setContentTitle("Title for $key")
-                .build()
+            val notification =
+                Notification.Builder(context, "test_channel_id")
+                    .setSmallIcon(R.drawable.ic_person)
+                    .setContentTitle("Title for $key")
+                    .build()
 
             // Use test key's hashcode as notif ID to ensure SBN key is unique for each test entry
             return StatusBarNotification(
@@ -312,7 +311,7 @@ class StackCoordinatorTest : SysuiTestCase() {
                 notification,
                 UserHandle.of(0),
                 null, // overrideGroupKey
-                0L // postTime
+                0L, // postTime
             )
         }
 
@@ -338,9 +337,7 @@ class StackCoordinatorTest : SysuiTestCase() {
 
         /** Builds a real GroupEntry using a builder */
         fun buildGroup(key: String, children: List<NotificationEntry>): GroupEntry {
-            val builder = GroupEntryBuilder()
-                .setKey(key)
-                .setChildren(children)
+            val builder = GroupEntryBuilder().setKey(key).setChildren(children)
 
             // Only create a summary if the group has children
             if (children.isNotEmpty()) {
@@ -351,9 +348,7 @@ class StackCoordinatorTest : SysuiTestCase() {
             return builder.build()
         }
 
-        /**
-         * Builds a real BundleEntry using a test spec
-         */
+        /** Builds a real BundleEntry using a test spec */
         fun buildBundle(children: List<ListEntry>): BundleEntry {
             val bundle = BundleEntry(TEST_BUNDLE_SPEC)
             children.forEach { bundle.addChild(it) }

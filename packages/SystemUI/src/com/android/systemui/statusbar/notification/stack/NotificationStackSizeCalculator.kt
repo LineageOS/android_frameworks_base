@@ -23,6 +23,11 @@ import androidx.annotation.VisibleForTesting
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager
+import com.android.systemui.notifications.stack.shared.BUCKET_HEADS_UP
+import com.android.systemui.notifications.stack.shared.BUCKET_MEDIA_CONTROLS
+import com.android.systemui.notifications.stack.shared.BUCKET_TOP_ONGOING
+import com.android.systemui.notifications.stack.shared.BUCKET_TOP_UNSEEN
+import com.android.systemui.notifications.stack.shared.PriorityBucket
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
@@ -207,8 +212,11 @@ constructor(
         // TODO: Avoid making this split shade assumption by simply checking the stack for media
         val isMediaShowing = mediaDataManager.hasActiveMedia()
         val isSplitShade =
-            if (SceneContainerFlag.isEnabled) shadeModeInteractor.isSplitShade
-            else splitShadeStateController.shouldUseSplitNotificationShade(resources)
+            if (SceneContainerFlag.isEnabled) {
+                shadeModeInteractor.isSplitShade
+            } else {
+                splitShadeStateController.shouldUseSplitNotificationShade(resources)
+            }
         val isMediaShowingInStack = isMediaShowing && !isSplitShade
 
         log { "\tGet maxNotifWithoutSavingSpace ---" }
