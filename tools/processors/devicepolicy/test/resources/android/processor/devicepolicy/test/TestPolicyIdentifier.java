@@ -23,6 +23,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.SAME_AS_UNAFFILIATE
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.BooleanPolicyDefinition;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
@@ -351,17 +352,21 @@ public final class PolicyIdentifier<T> {
 
     /** Test policy for Package List */
     @ListOfPackagePolicyDefinition(
-            base = @PolicyDefinition(
-                    allowedScopes = {
-                             1 // POLICY_SCOPE_USER
-                    },
-                    affectedResource = 1, // RESOURCE_DEVICE_WIDE
-                    // requiredPermission and requiredCrossUserPermission using the default values.
-                    allowedDpcTypes = @AllowedDpcTypes(
-                            deviceOwner = DISALLOWED,
-                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
-                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                1 // POLICY_SCOPE_USER
+                            },
+                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
+                            // requiredPermission and requiredCrossUserPermission using the default
+                            // values.
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
             emptyListAllowed = false,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
     public static final PolicyIdentifier<List<PackageIdentifier>> SIMPLE_PACKAGE_LIST_POLICY =
@@ -663,4 +668,44 @@ public final class PolicyIdentifier<T> {
             resolutionMechanism = @EnumResolutionMechanism(notCoexistable = true))
     public static final PolicyIdentifier<Integer> NOT_COEXISTANT_ENUM_POLICY =
             new PolicyIdentifier<>("NOT_COEXISTANT_ENUM_POLICY");
+
+    /** Test policy verifying processing of DEVICE_CONTROLLER role allowed. */
+    @IntegerPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                1 // POLICY_SCOPE_USER
+                            },
+                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            resolutionMechanism = @IntegerResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> TEST_DEVICE_CONTROLLER_ROLE_ALLOWED =
+            new PolicyIdentifier<>("TEST_DEVICE_CONTROLLER_ROLE_ALLOWED");
+
+    /** Test policy verifying processing of DEVICE_CONTROLLER role disallowed explicitly. */
+    @IntegerPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                1 // POLICY_SCOPE_USER
+                            },
+                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
+            resolutionMechanism = @IntegerResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> TEST_DEVICE_CONTROLLER_ROLE_DISALLOWED =
+            new PolicyIdentifier<>("TEST_DEVICE_CONTROLLER_ROLE_DISALLOWED");
 }

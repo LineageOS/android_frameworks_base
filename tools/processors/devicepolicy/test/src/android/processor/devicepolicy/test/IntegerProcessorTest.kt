@@ -26,7 +26,8 @@ class IntegerProcessorTest {
     private val compiler = PolicyIdentifierCompiler()
 
     companion object {
-        const val ALLOWED_DPC_TYPES_SNIPPET = PolicyIdentifierCompiler.ALLOWED_DPC_TYPES_SNIPPET
+        const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
+            PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
     }
 
     @Test
@@ -42,7 +43,7 @@ class IntegerProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
@@ -64,7 +65,7 @@ class IntegerProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         resolutionMechanism = @IntegerResolutionMechanism()
                 )
@@ -86,7 +87,7 @@ class IntegerProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         resolutionMechanism = @IntegerResolutionMechanism(
                             custom = true,
@@ -111,7 +112,7 @@ class IntegerProcessorTest {
                                 base = @PolicyDefinition(
                                         allowedScopes = { POLICY_SCOPE_USER },
                                         affectedResource = RESOURCE_DEVICE_WIDE,
-                                        $ALLOWED_DPC_TYPES_SNIPPET
+                                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                                 ),
                                 resolutionMechanism = @IntegerResolutionMechanism(
                                     custom = true
@@ -140,7 +141,7 @@ class IntegerProcessorTest {
                                 base = @PolicyDefinition(
                                         allowedScopes = { POLICY_SCOPE_USER },
                                         affectedResource = RESOURCE_DEVICE_WIDE,
-                                        $ALLOWED_DPC_TYPES_SNIPPET
+                                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                                 ),
                                 resolutionMechanism = @IntegerResolutionMechanism(
                                     notCoexistable = true

@@ -23,7 +23,8 @@ class EnumProcessorTest {
     private val compiler = PolicyIdentifierCompiler()
 
     companion object {
-        const val ALLOWED_DPC_TYPES_SNIPPET = PolicyIdentifierCompiler.ALLOWED_DPC_TYPES_SNIPPET
+        const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
+            PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
     }
 
     @Test
@@ -49,7 +50,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = ENUM_ENTRY_LAST,
                         intDef = EnumIntDef.class,
@@ -88,7 +89,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = AUTO_TIME_DISABLED,
                         intDef = AutoTimeValue.class,
@@ -123,7 +124,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = ENUM_ENTRY_2,
                         intDef = EnumIntDef.class,
@@ -159,7 +160,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = ENUM_ENTRY_2,
                         intDef = EnumIntDef.class,
@@ -202,7 +203,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = ENUM_ENTRY_FIRST,
                         intDef = EnumIntDef.class,
@@ -243,7 +244,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = ENUM_ENTRY_FIRST,
                         intDef = EnumIntDef.class,
@@ -284,7 +285,7 @@ class EnumProcessorTest {
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
-                                $ALLOWED_DPC_TYPES_SNIPPET
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                         ),
                         defaultValue = ENUM_ENTRY_FIRST,
                         intDef = EnumIntDef.class,

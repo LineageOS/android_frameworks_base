@@ -88,6 +88,7 @@ class PolicyIdentifierCompiler() {
 
                 import android.annotation.IntDef;
                 import android.processor.devicepolicy.AllowedDpcTypes;
+                import android.processor.devicepolicy.AllowedRoles;
                 import android.processor.devicepolicy.BooleanPolicyDefinition;
                 import android.processor.devicepolicy.EnumPolicyDefinition;
                 import android.processor.devicepolicy.EnumResolutionMechanism;
@@ -128,7 +129,7 @@ class PolicyIdentifierCompiler() {
     companion object {
 
         // Can be used by tests that do not care about the allowedDpcTypes field.
-        const val ALLOWED_DPC_TYPES_SNIPPET =
+        const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             """
             allowedDpcTypes = @AllowedDpcTypes(
                     deviceOwner = DISALLOWED,
@@ -137,7 +138,9 @@ class PolicyIdentifierCompiler() {
                     managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                     profileOwnerOnUser0 = DISALLOWED,
                     unaffiliatedFullUserProfileOwner = DISALLOWED,
-                    affiliatedFullUserProfileOwner = DISALLOWED)
+                    affiliatedFullUserProfileOwner = DISALLOWED),
+            allowedRoles = @AllowedRoles(
+                    deviceController = DISALLOWED)
         """
 
         /** Build path for the output. */

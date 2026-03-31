@@ -37,7 +37,6 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_INSTALL
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_UNINSTALL;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
@@ -50,6 +49,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
 import android.processor.devicepolicy.ListOfStringPolicyDefinition;
@@ -57,6 +57,7 @@ import android.processor.devicepolicy.ListResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
 import android.processor.devicepolicy.StringPolicyDefinition;
 import android.processor.devicepolicy.StringResolutionMechanism;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
@@ -248,7 +249,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             unaffiliatedFullUserProfileOwner = DISALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = AutoTimeValue.class,
             defaultValue = AUTO_TIME_USER_CHOICE,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -332,7 +334,8 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             resolutionMechanism = @StringResolutionMechanism(custom = true),
             emptyStringAllowed = false)
     public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
@@ -436,7 +439,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             unaffiliatedFullUserProfileOwner = DISALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = AutoTimeZoneValue.class,
             defaultValue = AUTO_TIME_ZONE_USER_CHOICE,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))

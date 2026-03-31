@@ -122,6 +122,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
   flag: "android.app.admin.flags.policy_streamlining_auto_time"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
   identifier {
@@ -248,6 +249,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
   flag: "android.app.admin.flags.policy_streamlining_auto_time_zone"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
   identifier {
@@ -531,6 +533,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   flag: "android.app.admin.flags.policy_streamlining_lockscreen_message"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
   identifier {

@@ -266,6 +266,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             convertResourceType(element, definition.affectedResource) ?: return null
         val allowedDpcTypes = convertDpcTypes(element, definition.allowedDpcTypes)
         val flaggedApi = readFlaggedApi(element)
+        val allowedRoles = convertRoles(element, definition.allowedRoles)
 
         if (documentation.isEmpty()) {
             printError(element, "Missing JavaDoc")
@@ -283,6 +284,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
                 .addAllAllowedScopes(allowedScopes)
                 .setAffectedResource(affectedResource)
                 .addAllAllowedDpcTypes(allowedDpcTypes)
+                .addAllAllowedRoles(allowedRoles)
 
         if (!requiredPermission.isEmpty()) {
             builder.setRequiredPermission(requiredPermission)
@@ -401,6 +403,11 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
 
         return result
     }
+
+    private fun convertRoles(element: Element, input: AllowedRoles): List<PolicyMetadata.Role> =
+        listOf(input.deviceController to PolicyMetadata.Role.ROLE_DEVICE_CONTROLLER)
+            .filter { it.first == AllowedRoles.ALLOWED }
+            .map { it.second }
 
     /**
      * Checks for duplicates in `values`, and prints an error if any are found.
