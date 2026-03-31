@@ -23,6 +23,8 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
 import com.android.systemui.notifications.stack.shared.BUCKET_TOP_ONGOING
 import com.android.systemui.notifications.stack.shared.BUCKET_TOP_UNSEEN
 import com.android.systemui.plugins.statusbar.StatusBarStateController
@@ -41,8 +43,6 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.No
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds

@@ -17,9 +17,9 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.model
 
 import android.view.View
+import com.android.systemui.dump.util.visibilityString
 import com.android.systemui.log.table.Diffable
 import com.android.systemui.log.table.TableRowLogger
-import com.android.systemui.util.visibilityString
 
 /** Models the current visibility for a specific child view of status bar. */
 data class VisibilityModel(

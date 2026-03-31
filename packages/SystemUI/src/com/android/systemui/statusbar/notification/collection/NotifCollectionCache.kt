@@ -19,10 +19,10 @@ package com.android.systemui.statusbar.notification.collection
 import android.annotation.SuppressLint
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Dumpable
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.util.time.SystemClock
-import com.android.systemui.util.withIncreasedIndent
 import java.io.PrintWriter
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger

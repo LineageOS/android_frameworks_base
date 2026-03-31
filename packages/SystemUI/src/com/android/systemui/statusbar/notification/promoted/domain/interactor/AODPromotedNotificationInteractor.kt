@@ -19,6 +19,8 @@ package com.android.systemui.statusbar.notification.promoted.domain.interactor
 import com.android.systemui.Flags.adaptiveLowFreqModeOnAod
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.println
 import com.android.systemui.keyguard.domain.interactor.BiometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
@@ -26,9 +28,7 @@ import com.android.systemui.statusbar.notification.promoted.AODLowFrequencyModeD
 import com.android.systemui.statusbar.notification.promoted.ShowPromotedNotificationsOnAOD
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
 import com.android.systemui.statusbar.policy.domain.interactor.SensitiveNotificationProtectionInteractor
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.kotlin.FlowDumperImpl
-import com.android.systemui.util.println
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.delay

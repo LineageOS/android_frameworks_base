@@ -28,14 +28,14 @@ import com.android.systemui.Dumpable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
+import com.android.systemui.dump.util.printSection
 import com.android.systemui.inputmethod.domain.interactor.ImeSwitcherMenuInteractor
 import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel
 import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel.Companion.NOT_A_SUBTYPE_INDEX
 import com.android.systemui.inputmethod.shared.model.ModelChangeListener
 import com.android.systemui.lifecycle.Activatable
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
-import com.android.systemui.util.printSection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

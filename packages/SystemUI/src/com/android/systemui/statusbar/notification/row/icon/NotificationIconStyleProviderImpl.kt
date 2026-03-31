@@ -24,11 +24,11 @@ import android.service.notification.StatusBarNotification
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.statusbar.notification.collection.NotifCollectionCache
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.time.SystemClock
-import com.android.systemui.util.withIncreasedIndent
 import java.io.PrintWriter
 import javax.inject.Inject
 

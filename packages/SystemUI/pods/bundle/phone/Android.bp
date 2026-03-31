@@ -54,6 +54,7 @@ java_library {
         "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.common.ui.compose_api",
         "com.android.systemui.common.ui.icons_api",
+        "com.android.systemui.dump.util_api",
         "com.android.systemui.dump_api",
         "com.android.systemui.flags_api",
         "com.android.systemui.graphics_api",

@@ -20,8 +20,8 @@ import android.text.format.DateUtils
 import android.util.IndentingPrintWriter
 import com.android.internal.annotations.GuardedBy
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.util.time.SystemClock
-import com.android.systemui.util.withIncreasedIndent
 import javax.inject.Inject
 
 /** Logger for location indicator accumulated logs. */

@@ -26,6 +26,7 @@ import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.android.systemui.dump.util.printSection
 import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
@@ -33,7 +34,6 @@ import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 import com.android.systemui.util.Assert
-import com.android.systemui.util.printSection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

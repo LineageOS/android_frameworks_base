@@ -24,9 +24,9 @@ import android.content.Context
 import android.util.Log
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
 import com.android.systemui.util.Compile
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -40,7 +40,7 @@ import javax.inject.Inject
  */
 abstract class FlagDependenciesBase(
     private val featureFlags: FeatureFlagsClassic,
-    private val handler: Handler
+    private val handler: Handler,
 ) : CoreStartable {
     protected abstract fun defineDependencies()
 
@@ -74,9 +74,10 @@ abstract class FlagDependenciesBase(
         private val alphaName: String,
         private val alphaEnabled: Boolean,
         private val betaName: String,
-        private val betaEnabled: Boolean
+        private val betaEnabled: Boolean,
     ) {
         val isMet = !alphaEnabled || betaEnabled
+
         override fun toString(): String {
             val prefix =
                 when {
@@ -89,23 +90,30 @@ abstract class FlagDependenciesBase(
             val betaState = if (betaEnabled) "enabled" else "disabled"
             return "$prefix $alphaName ($alphaState) DEPENDS ON $betaName ($betaState)"
         }
+
         /** Used whe posting a notification of unmet dependencies */
         fun shortUnmetString(): String = "$alphaName DEPENDS ON $betaName"
     }
 
     protected infix fun UnreleasedFlag.dependsOn(other: UnreleasedFlag) =
         addDependency(this.token, other.token)
+
     protected infix fun ReleasedFlag.dependsOn(other: UnreleasedFlag) =
         addDependency(this.token, other.token)
+
     protected infix fun ReleasedFlag.dependsOn(other: ReleasedFlag) =
         addDependency(this.token, other.token)
+
     protected infix fun FlagToken.dependsOn(other: UnreleasedFlag) =
         addDependency(this, other.token)
+
     protected infix fun FlagToken.dependsOn(other: ReleasedFlag) = addDependency(this, other.token)
+
     protected infix fun FlagToken.dependsOn(other: FlagToken) = addDependency(this, other)
 
     private val UnreleasedFlag.token
         get() = FlagToken("classic.$name", featureFlags.isEnabled(this))
+
     private val ReleasedFlag.token
         get() = FlagToken("classic.$name", featureFlags.isEnabled(this))
 
@@ -126,8 +134,10 @@ abstract class FlagDependenciesBase(
          */
         val enableDependencies: Boolean
             get() = Compile.IS_DEBUG
+
         /** Handle the complete list of dependencies. */
         fun onCollected(all: List<Dependency>) {}
+
         /** Handle a bad flag configuration. */
         fun warnAboutBadFlagConfiguration(all: List<Dependency>, unmet: List<Dependency>)
     }
@@ -140,13 +150,11 @@ abstract class FlagDependenciesBase(
 @SysUISingleton
 class FlagDependenciesNotifier
 @Inject
-constructor(
-    private val context: Context,
-    private val notifManager: NotificationManager,
-) : FlagDependenciesBase.Handler {
+constructor(private val context: Context, private val notifManager: NotificationManager) :
+    FlagDependenciesBase.Handler {
     override fun warnAboutBadFlagConfiguration(
         all: List<FlagDependenciesBase.Dependency>,
-        unmet: List<FlagDependenciesBase.Dependency>
+        unmet: List<FlagDependenciesBase.Dependency>,
     ) {
         val title = "Invalid flag dependencies: ${unmet.size}"
         val details = unmet.joinToString("\n") { it.shortUnmetString() }

@@ -18,9 +18,9 @@ package com.android.systemui.statusbar.data.repository
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.println
 import com.android.systemui.statusbar.NotificationListener
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.println
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow

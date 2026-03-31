@@ -21,23 +21,23 @@ import android.util.Log
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
+import com.android.systemui.dump.util.println
 import com.android.systemui.statusbar.commandline.Command
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.util.Assert
 import com.android.systemui.util.ListenerSet
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
-import com.android.systemui.util.println
 import java.io.PrintWriter
 import javax.inject.Inject
 
 /**
- * A debug mode provider which is used by both the legacy and new notification pipelines to
- * block unwanted notifications from appearing to the user, primarily for integration testing.
+ * A debug mode provider which is used by both the legacy and new notification pipelines to block
+ * unwanted notifications from appearing to the user, primarily for integration testing.
  *
- * The only configuration is a list of allowed packages.  When this list is empty, the feature is
- * disabled.  When SystemUI starts up, this feature is disabled.
+ * The only configuration is a list of allowed packages. When this list is empty, the feature is
+ * disabled. When SystemUI starts up, this feature is disabled.
  *
  * To enabled filtering, provide the space-separated list of packages using the command:
  *
@@ -50,10 +50,9 @@ import javax.inject.Inject
  * NOTE: this feature only works on debug builds, and when the broadcaster is root.
  */
 @SysUISingleton
-class DebugModeFilterProvider @Inject constructor(
-    private val commandRegistry: CommandRegistry,
-    dumpManager: DumpManager
-) : Dumpable {
+class DebugModeFilterProvider
+@Inject
+constructor(private val commandRegistry: CommandRegistry, dumpManager: DumpManager) : Dumpable {
     private var allowedPackages: List<String> = emptyList()
     private val listeners = ListenerSet<Runnable>()
 
@@ -79,8 +78,8 @@ class DebugModeFilterProvider @Inject constructor(
     }
 
     /**
-     * Determine if the given entry should be hidden from the user in debug mode.
-     * Will always return false in release.
+     * Determine if the given entry should be hidden from the user in debug mode. Will always return
+     * false in release.
      */
     fun shouldFilterOut(entry: NotificationEntry): Boolean {
         if (allowedPackages.isEmpty()) {
@@ -89,10 +88,11 @@ class DebugModeFilterProvider @Inject constructor(
         return entry.sbn.packageName !in allowedPackages
     }
 
-    override fun dump(pw: PrintWriter, args: Array<out String>) = pw.asIndenting().run {
-        println("initialized", listeners.isNotEmpty())
-        printCollection("allowedPackages", allowedPackages)
-    }
+    override fun dump(pw: PrintWriter, args: Array<out String>) =
+        pw.asIndenting().run {
+            println("initialized", listeners.isNotEmpty())
+            printCollection("allowedPackages", allowedPackages)
+        }
 
     companion object {
         private const val TAG = "DebugModeFilterProvider"

@@ -24,11 +24,11 @@ import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printSection
 import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuBinderViewModel
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printSection
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey

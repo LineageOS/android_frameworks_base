@@ -32,10 +32,10 @@ import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.ActivityTaskManagerProxy
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.indentIfPossible
 import java.io.PrintWriter
 import java.util.concurrent.CopyOnWriteArraySet
@@ -73,7 +73,7 @@ constructor(
     private val userTracker: UserTracker,
     private val activityTaskManagerProxy: ActivityTaskManagerProxy,
     dumpManager: DumpManager,
-    private val featureFlags: FeatureFlags
+    private val featureFlags: FeatureFlags,
 ) : ControlsListingController, Dumpable {
 
     @Inject
@@ -83,7 +83,7 @@ constructor(
         userTracker: UserTracker,
         activityTaskManagerProxy: ActivityTaskManagerProxy,
         dumpManager: DumpManager,
-        featureFlags: FeatureFlags
+        featureFlags: FeatureFlags,
     ) : this(
         context,
         executor,
@@ -91,7 +91,7 @@ constructor(
         userTracker,
         activityTaskManagerProxy,
         dumpManager,
-        featureFlags
+        featureFlags,
     )
 
     private var serviceListing = serviceListingBuilder(context)
@@ -211,7 +211,7 @@ constructor(
                 .queryIntentServicesAsUser(
                     intent,
                     PackageManager.ResolveInfoFlags.of(flags.toLong()),
-                    user
+                    user,
                 )
                 .map { ControlsServiceInfo(userTracker.userContext, it.serviceInfo) }
         updateServices(services)

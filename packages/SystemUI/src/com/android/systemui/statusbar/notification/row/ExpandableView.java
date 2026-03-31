@@ -41,6 +41,7 @@ import androidx.dynamicanimation.animation.SpringForce;
 
 import com.android.app.animation.Interpolators;
 import com.android.systemui.Dumpable;
+import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.StatusBarIconView;
@@ -51,7 +52,6 @@ import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
 import com.android.systemui.statusbar.notification.stack.MagneticRowListener;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout;
 import com.android.systemui.util.Compile;
-import com.android.systemui.util.DumpUtilsKt;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;

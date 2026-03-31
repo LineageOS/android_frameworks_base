@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util
+package com.android.systemui.dump.util
 
 import android.util.IndentingPrintWriter
 import android.view.View

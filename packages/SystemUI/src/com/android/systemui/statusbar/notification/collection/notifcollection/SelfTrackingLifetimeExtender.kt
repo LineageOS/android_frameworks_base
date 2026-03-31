@@ -5,22 +5,22 @@ import android.util.ArrayMap
 import android.util.Log
 import androidx.annotation.MainThread
 import com.android.systemui.Dumpable
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
+import com.android.systemui.dump.util.println
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
-import com.android.systemui.util.println
-import com.android.systemui.util.withIncreasedIndent
 import java.io.PrintWriter
 
 /**
- * A helpful class that implements the core contract of the lifetime extender internally,
- * making it easier for coordinators to interact with them
+ * A helpful class that implements the core contract of the lifetime extender internally, making it
+ * easier for coordinators to interact with them
  */
 abstract class SelfTrackingLifetimeExtender(
     private val tag: String,
     private val name: String,
     private val debug: Boolean,
-    private val mainHandler: Handler
+    private val mainHandler: Handler,
 ) : NotifLifetimeExtender, Dumpable {
     private lateinit var mCallback: NotifLifetimeExtender.OnEndLifetimeExtensionCallback
     protected val mEntriesExtended = ArrayMap<String, NotificationEntry>()
@@ -52,9 +52,12 @@ abstract class SelfTrackingLifetimeExtender(
 
     fun endLifetimeExtensionAfterDelay(key: String, delayMillis: Long) {
         if (debug) {
-            Log.d(tag, "$name.endLifetimeExtensionAfterDelay" +
+            Log.d(
+                tag,
+                "$name.endLifetimeExtensionAfterDelay" +
                     "(key=$key, delayMillis=$delayMillis)" +
-                    " isExtending=${isExtending(key)}")
+                    " isExtending=${isExtending(key)}",
+            )
         }
         if (isExtending(key)) {
             mainHandler.postDelayed({ endLifetimeExtension(key) }, delayMillis)
@@ -64,8 +67,7 @@ abstract class SelfTrackingLifetimeExtender(
     @MainThread
     fun endLifetimeExtension(key: String) {
         if (debug) {
-            Log.d(tag, "$name.endLifetimeExtension(key=$key)" +
-                    " isExtending=${isExtending(key)}")
+            Log.d(tag, "$name.endLifetimeExtension(key=$key)" + " isExtending=${isExtending(key)}")
         }
         warnIfEnding()
         mEnding = true
@@ -82,9 +84,12 @@ abstract class SelfTrackingLifetimeExtender(
     final override fun maybeExtendLifetime(entry: NotificationEntry, reason: Int): Boolean {
         val shouldExtend = queryShouldExtendLifetime(entry)
         if (debug) {
-            Log.d(tag, "$name.shouldExtendLifetime(key=${entry.key}, reason=$reason)" +
+            Log.d(
+                tag,
+                "$name.shouldExtendLifetime(key=${entry.key}, reason=$reason)" +
                     " isExtending=${isExtending(entry.key)}" +
-                    " shouldExtend=$shouldExtend")
+                    " shouldExtend=$shouldExtend",
+            )
         }
         warnIfEnding()
         if (shouldExtend) {
@@ -93,9 +98,12 @@ abstract class SelfTrackingLifetimeExtender(
                 onStartedLifetimeExtension(entry)
             } else if (oldEntry !== entry) {
                 if (debug) {
-                    Log.w(tag, "$name.maybeExtendLifetime(entry=$entry, reason=$reason)" +
+                    Log.w(
+                        tag,
+                        "$name.maybeExtendLifetime(entry=$entry, reason=$reason)" +
                             " (shouldExtend=$shouldExtend) called when lifetime extension already" +
-                            " active for a different entry ($oldEntry) with key: ${entry.key}")
+                            " active for a different entry ($oldEntry) with key: ${entry.key}",
+                    )
                 }
                 onFinishedLifetimeExtension(oldEntry, FinishReason.Canceled)
                 onStartedLifetimeExtension(entry)
@@ -106,9 +114,12 @@ abstract class SelfTrackingLifetimeExtender(
             var oldEntry = mEntriesExtended.remove(entry.key)
             if (oldEntry !== entry) {
                 if (debug) {
-                    Log.w(tag, "$name.maybeExtendLifetime(entry=$entry, reason=$reason)" +
+                    Log.w(
+                        tag,
+                        "$name.maybeExtendLifetime(entry=$entry, reason=$reason)" +
                             " (shouldExtend=$shouldExtend) called when lifetime extension already" +
-                            " active for a different entry ($oldEntry) with key: ${entry.key}")
+                            " active for a different entry ($oldEntry) with key: ${entry.key}",
+                    )
                 }
             }
             if (oldEntry != null) {
@@ -120,8 +131,11 @@ abstract class SelfTrackingLifetimeExtender(
 
     final override fun cancelLifetimeExtension(entry: NotificationEntry) {
         if (debug) {
-            Log.d(tag, "$name.cancelLifetimeExtension(key=${entry.key})" +
-                    " isExtending=${isExtending(entry.key)}")
+            Log.d(
+                tag,
+                "$name.cancelLifetimeExtension(key=${entry.key})" +
+                    " isExtending=${isExtending(entry.key)}",
+            )
         }
         warnIfEnding()
         mEntriesExtended.remove(entry.key)
@@ -132,8 +146,10 @@ abstract class SelfTrackingLifetimeExtender(
 
     /** Called when the extender starts extending an entry. */
     open fun onStartedLifetimeExtension(entry: NotificationEntry) {}
+
     /** Called every time the extender reaffirms to the pipeline that it is extending an entry. */
     open fun onContinuedLifetimeExtension(entry: NotificationEntry) {}
+
     /** Called when the extender stops extending an entry. */
     open fun onFinishedLifetimeExtension(entry: NotificationEntry, reason: FinishReason) {}
 
@@ -150,10 +166,9 @@ abstract class SelfTrackingLifetimeExtender(
         mCallback = callback
     }
 
-    final override fun dump(pw: PrintWriter, args: Array<out String>) = pw.asIndenting().run {
-        println("LifetimeExtender", name)
-        withIncreasedIndent {
-            printCollection("mEntriesExtended", mEntriesExtended.keys)
+    final override fun dump(pw: PrintWriter, args: Array<out String>) =
+        pw.asIndenting().run {
+            println("LifetimeExtender", name)
+            withIncreasedIndent { printCollection("mEntriesExtended", mEntriesExtended.keys) }
         }
-    }
 }
