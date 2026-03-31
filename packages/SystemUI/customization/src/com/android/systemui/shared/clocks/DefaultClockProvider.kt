@@ -25,6 +25,7 @@ import com.android.systemui.customization.clocks.TimeKeeper
 import com.android.systemui.customization.clocks.TimeKeeperImpl
 import com.android.systemui.customization.clocks.TypefaceCache
 import com.android.systemui.plugins.keyguard.ui.clocks.AxisPresetConfig
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockAssets
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockFontAxis.Companion.merge
@@ -63,7 +64,11 @@ constructor(
         )
     }
 
-    override fun createClock(ctx: Context, settings: ClockSettings): ClockController {
+    override fun createClock(
+        ctx: Context,
+        settings: ClockSettings,
+        assets: ClockAssets?,
+    ): ClockController {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
         }

@@ -44,7 +44,7 @@ interface ClockProvider {
 
     @ProtectedReturn("return null;")
     /** Initializes and returns the target clock design */
-    fun createClock(ctx: Context, settings: ClockSettings): ClockController?
+    fun createClock(ctx: Context, settings: ClockSettings, assets: ClockAssets?): ClockController?
 
     @ProtectedReturn("return new ClockPickerConfig(\"\", \"\", \"\", null);")
     /** Settings configuration parameters for the clock */
