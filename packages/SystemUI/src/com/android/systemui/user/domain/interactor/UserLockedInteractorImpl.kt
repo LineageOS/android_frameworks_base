@@ -28,14 +28,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 
 @SysUISingleton
-class UserLockedInteractor
+class UserLockedInteractorImpl
 @Inject
 constructor(
     @Background val backgroundDispatcher: CoroutineDispatcher,
     val userRepository: UserRepository,
     val selectedUserInteractor: SelectedUserInteractor,
-) {
-    fun isUserUnlocked(userHandle: UserHandle?): Flow<Boolean> =
+) : UserLockedInteractor {
+    override fun isUserUnlocked(userHandle: UserHandle?): Flow<Boolean> =
         if (userHandle == UserHandle.CURRENT) {
                 selectedUserInteractor.selectedUserInfo.flatMapLatestConflated { user ->
                     isUserUnlocked(user.userHandle)
@@ -45,6 +45,6 @@ constructor(
             }
             .flowOn(backgroundDispatcher)
 
-    suspend fun isCurrentUserStorageLocked(): Boolean =
+    override suspend fun isCurrentUserStorageLocked(): Boolean =
         !isUserUnlocked(UserHandle.CURRENT).first()
 }
