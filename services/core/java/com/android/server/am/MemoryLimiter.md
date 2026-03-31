@@ -212,11 +212,11 @@ $ adb shell am memory-limiter ignore none
 #### `manual`
 
 Overrides the calculated limits for a specific process (by PID) with a custom
-percentage.
+absolute value in megabytes (MB).
 
 ```bash
-# Set a 10% limit for PID 1234
-$ adb shell am memory-limiter manual 1234 10
+# Set a 1024 MB limit for PID 1234
+$ adb shell am memory-limiter manual 1234 1024
 
 # Remove the manual override for PID 1234
 $ adb shell am memory-limiter manual 1234 none
