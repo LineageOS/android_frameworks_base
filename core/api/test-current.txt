@@ -4147,6 +4147,7 @@ package android.view {
   }
 
   public final class Display {
+    method public boolean canHostTasks();
     method @RequiresPermission(android.Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE) public void clearUserPreferredDisplayMode();
     method @Nullable public android.view.DisplayAddress getAddress();
     method @NonNull public android.view.Display.Mode getDefaultMode();
