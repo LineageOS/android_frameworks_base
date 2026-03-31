@@ -26,10 +26,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notifications.content.icon.mockAppIconProvider
+import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
+import com.android.systemui.statusbar.notification.row.icon.mockNotificationIconStyleProvider
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -121,6 +125,34 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
         assertThat(viewModel.maxContentLines(expanded = true)).isEqualTo(Int.MAX_VALUE)
     }
 
+    @Test
+    fun testIcon_SmallIcon() {
+        whenever(kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(any(), any()))
+            .thenReturn(false)
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.icon).isInstanceOf(NotificationIconModel.SmallIcon::class.java)
+    }
+
+    @Test
+    fun testIcon_AppIcon() {
+        whenever(kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(any(), any()))
+            .thenReturn(true)
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.icon).isInstanceOf(NotificationIconModel.AppIcon::class.java)
+    }
+
     private fun createViewModel(notification: Notification): NotificationContentViewModelImpl {
         val sbn =
             StatusBarNotification(
@@ -135,6 +167,11 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
                 null,
                 0L,
             )
-        return NotificationContentViewModelImpl(sbn, applicationContext, kosmos.mockAppIconProvider)
+        return NotificationContentViewModelImpl(
+            sbn,
+            applicationContext,
+            kosmos.mockAppIconProvider,
+            kosmos.mockNotificationIconStyleProvider,
+        )
     }
 }
