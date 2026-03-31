@@ -66,6 +66,7 @@ public final class MetricsTimeZoneDetectorState {
     @Nullable private final MetricsTimeZoneSuggestion mLatestManualSuggestion;
     @Nullable private final MetricsTimeZoneSuggestion mLatestTelephonySuggestion;
     @Nullable private final MetricsTimeZoneSuggestion mLatestGeolocationSuggestion;
+    private final int mLocationTimeZoneProviderUid;
 
     private MetricsTimeZoneDetectorState(
             @NonNull ConfigurationInternal configurationInternal,
@@ -73,13 +74,15 @@ public final class MetricsTimeZoneDetectorState {
             @Nullable String deviceTimeZoneId,
             @Nullable MetricsTimeZoneSuggestion latestManualSuggestion,
             @Nullable MetricsTimeZoneSuggestion latestTelephonySuggestion,
-            @Nullable MetricsTimeZoneSuggestion latestGeolocationSuggestion) {
+            @Nullable MetricsTimeZoneSuggestion latestGeolocationSuggestion,
+            int locationTimeZoneProviderUid) {
         mConfigurationInternal = Objects.requireNonNull(configurationInternal);
         mDeviceTimeZoneIdOrdinal = deviceTimeZoneIdOrdinal;
         mDeviceTimeZoneId = deviceTimeZoneId;
         mLatestManualSuggestion = latestManualSuggestion;
         mLatestTelephonySuggestion = latestTelephonySuggestion;
         mLatestGeolocationSuggestion = latestGeolocationSuggestion;
+        mLocationTimeZoneProviderUid = locationTimeZoneProviderUid;
     }
 
     /**
@@ -92,7 +95,8 @@ public final class MetricsTimeZoneDetectorState {
             @NonNull String deviceTimeZoneId,
             @Nullable ManualTimeZoneSuggestion latestManualSuggestion,
             @Nullable TelephonyTimeZoneSuggestion latestTelephonySuggestion,
-            @Nullable LocationAlgorithmEvent latestLocationAlgorithmEvent) {
+            @Nullable GeolocationTimeZoneSuggestion geolocationTimeZoneSuggestion,
+            int locationTimeZoneProviderUid) {
 
         boolean includeZoneIds = configurationInternal.isEnhancedMetricsCollectionEnabled();
         String metricDeviceTimeZoneId = includeZoneIds ? deviceTimeZoneId : null;
@@ -106,12 +110,9 @@ public final class MetricsTimeZoneDetectorState {
                         tzIdOrdinalGenerator, latestTelephonySuggestion, includeZoneIds);
 
         MetricsTimeZoneSuggestion latestCanonicalGeolocationSuggestion = null;
-        if (latestLocationAlgorithmEvent != null) {
-            GeolocationTimeZoneSuggestion suggestion = latestLocationAlgorithmEvent.getSuggestion();
-            latestCanonicalGeolocationSuggestion =
-                    createMetricsTimeZoneSuggestion(
-                            tzIdOrdinalGenerator, suggestion, includeZoneIds);
-        }
+        latestCanonicalGeolocationSuggestion =
+                createMetricsTimeZoneSuggestion(
+                        tzIdOrdinalGenerator, geolocationTimeZoneSuggestion, includeZoneIds);
 
         return new MetricsTimeZoneDetectorState(
                 configurationInternal,
@@ -119,7 +120,8 @@ public final class MetricsTimeZoneDetectorState {
                 metricDeviceTimeZoneId,
                 latestCanonicalManualSuggestion,
                 latestCanonicalTelephonySuggestion,
-                latestCanonicalGeolocationSuggestion);
+                latestCanonicalGeolocationSuggestion,
+                locationTimeZoneProviderUid);
     }
 
     /** Returns true if the device supports telephony time zone detection. */
@@ -219,6 +221,11 @@ public final class MetricsTimeZoneDetectorState {
         return mLatestGeolocationSuggestion;
     }
 
+    /** Returns the UID of the location time zone provider. */
+    public int getLocationTimeZoneProviderUid() {
+        return mLocationTimeZoneProviderUid;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -233,7 +240,8 @@ public final class MetricsTimeZoneDetectorState {
                 && mConfigurationInternal.equals(that.mConfigurationInternal)
                 && Objects.equals(mLatestManualSuggestion, that.mLatestManualSuggestion)
                 && Objects.equals(mLatestTelephonySuggestion, that.mLatestTelephonySuggestion)
-                && Objects.equals(mLatestGeolocationSuggestion, that.mLatestGeolocationSuggestion);
+                && Objects.equals(mLatestGeolocationSuggestion, that.mLatestGeolocationSuggestion)
+                && mLocationTimeZoneProviderUid == that.mLocationTimeZoneProviderUid;
     }
 
     @Override
@@ -244,7 +252,8 @@ public final class MetricsTimeZoneDetectorState {
                 mDeviceTimeZoneId,
                 mLatestManualSuggestion,
                 mLatestTelephonySuggestion,
-                mLatestGeolocationSuggestion);
+                mLatestGeolocationSuggestion,
+                mLocationTimeZoneProviderUid);
     }
 
     @Override
@@ -262,6 +271,8 @@ public final class MetricsTimeZoneDetectorState {
                 + mLatestTelephonySuggestion
                 + ", mLatestGeolocationSuggestion="
                 + mLatestGeolocationSuggestion
+                + ", mLocationTimeZoneProviderUid="
+                + mLocationTimeZoneProviderUid
                 + '}';
     }
 

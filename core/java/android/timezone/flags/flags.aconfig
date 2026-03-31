@@ -71,3 +71,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "add_ltzp_uid_to_detector_state"
+    namespace: "location"
+    description: "Adds the UID of the location time zone provider to the detector state."
+    bug: "487600705"
+}

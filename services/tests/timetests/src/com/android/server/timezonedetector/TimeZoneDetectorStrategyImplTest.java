@@ -58,6 +58,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
@@ -94,6 +95,10 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
+
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -106,10 +111,14 @@ import java.util.function.Function;
 public class TimeZoneDetectorStrategyImplTest {
 
     @ClassRule public static final SetFlagsRule.ClassRule mClassRule = new SetFlagsRule.ClassRule();
+    @Rule public final MockitoRule mockito = MockitoJUnit.rule();
     @Rule public final SetFlagsRule mSetFlagsRule = mClassRule.createSetFlagsRule();
+
+    @Mock private TimeZoneDetectorTelemetry mMockTelemetry;
 
     private static final long ARBITRARY_CURRENT_TIME_MILLIS = 1735689600; // 2025-01-01 00:00:00
     private static final long ARBITRARY_ELAPSED_REALTIME_MILLIS = 1234;
+    private static final int LOCATION_TIME_ZONE_PROVIDER_UID = 10;
 
     /** A time zone used for initialization that does not occur elsewhere in tests. */
     private static final String ARBITRARY_TIME_ZONE_ID = "Etc/UTC";
@@ -173,7 +182,8 @@ public class TimeZoneDetectorStrategyImplTest {
                         mFakeEnvironment,
                         mFakeTimeZoneChangeEventTracker,
                         mFakeFusedTimeZoneDetector,
-                        mFakeTimeZoneOffsetChangeEventListener);
+                        mFakeTimeZoneOffsetChangeEventListener,
+                        mMockTelemetry);
     }
 
     @Test
@@ -1825,6 +1835,7 @@ public class TimeZoneDetectorStrategyImplTest {
                 null,
                 null,
                 null,
+                LOCATION_TIME_ZONE_PROVIDER_UID,
                 MetricsTimeZoneDetectorState.DETECTION_MODE_MANUAL);
 
         // Make sure the manual suggestion is recorded.
@@ -1841,6 +1852,7 @@ public class TimeZoneDetectorStrategyImplTest {
                 manualSuggestion,
                 null,
                 null,
+                LOCATION_TIME_ZONE_PROVIDER_UID,
                 MetricsTimeZoneDetectorState.DETECTION_MODE_MANUAL);
 
         // With time zone auto detection off, telephony and geo suggestions will be recorded.
@@ -1862,7 +1874,8 @@ public class TimeZoneDetectorStrategyImplTest {
                 expectedDeviceTimeZoneId,
                 manualSuggestion,
                 telephonySuggestion,
-                locationAlgorithmEvent,
+                locationAlgorithmEvent.getSuggestion(),
+                LOCATION_TIME_ZONE_PROVIDER_UID,
                 MetricsTimeZoneDetectorState.DETECTION_MODE_MANUAL);
 
         // Update the config and confirm that the config metrics state updates also.
@@ -1880,7 +1893,8 @@ public class TimeZoneDetectorStrategyImplTest {
                 expectedDeviceTimeZoneId,
                 manualSuggestion,
                 telephonySuggestion,
-                locationAlgorithmEvent,
+                locationAlgorithmEvent.getSuggestion(),
+                LOCATION_TIME_ZONE_PROVIDER_UID,
                 MetricsTimeZoneDetectorState.DETECTION_MODE_GEO);
     }
 
@@ -1932,10 +1946,13 @@ public class TimeZoneDetectorStrategyImplTest {
             String expectedDeviceTimeZoneId,
             ManualTimeZoneSuggestion expectedManualSuggestion,
             TelephonyTimeZoneSuggestion expectedTelephonySuggestion,
-            LocationAlgorithmEvent expectedLocationAlgorithmEvent,
+            GeolocationTimeZoneSuggestion expectedLocationSuggestion,
+            int expectedPrimaryLocationTimeZoneProviderPackageUid,
             int expectedDetectionMode) {
 
         MetricsTimeZoneDetectorState actualState = mTimeZoneDetectorStrategy.generateMetricsState();
+
+        verify(mMockTelemetry).generateMetricsState(any(), any());
 
         // Check the various feature state values are what we expect.
         assertFeatureStateMatchesConfig(expectedInternalConfig, actualState, expectedDetectionMode);
@@ -1948,7 +1965,8 @@ public class TimeZoneDetectorStrategyImplTest {
                         expectedDeviceTimeZoneId,
                         expectedManualSuggestion,
                         expectedTelephonySuggestion,
-                        expectedLocationAlgorithmEvent);
+                        expectedLocationSuggestion,
+                        expectedPrimaryLocationTimeZoneProviderPackageUid);
         // Rely on MetricsTimeZoneDetectorState.equals() for time zone ID / ID ordinal comparisons.
         assertEquals(expectedState, actualState);
     }

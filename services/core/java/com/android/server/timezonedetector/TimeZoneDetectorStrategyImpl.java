@@ -194,6 +194,9 @@ public final class TimeZoneDetectorStrategyImpl
     @NonNull
     private TimestampedValue<Boolean> mTelephonyTimeZoneFallbackEnabled;
 
+    /** A component that handles metrics and telemetry for the time zone detector. */
+    @NonNull private final TimeZoneDetectorTelemetry mTelemetry;
+
     /** Creates a new instance of {@link TimeZoneDetectorStrategyImpl}. */
     @RequiresPermission("android.permission.INTERACT_ACROSS_USERS_FULL")
     public static TimeZoneDetectorStrategyImpl create(
@@ -221,7 +224,8 @@ public final class TimeZoneDetectorStrategyImpl
                 environment,
                 changeEventTracker,
                 fusedTimeZoneDetector,
-                timeZoneOffsetChangeListener);
+                timeZoneOffsetChangeListener,
+                telemetry);
     }
 
     @VisibleForTesting
@@ -230,10 +234,12 @@ public final class TimeZoneDetectorStrategyImpl
             @NonNull Environment environment,
             @NonNull TimeZoneChangeListener changeEventTracker,
             @NonNull FusedTimeZoneDetector fusedTimeZoneDetector,
-            @NonNull TimeZoneOffsetChangeListener timeZoneOffsetChangeListener) {
+            @NonNull TimeZoneOffsetChangeListener timeZoneOffsetChangeListener,
+            @NonNull TimeZoneDetectorTelemetry telemetry) {
         mEnvironment = Objects.requireNonNull(environment);
         mServiceConfigAccessor = Objects.requireNonNull(serviceConfigAccessor);
         mChangeTracker = Objects.requireNonNull(changeEventTracker);
+        mTelemetry = Objects.requireNonNull(telemetry);
 
         mFusedTimeZoneDetector = Objects.requireNonNull(fusedTimeZoneDetector);
         mFusedTimeZoneDetector.setTimeZoneSetter(this);
@@ -588,27 +594,9 @@ public final class TimeZoneDetectorStrategyImpl
         }
     }
 
-    @Override
-    @NonNull
     public synchronized MetricsTimeZoneDetectorState generateMetricsState() {
-        // Just capture one telephony suggestion: the one that would be used right now if telephony
-        // detection is in use.
-        QualifiedTelephonyTimeZoneSuggestion bestQualifiedTelephonySuggestion =
-                findBestTelephonySuggestion();
-        TelephonyTimeZoneSuggestion telephonySuggestion =
-                bestQualifiedTelephonySuggestion == null
-                        ? null
-                        : bestQualifiedTelephonySuggestion.suggestion();
-        // A new generator is created each time: we don't want / require consistency.
-        OrdinalGenerator<String> tzIdOrdinalGenerator =
-                new OrdinalGenerator<>(new TimeZoneCanonicalizer());
-        return MetricsTimeZoneDetectorState.create(
-                tzIdOrdinalGenerator,
-                mCurrentConfigurationInternal,
-                mEnvironment.getDeviceTimeZone(),
-                getLatestManualSuggestion(),
-                telephonySuggestion,
-                getLatestLocationAlgorithmEvent());
+        return mTelemetry.generateMetricsState(
+                mCurrentConfigurationInternal, getLatestManualSuggestion());
     }
 
     @Override
