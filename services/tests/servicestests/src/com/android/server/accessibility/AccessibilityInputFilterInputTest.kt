@@ -432,7 +432,6 @@ class AccessibilityInputFilterInputTest {
      * dispatcher.
      */
     @Test
-    @EnableFlags(Flags.FLAG_SEND_A11Y_ACTION_CANCEL_ON_RESET)
     fun testSingleDeviceTouchEventsDisableFeaturesMidGesture() {
         enableFeatures(ALL_A11Y_FEATURES)
 

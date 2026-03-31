@@ -1130,8 +1130,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
     private void sendTouchCancelEventIfNeeded(int displayId, EventStreamState state) {
         if (!(state instanceof TouchScreenEventStreamState tsState)
-                || !tsState.mTouchSequenceStarted
-                || !Flags.sendA11yActionCancelOnReset()) {
+                || !tsState.mTouchSequenceStarted) {
             return;
         }
         if (!mInstalled) {
@@ -1146,10 +1145,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
             final MotionEvent cancelEvent = cancelMotion(mLastActiveDeviceMotionEvent);
             super.onInputEvent(cancelEvent, WindowManagerPolicy.FLAG_PASS_TO_USER);
             cancelEvent.recycle();
-            if (Flags.sendA11yActionCancelOnReset()) {
-                mLastActiveDeviceMotionEvent.recycle();
-                mLastActiveDeviceMotionEvent = null;
-            }
+            mLastActiveDeviceMotionEvent.recycle();
+            mLastActiveDeviceMotionEvent = null;
         }
     }
     void resetStreamStateForDisplay(int displayId) {
@@ -1359,15 +1356,13 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
          */
         @Override
         final public boolean shouldProcessMotionEvent(MotionEvent event) {
-            if (Flags.sendA11yActionCancelOnReset()) {
-                // Allow the cancel event to pass if it is cancelling a sequence.
-                if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                    if (mTouchSequenceStarted || mHoverSequenceStarted) {
-                        resetSequenceState();
-                        return true;
-                    }
-                    return false;
+            // Allow the cancel event to pass if it is cancelling a sequence.
+            if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                if (mTouchSequenceStarted || mHoverSequenceStarted) {
+                    resetSequenceState();
+                    return true;
                 }
+                return false;
             }
 
             if (event.isTouchEvent()) {
@@ -1385,8 +1380,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
             // Wait for a down touch event to start processing.
             if (mTouchSequenceStarted) {
                 final int action = event.getActionMasked();
-                if (Flags.sendA11yActionCancelOnReset()
-                        && action == MotionEvent.ACTION_UP) {
+                if (action == MotionEvent.ACTION_UP) {
                     resetSequenceState();
                 }
                 return true;
@@ -1400,9 +1394,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
             // Wait for an enter hover event to start processing.
             if (mHoverSequenceStarted) {
                 final int action = event.getActionMasked();
-                // Reset on gesture completion only if the flag is enabled.
-                if (Flags.sendA11yActionCancelOnReset()
-                        && action == MotionEvent.ACTION_HOVER_EXIT) {
+                if (action == MotionEvent.ACTION_HOVER_EXIT) {
                     resetSequenceState();
                 }
                 return true;
