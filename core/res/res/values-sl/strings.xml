@@ -1092,6 +1092,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Poskusi znova"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Poskusite znova"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Kliknite za odklepanje"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Pritisnite Enter, če želite odkleniti"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Pritisnite poljubno tipko za odklepanje"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Odklenite za dostop do vseh funkcij in podatkov"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Presegli ste dovoljeno število poskusov odklepanja z obrazom"</string>
@@ -2706,14 +2707,18 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Dotaknite se, če si želite ogledati nasvete za izboljšanje izkušnje odklepanja"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Brez utripanja"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Pridržite gumb za vklop, da izklopite televizor"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"Opozorila o sistemskih sredstvih"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"Prekomerna uporaba sredstev"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"Aplikacija »<xliff:g id="APP_NAME">%1$s</xliff:g>« je bila onemogočena zaradi prekomerne uporabe sredstev. Znova jo lahko omogočite v meniju »Aplikacije« v nastavitvah."</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Starš je izvedel posodobitev"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je za zdaj odstranjena"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zdaj na voljo"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Predvajanje v drugih napravah"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"razdelilnik z možnostjo vlečenja"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Svetlosti ni mogoče prilagoditi, ker jo nadzoruje aplikacija na vrhu"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
+    <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Način za letalo"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Način za letalo se bo zdaj sinhroniziral v telefonu in uri.\n\nNastavitve sinhronizacije načina lahko upravljate v nastavitvah ure in telefona."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Upravljanje nastavitev"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinhroniziranje načina Ne moti"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne moti"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizirano iz naprave v bližini"</string>
 </resources>

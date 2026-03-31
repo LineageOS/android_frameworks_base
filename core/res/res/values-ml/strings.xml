@@ -1090,6 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"വീണ്ടും ശ്രമിക്കുക"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"വീണ്ടും ശ്രമിക്കുക"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"അൺലോക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"അൺലോക്ക് ചെയ്യാൻ \'Enter\' അമർത്തുക"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"അൺലോക്ക് ചെയ്യാൻ ഏതെങ്കിലും കീ അമർത്തുക"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"എല്ലാ ഫീച്ചറുകളും വിവരങ്ങളും ലഭിക്കാൻ അൺലോക്കുചെയ്യുക"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"മുഖം തിരിച്ചറിഞ്ഞുള്ള അൺലോക്ക് ശ്രമങ്ങളുടെ പരമാവധി കഴിഞ്ഞു"</string>
@@ -2704,14 +2705,18 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"അൺലോക്കിംഗ് അനുഭവം മെച്ചപ്പെടുത്താനുള്ള നുറുങ്ങുകൾ അവലോകനം ചെയ്യാൻ ടാപ്പ് ചെയ്യുക"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"ബ്ലിങ്ക് ചെയ്യരുത്"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"ടിവി ഓഫാക്കാൻ പവർ ബട്ടൺ ദീർഘനേരം അമർത്തുക"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"സിസ്റ്റം ഉറവിട മുന്നറിയിപ്പുകൾ"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"ഉറവിടത്തിന്റെ അമിതോപയോഗം"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"അമിതമായ വിഭവ ഉപയോഗം കാരണം \'<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പ് പ്രവർത്തനരഹിതമാക്കി. ക്രമീകരണത്തിലെ ആപ്പുകൾ മെനുവിൽ നിന്ന് നിങ്ങൾക്ക് ഇത് വീണ്ടും പ്രവർത്തനക്ഷമമാക്കാം.\""</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"രക്ഷിതാവിൽ നിന്നുള്ള അപ്‌ഡേറ്റ്"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പ് ഇപ്പോൾ നീക്കം ചെയ്‌തിരിക്കുന്നു"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ഇപ്പോൾ ലഭ്യമാണ്"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"മറ്റുള്ളവർക്ക് കാസ്റ്റ് ചെയ്യൂ"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"വലിച്ചിടാനാകുന്ന ഡിവൈഡർ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"തെളിച്ചം അഡ്‌ജസ്റ്റ് ചെയ്യാനാകില്ല, അത് നിയന്ത്രിക്കുന്നത് ടോപ്പ് ആപ്പാണ്"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
+    <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ഫ്ലൈറ്റ് മോഡ്"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ഫ്ലൈറ്റ് മോഡ് ഇപ്പോൾ നിങ്ങളുടെ ഫോണിലും വാച്ചിലും ഉടനീളം സമന്വയിപ്പിക്കും.\n\nനിങ്ങളുടെ വാച്ചിലും ഫോൺ ക്രമീകരണത്തിലും മോഡ് സമന്വയിപ്പിക്കൽ മുൻഗണനകൾ മാനേജ് ചെയ്യുക."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ക്രമീകരണം മാനേജ് ചെയ്യുക"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'ശല്യപ്പെടുത്തരുത്\' സമന്വയിപ്പിക്കൽ"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ശല്യപ്പെടുത്തരുത്"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"സമീപമുള്ള ഉപകരണത്തിൽ നിന്ന് സമന്വയിപ്പിച്ചത്"</string>
 </resources>

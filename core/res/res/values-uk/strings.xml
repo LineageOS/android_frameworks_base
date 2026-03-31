@@ -1092,6 +1092,8 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Повторіть спробу"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Повторіть спробу"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Натисніть, щоб розблокувати"</string>
+    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
+    <skip />
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Щоб розблокувати, натисніть будь-яку клавішу"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Розблокуйте, щоб бачити всі функції й дані"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Перевищено максимальну кількість спроб розблокування за допомогою функції \"Фейс-контроль\""</string>
@@ -2663,7 +2665,7 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"Щоб обмінюватися повідомленнями через супутник, потрібно зробити Google Повідомлення додатком для обміну повідомленнями за умовчанням"</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"Супутниковий обмін повідомленнями недоступний"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"Щоб дізнатися, чи доступний супутниковий обмін повідомленнями в цій країні або регіоні, увімкніть доступ до геоданих"</string>
-    <string name="satellite_indicator" msgid="6846063647532086110">"СУП."</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"СУП"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"Налаштуйте розблокування відбитком пальця повторно"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"Відбиток пальця <xliff:g id="FINGERPRINT">%s</xliff:g> більше не розпізнається."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"Відбитки пальців <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> і <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> більше не розпізнаються."</string>
@@ -2706,15 +2708,19 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Натисніть, щоб переглянути поради щодо зручнішого розблокування екрана"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Не блимає"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Щоб вимкнути телевізор, утримуйте кнопку живлення"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"Сповіщення про системні ресурси"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"Надмірне використання ресурсів"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> вимкнено через надмірне використання ресурсів. Ви можете знову ввімкнути його в меню \"Додатки\" в налаштуваннях."</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Батьки змінили налаштування"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> видалено"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> тепер доступний"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Транслювати іншим"</string>
     <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
     <skip />
-    <!-- no translation found for brightness_unable_adjust_msg (739363986705194491) -->
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Не вдається змінити яскравість, оскільки нею керує основний додаток"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
     <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Режим польоту"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Тепер режим польоту синхронізуватиметься на телефоні й годиннику.\n\nКеруйте синхронізацією режимів у налаштуваннях годинника й телефона."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Керувати налаштуваннями"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Синхронізація режиму \"Не турбувати\""</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Не турбувати"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Синхронізовано з пристрою поблизу"</string>
 </resources>
