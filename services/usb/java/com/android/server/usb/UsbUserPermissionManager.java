@@ -33,7 +33,6 @@ import android.hardware.SensorPrivacyManagerInternal;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
-import android.os.AsyncTask;
 import android.os.Binder;
 import android.os.Environment;
 import android.os.Process;
@@ -57,6 +56,7 @@ import com.android.internal.util.XmlUtils;
 import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.usb.flags.Flags;
 
@@ -144,7 +144,7 @@ class UsbUserPermissionManager {
     private static final String UID_ATTR = "uid";
 
     /**
-     * If a async task to persist the mPersistentDevicePermissionMap is currently scheduled.
+     * True if a task to persist the mPersistentDevicePermissionMap is currently scheduled.
      */
     @GuardedBy("mLock")
     private boolean mIsCopyPermissionsScheduled;
@@ -653,7 +653,8 @@ class UsbUserPermissionManager {
         }
         mIsCopyPermissionsScheduled = true;
 
-        AsyncTask.execute(
+        IoThread.getHandler()
+                .post(
                 () -> {
                     int numDevices;
                     UsbDeviceFingerprint[] devices;
