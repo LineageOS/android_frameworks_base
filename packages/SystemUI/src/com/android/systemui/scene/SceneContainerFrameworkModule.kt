@@ -62,6 +62,7 @@ import dagger.multibindings.IntoMap
             NotificationsShadeOverlayModule::class,
             NotificationsShadeSessionModule::class,
             SceneDomainModule::class,
+            UserSelectionSceneModule::class,
 
             // List SceneResolver modules for supported SceneFamilies
             HomeSceneFamilyResolverModule::class,
