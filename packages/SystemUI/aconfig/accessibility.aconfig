@@ -98,10 +98,5 @@ flag {
     bug: "288056772"
 }
 
-flag {
-    name: "status_bar_region_sampling"
-    namespace: "accessibility"
-    description: "Uses region sampling in the Status Bar to avoid contrast bugs in the status bar when expanded dark theme is enabled"
-    bug: "379760792"
-}
+
 # go/keep-sorted end
