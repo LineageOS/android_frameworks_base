@@ -27,7 +27,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.ui.composable.AlternateBouncer
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerDependencies
-import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.repeatWhenAttachedToWindow
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -45,7 +44,6 @@ class AlternateBouncerWindowViewBinder
 constructor(
     @Application private val applicationScope: CoroutineScope,
     @Application private val context: Context,
-    private val viewModel: AlternateBouncerViewModel,
     private val dependencies: AlternateBouncerDependencies,
     private val windowManager: WindowManager,
 ) : CoreStartable {
@@ -56,7 +54,7 @@ constructor(
         }
 
         applicationScope.launch {
-            viewModel.isVisible
+            dependencies.viewModel.isVisible
                 .distinctUntilChanged()
                 .filter { it }
                 .collect {

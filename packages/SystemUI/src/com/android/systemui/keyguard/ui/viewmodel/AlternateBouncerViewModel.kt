@@ -29,7 +29,8 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.ALTERNATE_BOUNCE
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import dagger.Lazy
-import javax.inject.Inject
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -42,7 +43,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class AlternateBouncerViewModel
-@Inject
+@AssistedInject
 constructor(
     private val keyguardViewController: KeyguardViewController,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
@@ -52,6 +53,12 @@ constructor(
     deviceEntryBiometricsAllowedInteractor: DeviceEntryBiometricsAllowedInteractor,
     deviceEntryFaceAuthInteractor: SystemUIDeviceEntryFaceAuthInteractor,
 ) : ExclusiveActivatable() {
+    // Add this interface
+    @AssistedFactory
+    interface Factory {
+        fun create(): AlternateBouncerViewModel
+    }
+
     // When we're fully transitioned to the AlternateBouncer, the alpha of the scrim should be:
     private val alternateBouncerScrimAlpha = .66f
 
