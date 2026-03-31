@@ -133,10 +133,15 @@ static jboolean android_os_Trace_nativeIsTagEnabled(jlong tag) {
     return tracing_perfetto::isTagEnabled(tag);
 }
 
+static void android_os_Trace_nativeRegisterWithPerfetto(JNIEnv*, jclass) {
+    tracing_perfetto::registerWithPerfetto();
+}
+
 static const JNINativeMethod gTraceMethods[] = {
         /* name, signature, funcPtr */
         {"nativeSetAppTracingAllowed", "(Z)V", (void*)android_os_Trace_nativeSetAppTracingAllowed},
         {"nativeSetTracingEnabled", "(Z)V", (void*)android_os_Trace_nativeSetTracingEnabled},
+        {"nativeRegisterWithPerfetto", "()V", (void*)android_os_Trace_nativeRegisterWithPerfetto},
 
         // ----------- @FastNative  ----------------
 

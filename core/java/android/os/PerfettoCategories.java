@@ -111,6 +111,8 @@ public final class PerfettoCategories {
      */
     @SuppressLint("UnflaggedApi")
     public static void registerCategories() {
+        Trace.nativeRegisterWithPerfetto();
+        // TODO(b/498251413): Move this code elsewhere.
         for (PerfettoTrace.Category category : ALL_CATEGORIES) {
             category.register();
         }

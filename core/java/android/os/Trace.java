@@ -131,6 +131,8 @@ public final class Trace {
     private static native void nativeSetAppTracingAllowed(boolean allowed);
     @android.ravenwood.annotation.RavenwoodReplace
     private static native void nativeSetTracingEnabled(boolean allowed);
+    @android.ravenwood.annotation.RavenwoodReplace
+    /* package */ static native void nativeRegisterWithPerfetto();
 
     private static boolean nativeIsTagEnabled$ravenwood(long traceTag) {
         // Tracing currently completely disabled under Ravenwood
@@ -142,6 +144,10 @@ public final class Trace {
     }
 
     private static void nativeSetTracingEnabled$ravenwood(boolean allowed) {
+        // Tracing currently completely disabled under Ravenwood
+    }
+
+    /* package */ static void nativeRegisterWithPerfetto$ravenwood() {
         // Tracing currently completely disabled under Ravenwood
     }
 
@@ -589,8 +595,6 @@ public final class Trace {
      */
     public static void registerWithPerfetto() {
         if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.register(
-                    false /* isBackendInProcess */);
             PerfettoCategories.registerCategories();
         }
     }
