@@ -24,6 +24,8 @@ import android.hardware.input.KeyGestureEvent
 import android.os.IBinder
 import android.os.UserHandle
 import android.view.KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL
+import com.android.app.tracing.TraceUtils.trace
+import com.android.app.tracing.traceSection
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
 import com.android.systemui.dagger.qualifiers.Background
@@ -53,14 +55,15 @@ constructor(
     /** Initializes note task related features and glue it with other parts of the SystemUI. */
     fun initialize() {
         debugLog { "initialize: isEnabled=$isEnabled, hasBubbles=${optionalBubbles.isEmpty}" }
+        trace("NoteTaskInitializer#initialize") {
+            // Guard against feature not being enabled or mandatory dependencies aren't available.
+            if (!isEnabled || optionalBubbles.isEmpty) return@trace
 
-        // Guard against feature not being enabled or mandatory dependencies aren't available.
-        if (!isEnabled || optionalBubbles.isEmpty) return
-
-        initializeKeyGestureEventHandler()
-        initializeOnRoleHoldersChanged()
-        initializeOnUserUnlocked()
-        initializeUserTracker()
+            initializeKeyGestureEventHandler()
+            initializeOnRoleHoldersChanged()
+            initializeOnUserUnlocked()
+            initializeUserTracker()
+        }
     }
 
     /**
@@ -68,10 +71,12 @@ constructor(
      * the notes role via [NoteTaskController].
      */
     private fun initializeKeyGestureEventHandler() {
-        inputManager.registerKeyGestureEventHandler(
-            listOf(KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES),
-            callbacks,
-        )
+        traceSection("initializeKeyGestureEventHandler") {
+            inputManager.registerKeyGestureEventHandler(
+                listOf(KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES),
+                callbacks,
+            )
+        }
     }
 
     /**
@@ -81,11 +86,13 @@ constructor(
      * interaction (i.e., the current role holder app is uninstalled).
      */
     private fun initializeOnRoleHoldersChanged() {
-        roleManager.addOnRoleHoldersChangedListenerAsUser(
-            backgroundExecutor,
-            callbacks,
-            UserHandle.ALL,
-        )
+        traceSection("initializeOnRoleHoldersChanged") {
+            roleManager.addOnRoleHoldersChangedListenerAsUser(
+                backgroundExecutor,
+                callbacks,
+                UserHandle.ALL,
+            )
+        }
     }
 
     /**
@@ -96,14 +103,18 @@ constructor(
      * with a hardcoded [RoleManager.ROLE_NOTES] for the current user.
      */
     private fun initializeOnUserUnlocked() {
-        if (keyguardUpdateMonitor.isUserUnlocked(userTracker.userId)) {
-            controller.updateNoteTaskForCurrentUserAndManagedProfiles()
+        traceSection("initializeOnUserUnlocked") {
+            if (keyguardUpdateMonitor.isUserUnlocked(userTracker.userId)) {
+                controller.updateNoteTaskForCurrentUserAndManagedProfiles()
+            }
+            keyguardUpdateMonitor.registerCallback(callbacks)
         }
-        keyguardUpdateMonitor.registerCallback(callbacks)
     }
 
     private fun initializeUserTracker() {
-        userTracker.addCallback(callbacks, backgroundExecutor)
+        traceSection("initializeUserTracker") {
+            userTracker.addCallback(callbacks, backgroundExecutor)
+        }
     }
 
     // Some callbacks use a weak reference, so we play safe and keep a hard reference to them all.
@@ -136,17 +147,19 @@ constructor(
         }
 
     private fun handleKeyGestureEvent(event: KeyGestureEvent) {
-        if (event.keyGestureType != KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES) {
-            return
-        }
-        debugLog {
-            "handleKeyGestureEvent: Received OPEN_NOTES gesture event from keycodes: " +
-                event.keycodes.contentToString()
-        }
-        if (event.keycodes.size == 1 && event.keycodes[0] == KEYCODE_STYLUS_BUTTON_TAIL) {
-            backgroundExecutor.execute { controller.showNoteTask(TAIL_BUTTON) }
-        } else {
-            backgroundExecutor.execute { controller.showNoteTask(KEYBOARD_SHORTCUT) }
+        trace("NoteTaskInitializer#handleKeyGestureEvent") {
+            if (event.keyGestureType != KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES) {
+                return@trace
+            }
+            debugLog {
+                "handleKeyGestureEvent: Received OPEN_NOTES gesture event from keycodes: " +
+                    event.keycodes.contentToString()
+            }
+            if (event.keycodes.size == 1 && event.keycodes[0] == KEYCODE_STYLUS_BUTTON_TAIL) {
+                backgroundExecutor.execute { controller.showNoteTask(TAIL_BUTTON) }
+            } else {
+                backgroundExecutor.execute { controller.showNoteTask(KEYBOARD_SHORTCUT) }
+            }
         }
     }
 }

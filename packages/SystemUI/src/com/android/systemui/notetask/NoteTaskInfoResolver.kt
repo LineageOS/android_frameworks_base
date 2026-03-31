@@ -24,33 +24,32 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.ApplicationInfoFlags
 import android.os.UserHandle
 import android.util.Log
+import com.android.app.tracing.TraceUtils.trace
 import com.android.systemui.notetask.NoteTaskRoleManagerExt.getDefaultRoleHolderAsUser
 import javax.inject.Inject
 
 class NoteTaskInfoResolver
 @Inject
-constructor(
-    private val roleManager: RoleManager,
-    private val packageManager: PackageManager,
-) {
+constructor(private val roleManager: RoleManager, private val packageManager: PackageManager) {
 
     fun resolveInfo(
         entryPoint: NoteTaskEntryPoint? = null,
         isKeyguardLocked: Boolean = false,
         user: UserHandle,
-    ): NoteTaskInfo? {
-        val packageName = roleManager.getDefaultRoleHolderAsUser(ROLE_NOTES, user)
+    ): NoteTaskInfo? =
+        trace("$TAG#resolveInfo") {
+            val packageName = roleManager.getDefaultRoleHolderAsUser(ROLE_NOTES, user)
 
-        if (packageName.isNullOrEmpty()) return null
+            if (packageName.isNullOrEmpty()) return@trace null
 
-        return NoteTaskInfo(
-            packageName = packageName,
-            uid = packageManager.getUidOf(packageName, user),
-            user = user,
-            entryPoint = entryPoint,
-            isKeyguardLocked = isKeyguardLocked,
-        )
-    }
+            return@trace NoteTaskInfo(
+                packageName = packageName,
+                uid = packageManager.getUidOf(packageName, user),
+                user = user,
+                entryPoint = entryPoint,
+                isKeyguardLocked = isKeyguardLocked,
+            )
+        }
 
     companion object {
         private val TAG = NoteTaskInfoResolver::class.simpleName.orEmpty()
