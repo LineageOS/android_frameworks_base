@@ -26,6 +26,7 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.app.WindowConfiguration.activityTypeToString;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -35,6 +36,7 @@ import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.window.flags.Flags.protectSetLaunchWindowingModeApi;
 
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
@@ -386,6 +388,11 @@ public class SafeActivityOptions {
             throw new SecurityException(msg);
         }
 
+        if (protectSetLaunchWindowingModeApi()) {
+            checkPermissionForLaunchWindowingMode(intent, callerApp, options, callingPid,
+                    callingUid);
+        }
+
         final int activityType = options.getLaunchActivityType();
         if (activityType != ACTIVITY_TYPE_UNDEFINED
                 && !isSystemOrSystemUI(callingPid, callingUid)) {
@@ -415,6 +422,23 @@ public class SafeActivityOptions {
                 final String msg = "Permission Denial: starting " + getIntentString(intent)
                         + " from " + callerApp + " (pid=" + callingPid
                         + ", uid=" + callingUid + ") with movableTaskRequired=true";
+                Slog.w(TAG, msg);
+                throw new SecurityException(msg);
+            }
+        }
+    }
+
+    private void checkPermissionForLaunchWindowingMode(@Nullable Intent intent,
+            @Nullable WindowProcessController callerApp, ActivityOptions options, int callingPid,
+            int callingUid) {
+        if (options.getLaunchWindowingMode() != WINDOWING_MODE_UNDEFINED) {
+            final int setLaunchWindowingModePerm = ActivityTaskManagerService.checkPermission(
+                    MANAGE_ACTIVITY_TASKS, callingPid, callingUid);
+            if (setLaunchWindowingModePerm != PERMISSION_GRANTED) {
+                final String msg = "Permission Denial: starting " + getIntentString(intent)
+                        + " from " + callerApp + " (pid=" + callingPid
+                        + ", uid=" + callingUid + ") with"
+                        + " setLaunchWindowingMode=" + options.getLaunchWindowingMode();
                 Slog.w(TAG, msg);
                 throw new SecurityException(msg);
             }
