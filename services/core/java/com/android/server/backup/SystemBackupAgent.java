@@ -27,6 +27,7 @@ import android.app.backup.FullBackupDataOutput;
 import android.app.backup.WallpaperBackupHelper;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -170,6 +171,11 @@ public class SystemBackupAgent extends BackupAgentHelper {
     @Override
     public void onRestore(BackupDataInput data, int appVersionCode, ParcelFileDescriptor newState)
             throws IOException {
+        if (!Flags.enableRestoreAnyVersionSystemBackupAgent() && (appVersionCode
+                > Build.VERSION.SDK_INT)) {
+            Slog.i(TAG, "RestoreAnyVersion disabled by flag, ignoring the data");
+            return;
+        }
         // Slot in a restore helper for the older wallpaper backup schema to support restore
         // from devices still generating data in that format.
         //TODO(b/147732386): Add multi-display support for wallpaper backup.

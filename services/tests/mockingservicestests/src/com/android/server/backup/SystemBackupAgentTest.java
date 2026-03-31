@@ -27,6 +27,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -197,6 +198,32 @@ public class SystemBackupAgentTest {
         for (BackupHelperWithLogger helper:mSystemBackupAgent.mAddedHelpers){
             assertThat(helper.isLoggerSet()).isTrue();
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOn_downgrade_restores() throws Exception {
+        assertThat(mSystemBackupAgent.mAddedHelpersKey)
+                .doesNotContain("system_files");
+        mSystemBackupAgent.onRestore(null, Integer.MAX_VALUE, null);
+
+        // For now, lets rely on the helpers that get added. In the future, these tests can be
+        // more interesting
+        assertThat(mSystemBackupAgent.mAddedHelpersKey)
+                .contains("system_files");
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOff_downgrade_abortsRestore() throws Exception {
+        assertThat(mSystemBackupAgent.mAddedHelpersKey)
+                .doesNotContain("system_files");
+        mSystemBackupAgent.onRestore(null, Integer.MAX_VALUE, null);
+
+        // For now, lets rely on the helpers that get added. In the future, these tests can be
+        // more interesting
+        assertThat(mSystemBackupAgent.mAddedHelpersKey)
+                .doesNotContain("system_files");
     }
 
     private class TestableSystemBackupAgent extends SystemBackupAgent {
