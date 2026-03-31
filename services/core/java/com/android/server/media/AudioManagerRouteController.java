@@ -480,13 +480,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
             };
 
         } else {
-            String deviceAddress = "";
-
-            if (Flags.enableDeviceAddressAsIdentifierInMediaRouter2()) {
-                deviceAddress = mediaRoute2InfoHolder.mMediaRoute2Info.getAddress();
-                if (deviceAddress == null) {
-                    deviceAddress = "";
-                }
+            String deviceAddress = mediaRoute2InfoHolder.mMediaRoute2Info.getAddress();
+            if (deviceAddress == null) {
+                deviceAddress = "";
             }
 
             AudioDeviceAttributes deviceAttributes =
@@ -653,14 +649,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
                         MediaRoute2InfoHolder.createForAudioManagerRoute(
                                 mediaRoute2Info, audioDeviceInfoType);
                 mRouteIdToAvailableDeviceRoutes.put(mediaRoute2Info.getId(), newHolder);
-                if (selectedDeviceAttributesType == audioDeviceInfoType) {
-                    if (Flags.enableDeviceAddressAsIdentifierInMediaRouter2()) {
-                        if (selectedDeviceAttributesAddr.equals(audioDeviceInfoAddr)) {
-                            newSelectedRouteHolder = newHolder;
-                        }
-                    } else {
-                        newSelectedRouteHolder = newHolder;
-                    }
+                if (selectedDeviceAttributesType == audioDeviceInfoType
+                        && selectedDeviceAttributesAddr.equals(audioDeviceInfoAddr)) {
+                    newSelectedRouteHolder = newHolder;
                 }
             }
         }
@@ -837,11 +828,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
             // are creating a non-BT route, or we are creating a BT route but a race condition
             // caused AudioManager to expose the BT route before BluetoothAdapter, preventing us
             // from getting an id using BluetoothRouteController#getRouteIdForBluetoothAddress.
-            if (Flags.enableDeviceAddressAsIdentifierInMediaRouter2()) {
-                routeId = systemRouteInfo.mDefaultRouteId + ROUTE_ID_ADDRESS_PREFIX + address;
-            } else {
-                routeId = systemRouteInfo.mDefaultRouteId;
-            }
+            routeId = systemRouteInfo.mDefaultRouteId + ROUTE_ID_ADDRESS_PREFIX + address;
         }
         MediaRoute2Info.Builder builder = new MediaRoute2Info.Builder(routeId, humanReadableName)
                 .setType(systemRouteInfo.mMediaRoute2InfoType)
