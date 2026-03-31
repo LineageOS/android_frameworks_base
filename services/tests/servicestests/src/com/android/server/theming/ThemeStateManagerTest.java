@@ -94,7 +94,7 @@ public class ThemeStateManagerTest {
             getInstrumentation().getContext(), null);
 
     private ThemeStateManager mThemeStateManager;
-    private FakeScheduledExecutorService mSchedulerExecutor;
+    private FakeExecutorService mUpdateExecutor;
     private ThemeEnvironment mEnvironment;
 
     private final HashMap<Integer, Object> mUserResourceOverrides = new HashMap<>(
@@ -145,8 +145,8 @@ public class ThemeStateManagerTest {
         mEnvironment.setBootingComplete(mUserLifecycle);
         mEnvironment.onServicesReady(mKeyguardManager);
 
-        mSchedulerExecutor = new FakeScheduledExecutorService();
-        mThemeStateManager = new ThemeStateManager(mMainContext, mSchedulerExecutor, mEnvironment);
+        mUpdateExecutor = new FakeExecutorService();
+        mThemeStateManager = new ThemeStateManager(mMainContext, mUpdateExecutor, mEnvironment);
         mThemeStateManager.setThemeOverlayHelper(mThemeOverlayHelper);
         mThemeStateManager.onServicesReady();
     }
@@ -417,7 +417,7 @@ public class ThemeStateManagerTest {
     public void test_reevaluateSystemTheme_noUpdates() {
         ThemeStatePair pair = startProvisionedUser();
         mThemeStateManager.reevaluateSystemTheme();
-        assertThat(mSchedulerExecutor.getFutures()).isEmpty();
+        assertThat(mUpdateExecutor.getFutures()).isEmpty();
         assertThat(pair.getPendingState()).isNull();
         assertThat(pair.shouldUpdate()).isFalse();
     }
@@ -458,7 +458,7 @@ public class ThemeStateManagerTest {
         mThemeStateManager.reevaluateSystemTheme();
 
         assertThat(pair.shouldUpdate()).isTrue();
-        assertThat(mSchedulerExecutor.getFutures()).hasSize(1);
+        assertThat(mUpdateExecutor.getFutures()).hasSize(1);
 
         waitForThemeUpdate();
 
@@ -623,7 +623,7 @@ public class ThemeStateManagerTest {
     }
 
     private void waitForThemeUpdate() {
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
     }
 
     private ThemeStatePair startProvisionedUser() {

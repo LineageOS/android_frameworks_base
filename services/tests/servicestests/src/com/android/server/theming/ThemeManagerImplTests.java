@@ -117,7 +117,7 @@ public class ThemeManagerImplTests {
     @Mock
     private FabricatedOverlay mMockFabricatedOverlay;
 
-    private FakeScheduledExecutorService mSchedulerExecutor;
+    private FakeExecutorService mUpdateExecutor;
     private ThemeStateManager mStateManager;
     private Map<Integer, ThemeSettings> mFakeSettingsMap;
 
@@ -196,9 +196,9 @@ public class ThemeManagerImplTests {
         mEnvironment.onServicesReady(mKeyguardManager);
 
         ThemeWallpaperManager themeWallpaperManager = new ThemeWallpaperManager();
-        mSchedulerExecutor = new FakeScheduledExecutorService();
+        mUpdateExecutor = new FakeExecutorService();
 
-        mStateManager = spy(new ThemeStateManager(mContext, mSchedulerExecutor, mEnvironment));
+        mStateManager = spy(new ThemeStateManager(mContext, mUpdateExecutor, mEnvironment));
         mUnderTest = new ThemeManagerImpl(mContext, mThemeSettingsManager,
                 mStateManager, mOverlayHelper, mEnvironment, themeWallpaperManager,
                 mHardwareColorRule.sysPropReader, mUserLifecycle, mEventObserver);
@@ -210,7 +210,7 @@ public class ThemeManagerImplTests {
     private void startUser(int userId, boolean isSetup, List<Integer> seedColors, float contrast,
             int style) {
         mStateManager.onUserStart(UserHandle.of(userId), isSetup, seedColors, contrast, style);
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
     }
 
     @Test
@@ -553,7 +553,7 @@ public class ThemeManagerImplTests {
         // Manual fix: Trigger the side effect that the real lifecycle would do
         bootingEnv.setBootingComplete(mUserLifecycle);
         // Force state manager to process
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
 
         // 4. Trigger an event
         bootingImpl.notifyThemeChanged(mUserId);
@@ -598,7 +598,7 @@ public class ThemeManagerImplTests {
         // Action: Wallpaper changed
         mUnderTest.onWallpaperColorsChanged(userId,
                 new WallpaperColors(Color.valueOf(Color.RED), null, null), false);
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: State did NOT update to RED (remains BLUE from preset)
         assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
@@ -625,7 +625,7 @@ public class ThemeManagerImplTests {
         // Action: Wallpaper changed to GREEN
         mUnderTest.onWallpaperColorsChanged(userId,
                 new WallpaperColors(Color.valueOf(Color.GREEN), null, null), false);
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: State UPDATED to GREEN
         assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
@@ -653,7 +653,7 @@ public class ThemeManagerImplTests {
 
         // Action
         mUnderTest.onUserStart(userId);
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
 
         // Verify
         assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
@@ -687,7 +687,7 @@ public class ThemeManagerImplTests {
 
         // Action
         mUnderTest.onThemeSettingsChanged(userId);
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
 
         // Verify state updated
         assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(

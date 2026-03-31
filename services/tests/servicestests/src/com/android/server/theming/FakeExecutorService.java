@@ -16,8 +16,6 @@
 
 package com.android.server.theming;
 
-import android.util.Slog;
-
 import com.android.internal.util.Preconditions;
 
 import com.google.common.collect.ImmutableList;
@@ -36,11 +34,12 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * Mock implementation of ScheduledExecutorService for testing. All commands will run
- * synchronously. Commands passed to {@link #submit(Runnable)} and {@link #execute(Runnable)} will
- * run immediately. Commands scheduled via {@link #schedule(Runnable, long, TimeUnit)} will run
+ * synchronously. Commands passed to {@link #execute(Runnable)} will
+ * run immediately. Commands passed to {@link #submit(Runnable)} or scheduled via
+ * {@link #schedule(Runnable, long, TimeUnit)} will run
  * after calling {@link #fastForwardTime(long)}.
  */
-class FakeScheduledExecutorService implements ScheduledExecutorService {
+class FakeExecutorService implements ScheduledExecutorService {
 
     private final List<Runnable> mExecutes = new ArrayList<>();
     private final List<MockScheduledFuture<?>> mFutures = new ArrayList<>();
@@ -135,11 +134,7 @@ class FakeScheduledExecutorService implements ScheduledExecutorService {
     @Override
     public <T> Future<T> submit(Callable<T> task) {
         MockScheduledFuture<T> future = new MockScheduledFuture<>(task, 0, TimeUnit.MILLISECONDS);
-        try {
-            future.getCallable().call();
-        } catch (Exception e) {
-            Slog.d(FakeScheduledExecutorService.class.getSimpleName(), "Error executing task", e);
-        }
+        mFutures.add(future);
         return future;
     }
 
@@ -150,10 +145,9 @@ class FakeScheduledExecutorService implements ScheduledExecutorService {
 
     @Override
     public Future<?> submit(Runnable runnable) {
-        mExecutes.add(runnable);
         MockScheduledFuture<?> future = new MockScheduledFuture<>(runnable, 0,
                 TimeUnit.MILLISECONDS);
-        future.getRunnable().run();
+        mFutures.add(future);
         return future;
     }
 
