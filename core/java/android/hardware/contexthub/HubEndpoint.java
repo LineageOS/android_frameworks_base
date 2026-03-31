@@ -41,6 +41,7 @@ import android.util.SparseArray;
 
 import androidx.annotation.GuardedBy;
 
+import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.nio.ByteBuffer;
@@ -712,11 +713,12 @@ public class HubEndpoint {
                                     "onDataFlowOffloadEndpointUnregistered: no data flow callback"
                                             + " attached");
                         } else {
-                            sink.closeInternal();
+                            sink.cancel();
                             mDataFlowCallbackExecutor.execute(
                                     () -> {
                                         mDataFlowCallback.onDataFlowSinkEvent(
                                                 sink, DataFlowCallback.SINK_EVENT_STOPPED);
+                                        sink.closeInternal(/* notifySource= */ false);
                                     });
                         }
                     }
@@ -1109,6 +1111,13 @@ public class HubEndpoint {
                                 elementAlignment,
                                 minElementCount,
                                 maxElementCount);
+            }
+            try {
+                // Close the region fd as its is now managed by the native code.
+                region.sharedMemory.close();
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "createDataFlowSource: failed to close region fd", e);
             }
             if (dataFlowValues == null) {
                 throw new IllegalStateException("Failed to create DataFlowInfo");
@@ -1667,7 +1676,7 @@ public class HubEndpoint {
     }
 
     /** @hide */
-    void removeSink(DataFlowSinkContext context) {
+    void removeSink(DataFlowSinkContext context, boolean notifySource) {
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {
                 throw new IllegalStateException("Endpoint is not registered.");
@@ -1676,6 +1685,13 @@ public class HubEndpoint {
         }
         synchronized (mLock) {
             mSinks.remove(new DataFlowIdWrapper(context.id));
+        }
+        if (notifySource) {
+            try {
+                mServiceToken.unregisterDataFlowHostSink(context.id);
+            } catch (RemoteException e) {
+                Log.e(TAG, "removeSink: failed to notify for host sink unregistration", e);
+            }
         }
     }
 
@@ -1713,6 +1729,15 @@ public class HubEndpoint {
                             context.info.alertFds.nonWaking.getFd(),
                             context.info.metadataOffsetBytes,
                             context.metadataOffsetBytes);
+        }
+        try {
+            // Close the region FDs since they are now managed by the native side.
+            context.info.region.sharedMemory.close();
+            if (context.sinkMetadataRegion != null) {
+                context.sinkMetadataRegion.sharedMemory.close();
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "enableHostSinkFromContext: failed to close region FDs", e);
         }
         if (hostSinkValues == null) {
             Log.e(TAG, "enableHostSinkFromContext: failed to enable host sink");

@@ -149,7 +149,7 @@ public final class DataFlowSink implements AutoCloseable {
     @Override
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
     public void close() {
-        closeInternal();
+        closeInternal(/* notifySource= */ true);
     }
 
     /**
@@ -436,9 +436,10 @@ public final class DataFlowSink implements AutoCloseable {
     /**
      * Package-private implementation of {@link #close()}.
      *
+     * @param bool notifySource If true, notify the source that this sink is closed.
      * @hide
      */
-    /* package */ void closeInternal() {
+    /* package */ void closeInternal(boolean notifySource) {
         if (mClosed) {
             return;
         }
@@ -459,7 +460,7 @@ public final class DataFlowSink implements AutoCloseable {
                 cancelOp.mGuard.close();
             }
         }
-        mEndpoint.removeSink(mContext);
+        mEndpoint.removeSink(mContext, notifySource);
     }
 
     /** Cancels this sink due to a runtime event like permissions revocation. */
@@ -476,7 +477,7 @@ public final class DataFlowSink implements AutoCloseable {
             return;
         }
         if (mCancellationStarted.compareAndSet(/* expectedValue= */ false, /* newValue= */ true)) {
-            closeInternal();
+            closeInternal(/* notifySource= */ false);
         }
         throw new SecurityException("DataFlowSink permissions revoked.");
     }
