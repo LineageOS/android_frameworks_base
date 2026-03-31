@@ -183,6 +183,7 @@ constructor(
 
                 velocityTracker?.recycle()
                 velocityTracker = null
+                session.pop()
             }
         }
     }

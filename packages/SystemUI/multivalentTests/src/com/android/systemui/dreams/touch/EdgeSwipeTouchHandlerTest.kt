@@ -473,6 +473,62 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
         }
 
     @Test
+    fun onUp_popsSession() =
+        kosmos.runTest {
+            underTest.onSessionStart(session)
+            verify(session).registerGestureListener(gestureListenerCaptor.capture())
+            verify(session).registerInputListener(inputListenerCaptor.capture())
+            val gestureListener = gestureListenerCaptor.firstValue
+            val inputListener = inputListenerCaptor.firstValue
+
+            val startX = 10f
+            val downEvent =
+                createMotionEvent(x = startX, y = 100f, action = MotionEvent.ACTION_DOWN)
+            gestureListener.onDown(downEvent)
+
+            val threshold = EDGE_WIDTH_PX * 2f
+
+            // Up event
+            val upEvent =
+                createMotionEvent(
+                    x = startX + threshold - 10f,
+                    y = 100f,
+                    action = MotionEvent.ACTION_UP,
+                )
+            inputListener.onInputEvent(upEvent)
+
+            verify(session).pop()
+        }
+
+    @Test
+    fun onCancel_popsSession() =
+        kosmos.runTest {
+            underTest.onSessionStart(session)
+            verify(session).registerGestureListener(gestureListenerCaptor.capture())
+            verify(session).registerInputListener(inputListenerCaptor.capture())
+            val gestureListener = gestureListenerCaptor.firstValue
+            val inputListener = inputListenerCaptor.firstValue
+
+            val startX = 10f
+            val downEvent =
+                createMotionEvent(x = startX, y = 100f, action = MotionEvent.ACTION_DOWN)
+            gestureListener.onDown(downEvent)
+
+            val threshold = EDGE_WIDTH_PX * 2f
+
+            // Cancel event
+            val cancelEvent =
+                createMotionEvent(
+                    x = startX + threshold - 10f,
+                    y = 100f,
+                    action = MotionEvent.ACTION_CANCEL,
+                )
+            inputListener.onInputEvent(cancelEvent)
+
+            verify(session).pop()
+        }
+
+    @Test
     fun onCancel_cancelsSwipe() =
         kosmos.runTest {
             underTest.onSessionStart(session)
