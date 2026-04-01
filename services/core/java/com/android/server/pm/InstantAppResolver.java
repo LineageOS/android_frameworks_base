@@ -328,7 +328,6 @@ public abstract class InstantAppResolver {
                                             | PendingIntent.FLAG_IMMUTABLE,
                                     options.toBundle(), userId);
                     IntentSender failureSender = new IntentSender(failureIntentTarget);
-                    // TODO(b/72700831): remove populating old extra
                     intent.putExtra(Intent.EXTRA_INSTANT_APP_FAILURE, failureSender);
                 } catch (RemoteException ignore) { /* ignore; same process */ }
             }
