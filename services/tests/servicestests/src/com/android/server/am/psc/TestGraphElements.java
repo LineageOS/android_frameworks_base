@@ -23,6 +23,8 @@ import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NONE;
 
 import static org.mockito.Mockito.mock;
@@ -33,6 +35,8 @@ import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
 
+import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 import com.android.server.am.psc.OomAdjusterImpl.Connection.CpuTimeTransmissionType;
 
 import java.util.ArrayList;
@@ -308,13 +312,19 @@ final class TestGraphElements {
         private final @NonNull GraphNode mSource;
         private final @NonNull TestProcessNode mTarget;
         private final @ProcessCapability int mCapabilityFilter;
+        private final @CpuTimeReasons int mCpuTimeReasons;
+        private final @ImplicitCpuTimeReasons int mImplicitCpuTimeReasons;
         private final @ProcessState int mEvaluatedProcState;
 
         private TestEdge(@NonNull GraphNode source, @NonNull TestProcessNode target,
-                @ProcessCapability int capabilityFilter, @ProcessState int evaluatedProcState) {
+                @ProcessCapability int capabilityFilter, @CpuTimeReasons int cpuTimeReasons,
+                @ImplicitCpuTimeReasons int implicitCpuTimeReasons,
+                @ProcessState int evaluatedProcState) {
             mSource = source;
             mTarget = target;
             mCapabilityFilter = capabilityFilter;
+            mCpuTimeReasons = cpuTimeReasons;
+            mImplicitCpuTimeReasons = implicitCpuTimeReasons;
             mEvaluatedProcState = evaluatedProcState;
         }
 
@@ -343,6 +353,18 @@ final class TestGraphElements {
         }
 
         @Override
+        @CpuTimeReasons
+        int getCpuTimeReasons() {
+            return mCpuTimeReasons;
+        }
+
+        @Override
+        @ImplicitCpuTimeReasons
+        int getImplicitCpuTimeReasons() {
+            return mImplicitCpuTimeReasons;
+        }
+
+        @Override
         protected int evaluateProcState() {
             return mEvaluatedProcState;
         }
@@ -351,6 +373,9 @@ final class TestGraphElements {
             private final @NonNull GraphNode mSource;
             private final @NonNull TestProcessNode mTarget;
             private @ProcessCapability int mCapabilityFilter = PROCESS_CAPABILITY_NONE;
+            private @CpuTimeReasons int mCpuTimeReasons = CPU_TIME_REASON_NONE;
+            private @ImplicitCpuTimeReasons int mImplicitCpuTimeReasons =
+                    IMPLICIT_CPU_TIME_REASON_NONE;
             private @ProcessState int mEvaluatedProcState = PROCESS_STATE_NONEXISTENT;
 
             Builder(@NonNull GraphNode source, @NonNull TestProcessNode target) {
@@ -363,13 +388,24 @@ final class TestGraphElements {
                 return this;
             }
 
+            Builder withCpuTimeReasons(@CpuTimeReasons int cpuTimeReasons) {
+                mCpuTimeReasons = cpuTimeReasons;
+                return this;
+            }
+
+            Builder withImplicitCpuTimeReasons(@ImplicitCpuTimeReasons int implicitCpuTimeReasons) {
+                mImplicitCpuTimeReasons = implicitCpuTimeReasons;
+                return this;
+            }
+
             Builder withEvaluatedProcState(@ProcessState int evaluatedProcState) {
                 mEvaluatedProcState = evaluatedProcState;
                 return this;
             }
 
             TestEdge build() {
-                return new TestEdge(mSource, mTarget, mCapabilityFilter, mEvaluatedProcState);
+                return new TestEdge(mSource, mTarget, mCapabilityFilter, mCpuTimeReasons,
+                        mImplicitCpuTimeReasons, mEvaluatedProcState);
             }
         }
     }

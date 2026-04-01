@@ -22,6 +22,8 @@ import android.app.ActivityManager.ProcessState;
 import android.content.pm.ServiceInfo;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
+import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 import com.android.server.am.psc.OomAdjusterImpl.Connection.CpuTimeTransmissionType;
 
 import java.util.Objects;
@@ -76,6 +78,20 @@ class ServiceBindingEdge extends GraphEdge {
     @CpuTimeTransmissionType
     int getCpuTimeTransmissionType() {
         return mConn.cpuTimeTransmissionType();
+    }
+
+    @Override
+    @CpuTimeReasons
+    int getCpuTimeReasons() {
+        return CapabilityController.getTransmittedCpuTimeReasons(getSource(),
+                getCpuTimeTransmissionType());
+    }
+
+    @Override
+    @ImplicitCpuTimeReasons
+    int getImplicitCpuTimeReasons() {
+        return CapabilityController.getTransmittedImplicitCpuTimeReasons(getSource(),
+                getCpuTimeTransmissionType());
     }
 
     @Override

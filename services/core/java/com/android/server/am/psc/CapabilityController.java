@@ -40,10 +40,20 @@ import static android.media.audio.Flags.roForegroundAudioControl;
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.OomAdjuster.ALL_CPU_TIME_CAPABILITIES;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_ALLOW_LIST;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED_LEGACY;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY;
+import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_LEGACY;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NONE;
+import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NORMAL;
 
 import android.annotation.NonNull;
+import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.net.NetworkPolicyManager;
@@ -52,6 +62,9 @@ import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.am.Flags;
+import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
+import com.android.server.am.psc.OomAdjusterImpl.Connection.CpuTimeTransmissionType;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -71,6 +84,12 @@ final class CapabilityController {
                     | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE
                     | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
 
+    private static final Consumer<GraphEdge> sUpdateCachedCapabilityFilterConsumer =
+            GraphEdge::updateCachedCapabilityFilter;
+    private static final Consumer<GraphEdge> sResetTargetConsumer =
+            CapabilityController::resetTarget;
+    private static final Consumer<GraphEdge> sRevokeTargetBfslConsumer =
+            CapabilityController::revokeTargetBfsl;
     private static final Consumer<GraphEdge> sUpdateTargetConsumer =
             CapabilityController::updateTargetCapability;
 
@@ -330,33 +349,133 @@ final class CapabilityController {
     }
 
     /**
+     * Gets the reasons for transmitting {@link ActivityManager#PROCESS_CAPABILITY_CPU_TIME} from
+     * {@code source} through a connection with {@code transmissionType}.
+     */
+    // LINT.IfChange(getTransmittedCpuTimeReasons)
+    static @CpuTimeReasons int getTransmittedCpuTimeReasons(@NonNull ProcessNode source,
+            @CpuTimeTransmissionType int transmissionType) {
+        if ((source.getCapability() & PROCESS_CAPABILITY_CPU_TIME) == 0) {
+            return CPU_TIME_REASON_NONE;
+        }
+        switch (transmissionType) {
+            case CPU_TIME_TRANSMISSION_NONE:
+                return CPU_TIME_REASON_NONE;
+            case CPU_TIME_TRANSMISSION_LEGACY:
+                return CPU_TIME_REASON_TRANSMITTED_LEGACY;
+            case CPU_TIME_TRANSMISSION_NORMAL:
+                final @CpuTimeReasons int sourceReasons = source.getCpuTimeReasons();
+                @CpuTimeReasons int reasons = CPU_TIME_REASON_NONE;
+                if ((sourceReasons & CPU_TIME_REASON_TRANSMITTED_LEGACY) != 0) {
+                    reasons |= CPU_TIME_REASON_TRANSMITTED_LEGACY;
+                }
+                // If there is any source reason other than LEGACY, add TRANSMITTED.
+                if ((sourceReasons & ~CPU_TIME_REASON_TRANSMITTED_LEGACY) != 0) {
+                    reasons |= CPU_TIME_REASON_TRANSMITTED;
+                }
+                return reasons;
+            default:
+                throw new IllegalArgumentException(
+                        "Unknown transmission type: " + transmissionType);
+        }
+    }
+    // LINT.ThenChange(OomAdjuster.java:getTransmittedCpuTimeReasons)
+
+    /**
+     * Gets the reasons for transmitting
+     * {@link ActivityManager#PROCESS_CAPABILITY_IMPLICIT_CPU_TIME} from {@code source} through a
+     * connection with {@code transmissionType}.
+     */
+    // LINT.IfChange(getTransmittedImplicitCpuTimeReasons)
+    static @ImplicitCpuTimeReasons int getTransmittedImplicitCpuTimeReasons(
+            @NonNull ProcessNode source, @CpuTimeTransmissionType int transmissionType) {
+        if ((source.getCapability() & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) == 0) {
+            return IMPLICIT_CPU_TIME_REASON_NONE;
+        }
+        switch (transmissionType) {
+            case CPU_TIME_TRANSMISSION_NONE:
+                return IMPLICIT_CPU_TIME_REASON_NONE;
+            case CPU_TIME_TRANSMISSION_LEGACY:
+                return IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY;
+            case CPU_TIME_TRANSMISSION_NORMAL:
+                final @ImplicitCpuTimeReasons int sourceReasons =
+                        source.getImplicitCpuTimeReasons();
+                @ImplicitCpuTimeReasons int reasons = IMPLICIT_CPU_TIME_REASON_NONE;
+                if ((sourceReasons & IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY) != 0) {
+                    reasons |= IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY;
+                }
+                // If there is any source reason other than LEGACY, add TRANSMITTED.
+                if ((sourceReasons & ~IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY) != 0) {
+                    reasons |= IMPLICIT_CPU_TIME_REASON_TRANSMITTED;
+                }
+                return reasons;
+            default:
+                throw new IllegalArgumentException(
+                        "Unknown transmission type: " + transmissionType);
+        }
+    }
+    // LINT.ThenChange(OomAdjuster.java:getTransmittedImplicitCpuTimeReasons)
+
+    /**
      * Updates the capabilities of the target node by merging the output capabilities of the edge.
      *
-     * @return {@code true} if the capabilities of the target node were updated.
+     * @return {@code true} if the capabilities or CPU time reasons of the target node were updated.
      */
     @VisibleForTesting
     static boolean updateTargetCapability(@NonNull GraphEdge edge) {
         final ProcessNode target = edge.getTarget();
-        @ProcessCapability int newCapability;
+        final @ProcessCapability int outputCapability;
+        final @CpuTimeReasons int outputCpuTimeReasons;
+        final @ImplicitCpuTimeReasons int outputImplicitCpuTimeReasons;
+
         // Incoming edges can be ignored for attaching processes.
         if (target.isPendingFinishAttach()) {
-            newCapability = evaluateAttachingProcessCapability(target);
+            outputCapability = evaluateAttachingProcessCapability(target);
+            outputCpuTimeReasons = CPU_TIME_REASON_OTHER;
+            outputImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_OTHER;
         } else {
-            newCapability = target.getCapability() | evaluateOutputCapability(edge);
+            outputCapability = evaluateOutputCapability(edge);
+            if ((outputCapability & PROCESS_CAPABILITY_CPU_TIME) != 0) {
+                outputCpuTimeReasons = edge.getCpuTimeReasons();
+            } else {
+                outputCpuTimeReasons = CPU_TIME_REASON_NONE;
+            }
+            if ((outputCapability & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) != 0) {
+                outputImplicitCpuTimeReasons = edge.getImplicitCpuTimeReasons();
+            } else {
+                outputImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
+            }
         }
 
-        if (newCapability == target.getCapability()) {
-            return false;
-        }
-        target.setCapability(newCapability);
-        return true;
+        // Use non-short-circuit OR to ensure all methods are called and output capabilities and
+        // reasons are applied to the target node.
+        return target.addCapability(outputCapability)
+                | target.addCpuTimeReasons(outputCpuTimeReasons)
+                | target.addImplicitCpuTimeReasons(outputImplicitCpuTimeReasons);
     }
 
     /** Revokes BFSL in the given {@code node} if its procState is worse than BFGS. */
     private static void revokeBfslCapability(@NonNull ProcessNode node) {
         if (node.getCurProcState() > PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
-            node.setCapability(node.getCapability() & ~PROCESS_CAPABILITY_BFSL);
+            node.removeCapability(PROCESS_CAPABILITY_BFSL);
         }
+    }
+
+    /**
+     * Resets an edge's target's capabilities and CPU time reasons, and updates its incoming edge
+     * filters to prepare for an update.
+     */
+    private static void resetTarget(@NonNull GraphEdge edge) {
+        final ProcessNode node = edge.getTarget();
+        node.forEachIncomingEdge(sUpdateCachedCapabilityFilterConsumer);
+        node.clearCapability();
+        node.clearCpuTimeReasons();
+        node.clearImplicitCpuTimeReasons();
+    }
+
+    /** Applies {@link #revokeBfslCapability} to the given {@code edge}'s target. */
+    private static void revokeTargetBfsl(@NonNull GraphEdge edge) {
+        revokeBfslCapability(edge.getTarget());
     }
 
     private final Consumer<GraphEdge> mUpdateAndEnqueueTargetConsumer =
@@ -372,7 +491,7 @@ final class CapabilityController {
      * @param reachableNodes The list of nodes that are reachable from {@code edges} and may have
      *                       their capabilities changed in the update.
      */
-    void update(@NonNull ArrayList<GraphEdge> edges,
+    void partialUpdate(@NonNull ArrayList<GraphEdge> edges,
             @NonNull ArrayList<ProcessNode> reachableNodes) {
         if (!mPropagationQueue.isEmpty()) {
             Slog.w(TAG, "mPropagationQueue is not empty before partial update");
@@ -386,7 +505,10 @@ final class CapabilityController {
 
         // Clear the capabilities for all reachable nodes.
         for (int i = 0, size = reachableNodes.size(); i < size; i++) {
-            reachableNodes.get(i).clearCapability();
+            final ProcessNode node = reachableNodes.get(i);
+            node.clearCapability();
+            node.clearCpuTimeReasons();
+            node.clearImplicitCpuTimeReasons();
         }
         // Compute initial capabilities for all reachable nodes. The loop is not merged into the
         // previous one because we want the cached capabilities on all reachable nodes to be
@@ -417,6 +539,29 @@ final class CapabilityController {
         for (int i = 0, size = reachableNodes.size(); i < size; i++) {
             revokeBfslCapability(reachableNodes.get(i));
         }
+    }
+
+    /**
+     * Performs a full update for all nodes in the process graph.
+     *
+     * @param systemNode The {@link SystemNode} of the process graph.
+     */
+    void fullUpdate(@NonNull GraphNode systemNode) {
+        if (!mPropagationQueue.isEmpty()) {
+            Slog.w(TAG, "mPropagationQueue is not empty before full update");
+            mPropagationQueue.clear();
+        }
+
+        // Update all edges' filters, and clear all nodes' capabilities.
+        systemNode.forEachOutgoingEdge(sResetTargetConsumer);
+
+        // Enqueue the system node, and propagate capabilities from nodes in the queue until no more
+        // capabilities can be added.
+        enqueueNode(systemNode);
+        propagate();
+
+        // Revoke PROCESS_CAPABILITY_BFSL for nodes whose procState is worse than BFGS.
+        systemNode.forEachOutgoingEdge(sRevokeTargetBfslConsumer);
     }
 
     /**

@@ -16,6 +16,8 @@
 package com.android.server.am.psc;
 
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
@@ -24,6 +26,7 @@ import android.app.ActivityManager.ProcessState;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 
 import java.util.Objects;
 
@@ -45,6 +48,7 @@ final class ProcessEdge extends GraphEdge {
         mNode = Objects.requireNonNull(node);
     }
 
+    @Override
     @CpuTimeReasons
     int getCpuTimeReasons() {
         return mCpuTimeReasons;
@@ -56,6 +60,13 @@ final class ProcessEdge extends GraphEdge {
 
     void clearCpuTimeReasons() {
         mCpuTimeReasons = CPU_TIME_REASON_NONE;
+    }
+
+    @Override
+    @ImplicitCpuTimeReasons
+    int getImplicitCpuTimeReasons() {
+        return mNode.hasIntrinsicImplicitCpuTime() ? IMPLICIT_CPU_TIME_REASON_OTHER
+                : IMPLICIT_CPU_TIME_REASON_NONE;
     }
 
     /** Returns the {@link SystemNode} singleton instance. */

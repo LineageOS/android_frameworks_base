@@ -15,11 +15,16 @@
  */
 package com.android.server.am.psc;
 
+import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NORMAL;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
+import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 
 import java.util.Objects;
 
@@ -33,6 +38,20 @@ class ProviderBindingEdge extends GraphEdge {
 
     ProviderBindingEdge(@NonNull ContentProviderConnectionInternal conn) {
         mConn = Objects.requireNonNull(conn);
+    }
+
+    @Override
+    @CpuTimeReasons
+    int getCpuTimeReasons() {
+        return CapabilityController.getTransmittedCpuTimeReasons(getSource(),
+                CPU_TIME_TRANSMISSION_NORMAL);
+    }
+
+    @Override
+    @ImplicitCpuTimeReasons
+    int getImplicitCpuTimeReasons() {
+        return CapabilityController.getTransmittedImplicitCpuTimeReasons(getSource(),
+                CPU_TIME_TRANSMISSION_NORMAL);
     }
 
     @Override

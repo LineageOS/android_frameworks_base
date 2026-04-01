@@ -46,6 +46,12 @@ import static com.android.server.am.psc.OomAdjuster.ALL_CPU_TIME_CAPABILITIES;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_ALLOW_LIST;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED_LEGACY;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_LEGACY;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NONE;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NORMAL;
@@ -514,7 +520,7 @@ public class CapabilityControllerTest {
     @Test
     public void testEvaluateOutputCapability_ProcessSource() {
         final TestProcessNode source = new TestProcessNode.Builder().build();
-        source.setCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA
+        source.addCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA
                 | PROCESS_CAPABILITY_FOREGROUND_LOCATION
                 | PROCESS_CAPABILITY_CPU_TIME);
         final TestProcessNode target = new TestProcessNode.Builder().build();
@@ -558,13 +564,130 @@ public class CapabilityControllerTest {
     }
 
     @Test
+    public void testGetTransmittedCpuTimeReasons_sourceNoCapability() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_NONE);
+
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(CPU_TIME_REASON_NONE);
+    }
+
+    @Test
+    public void testGetTransmittedCpuTimeReasons_sourceReasonOther() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_CPU_TIME);
+        source.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
+
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(CPU_TIME_REASON_TRANSMITTED_LEGACY);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(CPU_TIME_REASON_TRANSMITTED);
+    }
+
+    @Test
+    public void testGetTransmittedCpuTimeReasons_sourceReasonLegacy() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_CPU_TIME);
+        source.addCpuTimeReasons(CPU_TIME_REASON_TRANSMITTED_LEGACY);
+
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(CPU_TIME_REASON_TRANSMITTED_LEGACY);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(CPU_TIME_REASON_TRANSMITTED_LEGACY);
+    }
+
+    @Test
+    public void testGetTransmittedCpuTimeReasons_sourceReasonOtherAndLegacy() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_CPU_TIME);
+        source.addCpuTimeReasons(CPU_TIME_REASON_OTHER | CPU_TIME_REASON_TRANSMITTED_LEGACY);
+
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(CPU_TIME_REASON_TRANSMITTED_LEGACY);
+        assertThat(CapabilityController.getTransmittedCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(
+                CPU_TIME_REASON_TRANSMITTED | CPU_TIME_REASON_TRANSMITTED_LEGACY);
+    }
+
+    @Test
+    public void testGetTransmittedImplicitCpuTimeReasons_sourceNoCapability() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_NONE);
+
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
+    }
+
+    @Test
+    public void testGetTransmittedImplicitCpuTimeReasons_sourceReasonOther() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
+        source.addImplicitCpuTimeReasons(IMPLICIT_CPU_TIME_REASON_OTHER);
+
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(
+                IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(IMPLICIT_CPU_TIME_REASON_TRANSMITTED);
+    }
+
+    @Test
+    public void testGetTransmittedImplicitCpuTimeReasons_sourceReasonLegacy() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
+        source.addImplicitCpuTimeReasons(IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(
+                IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(
+                IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+    }
+
+    @Test
+    public void testGetTransmittedImplicitCpuTimeReasons_sourceReasonOtherAndLegacy() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        source.addCapability(PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
+        source.addImplicitCpuTimeReasons(
+                IMPLICIT_CPU_TIME_REASON_OTHER | IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NONE)).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_LEGACY)).isEqualTo(
+                IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+        assertThat(CapabilityController.getTransmittedImplicitCpuTimeReasons(source,
+                CPU_TIME_TRANSMISSION_NORMAL)).isEqualTo(
+                IMPLICIT_CPU_TIME_REASON_TRANSMITTED | IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY);
+    }
+
+    @Test
     public void testUpdateTargetCapability_NoChange_ReturnsFalse() {
         final TestProcessNode target = new TestProcessNode.Builder().build();
         // Assume the target node has already got some capabilities.
-        target.setCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA
+        target.addCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA
                 | PROCESS_CAPABILITY_FOREGROUND_LOCATION);
         final TestProcessNode source = new TestProcessNode.Builder().build();
-        source.setCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
+        source.addCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         // The edge does not bring any new capability to the target.
         final TestEdge edge = createTestEdge(source, target, PROCESS_CAPABILITY_FOREGROUND_CAMERA);
 
@@ -591,7 +714,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(node1);
         reachableNodes.add(node2);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         FlagAssert.assertThat(node1.getCapability()).hasSet(PROCESS_CAPABILITY_BFSL);
         FlagAssert.assertThat(node2.getCapability()).hasNotSet(PROCESS_CAPABILITY_BFSL);
@@ -605,7 +728,7 @@ public class CapabilityControllerTest {
     public void testUpdate_ClearsAndInitializesCapabilities() {
         final TestProcessNode target = new TestProcessNode.Builder().build();
         // The node has a capability before the update.
-        target.setCapability(PROCESS_CAPABILITY_CPU_TIME);
+        target.addCapability(PROCESS_CAPABILITY_CPU_TIME);
         // The incoming edge grants a different capability to the target.
         final TestEdge edge = createTestEdge(new TestSystemNode(), target,
                 PROCESS_CAPABILITY_FOREGROUND_LOCATION);
@@ -615,10 +738,63 @@ public class CapabilityControllerTest {
         edges.add(edge);
         reachableNodes.add(target);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         // Target capabilities should be cleared, then updated from its incoming edge.
         assertThat(target.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_LOCATION);
+    }
+
+    @Test
+    public void testUpdate_PropagatesCpuTimeReasons() {
+        // Graph structure:
+        //
+        //   System --(T|I)--> A --(T|I)--> B --(T)--> C
+        //
+        // Abbreviations:
+        // T: CPU_TIME
+        // I: IMPLICIT_CPU_TIME
+        final TestSystemNode system = new TestSystemNode();
+        final TestProcessNode nodeA = new TestProcessNode.Builder().build();
+        final TestProcessNode nodeB = new TestProcessNode.Builder().build();
+        final TestProcessNode nodeC = new TestProcessNode.Builder().build();
+
+        final TestEdge edgeSA = createTestEdge(system, nodeA,
+                PROCESS_CAPABILITY_CPU_TIME | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME,
+                CPU_TIME_REASON_OTHER, IMPLICIT_CPU_TIME_REASON_OTHER);
+
+        final TestEdge edgeAB = createTestEdge(nodeA, nodeB,
+                PROCESS_CAPABILITY_CPU_TIME | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME,
+                CPU_TIME_REASON_TRANSMITTED, IMPLICIT_CPU_TIME_REASON_TRANSMITTED);
+
+        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_CPU_TIME,
+                CPU_TIME_REASON_TRANSMITTED, IMPLICIT_CPU_TIME_REASON_NONE);
+
+        final ArrayList<GraphEdge> edges = new ArrayList<>();
+        edges.add(edgeSA);
+        edges.add(edgeAB);
+        edges.add(edgeBC);
+
+        final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
+        reachableNodes.add(nodeA);
+        reachableNodes.add(nodeB);
+        reachableNodes.add(nodeC);
+
+        mCapabilityController.partialUpdate(edges, reachableNodes);
+
+        assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_CPU_TIME
+                | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
+        assertThat(nodeA.getCpuTimeReasons()).isEqualTo(CPU_TIME_REASON_OTHER);
+        assertThat(nodeA.getImplicitCpuTimeReasons()).isEqualTo(IMPLICIT_CPU_TIME_REASON_OTHER);
+
+        assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_CPU_TIME
+                | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
+        assertThat(nodeB.getCpuTimeReasons()).isEqualTo(CPU_TIME_REASON_TRANSMITTED);
+        assertThat(nodeB.getImplicitCpuTimeReasons()).isEqualTo(
+                IMPLICIT_CPU_TIME_REASON_TRANSMITTED);
+
+        assertThat(nodeC.getCapability()).isEqualTo(PROCESS_CAPABILITY_CPU_TIME);
+        assertThat(nodeC.getCpuTimeReasons()).isEqualTo(CPU_TIME_REASON_TRANSMITTED);
+        assertThat(nodeC.getImplicitCpuTimeReasons()).isEqualTo(IMPLICIT_CPU_TIME_REASON_NONE);
     }
 
     @Test
@@ -654,7 +830,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
@@ -718,17 +894,37 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeC);
         reachableNodes.add(nodeD);
 
-        mCapabilityController.update(edges, reachableNodes);
-
         // Expected final states:
         // A: L|C|M|A
         // B: L|C|M|A
         // C: L|C|M
         // D: M|A
-        assertThat(nodeA.getCapability()).isEqualTo(capL | capC | capM | capA);
-        assertThat(nodeB.getCapability()).isEqualTo(capL | capC | capM | capA);
-        assertThat(nodeC.getCapability()).isEqualTo(capL | capC | capM);
-        assertThat(nodeD.getCapability()).isEqualTo(capM | capA);
+        final @ProcessCapability int expectedCapA = capL | capC | capM | capA;
+        final @ProcessCapability int expectedCapB = capL | capC | capM | capA;
+        final @ProcessCapability int expectedCapC = capL | capC | capM;
+        final @ProcessCapability int expectedCapD = capM | capA;
+
+        mCapabilityController.partialUpdate(edges, reachableNodes);
+
+        // Verify partial update result.
+        assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
+        assertThat(nodeB.getCapability()).isEqualTo(expectedCapB);
+        assertThat(nodeC.getCapability()).isEqualTo(expectedCapC);
+        assertThat(nodeD.getCapability()).isEqualTo(expectedCapD);
+
+        // Reset all the nodes.
+        nodeA.clearCapability();
+        nodeB.clearCapability();
+        nodeC.clearCapability();
+        nodeD.clearCapability();
+
+        mCapabilityController.fullUpdate(system);
+
+        // Verify full update result, which should be the same as partial update result.
+        assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
+        assertThat(nodeB.getCapability()).isEqualTo(expectedCapB);
+        assertThat(nodeC.getCapability()).isEqualTo(expectedCapC);
+        assertThat(nodeD.getCapability()).isEqualTo(expectedCapD);
     }
 
     /** Tests an update where only part of the graph is updated. */
@@ -748,7 +944,7 @@ public class CapabilityControllerTest {
         final TestProcessNode nodeB = new TestProcessNode.Builder().build();
         final TestProcessNode nodeC = new TestProcessNode.Builder().build();
 
-        nodeA.setCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
+        nodeA.addCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         final TestEdge edgeSB = createTestEdge(system, nodeB,
                 PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
         final TestEdge edgeAC = createTestEdge(nodeA, nodeC, PROCESS_CAPABILITY_ALL);
@@ -763,7 +959,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.update(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
@@ -775,6 +971,26 @@ public class CapabilityControllerTest {
             @NonNull TestProcessNode target, @ProcessCapability int capabilityFilter) {
         TestEdge edge = new TestEdge.Builder(source, target)
                 .withCapabilityFilter(capabilityFilter)
+                .build();
+        if (source instanceof TestSystemNode) {
+            ((TestSystemNode) source).addOutgoingEdge(edge);
+        } else if (source instanceof TestProcessNode) {
+            ((TestProcessNode) source).addOutgoingEdge(edge);
+        } else {
+            throw new IllegalArgumentException("Unknown source type");
+        }
+        target.addIncomingEdge(edge);
+        return edge;
+    }
+
+    private static @NonNull TestEdge createTestEdge(@NonNull GraphNode source,
+            @NonNull TestProcessNode target, @ProcessCapability int capabilityFilter,
+            @OomAdjuster.CpuTimeReasons int cpuTimeReasons,
+            @OomAdjuster.ImplicitCpuTimeReasons int implicitCpuTimeReasons) {
+        TestEdge edge = new TestEdge.Builder(source, target)
+                .withCapabilityFilter(capabilityFilter)
+                .withCpuTimeReasons(cpuTimeReasons)
+                .withImplicitCpuTimeReasons(implicitCpuTimeReasons)
                 .build();
         if (source instanceof TestSystemNode) {
             ((TestSystemNode) source).addOutgoingEdge(edge);

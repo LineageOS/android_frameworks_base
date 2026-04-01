@@ -18,6 +18,8 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY;
 
 import android.annotation.NonNull;
@@ -28,6 +30,8 @@ import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.server.am.Flags;
+import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
+import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -49,6 +53,17 @@ class ProcessNode extends GraphNode {
 
     /** Capabilities granted to this process. */
     private @ProcessCapability int mCapability = PROCESS_CAPABILITY_NONE;
+
+    /**
+     * Reasons for granting {@link ActivityManager#PROCESS_CAPABILITY_CPU_TIME} to this process.
+     */
+    private @CpuTimeReasons int mCpuTimeReasons = CPU_TIME_REASON_NONE;
+
+    /**
+     * Reasons for granting {@link ActivityManager#PROCESS_CAPABILITY_IMPLICIT_CPU_TIME} to this
+     * process.
+     */
+    private @ImplicitCpuTimeReasons int mImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
 
     /**
      * Whether this process node has {@link ActivityManager#PROCESS_CAPABILITY_IMPLICIT_CPU_TIME}
@@ -155,8 +170,68 @@ class ProcessNode extends GraphNode {
         mCapability = PROCESS_CAPABILITY_NONE;
     }
 
-    final void setCapability(@ProcessCapability int capability) {
-        mCapability = capability;
+    /**
+     * Adds the given {@code capability} to the current capabilities of this process node.
+     *
+     * @param capability The capability to add.
+     * @return {@code true} if the capabilities of this process node changed as a result of this
+     * call.
+     */
+    final boolean addCapability(@ProcessCapability int capability) {
+        final @ProcessCapability int oldCapability = mCapability;
+        mCapability |= capability;
+        return mCapability != oldCapability;
+    }
+
+    /**
+     * Removes the given {@code capability} from the current capabilities of this process node.
+     *
+     * @param capability The capability to remove.
+     */
+    final void removeCapability(@ProcessCapability int capability) {
+        mCapability &= ~capability;
+    }
+
+    final @CpuTimeReasons int getCpuTimeReasons() {
+        return mCpuTimeReasons;
+    }
+
+    final void clearCpuTimeReasons() {
+        mCpuTimeReasons = CPU_TIME_REASON_NONE;
+    }
+
+    /**
+     * Adds the given {@code reasons} to the current CPU time reasons of this process node.
+     *
+     * @param reasons The CPU time reasons to add.
+     * @return {@code true} if the CPU time reasons of this process node changed as a result of this
+     * call.
+     */
+    final boolean addCpuTimeReasons(@CpuTimeReasons int reasons) {
+        final @CpuTimeReasons int oldReasons = mCpuTimeReasons;
+        mCpuTimeReasons |= reasons;
+        return mCpuTimeReasons != oldReasons;
+    }
+
+    final @ImplicitCpuTimeReasons int getImplicitCpuTimeReasons() {
+        return mImplicitCpuTimeReasons;
+    }
+
+    final void clearImplicitCpuTimeReasons() {
+        mImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
+    }
+
+    /**
+     * Adds the given {@code reasons} to the current implicit CPU time reasons of this process node.
+     *
+     * @param reasons The implicit CPU time reasons to add.
+     * @return {@code true} if the implicit CPU time reasons of this process node changed as a
+     * result of this call.
+     */
+    final boolean addImplicitCpuTimeReasons(@ImplicitCpuTimeReasons int reasons) {
+        final @ImplicitCpuTimeReasons int oldReasons = mImplicitCpuTimeReasons;
+        mImplicitCpuTimeReasons |= reasons;
+        return mImplicitCpuTimeReasons != oldReasons;
     }
 
     // TODO: b/483182189 - Move state getters below to ProcessEdge.
