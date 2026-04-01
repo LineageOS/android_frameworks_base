@@ -3296,10 +3296,6 @@ final class ActivityRecord extends WindowToken {
         if (windowLayout == null) {
             return true;
         }
-        if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-            return tda.supportsActivityMinWidthHeightMultiWindow(windowLayout.minWidth,
-                    windowLayout.minHeight, info);
-        }
         final DisplayContent displayContent = tda.getDisplayContent();
         return displayContent == null
                 || tda.supportsActivityMinWidthHeightMultiWindow(
@@ -9587,9 +9583,6 @@ final class ActivityRecord extends WindowToken {
         final ActivityInfo.WindowLayout windowLayout = info.windowLayout;
         if (windowLayout == null) {
             return null;
-        }
-        if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-            return new Point(windowLayout.minWidth, windowLayout.minHeight);
         }
         if (displayContent == null) {
             return null;

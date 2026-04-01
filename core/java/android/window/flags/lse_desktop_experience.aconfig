@@ -1159,16 +1159,6 @@ flag {
 }
 
 flag {
-    name: "runtime_density_resolution_for_window_layout_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enable density-related internal bug fixes for ActivityInfo.WindowLayout"
-    bug: "476249569"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "secure_content_failure_ui"
     namespace: "lse_desktop_experience"
     description: "When secure content is blocked on a display, show a UI explaining what happened."

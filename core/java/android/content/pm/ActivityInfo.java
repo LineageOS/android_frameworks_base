@@ -2761,10 +2761,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * @hide
          */
         public int getDefaultWidth(@NonNull DisplayMetrics metrics) {
-            if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-                return this.width;
-            }
-
             return complexToDimensionPixelSize(complexWidth, metrics);
         }
 
@@ -2776,10 +2772,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * @hide
          */
         public int getDefaultHeight(@NonNull DisplayMetrics metrics) {
-            if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-                return this.height;
-            }
-
             return complexToDimensionPixelSize(complexHeight, metrics);
         }
 
@@ -2791,10 +2783,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * @hide
          */
         public int getMinWidth(@NonNull DisplayMetrics metrics) {
-            if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-                return this.minWidth;
-            }
-
             return complexToDimensionPixelSize(complexMinWidth, metrics);
         }
 
@@ -2806,10 +2794,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * @hide
          */
         public int getMinHeight(@NonNull DisplayMetrics metrics) {
-            if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-                return this.minHeight;
-            }
-
             return complexToDimensionPixelSize(complexMinHeight, metrics);
         }
 

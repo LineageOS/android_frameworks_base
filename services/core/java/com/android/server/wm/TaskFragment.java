@@ -2992,9 +2992,6 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     }
 
     int getMinWidth() {
-        if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-            return mMinWidth;
-        }
         return getDisplayContent() == null
                 ? INVALID_MIN_SIZE
                 : TypedValue.complexToDimensionPixelSize(
@@ -3004,9 +3001,6 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     }
 
     int getMinHeight() {
-        if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix()) {
-            return mMinHeight;
-        }
         return getDisplayContent() == null
                 ? INVALID_MIN_SIZE
                 : TypedValue.complexToDimensionPixelSize(
