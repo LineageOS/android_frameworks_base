@@ -26,6 +26,7 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
@@ -57,6 +58,7 @@ class AppPinnedControllerTest : ShellTestCase() {
     private val mockTaskResourceLoader = mock<WindowDecorTaskResourceLoader>()
     private val mockTaskOrganizer = mock<ShellTaskOrganizer>()
     private val mockBgScope = mock<CoroutineScope>()
+    private val mockDecorThemeUtilFactory = mock<DecorThemeUtil.Factory>()
 
     private fun createController() =
         AppPinnedController(
@@ -70,6 +72,7 @@ class AppPinnedControllerTest : ShellTestCase() {
             mockTaskResourceLoader,
             mockTaskOrganizer,
             mockBgScope,
+            mockDecorThemeUtilFactory,
         )
 
     @Before

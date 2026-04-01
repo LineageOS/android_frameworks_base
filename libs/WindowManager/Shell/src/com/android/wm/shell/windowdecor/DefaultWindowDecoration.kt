@@ -1144,6 +1144,7 @@ constructor(
                     taskResourceLoader,
                     taskOrganizer,
                     bgScope,
+                    decorThemeUtilFactory,
                 )
             }
 
