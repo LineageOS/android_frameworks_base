@@ -86,7 +86,6 @@ import static android.os.Process.THREAD_GROUP_TOP_APP;
 import static android.os.Process.THREAD_PRIORITY_DISPLAY;
 import static android.os.Process.THREAD_PRIORITY_TOP_APP_BOOST;
 
-import static com.android.internal.app.procstats.DumpUtils.STATE_PERFETTO_TRACK_NAMES;
 import static com.android.internal.app.procstats.ProcessState.PROCESS_STATE_TO_STATE;
 import static com.android.internal.app.procstats.ProcessStats.STATE_COUNT;
 import static com.android.internal.app.procstats.ProcessStats.STATE_FROZEN;
@@ -163,7 +162,9 @@ import android.util.proto.ProtoOutputStream;
 import com.android.internal.annotations.CompositeRWLock;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.app.procstats.DumpUtils;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 import com.android.server.ServiceThread;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
 import com.android.server.am.EventLogTags;
@@ -1521,12 +1522,9 @@ public abstract class OomAdjuster {
                         count = mProcessCountsByState[i];
                     }
 
-                    final String trackName = STATE_PERFETTO_TRACK_NAMES[i];
-                    if (trackName != null) {
-                        PerfettoTrace.counter(PROC_STATE_COUNTER_CATEGORY, count)
-                                .usingProcessCounterTrack(trackName)
-                                .emit();
-                    }
+                    PerfettoTrackEventBuilder builder =
+                            PerfettoTrace.counter(PROC_STATE_COUNTER_CATEGORY, count);
+                    DumpUtils.setTrackForProcessState(builder, i).emit();
                 } catch (Exception e) {
                     Slog.e(TAG, "Failed to emit Perfetto proc state counter for state " + i, e);
                 }
