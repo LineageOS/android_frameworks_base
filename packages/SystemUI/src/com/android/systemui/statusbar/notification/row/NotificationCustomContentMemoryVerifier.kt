@@ -28,6 +28,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
+import com.android.systemui.compat.NotificationCustomContentCompat
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 
 /** Checks whether Notifications with Custom content views conform to configured memory limits. */
