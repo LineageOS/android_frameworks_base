@@ -314,6 +314,46 @@ class SteppedCascadingTest : ShellTestCase() {
         assertThat(dest).isEqualTo(originalDest)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_STEPPED_CASCADING)
+    fun cascade_slightlyDifferentSize_preservesNewSize() {
+        val prevBounds = getDefaultBounds()
+        // Slightly resize prevBounds within the threshold (threshold is offset / 2)
+        // Offset is ~60dp. Let's add a small value like 10px to width and height.
+        prevBounds.right += 10
+        prevBounds.bottom += 10
+        val prevBoundsList = listOf(prevBounds)
+
+        // New window has the default size, but placed exactly at prevBounds's top-left
+        val newBounds = getDefaultBounds()
+        newBounds.offsetTo(prevBounds.left, prevBounds.top)
+
+        val expectedWidth = newBounds.width()
+        val expectedHeight = newBounds.height()
+
+        cascadeWindowStepped(
+            FRAME,
+            newBounds,
+            prevBoundsList,
+            isRememberedBounds = false,
+            mContext.resources,
+        )
+
+        // It should cascade from the latest window (prevBounds), but preserve its own size
+        val expectedBounds =
+            Rect(
+                prevBounds.left,
+                prevBounds.top,
+                prevBounds.left + expectedWidth,
+                prevBounds.top + expectedHeight,
+            )
+        cascadeOneStep(expectedBounds, FRAME, BOTTOM_RIGHT, getCascadingOffset())
+
+        assertThat(newBounds.width()).isEqualTo(expectedWidth)
+        assertThat(newBounds.height()).isEqualTo(expectedHeight)
+        assertThat(newBounds).isEqualTo(expectedBounds)
+    }
+
     private companion object {
         private const val DEFAULT_WIDTH = 1400
         private const val DEFAULT_HEIGHT = 600

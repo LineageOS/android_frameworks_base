@@ -229,7 +229,7 @@ public final class DesktopModeLaunchBoundsUtils {
 
         if (direction != NONE) {
             // Sequence is valid: cascade one step from the newest window.
-            dest.set(prevBoundsList.get(0));
+            dest.offsetTo(prevBoundsList.get(0).left, prevBoundsList.get(0).top);
             cascadeOneStep(dest, frame, direction, offset);
         }
     }
