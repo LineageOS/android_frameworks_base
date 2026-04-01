@@ -4796,8 +4796,15 @@ class DesktopTasksController(
 
         // We're in touch-first mode.
         val isAnyDeskActive = isAnyDeskActive(task.displayId, task.userId)
-        logV("shouldFullscreenTaskLaunchSwitchToDesktop, isAnyDeskActive=%b", isAnyDeskActive)
-        return isAnyDeskActive
+        val launchInFullscreenByAllowlist =
+            desktopModeCompatPolicy.isPackageLaunchInFullscreen(task.baseActivity)
+        logV(
+            "shouldFullscreenTaskLaunchSwitchToDesktop, isAnyDeskActive=%b " +
+                "fullscreenByAllowlist=%b",
+            isAnyDeskActive,
+            launchInFullscreenByAllowlist,
+        )
+        return isAnyDeskActive && !launchInFullscreenByAllowlist
     }
 
     /**
