@@ -188,7 +188,7 @@ class InMemoryOutputFilter(
             return fallback
         }
 
-        // Otherwise, if the in-memory clsas policy is set -- so it must be "experimental"
+        // Otherwise, if the in-memory class policy is set -- it must be "experimental"
         // at this point -- use it.
         if (inMemoryClassPolicy != null) {
             return inMemoryClassPolicy

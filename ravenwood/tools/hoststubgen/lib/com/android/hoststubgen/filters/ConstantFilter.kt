@@ -17,6 +17,7 @@ package com.android.hoststubgen.filters
 
 import com.android.hoststubgen.HostStubGenInternalException
 
+private const val DEFAULT_POLICY_REASON = "default-by-options"
 
 /**
  * [OutputFilter] with a given policy. Used to represent the default policy.
@@ -25,18 +26,25 @@ import com.android.hoststubgen.HostStubGenInternalException
  */
 class ConstantFilter(
     private val classPolicy: FilterPolicyWithReason,
-    private val fieldPolicy: FilterPolicyWithReason = classPolicy,
-    private val methodPolicy: FilterPolicyWithReason = classPolicy,
 ) : OutputFilter() {
+
+    constructor(policy: FilterPolicy) : this(
+        policy.withReason(
+            reason = DEFAULT_POLICY_REASON,
+            isDefault = true
+        )
+    )
+
+    private val fieldPolicy: FilterPolicyWithReason = classPolicy.copy(
+        policy = classPolicy.policy.resolveClassWideFieldPolicy(),
+    )
+    private val methodPolicy: FilterPolicyWithReason = classPolicy.copy(
+        policy = classPolicy.policy.resolveClassWideMethodPolicy(),
+    )
+
     init {
-        if (!classPolicy.policy.isUsableWithClasses) {
-            throw HostStubGenInternalException("${classPolicy.policy} can't be used for classes")
-        }
-        if (!fieldPolicy.policy.isUsableWithFields) {
-            throw HostStubGenInternalException("${fieldPolicy.policy} can't be used for fields")
-        }
-        if (!methodPolicy.policy.isUsableWithMethods) {
-            throw HostStubGenInternalException("${methodPolicy.policy} can't be used for methods")
+        if (!classPolicy.policy.isClassWide) {
+            throw HostStubGenInternalException("ConstantFilter doesn't support ${classPolicy.policy}.")
         }
     }
 
