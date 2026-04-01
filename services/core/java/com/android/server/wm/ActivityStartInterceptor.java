@@ -528,9 +528,9 @@ class ActivityStartInterceptor {
         newIntent.putExtra(Intent.EXTRA_PACKAGE_NAME, packageName);
 
         final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
-                FLAG_CANCEL_CURRENT | FLAG_ONE_SHOT | FLAG_IMMUTABLE);
+                FLAG_IMMUTABLE);
         newIntent.putExtra(Intent.EXTRA_INTENT, target);
-        newIntent.addFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        newIntent.addFlags(FLAG_ACTIVITY_NEW_TASK);
 
         final ResolveInfo rInfo = mSupervisor.resolveIntent(newIntent, null, mUserId, 0,
                 mRealCallingUid, mRealCallingPid);

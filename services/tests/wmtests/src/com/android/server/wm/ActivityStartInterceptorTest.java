@@ -685,8 +685,7 @@ public class ActivityStartInterceptorTest {
         assertEquals(TEST_PACKAGE_NAME,
                 mInterceptor.mIntent.getStringExtra(Intent.EXTRA_PACKAGE_NAME));
         assertTrue(mInterceptor.mIntent.hasExtra(Intent.EXTRA_INTENT));
-        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
-                mInterceptor.mIntent.getFlags());
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, mInterceptor.mIntent.getFlags());
     }
 
     @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
