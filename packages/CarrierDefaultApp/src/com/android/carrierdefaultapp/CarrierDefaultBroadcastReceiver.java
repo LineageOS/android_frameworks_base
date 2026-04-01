@@ -27,12 +27,17 @@ public class CarrierDefaultBroadcastReceiver extends BroadcastReceiver{
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        Log.d(TAG, "onReceive intent: " + intent.getAction());
+        String action = intent.getAction();
+        if (action == null) {
+            Log.e(TAG, "onReceive intent action is null");
+            return;
+        }
+        Log.d(TAG, "onReceive intent: " + action);
         if (ProvisionObserver.isDeferredForProvision(context, intent)) {
             Log.d(TAG, "skip carrier actions during provisioning");
             return;
         }
-        if (Intent.ACTION_LOCALE_CHANGED.equals(intent.getAction())) {
+        if (Intent.ACTION_LOCALE_CHANGED.equals(action)) {
             CarrierActionUtils.createNotificationChannels(context);
             return;
         }

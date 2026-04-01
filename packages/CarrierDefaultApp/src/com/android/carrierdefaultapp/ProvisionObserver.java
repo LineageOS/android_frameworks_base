@@ -90,14 +90,17 @@ public class ProvisionObserver extends JobService {
         if (isProvisioned(context)) {
             return false;
         }
-        int jobId;
-        switch(intent.getAction()) {
-            case TelephonyManager.ACTION_CARRIER_SIGNAL_REDIRECTED:
-                jobId = PROVISION_OBSERVER_REEVALUATION_JOB_ID;
-                break;
-            default:
-                return false;
+        String action = intent.getAction();
+        if (action == null) {
+            Log.e(TAG, "isDeferredForProvision: intent action is null");
+            return false;
         }
+        int jobId = switch(action) {
+            case TelephonyManager.ACTION_CARRIER_SIGNAL_REDIRECTED ->
+                PROVISION_OBSERVER_REEVALUATION_JOB_ID;
+            default -> -1;
+        };
+        if (jobId == -1) return false;
         final JobScheduler jobScheduler =  (JobScheduler) context.getSystemService(
                 Context.JOB_SCHEDULER_SERVICE);
         final JobInfo job = new JobInfo.Builder(jobId,
