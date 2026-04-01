@@ -123,6 +123,7 @@ flag {
 
 flag {
     name: "universal_clipboard"
+    is_exported: true
     namespace: "companion"
     description: "Enable Universal Clipboard feature"
     bug: "432068758"
