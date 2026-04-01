@@ -25,7 +25,6 @@ import android.util.Slog;
 import android.view.MotionEvent;
 
 import com.android.server.accessibility.AccessibilityLogUtil;
-import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.gestures.GestureMatcher;
 
 import java.util.LinkedList;
@@ -110,20 +109,13 @@ class MagnificationGesturesObserver implements GesturesObserver.Listener {
         if (DEBUG) {
             Slog.d(LOG_TAG, "DetectGesture: event = " + event);
         }
-        if (Flags.fixWindowMagnificationInactiveDoubleTap()) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                mLastDownEventTime = event.getDownTime();
-            }
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            mLastDownEventTime = event.getDownTime();
         }
         cacheDelayedMotionEvent(event, rawEvent, policyFlags);
         if (mCallback.shouldStopDetection(event)) {
             notifyDetectionCancel();
             return false;
-        }
-        if (!Flags.fixWindowMagnificationInactiveDoubleTap()) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                mLastDownEventTime = event.getDownTime();
-            }
         }
         return mGesturesObserver.onMotionEvent(event, rawEvent, policyFlags);
     }

@@ -127,16 +127,6 @@ flag {
 }
 
 flag {
-    name: "fix_window_magnification_inactive_double_tap"
-    namespace: "accessibility"
-    description: "Fixes a bug where Window Magnification interferes with double-tap gestures in apps when inactive by correcting timestamp corruption and adding a bypass optimization."
-    bug: "479568199"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "flash_notifications_torch_callback_handler"
     namespace: "accessibility"
     description: "Provides an explicit handler for Flash Notifications torch callback"
