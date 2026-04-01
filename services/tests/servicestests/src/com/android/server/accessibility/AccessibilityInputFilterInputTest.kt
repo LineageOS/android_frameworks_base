@@ -242,7 +242,6 @@ class AccessibilityInputFilterInputTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IGNORE_INPUT_EVENTS_FROM_DISPLAY_WITHOUT_HANDLER)
     fun testTouchEventsWithTouchExplorationIgnoredOnProxyedDisplay() {
         val proxiedDisplay = DEFAULT_DISPLAY + 1
         displayList.add(createStubDisplay(proxiedDisplay, DisplayInfo()))
