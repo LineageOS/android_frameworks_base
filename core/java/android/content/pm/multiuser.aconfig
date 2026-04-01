@@ -2,21 +2,6 @@ package: "android.multiuser"
 container: "system"
 
 flag {
-    name: "save_global_and_guest_restrictions_on_system_user_xml"
-    namespace: "multiuser"
-    description: "Save guest and device policy global restrictions on the SYSTEM user's XML file."
-    bug: "301067944"
-}
-
-flag {
-    name: "save_global_and_guest_restrictions_on_system_user_xml_read_only"
-    namespace: "multiuser"
-    description: "Save guest and device policy global restrictions on the SYSTEM user's XML file. (Read only flag)"
-    bug: "301067944"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "support_communal_profile"
     is_exported: true
     namespace: "multiuser"
@@ -189,24 +174,6 @@ flag {
     description: "Allow blocking private space creation based on specific conditions"
     bug: "290333800"
     is_fixed_read_only: true
-}
-
-flag {
-    name: "allow_main_user_to_access_blocked_number_provider"
-    namespace: "multiuser"
-    description: "Allow MAIN user to access blocked number provider"
-    bug: "338579331"
-}
-
-flag {
-  name: "unicorn_mode_refactoring_for_hsum_read_only"
-  namespace: "multiuser"
-  description: "Refactorings related to unicorn mode to work on HSUM mode (Read only flag)"
-  bug: "339201286"
-  is_fixed_read_only: true
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
 }
 
 flag {

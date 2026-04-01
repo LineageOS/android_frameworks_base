@@ -1369,7 +1369,6 @@ public final class UserManagerTest {
     // Make sure createUser for ADMIN would fail if we have DISALLOW_GRANT_ADMIN.
     @MediumTest
     @Test
-    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY)
     public void testCreateAdminUser_disallowGrantAdmin() throws Exception {
         final int creatorId = ActivityManager.getCurrentUser();
         final UserHandle creatorHandle = asHandle(creatorId);

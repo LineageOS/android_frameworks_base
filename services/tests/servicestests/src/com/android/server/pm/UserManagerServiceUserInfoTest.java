@@ -142,13 +142,10 @@ public final class UserManagerServiceUserInfoTest {
         byte[] secondaryUserBytes = baos.toByteArray();
         baos.reset();
 
-        byte[] systemUserBytes = new byte[0];
-        if (Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
-            UserData systemUserData = new UserData();
-            systemUserData.info = mUserManagerService.getUserInfo(UserHandle.USER_SYSTEM);
-            mUserManagerService.writeUserLP(systemUserData, baos);
-            systemUserBytes = baos.toByteArray();
-        }
+        UserData systemUserData = new UserData();
+        systemUserData.info = mUserManagerService.getUserInfo(UserHandle.USER_SYSTEM);
+        mUserManagerService.writeUserLP(systemUserData, baos);
+        byte[] systemUserBytes = baos.toByteArray();
 
         // Clear the restrictions to see if they are properly read in from the user file.
         setUserRestrictions(data.info.id, globalRestriction, localRestriction, false);
@@ -157,10 +154,8 @@ public final class UserManagerServiceUserInfoTest {
         //read the secondary and SYSTEM user file to fetch local/global device policy restrictions.
         mUserManagerService.readUserLP(data.info.id, new ByteArrayInputStream(secondaryUserBytes),
                 userVersion);
-        if (Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
-            mUserManagerService.readUserLP(UserHandle.USER_SYSTEM,
-                    new ByteArrayInputStream(systemUserBytes), userVersion);
-        }
+        mUserManagerService.readUserLP(UserHandle.USER_SYSTEM,
+                new ByteArrayInputStream(systemUserBytes), userVersion);
 
         expect.withMessage("hasUserRestrictionOnAnyUser(%s)", globalRestriction)
                 .that(mUserManagerService.hasUserRestrictionOnAnyUser(globalRestriction)).isTrue();
