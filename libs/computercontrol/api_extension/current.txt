@@ -49,6 +49,7 @@ package com.android.extensions.computercontrol {
     field public static final int ERROR_SESSION_LIMIT_REACHED = 1; // 0x1
     field public static final int ERROR_UNKNOWN = 0; // 0x0
     field public static final int UNSTABLE_REASON_CALLER_INTERACTION = 1; // 0x1
+    field public static final int UNSTABLE_REASON_INSETS_CHANGE = 2; // 0x2
     field public static final int UNSTABLE_REASON_UNKNOWN = 0; // 0x0
   }
 

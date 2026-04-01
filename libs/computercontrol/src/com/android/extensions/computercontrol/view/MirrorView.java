@@ -308,15 +308,18 @@ public class MirrorView extends FrameLayout {
 
     private void updateInsets() {
         final var mirrorInsets = calculateInsetsForInteractiveMirror();
-
-        if (!Objects.equals(mCurrentMirrorInsets, mirrorInsets)) {
-            mCurrentMirrorInsets = mirrorInsets;
-            mHandlerThread.getThreadExecutor().execute(() -> {
-                if (mInteractiveMirror != null) {
-                    mInteractiveMirror.updateInsets(mirrorInsets);
-                }
-            });
+        if (Objects.equals(mCurrentMirrorInsets, mirrorInsets) || mComputerControlSession == null) {
+            return;
         }
+
+        mCurrentMirrorInsets = mirrorInsets;
+        var session = mComputerControlSession;
+        mHandlerThread.getThreadExecutor().execute(() -> {
+            if (mInteractiveMirror != null) {
+                mInteractiveMirror.updateInsets(mirrorInsets);
+                session.onMirrorInsetsChanged();
+            }
+        });
     }
 
     @NonNull

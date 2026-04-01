@@ -231,11 +231,25 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int UNSTABLE_REASON_CALLER_INTERACTION = 1;
 
+    /**
+     * Reason indicating that there was a change in the session's insets.
+     *
+     * <p>Insets changes may cause the app's content to be resized and its layout to change in
+     * either subtle or significant ways, depending on both the inset changes and also on how
+     * the app handles insets.
+     *
+     * <p>The session may encounter insets changes when the session is being displayed through
+     * the {@link com.android.extensions.computercontrol.view.MirrorView}. The MirrorView will
+     * adjust the session's insets to optimize the app's layout for the viewing by the user.
+     */
+    public static final int UNSTABLE_REASON_INSETS_CHANGE = 2;
+
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "UNSTABLE_REASON_", value = {
             UNSTABLE_REASON_UNKNOWN,
             UNSTABLE_REASON_CALLER_INTERACTION,
+            UNSTABLE_REASON_INSETS_CHANGE,
     })
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface UnstableReason {
@@ -660,6 +674,13 @@ public final class ComputerControlSession implements AutoCloseable {
     @Override
     public void close() {
         mSession.close();
+    }
+
+    /**
+     * @hide
+     */
+    public void onMirrorInsetsChanged() {
+        mSession.onMirrorInsetsChanged();
     }
 
     /**
