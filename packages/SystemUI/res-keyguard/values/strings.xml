@@ -102,8 +102,11 @@
     <string name="keyguard_accessibility_sim_pin_area">SIM PIN area</string>
     <!-- Accessibility description of the SIM PUK password view. [CHAR_LIMIT=none] -->
     <string name="keyguard_accessibility_sim_puk_area">SIM PUK area</string>
+
+    <!-- Accessibility label for the click action on the PIN pad delete button. This action deletes the last entered digit. [CHAR_LIMIT=NONE] -->
+    <string name="keyguard_accessibility_pin_delete_click">Delete last digit</string>
     <!-- Accessibility description for long-click action on the delete button of the PIN security bouncer, without the initiating action mentioned [CHAR_LIMIT=none] -->
-    <string name="keyguard_accessibility_pin_delete_long_click">long press to delete all</string>
+    <string name="keyguard_accessibility_pin_delete_long_click">Long press to delete all</string>
 
     <!-- KeyguardPinView - accessibility support --><skip />
     <!-- Description of the Delete button in a KeyboardView. [CHAR LIMIT=NONE] -->
