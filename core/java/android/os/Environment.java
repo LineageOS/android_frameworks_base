@@ -17,7 +17,6 @@
 package android.os;
 
 import android.Manifest;
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -473,7 +472,6 @@ public class Environment {
      * @hide
      */
     @SystemApi
-    @FlaggedApi(android.crashrecovery.flags.Flags.FLAG_ENABLE_CRASHRECOVERY)
     public static @NonNull File getDataSystemDeviceProtectedDirectory() {
         return buildPathPrep(getDataDirectory(), "system_de");
     }

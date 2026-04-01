@@ -31,7 +31,6 @@ const i18n = "i18n.module.public.api"
 const virtualization = "framework-virtualization"
 const location = "framework-location"
 const networkSecurityConfig = "framework-network-security-config"
-const platformCrashrecovery = "framework-platformcrashrecovery"
 const ondeviceintelligence = "framework-ondeviceintelligence-platform"
 const platformTelephony = "framework-platformtelephony"
 const telecom = "framework-telecom"
@@ -46,7 +45,7 @@ var core_libraries_modules = []string{art, conscrypt, i18n}
 // APIs.
 // In addition, the modules in this list are allowed to contribute to test APIs
 // stubs.
-var non_updatable_modules = []string{virtualization, location, platformCrashrecovery, ondeviceintelligence, platformTelephony}
+var non_updatable_modules = []string{virtualization, location, ondeviceintelligence, platformTelephony}
 
 // Map of RELEASE_ flags and the module associated with the flag.
 type moduleFlagInfo struct {
