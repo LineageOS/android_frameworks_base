@@ -126,6 +126,23 @@ import java.util.function.IntConsumer;
  *     <li>Preload the platform application {@code VirtualDeviceManager}</li>
  * </ul>
  *
+ * <p>Devices that support the ComputerControl feature:
+ *
+ * <ul>
+ *   <li>MUST only allow applications to use the Computer Controls API if it is listed in the latest
+ *       version of the agent allowlist.
+ *   <li>MUST NOT allow a Computer Controls Agent to automate any target applications that:
+ *       <ul>
+ *         <li>Are not included in the latest version of the allowlist OR
+ *         <li>Are included in the latest version of the Computer Controls denylist OR
+ *         <li>Do not have explicit opt-in user consent for automation by the requesting Computer
+ *             Controls Agent
+ *       </ul>
+ *   <li>MAY remove applications from the Computer Controls allowlist, or MAY add applications to
+ *       the Computer Controls denylist, provided it results in a more restrictive set of
+ *       automatable applications
+ * </ul>
+ *
  * <p>ComputerControl may only be used by agent applications holding the {@link
  * android.Manifest.permission#ACCESS_COMPUTER_CONTROL} permission and meeting the relevant policy
  * requirements. Only the current ASSISTANT role holder can use ComputerControl.

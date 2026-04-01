@@ -41,7 +41,37 @@ import java.util.concurrent.Executor;
  *
  * <p>Internally relies on multiple system features that may be unavailable. Getting an instance via
  * {@link #getInstance(Context)} will enable the creation of new {@link ComputerControlSession}s
- * that enable inputs and outputs for computer control features.</p>
+ * that enable inputs and outputs for computer control features.
+ *
+ * <p>For a device to support the ComputerControl feature, the device needs to:
+ * <ul>
+ *   <li>Enable support for feature {@code android.software.activities_on_secondary_displays}
+ *   <li>Enable support for VirtualDeviceManager {@code config_enableVirtualDeviceManager}
+ *   <li>Preload the ComputerControl extensions library {@code com.android.extensions
+ *       .computercontrol}
+ *   <li>Preload the platform application {@code VirtualDeviceManager}
+ * </ul>
+ *
+ * <p>Devices that support the ComputerControl feature:
+ *
+ * <ul>
+ *   <li>MUST only allow applications to use the Computer Controls API if it is listed in the latest
+ *       version of the agent allowlist.
+ *   <li>MUST NOT allow a Computer Controls Agent to automate any target applications that:
+ *       <ul>
+ *         <li>Are not included in the latest version of the allowlist OR
+ *         <li>Are included in the latest version of the Computer Controls denylist OR
+ *         <li>Do not have explicit opt-in user consent for automation by the requesting Computer
+ *             Controls Agent
+ *       </ul>
+ *   <li>MAY remove applications from the Computer Controls allowlist, or MAY add applications to
+ *       the Computer Controls denylist, provided it results in a more restrictive set of
+ *       automatable applications
+ * </ul>
+ *
+ * <p>ComputerControl may only be used by agent applications holding the {@link
+ * android.Manifest.permission#ACCESS_COMPUTER_CONTROL} permission and meeting the relevant policy
+ * requirements. Only the current ASSISTANT role holder can use ComputerControl.
  */
 public class ComputerControlExtensions {
     private final ArrayMap<AutomatedPackageListener,
