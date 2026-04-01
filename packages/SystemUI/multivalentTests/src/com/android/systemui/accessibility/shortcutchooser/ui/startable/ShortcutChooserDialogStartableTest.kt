@@ -21,6 +21,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.provider.Settings.Secure.USER_SETUP_COMPLETE
+import android.util.Log
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.accessibility.Flags as AccessibilityFlags
 import androidx.compose.ui.test.SemanticsMatcher
@@ -34,8 +35,10 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.accessibility.common.ShortcutChooserDialogConstants
@@ -51,6 +54,7 @@ import com.android.systemui.accessibility.shortcutchooser.ui.viewmodel.shortcutC
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceUntilIdle
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
@@ -73,6 +77,8 @@ import org.mockito.kotlin.times
 )
 class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private companion object {
+        const val TAG = "ShortcutChooserDialogStartableTest"
+
         const val SHORTCUT_TYPE = UserShortcutType.TOP_ROW_KEY
 
         const val TALKBACK_TARGET_NAME =
@@ -89,14 +95,13 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private val viewModel = kosmos.shortcutChooserDialogViewModelFactory.create()
     private val fakeRepository = kosmos.fakeAccessibilityShortcutsRepository
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            ShortcutChooserDialogStartable(
-                shortcutChooserDialogViewModelFactory,
-                systemUIDialogFactory,
-                backgroundScope,
-            )
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        ShortcutChooserDialogStartable(
+            shortcutChooserDialogViewModelFactory,
+            systemUIDialogFactory,
+            backgroundScope,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -578,45 +583,42 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         }
 
     @Test
-    fun createDialog_softwareShortcut_showsNavBarChooser() =
-        kosmos.runTest {
-            underTest.start()
+    fun createDialog_softwareShortcut_showsNavBarChooser() = runTestAndDismiss {
+        underTest.start()
 
-            sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
+        sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
 
-            assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
-        }
-
-    @Test
-    fun createDialog_softwareShortcut_clickDoneButton_dismissesDialog() =
-        kosmos.runTest {
-            underTest.start()
-
-            sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
-
-            assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
-
-            composeTestRule.onDoneButton().performScrollAndClick()
-            composeTestRule.waitForIdle()
-
-            assertCurrentDialog(DialogType.NONE)
-        }
+        assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
+    }
 
     @Test
-    fun navBarChooser_selectTarget_updatesSecureSettings() =
-        kosmos.runTest {
-            setTalkBackSelected(UserShortcutType.SOFTWARE)
-            underTest.start()
+    fun createDialog_softwareShortcut_clickDoneButton_dismissesDialog() = runTestAndDismiss {
+        underTest.start()
 
-            sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
-            assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
+        sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
 
-            composeTestRule.onNodeWithTag(TALKBACK_TARGET_NAME).performClick()
-            composeTestRule.waitForIdle()
+        assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
 
-            assertThat(fakeRepository.accessibilityButtonTargetComponent.value)
-                .isEqualTo(TALKBACK_TARGET_NAME)
-        }
+        composeTestRule.onDoneButton().performScrollAndClick()
+        composeTestRule.waitForIdle()
+
+        assertCurrentDialog(DialogType.NONE)
+    }
+
+    @Test
+    fun navBarChooser_selectTarget_updatesSecureSettings() = runTestAndDismiss {
+        setTalkBackSelected(UserShortcutType.SOFTWARE)
+        underTest.start()
+
+        sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
+        assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
+
+        composeTestRule.onNodeWithTag(TALKBACK_TARGET_NAME).performClick()
+        composeTestRule.waitForIdle()
+
+        assertThat(fakeRepository.accessibilityButtonTargetComponent.value)
+            .isEqualTo(TALKBACK_TARGET_NAME)
+    }
 
     @Test
     @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
@@ -667,6 +669,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
                 },
             )
         }
+        advanceUntilIdle()
         composeTestRule.waitForIdle()
     }
 
@@ -807,16 +810,19 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         SemanticsMatcher("isNotToggleable") { node -> !isToggleable().matches(node) }
 
     /** Runs the given test block and dismisses any dialog at the end. */
-    private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) =
-        kosmos.runTest {
-            try {
-                block()
-            } finally {
-                runOnMainThreadAndWaitForIdleSync {
-                    viewModel.dismissDialog()
-                    viewModel.dismissWarningDialog()
-                }
-                composeTestRule.waitForIdle()
+    private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) = kosmos.runTest {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.d(TAG, "Printing View hierarchy:")
+            composeTestRule.onRoot().printToLog(TAG)
+            throw e
+        } finally {
+            runOnMainThreadAndWaitForIdleSync {
+                viewModel.dismissDialog()
+                viewModel.dismissWarningDialog()
             }
+            composeTestRule.waitForIdle()
         }
+    }
 }
