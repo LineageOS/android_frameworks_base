@@ -4557,6 +4557,8 @@ public class Notification implements Parcelable
             sb.append(" locusId=");
             sb.append(this.mLocusId); // LocusId.toString() is PII safe.
         }
+        sb.append(" template=");
+        sb.append(extras.getString(Notification.EXTRA_TEMPLATE));
         sb.append(")");
         return sb.toString();
     }
