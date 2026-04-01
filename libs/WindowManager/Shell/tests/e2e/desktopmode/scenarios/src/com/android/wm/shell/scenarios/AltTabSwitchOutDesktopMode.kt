@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
@@ -45,9 +47,14 @@ abstract class AltTabSwitchOutDesktopMode : TestScenarioBase() {
 
     @Test
     fun switchBetweenFullscreenAppAndDesktopApp() {
-        firstApp.launchViaIntent(wmHelper)
         // Ensure firstApp starts from fullscreen to verify fullscreen switch back from secondApp
-        firstApp.exitDesktopModeToFullScreenIfNeeded(wmHelper, device)
+        firstApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
         secondApp.enterDesktopMode(wmHelper, device)
 
         tapl.launchedAppState.showQuickSwitchView().launchFocusedAppTask(firstApp.packageName)

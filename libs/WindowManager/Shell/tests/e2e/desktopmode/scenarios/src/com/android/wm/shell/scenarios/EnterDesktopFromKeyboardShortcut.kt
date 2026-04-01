@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,9 +41,14 @@ abstract class EnterDesktopFromKeyboardShortcut(val rotation: Rotation = Rotatio
 
     @Test
     open fun enterDesktopFromKeyboardShortcut() {
-        simpleAppHelper.launchViaIntent(wmHelper)
         // Ensure app starts from fullscreen to verify the switch to desktop
-        testApp.exitDesktopModeToFullScreenIfNeeded(wmHelper, device)
+        simpleAppHelper.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
         testApp.enterDesktopModeViaKeyboard(wmHelper)
     }
 
