@@ -18,6 +18,7 @@ package android.provider;
 
 import static android.app.Flags.systemTermsOfAddressEnabled;
 import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES;
+import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
@@ -1140,6 +1141,21 @@ public final class Settings {
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_DATE_SETTINGS =
             "android.settings.DATE_SETTINGS";
+
+    /**
+     * Activity Action: Show settings to allow configuration of home time zone.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you
+     * safeguard against this.
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    @FlaggedApi(FLAG_ENABLE_HOME_TIME_ZONE_API)
+    public static final String ACTION_HOME_TIME_ZONE_SETTINGS =
+            "android.settings.HOME_TIME_ZONE_SETTINGS";
 
     /**
      * Activity Action: Show settings to allow configuration of sound and volume.
