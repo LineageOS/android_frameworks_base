@@ -427,7 +427,8 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         mController.onActivityReparentedToTask(activity);
         mController.dispatchPendingEvents();
 
-        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token);
+        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token,
+                true /* isSameProcess */);
 
         // Notify organizer if there is any embedded in the Task.
         final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
@@ -448,7 +449,34 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         mController.onActivityReparentedToTask(activity);
         mController.dispatchPendingEvents();
 
-        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token);
+        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token,
+                true /* isSameProcess */);
+    }
+
+    @Test
+    public void testOnActivityReparentedToTask_activityProcessNotAttached_useActivityToken() {
+        final int pid = Binder.getCallingPid();
+        final int uid = Binder.getCallingUid();
+        final ActivityRecord activity = createActivityRecord(mDisplayContent);
+        // Flush EVENT_APPEARED.
+        mController.dispatchPendingEvents();
+        final Task task = activity.getTask();
+        activity.info.applicationInfo.uid = uid;
+        task.effectiveUid = uid;
+        // Mock activity PID to be <= 0 (not attached yet)
+        doReturn(0).when(activity).getPid();
+        // Same process as the organizer.
+        spyOn(mWm.mAtmService);
+        final WindowProcessController wpc = mock(WindowProcessController.class);
+        doReturn(pid).when(wpc).getPid();
+        doReturn(wpc).when(mWm.mAtmService).getProcessController(activity.processName, uid);
+        activity.mLastTaskFragmentOrganizerBeforePip = mIOrganizer;
+
+        mController.onActivityReparentedToTask(activity);
+        mController.dispatchPendingEvents();
+
+        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token,
+                true /* isSameProcess */);
     }
 
     @Test
@@ -489,15 +517,9 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         mController.dispatchPendingEvents();
 
         // Allow organizer to reparent activity in other process using the temporary token.
-        verify(mOrganizer).onTransactionReady(mTransactionCaptor.capture());
-        final TaskFragmentTransaction transaction = mTransactionCaptor.getValue();
-        final List<TaskFragmentTransaction.Change> changes = transaction.getChanges();
-        assertFalse(changes.isEmpty());
-        final TaskFragmentTransaction.Change change = changes.get(0);
-        assertEquals(TYPE_ACTIVITY_REPARENTED_TO_TASK, change.getType());
-        assertEquals(task.mTaskId, change.getTaskId());
-        assertIntentsEqualForOrganizer(activity.intent, change.getActivityIntent());
-        assertNotEquals(activity.token, change.getActivityToken());
+        final TaskFragmentTransaction.Change change = assertActivityReparentedToTaskTransaction(
+                task.mTaskId, activity.intent, activity.token, false /* isSameProcess */);
+
         mTransaction.reparentActivityToTaskFragment(mFragmentToken, change.getActivityToken());
         assertApplyTransactionAllowed(mTransaction);
 
@@ -541,15 +563,10 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         mController.dispatchPendingEvents();
 
         // Allow organizer to reparent activity in other process using the temporary token.
-        verify(mOrganizer).onTransactionReady(mTransactionCaptor.capture());
-        final TaskFragmentTransaction transaction = mTransactionCaptor.getValue();
-        final List<TaskFragmentTransaction.Change> changes = transaction.getChanges();
-        assertFalse(changes.isEmpty());
-        final TaskFragmentTransaction.Change change = changes.get(0);
-        assertEquals(TYPE_ACTIVITY_REPARENTED_TO_TASK, change.getType());
-        assertEquals(activity.getTask().mTaskId, change.getTaskId());
-        assertIntentsEqualForOrganizer(activity.intent, change.getActivityIntent());
-        assertNotEquals(activity.token, change.getActivityToken());
+        final TaskFragmentTransaction.Change change = assertActivityReparentedToTaskTransaction(
+                activity.getTask().mTaskId, activity.intent, activity.token,
+                false /* isSameProcess */);
+
         mTransaction.reparentActivityToTaskFragment(mFragmentToken, change.getActivityToken());
         assertApplyTransactionAllowed(mTransaction);
     }
@@ -577,7 +594,8 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         mController.onActivityReparentedToTask(activity);
         mController.dispatchPendingEvents();
 
-        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token);
+        assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token,
+                true /* isSameProcess */);
     }
 
     @Test
@@ -2310,9 +2328,12 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
                 KEY_ERROR_CALLBACK_THROWABLE, Throwable.class).getClass());
     }
 
-    /** Asserts that there will be a transaction for activity reparented to Task. */
-    private void assertActivityReparentedToTaskTransaction(int taskId, @NonNull Intent intent,
-            @NonNull IBinder activityToken) {
+    /**
+     * Asserts that there will be a transaction for activity reparented to Task.
+     * @return the {@link TaskFragmentTransaction.Change} sent.
+     */
+    private TaskFragmentTransaction.Change assertActivityReparentedToTaskTransaction(int taskId,
+            @NonNull Intent intent, @NonNull IBinder activityToken, boolean isSameProcess) {
         verify(mOrganizer).onTransactionReady(mTransactionCaptor.capture());
         final TaskFragmentTransaction transaction = mTransactionCaptor.getValue();
         final List<TaskFragmentTransaction.Change> changes = transaction.getChanges();
@@ -2324,7 +2345,14 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         assertEquals(taskId, change.getTaskId());
         assertIntentsEqualForOrganizer(intent, change.getActivityIntent());
         assertIntentTrimmed(change.getActivityIntent());
-        assertEquals(activityToken, change.getActivityToken());
+        if (isSameProcess) {
+            assertEquals(activityToken, change.getActivityToken());
+        } else {
+            assertNotEquals(activityToken, change.getActivityToken());
+        }
+        assertEquals(isSameProcess, change.isActivityInOrganizerProcess());
+
+        return change;
     }
 
     /** Setups an embedded TaskFragment. */

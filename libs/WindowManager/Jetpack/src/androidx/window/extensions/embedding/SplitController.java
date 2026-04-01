@@ -717,13 +717,15 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                         final IBinder candidateAssociatedActToken, lastOverlayToken;
                         candidateAssociatedActToken = change.getOtherActivityToken();
                         lastOverlayToken = change.getTaskFragmentToken();
+                        final boolean isSameProcess = change.isActivityInOrganizerProcess();
                         onActivityReparentedToTask(
                                 wct,
                                 taskId,
                                 change.getActivityIntent(),
                                 change.getActivityToken(),
                                 candidateAssociatedActToken,
-                                lastOverlayToken);
+                                lastOverlayToken,
+                                isSameProcess);
                         break;
                     default:
                         throw new IllegalArgumentException(
@@ -979,12 +981,15 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
      *                       {@link WindowContainerTransaction} if needed.
      * @param candidateAssociatedActToken The token of the candidate associated-activity.
      * @param lastOverlayToken The last parent overlay container token.
+     * @param isActivityInOrganizerProcess Whether the {@code activityToken} belongs to this
+     *                                     organizer's process.
      */
     @VisibleForTesting
     @GuardedBy("mLock")
     void onActivityReparentedToTask(@NonNull WindowContainerTransaction wct,
             int taskId, @NonNull Intent activityIntent, @NonNull IBinder activityToken,
-            @Nullable IBinder candidateAssociatedActToken, @Nullable IBinder lastOverlayToken) {
+            @Nullable IBinder candidateAssociatedActToken, @Nullable IBinder lastOverlayToken,
+            boolean isActivityInOrganizerProcess) {
         // Reparent the activity to an overlay container if needed.
         final OverlayContainerRestoreParams params = getOverlayContainerRestoreParams(
                 candidateAssociatedActToken, lastOverlayToken);
@@ -993,6 +998,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
             final TaskFragmentContainer targetContainer = createOrUpdateOverlayTaskFragmentIfNeeded(
                     wct, params.mOptions, params.mIntent, associatedActivity);
             if (targetContainer != null) {
+                if (isActivityInOrganizerProcess) {
+                    targetContainer.addPendingAppearedActivity(activityToken);
+                }
                 wct.reparentActivityToTaskFragment(targetContainer.getTaskFragmentToken(),
                         activityToken);
                 return;
@@ -1035,6 +1043,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
         }
         if (targetContainer == null) {
             return;
+        }
+        if (isActivityInOrganizerProcess) {
+            targetContainer.addPendingAppearedActivity(activityToken);
         }
         wct.reparentActivityToTaskFragment(targetContainer.getTaskFragmentToken(),
                 activityToken);
@@ -2168,8 +2179,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     /**
      * Returns the top active split container that has the provided container, if available.
      */
+    @VisibleForTesting
     @Nullable
-    private SplitContainer getActiveSplitForContainer(@Nullable TaskFragmentContainer container) {
+    SplitContainer getActiveSplitForContainer(@Nullable TaskFragmentContainer container) {
         if (container == null) {
             return null;
         }

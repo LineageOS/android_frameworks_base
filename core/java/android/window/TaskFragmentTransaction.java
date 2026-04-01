@@ -199,6 +199,8 @@ public final class TaskFragmentTransaction implements Parcelable {
         @Nullable
         private SurfaceControl mSurfaceControl;
 
+        private boolean mIsActivityInOrganizerProcess;
+
         public Change(@ChangeType int type) {
             mType = type;
         }
@@ -215,6 +217,7 @@ public final class TaskFragmentTransaction implements Parcelable {
             mTaskFragmentParentInfo = in.readTypedObject(TaskFragmentParentInfo.CREATOR);
             mSurfaceControl = in.readTypedObject(SurfaceControl.CREATOR);
             mOtherActivityToken = in.readStrongBinder();
+            mIsActivityInOrganizerProcess = in.readBoolean();
         }
 
         @Override
@@ -230,6 +233,7 @@ public final class TaskFragmentTransaction implements Parcelable {
             dest.writeTypedObject(mTaskFragmentParentInfo, flags);
             dest.writeTypedObject(mSurfaceControl, flags);
             dest.writeStrongBinder(mOtherActivityToken);
+            dest.writeBoolean(mIsActivityInOrganizerProcess);
         }
 
         /** The change is related to the TaskFragment created with this unique token. */
@@ -331,6 +335,13 @@ public final class TaskFragmentTransaction implements Parcelable {
             return this;
         }
 
+        /** @hide */
+        @NonNull
+        public Change setIsActivityInOrganizerProcess(boolean isActivityInOrganizerProcess) {
+            mIsActivityInOrganizerProcess = isActivityInOrganizerProcess;
+            return this;
+        }
+
         @ChangeType
         public int getType() {
             return mType;
@@ -399,6 +410,15 @@ public final class TaskFragmentTransaction implements Parcelable {
         @Nullable
         public SurfaceControl getTaskFragmentSurfaceControl() {
             return mSurfaceControl;
+        }
+
+        /**
+         * Whether the activity token in this change belongs to the organizer process.
+         * Currently, this is only set for {@link #TYPE_ACTIVITY_REPARENTED_TO_TASK}.
+         * @hide
+         */
+        public boolean isActivityInOrganizerProcess() {
+            return mIsActivityInOrganizerProcess;
         }
 
         @Override

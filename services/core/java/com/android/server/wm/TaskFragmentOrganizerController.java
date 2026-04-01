@@ -454,8 +454,20 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                 return null;
             }
 
+            boolean isActivityInOrganizerProcess = false;
+            if (activity.getUid() == mOrganizerUid) {
+                if (activity.getPid() <= 0) {
+                    // This can happen if the activity was starting in background, so not attach to
+                    // the process yet.
+                    final WindowProcessController wpc = mAtmService.getProcessController(
+                            activity.processName, activity.getUid());
+                    isActivityInOrganizerProcess = wpc != null && wpc.getPid() == mOrganizerPid;
+                } else {
+                    isActivityInOrganizerProcess = activity.getPid() == mOrganizerPid;
+                }
+            }
             final IBinder activityToken;
-            if (activity.getPid() == mOrganizerPid && activity.getUid() == mOrganizerUid) {
+            if (isActivityInOrganizerProcess) {
                 // We only pass the actual token if the activity belongs to the organizer process.
                 activityToken = activity.token;
             } else {
@@ -479,7 +491,8 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                     new TaskFragmentTransaction.Change(TYPE_ACTIVITY_REPARENTED_TO_TASK)
                             .setTaskId(task.mTaskId)
                             .setActivityIntent(trimIntent(activity.intent))
-                            .setActivityToken(activityToken);
+                            .setActivityToken(activityToken)
+                            .setIsActivityInOrganizerProcess(isActivityInOrganizerProcess);
             if (lastParentTfToken != null) {
                 change.setTaskFragmentToken(lastParentTfToken);
             }
