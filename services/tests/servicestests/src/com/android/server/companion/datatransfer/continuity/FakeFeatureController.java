@@ -20,6 +20,8 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +32,8 @@ class FakeFeatureController extends FeatureController {
     public List<TaskStackBroadcastMessage> mTaskStackBroadcastMessages = new ArrayList<>();
     public List<HandoffRequestMessage> mHandoffRequestMessages = new ArrayList<>();
     public List<HandoffRequestResultMessage> mHandoffRequestResultMessages = new ArrayList<>();
+    public List<UniversalClipboardClipMetadata> mUniversalClipboardClipMetadata = new ArrayList<>();
+    public List<UniversalClipboardClipChunkData> mUniversalClipboardClipChunkData = new ArrayList<>();
 
     public FakeFeatureController(int userId, TaskContinuityMessenger messenger) {
         super(userId, messenger);
@@ -66,5 +70,17 @@ class FakeFeatureController extends FeatureController {
     public void onHandoffRequestResultMessageReceived(
             int associationId, HandoffRequestResultMessage handoffRequestResultMessage) {
         mHandoffRequestResultMessages.add(handoffRequestResultMessage);
+    }
+
+    @Override
+    public void onUniversalClipboardClipMetadataReceived(
+            int associationId, UniversalClipboardClipMetadata metadata) {
+        mUniversalClipboardClipMetadata.add(metadata);
+    }
+
+    @Override
+    public void onUniversalClipboardClipChunkDataReceived(
+            int associationId, UniversalClipboardClipChunkData chunkData) {
+        mUniversalClipboardClipChunkData.add(chunkData);
     }
 }

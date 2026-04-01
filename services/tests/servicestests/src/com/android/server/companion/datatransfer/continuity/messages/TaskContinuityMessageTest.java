@@ -20,7 +20,9 @@ import android.app.HandoffActivityData;
 import android.content.ComponentName;
 import android.net.Uri;
 import android.os.PersistableBundle;
+import com.android.framework.protobuf.ByteString;
 import java.util.List;
+import java.util.UUID;
 import org.junit.Test;
 
 public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> {
@@ -77,6 +79,36 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
                                                                 .setExtras(extras)
                                                                 .build(),
                                                         List.of(new byte[] {1, 2, 3, 4})))
+                                        .build())
+                        .build());
+    }
+
+    @Test
+    public void testRoundTrip_universalClipboardClipChunkData_works() throws Exception {
+        verifyRoundTrip(
+                new TaskContinuityMessage.Builder()
+                        .setUniversalClipboardClipChunkData(
+                                new UniversalClipboardClipChunkData.Builder()
+                                        .setTransferId("fakeTransferId")
+                                        .setChunkId(0)
+                                        .setIsFinalChunk(true)
+                                        .setChunkContent(ByteString.copyFrom(new byte[] {1, 2, 3, 4}))
+                                        .build())
+                        .build());
+    }
+
+    @Test
+    public void testRoundTrip_universalClipboardClipMetadata_works() throws Exception {
+        verifyRoundTrip(
+                new TaskContinuityMessage.Builder()
+                        .setUniversalClipboardClipMetadata(
+                                new UniversalClipboardClipMetadata.Builder()
+                                        .setTransferId("fakeTransferId")
+                                        .setMimeType("text")
+                                        .setTotalSize(1000L)
+                                        .setDeviceName("testDevice")
+                                        .setSensitive(false)
+                                        .setTimestampWhenCopiedMs(10000000L)
                                         .build())
                         .build());
     }
