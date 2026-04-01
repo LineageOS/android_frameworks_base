@@ -119,11 +119,9 @@ public abstract class BubbleModule {
             BubblePositioner positioner,
             BubbleEducationController educationController,
             BubbleAppInfoProvider appInfoProvider,
-            @ShellMainThread ShellExecutor mainExecutor,
-            @ShellBackgroundThread ShellExecutor bgExecutor) {
+            @ShellMainThread ShellExecutor mainExecutor) {
         return new BubbleData(
-                context, logger, positioner, educationController, appInfoProvider, mainExecutor,
-                bgExecutor);
+                context, logger, positioner, educationController, appInfoProvider, mainExecutor);
     }
 
     @WMSingleton
@@ -259,7 +257,6 @@ public abstract class BubbleModule {
                 new BubbleDataRepository(
                         launcherApps,
                         mainExecutor,
-                        bgExecutor,
                         new BubblePersistentRepository(context)),
                 bubbleTransitions,
                 statusBarService,

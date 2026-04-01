@@ -62,10 +62,6 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     public static final float FLYOUT_MAX_WIDTH_PERCENT = 0.6f;
     /** The percent of screen width for the expanded view on a small tablet. **/
     private static final float EXPANDED_VIEW_SMALL_TABLET_WIDTH_PERCENT = 0.72f;
-    /** The percent of screen width for the expanded view when shown in the bubble bar. **/
-    private static final float EXPANDED_VIEW_BUBBLE_BAR_PORTRAIT_WIDTH_PERCENT = 0.7f;
-    /** The percent of screen width for the expanded view when shown in the bubble bar. **/
-    private static final float EXPANDED_VIEW_BUBBLE_BAR_LANDSCAPE_WIDTH_PERCENT = 0.4f;
 
     private Context mContext;
     private DeviceConfig mDeviceConfig;

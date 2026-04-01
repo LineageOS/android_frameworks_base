@@ -130,8 +130,6 @@ public class BubbleDataTest extends ShellTestCase {
     private BubbleAppInfoProvider mAppInfoProvider;
     @Mock
     private ShellExecutor mMainExecutor;
-    @Mock
-    private ShellExecutor mBgExecutor;
 
     @Captor
     private ArgumentCaptor<BubbleData.Update> mUpdateCaptor;
@@ -213,7 +211,7 @@ public class BubbleDataTest extends ShellTestCase {
         mPositioner = new TestableBubblePositioner(mContext,
                 mContext.getSystemService(WindowManager.class));
         mBubbleData = new BubbleData(getContext(), new BubbleLogger(mUiEventLogger), mPositioner,
-                mEducationController, mAppInfoProvider, mMainExecutor, mBgExecutor);
+                mEducationController, mAppInfoProvider, mMainExecutor);
 
         // Used by BubbleData to set lastAccessedTime
         when(mTimeSource.currentTimeMillis()).thenReturn(1000L);

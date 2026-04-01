@@ -131,7 +131,6 @@ class BubbleViewInfoTest : ShellTestCase() {
                 BubbleEducationController(context),
                 bubbleAppInfoProvider,
                 mainExecutor,
-                bgExecutor,
             )
         val surfaceSynchronizer = { obj: Runnable -> obj.run() }
         userResolver = BubbleUserResolver { userId -> BubbleUserInfo(userId, userType) }

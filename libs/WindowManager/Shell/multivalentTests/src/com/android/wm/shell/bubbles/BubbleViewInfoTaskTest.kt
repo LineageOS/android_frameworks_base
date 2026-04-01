@@ -135,7 +135,6 @@ class BubbleViewInfoTaskTest {
                 BubbleEducationController(context),
                 appInfoProvider,
                 mainExecutor,
-                bgExecutor,
             )
 
         val surfaceSynchronizer = { obj: Runnable -> obj.run() }
@@ -144,7 +143,6 @@ class BubbleViewInfoTaskTest {
             BubbleDataRepository(
                 mock<LauncherApps>(),
                 mainExecutor,
-                bgExecutor,
                 BubblePersistentRepository(context),
             )
 

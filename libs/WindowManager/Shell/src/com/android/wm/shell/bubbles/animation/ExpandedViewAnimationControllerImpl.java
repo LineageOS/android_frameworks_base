@@ -284,17 +284,6 @@ public class ExpandedViewAnimationControllerImpl implements ExpandedViewAnimatio
     }
 
     @Override
-    public boolean shouldAnimateExpansion() {
-        return false;
-    }
-
-    @Override
-    public void animateExpansion(long startDelayMillis, Runnable after, PointF collapsePosition,
-            PointF bubblePosition) {
-        // TODO - animate
-    }
-
-    @Override
     public void reset() {
         BubbleLog.d("ExpandedViewAnimationControllerImpl.reset()");
         if (mExpandedView == null) {

@@ -131,7 +131,6 @@ class BubbleStackViewTest {
                 BubbleEducationController(context),
                 FakeBubbleAppInfoProvider(),
                 shellExecutor,
-                shellExecutor,
             )
         bubbleStackViewManager = FakeBubbleStackViewManager()
         expandedViewManager = FakeBubbleExpandedViewManager()

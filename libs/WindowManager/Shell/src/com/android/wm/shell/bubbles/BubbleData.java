@@ -45,7 +45,6 @@ import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.Bubbles.DismissReason;
 import com.android.wm.shell.bubbles.appinfo.BubbleAppInfoProvider;
 import com.android.wm.shell.bubbles.logging.BubbleLogger;
-import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.BubbleBarUpdate;
@@ -235,7 +234,6 @@ public class BubbleData {
     private final BubblePositioner mPositioner;
     private final BubbleEducationController mEducationController;
     private final Executor mMainExecutor;
-    private final Executor mBgExecutor;
     /** Bubbles that are actively in the stack. */
     private final List<Bubble> mBubbles;
     /** Bubbles that aged out to overflow. */
@@ -288,13 +286,12 @@ public class BubbleData {
 
     public BubbleData(Context context, BubbleLogger bubbleLogger, BubblePositioner positioner,
             BubbleEducationController educationController, BubbleAppInfoProvider appInfoProvider,
-            @ShellMainThread Executor mainExecutor, @ShellBackgroundThread Executor bgExecutor) {
+            @ShellMainThread Executor mainExecutor) {
         mContext = context;
         mLogger = bubbleLogger;
         mPositioner = positioner;
         mEducationController = educationController;
         mMainExecutor = mainExecutor;
-        mBgExecutor = bgExecutor;
         mAppInfoProvider = appInfoProvider;
         mOverflow = new BubbleOverflow(context, positioner);
         mBubbles = new ArrayList<>();
