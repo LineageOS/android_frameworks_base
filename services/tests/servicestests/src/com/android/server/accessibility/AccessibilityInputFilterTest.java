@@ -60,7 +60,6 @@ import android.hardware.input.InputManagerGlobal;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -580,7 +579,6 @@ public class AccessibilityInputFilterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SEND_A11Y_ACTION_CANCEL_ON_RESET)
     public void testDisableFeatures_withActiveTouch_injectsCancelEvent() {
         // Enable Touch Exploration to track events. Spy on filter to intercept output.
         AccessibilityInputFilter spyFilter = spy(mA11yInputFilter);
@@ -616,7 +614,6 @@ public class AccessibilityInputFilterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SEND_A11Y_ACTION_CANCEL_ON_RESET)
     public void testDoubleTap_shouldNotClearEventsOnSecondActionDown() {
         mA11yInputFilter.setUserAndEnabledFeatures(0, FLAG_FEATURE_TOUCH_EXPLORATION);
         EventStreamTransformation mockHandler = mock(EventStreamTransformation.class);
@@ -636,7 +633,6 @@ public class AccessibilityInputFilterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SEND_A11Y_ACTION_CANCEL_ON_RESET)
     public void testTripleTap_doesNotResetGestureHandler() {
         // This test simulates the specific failure mode where the filter was resetting
         // the gesture handler in the middle of a multi-tap gesture.
