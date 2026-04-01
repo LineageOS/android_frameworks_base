@@ -70,13 +70,14 @@ public class AudioServiceMultiFocusTest {
         LocalServices.addService(UserManagerInternal.class, userManagerInternal);
 
         TestLooper testLooper = new TestLooper();
-        mContext = InstrumentationRegistry.getInstrumentation().getContext();
+        mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         mAudioService = new AudioService(mContext, new NoOpAudioSystemAdapter(),
                 new NoOpSystemServerAdapter(), new NoOpSettingsAdapter(),
                 new AudioVolumeGroupHelperBase(), mock(AudioPolicyFacade.class),
                 testLooper.getLooper(), mock(AppOpsManager.class), mock(PermissionEnforcer.class),
                 mock(AudioServerPermissionProvider.class), Runnable::run);
+        mAudioService.setMultiAudioFocusEnabled(false);
 
         testLooper.dispatchAll();
     }

@@ -1563,7 +1563,7 @@ public class AudioService extends IAudioService.Stub
         mDeviceBroker = new AudioDeviceBroker(mContext, this,
                 new AudioDeviceInventory(mAudioSystem,
                         audioSystem.getAudioProductStrategies(/* filterInternal= */ true)),
-                SystemServerAdapter.getDefaultAdapter(mContext), mAudioSystem, brokerWakeLock);
+                systemServer, mAudioSystem, brokerWakeLock);
 
         mIsSingleVolume = AudioSystem.isSingleVolume(context);
 
@@ -1866,7 +1866,7 @@ public class AudioService extends IAudioService.Stub
         boolean multiAudioFocusEnabledDefault =
                 audioFocusDesktop() && mContext.getResources().getBoolean(
                         com.android.internal.R.bool.config_multi_audio_focus_enabled_default);
-        return Settings.System.getIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
+        return mSettings.getSystemIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
                 multiAudioFocusEnabledDefault ? 1 : 0, cr.getUserId()) != 0;
     }
 
@@ -17110,7 +17110,7 @@ public class AudioService extends IAudioService.Stub
             boolean mafEnabled = mMediaFocusControl.getMultiAudioFocusEnabled();
             if (mafEnabled != enabled) {
                 final ContentResolver cr = mContext.getContentResolver();
-                Settings.System.putIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
+                mSettings.putSystemIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
                         enabled ? 1 : 0, cr.getUserId());
 
                 mMediaFocusControl.updateMultiAudioFocus(enabled);
