@@ -21,6 +21,7 @@ import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
 
 import static com.android.externalstorage.ExternalStorageProvider.AUTHORITY;
 import static com.android.externalstorage.ExternalStorageProvider.getPathFromDocId;
+import static com.android.externalstorage.ExternalStorageProvider.normalizeAndFilterDefaultIgnorableCodepoints;
 import static com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API;
 
 import static org.junit.Assert.assertEquals;
@@ -42,6 +43,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.storage.StorageManager;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -51,6 +53,8 @@ import android.provider.MediaStore;
 import androidx.annotation.NonNull;
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
+
+import com.android.internal.content.storage.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -130,29 +134,67 @@ public class ExternalStorageProviderTest {
     }
 
     @Test
+    public void testNormalizeAndFilterDefaultIgnorableCodepoints() {
+        assertEquals("Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/data"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\u200Bdata"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\u200Cdata"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\u200Ddata"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\u200Edata"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\u200Fdata"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\u00ADdata"));
+        assertEquals(
+                "Android/data", normalizeAndFilterDefaultIgnorableCodepoints("Android/\uFEFFdata"));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ESP_PERFORMANCE_OPTIMIZATIONS)
+    public void test_shouldHideRestrictedRootsDirectly() {
+        assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId("Android/data")));
+        assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId("Android/obb")));
+        assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId("Android/sandbox")));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ESP_PERFORMANCE_OPTIMIZATIONS)
     public void test_shouldHideDocument() {
         // Should hide "Android/data", "Android/obb", "Android/sandbox" and all their
         // "subtrees".
         final String[] shouldHide = {
-                // "Android/data" and all its subdirectories
-                "Android/data",
-                "Android/data/com.my.app",
-                "Android/data/com.my.app/cache",
-                "Android/data/com.my.app/cache/image.png",
-                "Android/data/mydata",
+            // "Android/data" and all its subdirectories
+            "Android/data",
+            "Android/data/com.my.app",
+            "Android/data/com.my.app/cache",
+            "Android/data/com.my.app/cache/image.png",
+            "Android/data/mydata",
 
-                // "Android/obb" and all its subdirectories
-                "Android/obb",
-                "Android/obb/com.my.app",
-                "Android/obb/com.my.app/file.blob",
+            // "Android/obb" and all its subdirectories
+            "Android/obb",
+            "Android/obb/com.my.app",
+            "Android/obb/com.my.app/file.blob",
 
-                // "Android/sandbox" and all its subdirectories
-                "Android/sandbox",
-                "Android/sandbox/com.my.app",
+            // "Android/sandbox" and all its subdirectories
+            "Android/sandbox",
+            "Android/sandbox/com.my.app",
 
-                // Also make sure we are not allowing path traversals
-                "Android/./data",
-                "Android/Download/../data",
+            // Also make sure we are not allowing path traversals
+            "Android/./data",
+            "Android/Download/../data",
+
+            // Check ignorable characters
+            "Android/\u200Bdata",
+            "Android/data\u200B/com.my.app",
+            "Android\uFEFF/obb",
+
+            // Check casefolding
+            "android/data",
+            "ANDROID/OBB",
+            "Android/Sandbox",
         };
         for (String path : shouldHide) {
             final String docId = buildDocId(path);

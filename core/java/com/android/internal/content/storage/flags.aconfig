@@ -7,3 +7,10 @@ flag {
     description: "Enable FileSystemProvider to obey search limit specifications from DocumentsUI."
     bug: "414495650"
 }
+
+flag {
+    name: "esp_performance_optimizations"
+    namespace: "documentsui"
+    description: "Enable ExternalStorageProvider performance optimizations."
+    bug: "495129247"
+}
