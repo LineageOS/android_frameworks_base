@@ -30,7 +30,6 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.service.autofill.augmented.AugmentedAutofillService.AutofillProxy;
 import android.service.autofill.augmented.PresentationParams.Area;
-import android.service.autofill.Flags;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -193,13 +192,11 @@ public final class FillWindow implements AutoCloseable {
     private void hide() {
         if (sDebug) Log.d(TAG, "hide()");
         synchronized (mLock) {
-            if (Flags.returnWhenWindowDestroyed() && mDestroyed) {
+            if (mDestroyed) {
                 if (sDebug) {
                     Log.d(TAG, "hide(): returning when window has been destroyed");
                 }
                 return;
-            } else {
-                checkNotDestroyedLocked();
             }
             if (mWm == null || mFillView == null) {
                 throw new IllegalStateException("update() not called yet, or already destroyed()");
