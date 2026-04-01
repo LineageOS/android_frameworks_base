@@ -246,7 +246,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED, 1);
 
         Resources resources = spy(getContext().getResources());
-        when(resources.getBoolean(R.bool.config_useAttentionLight)).thenReturn(true);
         when(resources.getBoolean(
                 com.android.internal.R.bool.config_intrusiveNotificationLed)).thenReturn(true);
         when(resources.getBoolean(R.bool.config_enableNotificationAccessibilityEvents))
@@ -684,14 +683,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     private void verifyLights() {
         verify(mLight, times(1)).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
-    }
-
-    private void verifyAttentionLights() {
-        verify(mLight, times(1)).pulse();
-    }
-
-    private void verifyNeverAttentionLights() {
-        verify(mLight, never()).pulse();
     }
 
     //
@@ -1642,6 +1633,75 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_doesNotStartNotificationLight() {
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        NotificationRecord r = getLightsNotification();
+        r.isUpdate = true;
+        r.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verifyNeverLights();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_keepsExistingNotificationLight() {
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getLightsNotification();
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verifyLights();
+
+        Mockito.reset(mLight);
+
+        // Then, a silent update with same conditions
+        NotificationRecord r2 = getLightsNotification();
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should neither flash again nor turn off
+        verifyNeverLights();
+        verify(mLight, never()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_conditionChanged_notificationLightTurnsOff() {
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getLightsNotification();
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verifyLights();
+
+        Mockito.reset(mLight);
+
+        // Then, a silent update with condition changed (e.g. suppressed visual effects)
+        NotificationRecord r2 = getLightsNotification();
+        r2.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should turn off
+        verify(mLight, times(1)).turnOff();
+    }
+
+    @Test
     public void testLightsUnimportant() {
         NotificationRecord r = getLightsNotification();
         r.setSystemImportance(IMPORTANCE_LOW);
@@ -1698,63 +1758,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testLightsUseAttentionLight() {
-        NotificationRecord r = getLightsNotification();
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyAttentionLights();
-        assertEquals(-1, r.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testLightsUseAttentionLightDisabled() {
-        Resources resources = spy(getContext().getResources());
-        when(resources.getBoolean(R.bool.config_useAttentionLight)).thenReturn(false);
-        when(resources.getBoolean(
-                com.android.internal.R.bool.config_intrusiveNotificationLed)).thenReturn(true);
-        when(getContext().getResources()).thenReturn(resources);
-        initAttentionHelper(mTestFlagResolver);
-
-        NotificationRecord r = getLightsNotification();
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyNeverAttentionLights();
-        assertEquals(-1, r.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testCanShowLightsLocked_noLight_noCallLight() {
-        NotificationRecord r = getQuietNotification();
-        r.setSystemImportance(IMPORTANCE_DEFAULT);
-
-        // record.getLight() == null, isCallLight = false
-        assertFalse(mAttentionHelper.canShowLightsLocked(r, DEFAULT_SIGNALS, true));
-    }
-
-    @Test
-    public void testCanShowLightsLocked_hasLight_noCallLight() {
-        NotificationRecord r = getLightsNotification();
-        r.setSystemImportance(IMPORTANCE_DEFAULT);
-
-        // record.getLight() != null, isCallLight = false
-        assertTrue(mAttentionHelper.canShowLightsLocked(r, DEFAULT_SIGNALS, true));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
-    public void testCanShowLightsLocked_noLight_isCallLight() {
-        initAttentionHelper(mTestFlagResolver);
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
-
-        // isCallLight = true
-        NotificationRecord r = getIncomingCallRecord(mId, true);
-        r.setSystemImportance(IMPORTANCE_DEFAULT);
-        // Ensure record.getLight() is null
-        r.getChannel().enableLights(false);
-
-        assertTrue(mAttentionHelper.canShowLightsLocked(r, DEFAULT_SIGNALS, true));
     }
 
     @Test
@@ -3635,6 +3638,140 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // Light should turn off because missed call clears cache
         verify(mPriorityNotificationLight).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_lightStateDoesNotChange() {
+        Settings.Secure.putInt(
+                getContext().getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, a silent update with same conditions
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should neither flash again nor turn off
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_conditionChanged_lightsTurnOff() {
+        Settings.Secure.putInt(
+                getContext().getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, a silent update with condition changed (e.g. suppressed visual effects)
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should turn off
+        verify(mPriorityNotificationLight, times(1)).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_contactAffinityChanged_silentUpdate_startsLights() {
+        Settings.Secure.putInt(
+                getContext().getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, normal notification, not favorite, no lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, false);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, silent update but contact affinity changed to favorite
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+
+        mAttentionHelper.evaluateLateCallLightLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should start
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_silentUpdate_conditionChanged_lightsTurnOff() {
+        Settings.Secure.putInt(
+                getContext().getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+
+        initAttentionHelper(mTestFlagResolver);
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(r1, DEFAULT_SIGNALS);
+         verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, a silent update with condition changed (e.g. no longer an incoming call,
+        // but a missed call)
+        NotificationRecord r2 = getNonCallStyleRecord(mId, true, Notification.CATEGORY_MISSED_CALL);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.evaluateLateCallLightLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should turn off
+        verify(mPriorityNotificationLight, times(1)).turnOff();
     }
 
     static class VibrateRepeatMatcher implements ArgumentMatcher<VibrationEffect> {

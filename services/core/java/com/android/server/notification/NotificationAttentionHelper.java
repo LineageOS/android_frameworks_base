@@ -156,8 +156,8 @@ public final class NotificationAttentionHelper {
     @Retention(RetentionPolicy.SOURCE)
     @interface MuteReason {}
 
-    static final int FAVORITE_CALL_LIGHT_SETTING_VELUE_ON = 1;
-    static final int FAVORITE_CALL_LIGHT_SETTING_VELUE_OFF = 0;
+    static final int FAVORITE_CALL_LIGHT_SETTING_VALUE_ON = 1;
+    static final int FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF = 0;
 
     private final Context mContext;
     //This is NMS.mNotificationLock.
@@ -176,15 +176,17 @@ public final class NotificationAttentionHelper {
 
     private VibratorHelper mVibratorHelper;
     private VibrationStatsWriter mVibrationStatsWriter;
-    // The last key in this list owns the hardware.
+
+    // The key of the notification that is currently using the notification light.
     @GuardedBy("mLock")
-    ArrayList<String> mLights = new ArrayList<>();
+    private String mNotificationLightKey;
+    // The key of the notification that is currently using the priority notification light.
+    @GuardedBy("mLock")
+    private String mPriorityNotificationLightKey;
 
     private LogicalLight mNotificationLight;
-    private LogicalLight mAttentionLight;
     private LogicalLight mPriorityNotificationLight;
 
-    private final boolean mUseAttentionLight;
     boolean mHasNotificationLight;
     private final boolean mEnableNotificationAccessibilityEvents;
 
@@ -242,14 +244,12 @@ public final class NotificationAttentionHelper {
         mVibrationStatsWriter = vibrationStatsWriter;
 
         mNotificationLight = lightsManager.getLight(LightsManager.LIGHT_ID_NOTIFICATIONS);
-        mAttentionLight = lightsManager.getLight(LightsManager.LIGHT_ID_ATTENTION);
         if (favoritesIncomingCallLights()) {
             mPriorityNotificationLight =
                     lightsManager.getLight(LightsManager.LIGHT_ID_PRIORITY_NOTIFICATIONS);
         }
 
         Resources resources = context.getResources();
-        mUseAttentionLight = resources.getBoolean(R.bool.config_useAttentionLight);
         mHasNotificationLight =
                 resources.getBoolean(com.android.internal.R.bool.config_intrusiveNotificationLed);
         mEnableNotificationAccessibilityEvents =
@@ -436,9 +436,9 @@ public final class NotificationAttentionHelper {
                         Settings.Secure.getIntForUser(
                                         mContext.getContentResolver(),
                                         Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                                        FAVORITE_CALL_LIGHT_SETTING_VELUE_ON,
+                                        FAVORITE_CALL_LIGHT_SETTING_VALUE_ON,
                                         UserHandle.USER_CURRENT)
-                                != FAVORITE_CALL_LIGHT_SETTING_VELUE_OFF;
+                                != FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF;
                 boolean favoritesIncomingCallLightsForWorkEnabled = false;
 
                 if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
@@ -446,9 +446,9 @@ public final class NotificationAttentionHelper {
                             Settings.Secure.getIntForUser(
                                             mContext.getContentResolver(),
                                             Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                                            FAVORITE_CALL_LIGHT_SETTING_VELUE_ON,
+                                            FAVORITE_CALL_LIGHT_SETTING_VALUE_ON,
                                             mCurrentWorkProfileId)
-                                    != FAVORITE_CALL_LIGHT_SETTING_VELUE_OFF;
+                                    != FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF;
                 } else {
                     favoritesIncomingCallLightsForWorkEnabled = false;
                 }
@@ -594,22 +594,39 @@ public final class NotificationAttentionHelper {
             clearVibrateLocked();
         }
 
-        // light
-        // release the light
-        boolean wasShowLights = mLights.remove(key);
-        if (canShowLightsLocked(record, signals, aboveThreshold)) {
-            mLights.add(key);
+        // lights
+        boolean canShowAnyLight = canShowAnyLightLocked(record, signals, aboveThreshold);
+        boolean canShowNotificationLight =
+                canShowAnyLight && usesNotificationLight(record);
+        boolean canShowPriorityNotificationLight =
+                canShowAnyLight && usesPriorityLight(record);
+
+        boolean wasNotificationLight = key != null && key.equals(mNotificationLightKey);
+        boolean wasPriorityNotificationLight =
+                key != null && key.equals(mPriorityNotificationLightKey);
+
+        if (canShowNotificationLight && !isSilentUpdate(record)) {
+            mNotificationLightKey = key;
             updateLightsLocked();
-            if (mUseAttentionLight && mAttentionLight != null) {
-                mAttentionLight.pulse();
-            }
-            if (favoritesIncomingCallLights() && usesPriorityLight(record) && !wasShowLights) {
-                startPriorityNotificationLight();
-            }
             blink = true;
-        } else if (wasShowLights) {
-            updateLightsLocked();
         }
+
+        if (!canShowNotificationLight && wasNotificationLight) {
+            mNotificationLightKey = null;
+            stopNotificationLight();
+        }
+
+        if (canShowPriorityNotificationLight
+                && !wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = key;
+            startPriorityNotificationLight();
+        }
+
+        if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = null;
+            stopPriorityNotificationLight();
+        }
+
         if (buzz || beep || blink) {
             // Ignore summary updates because we don't display most of the information.
             if (record.getSbn().isGroup() && record.getSbn().getNotification().isGroupSummary()) {
@@ -987,7 +1004,8 @@ public final class NotificationAttentionHelper {
 
     private void clearLightsLocked() {
         // light
-        mLights.clear();
+        mNotificationLightKey = null;
+        mPriorityNotificationLightKey = null;
         updateLightsLocked();
     }
 
@@ -998,8 +1016,16 @@ public final class NotificationAttentionHelper {
         if (key.equals(mVibrateNotificationKey)) {
             clearVibrateLocked();
         }
-        boolean removed = mLights.remove(key);
-        if (removed) {
+        boolean clearLights = false;
+        if (key.equals(mNotificationLightKey)) {
+            mNotificationLightKey = null;
+            clearLights = true;
+        }
+        if (key.equals(mPriorityNotificationLightKey)) {
+            mPriorityNotificationLightKey = null;
+            clearLights = true;
+        }
+        if (clearLights) {
             updateLightsLocked();
         }
     }
@@ -1020,72 +1046,81 @@ public final class NotificationAttentionHelper {
                         ? record.getImportance() > NotificationManager.IMPORTANCE_DEFAULT
                         : record.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
 
+        boolean canShowPriorityNotificationLight =
+                canShowAnyLightLocked(record, signals, aboveThreshold) && usesPriorityLight(record);
 
-        boolean canShowLights = canShowLightsLocked(record, signals, aboveThreshold);
+        String key = record.getKey();
 
-        // Remove the notification from the list, and add it on top if canShowLights is true
-        boolean wasShowLights = mLights.remove(record.getKey());
+        boolean wasPriorityNotificationLight =
+                key != null && key.equals(mPriorityNotificationLightKey);
 
-        if (canShowLights && mPriorityNotificationLight != null) {
-            mLights.add(record.getKey());
+        // EvaluateLateCallLightLocked is called only if contact affinity changes.
+        // So Light can be shown even if notification is silentUpdate at this stage.
+        if (canShowPriorityNotificationLight && !wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = key;
+            startPriorityNotificationLight();
         }
 
-        if (!canShowLights || mPriorityNotificationLight == null) {
-            if (wasShowLights) {
-                updateLightsLocked();
-            }
-            return;
-        }
-
-        boolean isCallLight = usesPriorityLight(record);
-
-
-        if (isCallLight) {
-            if (!wasShowLights) {
-                startPriorityNotificationLight();
-            }
-        } else if (wasShowLights) {
-            updateLightsLocked();
+        if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = null;
+            stopPriorityNotificationLight();
         }
     }
 
-    void updateLightsLocked() {
-        // handle notification lights
-        NotificationRecord ledNotification = null;
-        while (ledNotification == null && !mLights.isEmpty()) {
-            final String owner = mLights.get(mLights.size() - 1);
-            ledNotification = mNMP.getNotificationByKey(owner);
-            if (ledNotification == null) {
-                Slog.wtfStack(TAG, "LED Notification does not exist: " + owner);
-                mLights.remove(owner);
-            }
+    // Handles stopping the priority notification light.
+    // Priority notification light should not be restarted once stopped.
+    private void updatePriorityNotificationLightLocked() {
+        if (mPriorityNotificationLight == null) {
+            return;
         }
-
-        if (favoritesIncomingCallLights()) {
-            if (!usesPriorityLight(ledNotification) || mUserPresent || isInCall()) {
-                stopPriorityNotificationLight();
-            }
+        // Stop light if user is present, or in call.
+        if (mPriorityNotificationLightKey == null || mUserPresent || isInCall()) {
+            mPriorityNotificationLightKey = null;
+            stopPriorityNotificationLight();
         }
+    }
 
+
+    // Handles stopping and starting the notification light.
+    // Notification light can be restarted if screen is turned off or call ends.
+    private void updateNotificationLightLocked() {
         if (mNotificationLight == null) {
             return;
         }
 
-        // Don't flash while we are in a call or screen is on
-        if (ledNotification == null || isInCall() || mScreenOn) {
+        if (mNotificationLightKey == null || isInCall() || mScreenOn) {
             mNotificationLight.turnOff();
-        } else {
-            NotificationRecord.Light light = ledNotification.getLight();
-            if (light != null && mNotificationPulseEnabled) {
-                // pulse repeatedly
-                mNotificationLight.setFlashing(light.color, LogicalLight.LIGHT_FLASH_TIMED,
-                        light.onMs, light.offMs);
-            }
+            return;
+        }
+
+        NotificationRecord ledNotification = mNMP.getNotificationByKey(mNotificationLightKey);
+        if (ledNotification == null) {
+            Slog.wtfStack(TAG, "LED Notification does not exist: " + mNotificationLightKey);
+            return;
+        }
+
+        NotificationRecord.Light light = ledNotification.getLight();
+        if (light != null && mNotificationPulseEnabled) {
+            // pulse repeatedly
+            mNotificationLight.setFlashing(
+                    light.color, LogicalLight.LIGHT_FLASH_TIMED, light.onMs, light.offMs);
+        }
+    }
+
+    void updateLightsLocked() {
+        updateNotificationLightLocked();
+        if (favoritesIncomingCallLights()) {
+            updatePriorityNotificationLightLocked();
         }
     }
 
     private void stopNotificationLight() {
-        if (mNotificationLight != null) mNotificationLight.turnOff();
+        if (mNotificationLight != null) {
+            mNotificationLight.turnOff();
+            if (DEBUG) {
+                Slog.d(TAG, "STOP.  stopNotificationLight");
+            }
+        }
     }
 
     private void startPriorityNotificationLight() {
@@ -1107,7 +1142,7 @@ public final class NotificationAttentionHelper {
         }
     }
 
-    boolean canShowLightsLocked(final NotificationRecord record, final Signals signals,
+    boolean canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
         if (!mSystemReady) {
             return false;
@@ -1127,21 +1162,12 @@ public final class NotificationAttentionHelper {
             return false;
         }
 
-        // no light available for this notification
-        if (!hasRequiredLight(record)) {
-            return false;
-        }
         // unimportant notification
         if (!aboveThreshold) {
             return false;
         }
         // suppressed due to DND
         if ((record.getSuppressedVisualEffects() & SUPPRESSED_EFFECT_LIGHTS) != 0) {
-            return false;
-        }
-        // Suppressed because it's a silent update
-        final Notification notification = record.getNotification();
-        if (record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0) {
             return false;
         }
         // Suppressed because another notification in its group handles alerting
@@ -1160,12 +1186,14 @@ public final class NotificationAttentionHelper {
         return true;
     }
 
-    /** Checks weather device has any light that should be used for the notification. */
-    private boolean hasRequiredLight(final NotificationRecord record) {
-        boolean couldUsePriorityNotificationLight = usesPriorityLight(record);
-        boolean couldUseNotificationLight = mHasNotificationLight && record.getLight() != null;
+    // Indicates that notification should not start any new alerts.
+    private boolean isSilentUpdate(final NotificationRecord record) {
+        final Notification notification = record.getNotification();
+        return record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0;
+    }
 
-        return couldUsePriorityNotificationLight || couldUseNotificationLight;
+    private boolean usesNotificationLight(final NotificationRecord record) {
+        return mHasNotificationLight && record.getLight() != null;
     }
 
    private boolean usesPriorityLight(NotificationRecord record) {
@@ -1336,22 +1364,12 @@ public final class NotificationAttentionHelper {
         pw.println("  mSystemReady=" + mSystemReady);
         pw.print(prefix);
         pw.println("  mNotificationPulseEnabled=" + mNotificationPulseEnabled);
-
-        int N = mLights.size();
-        if (N > 0) {
-            pw.print(prefix);
-            pw.println("  Lights List:");
-            for (int i=0; i<N; i++) {
-                if (i == N - 1) {
-                    pw.print("  > ");
-                } else {
-                    pw.print("    ");
-                }
-                pw.println(mLights.get(i));
-            }
-            pw.println("  ");
-        }
-
+        pw.print(prefix);
+        pw.println("  mFavoritesIncomingCallLightsEnabled=" + mFavoritesIncomingCallLightsEnabled);
+        pw.print(prefix);
+        pw.println(
+                "  mFavoritesIncomingCallLightsForWorkEnabled="
+                        + mFavoritesIncomingCallLightsForWorkEnabled);
     }
 
     // External signals set from NMS
@@ -1831,13 +1849,13 @@ public final class NotificationAttentionHelper {
                 // until user passes through the lock screen or views the notification.
                 synchronized (mLock) {
                     mScreenOn = true;
-                    updateLightsLocked();
+                    updateNotificationLightLocked();
                 }
             } else if (action.equals(Intent.ACTION_SCREEN_OFF)) {
                 synchronized (mLock) {
                     mScreenOn = false;
                     mUserPresent = false;
-                    updateLightsLocked();
+                    updateNotificationLightLocked();
                 }
             } else if (action.equals(TelephonyManager.ACTION_PHONE_STATE_CHANGED)) {
                 mInCallStateOffHook = TelephonyManager.EXTRA_STATE_OFFHOOK
@@ -2031,7 +2049,6 @@ public final class NotificationAttentionHelper {
     @VisibleForTesting
     void setLights(LogicalLight light) {
         mNotificationLight = light;
-        mAttentionLight = light;
         if (favoritesIncomingCallLights()) {
             mPriorityNotificationLight = light;
         }
