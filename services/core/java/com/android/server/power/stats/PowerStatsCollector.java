@@ -16,6 +16,7 @@
 
 package com.android.server.power.stats;
 
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.power.stats.EnergyConsumer;
@@ -33,10 +34,13 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.Clock;
 import com.android.internal.os.PowerStats;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.power.optimization.Flags;
 import com.android.server.power.stats.format.PowerStatsLayout;
 
 import java.io.PrintWriter;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -60,6 +64,28 @@ public abstract class PowerStatsCollector {
     private static final int MILLIVOLTS_PER_VOLT = 1000;
     private static final long POWER_STATS_ENERGY_CONSUMERS_TIMEOUT = 20000;
     private static final long ENERGY_UNSPECIFIED = -1;
+
+    private static final int ENERGY_CONSUMED_RESULTS_TYPE_UNKNOWN = FrameworkStatsLog
+            .POWER_STATS_ENERGY_CONSUMED_REPORTED__RESULTS_TYPE__UNKNOWN;
+    private static final int ENERGY_CONSUMED_RESULTS_TYPE_NULL = FrameworkStatsLog
+            .POWER_STATS_ENERGY_CONSUMED_REPORTED__RESULTS_TYPE__NULL;
+    private static final int ENERGY_CONSUMED_RESULTS_TYPE_SUCCESS = FrameworkStatsLog
+            .POWER_STATS_ENERGY_CONSUMED_REPORTED__RESULTS_TYPE__SUCCESS;
+    private static final int ENERGY_CONSUMED_RESULTS_TYPE_ANOMALOUS = FrameworkStatsLog
+            .POWER_STATS_ENERGY_CONSUMED_REPORTED__RESULTS_TYPE__ANOMALOUS;
+
+    /**
+     * Energy Consumed Results Type
+     * {@link android.os.statsd.power.PowerStatsEnergyConsumedReported.ResultsType}.
+     */
+    @IntDef(prefix = {"ENERGY_CONSUMED_RESULTS_TYPE_"}, value = {
+            ENERGY_CONSUMED_RESULTS_TYPE_UNKNOWN,
+            ENERGY_CONSUMED_RESULTS_TYPE_NULL,
+            ENERGY_CONSUMED_RESULTS_TYPE_SUCCESS,
+            ENERGY_CONSUMED_RESULTS_TYPE_ANOMALOUS
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    private @interface EnergyConsumedResultsType {}
 
     private final Handler mHandler;
     protected final PowerStatsUidResolver mUidResolver;
@@ -477,8 +503,78 @@ public abstract class PowerStatsCollector {
             // TODO(b/492385734): Fix possible out of order responses from getConsumedEnergy
             EnergyConsumerResult[] energy =
                     mConsumedEnergyRetriever.getConsumedEnergy(mEnergyConsumerIds);
+
             if (energy == null || energy.length == 0) {
+                if (Flags.measureEnergyConsumedResults()) {
+                    @EnergyConsumedResultsType int resultsType =
+                            ENERGY_CONSUMED_RESULTS_TYPE_SUCCESS;
+                    boolean resultsMissing = false;
+                    boolean resultsOutOfOrder = false;
+                    boolean resultsLengthMismatch = false;
+                    if (energy == null) {
+                        resultsType = ENERGY_CONSUMED_RESULTS_TYPE_NULL;
+                        resultsMissing = true;
+                        resultsLengthMismatch = true;
+                    } else if (energy.length == 0) {
+                        resultsType = ENERGY_CONSUMED_RESULTS_TYPE_ANOMALOUS;
+                        resultsMissing = true;
+                        resultsLengthMismatch = true;
+                    }
+                    FrameworkStatsLog.write(
+                            FrameworkStatsLog.POWER_STATS_ENERGY_CONSUMED_REPORTED,
+                            resultsType,
+                            mEnergyConsumerType,
+                            mEnergyConsumerIds,
+                            null,
+                            resultsMissing,
+                            resultsOutOfOrder,
+                            resultsLengthMismatch);
+                }
                 return false;
+            }
+
+            if (Flags.measureEnergyConsumedResults()) {
+                @EnergyConsumedResultsType int resultsType = ENERGY_CONSUMED_RESULTS_TYPE_SUCCESS;
+                boolean resultsMissing = false;
+                boolean resultsOutOfOrder = false;
+                boolean resultsLengthMismatch = false;
+                int[] energyConsumerResultIds = new int[energy.length];
+                for (int i = 0; i < energy.length; i++) {
+                    energyConsumerResultIds[i] = energy[i].id;
+                    if (i < mEnergyConsumerIds.length
+                            && energy[i].id != mEnergyConsumerIds[i]) {
+                        resultsType = ENERGY_CONSUMED_RESULTS_TYPE_ANOMALOUS;
+                        resultsOutOfOrder = true;
+                        break;
+                    }
+                }
+                if (energy.length != mEnergyConsumerIds.length) {
+                    resultsType = ENERGY_CONSUMED_RESULTS_TYPE_ANOMALOUS;
+                    resultsLengthMismatch = true;
+                }
+                for (int i = 0; i < mEnergyConsumerIds.length; i++) {
+                    boolean found = false;
+                    for (int j = 0; j < energyConsumerResultIds.length; j++) {
+                        if (energyConsumerResultIds[j] == mEnergyConsumerIds[i]) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        resultsType = ENERGY_CONSUMED_RESULTS_TYPE_ANOMALOUS;
+                        resultsMissing = true;
+                        break;
+                    }
+                }
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.POWER_STATS_ENERGY_CONSUMED_REPORTED,
+                        resultsType,
+                        mEnergyConsumerType,
+                        mEnergyConsumerIds,
+                        energyConsumerResultIds,
+                        resultsMissing,
+                        resultsOutOfOrder,
+                        resultsLengthMismatch);
             }
 
             // Ideally mEnergyConsumerIds and energy should have the same length but not guaranteed.
