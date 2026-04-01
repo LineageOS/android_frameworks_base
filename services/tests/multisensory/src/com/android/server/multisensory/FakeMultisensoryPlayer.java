@@ -26,6 +26,7 @@ import android.os.multisensory.IMultisensoryPlayerCapabilitiesCallback;
 import android.os.multisensory.IMultisensoryPlayerLoadCallback;
 import android.os.multisensory.IMultisensoryPlayerSessionCallback;
 import android.os.multisensory.MultisensoryContinuousEffect;
+import android.util.ArraySet;
 import android.util.SparseArray;
 
 import com.android.server.multisensory.playback.MultisensoryRemotePlayerScope;
@@ -34,7 +35,9 @@ public class FakeMultisensoryPlayer extends IMultisensoryPlayer.Stub {
 
     private final SparseArray<Integer> mTokenLoadStatus = new SparseArray<>();
     private final SparseArray<VibrationEffect> mVibrations = new SparseArray<>();
+    private final ArraySet<Integer> mCapabilities = new ArraySet<>();
     private IMultisensoryPlayerLoadCallback mLoadCallback;
+    private IMultisensoryPlayerCapabilitiesCallback mCapabilitiesCallback;
     private IBinder.DeathRecipient mDeathRecipient;
     private boolean mLinkToDeathCalled = false;
     private boolean mUnlinkToDeathCalled = false;
@@ -52,6 +55,9 @@ public class FakeMultisensoryPlayer extends IMultisensoryPlayer.Stub {
         mPlayerId = -1;
         mCancelCounter = 0;
         mVibrations.clear();
+        mTokenLoadStatus.clear();
+        mCapabilities.clear();
+        mCapabilitiesCallback = null;
         mDeathRecipient = null;
         mLinkToDeathCalled = false;
         mUnlinkToDeathCalled = false;
@@ -189,7 +195,23 @@ public class FakeMultisensoryPlayer extends IMultisensoryPlayer.Stub {
 
     @Override
     public void getCapabilities(IMultisensoryPlayerCapabilitiesCallback callback)
-            throws RemoteException {}
+            throws RemoteException {
+        mCapabilitiesCallback = callback;
+    }
+
+    /** Set a capability flag in the player */
+    public void setCapability(int capabilityFlag) {
+        mCapabilities.add(capabilityFlag);
+    }
+
+    /** Signal the capabilities callback that the player capabilities have been updated */
+    public void triggerCapabilitiesUpdated() throws RemoteException {
+        if (mCapabilitiesCallback != null) {
+            for (int capabilityFlag : mCapabilities) {
+                mCapabilitiesCallback.onCapabilitiesUpdated(mPlayerId, capabilityFlag);
+            }
+        }
+    }
 
     @Override
     public void openRealtimeSession(

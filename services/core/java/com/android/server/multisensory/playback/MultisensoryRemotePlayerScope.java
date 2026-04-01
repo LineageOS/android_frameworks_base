@@ -26,6 +26,7 @@ import android.os.RemoteException;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.multisensory.IMultisensoryPlayer;
+import android.os.multisensory.IMultisensoryPlayerCapabilitiesCallback;
 import android.os.multisensory.IMultisensoryPlayerLoadCallback;
 import android.os.multisensory.MultisensoryManager;
 import android.util.ArraySet;
@@ -63,6 +64,15 @@ public final class MultisensoryRemotePlayerScope {
     @Retention(RetentionPolicy.SOURCE)
     public @interface LoadResult {}
 
+    /** @hide */
+    @IntDef(
+            prefix = {"CAPABILITY_FLAG"},
+            value = {
+                CAPABILITY_FLAG_SUPPORTS_SESSIONS,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CapabilityFlag {}
+
     public static final int LOAD_RESULT_SUCCESS =
             IMultisensoryPlayerLoadCallback.LOAD_RESULT_SUCCESS;
     public static final int LOAD_RESULT_UNKNOWN =
@@ -75,6 +85,9 @@ public final class MultisensoryRemotePlayerScope {
             IMultisensoryPlayerLoadCallback.LOAD_RESULT_AUDIO_NOT_FOUND;
     public static final int LOAD_RESULT_REMOTE_EXCEPTION =
             IMultisensoryPlayerLoadCallback.LOAD_RESULT_REMOTE_EXCEPTION;
+
+    public static final int CAPABILITY_FLAG_SUPPORTS_SESSIONS =
+            IMultisensoryPlayerCapabilitiesCallback.FLAG_SUPPORTS_SESSIONS;
 
     public static final long INVALID_PLAYER_ID = -1;
 
@@ -108,6 +121,31 @@ public final class MultisensoryRemotePlayerScope {
                             + ") disagrees with the ID from the calling player ("
                             + playerId
                             + ")");
+        }
+    }
+
+    /** Set a new capability for the current remote player */
+    public void setCapabilitiesForPlayer(long playerId, @CapabilityFlag int capabilityFlag) {
+        if (playerId == mCurrentPlayerId) {
+            mCapabilities.add(capabilityFlag);
+        } else {
+            Slog.d(
+                    TAG,
+                    "capabilities ignored because the current remote player ID("
+                            + mCurrentPlayerId
+                            + ") disagrees with the ID from the calling player ("
+                            + playerId
+                            + ")");
+        }
+    }
+
+    /** Returns whether the remote player has a given capability */
+    public boolean hasCapability(@CapabilityFlag int capabilityFlag) {
+        if (isRemotePlayerConfigured()) {
+            return mCapabilities.contains(capabilityFlag);
+        } else {
+            Slog.w(TAG, "No remote player is configured. No capabilities can be retrieved");
+            return false;
         }
     }
 
@@ -190,6 +228,30 @@ public final class MultisensoryRemotePlayerScope {
             }
         }
         return false;
+    }
+
+    /**
+     * Query the capabilities of the remote player that this scope maintains.
+     *
+     * <p>If the remote player is alive and non-null, it will be used to get the capabilities. If
+     * the registered player is dropped, the installed {@link RemotePlayerListener} will be
+     * notified. This method must be synchronized by the caller.
+     *
+     * @param callback The {@link IMultisensoryPlayerCapabilitiesCallback} for the remote player to
+     *     report the capabilities back to the service.
+     */
+    public void queryCapabilities(IMultisensoryPlayerCapabilitiesCallback callback) {
+        try {
+            if (isRemotePlayerConfigured()) {
+                mRemotePlayer.getCapabilities(callback);
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Error getting the remote player capabilities", e);
+            if (e instanceof DeadObjectException) {
+                // This call should trigger clear() and reset mRemotePlayer.
+                mRemotePlayerListener.onRemotePlayerDropped(mCurrentPlayerId);
+            }
+        }
     }
 
     /** Clears all status variables. */

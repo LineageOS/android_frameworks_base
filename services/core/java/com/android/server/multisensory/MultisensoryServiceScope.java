@@ -28,6 +28,7 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.multisensory.IMultisensoryPlayer;
+import android.os.multisensory.IMultisensoryPlayerCapabilitiesCallback;
 import android.os.multisensory.IMultisensoryPlayerLoadCallback;
 import android.os.multisensory.MultisensoryManager;
 import android.util.Slog;
@@ -92,6 +93,23 @@ public class MultisensoryServiceScope {
                 }
             };
 
+    private final IMultisensoryPlayerCapabilitiesCallback mRemoteCapabilitiesCallback =
+            new IMultisensoryPlayerCapabilitiesCallback.Stub() {
+                @Override
+                @RequiresNoPermission
+                public void onCapabilitiesUpdated(long playerId, int capabilityFlag) {
+                    Trace.traceBegin(
+                            TRACE_TAG_VIBRATOR, "MultisensoryServiceScope#onCapabilitiesUpdated");
+                    try {
+                        synchronized (mLock) {
+                            mRemotePlayerScope.setCapabilitiesForPlayer(playerId, capabilityFlag);
+                        }
+                    } finally {
+                        Trace.traceEnd(TRACE_TAG_VIBRATOR);
+                    }
+                }
+            };
+
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     MultisensoryServiceScope(
             @NonNull MultisensoryRepository repository,
@@ -130,7 +148,8 @@ public class MultisensoryServiceScope {
     /**
      * Register a remote player in the {@link MultisensoryService}. A new player will override any
      * existing player already registered in this scope. When registered, the player will be called
-     * to load necessary resources for all the tokens defined in the {@link MultisensoryRepository}
+     * to load necessary resources for all the tokens defined in the {@link MultisensoryRepository},
+     * and the player capabilities will be initially queried.
      *
      * @param player The new remote player to register.
      * @return true if the registration was successful, false otherwise.
@@ -144,11 +163,18 @@ public class MultisensoryServiceScope {
 
         if (remotePlayerId != MultisensoryRemotePlayerScope.INVALID_PLAYER_ID) {
             loadTokensInRemotePlayer(remotePlayerId);
+            queryRemotePlayerCapabilities();
         } else {
             Slog.d(TAG, "No tokens were loaded in remote player because its registration failed");
             return false;
         }
         return true;
+    }
+
+    private void queryRemotePlayerCapabilities() {
+        synchronized (mLock) {
+            mRemotePlayerScope.queryCapabilities(mRemoteCapabilitiesCallback);
+        }
     }
 
     private void loadTokensInRemotePlayer(long remotePlayerId) {
@@ -171,6 +197,20 @@ public class MultisensoryServiceScope {
                             MultisensoryRemotePlayerScope.LOAD_RESULT_REMOTE_EXCEPTION);
                 }
             }
+        }
+    }
+
+    /**
+     * Report if a capability is supported in the remote player.
+     *
+     * @param capabilityFlag The capability to check.
+     * @return true if the capability is supported, false if the capability is not supported or if
+     *     no remote player is installed.
+     */
+    public boolean isRemoteCapabilitySupported(
+            @MultisensoryRemotePlayerScope.CapabilityFlag int capabilityFlag) {
+        synchronized (mLock) {
+            return mRemotePlayerScope.hasCapability(capabilityFlag);
         }
     }
 
