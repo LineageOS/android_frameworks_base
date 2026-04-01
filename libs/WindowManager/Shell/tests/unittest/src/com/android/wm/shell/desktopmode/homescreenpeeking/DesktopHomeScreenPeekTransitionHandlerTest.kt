@@ -43,6 +43,7 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
 import kotlin.test.assertFalse
@@ -80,6 +81,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         mock<DesktopWallpaperActivityTokenProvider>()
     private val interactionJankMonitor = mock<InteractionJankMonitor>()
     private val handler = mock<Handler>()
+    private val shellInit = mock<ShellInit>()
 
     private lateinit var peekTransitionHandler: DesktopHomeScreenPeekTransitionHandler
 
@@ -102,6 +104,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 desktopWallpaperActivityTokenProvider,
                 interactionJankMonitor,
                 handler,
+                shellInit,
             )
     }
 
@@ -146,8 +149,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 .build()
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
         val transition = mock<IBinder>()
-        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
-        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
+        peekTransitionHandler.markTransition(transition, isPeek = false)
 
         val result =
             peekTransitionHandler.startAnimation(
@@ -214,8 +216,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val finishTransaction = mockTransaction()
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
         val transition = mock<IBinder>()
-        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
-        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
+        peekTransitionHandler.markTransition(transition, isPeek = true)
 
         val result =
             peekTransitionHandler.startAnimation(
@@ -406,6 +407,51 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun startAnimation_unpeekingWithLaunch_setsCorrectZOrderAndReparenting() {
+        val desktopRootLeash = mock<SurfaceControl>()
+        val launchedRootLeash = mock<SurfaceControl>()
+        val desktopChange = createChange(createDesktopTask(1), displayId = 1)
+        val homeChange =
+            createChange(
+                TestRunningTaskInfoBuilder()
+                    .setTaskId(2)
+                    .setActivityType(ACTIVITY_TYPE_HOME)
+                    .build(),
+                mode = TRANSIT_TO_FRONT,
+                displayId = 1,
+            )
+        val launchedChange = createChange(createDesktopTask(3), mode = TRANSIT_OPEN, displayId = 2)
+        val info =
+            TransitionInfo(TRANSIT_CHANGE, 0).apply {
+                addRoot(TransitionInfo.Root(1, desktopRootLeash, 0, 0))
+                addRoot(TransitionInfo.Root(2, launchedRootLeash, 0, 0))
+                addChange(desktopChange)
+                addChange(homeChange)
+                addChange(launchedChange)
+            }
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(3))).thenReturn(false)
+        val startTransaction = mockTransaction()
+        val transition = mock<IBinder>()
+        peekTransitionHandler.markTransition(transition, isPeek = false)
+
+        peekTransitionHandler.startAnimation(
+            transition,
+            info,
+            startTransaction,
+            mockTransaction(),
+            mock(),
+        )
+
+        verify(startTransaction).setLayer(eq(homeChange.leash), eq(-2))
+        verify(startTransaction).setLayer(eq(desktopChange.leash), eq(-1))
+        // Launched task should be reparented to desktopRootLeash and have high layer.
+        verify(startTransaction).reparent(eq(launchedChange.leash), eq(desktopRootLeash))
+        verify(startTransaction).setLayer(eq(launchedChange.leash), eq(0))
+    }
+
+    @Test
     fun startAnimation_unpeeking_usesStoredPeekedBoundsAsStart() {
         val taskId = 1
         val taskInfo = createDesktopTask(taskId)
@@ -519,14 +565,16 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
 
     private fun createChange(
         taskInfo: RunningTaskInfo,
-        startBounds: Rect,
-        endBounds: Rect,
-    ): TransitionInfo.Change {
-        val change = ChangeBuilder(taskInfo, TRANSIT_CHANGE).build()
-        change.startAbsBounds.set(startBounds)
-        change.endAbsBounds.set(endBounds)
-        return change
-    }
+        startBounds: Rect = Rect(),
+        endBounds: Rect = Rect(),
+        mode: Int = TRANSIT_CHANGE,
+        displayId: Int = 1,
+    ): TransitionInfo.Change =
+        ChangeBuilder(taskInfo, mode).build().apply {
+            startAbsBounds.set(startBounds)
+            endAbsBounds.set(endBounds)
+            setDisplayId(displayId, displayId)
+        }
 
     private companion object {
         private const val TIME_MS = 500L

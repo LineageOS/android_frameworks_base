@@ -25,8 +25,6 @@ import android.os.IBinder
 import android.os.Trace
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
-import android.view.WindowManager.TRANSIT_OPEN
-import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -38,7 +36,9 @@ import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
 
@@ -52,6 +52,7 @@ class DesktopHomeScreenPeekTransitionHandler(
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val interactionJankMonitor: InteractionJankMonitor,
     @ShellMainThread private val handler: Handler,
+    shellInit: ShellInit,
 ) : Transitions.TransitionHandler {
 
     /**
@@ -62,6 +63,10 @@ class DesktopHomeScreenPeekTransitionHandler(
      */
     private val activeTransitions = mutableMapOf<IBinder, Boolean>()
 
+    init {
+        shellInit.addInitCallback({ transitions.addHandler(this) }, this)
+    }
+
     /**
      * Starts a TRANSIT_CHANGE transition for the provided WindowContainerTransaction, with an
      * optional callback to run when the transition animation is finished.
@@ -70,6 +75,11 @@ class DesktopHomeScreenPeekTransitionHandler(
         val transition = transitions.startTransition(TRANSIT_CHANGE, wct, this)
         activeTransitions[transition] = isPeek
         return transition
+    }
+
+    /** Records the intent of a transition to identify it during animation. */
+    fun markTransition(transition: IBinder, isPeek: Boolean) {
+        activeTransitions[transition] = isPeek
     }
 
     // Setting this as active handler directly in startTransition.
@@ -107,6 +117,11 @@ class DesktopHomeScreenPeekTransitionHandler(
         val wallpaperChange = getDesktopWallpaperActivityChange(info)
         val handledLocally = (desktopChanges + listOfNotNull(homeChange, wallpaperChange))
         info.changes.removeAll(handledLocally)
+        if (info.changes.isNotEmpty()) {
+            val zOrder =
+                zOrderHandledChanges(desktopChanges, homeChange, wallpaperChange, startTransaction)
+            ensureLaunchedTaskAbovePeekingTasks(desktopChanges, info, startTransaction, zOrder)
+        }
         val finishCb =
             info.changes
                 .takeIf { it.isNotEmpty() }
@@ -172,10 +187,55 @@ class DesktopHomeScreenPeekTransitionHandler(
     private fun getHomeChange(info: TransitionInfo): TransitionInfo.Change? =
         info.changes.find { it.taskInfo?.activityType == ACTIVITY_TYPE_HOME }
 
-    /** Returns whether the given change indicates the Home screen is being revealed. */
-    private fun isChangePeekingHomeScreen(homeChange: TransitionInfo.Change?): Boolean =
-        homeChange != null &&
-            (homeChange.mode == TRANSIT_OPEN || homeChange.mode == TRANSIT_TO_FRONT)
+    /** Ensures handled changes are at a lower Z-order than any dispatched changes. */
+    private fun zOrderHandledChanges(
+        desktopChanges: List<TransitionInfo.Change>,
+        homeChange: TransitionInfo.Change?,
+        wallpaperChange: TransitionInfo.Change?,
+        startTransaction: SurfaceControl.Transaction,
+    ): Int {
+        var zOrder = -(desktopChanges + listOfNotNull(homeChange, wallpaperChange)).size
+        homeChange?.let { startTransaction.setLayer(it.leash, zOrder++) }
+        wallpaperChange?.let { startTransaction.setLayer(it.leash, zOrder++) }
+        desktopChanges.reversed().forEach { change ->
+            startTransaction.setLayer(change.leash, zOrder++)
+        }
+        return zOrder
+    }
+
+    /**
+     * Ensure the launched task is on top of unpeeking tasks, and that they share the same animation
+     * root if unpeeking tasks exist.
+     */
+    private fun ensureLaunchedTaskAbovePeekingTasks(
+        desktopChanges: List<TransitionInfo.Change>,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        zOrder: Int,
+    ) {
+        if (desktopChanges.isEmpty()) {
+            return
+        }
+        val desktopRoot = TransitionUtil.getRootFor(desktopChanges.first(), info)
+        var openingZOrder = zOrder
+        val openingChangesBottomToTop =
+            info.changes
+                .filter { TransitionUtil.isOpeningMode(it.mode) && it.taskInfo != null }
+                .reversed()
+        openingChangesBottomToTop.forEach { openingChange ->
+            val openingChangeRoot = TransitionUtil.getRootFor(openingChange, info)
+            if (openingChangeRoot != desktopRoot) {
+                startTransaction.reparent(openingChange.leash, desktopRoot.leash)
+                // Adjust position relative to the new root
+                startTransaction.setPosition(
+                    openingChange.leash,
+                    openingChange.startAbsBounds.left - desktopRoot.offset.x.toFloat(),
+                    openingChange.startAbsBounds.top - desktopRoot.offset.y.toFloat(),
+                )
+            }
+            startTransaction.setLayer(openingChange.leash, openingZOrder++)
+        }
+    }
 
     /**
      * Animates the desktop tasks between peek and unpeek states.

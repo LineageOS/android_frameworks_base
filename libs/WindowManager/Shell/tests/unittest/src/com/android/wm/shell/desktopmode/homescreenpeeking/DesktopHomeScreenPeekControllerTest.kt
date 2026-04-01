@@ -45,6 +45,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -351,6 +352,28 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val wct = wctCaptor.firstValue
         val change = wct.changes.entries.find { it.key == wallpaperToken.asBinder() }
         assertFalse(change!!.value.hidden)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun addUnpeekToWct_launchingTask_reordersToFront() {
+        val launchingTask = createTask(Rect(0, 0, 100, 100), taskId = 456)
+        val wct = WindowContainerTransaction()
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
+
+        peekController.addUnpeekToWct(wct, launchingTask = launchingTask)
+
+        val reorderOp =
+            wct.hierarchyOps.find {
+                it.type == WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER &&
+                    it.container == launchingTask.token.asBinder() &&
+                    it.toTop
+            }
+        assertNotNull(reorderOp, "WCT should contain reorder op for taskId ${launchingTask.taskId}")
+        assertEquals(
+            DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED,
+            desktopHomeScreenPeekState.peekState,
+        )
     }
 
     private fun createTask(

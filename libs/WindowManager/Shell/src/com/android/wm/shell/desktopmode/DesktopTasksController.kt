@@ -148,6 +148,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
 import com.android.wm.shell.desktopmode.data.persistence.DesktopTaskTilingState
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
@@ -285,6 +286,7 @@ class DesktopTasksController(
     private val desktopTasksTransitionObserver: DesktopTasksTransitionObserver,
     private val snapController: SnapController,
     private val desktopRemoteListener: DesktopRemoteListener,
+    private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
     desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
 ) :
     RemoteCallable<DesktopTasksController>,
@@ -5050,6 +5052,15 @@ class DesktopTasksController(
                     pendingTaskBounds = finalTaskBounds,
                 )
             }
+        }
+
+        if (desktopHomeScreenPeekController.isPeeking()) {
+            logD("handleFreeformTaskPlacement, is peeking home screen, adding unpeek to wct.")
+            desktopHomeScreenPeekController.addUnpeekToWct(
+                wct,
+                launchingTask = task,
+                existingTransition = transition,
+            )
         }
 
         if (!wct.isEmpty) {
