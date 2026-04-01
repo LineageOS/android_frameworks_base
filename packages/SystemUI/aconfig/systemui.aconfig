@@ -1133,6 +1133,13 @@ flag {
 }
 
 flag {
+     name: "notification_briefs"
+     namespace: "systemui"
+     description: "New mimimal UI for alterting notifications in the status bar."
+     bug: "492209301"
+}
+
+flag {
    name: "notification_children_container_min_height"
    namespace: "systemui"
    description: "Enforce a minimum height for the NotificationChildrenContainer"
