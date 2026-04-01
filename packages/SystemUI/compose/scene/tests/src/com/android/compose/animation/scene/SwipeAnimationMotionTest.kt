@@ -45,6 +45,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.FeatureCaptures.elementOffset
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
@@ -58,13 +59,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.motion.RecordedMotion
-import platform.test.motion.compose.ComposeFeatureCaptures
+import platform.test.motion.compose.ComposeFeatureCaptures.positionInRoot
 import platform.test.motion.compose.ComposeRecordingSpec
 import platform.test.motion.compose.MotionControl
 import platform.test.motion.compose.MotionControlFn
 import platform.test.motion.compose.createFixedConfigurationComposeMotionTestRule
 import platform.test.motion.compose.feature
-import platform.test.motion.compose.fetchAllSemanticsNodesMaybeCached
 import platform.test.motion.compose.hasMotionTestValue
 import platform.test.motion.compose.recordMotion
 import platform.test.motion.compose.runTest
@@ -72,7 +72,6 @@ import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
 import platform.test.motion.golden.asDataPoint
 import platform.test.motion.golden.dataPointType
-import platform.test.motion.golden.feature
 import platform.test.motion.testing.createGoldenPathManager
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
@@ -108,7 +107,6 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
         )
 
     @get:Rule val motionRule = createFixedConfigurationComposeMotionTestRule(goldenPaths)
-    private val composeRule = motionRule.toolkit.composeContentTestRule
 
     @Test
     fun dragGesture_lowVelocity_animatesWithSpring() =
@@ -126,6 +124,32 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
         }
 
     @Test
+    fun dragGesture_lowVelocityInOppositeDirection_animatesToTargetWithOvershoot() =
+        motionRule.runTest {
+            // Ensure the overshoot is animated on the target scene. This is a regression test for
+            // b/457159797.
+            val motion =
+                recordSceneTransition(initialScene = SceneA) {
+                    performTouchInputAsync(onNodeWithTag("stl")) {
+                        down(centerLeft)
+                        repeat(4) { moveTo(Offset((width / 6f) * (it + 1), centerY)) }
+
+                        // Last pointer moves into opposite direction, yet positional threshold
+                        // transition commit and  velocity is below fling threshold
+                        moveTo(Offset(((width / 6f) * 4) - 10, centerY))
+                        up()
+                    }
+                    awaitIdle()
+                }
+
+            motionRule
+                .assertThat(motion)
+                .timeSeriesMatchesGolden(
+                    "dragGesture_lowVelocityInOppositeDirection_animatesToTargetWithOvershoot"
+                )
+        }
+
+    @Test
     fun dragGesture_overdrag_animatesBack() =
         motionRule.runTest {
             val motion =
@@ -139,6 +163,31 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
             motionRule
                 .assertThat(motion)
                 .timeSeriesMatchesGolden("dragGesture_overdrag_animatesBack")
+        }
+
+    @Test
+    fun flingGesture_whileOverdragged_immediatelyAnimatesToTarget() =
+        motionRule.runTest {
+            val motion =
+                recordSceneTransition(initialScene = SceneA) {
+                    performTouchInputAsync(onNodeWithTag("stl")) {
+                        // This gesture overdrags by half the width, then moves back wards and
+                        // releases the fling while still overdragging.
+                        down(centerLeft)
+                        listOf(0.5f, 1f, 1.5f, 1.4f, 1.3f, 1.2f).forEach {
+                            moveTo(Offset(width * it, centerY))
+                        }
+
+                        up()
+                    }
+                    awaitIdle()
+                }
+
+            motionRule
+                .assertThat(motion)
+                .timeSeriesMatchesGolden(
+                    "flingGesture_whileOverdragged_immediatelyAnimatesToTarget"
+                )
         }
 
     @Test
@@ -361,20 +410,13 @@ class SwipeAnimationMotionTest(flags: FlagsParameterization) {
                 recordBefore = false,
                 recordAfter = false,
                 timeSeriesCapture = {
-                    on({
-                        it.fetchAllSemanticsNodesMaybeCached(isElement(TestElements.Foo))
-                            .firstOrNull { it.layoutInfo.isPlaced }
-                    }) {
-                        feature(FeatureCaptures.elementOffset)
-                        feature(ComposeFeatureCaptures.positionInRoot)
-                    }
+                    feature(isSharedElement(TestElements.Foo), elementOffset)
+                    feature(isSharedElement(TestElements.Foo), positionInRoot)
 
                     feature(
                         overscrollDistanceKey,
                         Float.dataPointType,
-                        matcher =
-                            hasMotionTestValue(overscrollDistanceKey) and
-                                SemanticsMatcher.inContent(SceneB),
+                        matcher = hasMotionTestValue(overscrollDistanceKey) and isPlaced(),
                     )
 
                     if (recordScrollState) {
