@@ -842,6 +842,13 @@ final class ActivityRecord extends WindowToken {
     private int mConfigurationSeq;
 
     /**
+     * Whether this configuration container provides the maximum bounds to its child.
+     * @see #providesMaxBounds()
+     */
+    // TODO: b/442542243 - Consider cache after first onParentChanged -> onConfigurationChanged.
+    private boolean mProvidesMaxBounds;
+
+    /**
      * Temp configs used in {@link #ensureActivityConfiguration()}
      */
     private final Configuration mTmpConfig = new Configuration();
@@ -8279,25 +8286,27 @@ final class ActivityRecord extends WindowToken {
         if (mDisplayContent != null && !mDisplayContent.sandboxDisplayApis()) {
             return false;
         }
+
         // Never apply sandboxing to an app that should be explicitly excluded from the config.
         if (info.neverSandboxDisplayApis(getConstrainDisplayApisConfig())) {
-            return false;
-        }
+            mProvidesMaxBounds = false;
         // Always apply sandboxing to an app that should be explicitly included from the config.
-        if (info.alwaysSandboxDisplayApis(getConstrainDisplayApisConfig())) {
-            return true;
-        }
+        } else if (info.alwaysSandboxDisplayApis(getConstrainDisplayApisConfig())) {
+            mProvidesMaxBounds = true;
         // Max bounds should be sandboxed when an activity should have mAppCompatDisplayInsets,
         // and it will keep the same bounds and screen configuration when it was first launched
         // regardless how its parent window changes, so that the sandbox API will provide a
         // consistent result.
-        if (getAppCompatDisplayInsets() != null || shouldCreateAppCompatDisplayInsets()) {
-            return true;
-        }
+        } else if (getAppCompatDisplayInsets() != null || shouldCreateAppCompatDisplayInsets()) {
+            mProvidesMaxBounds = true;
         // No need to sandbox for resizable apps in (including in multi-window) because
         // resizableActivity=true indicates that they support multi-window. Likewise, do not sandbox
         // for activities in letterbox since the activity has declared it can handle resizing.
-        return false;
+        } else {
+            mProvidesMaxBounds = false;
+        }
+
+        return mProvidesMaxBounds;
     }
 
     @Override
@@ -9468,7 +9477,7 @@ final class ActivityRecord extends WindowToken {
         proto.write(PIP_AUTO_ENTER_ENABLED, pictureInPictureArgs.isAutoEnterEnabled());
         // Only record if max bounds sandboxing is applied, if the caller has the necessary
         // permission to access the device configs.
-        proto.write(PROVIDES_MAX_BOUNDS, providesMaxBounds());
+        proto.write(PROVIDES_MAX_BOUNDS, mProvidesMaxBounds);
         proto.write(ENABLE_RECENTS_SCREENSHOT, mEnableRecentsScreenshot);
         proto.write(LAST_DROP_INPUT_MODE, mLastDropInputMode);
         proto.write(OVERRIDE_ORIENTATION, getOverrideOrientation());
