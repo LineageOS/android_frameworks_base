@@ -494,24 +494,26 @@ private fun Card(
                     scene(Media.Scenes.Thumbnail) {
                         // Thumbnail is album art only, no foreground elements
                         var thumbnailModifier =
-                            Modifier.clickable(onClick = { viewModel.onClick(it) }).height {
-                                when (carouselStyle) {
-                                    MediaPresentationStyle.Default -> Media.DEFAULT_HEIGHT
-                                    // Large is only used for communal, which isn't scrollable
-                                    MediaPresentationStyle.Large -> Dp.Unspecified
-                                    MediaPresentationStyle.Compressed ->
-                                        lerp(
-                                            Media.COMPRESSED_HEIGHT,
-                                            Media.DEFAULT_HEIGHT,
-                                            expansion(),
-                                        )
-                                    MediaPresentationStyle.Compact -> Media.COMPACT_HEIGHT
-                                    else ->
-                                        throw IllegalArgumentException(
-                                            "Invalid carousel presentation"
-                                        )
-                                }.roundToPx()
-                            }
+                            Modifier.clickable(onClick = { viewModel.onClick(it) })
+                                .height {
+                                    when (carouselStyle) {
+                                        MediaPresentationStyle.Default -> Media.DEFAULT_HEIGHT
+                                        // Large is only used for communal, which isn't scrollable
+                                        MediaPresentationStyle.Large -> Dp.Unspecified
+                                        MediaPresentationStyle.Compressed ->
+                                            lerp(
+                                                Media.COMPRESSED_HEIGHT,
+                                                Media.DEFAULT_HEIGHT,
+                                                expansion(),
+                                            )
+                                        MediaPresentationStyle.Compact -> Media.COMPACT_HEIGHT
+                                        else ->
+                                            throw IllegalArgumentException(
+                                                "Invalid carousel presentation"
+                                            )
+                                    }.roundToPx()
+                                }
+                                .semantics { contentDescription = viewModel.contentDescription }
                         if (carouselStyle == MediaPresentationStyle.Compact) {
                             thumbnailModifier =
                                 thumbnailModifier.then(
