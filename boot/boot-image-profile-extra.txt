@@ -91,6 +91,9 @@ HSPLandroid/os/Message$MatchDeliverableMessages;->*
 HSPLandroid/os/LooperDoctor;->*
 HSPLandroid/os/LooperDoctor$LooperDoctorThread;->*
 HSPLandroid/os/LooperDoctor$Builder;->*
+HSPLcom/android/internal/hidden_from_bootclasspath/android/os/FeatureFlagsImpl;->messageQueueMonitoringEnabled()Z
+HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->messageQueueMonitoringEnabled()Z
+
 
 # While the SystemFeaturesMetadata static cache isn't heavyweight, ensure it's
 # pre-initialized in the boot image to avoid redundant per-process overhead.
