@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.compose
+package com.android.systemui.headline.ui.composable
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.mechanics.GestureContext
-import com.android.systemui.headline.ui.viewmodel.HeadlineItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.fakeHeadlineItems
 import kotlinx.coroutines.CompletableDeferred
 
@@ -59,7 +59,7 @@ fun HeadlineTriggeredTransitionScreen() {
 
 @Composable
 internal fun HeadlineWithTransitionAtProgress(
-    items: List<HeadlineItem>,
+    items: List<HeadlineItemViewModel>,
     fromIndex: Int,
     toIndex: Int,
     progress: Float,
@@ -79,7 +79,7 @@ internal fun HeadlineWithTransitionAtProgress(
 
 @Composable
 internal fun HeadlineWithTransitionAtProgress(
-    items: List<HeadlineItem>,
+    items: List<HeadlineItemViewModel>,
     currentItemIndex: Int?,
     fromScene: SceneKey,
     toScene: SceneKey,

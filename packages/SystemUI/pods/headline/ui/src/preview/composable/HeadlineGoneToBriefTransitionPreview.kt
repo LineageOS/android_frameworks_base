@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,20 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.compose
+package com.android.systemui.headline.ui.composable
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
-import com.android.systemui.headline.ui.viewmodel.fakeHeadlineItems
 
 @Composable
 @Preview
@@ -36,23 +33,23 @@ private fun HeadlineGoneTransitionPreview() {
     // PlatformThemeForPreviews {} composable.
     // TODO(b/449675581): The previews don't seem to 100% match what's on device and on the
     // generated screenshots for content that is faded in later.
-    MaterialTheme { HeadlineGoneTransitionScreen() }
+    MaterialTheme { HeadlineGoneToBriefTransitionScreen() }
 }
 
 @Composable
-fun HeadlineGoneTransitionScreen() {
-    val items = remember { fakeHeadlineItems() }
-    val secondItem = items[1].key.toSceneKey()
+fun HeadlineGoneToBriefTransitionScreen() {
+    val items = rememberListWithBriefItem()
+    val briefItem = items[0].key.toSceneKey()
     Row {
         listOf(
                 TestValues(
                     currentItemIndex = null,
                     fromScene = HeadlineViewModel.GoneScene,
-                    toScene = secondItem,
+                    toScene = briefItem,
                 ),
                 TestValues(
-                    currentItemIndex = 1,
-                    fromScene = secondItem,
+                    currentItemIndex = 0,
+                    fromScene = briefItem,
                     toScene = HeadlineViewModel.GoneScene,
                 ),
             )
@@ -71,9 +68,3 @@ fun HeadlineGoneTransitionScreen() {
             }
     }
 }
-
-private data class TestValues(
-    val currentItemIndex: Int?,
-    val fromScene: SceneKey,
-    val toScene: SceneKey,
-)

@@ -16,12 +16,11 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import com.android.systemui.headline.ui.viewmodel.HeadlineItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeHeadlineItemsAdapter : HeadlineItemsAdapter {
-    override var headlineItems: MutableStateFlow<List<HeadlineItem>> = MutableStateFlow(emptyList())
+    override var chips: MutableStateFlow<List<HeadlineChipItemViewModel>> =
+        MutableStateFlow(emptyList())
 }

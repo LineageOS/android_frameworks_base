@@ -18,10 +18,10 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.headline.ui.viewmodel.HeadlineItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
@@ -29,7 +29,6 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Co
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.shared.StatusBarHeadline
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
-import com.android.systemui.statusbar.pipeline.shared.ui.model.HeadlineItemImpl
 import java.text.NumberFormat
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -51,13 +50,13 @@ constructor(
             flowOf(false)
         }
 
-    override val headlineItems: Flow<List<HeadlineItem>> =
+    override val chips: Flow<List<HeadlineChipItemViewModel>> =
         combine(canShowHeadline, ongoingActivityChipsViewModel.chips, ::Pair).map {
             (canShowHeadline, chips) ->
             if (canShowHeadline) {
                 chips.active.map {
-                    HeadlineItemImpl(
-                        key = HeadlineItemKey(it.key),
+                    HeadlineChipItemViewModel(
+                        key = HeadlineItemKey.HeadlineChipItemKey(it.key),
                         startContents = it.startContents(),
                         endContents = it.endContents(),
                     )

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.compose
+package com.android.systemui.headline.ui.composable
 
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -26,11 +26,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -72,8 +72,8 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
-import com.android.systemui.headline.ui.viewmodel.HeadlineItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
@@ -101,7 +101,8 @@ public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier)
         LocalContentColor provides Color.White,
         LocalTextStyle provides MaterialTheme.typography.labelMedium,
     ) {
-        val items = viewModel.items
+        // TODO(b/498198479): Split the chips/briefs directly in the viewmodel/adapter
+        val chips = viewModel.chips
         SceneTransitionLayout(
             state = viewModel.state,
             transitions = HeadlineTransitions,
@@ -113,9 +114,9 @@ public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier)
         ) {
             scene(GoneScene) { GoneScene() }
 
-            items.forEachIndexed { i, item ->
-                val previousItem = i.takeIf { it > 0 }?.let { items[it - 1] }
-                val nextItem = i.takeIf { it < items.lastIndex }?.let { items[it + 1] }
+            chips.forEachIndexed { i, item ->
+                val previousItem = i.takeIf { it > 0 }?.let { chips[it - 1] }
+                val nextItem = i.takeIf { it < chips.lastIndex }?.let { chips[it + 1] }
 
                 scene(
                     key = item.key.toSceneKey(),
@@ -128,6 +129,12 @@ public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier)
                         viewModel::onItemClicked,
                         viewModel::iconView,
                     )
+                }
+            }
+
+            viewModel.briefs.forEach { item ->
+                scene(key = item.key.toSceneKey()) {
+                    HeadlineBriefItemScene(item, viewModel::onItemClicked, viewModel::iconView)
                 }
             }
         }
@@ -155,11 +162,49 @@ private fun ContentScope.GoneScene(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun ContentScope.HeadlineBriefItemScene(
+    item: HeadlineItemViewModel,
+    onItemClicked: (HeadlineItemViewModel) -> Unit,
+    iconViewStore: (key: String) -> ImageView?,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxWidth()) {
+        Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
+            Box(
+                modifier =
+                    Modifier.element(item.key.toPillElementKey())
+                        .clickable { onItemClicked(item) }
+                        .clip(CircleShape)
+                        .background(color = Color.Black)
+            ) {
+                HeadlineBriefPill(
+                    startContent = {
+                        HeadlineItemContents(
+                            key = item.key.toStartContentElementKey(),
+                            iconViewStore = iconViewStore,
+                            contents = item.startContents,
+                        )
+                    },
+                    endContent = {
+                        HeadlineItemContents(
+                            key = item.key.toEndContentElementKey(),
+                            iconViewStore = iconViewStore,
+                            contents = item.endContents,
+                            isReversed = true,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ContentScope.HeadlineItemScene(
-    item: HeadlineItem,
-    previousItem: HeadlineItem?,
-    nextItem: HeadlineItem?,
-    onItemClicked: (HeadlineItem) -> Unit,
+    item: HeadlineItemViewModel,
+    previousItem: HeadlineItemViewModel?,
+    nextItem: HeadlineItemViewModel?,
+    onItemClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     modifier: Modifier = Modifier,
 ) {
@@ -211,8 +256,8 @@ private fun ContentScope.HeadlineItemScene(
 }
 
 private fun userActions(
-    previousItem: HeadlineItem?,
-    nextItem: HeadlineItem?,
+    previousItem: HeadlineItemViewModel?,
+    nextItem: HeadlineItemViewModel?,
 ): Map<UserAction, UserActionResult> {
     if (previousItem == null && nextItem == null) {
         return emptyMap()
@@ -227,8 +272,8 @@ private fun userActions(
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun ContentScope.DotIndicator(
-    item: HeadlineItem?,
-    onClick: (HeadlineItem) -> Unit,
+    item: HeadlineItemViewModel?,
+    onClick: (HeadlineItemViewModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     fun targetValue(isShown: Boolean) = if (isShown) 1f else 0f
@@ -305,6 +350,48 @@ private fun HeadlinePill(
 }
 
 @Composable
+private fun HeadlineBriefPill(
+    startContent: @Composable () -> Unit,
+    endContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(modifier = modifier, contents = listOf(startContent, endContent)) {
+        measurables,
+        constraints ->
+        check(measurables.size == 2) { "The list passed to Layout.contents should have 2 contents" }
+        check(measurables[0].size == 1) { "HeadlinePill.startContent should emit exactly one node" }
+        check(measurables[1].size == 1) { "HeadlinePill.endContent should emit exactly one node" }
+        check(constraints.hasBoundedWidth) { "HeadlinePill should have a maxWidth" }
+        check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
+
+        val horizontalPadding = 8.dp.roundToPx()
+        val centerSize = constraints.maxHeight
+        val maxChildWidth =
+            ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
+        val minChildWidth =
+            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
+        val childConstraints =
+            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
+        val startPlaceable = measurables[0][0].measure(childConstraints)
+        val endPlaceable = measurables[1][0].measure(childConstraints)
+
+        val width = constraints.maxWidth
+
+        layout(width, centerSize) {
+            startPlaceable.placeRelative(
+                horizontalPadding,
+                (centerSize - startPlaceable.height) / 2,
+            )
+            // Start-align end placeable
+            endPlaceable.placeRelative(
+                width - maxChildWidth,
+                (centerSize - endPlaceable.height) / 2,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ContentScope.HeadlineItemContents(
     key: ElementKey,
     contents: List<HeadlineItemContent>,
@@ -320,7 +407,7 @@ private fun ContentScope.HeadlineItemContents(
         contents.forEachIndexed { i, content ->
             when (content) {
                 is HeadlineItemContent.IconItem -> {
-                    Icon(content.icon)
+                    Icon(content.icon, Modifier.size(22.dp))
                 }
                 is HeadlineItemContent.ImageViewItem -> {
                     StatusBarIcon { iconViewStore(content.iconKey) }

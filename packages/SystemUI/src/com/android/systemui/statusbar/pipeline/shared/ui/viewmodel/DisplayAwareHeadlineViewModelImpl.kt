@@ -47,7 +47,7 @@ constructor(
     override suspend fun onActivated() {
         coroutineScope {
             launch { iconViewStore.activate() }
-            launch { adapter.headlineItems.collect { delegateViewModel.updateItems(it) } }
+            launch { adapter.chips.collect { delegateViewModel.updateChips(it) } }
         }
     }
 

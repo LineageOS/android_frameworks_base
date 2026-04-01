@@ -23,6 +23,8 @@ import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.util.time.SystemClock
 
@@ -32,25 +34,35 @@ public interface HeadlineViewModel {
      * The STL state containing the current scene (item) and ongoing transitions.
      *
      * The current scene should be either the special [GoneScene] or the result of calling
-     * [HeadlineItemKey.toSceneKey] on one of the [items].
+     * [HeadlineItemKey.toSceneKey] on one of the [chips].
      */
     public val state: HoistedSceneTransitionLayoutState
 
     /**
-     * The different items in the Headline
+     * The different chips in the Headline
      *
-     * Important: The ViewModel is responsible for ensuring that [items] contains all items whose
+     * Important: The ViewModel is responsible for ensuring that [chips] contains all items whose
      * [associated scene][HeadlineItemKey.toSceneKey] is referenced by [state]. This means that when
      * removing an item from this list, one must first wait for any animation involving that item
      * before actually removing it from the list.
      */
-    public val items: List<HeadlineItem>
+    public val chips: List<HeadlineChipItemViewModel>
+
+    /**
+     * The different full-width briefs in the Headline
+     *
+     * Important: The ViewModel is responsible for ensuring that [briefs] contains all items whose
+     * [associated scene][HeadlineItemKey.toSceneKey] is referenced by [state]. This means that when
+     * removing an item from this list, one must first wait for any animation involving that item
+     * before actually removing it from the list.
+     */
+    public val briefs: List<HeadlineBriefItemViewModel>
 
     /**
      * Called when an item is clicked, whether it was shown as the current item/scene/pill or shown
      * as a dot indicator.
      */
-    public fun onItemClicked(item: HeadlineItem)
+    public fun onItemClicked(item: HeadlineItemViewModel)
 
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],
@@ -65,46 +77,12 @@ public interface HeadlineViewModel {
          * A special scene that indicates that Headline should be collapsed and should not show any
          * item.
          */
-        public val GoneScene: SceneKey =
-            HeadlineItemKey.None.toSceneKey(debugName = "HeadlineViewModel.GoneScene")
+        public val GoneScene: SceneKey = HeadlineItemKey.None.toSceneKey()
     }
 
     interface Factory {
         fun create(): HeadlineViewModel
     }
-}
-
-/** A single item in the Headline. */
-public interface HeadlineItem {
-    /** The unique key for this item. */
-    public val key: HeadlineItemKey
-
-    /**
-     * The contents shown to the left (in LTR) or right (in RTL) of the Headline.
-     *
-     * The first content in this list will be aligned with the start edge of the Headline, i.e. it
-     * will be either the left-most content in the Headline (in LTR) or the right-most content (in
-     * RTL).
-     *
-     * This is typically:
-     * - listOf(Icon(...))
-     * - listOf(Icon(...), Text(...))
-     * - listOf(Icon(...), Icon(...)*)
-     */
-    public val startContents: List<HeadlineItemContent>
-
-    /**
-     * The contents shown to the right (in LTR) or left (in RTL) of the Headline.
-     *
-     * The last content in this list will be aligned with the end edge of the Headline, i.e. it will
-     * be either the right-most content in the Headline (in LTR) or the left-most content (in RTL).
-     *
-     * This is typically:
-     * - listOf(Icon(...))
-     * - listOf(Text(...), Icon(...))
-     * - listOf(Icon(...), Icon(...)*)
-     */
-    public val endContents: List<HeadlineItemContent>
 }
 
 public sealed interface HeadlineItemContent {
@@ -126,33 +104,42 @@ public sealed interface HeadlineItemContent {
     public data class ImageViewItem(val iconKey: String) : HeadlineItemContent
 }
 
-/** A key associated to a [HeadlineItem]. */
-@JvmInline
-public value class HeadlineItemKey(public val key: Any) {
-    /** Convert this [HeadlineItemKey] into the associated [SceneKey]. */
-    public fun toSceneKey(): SceneKey = toSceneKey(key.toString())
+sealed interface HeadlineItemKey {
+    val key: Any
 
-    internal fun toSceneKey(debugName: String): SceneKey {
+    /** Convert this [HeadlineItemKey] into the associated [SceneKey]. */
+    fun toSceneKey(): SceneKey = toSceneKey(key.toString())
+
+    fun toSceneKey(debugName: String): SceneKey {
         return SceneKey(debugName, identity = this)
     }
 
-    override fun toString(): String {
-        return "HeadlineItemKey(key=$key)"
+    /** A key associated to a [HeadlineItemViewModel]. */
+    @JvmInline
+    value class HeadlineChipItemKey(override val key: Any) : HeadlineItemKey {
+        override fun toString(): String {
+            return "HeadlineChipItemKey(key=$key)"
+        }
     }
 
-    public companion object {
-        /**
-         * A special key that can be used to indicate that there is no item selected and the
-         * Headline should be collapsed.
-         */
-        public val None: HeadlineItemKey =
-            HeadlineItemKey(
-                object : Any() {
-                    override fun toString(): String {
-                        return "HeadlineItemKey.None"
-                    }
+    @JvmInline
+    value class HeadlineBriefItemKey(override val key: Any) : HeadlineItemKey {
+        override fun toString(): String {
+            return "HeadlineBriefItemKey(key=$key)"
+        }
+    }
+
+    /**
+     * A special key that can be used to indicate that there is no item selected and the Headline
+     * should be collapsed.
+     */
+    object None : HeadlineItemKey {
+        override val key: Any =
+            object : Any() {
+                override fun toString(): String {
+                    return "HeadlineItemKey.None"
                 }
-            )
+            }
     }
 }
 

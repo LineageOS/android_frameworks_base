@@ -28,6 +28,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.util.fastAny
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import javax.inject.Inject
 
@@ -39,33 +41,61 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
             onTransitionEnd = { pruneItems() },
             onSnap = { pruneItems() },
         )
-    private val _items: SnapshotStateList<HeadlineItem> = mutableStateListOf()
+
     private val keysToPrune: SnapshotStateSet<HeadlineItemKey> = mutableStateSetOf()
-    override val items: List<HeadlineItem> = _items
+    private val _chips: SnapshotStateList<HeadlineChipItemViewModel> = mutableStateListOf()
+    private val _briefs: SnapshotStateList<HeadlineBriefItemViewModel> = mutableStateListOf()
 
-    override fun updateItems(items: List<HeadlineItem>) {
-        val newKeys = items.map { it.key }.toSet()
+    override val chips: List<HeadlineChipItemViewModel> = _chips
+    override val briefs: List<HeadlineBriefItemViewModel> = _briefs
 
-        // Find the items that are deleted but still composed
+    override fun updateChips(chips: List<HeadlineChipItemViewModel>) {
+        val newKeys = chips.map { it.key }.toSet()
+
+        // Find the chips that are deleted but still composed
         val composedDeletedItems =
-            _items.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it) }
+            _chips.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it.key) }
 
-        _items.apply {
+        _chips.apply {
             clear()
 
-            // Add all new items, which are sorted by priority
-            addAll(items)
+            // Add all new chips, which are sorted by priority
+            addAll(chips)
 
-            // Add the deleted items while waiting for them to be pruned when safe to do so
+            // Add the deleted chips while waiting for them to be pruned when safe to do so
             addAll(composedDeletedItems)
         }
         keysToPrune.addAll(composedDeletedItems.map { it.key })
 
-        // Transition to the first new item
-        animateOrSnapTo(items.firstOrNull()?.key?.toSceneKey() ?: GoneScene)
+        // Transition to the first new item, prioritizing briefs
+        val targetScene = briefs.firstOrNull()?.key ?: chips.firstOrNull()?.key
+        animateOrSnapTo(targetScene?.takeIf { !keysToPrune.contains(it) }?.toSceneKey())
     }
 
-    override fun onItemClicked(item: HeadlineItem) {
+    override fun updateBriefs(briefs: List<HeadlineBriefItemViewModel>) {
+        val newKeys = briefs.map { it.key }.toSet()
+
+        // Find the briefs that are deleted but still composed
+        val composedDeletedItems =
+            _briefs.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it.key) }
+
+        _briefs.apply {
+            clear()
+
+            // Add all new briefs, which are sorted by priority
+            addAll(briefs)
+
+            // Add the deleted briefs while waiting for them to be pruned when safe to do so
+            addAll(composedDeletedItems)
+        }
+        keysToPrune.addAll(composedDeletedItems.map { it.key })
+
+        // Transition to the first new item, prioritizing briefs
+        val targetScene = briefs.firstOrNull()?.key ?: chips.firstOrNull()?.key
+        animateOrSnapTo(targetScene?.takeIf { !keysToPrune.contains(it) }?.toSceneKey())
+    }
+
+    override fun onItemClicked(item: HeadlineItemViewModel) {
         animateOrSnapTo(item.key.toSceneKey())
     }
 
@@ -89,18 +119,15 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
 
     private fun pruneItems() {
         // Clear items that are safe to remove
-        val keysSafeToPrune =
-            items
-                .filter { keysToPrune.contains(it.key) && !willItemSceneBeComposed(it) }
-                .map { it.key }
-                .toSet()
+        val keysSafeToPrune = keysToPrune.filter { !willItemSceneBeComposed(it) }.toSet()
 
-        _items.removeAll { keysSafeToPrune.contains(it.key) }
+        _chips.removeAll { keysSafeToPrune.contains(it.key) }
+        _briefs.removeAll { keysSafeToPrune.contains(it.key) }
         keysToPrune.removeAll(keysSafeToPrune)
     }
 
-    private fun willItemSceneBeComposed(item: HeadlineItem): Boolean {
-        val scene = item.key.toSceneKey()
+    private fun willItemSceneBeComposed(key: HeadlineItemKey): Boolean {
+        val scene = key.toSceneKey()
         return scene == state.currentScene ||
             state.currentTransitions.fastAny { it.fromContent == scene || it.toContent == scene }
     }
