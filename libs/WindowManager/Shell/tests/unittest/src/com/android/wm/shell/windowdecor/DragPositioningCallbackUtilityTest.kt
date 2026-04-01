@@ -1060,4 +1060,112 @@ class DragPositioningCallbackUtilityTest {
 
         assertTrue(changeBoundsResult.violatingSizeConstraints)
     }
+
+    @Test
+    fun isViolatingWidthConstraints_widthLessThanMin_decreasing_returnsTrue() {
+        val startingWidth = MIN_WIDTH - 2
+        val repositionedWidth = MIN_WIDTH - 4
+
+        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
+            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ false
+        )
+
+        assertTrue(result)
+    }
+
+    @Test
+    fun isViolatingWidthConstraints_widthLessThanMin_increasing_returnsFalse() {
+        val startingWidth = MIN_WIDTH - 4
+        val repositionedWidth = MIN_WIDTH - 2
+
+        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
+            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ false
+        )
+
+        assertFalse(result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
+    fun isViolatingWidthConstraints_widthMoreThanMax_increasing_returnsTrue() {
+        val startingWidth = STABLE_BOUNDS.width() + 10
+        val repositionedWidth = STABLE_BOUNDS.width() + 20
+
+        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
+            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ true
+        )
+
+        assertTrue(result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
+    fun isViolatingWidthConstraints_widthMoreThanMax_decreasing_returnsFalse() {
+        val startingWidth = STABLE_BOUNDS.width() + 20
+        val repositionedWidth = STABLE_BOUNDS.width() + 10
+
+        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
+            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ true
+        )
+
+        assertFalse(result)
+    }
+
+    @Test
+    fun isViolatingHeightConstraints_heightLessThanMin_decreasing_returnsTrue() {
+        val startingHeight = MIN_HEIGHT - 2
+        val repositionedHeight = MIN_HEIGHT - 4
+
+        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
+            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ false
+        )
+
+        assertTrue(result)
+    }
+
+    @Test
+    fun isViolatingHeightConstraints_heightLessThanMin_increasing_returnsFalse() {
+        val startingHeight = MIN_HEIGHT - 4
+        val repositionedHeight = MIN_HEIGHT - 2
+
+        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
+            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ false
+        )
+
+        assertFalse(result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
+    fun isViolatingHeightConstraints_heightMoreThanMax_increasing_returnsTrue() {
+        val startingHeight = STABLE_BOUNDS.height() + 10
+        val repositionedHeight = STABLE_BOUNDS.height() + 20
+
+        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
+            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ true
+        )
+
+        assertTrue(result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
+    fun isViolatingHeightConstraints_heightMoreThanMax_decreasing_returnsFalse() {
+        val startingHeight = STABLE_BOUNDS.height() + 20
+        val repositionedHeight = STABLE_BOUNDS.height() + 10
+
+        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
+            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
+            mockWindowDecoration, /* canEnterDesktopMode= */ true
+        )
+
+        assertFalse(result)
+    }
 }
