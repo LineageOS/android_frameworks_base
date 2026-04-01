@@ -500,6 +500,16 @@ flag {
 }
 
 flag {
+    name: "enable_disconnect_resize"
+    namespace: "lse_desktop_experience"
+    description: "Enable resizing desktop tasks on display disconnect to be proportional to their source display."
+    bug: "435443835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_display_disconnect_fullscreen"
     namespace: "lse_desktop_experience"
     description: "Enables shell-handled disconnect transition for fullscreen tasks"
