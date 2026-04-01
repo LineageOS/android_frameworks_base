@@ -38,11 +38,15 @@ class TaskContainerProperties(
      * TaskOrganizer.onTaskInfoChanged(). We should still update them on the container properties
      * when that happens, and also diff them below.
      */
-    fun updateFromTaskInfoChanged(info: RunningTaskInfo) {
+    fun updateFromTaskInfoChanged(info: RunningTaskInfo): Boolean {
+        if (taskInfo.equals(info)) {
+            return false
+        }
         // Update the task description for window decors/task backgrounds
         taskInfo.taskDescription = info.taskDescription
         // Update the PIP params
         taskInfo.pictureInPictureParams = info.pictureInPictureParams
+        return true
     }
 
     /** @see ContainerProperties.updateFromWindowChange */

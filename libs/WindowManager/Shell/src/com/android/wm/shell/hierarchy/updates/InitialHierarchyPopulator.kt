@@ -54,14 +54,12 @@ class InitialHierarchyPopulator(
 
     @VisibleForTesting
     fun onInit() {
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
-
         // Populate the initial hierarchy in order
         addInitialRootDisplayAreas(rootDisplayAreaOrganizer.getInitialRootDisplayAreas())
         addInitialTaskDisplayAreas(taskDisplayAreaOrganizer.getInitialTaskDisplayAreas())
         addInitialTasks(shellTaskOrganizer.getInitialTasks())
 
-        updater.notifyModes(Mode.UpdateContext(reason = "Initial population"), snapshot)
+        updater.notifyModes(Mode.UpdateContext(reason = "Initial population"))
     }
 
     @VisibleForTesting
