@@ -44,8 +44,8 @@ android_library {
         "res",
     ],
     srcs: [
-        "**/*.java",
-        "**/*.kt",
+        "src/**/*.java",
+        "src/**/*.kt",
     ],
     static_libs: [
         "WindowManager-Shell-shared-aidls",
