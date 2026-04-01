@@ -148,7 +148,6 @@ import com.android.systemui.deviceentry.shared.model.SuccessFaceAuthenticationSt
 import com.android.systemui.dreams.DreamOverlayCallbackController;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.dump.DumpsysTableLogger;
-import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardServiceShowLockscreenInteractor;
 import com.android.systemui.keyguard.domain.interactor.ShowWhileAwakeReason;
 import com.android.systemui.keyguard.shared.constants.TrustAgentUiEvent;
@@ -2623,7 +2622,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                     this::onSecureLockDeviceEnabledUpdated);
         }
 
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             mJavaAdapter.get().alwaysCollectFlow(
                     mKeyguardServiceShowLockscreenInteractor.get().getShowNowEvents(),
                     this::onKeyguardServiceShowLockscreenNowEvents

@@ -69,7 +69,6 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.dock.DockManager;
 import com.android.systemui.dreams.DreamOverlayStateController;
 import com.android.systemui.keyguard.DismissCallbackRegistry;
-import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
@@ -521,7 +520,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 this::consumeCanShowAlternateBouncer
         );
 
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             // Show the keyguard views whenever we've told WM that the lockscreen is visible.
             mJavaAdapter.alwaysCollectFlow(
                     mStatusBarKeyguardViewManagerInteractor.getKeyguardViewVisibility(),
@@ -1039,7 +1038,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 if (hideBouncerWhenShowing || needsFullscreenBouncer()) {
                     // We're removing "reset" in the refactor - bouncer will be hidden by the root
                     // cause of the "reset" calls.
-                    if (!KeyguardWmStateRefactor.isEnabled()) {
+                    if (!SceneContainerFlag.isEnabled()) {
                         hideBouncer(false /* destroyView */);
                     }
                 }
@@ -1692,7 +1691,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
             executeAfterKeyguardGoneAction();
         }
 
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             mKeyguardDismissTransitionInteractor.startDismissKeyguardTransition(
                     "SBKVM#keyguardAuthenticated");
         }

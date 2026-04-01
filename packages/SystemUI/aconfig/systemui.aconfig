@@ -829,13 +829,6 @@ flag {
 }
 
 flag {
-    name: "keyguard_wm_state_refactor"
-    namespace: "systemui"
-    description: "Enables refactored logic for SysUI+WM unlock/occlusion code paths"
-    bug: "278086361"
-}
-
-flag {
     name: "large_screen_qs_inline_power_menu"
     namespace: "systemui"
     description: "Enables an inline power menu for the QS Panel on large screens."

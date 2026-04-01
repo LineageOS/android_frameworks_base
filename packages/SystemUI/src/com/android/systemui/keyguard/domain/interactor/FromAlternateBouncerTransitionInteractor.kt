@@ -27,7 +27,6 @@ import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -174,11 +173,6 @@ constructor(
 
     private fun listenForAlternateBouncerToGone() {
         if (SceneContainerFlag.isEnabled) return
-        if (KeyguardWmStateRefactor.isEnabled) {
-            // Handled via #dismissAlternateBouncer.
-            return
-        }
-
         scope.launch {
             merge(
                     keyguardInteractor.isKeyguardGoingAway.filter { it }.map {}, // map to Unit

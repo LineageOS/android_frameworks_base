@@ -196,7 +196,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun wakefulnessLifecycle_dispatchFinishedWakingUpSetsSysUIflagToAWAKE() {
         // WakefulnessLifecycle is initialized to AWAKE initially, and won't emit a noop.
         wakefulnessLifecycle.dispatchFinishedGoingToSleep()
@@ -212,7 +212,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun wakefulnessLifecycle_dispatchStartedWakingUpSetsSysUIflagToWAKING() {
         wakefulnessLifecycle.dispatchStartedWakingUp(PowerManager.WAKE_REASON_UNKNOWN)
 
@@ -224,7 +224,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun wakefulnessLifecycle_dispatchFinishedGoingToSleepSetsSysUIflagToASLEEP() {
         wakefulnessLifecycle.dispatchFinishedGoingToSleep()
 
@@ -236,7 +236,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun wakefulnessLifecycle_dispatchStartedGoingToSleepSetsSysUIflagToGOING_TO_SLEEP() {
         wakefulnessLifecycle.dispatchStartedGoingToSleep(
             PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
@@ -262,7 +262,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_primaryUserNoVisibleBgUsersSupported_expectBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(true)
         `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(false)
@@ -273,7 +273,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_nonPrimaryUserNoVisibleBgUsersSupported_expectNoBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(false)
         `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(false)
@@ -284,7 +284,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_nonPrimaryBgUserVisibleBgUsersSupported_expectBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(false)
         `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(true)
@@ -296,7 +296,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_nonPrimaryFgUserVisibleBgUsersSupported_expectNoBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(false)
         `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(true)
@@ -308,7 +308,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun notifySysUiStateFlagsForAllDisplays_triggersUpdateInAllDisplays() =
         kosmos.testScope.runTest {
             kosmos.displayRepository.apply {
@@ -329,7 +329,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun updateSystemUiStateFlags_updatesAllNavBars() =
         kosmos.testScope.runTest {
             kosmos.displayRepository.apply {
@@ -349,11 +349,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_SCENE_CONTAINER,
-        Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE,
-        Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR,
-    )
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun onStatusBarTrackpadEvent_callsOnStatusBarOrLauncherTouched() =
         kosmos.testScope.runTest {
             val shadeDisplayId = 1
@@ -379,11 +375,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_SCENE_CONTAINER,
-        Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE,
-        Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR,
-    )
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun onStatusBarTouchEvent_withSceneFlag_callsOnStatusBarOrLauncherTouched() =
         kosmos.testScope.runTest {
             val shadeDisplayId = 1
@@ -403,7 +395,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun onStatusBarTouchEvent_withoutSceneFlag_onDifferentDisplayTouch_ignoresInput() =
         kosmos.testScope.runTest {
             val shadeDisplayId = 1
@@ -423,7 +415,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun onStatusBarTouchEvent_withoutSceneFlag_dispatchesToShadeDisplayPolicy() =
         kosmos.testScope.runTest {
             val shadeDisplayId = 1
@@ -443,7 +435,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun onStatusBarTouchEvent_withoutSceneFlag_onSameDisplayTouch_handlesInput() =
         kosmos.testScope.runTest {
             val shadeDisplayId = 0

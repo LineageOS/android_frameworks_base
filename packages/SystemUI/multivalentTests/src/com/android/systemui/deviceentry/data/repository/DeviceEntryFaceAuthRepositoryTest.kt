@@ -40,7 +40,6 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.InstanceId.fakeInstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.logging.uiEventLogger
-import com.android.systemui.Flags as AConfigFlags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.faceManager
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
@@ -199,10 +198,6 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
             .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
         whenever(bypassController.bypassEnabled).thenReturn(true)
         underTest = kosmos.deviceEntryFaceAuthRepositoryImpl()
-
-        if (!SceneContainerFlag.isEnabled) {
-            mSetFlagsRule.disableFlags(AConfigFlags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
-        }
     }
 
     @Test

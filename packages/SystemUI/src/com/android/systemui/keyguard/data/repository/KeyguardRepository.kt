@@ -112,7 +112,7 @@ interface KeyguardRepository {
     /**
      * Observable for the signal that keyguard is about to go away.
      *
-     * TODO(b/278086361): Remove once KEYGUARD_WM_STATE_REFACTOR flag is removed.
+     * TODO(b/278086361): Remove once scene_container flag is removed.
      */
     @Deprecated(
         "Use KeyguardTransitionInteractor flows instead. The closest match for 'going " +
@@ -237,11 +237,11 @@ interface KeyguardRepository {
     /**
      * Emits after the keyguard is done animating away.
      *
-     * TODO(b/278086361): Remove once KEYGUARD_WM_STATE_REFACTOR flag is removed.
+     * TODO(b/278086361): Remove once scene_container flag is removed.
      */
     @Deprecated(
         "Use KeyguardTransitionInteractor flows instead. The closest match for " +
-            "'keyguardDoneAnimationsFinished' is when the GONE transition is finished."
+            "'keyguardDoneAnimationsFinished' is when the Scenes.Gone transition is finished."
     )
     val keyguardDoneAnimationsFinished: Flow<Unit>
 
@@ -302,11 +302,11 @@ interface KeyguardRepository {
     /**
      * Updates signal that the keyguard done animations are finished
      *
-     * TODO(b/278086361): Remove once KEYGUARD_WM_STATE_REFACTOR flag is removed.
+     * TODO(b/278086361): Remove once scene_container flag is removed.
      */
     @Deprecated(
         "Use KeyguardTransitionInteractor flows instead. The closest match for " +
-            "'keyguardDoneAnimationsFinished' is when the GONE transition is finished."
+            "'keyguardDoneAnimationsFinished' is when the Scenes.Gone transition is finished."
     )
     fun keyguardDoneAnimationsFinished()
 
