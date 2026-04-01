@@ -1444,10 +1444,12 @@ public abstract class WMShellModule {
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             MultiDisplayDragMoveIndicatorSurface.Factory
                     multiDisplayDragMoveIndicatorSurfaceFactory,
-            ShellDesktopState shellDesktopState) {
+            ShellDesktopState shellDesktopState,
+            DesksController desksController) {
         return new MultiDisplayDragMoveIndicatorController(
                 displayController, rootTaskDisplayAreaOrganizer,
-                multiDisplayDragMoveIndicatorSurfaceFactory, shellDesktopState);
+                multiDisplayDragMoveIndicatorSurfaceFactory, shellDesktopState,
+                desksController);
     }
 
     @WMSingleton
