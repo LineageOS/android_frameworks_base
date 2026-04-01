@@ -257,6 +257,31 @@ public class TouchExplorerTest {
     }
 
     /**
+     * Test the case where a CANCEL event is received while touch exploring.
+     * Ensure the internal state is cleared appropriately.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_TOUCH_EXPLORER_STATE_LOCKUP_ON_CANCEL)
+    public void testCancelEventDuringTouchExploring_clearsStateAndCallsAms() {
+        // Enters TouchExploring state
+        goFromStateClearTo(STATE_TOUCH_EXPLORING_1FINGER);
+        // Wait for transition to touch exploring state
+        mHandler.fastForward(2 * USER_INTENT_TIMEOUT);
+
+        assertState(STATE_TOUCH_EXPLORING);
+
+        // Cancel the interaction (simulating folding the device or screen off)
+        send(cancelEvent());
+
+        // The state should immediately revert to CLEAR and AMS should be notified.
+        assertState(STATE_CLEAR);
+        verify(mMockAms).onTouchInteractionEnd();
+
+        // Verify that the event stream is closed with a hover exit event.
+        assertCapturedEvents(ACTION_HOVER_ENTER, ACTION_HOVER_EXIT);
+    }
+
+    /**
      * Test the case where ACTION_POINTER_DOWN is followed by a number of ACTION_MOVE events that do
      * not change the coordinates.
      */
