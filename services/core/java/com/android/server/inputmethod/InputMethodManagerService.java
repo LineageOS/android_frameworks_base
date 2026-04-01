@@ -1617,11 +1617,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
         if (mIsInteractive && clientToBeReset != null) {
             final ClientState cs = mClientController.getClient(clientToBeReset.asBinder());
-            if (cs == null) {
-                // The client is already gone.
-                return;
+            if (cs != null) {
+                cs.mClient.scheduleStartInputIfNecessary(newUserData.mInFullscreenMode);
             }
-            cs.mClient.scheduleStartInputIfNecessary(newUserData.mInFullscreenMode);
         }
 
         if (Flags.warmWorkProfileIme()) {
