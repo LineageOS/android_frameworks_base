@@ -200,6 +200,16 @@ flag {
 }
 
 flag {
+    name: "enable_attach_drag_indicator_to_desk"
+    namespace: "lse_desktop_experience"
+    description: "Attaches MultiDisplayDragMoveIndicatorSurface to the desk hierarchy to ensure correct layering."
+    bug: "468282531"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_auto_recovery_from_self_kill"
     namespace: "lse_desktop_experience"
     description: "Automatically recovers apps from killing themselves on display moves"
