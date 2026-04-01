@@ -18,16 +18,14 @@ package com.android.systemui.notifications.content.shared.model
 
 import android.annotation.CurrentTimeMillisLong
 import android.annotation.ElapsedRealtimeLong
-import android.app.Notification
 import android.app.Notification.ResolvedCompactContent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.annotation.ColorInt
 import com.android.internal.widget.NotificationProgressModel
+import com.android.systemui.notifications.content.shared.toRedactedString
 import com.android.systemui.notifications.shared.ImageModel
-import com.android.systemui.notifications.shared.ImageResult
-import com.android.systemui.notifications.shared.LazyImage
 import com.android.systemui.notifications.shared.Metric
 
 data class PromotedNotificationContentModels(
@@ -217,52 +215,5 @@ data class PromotedNotificationContentModel(
             "verificationIcon=$verificationIcon, " +
             "verificationText=$verificationText, " +
             "newProgress=$newProgress)")
-    }
-
-    private fun CharSequence.toRedactedString(): String = "[$length]"
-
-    private fun NotifIcon.toRedactedString(): String =
-        when (this) {
-            is NotifIcon.SmallIcon -> "SmallIcon(${imageModel.toRedactedString()})"
-            is NotifIcon.AppIcon -> "AppIcon([${drawable.javaClass.simpleName}])"
-        }
-
-    private fun ImageModel.toRedactedString(): String {
-        return when (this) {
-            is LazyImage -> this.toRedactedString()
-            else -> this.toString()
-        }
-    }
-
-    private fun LazyImage.toRedactedString(): String {
-        return ("LazyImage(" +
-            "icon=[${icon.javaClass.simpleName}], " +
-            "sizeClass=$sizeClass, " +
-            "transform=$transform, " +
-            "result=${result?.toRedactedString()})")
-    }
-
-    private fun ImageResult.toRedactedString(): String {
-        return when (this) {
-            is ImageResult.Empty -> this.toString()
-            is ImageResult.Image -> "Image(drawable=[${drawable.javaClass.simpleName}])"
-        }
-    }
-
-    private fun ResolvedCompactContent.toRedactedString(): String {
-        return when (this) {
-            is Notification.ResolvedBasicCompactContent -> this.toRedactedString()
-            else -> "${this::class.qualifiedName} (missing toRedactedString)"
-        }
-    }
-
-    private fun Notification.ResolvedBasicCompactContent.toRedactedString(): String {
-        return ("ResolvedBasicCompactContent(" +
-            "icon=${this.icon}, " +
-            "text=${this.text?.toRedactedString()})")
-    }
-
-    private fun Notification.Metric.MetricValue.toRedactedString(): String {
-        return this::class.simpleName!!
     }
 }

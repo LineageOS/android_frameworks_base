@@ -68,7 +68,7 @@ import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionR
 import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.scene.data.repository.sceneContainerRepository
 import com.android.systemui.scene.data.repository.setSceneTransition

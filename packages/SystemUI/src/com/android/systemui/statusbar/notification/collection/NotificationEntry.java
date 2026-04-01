@@ -69,9 +69,10 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.ContrastColorUtil;
+import com.android.systemui.notifications.content.shared.model.NotificationBriefContentModel;
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels;
 import com.android.systemui.notifications.stack.shared.PriorityBucket;
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.statusbar.InflationTask;
 import com.android.systemui.statusbar.notification.NmSummarizationAllFlag;
 import com.android.systemui.statusbar.notification.collection.NotifCollection.CancellationReason;
@@ -205,9 +206,10 @@ public final class NotificationEntry extends ListEntry {
      */
     private boolean mIsDemoted = false;
 
-    // TODO(b/377565433): maybe store this in NotificationContentModel now that
+    // TODO(b/377565433): maybe store these in NotificationContentModel now that
     //  NotificationRowContentBinderRefactor has been inlined.
-    private PromotedNotificationContentModels mPromotedNotificationContentModels;
+    @Nullable private PromotedNotificationContentModels mPromotedNotificationContentModels;
+    @Nullable private NotificationBriefContentModel mNotificationBriefContentModel;
 
     private static final boolean isFsiRequestedButDenied(StatusBarNotification sbn) {
         if (sbn == null) {
@@ -1090,6 +1092,8 @@ public final class NotificationEntry extends ListEntry {
         HeadsUpStatusBarModel headsUpStatusBarModel = contentModel.getHeadsUpStatusBarModel();
         this.mHeadsUpStatusBarText.setValue(headsUpStatusBarModel.getPrivateText());
         this.mHeadsUpStatusBarTextPublic.setValue(headsUpStatusBarModel.getPublicText());
+        setPromotedNotificationContentModels(contentModel.getPromotedContent());
+        setNotificationBriefContentModel(contentModel.getBriefContent());
     }
 
     /**
@@ -1111,9 +1115,22 @@ public final class NotificationEntry extends ListEntry {
      * Sets the content needed to render this notification as a promoted notification on various
      * surfaces (like status bar chips and AOD).
      */
+    @VisibleForTesting
     public void setPromotedNotificationContentModels(
             @Nullable PromotedNotificationContentModels promotedNotificationContentModels) {
         this.mPromotedNotificationContentModels = promotedNotificationContentModels;
+    }
+
+    /** Gets the content needed to render this notification as a brief. */
+    public NotificationBriefContentModel getNotificationBriefContentModel() {
+        return mNotificationBriefContentModel;
+    }
+
+    /** Sets the content needed to render this notification as a brief. */
+    @VisibleForTesting
+    public void setNotificationBriefContentModel(
+            @Nullable NotificationBriefContentModel notificationBriefContentModel) {
+        this.mNotificationBriefContentModel = notificationBriefContentModel;
     }
 
     public @Nullable String getSummarization() {

@@ -20,11 +20,10 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.forEach
 import kotlinx.coroutines.flow.map
 
 val Kosmos.headsUpNotificationRepository by Fixture { FakeHeadsUpNotificationRepository() }

@@ -17,12 +17,21 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.widget.ImageView
+import com.android.systemui.common.shared.model.Text.Loaded
+import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineBriefItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
+import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -36,7 +45,8 @@ constructor(
     @DisplayAware private val adapter: HeadlineItemsAdapter,
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
     private val delegateViewModel: MutableHeadlineViewModel,
-) : HeadlineViewModel by delegateViewModel, HydratedActivatable() {
+    private val briefsInteractor: NotificationBriefsInteractor,
+) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
     private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
         iconViewStoreFactory.create(thisDisplayId)
 
@@ -48,8 +58,31 @@ constructor(
         coroutineScope {
             launch { iconViewStore.activate() }
             launch { adapter.chips.collect { delegateViewModel.updateChips(it) } }
+            launch {
+                briefsInteractor.currentBrief.collect { brief ->
+                    delegateViewModel.updateBriefs(
+                        brief?.let { listOf(briefItem(it)) } ?: emptyList()
+                    )
+                }
+            }
         }
     }
+
+    private fun briefItem(brief: NotificationBriefModel) =
+        HeadlineBriefItemViewModel(
+            key = HeadlineBriefItemKey(brief.key),
+            startContents =
+                buildList {
+                    brief.model.icon?.drawable?.also { add(IconItem(it.asIcon())) }
+                    brief.model.title?.also { add(TextItem(Loaded(it.toString()))) }
+                },
+            endContents =
+                brief.model.text?.let { listOf(TextItem(Loaded(it.toString()))) } ?: emptyList(),
+            clickBehavior =
+                OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification {
+                    enqueueOnActivatedScope { briefsInteractor.requestBriefToHeadsUp(brief.key) }
+                },
+        )
 
     @AssistedFactory
     interface Factory : HeadlineViewModel.Factory {

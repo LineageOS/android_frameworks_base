@@ -27,7 +27,7 @@ import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepos
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.data.repository.notificationsKeyguardViewStateRepository

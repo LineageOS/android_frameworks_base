@@ -43,7 +43,7 @@ import com.android.internal.widget.ImageMessageConsumer
 import com.android.server.notification.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.NotifInflation
-import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.InflationTask
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -100,6 +100,7 @@ constructor(
     private val notifLayoutInflaterFactoryProvider: NotifLayoutInflaterFactory.Provider,
     private val headsUpStyleProvider: HeadsUpStyleProvider,
     private val promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+    private val notificationBriefContentExtractor: NotificationBriefContentExtractor,
     private val logger: NotificationRowContentBinderLogger,
 ) : NotificationRowContentBinder {
     private var inflateSynchronously = false
@@ -148,6 +149,7 @@ constructor(
                 notifLayoutInflaterFactoryProvider,
                 headsUpStyleProvider,
                 promotedNotificationContentExtractor,
+                notificationBriefContentExtractor,
                 logger,
             )
         if (inflateSynchronously) {
@@ -168,6 +170,7 @@ constructor(
         packageContext: Context,
         smartRepliesInflater: SmartReplyStateInflater,
         promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+        notificationBriefContentExtractor: NotificationBriefContentExtractor,
     ): InflationProgress {
         val systemUIContext = row.context
         val result =
@@ -183,6 +186,7 @@ constructor(
                 headsUpStyleProvider = headsUpStyleProvider,
                 conversationProcessor = conversationProcessor,
                 promotedNotificationContentExtractor = promotedNotificationContentExtractor,
+                notificationBriefContentExtractor = notificationBriefContentExtractor,
                 logger = logger,
             )
         inflateSmartReplyViews(
@@ -370,6 +374,7 @@ constructor(
         private val notifLayoutInflaterFactoryProvider: NotifLayoutInflaterFactory.Provider,
         private val headsUpStyleProvider: HeadsUpStyleProvider,
         private val promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+        private val notificationBriefContentExtractor: NotificationBriefContentExtractor,
         private val logger: NotificationRowContentBinderLogger,
     ) : AsyncTask<Void, Void, Result<InflationProgress>>(), InflationCallback, InflationTask {
         private val context: Context
@@ -443,6 +448,7 @@ constructor(
                     headsUpStyleProvider = headsUpStyleProvider,
                     conversationProcessor = conversationProcessor,
                     promotedNotificationContentExtractor = promotedNotificationContentExtractor,
+                    notificationBriefContentExtractor = notificationBriefContentExtractor,
                     logger = logger,
                 )
             logger.logAsyncTaskProgress(
@@ -589,7 +595,6 @@ constructor(
         val rowImageInflater: RowImageInflater,
         val remoteViews: NewRemoteViews,
         val contentModel: NotificationContentModel,
-        val promotedContent: PromotedNotificationContentModels?,
     ) {
 
         var inflatedContentView: View? = null
@@ -678,6 +683,7 @@ constructor(
             headsUpStyleProvider: HeadsUpStyleProvider,
             conversationProcessor: ConversationNotificationProcessor,
             promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+            notificationBriefContentExtractor: NotificationBriefContentExtractor,
             logger: NotificationRowContentBinderLogger,
         ): InflationProgress {
             val rowImageInflater =
@@ -705,6 +711,14 @@ constructor(
                             "extracted promoted notification content: ${it?.toRedactedString()}",
                         )
                     }
+
+            val briefContent =
+                notificationBriefContentExtractor.extractContent(entry, imageModelProvider).also {
+                    logger.logAsyncTaskProgress(
+                        entry.logKey,
+                        "extracted notification brief content: ${it.toRedactedString()}",
+                    )
+                }
 
             // process conversations and extract the messaging style
             val messagingStyle =
@@ -783,6 +797,8 @@ constructor(
                     headsUpStatusBarModel = headsUpStatusBarModel,
                     singleLineViewModel = singleLineViewModel,
                     publicSingleLineViewModel = publicSingleLineViewModel,
+                    promotedContent = promotedContent,
+                    briefContent = briefContent,
                 )
 
             return InflationProgress(
@@ -790,7 +806,6 @@ constructor(
                 rowImageInflater = rowImageInflater,
                 remoteViews = remoteViews,
                 contentModel = contentModel,
-                promotedContent = promotedContent,
             )
         }
 
@@ -1549,7 +1564,6 @@ constructor(
             row.mImageModelIndex = result.rowImageInflater.getNewImageIndex()
 
             entry.setContentModel(result.contentModel)
-            entry.promotedNotificationContentModels = result.promotedContent
 
             result.inflatedSmartReplyState?.let { row.privateLayout.setInflatedSmartReplyState(it) }
 

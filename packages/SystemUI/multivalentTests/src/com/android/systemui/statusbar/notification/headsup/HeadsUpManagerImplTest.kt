@@ -36,7 +36,8 @@ import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.briefs.shared.EnableNotifBriefs
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
@@ -1145,6 +1146,107 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         // THEN the dropped entry (C) is automatically cleared
         assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entryC)
     }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_qsFullscreen_returnsRequested() =
+        kosmos.runTest {
+            // GIVEN
+            kosmos.shadeTestUtil.setQsFullscreen(true)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.PinnedBySystem)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_keyguardBypass_returnsRequested() =
+        kosmos.runTest {
+            // GIVEN
+            whenever(kosmos.keyguardBypassController.bypassEnabled).thenReturn(true)
+            statusBarStateController.setState(StatusBarState.KEYGUARD)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.PinnedBySystem)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_hasFSI_notUnpinned_returnsRequested() =
+        kosmos.runTest {
+            // GIVEN
+            val entry = HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.PinnedBySystem)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_hasFSI_wasUnpinned_downgradesToBriefing() =
+        kosmos.runTest {
+            // GIVEN
+            val entry = HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+            underTest.showNotification(entry)
+
+            // WHEN
+            val headsUpEntry = underTest.getHeadsUpEntry(entry.key)!!
+            headsUpEntry.mWasUnpinned = true
+            // Force update
+            underTest.updateNotification(entry.key, PinnedStatus.PinnedBySystem)
+
+            // THEN (downgraded to Briefing because SHADE and not expanded is default)
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.Briefing)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_shadeNotExpanded_downgradesToBriefing() =
+        kosmos.runTest {
+            // GIVEN
+            statusBarStateController.setState(StatusBarState.SHADE)
+            kosmos.shadeTestUtil.setShadeExpansion(0f)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.Briefing)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_shadeExpanded_downgradesToNotPinned() =
+        kosmos.runTest {
+            // GIVEN
+            statusBarStateController.setState(StatusBarState.SHADE)
+            kosmos.shadeTestUtil.setShadeExpansion(1f)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.NotPinned)
+        }
 
     private fun createStickyEntry(id: Int): NotificationEntry {
         val notif =

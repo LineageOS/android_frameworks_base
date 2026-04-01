@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.notifications.visualalerts.headsup.shared
+package com.android.systemui.notifications.visualalerts.shared
 
 /**
  * A status representing whether and how a notification is pinned.
@@ -23,8 +23,11 @@ package com.android.systemui.notifications.visualalerts.headsup.shared
  *   stay on top of the screen.
  */
 enum class PinnedStatus(val isPinned: Boolean) {
-    /** This notification is not pinned. */
+    /** This notification is not pinned and not briefing. */
     NotPinned(isPinned = false),
+
+    /** This notification is briefing. */
+    Briefing(isPinned = false),
 
     /**
      * This notification is pinned by the system - likely because when the notification was added or

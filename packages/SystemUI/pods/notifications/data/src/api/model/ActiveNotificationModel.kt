@@ -18,6 +18,7 @@ package com.android.systemui.notifications.data.model
 import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import com.android.internal.logging.InstanceId
+import com.android.systemui.notifications.content.shared.model.NotificationBriefContentModel
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.notifications.stack.shared.PriorityBucket
 
@@ -98,10 +99,15 @@ data class ActiveNotificationModel(
     /** The call type set on the notification. */
     val callType: CallType,
     /**
-     * The content needed to render this as a promoted notification on various surfaces, or null if
-     * this notification cannot be rendered as a promoted notification.
+     * The content needed to render this as a promoted notification on various surfaces, or `null`
+     * if this notification cannot be rendered as a promoted notification.
      */
     val promotedContent: PromotedNotificationContentModels?,
+    /**
+     * The content needed to render this as a brief on various surfaces, or `null` if this
+     * notification cannot be rendered as a brief.
+     */
+    val briefContent: NotificationBriefContentModel?,
     /** True if this notification set the "requested promotion?" extra and false otherwise. */
     val requestedPromotion: Boolean,
     /** True if this notification set the "is screen share" extra and false otherwise. */

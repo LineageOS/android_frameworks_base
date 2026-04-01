@@ -42,26 +42,22 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
             onTransitionEnd = { pruneItems() },
             onSnap = { pruneItems() },
         )
-
     private val keysToPrune: SnapshotStateSet<HeadlineItemKey> = mutableStateSetOf()
-    private val _chips: SnapshotStateList<HeadlineChipItemViewModel> = mutableStateListOf()
-    private val _briefs: SnapshotStateList<HeadlineBriefItemViewModel> = mutableStateListOf()
+    override val briefs: SnapshotStateList<HeadlineBriefItemViewModel> = mutableStateListOf()
+    override val chips: SnapshotStateList<HeadlineChipItemViewModel> = mutableStateListOf()
 
-    override val chips: List<HeadlineChipItemViewModel> = _chips
-    override val briefs: List<HeadlineBriefItemViewModel> = _briefs
-
-    override fun updateChips(chips: List<HeadlineChipItemViewModel>) {
-        val newKeys = chips.map { it.key }.toSet()
+    override fun updateChips(newChips: List<HeadlineChipItemViewModel>) {
+        val newKeys = newChips.map { it.key }.toSet()
 
         // Find the chips that are deleted but still composed
         val composedDeletedItems =
-            _chips.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it.key) }
+            chips.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it.key) }
 
-        _chips.apply {
+        chips.apply {
             clear()
 
             // Add all new chips, which are sorted by priority
-            addAll(chips)
+            addAll(newChips)
 
             // Add the deleted chips while waiting for them to be pruned when safe to do so
             addAll(composedDeletedItems)
@@ -69,22 +65,22 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         keysToPrune.addAll(composedDeletedItems.map { it.key })
 
         // Transition to the first new item, prioritizing briefs
-        val targetScene = briefs.firstOrNull()?.key ?: chips.firstOrNull()?.key
+        val targetScene = briefs.firstOrNull()?.key ?: newChips.firstOrNull()?.key
         animateOrSnapTo(targetScene?.takeIf { !keysToPrune.contains(it) }?.toSceneKey())
     }
 
-    override fun updateBriefs(briefs: List<HeadlineBriefItemViewModel>) {
-        val newKeys = briefs.map { it.key }.toSet()
+    override fun updateBriefs(newBriefs: List<HeadlineBriefItemViewModel>) {
+        val newKeys = newBriefs.map { it.key }.toSet()
 
         // Find the briefs that are deleted but still composed
         val composedDeletedItems =
-            _briefs.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it.key) }
+            briefs.filter { !newKeys.contains(it.key) && willItemSceneBeComposed(it.key) }
 
-        _briefs.apply {
+        briefs.apply {
             clear()
 
             // Add all new briefs, which are sorted by priority
-            addAll(briefs)
+            addAll(newBriefs)
 
             // Add the deleted briefs while waiting for them to be pruned when safe to do so
             addAll(composedDeletedItems)
@@ -92,7 +88,7 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         keysToPrune.addAll(composedDeletedItems.map { it.key })
 
         // Transition to the first new item, prioritizing briefs
-        val targetScene = briefs.firstOrNull()?.key ?: chips.firstOrNull()?.key
+        val targetScene = newBriefs.firstOrNull()?.key ?: chips.firstOrNull()?.key
         animateOrSnapTo(targetScene?.takeIf { !keysToPrune.contains(it) }?.toSceneKey())
     }
 
@@ -137,8 +133,8 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         // Clear items that are safe to remove
         val keysSafeToPrune = keysToPrune.filter { !willItemSceneBeComposed(it) }.toSet()
 
-        _chips.removeAll { keysSafeToPrune.contains(it.key) }
-        _briefs.removeAll { keysSafeToPrune.contains(it.key) }
+        chips.removeAll { keysSafeToPrune.contains(it.key) }
+        briefs.removeAll { keysSafeToPrune.contains(it.key) }
         keysToPrune.removeAll(keysSafeToPrune)
     }
 

@@ -17,7 +17,7 @@
 package com.android.systemui.notifications.visualalerts.headsup.data.repository
 
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import kotlinx.coroutines.flow.StateFlow
 
 /** Representation of a top-level heads up row. */

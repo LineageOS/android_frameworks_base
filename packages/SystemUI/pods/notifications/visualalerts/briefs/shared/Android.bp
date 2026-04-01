@@ -15,6 +15,7 @@
 
 package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+    default_visibility: [":__subpackages__"],
 }
 
 java_library {
@@ -27,4 +28,9 @@ java_library {
         "com_android_systemui_flags_lib",
         // go/keep-sorted end
     ],
+}
+
+filegroup {
+    name: "com.android.systemui.notifications.visualalerts.briefs.shared_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
 }

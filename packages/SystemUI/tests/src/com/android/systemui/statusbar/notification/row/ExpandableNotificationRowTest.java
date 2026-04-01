@@ -69,7 +69,7 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.SysuiTestableContext;
 import com.android.systemui.flags.EnableSceneContainer;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
