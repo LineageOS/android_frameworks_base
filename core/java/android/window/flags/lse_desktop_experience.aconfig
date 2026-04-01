@@ -1072,6 +1072,16 @@ flag {
 }
 
 flag {
+    name: "new_app_window_animations_full_opacity"
+    namespace: "lse_desktop_experience"
+    description: "Adds new app window (launch, close, minimize, unminimize) animations using only full window opacity."
+    bug: "481403078"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "prioritize_visible_task_display_over_source"
     namespace: "lse_desktop_experience"
     description: "When enabled enabled prioritizes the display of the visible task over the /n"
