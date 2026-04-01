@@ -226,10 +226,6 @@ public final class HsumBootUserInitializer {
             return;
         }
 
-        t.traceBegin("demoteMainUserIfNeeded");
-        demoteMainUserIfNeeded(t, mainUserId);
-        t.traceEnd();
-
         if (mShouldCreateInitialAdminUser) {
             createAdminUserIfNeeded(t);
             return;
@@ -252,51 +248,7 @@ public final class HsumBootUserInitializer {
                 }
                 return;
             }
-            if (!promoteAdminUserToMainUserIfNeeded(t)) {
-                createInitialUser(/* isMainUser= */ true);
-            }
-        } finally {
-            t.traceEnd();
-        }
-    }
-
-    private boolean promoteAdminUserToMainUserIfNeeded(TimingsTraceAndSlog t) {
-        t.traceBegin("promoteAdminUserToMainUserIfNeeded");
-        try {
-            var filter = getFullAdminFilter();
-            var admins = mUms.getUsers(filter);
-            int numberAdmins = admins.size();
-            for (int i = 0; i < numberAdmins; i++) {
-                var admin = admins.get(i);
-                Slogf.i(TAG, "Promoting admin user (%d) as main user", admin.id);
-                if (!mUms.setMainUser(admin.id)) {
-                    Slogf.e(TAG, "Failed to promote admin user (%d) as main user", admin.id);
-                    continue;
-                }
-                return true;
-            }
-            if (DEBUG) {
-                Slogf.d(TAG, "No existing admin was promoted as main user (admins=%s)", admins);
-            }
-            return false;
-        } finally {
-            t.traceEnd();
-        }
-    }
-
-    private void demoteMainUserIfNeeded(TimingsTraceAndSlog t, @UserIdInt int mainUserId) {
-        if (mainUserId == UserHandle.USER_NULL) {
-            if (DEBUG) {
-                Slogf.d(TAG, "demoteMainUserIfNeeded(): didn't find MainUser");
-            }
-            return;
-        }
-        t.traceBegin("demoteMainUserIfNeeded");
-        try {
-            Slogf.i(TAG, "Demoting main user (%d)", mainUserId);
-            if (!mUms.demoteMainUser()) {
-                Slogf.wtf(TAG, "Failed to demote main user");
-            }
+            createInitialUser(/* isMainUser= */ true);
         } finally {
             t.traceEnd();
         }
@@ -422,9 +374,7 @@ public final class HsumBootUserInitializer {
         pw.print(" config_isMainUserPermanentAdmin: ");
         pw.print(res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
         pw.print(" " + SYSPROP_DESIGNATE_MAIN_USER + ": ");
-        pw.print(SystemProperties.get(SYSPROP_DESIGNATE_MAIN_USER, "N/A"));
-        pw.print(" flag_demote_main_user: ");
-        pw.println(Flags.demoteMainUser());
+        pw.println(SystemProperties.get(SYSPROP_DESIGNATE_MAIN_USER, "N/A"));
 
         pw.print("Create initial user on boot: ");
         pw.println(createInitialAdminUserOnBoot(context));
@@ -530,14 +480,9 @@ public final class HsumBootUserInitializer {
                     res.getBoolean(R.bool.config_experimental_designateMainUser),
                     res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
         }
-        // Ignore devices that should not create a main user while flag is not ramped up yet
-        // TODO(b/402486365): remove this workaround after flag is ramped up
-        if (!Flags.demoteMainUser()
-                && res.getBoolean(R.bool.config_createInitialAdminUserOnHsum)
-                && !defaultValue) {
+        if (res.getBoolean(R.bool.config_createInitialAdminUserOnHsum) && !defaultValue) {
             Slogf.i(TAG, "designateMainUserOnBoot(): overriding defaultValue to true (because "
-                    + "Flags.demoteMainUser()=%b and config_createInitialAdminUserOnHsum=%b)",
-                    Flags.demoteMainUser(),
+                    + "config_createInitialAdminUserOnHsum=%b)",
                     res.getBoolean(R.bool.config_createInitialAdminUserOnHsum));
             defaultValue = true;
         }

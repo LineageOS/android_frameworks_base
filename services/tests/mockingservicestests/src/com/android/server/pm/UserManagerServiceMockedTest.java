@@ -25,10 +25,7 @@ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.UserInfo.FLAG_ADMIN;
 import static android.content.pm.UserInfo.FLAG_FULL;
-import static android.content.pm.UserInfo.flagsToString;
 import static android.multiuser.Flags.FLAG_BLOCK_PRIVATE_SPACE_CREATION;
-import static android.multiuser.Flags.FLAG_CREATE_INITIAL_USER;
-import static android.multiuser.Flags.FLAG_DEMOTE_MAIN_USER;
 import static android.multiuser.Flags.FLAG_HSU_NOT_ADMIN;
 import static android.multiuser.Flags.FLAG_USER_FILTER_REFACTORING;
 import static android.os.UserHandle.USER_NULL;
@@ -51,9 +48,6 @@ import static android.os.UserManager.USER_TYPE_PROFILE_SUPERVISING;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
-import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_DEMOTE_MAIN_USER;
-import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_PROMOTE_MAIN_USER;
 import static com.android.server.pm.UserManagerService.HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE;
 import static com.android.server.pm.UserManagerService.HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER;
 
@@ -115,7 +109,6 @@ import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.am.UserState;
 import com.android.server.locksettings.LockSettingsInternal;
-import com.android.server.pm.UserJourneyLogger.UserJourney;
 import com.android.server.pm.UserManagerService.BootStrategy;
 import com.android.server.pm.UserManagerService.UserData;
 import com.android.server.storage.DeviceStorageMonitorInternal;
@@ -1230,101 +1223,6 @@ public final class UserManagerServiceMockedTest {
                 .that(mUms.canSwitchToHeadlessSystemUser()).isFalse();
     }
 
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser() {
-        assumeMainUserIsNotTheSystemUser();
-        UserInfo mainUser = createMainUser();
-        int mainUserId = mainUser.id;
-        int flagsBefore = mainUser.flags;
-
-        boolean demoted = mUms.demoteMainUser();
-
-        // assert call itself
-        expect.withMessage("demoteMainUser()").that(demoted).isTrue();
-
-        // assert getMainUserId()
-        expect.withMessage("getMainUserId()").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert flags changed
-        UserInfo demotedMainUser = mUms.getUserInfo(mainUserId);
-        assertWithMessage("getUserInfo(%s)", mainUserId).that(demotedMainUser).isNotNull();
-        Log.d(TAG, "Demoted main user: " + demotedMainUser);
-        int expectedFlags = flagsBefore ^ UserInfo.FLAG_MAIN;
-        int actualFlags = demotedMainUser.flags;
-        expect.withMessage("flags of user %s after demotion (where %s=%s and %s=%s)", mainUserId,
-                expectedFlags, flagsToString(expectedFlags),
-                actualFlags, flagsToString(actualFlags))
-                .that(actualFlags).isEqualTo(expectedFlags);
-
-        // assert journey logged
-        expectUserJourneyLogged(mainUserId, USER_JOURNEY_DEMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser_whenItsSystemUser() {
-        assumeMainUserIsTheSystemUser();
-        int flagsBefore = getSystemUser().flags;
-
-        boolean demoted = mUms.demoteMainUser();
-
-        // assert call itself
-        expect.withMessage("demoteMainUser()").that(demoted).isFalse();
-
-        // assert getMainUserId()
-        expect.withMessage("getMainUserId()").that(mUms.getMainUserId()).isEqualTo(USER_SYSTEM);
-
-        // assert flags didn't change
-        int flagsAfter = getSystemUser().flags;
-        expect.withMessage("flags of system user after no-demotion (where %s=%s and %s=%s)",
-                flagsBefore, flagsToString(flagsBefore),
-                flagsAfter, flagsToString(flagsAfter))
-                .that(flagsAfter).isEqualTo(flagsBefore);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(USER_SYSTEM, USER_JOURNEY_DEMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser_flagDisabled() {
-        assumeMainUserIsNotTheSystemUser();
-        UserInfo mainUser = createMainUser();
-        int mainUserId = mainUser.id;
-        int flagsBefore = mainUser.flags;
-
-        boolean demoted = mUms.demoteMainUser();
-
-        // assert call itself
-        expect.withMessage("demoteMainUser()").that(demoted).isFalse();
-
-        // assert getMainUserId()
-        expect.withMessage("getMainUserId()").that(mUms.getMainUserId())
-                .isEqualTo(mainUserId);
-
-        // assert flags didn't change
-        UserInfo unchangedMainUser = mUms.getUserInfo(mainUserId);
-        assertWithMessage("getUserInfo(%s)", mainUserId).that(unchangedMainUser).isNotNull();
-        Log.d(TAG, "Unchanged main user: " + unchangedMainUser);
-        int flagsAfter = unchangedMainUser.flags;
-        expect.withMessage("flags of user %s after no-demotion (where %s=%s and %s=%s)", mainUserId,
-                flagsBefore, flagsToString(flagsBefore),
-                flagsAfter, flagsToString(flagsAfter))
-                .that(flagsAfter).isEqualTo(flagsBefore);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(mainUserId, USER_JOURNEY_DEMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser_whenItsSystemUser_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testDemoteMainUser_whenItsSystemUser();
-    }
-
     // TODO(b/419086491): remove constants and helper below when deprecated methods that use them
     // (getUsersWithUnresolvedNames() and getUsersInternal()) are removed)
 
@@ -1566,121 +1464,6 @@ public final class UserManagerServiceMockedTest {
         assertDefaultSystemUserName(resolvedNameUsers);
         assertDefaultNewUserName(resolvedNameUsers, adminUser.id, nonAdminUser.id, partialUser.id,
                 dyingUser.id);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser() {
-        assumeDoesntHaveMainUser();
-        var adminUser = createAdminUser();
-        int userId = adminUser.id;
-        // Make sure the new user is not the main user
-        expect.withMessage("getMainUser() before").that(mUms.getMainUserId()).isNotEqualTo(userId);
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isTrue();
-
-        // Make sure it changed
-        expect.withMessage("getMainUser() after").that(mUms.getMainUserId()).isEqualTo(userId);
-
-        // assert journey logged
-        expectUserJourneyLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    @EnableFlags(FLAG_CREATE_INITIAL_USER)
-    public void testSetMainUser_secondaryFlag() {
-        // Should behave the same as when the "primary" flag is enabled
-        testSetMainUser();
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_hasMainUser() {
-        var mainUserId = assumeHasMainUser();
-        var adminUser = createAdminUser();
-        int userId = adminUser.id;
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser()").that(mUms.getMainUserId()).isEqualTo(mainUserId);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotFound() {
-        assumeDoesntHaveMainUser();
-        int userId = USER_ID2;
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser()").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotAdmin() {
-        assumeDoesntHaveMainUser();
-        var regularUser = createRegularUser();
-        int userId = regularUser.id;
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser()").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags({FLAG_DEMOTE_MAIN_USER, FLAG_CREATE_INITIAL_USER})
-    public void testSetMainUser_flagDemoteMainUserDisabled() {
-        assumeDoesntHaveMainUser();
-        var adminUser = createAdminUser();
-        int userId = adminUser.id;
-        // Make sure the new user is not the main user
-        expect.withMessage("getMainUser() before").that(mUms.getMainUserId()).isNotEqualTo(userId);
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser() after").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert journey logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_hasMainUser_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testSetMainUser_hasMainUser();
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotFound_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testSetMainUser_userNotFound();
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotAdmin_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testSetMainUser_userNotAdmin();
     }
 
     @Test
@@ -2436,14 +2219,6 @@ public final class UserManagerServiceMockedTest {
         when(mDevicePolicyManagerInternal
                 .getApplicationRestrictionsPerAdminForUser(pkgName, userId))
                         .thenReturn(list);
-    }
-
-    private void expectUserJourneyLogged(@UserIdInt int userId, @UserJourney int journey) {
-        verify(mUserJourneyLogger).logUserJourneyBegin(userId, journey);
-    }
-
-    private void expectUserJourneyNotLogged(@UserIdInt int userId, @UserJourney int journey) {
-        verify(mUserJourneyLogger, never()).logUserJourneyBegin(userId, journey);
     }
 
     private void addDefaultProfileAndParent() {
