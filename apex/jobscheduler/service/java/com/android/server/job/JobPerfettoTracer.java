@@ -32,6 +32,11 @@ public abstract class JobPerfettoTracer {
     static final long JOB_SCHEDULER_JOB_FIELD_ID = 2006L;
 
     /**
+     * The generic name for JobScheduler events to avoid privacy leaks in the event name buffer.
+     */
+    public static final String JOB_SCHEDULER_EVENT_NAME = "JobSchedulerStateEvent";
+
+    /**
      * Creates a new instance of the appropriate {@link JobPerfettoTracer} implementation.
      */
     public static JobPerfettoTracer create() {
@@ -55,6 +60,19 @@ public abstract class JobPerfettoTracer {
      * @return this The builder to add more fields to the trace.
      */
     public abstract JobPerfettoTracer addField(long fieldId, long value);
+
+    /**
+     * Adds a field with string interning support to the trace event.
+     *
+     * @param fieldId        The field ID from {@code external/perfetto/protos/perfetto/trace/
+     *                       android/android_track_event.proto}.
+     * @param value          The string value of the field to be interned.
+     * @param internedTypeId The interning type ID from {@code external/perfetto/protos/
+     *                       perfetto/trace/interned_data/interned_data.proto}.
+     * @return this The builder to add more fields to the trace.
+     */
+    public abstract JobPerfettoTracer addFieldWithInterning(
+            long fieldId, String value, long internedTypeId);
 
     /**
      * Emits the trace event to the Perfetto buffer.
@@ -89,6 +107,13 @@ public abstract class JobPerfettoTracer {
         @Override
         public JobPerfettoTracer addField(long fieldId, long value) {
             mBuilder.addField(fieldId, value);
+            return this;
+        }
+
+        @Override
+        public JobPerfettoTracer addFieldWithInterning(
+                long fieldId, String value, long internedTypeId) {
+            mBuilder.addFieldWithInterning(fieldId, value, internedTypeId);
             return this;
         }
 

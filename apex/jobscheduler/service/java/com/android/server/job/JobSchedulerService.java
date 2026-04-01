@@ -28,6 +28,7 @@ import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.Andro
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.EFFECTIVE_PRIORITY;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.INTERNAL_STOP_REASON;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
+import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_NAME_IID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_START_LATENCY_MS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_STATE_FLAGS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.NUM_PREVIOUS_ATTEMPTS;
@@ -42,6 +43,7 @@ import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.Andro
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.STATE;
+import static android.internal.perfetto.protos.InternedDataOuterClass.InternedData.ANDROID_JOB_NAME;
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
@@ -2766,12 +2768,17 @@ public class JobSchedulerService extends com.android.server.SystemService
     }
 
     private JobPerfettoTracer addCommonTraceFieldsLocked(JobPerfettoTracer tracer, JobStatus job) {
-        return tracer.addField(JOB_ID, job.getLoggingJobId())
+        tracer = tracer.addField(JOB_ID, job.getLoggingJobId())
                 .addField(SOURCE_UID, job.getSourceUid())
                 .addField(PROXY_UID, job.isProxyJob() ? job.getUid() : -1)
                 .addField(STANDBY_BUCKET, job.getStandbyBucket())
                 .addField(PROC_STATE,
                         ActivityManager.processStateAmToProto(mUidProcStates.get(job.getUid())));
+        if (Flags.internJobNamesInPerfetto()) {
+            tracer = tracer.addFieldWithInterning(JOB_NAME_IID, job.getBatteryName(),
+                    ANDROID_JOB_NAME);
+        }
+        return tracer;
     }
 
     private void traceJobScheduledLocked(JobStatus jobStatus) {
@@ -2784,7 +2791,10 @@ public class JobSchedulerService extends com.android.server.SystemService
         long jobStateFlags = JobStatus.packStatesToBits(jobStatus);
         jobStateFlags &= JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_SCHEDULE;
 
-        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(jobStatus.getBatteryName());
+        final String eventName = Flags.internJobNamesInPerfetto()
+                ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
+                : jobStatus.getBatteryName();
+        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName);
         addCommonTraceFieldsLocked(tracer, jobStatus)
             .addField(STATE, scheduledState)
             .addField(REQUESTED_PRIORITY, jobStatus.getJob().getPriority())
@@ -2868,7 +2878,10 @@ public class JobSchedulerService extends com.android.server.SystemService
         long jobStateFlags = JobStatus.packStatesToBits(cancelled);
         jobStateFlags &= JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_CANCEL;
 
-        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(cancelled.getBatteryName());
+        final String eventName = Flags.internJobNamesInPerfetto()
+                ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
+                : cancelled.getBatteryName();
+        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName);
 
         addCommonTraceFieldsLocked(tracer, cancelled)
             .addField(STATE, cancelledState)

@@ -16,6 +16,8 @@
 
 package com.android.server.job;
 
+import static android.internal.perfetto.protos.InternedDataOuterClass.InternedData.ANDROID_JOB_NAME;
+
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 
@@ -23,11 +25,16 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 
 import android.os.PerfettoCategories;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.ClassRule;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.InOrder;
 import org.mockito.Mockito;
@@ -35,6 +42,11 @@ import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
 public final class JobPerfettoTracerV3Test {
+    @ClassRule
+    public static final SetFlagsRule.ClassRule mSetFlagsClassRule = new SetFlagsRule.ClassRule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = mSetFlagsClassRule.createSetFlagsRule();
+
     private MockitoSession mMockingSession;
 
     @Before
@@ -54,7 +66,18 @@ public final class JobPerfettoTracerV3Test {
     }
 
     @Test
+    @DisableFlags(com.android.server.job.Flags.FLAG_INTERN_JOB_NAMES_IN_PERFETTO)
     public void testV3Tracer() {
+        runV3TracerTest();
+    }
+
+    @Test
+    @EnableFlags(com.android.server.job.Flags.FLAG_INTERN_JOB_NAMES_IN_PERFETTO)
+    public void testV3Tracer_InterningEnabled() {
+        runV3TracerTest();
+    }
+
+    private void runV3TracerTest() {
         final PerfettoTrackEventBuilder mockBuilderV3 =
                 Mockito.mock(PerfettoTrackEventBuilder.class, Mockito.RETURNS_SELF);
         doReturn(mockBuilderV3)
@@ -62,10 +85,14 @@ public final class JobPerfettoTracerV3Test {
                         eq(PerfettoCategories.JOB_SCHEDULER_CATEGORY), anyString()));
         JobPerfettoTracer tracer = new JobPerfettoTracer.JobPerfettoTracerV3();
 
-        tracer.startEvent("test_event_v3")
+        JobPerfettoTracer event = tracer.startEvent("test_event_v3")
                 .addField(1, 100)
-                .addField(2, 200L)
-                .emit();
+                .addField(2, 200L);
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            event = event.addFieldWithInterning(3, "interned_val",
+                    ANDROID_JOB_NAME);
+        }
+        event.emit();
 
         InOrder inOrder = Mockito.inOrder(mockBuilderV3);
 
@@ -73,6 +100,10 @@ public final class JobPerfettoTracerV3Test {
         inOrder.verify(mockBuilderV3).beginNested(JobPerfettoTracer.JOB_SCHEDULER_JOB_FIELD_ID);
         inOrder.verify(mockBuilderV3).addField(1, 100L);
         inOrder.verify(mockBuilderV3).addField(2, 200L);
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            inOrder.verify(mockBuilderV3).addFieldWithInterning(3, "interned_val",
+                    ANDROID_JOB_NAME);
+        }
         inOrder.verify(mockBuilderV3).endNested();
         inOrder.verify(mockBuilderV3).endProto();
         inOrder.verify(mockBuilderV3).emit();
