@@ -527,3 +527,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "local_animation_mixpatcher_pip"
+    namespace: "windowing_frontend"
+    description: "Allow Mixpatcher to be aware of the PiP local animation not triggered by Window Manager."
+    bug: "483453907"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
