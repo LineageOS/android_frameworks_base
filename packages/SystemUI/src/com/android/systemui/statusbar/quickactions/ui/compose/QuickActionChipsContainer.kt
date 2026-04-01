@@ -104,11 +104,10 @@ private fun Launch(chip: QuickActionChipModel.LaunchChip, isDarkProvider: (Rect)
                 }
             }
 
-        val chipHeight = DesktopStatusBar.Dimensions.chipHeight()
         ShadeHighlightChip(
             modifier =
-                Modifier.height(chipHeight)
-                    .widthIn(min = chipHeight)
+                Modifier.height(DesktopStatusBar.Dimensions.ChipHeight)
+                    .widthIn(min = DesktopStatusBar.Dimensions.ChipHeight)
                     .contentDescription(chip.contentDescription)
                     .sysuiResTag(chip.chipId.value),
             onClick = { chip.onClick(context) },
