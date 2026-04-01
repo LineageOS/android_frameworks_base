@@ -43,13 +43,6 @@ flag {
 }
 
 flag {
-    name: "add_memcg_memory_information_puller"
-    namespace: "watch_software_performance"
-    description: "Adds memcgv2 atom logging"
-    bug: "434920925"
-}
-
-flag {
     name: "add_adaptive_suspend_stats_puller"
     namespace: "pixel_power_sw"
     description: "Adds adaptive_suspend_stats atom logging"
