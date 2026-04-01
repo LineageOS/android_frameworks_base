@@ -1112,13 +1112,6 @@ public class HubEndpoint {
                                 minElementCount,
                                 maxElementCount);
             }
-            try {
-                // Close the region fd as its is now managed by the native code.
-                region.sharedMemory.close();
-            } catch (IOException e) {
-                throw new IllegalStateException(
-                        "createDataFlowSource: failed to close region fd", e);
-            }
             if (dataFlowValues == null) {
                 throw new IllegalStateException("Failed to create DataFlowInfo");
             } else if (dataFlowValues.length != NATIVE_CREATE_DATA_FLOW_INFO_ARRAY_SIZE) {
@@ -1131,6 +1124,14 @@ public class HubEndpoint {
             info.alertFds.nonWaking = ParcelFileDescriptor.adoptFd(dataFlowValues[2]);
             info.alertFds.halAck = ParcelFileDescriptor.adoptFd(dataFlowValues[3]);
             dataFlowId = Optional.of(mServiceToken.registerDataFlowHostSource(info));
+
+            try {
+                // Close the region fd as its is now managed by the native code.
+                region.sharedMemory.close();
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "createDataFlowSource: failed to close region fd", e);
+            }
 
             synchronized (mNativeLock) {
                 if (mNativeHandle == 0) {
@@ -1430,8 +1431,8 @@ public class HubEndpoint {
 
         DataFlowSinkContext context = new DataFlowSinkContext();
         context.id = dataFlowId;
-        context.info = dataFlowInfo;
-        // Must be null according to HAL contract
+        // info and sinkMetadataRegion must be null according to HAL contract
+        context.info = null;
         context.sinkMetadataRegion = null;
         context.metadataOffsetBytes = 0;
         context.alertFds = new DataFlowAlertFds();
@@ -1457,7 +1458,7 @@ public class HubEndpoint {
                                                 + " primary region.");
                                 return native_addOffloadSinkInPrimaryRegion(
                                         mNativeHandle,
-                                        context.info.region.id,
+                                        dataFlowInfo.region.id,
                                         id.getHub(),
                                         id.getEndpoint(),
                                         newDataAlertPolicy.getPolicyType(),
@@ -1470,7 +1471,7 @@ public class HubEndpoint {
                                     "addSinkInRegion: add offload sink in region id=" + region.id);
                             return native_mapOffloadSinkRegion(
                                     mNativeHandle,
-                                    context.info.region.id,
+                                    dataFlowInfo.region.id,
                                     dataFlowId.id,
                                     id.getHub(),
                                     id.getEndpoint(),
