@@ -118,9 +118,6 @@ public:
         return mId;
     }
 
-    uint64_t getSourceId() const { return mSourceId; }
-    void setSourceId(uint64_t sourceId) { mSourceId = sourceId; }
-
     void getSkBitmap(SkBitmap* outBitmap);
 
     SkBitmap getSkBitmap() {
@@ -253,8 +250,6 @@ private:
     sk_sp<SkImage> mImage;  // Cache is used only for HW Bitmaps with Skia pipeline.
 
     uint64_t mId;                // unique ID for this bitmap
-    // source Id where this bitmap is orignated from
-    uint64_t mSourceId = -1;
     static uint64_t getId(PixelStorageType type);
 
     // for tracing total number and memory usage of bitmaps
