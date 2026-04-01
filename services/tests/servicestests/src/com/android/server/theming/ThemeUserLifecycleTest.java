@@ -153,6 +153,16 @@ public class ThemeUserLifecycleTest {
     }
 
     @Test
+    public void onUserStopped_callsImpl() {
+        SystemService.TargetUser targetUser = new SystemService.TargetUser(
+                new UserInfo(USER_ID_1, "test", 0));
+
+        mThemeUserLifecycle.onUserStopped(targetUser);
+
+        verify(mThemeManagerImpl).onUserStopped(USER_ID_1);
+    }
+
+    @Test
     public void loadUserStateAndNotifyStateManager_callsImpl() {
         mThemeUserLifecycle.loadUserStateAndNotifyStateManager(USER_ID_1);
 

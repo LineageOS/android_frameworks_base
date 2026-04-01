@@ -436,6 +436,31 @@ public class ThemeSettingsManagerTests {
     }
 
     @Test
+    public void onUserStopped_invalidatesCache() {
+        ThemeSettings initialSettings = new ThemeSettings.Builder()
+                .setThemeStyle(ThemeStyle.VIBRANT)
+                .setColorSource(FieldColorSource.VALUE_PRESET)
+                .setSeedColors(Color.valueOf(Color.RED))
+                .build();
+        mManager.setSettings(mUserId, mContentResolver, initialSettings);
+
+        // Cache it
+        mManager.getSettings(mUserId, mContentResolver);
+
+        // Modify disk directly
+        Settings.Secure.putStringForUser(mContentResolver,
+                Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, "{}", mUserId);
+
+        // Stop the user
+        mManager.onUserStopped(mUserId);
+
+        // Third read should hit disk because cache was invalidated
+        ThemeSettings thirdRead = mManager.getSettings(mUserId, mContentResolver);
+        assertThat(thirdRead).isNotEqualTo(initialSettings);
+        assertThat(thirdRead.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT); // Default fallback
+    }
+
+    @Test
     public void setSettings_updatesCache() {
         // 1. Set initial settings via manager
         ThemeSettings initialSettings = new ThemeSettings.Builder()

@@ -17,6 +17,7 @@
 package com.android.server.theming;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -92,6 +93,19 @@ public class ThemeStateTests {
         ThemeState originalState = mState;
         mState = mState.addProfile(11);
         assertTrue(mState.childProfiles().contains(11));
+        verifyImmutability(originalState);
+    }
+
+    @Test
+    public void testRemoveProfile() {
+        mState = mState.addProfile(10);
+        mState = mState.addProfile(11);
+        ThemeState originalState = mState;
+
+        mState = mState.removeProfile(10);
+
+        assertTrue(mState.childProfiles().contains(11));
+        assertFalse(mState.childProfiles().contains(10));
         verifyImmutability(originalState);
     }
 

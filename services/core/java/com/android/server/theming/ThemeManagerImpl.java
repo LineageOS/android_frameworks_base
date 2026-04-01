@@ -595,6 +595,19 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         mStateManager.onUserSwitching(fromUserId, toUserId);
     }
 
+    /**
+     * Called when a user stops.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onUserStopped(int userId) {
+        synchronized (mLock) {
+            mSettingsListeners.remove(userId);
+            mThemeChangedListeners.remove(userId);
+        }
+        mThemeSettingsManager.onUserStopped(userId);
+        mStateManager.onUserStopped(userId);
+    }
+
     private List<Integer> getEffectiveSeedColors(ThemeSettings userSettings, int userId) {
         if (android.content.theming.FieldColorSource.VALUE_PRESET.equals(
                 userSettings.colorSource())) {

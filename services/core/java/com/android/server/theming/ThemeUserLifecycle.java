@@ -107,6 +107,18 @@ public class ThemeUserLifecycle {
     }
 
     /**
+     * Called when a user stops.
+     *
+     * @param user The user that is stopping.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onUserStopped(@NonNull SystemService.TargetUser user) {
+        int userId = user.getUserIdentifier();
+        Slog.d(TAG, "User: " + userId + " stopped, cleaning up state");
+        mDispatcher.onUserStopped(userId);
+    }
+
+    /**
      * Called during initialization to load all existing users' theme states.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
