@@ -35,6 +35,16 @@ constructor(
     private val logger: DreamTouchHandlerLogger,
 ) : TouchHandler {
     override fun onSessionStart(session: TouchSession) {
+        session.registerInputListener { event ->
+            if (
+                event is MotionEvent &&
+                    (event.action == MotionEvent.ACTION_UP ||
+                        event.action == MotionEvent.ACTION_CANCEL)
+            ) {
+                session.pop()
+            }
+        }
+
         session.registerGestureListener {
             if (dialogController.showDialog()) {
                 session.pilfer()
