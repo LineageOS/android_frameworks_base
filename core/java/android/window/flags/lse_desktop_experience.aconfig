@@ -857,6 +857,16 @@ flag {
 }
 
 flag {
+    name: "enable_skip_app_header_view_update_during_recents_transitions"
+    namespace: "lse_desktop_experience"
+    description: "Skip updating the app header view during recents transitions."
+    bug: "466004396"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_stepped_cascading"
     namespace: "lse_desktop_experience"
     description: "Enable traditional stepped cascading for desktop windowing."
