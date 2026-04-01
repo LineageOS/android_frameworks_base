@@ -3654,13 +3654,6 @@ public class BubbleController implements ConfigurationChangeListener,
         }
 
         @Override
-        public void expandStackAndSelectBubble(ShortcutInfo info) {
-            mMainExecutor.execute(() ->
-                    BubbleController.this.expandStackAndSelectBubble(
-                            info, /* entryPoint= */ null, /* bubbleBarLocation = */ null));
-        }
-
-        @Override
         public void expandStackAndSelectBubble(Bubble bubble) {
             mMainExecutor.execute(() -> {
                 BubbleController.this.expandStackAndSelectBubble(bubble);
