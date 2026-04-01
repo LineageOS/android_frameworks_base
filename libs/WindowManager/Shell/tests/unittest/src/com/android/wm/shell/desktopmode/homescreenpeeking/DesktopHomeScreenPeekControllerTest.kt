@@ -32,10 +32,11 @@ import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
-import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityUtils
 import com.android.wm.shell.shared.R
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertEquals
@@ -69,7 +70,8 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     private val userRepositories = mock<DesktopUserRepositories>()
     private val shellTaskOrganizer = mock<ShellTaskOrganizer>()
     private val desktopRepository = mock<DesktopRepository>()
-    private val desktopWallpaperActivityUtils = mock<DesktopWallpaperActivityUtils>()
+    private val desktopState = FakeDesktopState()
+    private val shellDesktopState = FakeShellDesktopState(desktopState)
     private val desktopWallpaperActivityTokenProvider =
         mock<DesktopWallpaperActivityTokenProvider>()
     private val wallpaperToken = mock<android.window.WindowContainerToken>()
@@ -89,8 +91,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         resources.addOverride(R.dimen.desktop_home_screen_peeking_visible_peek_amount, PEEK_AMOUNT)
         whenever(wallpaperToken.asBinder()).thenReturn(wallpaperBinder)
         whenever(desktopWallpaperActivityTokenProvider.getToken(any())).thenReturn(wallpaperToken)
-        whenever(desktopWallpaperActivityUtils.hasDesktopWallpaperActivityEnabled(any()))
-            .thenReturn(true)
+
         peekController =
             DesktopHomeScreenPeekController(
                 mContext,
@@ -99,7 +100,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
                 shellController,
                 userRepositories,
                 shellTaskOrganizer,
-                desktopWallpaperActivityUtils,
+                shellDesktopState,
                 desktopWallpaperActivityTokenProvider,
             )
     }

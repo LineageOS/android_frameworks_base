@@ -28,8 +28,8 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
-import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityUtils
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.R
 import com.android.wm.shell.sysui.ShellController
@@ -55,7 +55,7 @@ class DesktopHomeScreenPeekController(
     private val shellController: ShellController,
     private val userRepositories: DesktopUserRepositories,
     private val shellTaskOrganizer: ShellTaskOrganizer,
-    private val desktopWallpaperActivityUtils: DesktopWallpaperActivityUtils,
+    private val desktopState: ShellDesktopState,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
 ) {
     private val peekAmount =
@@ -203,7 +203,7 @@ class DesktopHomeScreenPeekController(
 
     /** Hides the DesktopWallpaperActivity. */
     private fun hideDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
-        if (desktopWallpaperActivityUtils.hasDesktopWallpaperActivityEnabled(getDisplayId())) {
+        if (!desktopState.shouldShowHomeBehindDesktop) {
             val wallpaperActivityToken =
                 desktopWallpaperActivityTokenProvider.getToken(getDisplayId())
             if (wallpaperActivityToken != null) {
@@ -214,7 +214,7 @@ class DesktopHomeScreenPeekController(
 
     /** Restores the DesktopWallpaperActivity, hiding the home screen. */
     private fun restoreDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
-        if (desktopWallpaperActivityUtils.hasDesktopWallpaperActivityEnabled(getDisplayId())) {
+        if (!desktopState.shouldShowHomeBehindDesktop) {
             val wallpaperActivityToken =
                 desktopWallpaperActivityTokenProvider.getToken(getDisplayId())
             if (wallpaperActivityToken != null) {
