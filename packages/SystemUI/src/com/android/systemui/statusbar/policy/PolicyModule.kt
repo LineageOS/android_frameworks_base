@@ -14,6 +14,7 @@
 
 package com.android.systemui.statusbar.policy
 
+import android.content.Context
 import android.hardware.SensorPrivacyManager.Sensors.CAMERA
 import android.hardware.SensorPrivacyManager.Sensors.MICROPHONE
 import android.os.UserManager.DISALLOW_ADJUST_VOLUME
@@ -21,6 +22,7 @@ import android.os.UserManager.DISALLOW_CAMERA_TOGGLE
 import android.os.UserManager.DISALLOW_CONFIG_LOCATION
 import android.os.UserManager.DISALLOW_MICROPHONE_TOGGLE
 import android.os.UserManager.DISALLOW_SHARE_LOCATION
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.flashlight.FlashlightModule
 import com.android.systemui.flashlight.flags.FlashlightStrength
 import com.android.systemui.flashlight.shared.model.FlashlightModel
@@ -44,6 +46,7 @@ import com.android.systemui.qs.tiles.base.shared.model.QSTilePolicy
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUIConfig
 import com.android.systemui.qs.tiles.base.ui.viewmodel.QSTileViewModel
 import com.android.systemui.qs.tiles.base.ui.viewmodel.QSTileViewModelFactory
+import com.android.systemui.qs.tiles.dialog.ModesDetailsViewModel
 import com.android.systemui.qs.tiles.impl.alarm.domain.interactor.AlarmTileDataInteractor
 import com.android.systemui.qs.tiles.impl.alarm.domain.interactor.AlarmTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.alarm.domain.model.AlarmTileModel
@@ -77,6 +80,7 @@ import com.android.systemui.qs.tiles.impl.work.domain.interactor.WorkModeTileUse
 import com.android.systemui.qs.tiles.impl.work.domain.model.WorkModeTileModel
 import com.android.systemui.qs.tiles.impl.work.ui.mapper.WorkModeTileMapper
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.ModesDialogViewModel
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -429,16 +433,23 @@ interface PolicyModule {
         @IntoMap
         @StringKey(MODES_TILE_SPEC)
         fun provideModesTileViewModel(
+            @Application context: Context,
             factory: QSTileViewModelFactory.Static<ModesTileModel>,
             mapper: ModesTileMapper,
             stateInteractor: ModesTileDataInteractor,
             userActionInteractor: ModesTileUserActionInteractor,
+            modesDialogViewModel: ModesDialogViewModel,
         ): QSTileViewModel =
             factory.create(
                 TileSpec.create(MODES_TILE_SPEC),
                 userActionInteractor,
                 stateInteractor,
                 mapper,
+                ModesDetailsViewModel(
+                    context,
+                    { userActionInteractor.handleLongClick(null) },
+                    modesDialogViewModel,
+                ),
             )
 
         @Provides
