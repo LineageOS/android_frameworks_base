@@ -62,6 +62,7 @@ import com.android.compose.animation.scene.debug.performLog
 import com.android.compose.animation.scene.debug.placedInContents
 import com.android.compose.animation.scene.transformation.CustomPropertyTransformation
 import com.android.compose.animation.scene.transformation.CustomSharedPropertyTransformation
+import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.InterpolatedPropertyTransformation
 import com.android.compose.animation.scene.transformation.InterpolatedSharedPropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
@@ -596,7 +597,7 @@ internal class ElementNode(
 
                     val transition = elementState as? TransitionState.Transition
                     alpha = elementAlpha(layoutImpl, element, transition, stateInContent)
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    compositingStrategy = getCompositingStrategy(transition)
 
                     val scale = getScale(layoutImpl, element, transition, stateInContent)
                     scaleX = scale.scaleX
@@ -711,6 +712,14 @@ internal class ElementNode(
             }
             TraversableNode.Companion.TraverseDescendantsAction.ContinueTraversal
         }
+    }
+
+    private fun getCompositingStrategy(
+        transition: TransitionState.Transition?
+    ): CompositingStrategy {
+        val transformations = transition?.transformationSpec?.transformations(key, content.key)
+        return (transformations?.alpha?.transformation as? Fade)?.compositingStrategy
+            ?: CompositingStrategy.ModulateAlpha
     }
 
     override fun ContentDrawScope.draw() {

@@ -19,6 +19,7 @@ package com.android.compose.animation.scene
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.TestScenes.SceneA
@@ -26,6 +27,7 @@ import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transformation.CustomPropertyTransformation
+import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
 import com.android.compose.animation.scene.transformation.TransformationMatcher
@@ -346,6 +348,21 @@ class TransitionDslTest {
                 .transformationSpec(aToB())
 
         assertThat(transformationSpec.isReversed).isTrue()
+    }
+
+    @Test
+    fun compositingStrategy() {
+        val transitions = transitions {
+            from(SceneA, to = SceneB) { fade(TestElements.Foo, CompositingStrategy.Offscreen) }
+        }
+
+        val transformations =
+            transitions.transitionSpecs.single().transformationSpec(aToB()).transformationMatchers
+        assertThat(transformations.size).isEqualTo(1)
+        val transformation = transformations.single().factory.create()
+        assertThat(transformation).isInstanceOf(Fade::class.java)
+        assertThat((transformation as Fade).compositingStrategy)
+            .isEqualTo(CompositingStrategy.Offscreen)
     }
 
     companion object {

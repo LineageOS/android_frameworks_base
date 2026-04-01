@@ -20,6 +20,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -454,8 +455,18 @@ interface PropertyTransformationBuilder {
     /**
      * Fade the element(s) matching [matcher]. This will automatically fade in or fade out if the
      * element is entering or leaving the scene, respectively.
+     *
+     * @param compositingStrategy The [CompositingStrategy] to apply to the element(s) during the
+     *   fade. This is typically used to change the strategy to [CompositingStrategy.Offscreen] to
+     *   avoid overlapping elements when animating alpha.
+     *
+     * WARNING: Using [CompositingStrategy.Offscreen] can have a significant performance impact,
+     * especially on large elements.
      */
-    fun fade(matcher: ElementMatcher)
+    fun fade(
+        matcher: ElementMatcher,
+        compositingStrategy: CompositingStrategy = CompositingStrategy.ModulateAlpha,
+    )
 
     /** Translate the element(s) matching [matcher] by ([x], [y]) dp. */
     fun translate(matcher: ElementMatcher, x: Dp = 0.dp, y: Dp = 0.dp)
