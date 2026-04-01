@@ -11,9 +11,10 @@
     }
   ],
   // Scuba test for Health Fitness.
-  "healthfitness-screenshot-tests": [
+  // v2/android-health-platform-eng/suite/test-mapping-healthfitness-robo-screenshot-tests
+  "healthfitness-robo-screenshot-tests": [
     {
-      "name": "HealthFitnessScreenDiffTests",
+      "name": "HealthFitnessRoboRNGTests",
       "options": [
         {
           "exclude-annotation": "org.junit.Ignore"
