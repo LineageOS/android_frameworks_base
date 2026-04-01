@@ -338,7 +338,7 @@ public class LocalePicker extends ListFragment {
         ArrayList<Locale> filteredLocales = new ArrayList<>(localeCount);
         for (int i = 0; i < localeCount; ++i) {
             Locale locale = locales.get(i);
-            if (localeFilter.test(locale.toString())) {
+            if (localeFilter.test(locale.toLanguageTag())) {
                 filteredLocales.add(locale);
             }
         }
