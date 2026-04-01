@@ -32,7 +32,7 @@ import dagger.assisted.AssistedInject
 
 class NotificationContentViewModelImpl
 @AssistedInject
-constructor(@Assisted private val sbn: StatusBarNotification, context: Context) :
+constructor(@Assisted private val sbn: StatusBarNotification, private val context: Context) :
     NotificationContentViewModel {
 
     private val notification = sbn.notification
@@ -55,7 +55,13 @@ constructor(@Assisted private val sbn: StatusBarNotification, context: Context) 
 
     override fun text(expanded: Boolean): String? = if (expanded) textExpanded else textCollapsed
 
-    override val appName: String = notification.loadHeaderAppName(context) ?: sbn.packageName
+    override fun appName(expanded: Boolean): String? {
+        // When collapsed, app name is only shown when there is no title
+        if (!expanded && titleCollapsed != null) {
+            return null
+        }
+        return notification.loadHeaderAppName(context) ?: sbn.packageName
+    }
 
     // TODO: Add support for secondary header text.
     override val headerTextSecondary: String? = null

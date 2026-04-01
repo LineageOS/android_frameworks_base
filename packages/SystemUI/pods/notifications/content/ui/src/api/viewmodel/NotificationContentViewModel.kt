@@ -40,7 +40,8 @@ public interface NotificationContentViewModel {
      * present). Note that these have a built-in priority associated with them, so if we cannot fit
      * all of them in the available space, the lower priority ones may be shrunk or even hidden.
      */
-    public val appName: String
+    public fun appName(expanded: Boolean): String?
+
     public val headerTextSecondary: String?
     public val headerText: String?
     public val verificationText: String?
