@@ -510,8 +510,8 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
     @VisibleForTesting
     void accommodateUserBrightnessChanges(boolean userSetBrightnessChanged,
             float lastUserSetScreenBrightness, int policy, int displayState,
-            boolean useNormalBrightnessForDoze, BrightnessConfiguration brightnessConfiguration,
-            int autoBrightnessState) {
+            boolean useNormalBrightnessForDoze,
+            @Nullable BrightnessConfiguration brightnessConfiguration, int autoBrightnessState) {
         // Update the pending auto-brightness adjustments if any. This typically checks and adjusts
         // the state of the class if the user moves the brightness slider and has settled to a
         // different value

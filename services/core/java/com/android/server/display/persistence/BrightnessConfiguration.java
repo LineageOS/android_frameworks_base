@@ -62,6 +62,7 @@ public class BrightnessConfiguration {
 
     public BrightnessConfiguration(android.hardware.display.BrightnessConfiguration configuration,
             long timestamp, String packageName) {
+        Objects.requireNonNull(configuration);
         mConfiguration = configuration;
         mTimestamp = timestamp;
         mPackageName = packageName;

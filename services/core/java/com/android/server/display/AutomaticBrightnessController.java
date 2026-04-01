@@ -587,7 +587,13 @@ public class AutomaticBrightnessController {
         Slog.i(TAG, "Resetting short term model");
     }
 
-    public boolean setBrightnessConfiguration(BrightnessConfiguration configuration,
+    /**
+     * Set the brightness configuration which defines the auto-brightness curve.
+     * @param configuration The new configuration
+     * @param shouldResetShortTermModel Whether the short-term model should be reset
+     * @return True if the config has been updated
+     */
+    public boolean setBrightnessConfiguration(@Nullable BrightnessConfiguration configuration,
             boolean shouldResetShortTermModel) {
         boolean changed = mBrightnessMappingStrategyMap.get(AUTO_BRIGHTNESS_MODE_DEFAULT)
                                   .setBrightnessConfiguration(configuration);

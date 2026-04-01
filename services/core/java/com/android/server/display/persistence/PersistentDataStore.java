@@ -559,15 +559,11 @@ public final class PersistentDataStore extends GenericStore {
                 || displayDevice.getUniqueId() == null) {
             return null;
         }
-        UserState userState = getUserState(userSerial);
-        if (userState == null) {
+        DisplayState displayState = getDisplayState(userSerial, displayDevice);
+        if (displayState == null) {
             return null;
         }
-        Map<String, DisplayState> displayStates = userState.get(DISPLAY_STATES_KEY);
-        if (displayStates == null || !displayStates.containsKey(displayDevice.getUniqueId())) {
-            return null;
-        }
-        return key.getCopy(displayStates.get(displayDevice.getUniqueId()).get(key));
+        return key.getCopy(displayState.get(key));
     }
 
     /**
@@ -607,6 +603,27 @@ public final class PersistentDataStore extends GenericStore {
     }
 
     /**
+     * Remove a property for a specific user and display.
+     *
+     * @return True if the key provided had a value and has been removed.
+     */
+    public <T> boolean removeDisplayProperty(int userSerial, DisplayDevice displayDevice,
+            Key<T> key) {
+        if (displayDevice == null || !displayDevice.hasStableUniqueId()
+                || displayDevice.getUniqueId() == null) {
+            return false;
+        }
+        loadIfNeeded();
+        DisplayState displayState = getDisplayState(userSerial, displayDevice);
+        if (displayState == null || !displayState.mStore.containsKey(key.mName)) {
+            return false;
+        }
+        displayState.mStore.remove(key.mName);
+        setDirty();
+        return true;
+    }
+
+    /**
      * Print the state of the store.
      */
     public void dump(PrintWriter pw) {
@@ -635,5 +652,15 @@ public final class PersistentDataStore extends GenericStore {
             userStates.put(userSerial, userState);
         }
         return userState;
+    }
+
+    @Nullable
+    private DisplayState getDisplayState(int userSerial, DisplayDevice displayDevice) {
+        UserState userState = getUserState(userSerial);
+        if (userState == null) {
+            return null;
+        }
+        Map<String, DisplayState> displayStates = userState.get(DISPLAY_STATES_KEY);
+        return displayStates != null ? displayStates.get(displayDevice.getUniqueId()) : null;
     }
 }

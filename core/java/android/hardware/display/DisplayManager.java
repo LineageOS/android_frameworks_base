@@ -1624,7 +1624,7 @@ public final class DisplayManager {
      *
      * @hide
      */
-    public void setBrightnessConfigurationForUser(BrightnessConfiguration c, int userId,
+    public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c, int userId,
             String packageName) {
         mGlobal.setBrightnessConfigurationForUser(c, userId, packageName);
     }

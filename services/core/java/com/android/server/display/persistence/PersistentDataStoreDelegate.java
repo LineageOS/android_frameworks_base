@@ -361,13 +361,17 @@ public final class PersistentDataStoreDelegate {
      * @see LegacyPersistentDataStore#setBrightnessConfigurationForUser(BrightnessConfiguration,
      * int, String)
      */
-    public void setBrightnessConfigurationForUser(BrightnessConfiguration c, int userSerial,
-            @android.annotation.Nullable String packageName) {
-        mOldStore.setBrightnessConfigurationForUser(c, userSerial, packageName);
+    public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration configuration,
+            int userSerial, @Nullable String packageName) {
+        mOldStore.setBrightnessConfigurationForUser(configuration, userSerial, packageName);
         if (mNewStore != null) {
-            mNewStore.setUserProperty(userSerial, BRIGHTNESS_CONFIGURATION_KEY,
-                    new com.android.server.display.persistence.BrightnessConfiguration(c,
-                            System.currentTimeMillis(), packageName));
+            if (configuration != null) {
+                mNewStore.setUserProperty(userSerial, BRIGHTNESS_CONFIGURATION_KEY,
+                        new com.android.server.display.persistence.BrightnessConfiguration(
+                                configuration, System.currentTimeMillis(), packageName));
+            } else {
+                mNewStore.removeUserProperty(userSerial, BRIGHTNESS_CONFIGURATION_KEY);
+            }
         }
     }
 
@@ -375,14 +379,21 @@ public final class PersistentDataStoreDelegate {
      * @see LegacyPersistentDataStore#setBrightnessConfigurationForDisplayLocked(
      * BrightnessConfiguration, DisplayDevice, int, String)
      */
-    public boolean setBrightnessConfigurationForDisplayLocked(BrightnessConfiguration configuration,
-            DisplayDevice device, int userSerial, String packageName) {
+    public boolean setBrightnessConfigurationForDisplayLocked(
+            @Nullable BrightnessConfiguration configuration, DisplayDevice device, int userSerial,
+            String packageName) {
         boolean result = mOldStore.setBrightnessConfigurationForDisplayLocked(configuration,
                 device, userSerial, packageName);
         if (mNewStore != null) {
-            result |= mNewStore.setDisplayProperty(userSerial, device, BRIGHTNESS_CONFIGURATION_KEY,
-                    new com.android.server.display.persistence.BrightnessConfiguration(
-                            configuration, System.currentTimeMillis(), packageName));
+            if (configuration != null) {
+                result |= mNewStore.setDisplayProperty(userSerial, device,
+                        BRIGHTNESS_CONFIGURATION_KEY,
+                        new com.android.server.display.persistence.BrightnessConfiguration(
+                                configuration, System.currentTimeMillis(), packageName));
+            } else {
+                result |= mNewStore.removeDisplayProperty(userSerial, device,
+                        BRIGHTNESS_CONFIGURATION_KEY);
+            }
         }
         return result;
     }
