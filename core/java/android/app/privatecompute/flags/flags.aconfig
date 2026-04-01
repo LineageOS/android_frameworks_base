@@ -22,3 +22,12 @@ flag {
     description: "Enables the <allow-component-access> manifest tag, which allows an application to define a specific set of other components it is permitted to associate with."
     bug: "454054660"
 }
+
+flag {
+    name: "enable_pcc_wearable_sensing_service"
+    namespace: "private_compute"
+    description: "Enables the use of PCC framework components by the WearableSensingService"
+    bug: "498288895"
+}
+
+
