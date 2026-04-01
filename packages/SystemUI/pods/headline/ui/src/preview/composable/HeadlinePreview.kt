@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
@@ -169,7 +170,12 @@ internal fun rememberViewModel(
                 }
             resId?.let {
                 ImageView(context).apply {
-                    setImageDrawable(ContextCompat.getDrawable(context, it))
+                    setImageDrawable(
+                        ContextCompat.getDrawable(context, it)?.apply {
+                            // Test the tint applied by Headline by providing a red icon
+                            setTint(Color.Red.toArgb())
+                        }
+                    )
                 }
             }
         }
@@ -298,7 +304,10 @@ private fun rememberListWithImageViewOnlyItem(): List<HeadlineItemViewModel> {
         buildList {
             val icons =
                 listOf("timer", "music_note", "phone", "directions_car").map {
-                    HeadlineItemContent.ImageViewItem(iconKey = it)
+                    HeadlineItemContent.ImageViewItem(
+                        iconKey = it,
+                        contentDescription = ContentDescription.Loaded(null),
+                    )
                 }
             add(
                 HeadlineChipItemViewModel(
