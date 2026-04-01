@@ -118,6 +118,7 @@ import android.content.pm.verify.domain.DomainVerificationManager;
 import android.content.pm.verify.domain.IDomainVerificationManager;
 import android.content.pm.webapp.WebAppFrameworkInitializer;
 import android.content.res.Resources;
+import android.content.theming.IThemeManager;
 import android.content.rollback.RollbackManagerFrameworkInitializer;
 import android.credentials.CredentialManager;
 import android.credentials.ICredentialManager;
@@ -981,12 +982,15 @@ public final class SystemServiceRegistry {
         }
 
         registerService(Context.THEME_SERVICE, ThemeManager.class,
-            new CachedServiceFetcher<ThemeManager>() {
-                @Override
-                public ThemeManager createService(ContextImpl ctx) {
-                    return new ThemeManager();
-                }
-            });
+                new CachedServiceFetcher<ThemeManager>() {
+                    @Override
+                    public ThemeManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        IBinder b = ServiceManager.getService(Context.THEME_SERVICE);
+                        return b == null ? null : new ThemeManager(
+                                IThemeManager.Stub.asInterface(b));
+                    }
+                });
 
         registerService(Context.WALLPAPER_SERVICE, WallpaperManager.class,
                 new CachedServiceFetcher<WallpaperManager>() {
