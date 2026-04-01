@@ -27,6 +27,7 @@ import static android.view.Surface.ROTATION_90;
 
 import static com.android.internal.policy.DesktopModeCompatUtils.shouldExcludeCaptionFromAppBounds;
 import static com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightPx;
+import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CONFIGURATION;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,6 +39,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.view.DisplayInfo;
 
+import com.android.internal.protolog.ProtoLog;
 import com.android.window.flags.Flags;
 
 /**
@@ -95,6 +97,45 @@ class AppCompatSandboxingPolicy {
                 mActivityRecord.computeConfigByResolveHint(resolvedConfig, parentConfig);
             }
         }
+    }
+
+    /**
+     * Sandbox max bounds by setting it to the activity bounds, if activity is letterboxed, or
+     * has or will have mAppCompatDisplayInsets for size compat. Also forces an activity to be
+     * sandboxed or not depending upon the configuration settings.
+     */
+    void sandboxMaxBoundsIfNeeded(@NonNull Configuration resolvedConfig,
+            @NonNull Configuration parentConfig) {
+        if (!mActivityRecord.providesMaxBounds()) {
+            return;
+        }
+
+        final Rect resolvedBounds = resolvedConfig.windowConfiguration.getBounds();
+        mTmpRect.set(resolvedBounds);
+        if (mTmpRect.isEmpty()) {
+            // When there is no override bounds, the activity will inherit the bounds from
+            // parent.
+            mTmpRect.set(parentConfig.windowConfiguration.getBounds());
+        }
+
+        final AppCompatSizeCompatModePolicy scmPolicy =
+                mActivityRecord.mAppCompatController.getSizeCompatModePolicy();
+        ProtoLog.d(WM_DEBUG_CONFIGURATION, "Sandbox max bounds for uid %s to bounds %s. "
+                        + "config to never sandbox = %s, "
+                        + "config to always sandbox = %s, "
+                        + "letterboxing from mismatch with parent bounds = %s, "
+                        + "has mCompatDisplayInsets = %s, "
+                        + "should create compatDisplayInsets = %s",
+                mActivityRecord.getUid(),
+                mTmpRect,
+                mActivityRecord.info.neverSandboxDisplayApis(
+                        mActivityRecord.getConstrainDisplayApisConfig()),
+                mActivityRecord.info.alwaysSandboxDisplayApis(
+                        mActivityRecord.getConstrainDisplayApisConfig()),
+                !mActivityRecord.matchParentBounds(),
+                scmPolicy.hasAppCompatDisplayInsetsWithoutInheritance(),
+                mActivityRecord.shouldCreateAppCompatDisplayInsets());
+        resolvedConfig.windowConfiguration.setMaxBounds(mTmpRect);
     }
 
     private boolean shouldExcludeFreeformCaptionInsets(@WindowingMode int windowingMode) {
