@@ -1335,6 +1335,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         @ProcessCapability int capability = PROCESS_CAPABILITY_NONE;
 
         boolean hasVisibleActivities = false;
+        // LINT.IfChange(computeOomAdjLSP_topAppAndTopState)
         if (app == topApp && PROCESS_STATE_CUR_TOP == PROCESS_STATE_TOP) {
             // The last app on the list is the foreground app.
             adj = FOREGROUND_APP_ADJ;
@@ -1349,6 +1350,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
             hasVisibleActivities = true;
             procState = PROCESS_STATE_TOP;
+            // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateTopPolicy)
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making top: " + app);
             }
@@ -1396,11 +1398,13 @@ public class OomAdjusterImpl extends OomAdjuster {
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making exec-service: " + app);
             }
+            // LINT.IfChange(computeOomAdjLSP_topAppAndTopSleepingState)
         } else if (app == topApp) {
             adj = FOREGROUND_APP_ADJ;
             schedGroup = SCHED_GROUP_BACKGROUND;
             app.setAdjType("top-sleeping");
             procState = PROCESS_STATE_CUR_TOP;
+            // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateTopPolicy)
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making top (sleeping): " + app);
             }

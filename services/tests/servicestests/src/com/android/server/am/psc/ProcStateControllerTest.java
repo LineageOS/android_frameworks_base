@@ -16,7 +16,10 @@
 
 package com.android.server.am.psc;
 
+import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+import static android.app.ActivityManager.PROCESS_STATE_TOP;
+import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -231,5 +234,35 @@ public class ProcStateControllerTest {
 
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+    }
+
+    @Test
+    public void testEvaluateTopPolicy_TopApp() {
+        final TestProcessNode node = new TestProcessNode.Builder().build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        // Case 1: Target process is the top app and the current top state is TOP.
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, node, 0);
+        assertThat(ProcStateController.evaluateTopPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+
+        // Case 2: Target process is the top app and the current top state is TOP_SLEEPING.
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP_SLEEPING, node, 0);
+        assertThat(ProcStateController.evaluateTopPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP_SLEEPING);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP_SLEEPING);
+    }
+
+    @Test
+    public void testEvaluateTopPolicy_NotTopApp() {
+        final TestProcessNode node = new TestProcessNode.Builder().build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateTopPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
     }
 }
