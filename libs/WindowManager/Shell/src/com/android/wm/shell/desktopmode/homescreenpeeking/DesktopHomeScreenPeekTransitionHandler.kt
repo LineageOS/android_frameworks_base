@@ -30,34 +30,36 @@ import android.window.WindowContainerTransaction
 import androidx.core.animation.addListener
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
-import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
-import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
 
 /** Class to manage home screen peeking transitions and animations in desktop mode. */
 class DesktopHomeScreenPeekTransitionHandler(
+    private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
     private val mainExecutor: ShellExecutor,
     private val transitions: Transitions,
     private val transactionSupplier: Supplier<SurfaceControl.Transaction>,
-    private val shellController: ShellController,
-    private val userRepositories: DesktopUserRepositories,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
 ) : Transitions.TransitionHandler {
-    private var onTransitionAnimationFinished: (() -> Unit)? = null
+
+    /**
+     * Map to track the intent of active transitions. Entry is added when transition is requested
+     * and removed in onTransitionFinished.
+     *
+     * Value is true for peek transitions, false for unpeek transitions.
+     */
+    private val activeTransitions = mutableMapOf<IBinder, Boolean>()
 
     /**
      * Starts a TRANSIT_CHANGE transition for the provided WindowContainerTransaction, with an
      * optional callback to run when the transition animation is finished.
      */
-    fun startTransition(
-        wct: WindowContainerTransaction,
-        onTransitionAnimationFinishedCallback: (() -> Unit)? = null,
-    ) {
-        onTransitionAnimationFinished = onTransitionAnimationFinishedCallback
-        transitions.startTransition(TRANSIT_CHANGE, wct, this)
+    fun startTransition(isPeek: Boolean, wct: WindowContainerTransaction): IBinder {
+        val transition = transitions.startTransition(TRANSIT_CHANGE, wct, this)
+        activeTransitions[transition] = isPeek
+        return transition
     }
 
     // Setting this as active handler directly in startTransition.
@@ -67,6 +69,10 @@ class DesktopHomeScreenPeekTransitionHandler(
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? = null
 
+    /**
+     * Animates the transition, handling the layering, dispatching to other handlers if necessary,
+     * and starting the local animator for desktop tasks.
+     */
     override fun startAnimation(
         transition: IBinder,
         info: TransitionInfo,
@@ -75,22 +81,40 @@ class DesktopHomeScreenPeekTransitionHandler(
         finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation", TAG)
+        if (activeTransitions[transition] == null) return false
         val desktopChanges = getDesktopChanges(info)
         if (desktopChanges.isEmpty()) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "%s: Not animating transition, as no desktop TransitionInfo.Change exist.",
+                "%s: delegating transition, as no desktop TransitionInfo.Change exists.",
                 TAG,
             )
+            resetTransition(transition)
             return false
         }
         val homeChange = getHomeChange(info)
         val isAnimatingToPeek = isChangePeekingHomeScreen(homeChange)
         val wallpaperChange = getDesktopWallpaperActivityChange(info)
+        val handledLocally = (desktopChanges + listOfNotNull(homeChange, wallpaperChange))
+        info.changes.removeAll(handledLocally)
+        val finishCb =
+            info.changes
+                .takeIf { it.isNotEmpty() }
+                ?.let {
+                    val syncedFinishCb = createSyncedFinishCallback(finishCallback, transition)
+                    transitions.dispatchTransition(
+                        transition,
+                        info,
+                        startTransaction,
+                        finishTransaction,
+                        syncedFinishCb,
+                        this,
+                    )
+                    syncedFinishCb
+                } ?: finishCallback
         val animator =
             createPeekAnimator(
-                finishTransaction,
-                finishCallback,
+                finishCb,
                 desktopChanges,
                 homeChange,
                 wallpaperChange,
@@ -109,21 +133,33 @@ class DesktopHomeScreenPeekTransitionHandler(
         return true
     }
 
+    override fun onTransitionConsumed(
+        transition: IBinder,
+        aborted: Boolean,
+        finishTransaction: SurfaceControl.Transaction?,
+    ) {
+        resetTransition(transition)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition consumed", TAG)
+    }
+
+    /** Returns the list of changes related to desktop tasks that should be peeked or unpeeked. */
     private fun getDesktopChanges(info: TransitionInfo): List<TransitionInfo.Change> =
-        info.changes.filter { change ->
-            val taskId = change.taskInfo?.taskId
-            taskId != null &&
-                userRepositories.getProfile(shellController.currentUserId).isActiveTask(taskId)
+        info.changes.filter {
+            it.taskInfo?.taskId?.let { taskId -> desktopHomeScreenPeekState.isTaskPeeked(taskId) }
+                ?: false
         }
 
+    /** Returns the change for the DesktopWallpaperActivity if it exists in the transition. */
     private fun getDesktopWallpaperActivityChange(info: TransitionInfo): TransitionInfo.Change? =
         info.changes.find {
             it.taskInfo?.token == desktopWallpaperActivityTokenProvider.getToken(getDisplayId())
         }
 
+    /** Returns the change for the Home screen if it exists in the transition. */
     private fun getHomeChange(info: TransitionInfo): TransitionInfo.Change? =
         info.changes.find { it.taskInfo?.activityType == ACTIVITY_TYPE_HOME }
 
+    /** Returns whether the given change indicates the Home screen is being revealed. */
     private fun isChangePeekingHomeScreen(homeChange: TransitionInfo.Change?): Boolean =
         homeChange != null &&
             (homeChange.mode == TRANSIT_OPEN || homeChange.mode == TRANSIT_TO_FRONT)
@@ -134,7 +170,6 @@ class DesktopHomeScreenPeekTransitionHandler(
      * Also animates the DesktopWallpaperActivity and home screen if they exist, to reveal home.
      */
     private fun createPeekAnimator(
-        finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
         desktopChanges: List<TransitionInfo.Change>,
         homeChange: TransitionInfo.Change?,
@@ -166,9 +201,6 @@ class DesktopHomeScreenPeekTransitionHandler(
             }
             addListener(
                 onEnd = {
-                    onTransitionAnimationFinished?.invoke()
-                    onTransitionAnimationFinished = null
-                    finishTransaction.apply()
                     finishCallback.onTransitionFinished(/* wct= */ null)
                     ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation finished", TAG)
                 }
@@ -203,6 +235,35 @@ class DesktopHomeScreenPeekTransitionHandler(
                 startTransaction.setAlpha(it, 0f)
                 finishTransaction.setAlpha(it, 1f)
             }
+    }
+
+    /**
+     * Creates a finish callback that waits for both the local animation and the dispatched
+     * transition to complete before calling the original finishCallback.
+     */
+    private fun createSyncedFinishCallback(
+        finishCallback: Transitions.TransitionFinishCallback,
+        transition: IBinder,
+    ): Transitions.TransitionFinishCallback {
+        var subAnimationCount = 2
+        var combinedWct: WindowContainerTransaction? = null
+        return Transitions.TransitionFinishCallback { wct ->
+            subAnimationCount--
+            wct?.let { combinedWct = combinedWct?.apply { merge(it, true) } ?: it }
+            if (subAnimationCount == 0) {
+                resetTransition(transition)
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition completed", TAG)
+                finishCallback.onTransitionFinished(combinedWct ?: WindowContainerTransaction())
+            }
+        }
+    }
+
+    /** Removes the transition from the active transitions and resets the peek state if required. */
+    private fun resetTransition(transition: IBinder) {
+        val isPeek = activeTransitions.remove(transition) ?: false
+        if (!isPeek) {
+            desktopHomeScreenPeekState.clearPeekState()
+        }
     }
 
     // Currently we only peek the default display, as Launcher is not present on other displays,

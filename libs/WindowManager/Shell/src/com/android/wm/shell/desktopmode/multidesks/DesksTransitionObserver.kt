@@ -392,7 +392,7 @@ class DesksTransitionObserver(
                                     // everything behind it.
                                     hasFullImmersiveTask -> false
                                     // When peeking the home screen, do not leave the active desk.
-                                    desktopHomeScreenPeekController.isPeeking -> false
+                                    desktopHomeScreenPeekController.isPeeking() -> false
                                     // Otherwise deactivate.
                                     else -> true
                                 }

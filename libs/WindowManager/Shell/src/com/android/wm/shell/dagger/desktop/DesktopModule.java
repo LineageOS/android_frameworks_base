@@ -33,6 +33,7 @@ import com.android.wm.shell.desktopmode.SnapController;
 import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -83,7 +84,8 @@ public class DesktopModule {
             Transitions transitions,
             ShellInit shellInit,
             ShellDesktopState desktopState,
-            Optional<DesktopTasksController> desktopTasksController) {
+            Optional<DesktopTasksController> desktopTasksController
+    ) {
         return new DesktopTasksTransitionHandler(transitions, shellInit, desktopState,
                 desktopTasksController);
     }
@@ -92,7 +94,8 @@ public class DesktopModule {
     @Provides
     static DesktopHomeScreenPeekController providePeekController(
             Context context,
-            DesktopHomeScreenPeekTransitionHandler peekTransitionHandlerLazy,
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
+            DesktopHomeScreenPeekTransitionHandler peekTransitionHandler,
             DisplayController displayController,
             ShellController shellController,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
@@ -100,24 +103,30 @@ public class DesktopModule {
             ShellDesktopState shellDesktopState,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider
     ) {
-        return new DesktopHomeScreenPeekController(context, peekTransitionHandlerLazy,
-                displayController, shellController, desktopUserRepositories, shellTaskOrganizer,
-                shellDesktopState, desktopWallpaperActivityTokenProvider);
+        return new DesktopHomeScreenPeekController(context, desktopHomeScreenPeekState,
+                peekTransitionHandler, displayController, shellController, desktopUserRepositories,
+                shellTaskOrganizer, shellDesktopState, desktopWallpaperActivityTokenProvider);
     }
 
     @WMSingleton
     @Provides
     static DesktopHomeScreenPeekTransitionHandler providePeekTransitionHandler(
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
             @ShellMainThread ShellExecutor mainExecutor,
             Transitions transitions,
             TransactionSupplier transactionSupplier,
-            ShellController shellController,
-            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider
     ) {
-        return new DesktopHomeScreenPeekTransitionHandler(mainExecutor, transitions,
-                transactionSupplier, shellController, desktopUserRepositories,
-                desktopWallpaperActivityTokenProvider);
+        return new DesktopHomeScreenPeekTransitionHandler(desktopHomeScreenPeekState,
+                mainExecutor, transitions, transactionSupplier,
+                desktopWallpaperActivityTokenProvider
+        );
+    }
+
+    @WMSingleton
+    @Provides
+    static DesktopHomeScreenPeekState provideDesktopHomeScreenPeekState() {
+        return new DesktopHomeScreenPeekState();
     }
 
     @WMSingleton

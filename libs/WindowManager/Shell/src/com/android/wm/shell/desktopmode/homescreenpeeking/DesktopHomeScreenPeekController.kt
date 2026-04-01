@@ -39,9 +39,9 @@ import com.android.wm.shell.sysui.ShellController
  *
  * Home Screen Peeking allows users to temporarily shift all visible desktop tasks to the edges of
  * the screen, revealing the underlying Home Screen (Launcher). This class manages the lifecycle of
- * a peek operation, including state tracking (e.g., [PeekState]), calculating the destination
- * bounds for tasks, and coordinating with the [DesktopHomeScreenPeekTransitionHandler] to perform
- * the animations.
+ * a peek operation, including peek state (e.g., isPeeking), calculating the destination bounds for
+ * tasks, and coordinating with the [DesktopHomeScreenPeekTransitionHandler] to perform the
+ * animations.
  *
  * When a peek is triggered, tasks are shifted either to the left or right edge of the screen
  * depending on whether their center point is left or right of the screen's center point. A small
@@ -50,6 +50,7 @@ import com.android.wm.shell.sysui.ShellController
  */
 class DesktopHomeScreenPeekController(
     private val context: Context,
+    private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
     private val peekTransitionHandler: DesktopHomeScreenPeekTransitionHandler,
     private val displayController: DisplayController,
     private val shellController: ShellController,
@@ -63,9 +64,8 @@ class DesktopHomeScreenPeekController(
             R.dimen.desktop_home_screen_peeking_visible_peek_amount
         )
 
-    var isPeeking = false
-
-    private var taskBoundsBeforePeek: Map<Int, Rect>? = null
+    /** Returns whether currently peeking the home screen. */
+    fun isPeeking() = desktopHomeScreenPeekState.isPeeking
 
     /**
      * Initiates the "Home Screen Peek" transition.
@@ -79,7 +79,7 @@ class DesktopHomeScreenPeekController(
             ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Unable to peek. Flag not enabled", TAG)
             return
         }
-        if (isPeeking) {
+        if (desktopHomeScreenPeekState.isPeeking) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: Unable to peek. Already peeking.", TAG)
             return
         }
@@ -89,18 +89,17 @@ class DesktopHomeScreenPeekController(
             return
         }
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: peek requested", TAG)
-        isPeeking = true
         val wct = WindowContainerTransaction()
-        taskBoundsBeforePeek =
+        desktopHomeScreenPeekState.isPeeking = true
+        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(
             desktopTasks.associate { task ->
                 val taskBounds = calculatePeekBounds(task)
                 wct.setBounds(task.token, taskBounds)
                 task.taskId to Rect(task.configuration.windowConfiguration.bounds)
             }
+        )
         hideDesktopWallpaperActivityIfExists(wct)
-        peekTransitionHandler.startTransition(wct) {
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition completed", TAG)
-        }
+        peekTransitionHandler.startTransition(isPeek = true, wct)
     }
 
     /**
@@ -110,7 +109,7 @@ class DesktopHomeScreenPeekController(
      * initiated. If the controller is not currently in a peeked state, this method does nothing.
      */
     fun unpeek() {
-        if (!isPeeking) {
+        if (!desktopHomeScreenPeekState.isPeeking) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: Unable to unpeek. Not currently peeking.", TAG)
             return
         }
@@ -121,8 +120,23 @@ class DesktopHomeScreenPeekController(
         }
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeek requested", TAG)
         val wct = WindowContainerTransaction()
+        addUnpeekToWct(wct, desktopTasks)
+        peekTransitionHandler.startTransition(isPeek = false, wct)
+    }
+
+    /**
+     * Adds window container changes for an unpeek operation to the provided transaction.
+     *
+     * This includes restoring task bounds and ensuring proper Z-ordering of the desktop tasks.
+     */
+    fun addUnpeekToWct(
+        wct: WindowContainerTransaction,
+        desktopTasks: List<ActivityManager.RunningTaskInfo> = getVisibleDesktopTasks(),
+    ) {
+        if (!desktopHomeScreenPeekState.isPeeking) return
+        restoreDesktopWallpaperActivityIfExists(wct)
         desktopTasks.forEach { task ->
-            val restoreBounds = getRestoreBoundsForTask(task)
+            val restoreBounds = desktopHomeScreenPeekState.getRestoreBoundsForTask(task)
             if (restoreBounds == null || restoreBounds.isEmpty) {
                 ProtoLog.w(
                     WM_SHELL_DESKTOP_MODE,
@@ -133,28 +147,9 @@ class DesktopHomeScreenPeekController(
                 )
             } else {
                 wct.setBounds(task.token, restoreBounds)
-                wct.reorder(task.token, true)
             }
-        }
-        restoreDesktopWallpaperActivityIfExists(wct)
-        peekTransitionHandler.startTransition(wct) {
-            isPeeking = false
-            taskBoundsBeforePeek = null
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: unpeek transition completed", TAG)
         }
     }
-
-    private fun getRestoreBoundsForTask(task: ActivityManager.RunningTaskInfo): Rect? =
-        taskBoundsBeforePeek?.get(task.taskId)
-            ?: task.lastNonFullscreenBounds.also {
-                ProtoLog.w(
-                    WM_SHELL_DESKTOP_MODE,
-                    "%s: appBoundsBeforePeek for task ID %d are null." +
-                        "Falling back to lastNonFullscreenBounds",
-                    TAG,
-                    task.taskId,
-                )
-            }
 
     // Currently we only peek the default display, as Launcher is not present on other displays,
     // but define this as a function here for future expansion.
@@ -201,7 +196,7 @@ class DesktopHomeScreenPeekController(
                 .orEmpty()
         }
 
-    /** Hides the DesktopWallpaperActivity. */
+    /** Hides the DesktopWallpaperActivity, revealing home. */
     private fun hideDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
         if (!desktopState.shouldShowHomeBehindDesktop) {
             val wallpaperActivityToken =
