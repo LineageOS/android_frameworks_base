@@ -22,12 +22,13 @@
 #include "HardwareBitmapUploader.h"
 
 #ifdef __ANDROID__
+#include <android/ipcrenderbuffer/IPCRecordingCanvas.h>
 #include <android/ipcrenderbuffer/RenderBufferOps.h>
 #include <com_android_graphics_libgui_flags.h>
 #include <gui/GraphicBuffersRegisterInfo.h>
-#include <gui/GraphicBuffersUnregisterInfo.h>
 #include <gui/ISurfaceComposer.h>
 #include <gui/LocklessQueue.h>
+#include <gui/RenderCommandBufferProducer.h>
 #include <gui/TraceUtils.h>
 #include <include/android/GrAHardwareBufferUtils.h>
 #include <inttypes.h>
@@ -40,6 +41,7 @@
 #include <unordered_map>
 
 #include "../AutoBackendTextureRelease.h"
+
 #endif
 
 namespace android {
@@ -239,14 +241,14 @@ void OoprClient::registerBuffer(const sp<GraphicBuffer>& buffer, const sk_sp<SkI
     ATRACE_FORMAT("registerBuffer bufferId=%llu imageId=%u", buffer->getId(), image->uniqueID());
 
     IPCClientBitmap clientBitmap;
-    clientBitmap.id = buffer->getId();
+    clientBitmap.remoteId = buffer->getId();
     clientBitmap.buffer = buffer;
     mCache->bitmaps.emplace(image->uniqueID(), clientBitmap);
 
-    Registration r;
+    GraphicBufferRegistration r;
     r.buffer = buffer;
     r.image = image;
-    mRegistrations.push_back(r);
+    mGraphicBufferRegistrations.push_back(r);
 }
 
 void OoprClient::registerBitmap(const SkBitmap& bitmap, const sk_sp<SkImage>& image) {
@@ -255,52 +257,49 @@ void OoprClient::registerBitmap(const SkBitmap& bitmap, const sk_sp<SkImage>& im
                   bitmap.getGenerationID());
 
     IPCClientBitmap clientBitmap;
-    clientBitmap.id = image->uniqueID();
+    clientBitmap.remoteId = image->uniqueID();
     clientBitmap.bitmap = bitmap;
-    mCache->bitmaps.emplace(clientBitmap.id, clientBitmap);
+    mCache->bitmaps.emplace(clientBitmap.remoteId, clientBitmap);
 
-    Registration r;
+    BitmapRegistration r;
     r.image = image;
     r.bitmap = bitmap;
-    mRegistrations.push_back(r);
+    mBitmapRegistrations.push_back(r);
 }
 
-void OoprClient::sendPendingBitmapRegistrations(RenderCommandBuffer* cmds) {
+void OoprClient::flushCanvasRegistrations(IPCRecordingCanvas* canvas) {
     if (!mEnableOOPR) {
         return;
     }
     ATRACE_CALL();
 
-    gui::GraphicBuffersUnregisterInfo unregisterInfo;
-    gui::GraphicBuffersRegisterInfo registerInfo;
-
-    registerInfo.renderResourceToken = mToken;
-    unregisterInfo.renderResourceToken = mToken;
-
-    for (const auto& reg : mRegistrations) {
-        if (reg.buffer) {
-            registerInfo.buffers.push_back(reg.buffer);
-        } else {
-            UploadBitmap::Create(cmds->mRegion.get(), reg.image->uniqueID(), reg.bitmap);
-        }
+    for (const auto& reg : mBitmapRegistrations) {
+        canvas->uploadBitmap(reg.image->uniqueID(), reg.bitmap);
     }
-    mRegistrations.clear();
+    mBitmapRegistrations.clear();
 
     for (const auto& dereg : mDeregistrations) {
-        if (dereg.bufferId) {
-            unregisterInfo.bufferIds.push_back(dereg.bufferId);
-        } else {
-            FreeBitmap::Create(cmds->mRegion.get(), dereg.imageId);
-        }
+        canvas->freeBitmap(dereg.remoteId);
     }
     mDeregistrations.clear();
+}
+
+void OoprClient::flushBinderRegistrations() {
+    if (!mEnableOOPR) {
+        return;
+    }
+    ATRACE_CALL();
+
+    gui::GraphicBuffersRegisterInfo registerInfo;
+    registerInfo.renderResourceToken = mToken;
+
+    for (const auto& reg : mGraphicBufferRegistrations) {
+        registerInfo.buffers.push_back(reg.buffer);
+    }
+    mGraphicBufferRegistrations.clear();
 
     if (!registerInfo.buffers.empty()) {
         ComposerService::getComposerService()->registerGraphicBuffers(registerInfo);
-    }
-
-    if (!unregisterInfo.bufferIds.empty()) {
-        ComposerService::getComposerService()->unregisterGraphicBuffers(unregisterInfo);
     }
 }
 
@@ -317,10 +316,7 @@ void OoprClient::deregisterBuffer(const sk_sp<SkImage>& image) {
     }
 
     Deregistration d;
-    d.imageId = image->uniqueID();
-    if (it->second.buffer) {
-        d.bufferId = it->second.buffer->getId();
-    }
+    d.remoteId = it->second.remoteId;
     mDeregistrations.push_back(d);
 
     mCache->bitmaps.erase(it);
