@@ -16,6 +16,7 @@
 
 package com.android.systemui.notifications.content.ui.composable
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -52,7 +53,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
             // TODO: b/431222735 - Consider showing the expanded text here when there is no title.
             //  This would require a mechanism for getting the text to wrap around the large icon.
             secondLine = { Title(viewModel.title ?: "") },
-            modifier,
+            modifier.heightIn(max = 358.dp.fontScaled()),
         ) {
             viewModel.text?.let { TextContent(it, maxLines = viewModel.maxContentLines) }
         }
@@ -83,7 +84,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
             secondLine = {
                 viewModel.text?.let { TextContent(it, maxLines = viewModel.maxContentLines) }
             },
-            modifier,
+            modifier.heightIn(max = 72.dp.fontScaled()),
         )
     }
 
@@ -113,7 +114,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
             secondLine = {
                 viewModel.text?.let { TextContent(it, maxLines = viewModel.maxContentLines) }
             },
-            modifier,
+            modifier.heightIn(max = 72.dp.fontScaled()),
         )
     }
 }
