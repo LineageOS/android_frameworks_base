@@ -151,3 +151,10 @@ flag {
     description: "Allowing System UI to set hint for low rendering priority windows through private flags."
     bug: "462548583"
 }
+
+flag {
+    name: "show_pointer_in_app_recording"
+    namespace: "systemui"
+    description: "Enables showing pointer during app window recording and sharing"
+    bug: "485915879"
+}
