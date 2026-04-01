@@ -21,7 +21,8 @@
     android:layout_width="match_parent"
     android:minHeight="?android:attr/listPreferredItemHeight"
     android:paddingVertical="@dimen/settingslib_expressive_space_small1"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="@color/settingslib_materialColorSurfaceContainer">
 
     <LinearLayout
         android:id="@+id/frame"
