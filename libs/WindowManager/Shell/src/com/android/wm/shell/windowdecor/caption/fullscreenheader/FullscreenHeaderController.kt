@@ -82,14 +82,22 @@ import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
  * Controller for the fullscreen header. Creates, updates, and removes the views of the caption and
  * its menus.
  */
+@OptIn(FlowPreview::class)
 class FullscreenHeaderController(
     taskInfo: RunningTaskInfo,
     windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
@@ -120,6 +128,8 @@ class FullscreenHeaderController(
     private val onCaptionGenericMotionListener: View.OnGenericMotionListener,
     private val appToWebRepository: AppToWebRepository,
     private val focusTransitionObserver: FocusTransitionObserver,
+    private val statusBarHoverResolver: (displayId: Int) -> Boolean,
+    private val onCaptionVisibilityChangedListener: () -> Unit,
     private val layoutMenuFactory: LayoutMenuFactory = DefaultLayoutMenuFactory,
     private val handleMenuFactory: HandleMenuFactory = HandleMenuFactory,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
@@ -171,6 +181,27 @@ class FullscreenHeaderController(
     private var isLayoutMenuHovered = false
     private var isFullscreenHeaderExitFullscreenButtonHovered = false
     private var loadAppInfoJob: Job? = null
+
+    private val isStatusBarHovered: MutableStateFlow<Boolean> =
+        MutableStateFlow(statusBarHoverResolver(taskInfo.displayId))
+    private val isCaptionHovered: MutableStateFlow<Boolean> = MutableStateFlow(isHovered())
+    private val shouldShowCaptionState: StateFlow<Boolean> =
+        combine(isStatusBarHovered, isCaptionHovered) { statusBar, caption -> statusBar || caption }
+            .debounce(HEADER_GESTURE_DELAY_MS)
+            .stateIn(
+                scope = mainScope,
+                started = SharingStarted.Eagerly,
+                initialValue = isStatusBarHovered.value || isCaptionHovered.value,
+            )
+    val shouldShowCaption: Boolean
+        get() = shouldShowCaptionState.value
+
+    init {
+        mainScope.launch {
+            // Collect from the StateFlow itself so the update is already reflected in .value
+            shouldShowCaptionState.collect { onCaptionVisibilityChangedListener() }
+        }
+    }
 
     override fun relayout(
         params: RelayoutParams,
@@ -603,6 +634,22 @@ class FullscreenHeaderController(
         viewHolder.a11yAnnounceFocused()
     }
 
+    /**
+     * Called when the hover state of the status bar changes. Updates the internal state for
+     * [isStatusBarHovered].
+     */
+    fun onStatusBarHoverChanged() {
+        isStatusBarHovered.value = statusBarHoverResolver(taskInfo.displayId)
+    }
+
+    /**
+     * Called when the hover state of the caption changes. Updates the internal state for
+     * [isCaptionHovered].
+     */
+    fun onCaptionHoverChanged() {
+        isCaptionHovered.value = isHovered()
+    }
+
     override fun close(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean {
         loadAppInfoJob?.cancel()
         closeHandleMenu()
@@ -614,8 +661,13 @@ class FullscreenHeaderController(
         return super.close(wct, t)
     }
 
-    private companion object {
+    companion object {
         private const val TAG = "FullscreenHeaderController"
         private const val CLOSE_LAYOUT_MENU_DELAY_MS = 150L
+
+        // LINT.IfChange
+        // MOUSE_GESTURE_DELAY_MS from DisplayPolicy.java
+        const val HEADER_GESTURE_DELAY_MS: Long = 500L
+        // LINT.ThenChange(//frameworks/base/services/core/java/com/android/server/wm/DisplayPolicy.java)
     }
 }

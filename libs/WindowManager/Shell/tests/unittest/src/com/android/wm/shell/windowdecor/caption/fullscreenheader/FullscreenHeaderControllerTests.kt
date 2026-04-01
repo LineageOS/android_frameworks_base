@@ -53,6 +53,7 @@ import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestWindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
+import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController.Companion.HEADER_GESTURE_DELAY_MS
 import com.android.wm.shell.windowdecor.caption.verifyHandleMenuCreated
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
@@ -68,6 +69,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -219,7 +222,57 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             )
     }
 
-    private fun createFullscreenHeaderController(taskInfo: RunningTaskInfo) =
+    // TODO(b/505944245): add tests to test if caption hover status is reflected to the visibility
+    //  of caption
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_reflectsStatusBarHover() = runTest {
+        val taskInfo = createFullscreenTask()
+        var statusBarHovered = false
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverResolver = { statusBarHovered },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        assertFalse(controller.shouldShowCaption)
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        // Test that caption becomes visible when status bar is hovered
+        statusBarHovered = true
+        controller.onStatusBarHoverChanged()
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption)
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption)
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        onCaptionVisibilityChangedCalled = false
+
+        // Test that caption becomes hidden when status bar is not hovered
+        statusBarHovered = false
+        controller.onStatusBarHoverChanged()
+
+        // Immediately after, caption is still visible
+        assertTrue(controller.shouldShowCaption)
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is hidden
+        assertFalse(controller.shouldShowCaption)
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
+    private fun createFullscreenHeaderController(
+        taskInfo: RunningTaskInfo,
+        statusBarHoverResolver: (Int) -> Boolean = { false },
+        onCaptionVisibilityChangedListener: () -> Unit = {},
+    ) =
         FullscreenHeaderController(
             taskInfo = taskInfo,
             windowDecorViewHostSupplier = mockViewHostSupplier,
@@ -252,6 +305,8 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             onCaptionGenericMotionListener = mock(),
             syncQueue = mock(),
             focusTransitionObserver = mock(),
+            statusBarHoverResolver = statusBarHoverResolver,
+            onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
             decorThemeUtilFactory = DecorThemeUtil.Factory(),
         )
 

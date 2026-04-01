@@ -31,6 +31,7 @@ import android.view.WindowInsets.Type.statusBars
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
+import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -196,19 +197,6 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
-    @DisableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
-    fun isCaptionVisible_fullscreen_returnsTrue() {
-        insetsState.addInsetsSource(type = statusBars(), visible = true)
-        val task = createFullscreenTask()
-        val decoration = setUpWindowDecoration(task)
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        assertTrue(relayoutParams.isCaptionVisible)
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
     fun getRelayoutParams_recentsTransitionRunning_shouldUpdateCaptionViewIsFalse() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
@@ -222,11 +210,8 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
-        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
-    )
-    fun isCaptionVisible_fullscreen_returnsTrue_statusBarHovered() {
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun isCaptionVisible_fullscreen_statusBarHovered_returnTrue() {
         val task = createFullscreenTask()
         val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
         val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
@@ -240,17 +225,12 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        assertTrue(relayoutParams.isCaptionVisible)
+        assertTrue(decoration.getRelayoutParams(task).isCaptionVisible)
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
-        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
-    )
-    fun isCaptionVisible_fullscreen_returnsFalse_statusBarNotHovered() {
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun isCaptionVisible_fullscreen_statusBarNotHovered_returnFalse() {
         val task = createFullscreenTask()
         val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
         val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
@@ -264,53 +244,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        assertFalse(relayoutParams.isCaptionVisible)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
-    @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
-    fun isCaptionVisible_fullscreen_returnsTrue_statusBarHovered_allTasksDisabled() {
-        val task = createFullscreenTask()
-        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
-        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
-        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
-            .thenReturn(displayAreaInfo)
-        insetsState.addInsetsSource(type = statusBars(), visible = true)
-        val decoration =
-            setUpWindowDecoration(
-                task,
-                statusBarHoverResolver = { true },
-                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
-            )
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        assertTrue(relayoutParams.isCaptionVisible)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
-    @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
-    fun isCaptionVisible_fullscreen_returnsFalse_statusBarNotHovered_allTasksDisabled() {
-        val task = createFullscreenTask()
-        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
-        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
-        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
-            .thenReturn(displayAreaInfo)
-        insetsState.addInsetsSource(type = statusBars(), visible = true)
-        val decoration =
-            setUpWindowDecoration(
-                task,
-                statusBarHoverResolver = { false },
-                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
-            )
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        assertFalse(relayoutParams.isCaptionVisible)
+        assertFalse(decoration.getRelayoutParams(task).isCaptionVisible)
     }
 
     private fun setUpWindowDecoration(
@@ -339,7 +273,20 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                     statusBarHoverResolver = statusBarHoverResolver,
                     rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
                 )
-                .also { it.relayout(taskInfo) }
+                .also {
+                    // First pass: Safe relayout to create surface and controller
+                    it.defaultWindowDecoration.relayout(
+                        targetTaskInfo = taskInfo,
+                        startT = StubTransaction(),
+                        finishT = StubTransaction(),
+                        applyStartTransactionOnDraw = false,
+                        shouldSetTaskVisibilityPositionAndCrop = false,
+                        hasGlobalFocus = taskInfo.isFocused,
+                        displayExclusionRegion = Region.obtain(),
+                        inSyncWithTransition = true,
+                        taskSurface = null,
+                    )
+                }
         return wrappedDecoration.defaultWindowDecoration
     }
 

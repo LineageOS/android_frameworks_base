@@ -80,10 +80,11 @@ object DesktopTestHelpers {
             .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
             .setUserId(ActivityManager.getCurrentUser())
             .setLastActiveTime(100)
+            .setVisible(true)
 
     /** Create a task that has windowing mode set to [WINDOWING_MODE_FULLSCREEN] */
     fun createFullscreenTask(displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo =
-        createFullscreenTaskBuilder(displayId).build()
+        createFullscreenTaskBuilder(displayId = displayId).build()
 
     /**
      * Create a task that has windowing mode set to [WINDOWING_MODE_FULLSCREEN] with a base

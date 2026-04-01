@@ -717,20 +717,15 @@ constructor(
             else -> false
         }
 
-    private fun fullscreenHeaderVisibility(): Boolean {
-        val captionHovered = captionController?.isHovered() ?: false
-        return statusBarHoverResolver(taskInfo.displayId) || captionHovered
-    }
-
     override fun onStatusBarHoverChanged() {
         if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
-            relayout(taskInfo, hasGlobalFocus, exclusionRegion)
+            (captionController as? FullscreenHeaderController)?.onStatusBarHoverChanged()
         }
     }
 
     override fun onCaptionHoveredChanged() {
         if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
-            relayout(taskInfo, hasGlobalFocus, exclusionRegion)
+            (captionController as? FullscreenHeaderController)?.onCaptionHoverChanged()
         }
     }
 
@@ -750,7 +745,7 @@ constructor(
                 true
             }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
-                fullscreenHeaderVisibility()
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption ?: false
             }
             isStatusBarVisible -> {
                 // Always show the caption when status bar is visible, regardless of the mode
@@ -792,7 +787,8 @@ constructor(
             // receiving input
             showCaption = true
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
-            showCaption = fullscreenHeaderVisibility()
+            showCaption =
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption ?: false
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
@@ -1225,6 +1221,10 @@ constructor(
                     onCaptionGenericMotionListener = onGenericMotionListener,
                     appToWebRepository = appToWebRepository,
                     focusTransitionObserver = focusTransitionObserver,
+                    statusBarHoverResolver = statusBarHoverResolver,
+                    onCaptionVisibilityChangedListener = {
+                        relayout(taskInfo, hasGlobalFocus, exclusionRegion)
+                    },
                     fullscreenHeaderViewHolderFactory = fullscreenHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                 )
