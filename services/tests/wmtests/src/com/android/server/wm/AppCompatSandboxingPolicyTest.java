@@ -277,6 +277,52 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
+    public void testSandboxMaxBoundsIfNeeded_providesMaxBounds_sandboxesToResolvedBounds() {
+        runTestScenario((robot) -> {
+            robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
+            robot.configureProvidesMaxBounds(true);
+
+            robot.setResolvedConfig(c -> c.windowConfiguration.setBounds(new Rect(0, 0, 500, 500)));
+            robot.setParentConfig(c -> c.windowConfiguration.setBounds(new Rect(0, 0, 1000, 1000)));
+
+            robot.sandboxMaxBoundsIfNeeded();
+
+            robot.checkResolvedConfigMaxBounds(new Rect(0, 0, 500, 500));
+        });
+    }
+
+    @Test
+    public void
+      testSandboxMaxBoundsIfNeeded_providesMaxBounds_emptyResolvedBounds_sandboxesToParentBounds() {
+        runTestScenario((robot) -> {
+            robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
+            robot.configureProvidesMaxBounds(true);
+
+            robot.setResolvedConfig(c -> c.windowConfiguration.setBounds(new Rect()));
+            robot.setParentConfig(c -> c.windowConfiguration.setBounds(new Rect(0, 0, 1000, 1000)));
+
+            robot.sandboxMaxBoundsIfNeeded();
+
+            robot.checkResolvedConfigMaxBounds(new Rect(0, 0, 1000, 1000));
+        });
+    }
+
+    @Test
+    public void testSandboxMaxBoundsIfNeeded_doesNotProvideMaxBounds_doesNotSandbox() {
+        runTestScenario((robot) -> {
+            robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
+            robot.configureProvidesMaxBounds(false);
+
+            robot.setResolvedConfig(c -> c.windowConfiguration.setBounds(new Rect(0, 0, 500, 500)));
+            robot.setParentConfig(c -> c.windowConfiguration.setBounds(new Rect(0, 0, 1000, 1000)));
+
+            robot.sandboxMaxBoundsIfNeeded();
+
+            robot.checkResolvedConfigMaxBounds(new Rect());
+        });
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     public void testSandboxBoundsIfNeeded_freeform_shouldSandboxToAppBounds_configUpdated() {
         runTestScenario((robot) -> {
@@ -306,6 +352,9 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     private static class SandboxingPolicyRobotTest extends AppCompatRobotBase {
+
+        private final Configuration mResolvedConfig = new Configuration();
+        private final Configuration mParentConfig = new Configuration();
 
         SandboxingPolicyRobotTest(@NonNull WindowTestsBase windowTestBase) {
             super(windowTestBase);
@@ -380,6 +429,27 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
             assertEquals(expected,
                     activity().top().mAppCompatController.getSandboxingPolicy()
                             .isCaptionExcludedFromAppBounds(isResizeable));
+        }
+
+        void setResolvedConfig(Consumer<Configuration> consumer) {
+            consumer.accept(mResolvedConfig);
+        }
+
+        void setParentConfig(Consumer<Configuration> consumer) {
+            consumer.accept(mParentConfig);
+        }
+
+        void configureProvidesMaxBounds(boolean providesMaxBounds) {
+            doReturn(providesMaxBounds).when(activity().top()).providesMaxBounds();
+        }
+
+        void sandboxMaxBoundsIfNeeded() {
+            activity().top().mAppCompatController.getSandboxingPolicy()
+                    .sandboxMaxBoundsIfNeeded(mResolvedConfig, mParentConfig);
+        }
+
+        void checkResolvedConfigMaxBounds(Rect expected) {
+            assertEquals(expected, mResolvedConfig.windowConfiguration.getMaxBounds());
         }
     }
 }
