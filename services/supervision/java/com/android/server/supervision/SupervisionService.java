@@ -863,11 +863,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
                                     listener -> listener.onSetSupervisionEnabled(userId, false),
                                     packageName -> removeSupervisionRoleHolder(userId, packageName)
                             ));
-                    AppBindingService abs = mInjector.getAppBindingService();
-                    if (abs != null) {
-                        abs.unbindAndRemoveInvalidConnections(
-                                userId, SupervisionAppServiceFinder.class);
-                    }
                     clearAllPolicies(userId);
                 });
     }

@@ -19,7 +19,6 @@ package com.android.server.appbinding;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppGlobals;
-import android.app.supervision.SupervisionManager;
 import android.app.supervision.flags.Flags;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -509,13 +508,11 @@ public class AppBindingService extends Binder {
         }
     }
 
-
     private void bindAllServicesLocked(int userId, @NonNull String reasonForLog) {
         for (AppServiceFinder finder: mApps) {
             bindServicesForFinderLocked(userId, finder, reasonForLog);
         }
     }
-
 
     private void bindServicesForPackageLocked(int userId, @NonNull String targetPackage,
             @NonNull String reasonForLog) {
@@ -595,7 +592,6 @@ public class AppBindingService extends Binder {
             return false;
         });
     }
-
 
     private void unbindAndRemoveInvalidConnectionsLocked(int userId,
             @NonNull AppServiceFinder target, @NonNull String reasonForLog) {
