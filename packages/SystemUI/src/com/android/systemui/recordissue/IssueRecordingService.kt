@@ -20,10 +20,11 @@ import android.app.IActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.Resources
 import android.media.projection.StopReason
 import android.net.Uri
 import android.os.IBinder
+import android.os.Parcel
+import android.os.Parcelable
 import android.util.Log
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.dagger.qualifiers.Application
@@ -189,7 +190,6 @@ constructor(
         const val ACTION_SHOW_START_NOTIF = "com.android.systemui.recordissue.START_NOTIF"
         const val ACTION_SHARE = "com.android.systemui.recordissue.ACTION_SHARE"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
-        const val EXTRA_PATH = "extra_path"
         const val EXTRA_STOP_REASON =
             "com.android.systemui.recordissue.IssueRecordingService.EXTRA_STOP_REASON"
 
@@ -224,31 +224,28 @@ constructor(
     }
 }
 
-private class IrsStrings(private val res: Resources) : RecordingServiceStrings(res) {
-    override val title
-        get() = res.getString(R.string.issuerecord_title)
+class IrsStrings : RecordingServiceStrings {
+    constructor() :
+        super(
+            titleResId = R.string.issuerecord_title,
+            notificationChannelDescriptionResId = R.string.issuerecord_channel_description,
+            startErrorResId = R.string.issuerecord_start_error,
+            saveErrorResId = R.string.issuerecord_save_error,
+            ongoingRecordingResId = R.string.issuerecord_ongoing_screen_only,
+            ongoingRecordingWithAudioResId =
+                R.string.screenrecord_ongoing_screen_and_audio, // Inherits default
+            backgroundProcessingLabelResId = R.string.issuerecord_background_processing_label,
+            saveTitleResId = R.string.issuerecord_save_title,
+            saveTextResId = R.string.screenrecord_save_text, // Inherits default
+            stopLabelResId = R.string.screenrecord_stop_label, // Inherits default
+            shareLabelResId = R.string.screenrecord_share_label, // Inherits default
+        )
 
-    override val notificationChannelDescription
-        get() = res.getString(R.string.issuerecord_channel_description)
+    private constructor(parcel: Parcel) : super(parcel)
 
-    override val startErrorResId
-        get() = R.string.issuerecord_start_error
+    companion object CREATOR : Parcelable.Creator<IrsStrings> {
+        override fun createFromParcel(parcel: Parcel): IrsStrings = IrsStrings(parcel)
 
-    override val startError
-        get() = res.getString(R.string.issuerecord_start_error)
-
-    override val saveErrorResId
-        get() = R.string.issuerecord_save_error
-
-    override val saveError
-        get() = res.getString(R.string.issuerecord_save_error)
-
-    override val ongoingRecording
-        get() = res.getString(R.string.issuerecord_ongoing_screen_only)
-
-    override val backgroundProcessingLabel
-        get() = res.getString(R.string.issuerecord_background_processing_label)
-
-    override val saveTitle
-        get() = res.getString(R.string.issuerecord_save_title)
+        override fun newArray(size: Int): Array<IrsStrings?> = arrayOfNulls(size)
+    }
 }

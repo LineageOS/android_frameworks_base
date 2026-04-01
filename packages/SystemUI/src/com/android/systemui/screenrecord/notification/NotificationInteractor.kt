@@ -17,6 +17,7 @@
 package com.android.systemui.screenrecord.notification
 
 import android.app.Notification
+import com.android.systemui.screenrecord.RecordingServiceStrings
 import com.android.systemui.screenrecord.ScreenMediaRecorder.SavedRecording
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 
@@ -34,4 +35,6 @@ interface NotificationInteractor {
     fun notifyErrorStarting(notificationId: Int)
 
     fun cancel(notificationId: Int)
+
+    fun updateStrings(newStrings: RecordingServiceStrings)
 }

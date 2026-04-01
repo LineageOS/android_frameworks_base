@@ -33,7 +33,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
 import com.android.systemui.res.R
 import com.android.systemui.screenrecord.RecordingService
-import com.android.systemui.screenrecord.RecordingServiceStrings
+import com.android.systemui.screenrecord.RecordingServiceStringsLegacy
 import com.android.systemui.screenrecord.ScreenMediaRecorder.SavedRecording
 import com.android.systemui.screenrecord.ScreenRecordUxController
 import com.android.systemui.settings.UserContextProvider
@@ -108,7 +108,7 @@ constructor(
 
     override fun getChannelId(): String = CHANNEL_ID
 
-    override fun provideRecordingServiceStrings(): RecordingServiceStrings =
+    override fun provideRecordingServiceStrings(): RecordingServiceStringsLegacy =
         IrsStringsLegacy(resources)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -197,7 +197,7 @@ constructor(
     }
 }
 
-private class IrsStringsLegacy(private val res: Resources) : RecordingServiceStrings(res) {
+private class IrsStringsLegacy(private val res: Resources) : RecordingServiceStringsLegacy(res) {
     override val title
         get() = res.getString(R.string.issuerecord_title)
 

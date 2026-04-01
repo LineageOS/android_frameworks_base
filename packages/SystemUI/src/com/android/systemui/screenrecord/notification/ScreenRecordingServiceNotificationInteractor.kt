@@ -55,25 +55,30 @@ constructor(
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
 ) : NotificationInteractor {
 
-    private val strings = RecordingServiceStrings(context.resources)
+    private var strings = RecordingServiceStrings()
 
     override fun notifyProcessing(notificationId: Int, audioSource: ScreenRecordingAudioSource) {
         val notificationTitle: String =
-            if (audioSource == ScreenRecordingAudioSource.NONE) {
-                strings.ongoingRecording
-            } else {
-                strings.ongoingRecordingWithAudio
-            }
+            context.getString(
+                if (audioSource == ScreenRecordingAudioSource.NONE) {
+                    strings.ongoingRecordingResId
+                } else {
+                    strings.ongoingRecordingWithAudioResId
+                }
+            )
 
         val builder: Notification.Builder =
             Notification.Builder(context, CHANNEL_ID)
                 .setContentTitle(notificationTitle)
-                .setContentText(strings.backgroundProcessingLabel)
+                .setContentText(context.getString(strings.backgroundProcessingLabelResId))
                 .setSmallIcon(R.drawable.ic_screenrecord)
                 .setGroup(GROUP_KEY_SAVED)
                 .addExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
         notificationManager.notify(null, notificationId, builder.build())
@@ -83,16 +88,18 @@ constructor(
         audioSource: ScreenRecordingAudioSource
     ): Notification {
         val notificationTitle: String =
-            if (audioSource == ScreenRecordingAudioSource.NONE) {
-                strings.ongoingRecording
-            } else {
-                strings.ongoingRecordingWithAudio
-            }
+            context.getString(
+                if (audioSource == ScreenRecordingAudioSource.NONE) {
+                    strings.ongoingRecordingResId
+                } else {
+                    strings.ongoingRecordingWithAudioResId
+                }
+            )
 
         val stopAction: Notification.Action =
             Notification.Action.Builder(
                     Icon.createWithResource(context, R.drawable.ic_screenrecord),
-                    strings.stopLabel,
+                    context.getString(strings.stopLabelResId),
                     PendingIntent.getService(
                         context,
                         REQUEST_CODE,
@@ -124,14 +131,19 @@ constructor(
             )
             .addAction(stopAction)
             .addExtras(
-                Bundle().apply { putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title) }
+                Bundle().apply {
+                    putString(
+                        Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                        context.getString(strings.titleResId),
+                    )
+                }
             )
             .build()
     }
 
     override fun notifySaved(notificationId: Int, savedRecording: SavedRecording) {
         notifyGroupSummary(
-            notificationContentTitle = strings.saveTitle,
+            notificationContentTitle = context.getString(strings.saveTitleResId),
             groupKey = GROUP_KEY_SAVED,
             notificationIdForGroup = NOTIF_GROUP_ID_SAVED,
         )
@@ -154,7 +166,7 @@ constructor(
         val shareAction: Notification.Action =
             Notification.Action.Builder(
                     Icon.createWithResource(context, R.drawable.ic_screenrecord),
-                    strings.shareLabel,
+                    context.getString(strings.shareLabelResId),
                     PendingIntent.getActivity(
                         context,
                         notificationId,
@@ -173,8 +185,8 @@ constructor(
         val builder: Notification.Builder =
             Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_screenrecord)
-                .setContentTitle(strings.saveTitle)
-                .setContentText(strings.saveText)
+                .setContentTitle(context.getString(strings.saveTitleResId))
+                .setContentText(context.getString(strings.saveTextResId))
                 .setContentIntent(
                     PendingIntent.getActivity(
                         context,
@@ -188,7 +200,10 @@ constructor(
                 .setGroup(GROUP_KEY_SAVED)
                 .addExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
 
@@ -205,13 +220,13 @@ constructor(
 
     override fun notifyErrorSaving(notificationId: Int) {
         notifyGroupSummary(
-            notificationContentTitle = strings.saveError,
+            notificationContentTitle = context.getString(strings.saveErrorResId),
             groupKey = GROUP_KEY_ERROR_SAVING,
             notificationIdForGroup = NOTIF_GROUP_ID_ERROR_SAVING,
         )
         val notification =
             createErrorNotification(
-                notificationContentTitle = strings.saveError,
+                notificationContentTitle = context.getString(strings.saveErrorResId),
                 groupKey = GROUP_KEY_ERROR_SAVING,
             )
         notificationManager.notify(null, notificationId, notification)
@@ -219,16 +234,24 @@ constructor(
 
     override fun notifyErrorStarting(notificationId: Int) {
         notifyGroupSummary(
-            notificationContentTitle = strings.startError,
+            notificationContentTitle = context.getString(strings.startErrorResId),
             groupKey = GROUP_KEY_ERROR_STARTING,
             notificationIdForGroup = NOTIF_GROUP_ID_ERROR_STARTING,
         )
-        val notification = createErrorNotification(strings.startError, GROUP_KEY_ERROR_STARTING)
+        val notification =
+            createErrorNotification(
+                context.getString(strings.startErrorResId),
+                GROUP_KEY_ERROR_STARTING,
+            )
         notificationManager.notify(null, notificationId, notification)
     }
 
     override fun cancel(notificationId: Int) {
         notificationManager.cancel(notificationId)
+    }
+
+    override fun updateStrings(newStrings: RecordingServiceStrings) {
+        strings = newStrings
     }
 
     private fun createErrorNotification(
@@ -240,7 +263,12 @@ constructor(
             .setContentTitle(notificationContentTitle)
             .setGroup(groupKey)
             .addExtras(
-                Bundle().apply { putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title) }
+                Bundle().apply {
+                    putString(
+                        Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                        context.getString(strings.titleResId),
+                    )
+                }
             )
             .build()
 
@@ -265,7 +293,10 @@ constructor(
                 .setGroupSummary(true)
                 .setExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
         notificationManager.notify(null, notificationIdForGroup, builder.build())

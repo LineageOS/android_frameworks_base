@@ -33,6 +33,7 @@ import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.data.repository.StaticScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
+import com.android.systemui.screenrecord.RecordingServiceStrings
 import com.android.systemui.screenrecord.ScreenMediaRecorder
 import com.android.systemui.screenrecord.ScreenMediaRecorder.SavedRecording
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
@@ -227,11 +228,13 @@ open class ScreenRecordingService : ComponentService() {
 
         override fun startRecording(parameters: ScreenRecordingParameters) {
             val actualNotificationId =
-                if (parameters.notificationId != 0) {
-                    parameters.notificationId
-                } else {
-                    UUID.randomUUID().mostSignificantBits.toInt()
-                }
+                parameters.notificationId ?: UUID.randomUUID().mostSignificantBits.toInt()
+
+            val stringsToUse: RecordingServiceStrings =
+                parameters.recordingStrings ?: RecordingServiceStrings()
+
+            notificationInteractor.updateStrings(stringsToUse)
+
             val context =
                 RecordingContext(
                     notificationId = actualNotificationId,
