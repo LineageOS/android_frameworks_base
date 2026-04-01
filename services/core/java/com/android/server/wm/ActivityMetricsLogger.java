@@ -135,7 +135,7 @@ import java.util.function.IntSupplier;
  * {@link #notifyWindowsDrawn}.
  * <p>
  * Tests:
- * atest CtsWindowManagerDeviceTestCases:ActivityMetricsLoggerTests
+ * atest CtsWindowManagerDeviceActivity:ActivityMetricsLoggerTests
  */
 class ActivityMetricsLogger {
 
@@ -159,12 +159,6 @@ class ActivityMetricsLogger {
      * keyguard is locked, its transition info will be dropped.
      */
     private static final long UNKNOWN_VISIBILITY_CHECK_DELAY_MS = 3000;
-
-    /**
-     * Delay before canceling transition info when the launching activity finishes before
-     * trampolining to another activity.
-     */
-    private static final long UNKNOWN_TRAMPOLINE_CHECK_DELAY_MS = 300;
 
     /**
      * If the recents animation is finished before the delay since the window drawn, do not log the
@@ -1194,11 +1188,10 @@ class ActivityMetricsLogger {
                 }
             }
         }
-        if (!r.isVisibleRequested() || r.finishing) {
+        if (!r.isVisibleRequested() && !r.finishing) {
             // Check if the tracker can be cancelled because the last launched activity may be
             // no longer visible.
-            scheduleCheckActivityToBeDrawn(r,
-                    r.finishing ? UNKNOWN_TRAMPOLINE_CHECK_DELAY_MS : 0 /* delay */);
+            scheduleCheckActivityToBeDrawn(r, 0 /* delay */);
         }
     }
 
