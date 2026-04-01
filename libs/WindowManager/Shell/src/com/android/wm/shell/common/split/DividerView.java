@@ -500,18 +500,12 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
                     mStartPos = touchPos;
                     mMoving = true;
                     hideButtons();
-                    if (Flags.enableFlexibleTwoAppSplit()) {
-                        initSnapOnMove(displacement, isLeftRightSplit);
-                    }
+                    initSnapOnMove(displacement, isLeftRightSplit);
                 }
                 if (mMoving) {
                     final int position = mSplitLayout.getDividerPosition() + touchPos - mStartPos;
                     mLastDraggingPosition = position;
-                    if (Flags.enableFlexibleTwoAppSplit()) {
-                        updateMagneticSnapCalculation(position);
-                    } else {
-                        placeDivider(position);
-                    }
+                    updateMagneticSnapCalculation(position);
                 }
                 break;
             case MotionEvent.ACTION_UP:
@@ -533,9 +527,7 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
                     mMoving = false;
                 }
 
-                if (Flags.enableFlexibleTwoAppSplit()) {
-                    cleanUpMagneticSnapFramework();
-                }
+                cleanUpMagneticSnapFramework();
 
                 if (mVelocityTracker != null) {
                     mVelocityTracker.recycle();

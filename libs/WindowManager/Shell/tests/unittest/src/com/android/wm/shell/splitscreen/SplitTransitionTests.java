@@ -93,7 +93,6 @@ import com.android.launcher3.icons.IconProvider;
 import com.android.testing.wm.util.ChangeBuilder;
 import com.android.testing.wm.util.MockToken;
 import com.android.testing.wm.util.TransitionInfoBuilder;
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
@@ -674,7 +673,6 @@ public class SplitTransitionTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT)
     public void testRequestingFocusFor9010Launch() throws RemoteException {
         enterSplit(SNAP_TO_2_90_10);
         mSplitScreenTransitions.mPendingEnter.mFinishedCallback.onFinished(
@@ -685,7 +683,6 @@ public class SplitTransitionTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT)
     public void testRequestingFocusFor1090Launch() throws RemoteException {
         enterSplit(SNAP_TO_2_10_90);
         mSplitScreenTransitions.mPendingEnter.mFinishedCallback.onFinished(

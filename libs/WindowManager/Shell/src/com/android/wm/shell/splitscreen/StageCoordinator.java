@@ -38,7 +38,6 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static com.android.window.flags.Flags.enableAppRestartAfterUpdateSplitScreen;
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
 import static com.android.wm.shell.Flags.enableFlexibleSplit;
-import static com.android.wm.shell.Flags.enableFlexibleTwoAppSplit;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_FLEX_HYBRID;
@@ -1047,9 +1046,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             }
         }
 
-        if (enableFlexibleTwoAppSplit()
-                && (!mMainStage.isActive() || !mSideStage.isActive()
-                || !isSplitScreenVisible())) {
+        if (!mMainStage.isActive() || !mSideStage.isActive()
+                || !isSplitScreenVisible()) {
             setDividerVisibility(false, null);
         }
 
@@ -1691,8 +1689,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                         mSplitLayout.populateTouchZones();
                         notifySplitAnimationStatus(false /*animationRunning*/);
 
-                        if (enableFlexibleTwoAppSplit() &&
-                                mSplitState.currentStateHasOffscreenApps()) {
+                        if (mSplitState.currentStateHasOffscreenApps()) {
                             // Stages have changed positions, but layout hasn't so update
                             // focus on the same layout type as before. NOTE: this needs to happen
                             // AFTER we make the window's focusable, otherwise it's a no-op
@@ -2231,7 +2228,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mStageOrderOperator.getActiveStages().forEach(stage -> {
                 finishT.reparent(stage.mDimLayer, stage.mRootLeash);
             });
-        } else if (enableFlexibleTwoAppSplit()) {
+        } else {
             finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
             finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
         }
@@ -2532,25 +2529,23 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
             // If all stages are filled, create new SplitBounds and update Recents.
             int currentSnapPosition = mSplitLayout.calculateCurrentSnapPosition();
-            if (enableFlexibleTwoAppSplit()) {
-                // Split screen can be laid out in such a way that some of the apps are
-                // offscreen. For the purposes of passing SplitBounds up to launcher (for use in
-                // thumbnails etc.), we crop the bounds down to the screen size.
-                topLeftBounds.left =
-                        Math.max(topLeftBounds.left, 0);
-                topLeftBounds.top =
-                        Math.max(topLeftBounds.top, 0);
-                bottomRightBounds.right =
-                        Math.min(bottomRightBounds.right, mSplitLayout.getDisplayWidth());
-                bottomRightBounds.bottom =
-                        Math.min(bottomRightBounds.bottom, mSplitLayout.getDisplayHeight());
+            // Split screen can be laid out in such a way that some of the apps are
+            // offscreen. For the purposes of passing SplitBounds up to launcher (for use in
+            // thumbnails etc.), we crop the bounds down to the screen size.
+            topLeftBounds.left =
+                    Math.max(topLeftBounds.left, 0);
+            topLeftBounds.top =
+                    Math.max(topLeftBounds.top, 0);
+            bottomRightBounds.right =
+                    Math.min(bottomRightBounds.right, mSplitLayout.getDisplayWidth());
+            bottomRightBounds.bottom =
+                    Math.min(bottomRightBounds.bottom, mSplitLayout.getDisplayHeight());
 
-                // TODO (b/349828130): Can change to getState() fully after brief soak time.
-                if (mSplitState.get() != currentSnapPosition) {
-                    Log.wtf(TAG, "SplitState is " + mSplitState.get()
-                            + ", expected " + currentSnapPosition);
-                    currentSnapPosition = mSplitState.get();
-                }
+            // TODO (b/349828130): Can change to getState() fully after brief soak time.
+            if (mSplitState.get() != currentSnapPosition) {
+                Log.wtf(TAG, "SplitState is " + mSplitState.get()
+                        + ", expected " + currentSnapPosition);
+                currentSnapPosition = mSplitState.get();
             }
             SplitBounds splitBounds = new SplitBounds(topLeftBounds, bottomRightBounds,
                     leftTopTaskId, rightBottomTaskId,  leftTopTaskIds, rightBottomTaskIds,
@@ -2590,9 +2585,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mRootTaskLeash = leash;
 
         if (mSplitLayout == null) {
-            int parallaxType =
-                    enableFlexibleTwoAppSplit() && taskInfo.displayId == DEFAULT_DISPLAY
-                            ? PARALLAX_FLEX_HYBRID : PARALLAX_ALIGN_CENTER;
+            int parallaxType = taskInfo.displayId == DEFAULT_DISPLAY
+                    ? PARALLAX_FLEX_HYBRID : PARALLAX_ALIGN_CENTER;
             mSplitLayout = new SplitLayout(TAG + "SplitDivider", mContext,
                     mSplitRootTaskInfo.configuration, this, mParentContainerCallbacks,
                     mDisplayController, mDisplayImeController, mTaskOrganizer, parallaxType,
@@ -3026,11 +3020,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mSplitLayout.populateTouchZones();
         });
 
-        if (enableFlexibleTwoAppSplit()) {
-            switch (layout.calculateCurrentSnapPosition()) {
-                case SNAP_TO_2_10_90 -> grantFocusToPosition(false /* leftOrTop */);
-                case SNAP_TO_2_90_10 -> grantFocusToPosition(true /* leftOrTop */);
-            }
+        switch (layout.calculateCurrentSnapPosition()) {
+            case SNAP_TO_2_10_90 -> grantFocusToPosition(false /* leftOrTop */);
+            case SNAP_TO_2_90_10 -> grantFocusToPosition(true /* leftOrTop */);
         }
 
         mLogger.logResize(mSplitLayout.getDividerPositionAsFraction());
@@ -3416,7 +3408,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     mSplitTransitions.setEnterTransition(transition, request.getRemoteTransition(),
                             TRANSIT_SPLIT_SCREEN_PAIR_OPEN, !mIsDropEnteringSplitInvisible,
                             SNAP_TO_2_50_50);
-                } else if (enableFlexibleTwoAppSplit() && isSplitScreenVisible() && isOpening
+                } else if (isSplitScreenVisible() && isOpening
                         && requestHasLaunchAdjacentFlag(request)) {
                     // launching into an existing split stage; possibly launchAdjacent
                     // If we're replacing a pip-able app, we need to let mixed handler take care of
@@ -4267,9 +4259,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 }
             });
             mPausingTasks.clear();
-            if (enableFlexibleTwoAppSplit()) {
-                grantFocusForSnapPosition(enterTransition.mEnteringPosition);
-            }
+            grantFocusForSnapPosition(enterTransition.mEnteringPosition);
         });
 
         if (info.getType() == TRANSIT_CHANGE && !isSplitActive()
@@ -4692,7 +4682,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     finishT.reparent(stage.mDimLayer, stage.mRootLeash);
                     finishT.setLayer(stage.mDimLayer, RESTING_DIM_LAYER);
                 });
-            } else if (enableFlexibleTwoAppSplit()) {
+            } else {
                 finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
                 finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
                 finishT.setLayer(mMainStage.mDimLayer, RESTING_DIM_LAYER);
@@ -4795,7 +4785,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 mSplitState.getCurrentLayout().get(i).roundOut(mTempRect1);
                 mSplitTransitionModifier.addDimLayerToTransition(info, show, stage, mTempRect1, t);
             }
-        } else if (enableFlexibleTwoAppSplit()) {
+        } else {
             // Only add dim layers are associated with offscreen apps.
             if (mSplitState.get() == SNAP_TO_2_10_90) {
                 mSplitTransitionModifier.addDimLayerToTransition(info, show, getTopLeftStage(),
