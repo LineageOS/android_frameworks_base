@@ -3065,22 +3065,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         }
 
     @Test
-    fun doesNotSwitchToLockscreen_showDismissibleKeyguard_ifDisabled() =
-        kosmos.runTest {
-            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
-            underTest.start()
-
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(false)
-            kosmos.keyguardServiceShowLockscreenInteractor.showNowEvents.tryEmit(
-                ShowWhileAwakeReason.FOLDED_WITH_SWIPE_UP_TO_CONTINUE
-            )
-
-            assertThat(currentScene).isEqualTo(Scenes.Gone)
-        }
-
-    @Test
     fun switchesToLockscreen_onTimeout() =
         kosmos.runTest {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
