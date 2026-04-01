@@ -32,4 +32,14 @@ interface IHidManager {
     /** Unregisters a listener for HID device hotplug events. */
     @PermissionManuallyEnforced
     void unregisterListener(IHidDeviceListener listener);
+
+    /** Opens the HID device represented by HidDeviceInfo allowing the
+        caller to send and receive HID reports from the device. */
+    @PermissionManuallyEnforced
+    void open(in HidDeviceInfo info);
+
+    /** Closes the HID device represented by HidDeviceInfo such that no more
+        HID reports can be sent nor received from it. */
+    @PermissionManuallyEnforced
+    void close(in HidDeviceInfo info);
 }
