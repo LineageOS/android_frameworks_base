@@ -992,14 +992,20 @@ constructor(
                 val applyCallback: ApplyCallback =
                     object : ApplyCallback() {
                         override fun setResultView(v: View) {
-                            logger.logAsyncTaskProgress(entry.logKey, "expanded view applied")
+                            logger.logAsyncTaskProgress(
+                                entry.logKey,
+                                "expanded view applied${if (entry.isPromotedOngoing) " (Live Update)" else ""}",
+                            )
                             result.inflatedExpandedView = v
                         }
 
                         override val remoteView: RemoteViews
                             get() = result.remoteViews.expanded
                     }
-                logger.logAsyncTaskProgress(entry.logKey, "applying expanded view")
+                logger.logAsyncTaskProgress(
+                    entry.logKey,
+                    "applying expanded view${if (entry.isPromotedOngoing) " (Live Update)" else ""}",
+                )
                 applyRemoteView(
                     inflationExecutor = inflationExecutor,
                     inflateSynchronously = inflateSynchronously,
