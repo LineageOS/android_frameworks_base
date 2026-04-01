@@ -91,7 +91,6 @@ import android.os.PowerManager;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -218,10 +217,10 @@ public class LogicalDisplayMapperTest {
                 mWindowManagerPolicy);
 
         mDeviceStateToLayoutMapSpy =
-                spy(new DeviceStateToLayoutMap(mIdProducer, NON_EXISTING_FILE, true));
+                spy(new DeviceStateToLayoutMap(mIdProducer, NON_EXISTING_FILE));
 
         mDisplayDeviceRepo = new DisplayDeviceRepository(new DisplayManagerService.SyncRoot(),
-                createInMemoryPersistentDataStore(), /* stableEdidsFlag= */ true);
+                createInMemoryPersistentDataStore());
 
         // Disable binder caches in this process.
         PropertyInvalidatedCache.disableForTestMode();

@@ -471,8 +471,7 @@ final class OverlayDisplayAdapter extends DisplayAdapter {
                 if (mFlags.mType != Display.TYPE_OVERLAY) {
                     mInfo.address = DisplayAddress.fromPhysicalDisplayId(
                             /* physicalDisplayId= */ getUniqueId().hashCode(),
-                            /* port= */ mPort,
-                            /* stableEdidsFlag= */ true);
+                            /* port= */ mPort);
                 }
                 mInfo.name = mName;
                 mInfo.uniqueId = getUniqueId();

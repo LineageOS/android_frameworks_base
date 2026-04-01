@@ -144,7 +144,7 @@ public class LocalDisplayAdapterTest {
 
     private TestListener mListener = new TestListener();
 
-    private LinkedList<DisplayAddress.Physical> mAddresses = new LinkedList<>();
+    private LinkedList<DisplayAddress> mAddresses = new LinkedList<>();
 
     private Injector mInjector;
 
@@ -183,7 +183,7 @@ public class LocalDisplayAdapterTest {
         mInjector = new Injector();
         when(mSurfaceControlProxy.getBootDisplayModeSupport()).thenReturn(true);
         mAdapter = new LocalDisplayAdapter(mMockedSyncRoot, mMockedContext, mHandler,
-                mListener, mFlags, mMockedDisplayNotificationManager, mInjector, false,
+                mListener, mFlags, mMockedDisplayNotificationManager, mInjector,
                 mModeRequestManager);
         spyOn(mAdapter);
         doReturn(mMockedContext).when(mAdapter).getOverlayContext();
@@ -523,10 +523,9 @@ public class LocalDisplayAdapterTest {
 
     private static void assertDisplayPrivateFlag(
             DisplayDeviceInfo info, int expectedPort, boolean shouldBePrivate) {
-        final DisplayAddress.Physical address = (DisplayAddress.Physical) info.address;
+        final DisplayAddress address = info.address;
         assertNotNull(address);
         assertEquals(expectedPort, address.getPort());
-        assertEquals(DISPLAY_MODEL, address.getModel());
         assertEquals(shouldBePrivate, (info.flags & DisplayDeviceInfo.FLAG_PRIVATE) != 0);
     }
 
@@ -555,10 +554,9 @@ public class LocalDisplayAdapterTest {
 
     private static void assertNotStealTopFocusFlag(
             DisplayDeviceInfo info, int expectedPort, boolean shouldHaveFlags) {
-        final DisplayAddress.Physical address = (DisplayAddress.Physical) info.address;
+        final DisplayAddress address = info.address;
         assertNotNull(address);
         assertEquals(expectedPort, address.getPort());
-        assertEquals(DISPLAY_MODEL, address.getModel());
         assertEquals(shouldHaveFlags,
                 (info.flags & DisplayDeviceInfo.FLAG_STEAL_TOP_FOCUS_DISABLED) != 0);
         assertEquals(shouldHaveFlags, (info.flags & DisplayDeviceInfo.FLAG_OWN_FOCUS) != 0);
@@ -1938,7 +1936,7 @@ public class LocalDisplayAdapterTest {
                                   float expectedXdpi,
                                   float expectedYDpi,
                                   int expectedDensityDpi) {
-        final DisplayAddress.Physical physical = (DisplayAddress.Physical) info.address;
+        final DisplayAddress physical = info.address;
         assertNotNull(physical);
         assertEquals(expectedPort, physical.getPort());
         assertEquals(expectedXdpi, info.xDpi, 0.01);
@@ -1977,7 +1975,7 @@ public class LocalDisplayAdapterTest {
 
 
     private static class FakeDisplay {
-        public final DisplayAddress.Physical address;
+        public final DisplayAddress address;
         public final IBinder token = new Binder();
         public final SurfaceControl.StaticDisplayInfo info;
         public SurfaceControl.DynamicDisplayInfo dynamicInfo =
@@ -2000,6 +1998,7 @@ public class LocalDisplayAdapterTest {
         private FakeDisplay(int port) {
             address = createDisplayAddress(port);
             info = createFakeDisplayInfo();
+            info.port = port;
             dynamicInfo.supportedDisplayModes = new SurfaceControl.DisplayMode[]{
                     createFakeDisplayMode(0, 800, 600, 60f)
             };
@@ -2010,6 +2009,7 @@ public class LocalDisplayAdapterTest {
                 float renderFrameRate) {
             address = createDisplayAddress(port);
             info = createFakeDisplayInfo();
+            info.port = port;
             dynamicInfo.supportedDisplayModes = modes;
             dynamicInfo.activeDisplayModeId = activeMode;
             dynamicInfo.renderFrameRate = renderFrameRate;
@@ -2041,15 +2041,15 @@ public class LocalDisplayAdapterTest {
     private void updateAvailableDisplays() {
         long[] ids = new long[mAddresses.size()];
         int i = 0;
-        for (DisplayAddress.Physical address : mAddresses) {
+        for (DisplayAddress address : mAddresses) {
             ids[i] = address.getPhysicalDisplayId();
             i++;
         }
         when(mSurfaceControlProxy.getPhysicalDisplayIds()).thenReturn(ids);
     }
 
-    private static DisplayAddress.Physical createDisplayAddress(int port) {
-        return DisplayAddress.fromPortAndModel(port, DISPLAY_MODEL);
+    private static DisplayAddress createDisplayAddress(int port) {
+        return DisplayAddress.fromPhysicalDisplayId(port, port);
     }
 
     private static SurfaceControl.StaticDisplayInfo createFakeDisplayInfo() {

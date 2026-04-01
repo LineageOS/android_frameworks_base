@@ -592,7 +592,6 @@ public final class DisplayManagerService extends SystemService {
     // Whether default display should be included in the display topology. Note that this should
     // only be used for the devices in projected mode.
     private boolean mIncludeDefaultDisplayInTopology = true;
-    private final boolean mStableEdidsFlag;
 
     private final BroadcastReceiver mIdleModeReceiver = new BroadcastReceiver() {
         @Override
@@ -694,11 +693,8 @@ public final class DisplayManagerService extends SystemService {
         mHandlerExecutor = new HandlerExecutor(mHandler);
         mUiHandler = UiThread.getHandler();
         mPersistentDataStore = mInjector.getPersistentDataStore();
-        mStableEdidsFlag = Boolean.parseBoolean(
-                SystemProperties.get("persist.debug.sf.stable_edid_ids", "false"))
-                ||  com.android.graphics.surfaceflinger.flags.Flags.stableEdidIds();
         mDisplayDeviceRepo = new DisplayDeviceRepository(
-                mSyncRoot, mPersistentDataStore, mStableEdidsFlag);
+                mSyncRoot, mPersistentDataStore);
         final var backupManager = new BackupManager(mContext);
         Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> topologyChangedCallback =
                 update -> {
@@ -726,7 +722,7 @@ public final class DisplayManagerService extends SystemService {
                 });
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
                 mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler, mFlags,
-                isDisplayAllowedInTopoogy, mStableEdidsFlag, mDisplayInfoCache,
+                isDisplayAllowedInTopoogy, mDisplayInfoCache,
                 mModeRequestManager);
         mDisplayModeDirector = new DisplayModeDirector(
                 context, mHandler, mFlags, mDisplayDeviceConfigProvider, mModeRequestManager);
@@ -2546,7 +2542,7 @@ public final class DisplayManagerService extends SystemService {
             // main display adapter
             registerDisplayAdapterLocked(mInjector.getLocalDisplayAdapter(mSyncRoot, mContext,
                     mHandler, mDisplayDeviceRepo, mFlags,
-                    mDisplayNotificationManager, mStableEdidsFlag, mModeRequestManager));
+                    mDisplayNotificationManager, mModeRequestManager));
 
             // Standalone VR devices rely on a virtual display as their primary display for
             // 2D UI. We register virtual display adapter along side the main display adapter
@@ -4388,11 +4384,11 @@ public final class DisplayManagerService extends SystemService {
         LocalDisplayAdapter getLocalDisplayAdapter(SyncRoot syncRoot, Context context,
                 Handler handler, DisplayAdapter.Listener displayAdapterListener,
                 DisplayManagerFlags flags,
-                DisplayNotificationManager displayNotificationManager, boolean stableEdidsFlag,
+                DisplayNotificationManager displayNotificationManager,
                                                    ModeRequestManager modeRequestManager) {
 
             return new LocalDisplayAdapter(syncRoot, context, handler, displayAdapterListener,
-                    flags, displayNotificationManager, stableEdidsFlag, modeRequestManager);
+                    flags, displayNotificationManager, modeRequestManager);
         }
 
         long getDefaultDisplayDelayTimeout() {

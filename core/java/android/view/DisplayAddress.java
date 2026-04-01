@@ -52,15 +52,14 @@ public abstract class DisplayAddress implements Parcelable {
      *
      * @hide
      */
+    // TODO(b/498593043): remove, only used in tests?
     @NonNull
     public static Physical fromPhysicalDisplayId(long physicalDisplayId) {
         return new Physical(physicalDisplayId);
     }
 
     /**
-     * Creates a DisplayAddress, of either type StablePhysical or Physical
-     * If a Physical display address is created - the port parameter will be ignored, and
-     * calculated from the physical display id instead.
+     * Creates a StablePhysical DisplayAddress, of type StablePhysical
      * @param physicalDisplayId used to identify the display uniquely.
      * @param port              the connection point of this display
      * @return DisplayAddress
@@ -68,13 +67,8 @@ public abstract class DisplayAddress implements Parcelable {
      * @hide
      */
     @NonNull
-    public static DisplayAddress fromPhysicalDisplayId(long physicalDisplayId, int port,
-            boolean stableEdidsFlag) {
-        if (stableEdidsFlag) {
-            return new StablePhysical(physicalDisplayId, port);
-        } else {
-            return new Physical(physicalDisplayId);
-        }
+    public static StablePhysical fromPhysicalDisplayId(long physicalDisplayId, int port) {
+        return new StablePhysical(physicalDisplayId, port);
     }
 
     /**
@@ -86,6 +80,7 @@ public abstract class DisplayAddress implements Parcelable {
      *
      * @hide
      */
+    // TODO(b/498593043): remove, only used in tests
     @NonNull
     public static Physical fromPortAndModel(int port, Long model) {
         return new Physical(port, model);
@@ -132,22 +127,15 @@ public abstract class DisplayAddress implements Parcelable {
     /**
      * @param one first display address to compare
      * @param two second display address to compare
-     * @return whether the displays are equal - if using Physical display addresses, allow ports to
-     * be used instead to match. If using StablePhysical, match only their physical display ids.
+     * @return whether the displays are equal - match only their physical display ids.
      *
      * @hide
      */
-    public static boolean matchInternalDisplays(DisplayAddress one, DisplayAddress two,
-            boolean stableEdidsFlag) {
-        if (stableEdidsFlag && one instanceof StablePhysical oneStable
+    public static boolean matchInternalDisplays(DisplayAddress one, DisplayAddress two) {
+        if (one instanceof StablePhysical oneStable
                 && two instanceof StablePhysical twoStable) {
             return (oneStable.getPhysicalDisplayId()
                     == twoStable.getPhysicalDisplayId());
-        }
-
-        if (!stableEdidsFlag && one instanceof Physical onePhysical
-                && two instanceof Physical twoPhysical) {
-            return onePhysical.equals(twoPhysical) || Physical.isPortMatch(one, two);
         }
 
         return false;

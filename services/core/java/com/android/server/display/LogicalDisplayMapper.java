@@ -238,13 +238,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             @NonNull DisplayDeviceRepository repo,
             @NonNull Listener listener, @NonNull DisplayManagerService.SyncRoot syncRoot,
             @NonNull Handler handler, DisplayManagerFlags flags,
-            Predicate<DisplayInfo> isDisplayAllowedInTopology, boolean stableEdidsFlag,
+            Predicate<DisplayInfo> isDisplayAllowedInTopology,
             CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
             ModeRequestManager modeRequestManager) {
         this(context, foldSettingProvider, repo, listener, syncRoot, handler,
                 new DeviceStateToLayoutMap(
                         (isDefault) -> isDefault ? DEFAULT_DISPLAY
-                                : sNextNonDefaultDisplayId++, stableEdidsFlag),
+                                : sNextNonDefaultDisplayId++),
                 flags, new DisplayGroupAllocator(context),
                 isDisplayAllowedInTopology, displayInfoCache, modeRequestManager);
     }

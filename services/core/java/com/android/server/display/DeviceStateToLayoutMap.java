@@ -72,17 +72,13 @@ class DeviceStateToLayoutMap {
 
     private final SparseArray<Layout> mLayoutMap = new SparseArray<>();
     private final DisplayIdProducer mIdProducer;
-    private final boolean mStableEdidsFlag;
 
-    DeviceStateToLayoutMap(DisplayIdProducer idProducer, boolean stableEdidsFlag) {
-        this(idProducer, getConfigFile(), stableEdidsFlag);
-
+    DeviceStateToLayoutMap(DisplayIdProducer idProducer) {
+        this(idProducer, getConfigFile());
     }
 
-    DeviceStateToLayoutMap(DisplayIdProducer idProducer,
-            File configFile, boolean stableEdidsFlag) {
+    DeviceStateToLayoutMap(DisplayIdProducer idProducer, File configFile) {
         mIdProducer = idProducer;
-        mStableEdidsFlag = stableEdidsFlag;
         loadLayoutsFromConfig(configFile);
         createLayout(STATE_DEFAULT, DEFAULT_LAYOUT_NAME);
     }
@@ -106,8 +102,6 @@ class DeviceStateToLayoutMap {
         for (int i = 0; i < mLayoutMap.size(); i++) {
             ipw.println("state(" + mLayoutMap.keyAt(i) + "): " + mLayoutMap.valueAt(i));
         }
-        ipw.println("mStableEdidsFlag: " + mStableEdidsFlag);
-
     }
 
     Layout get(int state) {
@@ -163,7 +157,7 @@ class DeviceStateToLayoutMap {
                         final int port = idToPortMap.get(leadDisplayPhysicalId.longValue(),
                                 /* valueIfKeyNotFound= */ 0);
                         leadDisplayAddress = DisplayAddress.fromPhysicalDisplayId(
-                                leadDisplayPhysicalId.longValue(), port, mStableEdidsFlag);
+                                leadDisplayPhysicalId.longValue(), port);
                     }
                     layout.createDisplayLocked(
                             address,
@@ -207,7 +201,7 @@ class DeviceStateToLayoutMap {
         if (xmlAddress != null) {
             // TODO(b/442783456) - validate these params, and existence of this display.
             return DisplayAddress.fromPhysicalDisplayId(xmlAddress.longValue(),
-                    idToPortMap.get(xmlAddress.longValue()), mStableEdidsFlag);
+                    idToPortMap.get(xmlAddress.longValue()));
         }
         if (display.getPort_optional() == null) {
             throw new IllegalArgumentException(
@@ -218,7 +212,7 @@ class DeviceStateToLayoutMap {
         // This fallback is unlikely to conflict with real addresses, but should be avoided if
         // possible.
         return DisplayAddress.fromPhysicalDisplayId(display.getPort_optional().intValue(),
-                display.getPort_optional().intValue(), mStableEdidsFlag);
+                display.getPort_optional().intValue());
     }
 
     private int getPosition(@NonNull String position) {
@@ -237,7 +231,7 @@ class DeviceStateToLayoutMap {
             return null;
         }
 
-        final Layout layout = new Layout(name, mStableEdidsFlag);
+        final Layout layout = new Layout(name);
         mLayoutMap.append(state, layout);
         return layout;
     }
