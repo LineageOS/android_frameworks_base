@@ -368,7 +368,11 @@ public class AppBindingService extends Binder {
                     }
                     break;
                 case Intent.ACTION_PACKAGE_CHANGED:
-                    onPackageUpdated(packageName, userId);
+                    if (Flags.appBindingServiceRefinement()) {
+                        onPackageChanged(packageName, userId);
+                    } else {
+                        onPackageUpdated(packageName, userId);
+                    }
                     break;
                 case Intent.ACTION_PACKAGE_REMOVED:
                 case Intent.ACTION_PACKAGE_FULLY_REMOVED:
@@ -497,6 +501,16 @@ public class AppBindingService extends Binder {
         }
     }
 
+    private void onPackageChanged(String packageName, int userId) {
+        if (DEBUG) {
+            Slogf.d(TAG, "onPackageChanged: u%s package=%s", userId, packageName);
+        }
+        synchronized (mLock) {
+            removeInvalidConnectionsLocked(userId, packageName, "package update");
+            bindServicesForPackageLocked(userId, packageName, "package update");
+        }
+    }
+
     private void rebindAllLocked(String reason) {
         for (int i = 0; i < mRunningUsers.size(); i++) {
             if (!mRunningUsers.valueAt(i)) {
@@ -601,6 +615,21 @@ public class AppBindingService extends Binder {
                     && !isConnectionValid(conn)) {
                 logConnection(conn, "REMOVING", reasonForLog);
                 conn.addCallback(PersistentConnection::unbind);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void removeInvalidConnectionsLocked(int userId, @NonNull String packageName,
+            @NonNull String reasonForLog) {
+        mConnections.removeIf(conn -> {
+            if (conn.getUserId() == userId
+                    && packageName.equals(conn.getPackageName())
+                    && !conn.isConnected()
+                    && !isConnectionValid(conn)) {
+                logConnection(conn, "REMOVING", reasonForLog);
+                conn.unbind();
                 return true;
             }
             return false;

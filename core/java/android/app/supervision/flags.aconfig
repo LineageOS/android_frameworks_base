@@ -229,3 +229,14 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "app_binding_service_refinement"
+  is_exported: false
+  namespace: "supervision"
+  description: "Enables the new refinements on AppBindingService behavior"
+  bug: "483803212"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
