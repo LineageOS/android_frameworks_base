@@ -26,6 +26,7 @@ import static android.content.pm.UserInfo.FLAG_PROFILE;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
 import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
 import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
+import static android.os.UserManager.USER_TYPE_PROFILE_MANAGED;
 import static android.os.UserManager.USER_TYPE_SYSTEM_HEADLESS;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
@@ -123,47 +124,49 @@ public final class UserInfoTest {
 
     @Test
     @DisableFlags(android.multiuser.Flags.FLAG_PROFILES_FOR_ALL)
-    public void testCanHaveProfile_flagProfilesForAllDisabled() {
-        expectCannotHaveProfile("non-full user", createTestUserInfo(/* flags= */ 0));
-        expectCannotHaveProfile("guest user", createTestUserInfo(FLAG_FULL | FLAG_GUEST));
-        expectCanHaveProfile("main user", createTestUserInfo(FLAG_FULL | FLAG_MAIN));
-        expectCannotHaveProfile("demo user", createTestUserInfo(FLAG_FULL | FLAG_DEMO));
-        expectCannotHaveProfile("restricted user",
+    public void testCanHaveManagedProfile_flagProfilesForAllDisabled() {
+        expectCannotHaveManagedProfile("non-full user", createTestUserInfo(/* flags= */ 0));
+        expectCannotHaveManagedProfile("guest user", createTestUserInfo(FLAG_FULL | FLAG_GUEST));
+        expectCanHaveManagedProfile("main user", createTestUserInfo(FLAG_FULL | FLAG_MAIN));
+        expectCannotHaveManagedProfile("demo user", createTestUserInfo(FLAG_FULL | FLAG_DEMO));
+        expectCannotHaveManagedProfile("restricted user",
                 createTestUserInfo(USER_TYPE_FULL_RESTRICTED, FLAG_FULL));
-        expectCannotHaveProfile("profile user", createTestUserInfo(FLAG_PROFILE));
-        expectCanHaveProfile("(full) system user that's also main user",
+        expectCannotHaveManagedProfile("profile user", createTestUserInfo(FLAG_PROFILE));
+        expectCanHaveManagedProfile("(full) system user that's also main user",
                 createTestUserInfo(USER_TYPE_FULL_SYSTEM, FLAG_FULL | FLAG_SYSTEM | FLAG_MAIN));
-        expectCannotHaveProfile("headless system user that's not main user",
+        expectCannotHaveManagedProfile("headless system user that's not main user",
                 createTestUserInfo(USER_TYPE_SYSTEM_HEADLESS, FLAG_SYSTEM));
 
         // Non-mainUser depends on config_supportManagedProfileOnNonMainUser, but should be disabled
         // anyways because of the flag
         mockConfigSupportManagedProfileOnNonMainUser(false);
-        expectCannotHaveProfile("non-main user", createTestUserInfo(FLAG_FULL));
+        expectCannotHaveManagedProfile("non-main user", createTestUserInfo(FLAG_FULL));
         mockConfigSupportManagedProfileOnNonMainUser(true);
-        expectCannotHaveProfile("non-main user", createTestUserInfo(FLAG_FULL));
+        expectCannotHaveManagedProfile("non-main user", createTestUserInfo(FLAG_FULL));
     }
 
     @Test
     @EnableFlags(android.multiuser.Flags.FLAG_PROFILES_FOR_ALL)
-    public void testCanHaveProfile_flagProfilesForAllEnabled() {
-        expectCannotHaveProfile("non-full user", createTestUserInfo(/* flags= */ 0));
-        expectCannotHaveProfile("guest user", createTestUserInfo(FLAG_FULL | FLAG_GUEST));
-        expectCanHaveProfile("main user", createTestUserInfo(FLAG_FULL | FLAG_MAIN));
-        expectCannotHaveProfile("demo user", createTestUserInfo(FLAG_FULL | FLAG_DEMO));
-        expectCannotHaveProfile("restricted user",
+    public void testCanHaveManagedProfile_flagProfilesForAllEnabled() {
+        expectCannotHaveManagedProfile("non-full user", createTestUserInfo(/* flags= */ 0));
+        expectCannotHaveManagedProfile("guest user", createTestUserInfo(FLAG_FULL | FLAG_GUEST));
+        expectCanHaveManagedProfile("main user", createTestUserInfo(FLAG_FULL | FLAG_MAIN));
+        expectCannotHaveManagedProfile("demo user", createTestUserInfo(FLAG_FULL | FLAG_DEMO));
+        expectCannotHaveManagedProfile("restricted user",
                 createTestUserInfo(USER_TYPE_FULL_RESTRICTED, FLAG_FULL));
-        expectCannotHaveProfile("profile user", createTestUserInfo(FLAG_PROFILE));
-        expectCanHaveProfile("(full) system user that's also main user",
+        expectCannotHaveManagedProfile("profile user", createTestUserInfo(FLAG_PROFILE));
+        expectCanHaveManagedProfile("(full) system user that's also main user",
                 createTestUserInfo(USER_TYPE_FULL_SYSTEM, FLAG_FULL | FLAG_SYSTEM | FLAG_MAIN));
-        expectCannotHaveProfile("headless system user that's not main user",
+        expectCannotHaveManagedProfile("headless system user that's not main user",
                 createTestUserInfo(USER_TYPE_SYSTEM_HEADLESS, FLAG_SYSTEM));
 
         // Non-main user depends on config_supportManagedProfileOnNonMainUser
         mockConfigSupportManagedProfileOnNonMainUser(false);
-        expectCannotHaveProfile("non-main user (config disabled)", createTestUserInfo(FLAG_FULL));
+        expectCannotHaveManagedProfile("non-main user (config disabled)",
+                createTestUserInfo(FLAG_FULL));
         mockConfigSupportManagedProfileOnNonMainUser(true);
-        expectCanHaveProfile("non-main user (config enabled)", createTestUserInfo(FLAG_FULL));
+        expectCanHaveManagedProfile("non-main user (config enabled)",
+                createTestUserInfo(FLAG_FULL));
     }
 
     @Test
@@ -289,14 +292,22 @@ public final class UserInfoTest {
         }
     }
 
-    private void expectCanHaveProfile(String description, UserInfo user) {
-        expect.withMessage("canHaveProfile() on %s (%s)", description, user)
-                .that(user.canHaveProfile()).isTrue();
+    private void expectCanHaveProfileOfType(String description, UserInfo user, String userType) {
+        expect.withMessage("canHaveProfile(%s) on %s (%s)", userType, description, user)
+                .that(user.canHaveProfile(userType)).isTrue();
     }
 
-    private void expectCannotHaveProfile(String description, UserInfo user) {
-        expect.withMessage("canHaveProfile() on %s (%s)", description, user)
-                .that(user.canHaveProfile()).isFalse();
+    private void expectCannotHaveProfileOfType(String description, UserInfo user, String userType) {
+        expect.withMessage("canHaveProfile(%s) on %s (%s)", userType, description, user)
+                .that(user.canHaveProfile(userType)).isFalse();
+    }
+
+    private void expectCanHaveManagedProfile(String description, UserInfo user) {
+        expectCanHaveProfileOfType(description, user, USER_TYPE_PROFILE_MANAGED);
+    }
+
+    private void expectCannotHaveManagedProfile(String description, UserInfo user) {
+        expectCannotHaveProfileOfType(description, user, USER_TYPE_PROFILE_MANAGED);
     }
 
     private void mockConfigSupportManagedProfileOnNonMainUser(boolean value) {
