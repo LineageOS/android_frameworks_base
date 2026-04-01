@@ -41,6 +41,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.Trace;
+import android.util.SparseArray;
 import android.view.Choreographer;
 import android.view.IWindowSession;
 import android.view.InputChannel;
@@ -55,8 +56,10 @@ import android.view.ViewConfiguration;
 import android.view.WindowInputChannelParams;
 import android.window.InputTransferToken;
 
+import com.android.wm.shell.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
@@ -314,7 +317,31 @@ class DragResizeInputListener implements AutoCloseable {
         private boolean mConsumeBatchEventScheduled;
         private DragResizeWindowGeometry mDragResizeWindowGeometry;
         private boolean mShouldHandleEvents;
+
+        /**
+         * The type of the last system cursor icon set, usually during a hover event.
+         *
+         * This value is only updated in {@link #updateCursorForHover(MotionEvent)} and remains
+         * constant during a drag move. It represents a standard system icon type (e.g.,
+         * {@link PointerIcon#TYPE_DEFAULT} or a resize double-arrow), never a custom
+         * "no-resize" icon.
+         */
         private int mLastCursorType = PointerIcon.TYPE_DEFAULT;
+
+        /**
+         * Cache for custom "no-resize" {@link PointerIcon} objects, keyed by their resource ID.
+         * These icons are shown when a task reaches its minimum or maximum size constraints
+         * during a drag-resize operation.
+         */
+        private final SparseArray<PointerIcon> mNoResizePointerIconCache = new SparseArray<>(4);
+
+        /**
+         * Whether the current task bounds during a drag-resize operation violate any size
+         * constraints (e.g., reaching minimum or maximum width or height). This state is used
+         * to decide whether to show a "no-resize" cursor icon.
+         */
+        private boolean mIsViolatingSizeConstraints;
+
         // The id of the particular pointer in a MotionEvent that we are listening to for drag
         // resize events. For example, if multiple fingers are touching the screen, then each one
         // has a separate pointer id, but we only accept drag input from one.
@@ -488,8 +515,16 @@ class DragResizeInputListener implements AutoCloseable {
                     final float rawY = e.getRawY(dragPointerIndex);
                     final OnDragPositioningResult onDragPositioningResult =
                             mCallback.onDragPositioningMove(e.getDisplayId(), rawX, rawY);
-                    // TODO(b/444328529): Update the cursor icon if
-                    // onDragPositioningResult.violatingSizeConstraints is true.
+                    final boolean violatingSizeConstraints =
+                            onDragPositioningResult.violatingSizeConstraints;
+                    if (Flags.enableNoResizeCursor() &&
+                            mIsViolatingSizeConstraints != violatingSizeConstraints) {
+                        ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                                "%s: Size constraint violation state changed to %b",
+                                TAG, violatingSizeConstraints);
+                        mIsViolatingSizeConstraints = violatingSizeConstraints;
+                        updateCursorForMove(e);
+                    }
                     result = true;
                     break;
                 }
@@ -510,12 +545,13 @@ class DragResizeInputListener implements AutoCloseable {
                     mShouldHandleEvents = false;
                     mDragPointerId = -1;
                     mDragStarted = false;
+                    mIsViolatingSizeConstraints = false;
                     result = true;
                     break;
                 }
                 case MotionEvent.ACTION_HOVER_ENTER:
                 case MotionEvent.ACTION_HOVER_MOVE: {
-                    updateCursorType(e);
+                    updateCursorForHover(e);
                     result = true;
                     break;
                 }
@@ -526,23 +562,15 @@ class DragResizeInputListener implements AutoCloseable {
             return result;
         }
 
-        private void updateCursorType(MotionEvent e) {
-            if ((e.getSource() & InputDevice.SOURCE_CLASS_POINTER) == 0) {
-                return;
-            }
-
-            e.getPointerProperties(0 /* pointerIndex */, mTmpPointerProperties);
-            if (mTmpPointerProperties.toolType != MotionEvent.TOOL_TYPE_MOUSE
-                    && mTmpPointerProperties.toolType != MotionEvent.TOOL_TYPE_FINGER) {
-                // We're deciding if we should update the mouse cursor, so we shouldn't respond to
-                // events from styli or erasers. Fingers are in scope because they are used on
-                // touchpads.
-                return;
-            }
-
-            final int displayId = e.getDisplayId();
-            final int deviceId = e.getDeviceId();
-            final int pointerId = mTmpPointerProperties.id;
+        /**
+         * Updates the cursor icon during a hover event.
+         *
+         * Based on the hover position, determines the appropriate cursor type
+         * (e.g., horizontal, vertical, diagonal double arrow, or a default icon).
+         *
+         * @param e the motion event
+         */
+        private void updateCursorForHover(MotionEvent e) {
             final float x = e.getX();
             final float y = e.getY();
 
@@ -571,6 +599,79 @@ class DragResizeInputListener implements AutoCloseable {
                     cursorType = PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW;
                     break;
             }
+
+            final PointerIcon icon = PointerIcon.getSystemIcon(mContext, cursorType);
+            updatePointerIcon(e, 0 /* pointerIndex */, icon, cursorType);
+        }
+
+        /**
+         * Updates the cursor icon during a drag-resize move.
+         *
+         * If the task size violates its constraints (e.g., reaches minimum or maximum size),
+         * a "no-resize" cursor icon is shown to indicate that further resizing in that
+         * direction is not possible.
+         *
+         * @param e the motion event
+         */
+        private void updateCursorForMove(MotionEvent e) {
+            if (!Flags.enableNoResizeCursor()) {
+                return;
+            }
+
+            PointerIcon icon = null;
+            if (mIsViolatingSizeConstraints) {
+                // If size constraints are violated, use a "no-resize" version of the current cursor
+                int iconResId = switch (mLastCursorType) {
+                    case PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW ->
+                            R.drawable.pointer_no_resize_horizontal_double_arrow_vector_icon;
+                    case PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW ->
+                            R.drawable.pointer_no_resize_vertical_double_arrow_vector_icon;
+                    case PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW ->
+                            R.drawable.pointer_no_resize_top_left_diagonal_double_arrow_vector_icon;
+                    case PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW -> {
+                            yield R.drawable
+                                    .pointer_no_resize_top_right_diagonal_double_arrow_vector_icon;
+                    }
+                    default -> 0;
+                };
+
+                if (iconResId != 0) {
+                    icon = mNoResizePointerIconCache.get(iconResId);
+                    if (icon == null) {
+                        icon = PointerIcon.load(mContext.getResources(), iconResId);
+                        mNoResizePointerIconCache.put(iconResId, icon);
+                    }
+                }
+            }
+
+            if (icon == null) {
+                // If size constraints are not violated or no specific "no-resize" icon is
+                // available, use the normal resize cursor.
+                icon = PointerIcon.getSystemIcon(mContext, mLastCursorType);
+            }
+
+            updatePointerIcon(e, e.findPointerIndex(mDragPointerId), icon, mLastCursorType);
+        }
+
+        private void updatePointerIcon(MotionEvent e, int pointerIndex, PointerIcon icon,
+                int cursorType) {
+            if ((e.getSource() & InputDevice.SOURCE_CLASS_POINTER) == 0) {
+                return;
+            }
+
+            if (pointerIndex < 0) {
+                return;
+            }
+
+            e.getPointerProperties(pointerIndex, mTmpPointerProperties);
+            if (mTmpPointerProperties.toolType != MotionEvent.TOOL_TYPE_MOUSE
+                    && mTmpPointerProperties.toolType != MotionEvent.TOOL_TYPE_FINGER) {
+                // We're deciding if we should update the mouse cursor, so we shouldn't respond to
+                // events from styli or erasers. Fingers are in scope because they are used on
+                // touchpads.
+                return;
+            }
+
             // Only update the cursor type to default once so that views behind the decor container
             // layer that aren't in the active resizing regions have chances to update the cursor
             // type. We would like to enforce the cursor type by setting the cursor type multiple
@@ -583,8 +684,8 @@ class DragResizeInputListener implements AutoCloseable {
             if (mLastCursorType != cursorType || cursorType != PointerIcon.TYPE_DEFAULT) {
                 ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: update pointer icon from %d to %d",
                         TAG, mLastCursorType, cursorType);
-                mInputManager.setPointerIcon(PointerIcon.getSystemIcon(mContext, cursorType),
-                        displayId, deviceId, pointerId, getToken());
+                mInputManager.setPointerIcon(icon, e.getDisplayId(), e.getDeviceId(),
+                        mTmpPointerProperties.id, getToken());
                 mLastCursorType = cursorType;
             }
         }
