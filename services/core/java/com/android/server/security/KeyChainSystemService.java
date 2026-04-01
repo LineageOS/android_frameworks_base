@@ -20,23 +20,33 @@ import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.admin.DevicePolicyManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.security.keymint.ErrorCode;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.ServiceSpecificException;
 import android.os.UserHandle;
 import android.security.Flags;
 import android.security.IKeyChainService;
 import android.security.KeyChain;
 import android.security.KeyChain.KeyChainConnection;
 import android.security.KeyChainException;
+import android.security.KeyStore2;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.security.keystore.ParcelableKeyGenParameterSpec;
 import android.security.keystore.StrongBoxUnavailableException;
+import android.security.keystore2.AndroidKeyStoreLoadStoreParameter;
+import android.system.keystore2.Domain;
+import android.system.keystore2.KeyDescriptor;
+import android.system.keystore2.KeyPermission;
+import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.server.DeviceIdleInternal;
@@ -44,6 +54,15 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.NoSuchProviderException;
+import java.security.ProviderException;
+import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
@@ -194,63 +213,153 @@ public class KeyChainSystemService extends SystemService {
     public KeymasterCertificateChain generateUserKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            int userId) throws KeyChainException {
-        return withKeyChainService(
-                userId,
-                (keyChainService) -> {
-                    String alias = keySpec.getKeystoreAlias();
+            int userId) throws ServiceSpecificException {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        String alias = keySpec.getKeystoreAlias();
 
-                    final int generationResult =
-                            keyChainService.generateKeyPair(
-                                    algorithm, new ParcelableKeyGenParameterSpec(keySpec));
-                    if (generationResult != KeyChain.KEY_GEN_SUCCESS) {
-                        switch (generationResult) {
-                            case KeyChain.KEY_GEN_NO_SUCH_ALGORITHM:
-                                throw new IllegalArgumentException(
-                                        "Invalid algorithm: " + algorithm);
-                            case KeyChain.KEY_GEN_INVALID_ALGORITHM_PARAMETERS:
-                                throw new IllegalArgumentException(
-                                        "Invalid KeyGenParameterSpec for alias: " + alias);
-                            case KeyChain.KEY_GEN_STRONGBOX_UNAVAILABLE:
-                                throw new StrongBoxUnavailableException(
-                                        "StrongBox is not available for key pair generation for: "
-                                                + alias);
-                            case KeyChain.KEY_GEN_NO_KEYSTORE_PROVIDER:
-                                Slog.e(TAG, "Keystore provider not found for alias: " + alias);
-                                throw new KeyChainException(
-                                        "Internal error: Keystore provider not found.");
-                            case KeyChain.KEY_GEN_FAILURE:
-                            default:
-                                Slog.e(
-                                        TAG,
-                                        "Key generation failed for alias: "
-                                                + alias
-                                                + " with code: "
-                                                + generationResult);
-                                throw new KeyChainException(
-                                        "Internal key generation error in KeyChain service.");
+                        final int generationResult =
+                                keyChainService.generateKeyPair(
+                                        algorithm, new ParcelableKeyGenParameterSpec(keySpec));
+                        if (generationResult != KeyChain.KEY_GEN_SUCCESS) {
+                            switch (generationResult) {
+                                case KeyChain.KEY_GEN_NO_SUCH_ALGORITHM:
+                                    throw new IllegalArgumentException(
+                                            "Invalid algorithm: " + algorithm);
+                                case KeyChain.KEY_GEN_INVALID_ALGORITHM_PARAMETERS:
+                                    throw new IllegalArgumentException(
+                                            "Invalid KeyGenParameterSpec for alias: " + alias);
+                                case KeyChain.KEY_GEN_STRONGBOX_UNAVAILABLE:
+                                    throw new ServiceSpecificException(
+                                            DevicePolicyManager.KEY_GEN_STRONGBOX_UNAVAILABLE,
+                                            "StrongBox is not available for key pair generation "
+                                                    + " for: "
+                                                    + alias);
+                                case KeyChain.KEY_GEN_NO_KEYSTORE_PROVIDER:
+                                    Slog.e(TAG, "Keystore provider not found for alias: " + alias);
+                                    throw new ServiceSpecificException(
+                                            DevicePolicyManager.KEY_GEN_FAILURE,
+                                            "Internal error: Keystore provider not found.");
+                                case KeyChain.KEY_GEN_FAILURE:
+                                default:
+                                    Slog.e(
+                                            TAG,
+                                            "Key generation failed for alias: "
+                                                    + alias
+                                                    + " with code: "
+                                                    + generationResult);
+                                    throw new ServiceSpecificException(
+                                            DevicePolicyManager.KEY_GEN_FAILURE,
+                                            "Internal key generation error in KeyChain service.");
+                            }
                         }
-                    }
-                    return getCertificateChain(keyChainService, alias);
-                });
+                        return getCertificateChain(keyChainService, alias);
+                    });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error generating user key pair: " + e.getMessage(), e);
+            throw new ServiceSpecificException(DevicePolicyManager.KEY_GEN_FAILURE, e.getMessage());
+        }
     }
 
     /**
      * Generates a key pair directly in the device-wide keychain.
      *
-     * @return The {@link KeymasterCertificateChain} for the generated key pair, or {@code null}
-     *         if generation failed.
+     * @return The {@link KeymasterCertificateChain} for the generated key pair, or {@code null} if
+     *     generation failed.
      */
-    public KeymasterCertificateChain generateDeviceKeyPair(@NonNull String algorithm,
-            @NonNull KeyGenParameterSpec keySpec) {
+    public KeymasterCertificateChain generateDeviceKeyPair(
+            @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec)
+            throws ServiceSpecificException {
         if (!Flags.enableDeviceCertificates()) {
-            Slog.w(TAG, "Device-scoped certificate generation requires "
-                    + "enable_device_certificates flag.");
+            Slog.w(
+                    TAG,
+                    "Device-scoped certificate generation requires "
+                            + "enable_device_certificates flag.");
             return null;
         }
-        // TODO(b/476375280): Implement device-scoped generation
-        Slog.i(TAG, "Device-scoped generateKeyPair not yet implemented.");
-        return null;
+
+        final String alias = keySpec.getKeystoreAlias();
+
+        if (TextUtils.isEmpty(alias)) {
+            throw new IllegalArgumentException("Key alias cannot be empty.");
+        }
+        if (KeyChain.KEY_ALIAS_SELECTION_DENIED.equals(alias)) {
+            throw new IllegalArgumentException(
+                    "The alias specified for the key denotes "
+                            + "a reserved value and cannot be used to name a key: "
+                            + alias);
+        }
+
+        Slog.i(
+                TAG,
+                String.format(
+                        "Generating device key with alias %s, algorithm %s", alias, algorithm));
+
+        try {
+            KeyGenParameterSpec.Builder specBuilder = new KeyGenParameterSpec.Builder(keySpec);
+            specBuilder.setNamespace(KeyProperties.NAMESPACE_KEYCHAIN);
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance(algorithm, "AndroidKeyStore");
+            kpg.initialize(specBuilder.build());
+            kpg.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalArgumentException("Invalid algorithm: " + algorithm, e);
+        } catch (NoSuchProviderException e) {
+            Slog.e(TAG, "AndroidKeyStore provider not found for alias: " + alias, e);
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_FAILURE,
+                    "Internal error: Keystore provider not found.");
+        } catch (InvalidAlgorithmParameterException e) {
+            throw new IllegalArgumentException(
+                    "Invalid KeyGenParameterSpec for alias: " + alias, e);
+        } catch (StrongBoxUnavailableException e) {
+            // This exception is a subclass of ProviderException, so it should be caught first.
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_STRONGBOX_UNAVAILABLE,
+                    "StrongBox is not available for key pair generation for: " + alias);
+        } catch (ProviderException e) {
+            Throwable t = e.getCause();
+            if (t instanceof KeyStoreException) {
+                if (((android.security.KeyStoreException) t).getErrorCode()
+                        == ErrorCode.CANNOT_ATTEST_IDS) {
+                    throw new ServiceSpecificException(
+                            DevicePolicyManager.KEY_GEN_FAILURE,
+                            "Key attestation failed due to ID issues.");
+                }
+            }
+            Slog.e(TAG, "Key generation failed in Keystore for alias: " + alias, e);
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_FAILURE, "Internal key generation error.");
+        }
+
+        // Retrieve the certificate chain so it can be returned to the caller.
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            Certificate[] chain = keyStore.getCertificateChain(alias);
+            if (chain == null || chain.length == 0) {
+                throw new ServiceSpecificException(
+                        DevicePolicyManager.KEY_GEN_FAILURE,
+                        "Failed to retrieve certificate chain for alias: " + alias);
+            }
+
+            List<byte[]> encodedCerts = new ArrayList<>(chain.length);
+            for (Certificate cert : chain) {
+                encodedCerts.add(cert.getEncoded());
+            }
+            return new KeymasterCertificateChain(encodedCerts);
+        } catch (KeyStoreException
+                | NoSuchAlgorithmException
+                | CertificateException
+                | IOException e) {
+            Slog.e(
+                    TAG,
+                    "Failed to load Keystore or retrieve certificate chain for alias: " + alias,
+                    e);
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_FAILURE, "Failed to retrieve certificate chain.");
+        }
     }
 
     /**
@@ -302,6 +411,23 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
+     * Creates a KeyDescriptor for a device-scoped KeyChain key.
+     * These keys are not app-specific and reside in the dedicated KeyChain namespace.
+     * The domain is set to SELINUX, as access is controlled by the system, not app UIDs.
+     *
+     * @param alias The alias of the key.
+     * @return A KeyDescriptor instance for the device-scoped key.
+     */
+    private KeyDescriptor makeDeviceKeyDescriptor(@NonNull String alias) {
+        KeyDescriptor key = new KeyDescriptor();
+        key.domain = Domain.SELINUX;
+        key.nspace = KeyProperties.NAMESPACE_KEYCHAIN;
+        key.alias = alias;
+        key.blob = null;
+        return key;
+    }
+
+    /**
      * Set a grant for the specified UID for an existing device-wide key pair.
      *
      * @return {@code true} on success.
@@ -312,9 +438,65 @@ public class KeyChainSystemService extends SystemService {
                     + "enable_device_certificates flag.");
             return false;
         }
-        // TODO(b/476375280): Implement device-scoped operation
-        Slog.i(TAG, "Device-scoped setGrant not yet implemented.");
-        return false;
+        if (alias.isEmpty()) {
+            throw new IllegalArgumentException("Alias cannot be null for setDeviceGrant.");
+        }
+
+        try {
+            KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
+
+            KeyStore2 keyStore2 = KeyStore2.getInstance();
+            if (granted) {
+                int accessVector = KeyPermission.USE | KeyPermission.GET_INFO;
+                KeyDescriptor grantDescriptor = keyStore2.grant(keyDescriptor, uid, accessVector);
+                if (grantDescriptor != null) {
+                    Slog.i(
+                            TAG,
+                            "Successfully granted UID "
+                                    + uid
+                                    + " access to device key '"
+                                    + alias
+                                    + "'. Grant ID: "
+                                    + grantDescriptor.nspace);
+                } else {
+                    Slog.e(
+                            TAG,
+                            "Failed to grant UID "
+                                    + uid
+                                    + " access to device key '"
+                                    + alias
+                                    + "'. grant() returned null.");
+                    return false;
+                }
+            } else {
+                keyStore2.ungrant(keyDescriptor, uid);
+                Slog.i(TAG, "Revoked access for UID " + uid + " to device key '" + alias + "'.");
+            }
+            return true;
+        } catch (android.security.KeyStoreException e) {
+            Slog.e(
+                    TAG,
+                    "KeyStore2 service error for device key alias '"
+                            + alias
+                            + "' UID "
+                            + uid
+                            + ": "
+                            + e.getMessage()
+                            + " (Error code: "
+                            + e.getErrorCode()
+                            + ")",
+                    e);
+            return false;
+        } catch (Exception e) {
+            Slog.e(
+                    TAG,
+                    "Error while managing device grant for alias '"
+                            + alias
+                            + "': "
+                            + e.getMessage(),
+                    e);
+            return false;
+        }
     }
 
     @FunctionalInterface

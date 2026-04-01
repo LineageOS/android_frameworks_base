@@ -3362,6 +3362,13 @@ public class DevicePolicyManager {
     public static final int KEY_GEN_STRONGBOX_UNAVAILABLE = 1;
 
     /**
+     * Service-specific error code for {@link #generateKeyPair}:
+     * Indicates the call has failed with an internal error.
+     * @hide
+     */
+    public static final int KEY_GEN_FAILURE = 2;
+
+    /**
      * Specifies that the calling app should be granted access to the installed credentials
      * immediately. Otherwise, access to the credentials will be gated by user approval.
      * For use with {@link #installKeyPair(ComponentName, PrivateKey, Certificate[], String, int)}
@@ -8419,6 +8426,8 @@ public class DevicePolicyManager {
             switch (e.errorCode) {
                 case KEY_GEN_STRONGBOX_UNAVAILABLE:
                     throw new StrongBoxUnavailableException("No StrongBox for key generation.");
+                case KEY_GEN_FAILURE:
+                    throw new KeyChainException("Internal error while generating key.", e);
                 default:
                     throw new KeyChainException(
                             String.format("Unknown error while generating key: %d", e.errorCode));

@@ -468,7 +468,6 @@ import android.security.IKeyChainAliasCallback;
 import android.security.IKeyChainService;
 import android.security.KeyChain;
 import android.security.KeyChain.KeyChainConnection;
-import android.security.KeyChainException;
 import android.security.KeyChainManager;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.AttestationUtils;
@@ -6413,7 +6412,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         /* granted= */ true);
                 return result;
             }
-        } catch (KeyChainException | AssertionError e) {
+        } catch (AssertionError e) {
             Slogf.e(LOG_TAG, "KeyChain error while generating a keypair", e);
         } finally {
             mInjector.binderRestoreCallingIdentity(id);
