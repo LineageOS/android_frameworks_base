@@ -39,7 +39,6 @@ import com.android.systemui.statusbar.notification.row.ExpandableView
 import com.android.systemui.statusbar.notification.shared.NmContextualDisplay
 import com.android.systemui.statusbar.notification.stack.StackScrollAlgorithm.SectionProvider
 import com.android.systemui.statusbar.policy.ConfigurationController
-import com.android.systemui.util.foldToSparseArray
 import javax.inject.Inject
 
 /** Manages section headers in the NSSL. */
@@ -71,6 +70,9 @@ internal constructor(
                 reinflateViews()
             }
         }
+
+    private val oldFirstChildrenSet = mutableSetOf<ExpandableView>()
+    private val oldLastChildrenSet = mutableSetOf<ExpandableView>()
 
     private lateinit var parent: NotificationStackScrollLayout
     private var initialized = false
@@ -199,47 +201,48 @@ internal constructor(
      */
     fun updateFirstAndLastViewsForAllSections(children: List<ExpandableView>): Boolean {
         // Create mapping of bucket to section
-        val sectionBounds =
+        val sectionBoundsMap =
             children
-                .asSequence()
-                // Group children by bucket
-                .groupingBy {
+                .groupBy {
                     getBucket(it)
                         ?: throw IllegalArgumentException("Cannot find section bucket for view")
                 }
-                // Combine each bucket into a SectionBoundary
-                .foldToSparseArray(
-                    SectionBounds.None,
-                    size = sections.size,
-                    operation = SectionBounds::addNotif,
-                )
+                .mapValues { (_, childrenInBucket) ->
+                    when (childrenInBucket.size) {
+                        0 -> SectionBounds.None // Should not happen with groupBy
+                        1 -> SectionBounds.One(childrenInBucket.first())
+                        else -> SectionBounds.Many(childrenInBucket.first(), childrenInBucket.last())
+                    }
+                }
 
         // Build a set of the old first/last Views of the sections
-        val oldFirstChildren = sections.mapNotNull { it.firstVisibleChild }.toSet().toMutableSet()
-        val oldLastChildren = sections.mapNotNull { it.lastVisibleChild }.toSet().toMutableSet()
+        oldFirstChildrenSet.clear()
+        sections.mapNotNullTo(oldFirstChildrenSet) { it.firstVisibleChild }
+
+        oldLastChildrenSet.clear()
+        sections.mapNotNullTo(oldLastChildrenSet) { it.lastVisibleChild }
 
         // Update each section with the associated boundary, tracking if there was a change
         val changed =
             sections.fold(false) { changed, section ->
-                val bounds = sectionBounds[section.bucket] ?: SectionBounds.None
+                val bounds = sectionBoundsMap[section.bucket] ?: SectionBounds.None
                 val isSectionChanged = bounds.updateSection(section)
                 isSectionChanged || changed
             }
 
-        val newFirstChildren = sections.mapNotNull { it.firstVisibleChild }
-        val newLastChildren = sections.mapNotNull { it.lastVisibleChild }
-
         // Update the roundness of Views that weren't already in the first/last position
-        newFirstChildren.forEach { firstChild ->
-            val wasFirstChild = oldFirstChildren.remove(firstChild)
+        sections.forEach { section ->
+            val firstChild = section.firstVisibleChild ?: return@forEach
+            val wasFirstChild = oldFirstChildrenSet.remove(firstChild)
             if (!wasFirstChild) {
                 val notAnimatedChild = !notificationRoundnessManager.isAnimatedChild(firstChild)
                 val animated = firstChild.isShown && notAnimatedChild
                 firstChild.requestTopRoundness(1f, SECTION, animated)
             }
         }
-        newLastChildren.forEach { lastChild ->
-            val wasLastChild = oldLastChildren.remove(lastChild)
+        sections.forEach { section ->
+            val lastChild = section.lastVisibleChild ?: return@forEach
+            val wasLastChild = oldLastChildrenSet.remove(lastChild)
             if (!wasLastChild) {
                 val notAnimatedChild = !notificationRoundnessManager.isAnimatedChild(lastChild)
                 val animated = lastChild.isShown && notAnimatedChild
@@ -248,10 +251,10 @@ internal constructor(
         }
 
         // The Views left in the set are no longer in the first/last position
-        oldFirstChildren.forEach { noMoreFirstChild ->
+        oldFirstChildrenSet.forEach { noMoreFirstChild ->
             noMoreFirstChild.requestTopRoundness(0f, SECTION)
         }
-        oldLastChildren.forEach { noMoreLastChild ->
+        oldLastChildrenSet.forEach { noMoreLastChild ->
             noMoreLastChild.requestBottomRoundness(0f, SECTION)
         }
 
@@ -309,6 +312,11 @@ internal constructor(
         if (DEBUG) {
             logSections(sections)
         }
+
+        // Free memory as soon as possible
+        oldFirstChildrenSet.clear()
+        oldLastChildrenSet.clear()
+
         return changed
     }
 
