@@ -43,6 +43,8 @@ class Scene {
     var blurRegion = BlurRegion(
         0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
+    var blurThrottlingTargetFps = 0
+
     /** Location of the top-left position in the x-direction of this scene, on a range of [0, 1] */
     var x = 0.0
 
@@ -136,6 +138,7 @@ class Scene {
             it.invoke(this@Scene, data)
             synchronized(transaction) {
                 transaction.setBackgroundBlurRadius(surfaceControl, backgroundBlurRadius)
+                transaction.setBlurThrottlingTargetFps(surfaceControl, blurThrottlingTargetFps)
                 transaction.setBlurRegions(
                     surfaceControl,
                     arrayOf(getBlurRegion(parentWidth, parentHeight))

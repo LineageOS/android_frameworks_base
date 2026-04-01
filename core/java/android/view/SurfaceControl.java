@@ -185,6 +185,8 @@ public final class SurfaceControl implements Parcelable {
             boolean enable);
     private static native void nativeSetBackgroundBlurRadius(long transactionObj, long nativeObject,
             int blurRadius);
+    private static native void nativeSetBlurThrottlingTargetFps(long transactionObj,
+            long nativeObject, int blurThrottlingTargetFps);
     private static native void nativeSetBackgroundBlurScale(long transactionObj, long nativeObject,
             float blurScale);
     private static native void nativeSetLayerStack(long transactionObj, long nativeObject,
@@ -4212,6 +4214,26 @@ public final class SurfaceControl implements Parcelable {
                         "setBackgroundBlurRadius", this, sc, "radius=" + radius);
             }
             nativeSetBackgroundBlurRadius(mNativeObject, sc.mNativeObject, radius);
+            return this;
+        }
+
+        /**
+         * Sets the target frame rate for blur throttling of the {@link SurfaceControl}.
+         * If the target frame rate provided is between 1 and 29, it will be treated as 30.
+         *
+         * @param sc SurfaceControl.
+         * @param fps Target fps for blur throttling, pass 0 or a negative number to disable.
+         * @return itself.
+         * @hide
+         */
+        public Transaction setBlurThrottlingTargetFps(SurfaceControl sc, int fps) {
+            checkPreconditions(sc);
+            if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
+                SurfaceControlRegistry.getProcessInstance().checkCallStackDebugging(
+                        "setBlurThrottlingTargetFps", this, sc, "fps=" + fps);
+            }
+            fps = (fps > 0 && fps < 30) ? 30 : fps;
+            nativeSetBlurThrottlingTargetFps(mNativeObject, sc.mNativeObject, fps);
             return this;
         }
 
