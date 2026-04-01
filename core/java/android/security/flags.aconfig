@@ -271,3 +271,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "secure_lock_device_flexiglass"
+    namespace: "biometrics"
+    description: "Feature flag for Secure Lock Device feature on Flexiglass"
+    bug: "427071498"
+}
