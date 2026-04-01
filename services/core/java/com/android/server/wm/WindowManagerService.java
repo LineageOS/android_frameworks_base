@@ -1899,6 +1899,14 @@ public class WindowManagerService extends IWindowManager.Stub
                     callingUid, callingPid, win.isTrustedOverlay());
             win.setRequestedVisibleTypes(requestedVisibleTypes);
 
+            if (Flags.renderingHintLowPriority()
+                    && ((attrs.renderingHints
+                                    & WindowManager.LayoutParams.RENDERING_HINT_LOW_PRIORITY)
+                            != 0)) {
+                win.mSystemWindowPriorityScore =
+                        RenderingPrioritizationPolicy.SYSTEM_WINDOW_PRIORITY_LOW_OFFSET;
+            }
+
             res = displayPolicy.validateAddingWindowLw(attrs, callingPid, callingUid);
             if (res != ADD_OKAY) {
                 return res;

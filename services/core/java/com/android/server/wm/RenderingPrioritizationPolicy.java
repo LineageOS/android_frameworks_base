@@ -16,6 +16,8 @@
 
 package com.android.server.wm;
 
+import android.view.WindowManager;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.List;
@@ -40,6 +42,12 @@ class RenderingPrioritizationPolicy {
      */
     @VisibleForTesting
     static final List<Integer> INTERACTION_WEIGHTS = List.of(4, 2, 0);
+
+    /**
+     * An offset to apply to the {@link #mSystemContentPriority} when the window has the
+     * {@link WindowManager.LayoutParams#RENDERING_HINT_LOW_PRIORITY} hint.
+     */
+    static final int SYSTEM_WINDOW_PRIORITY_LOW_OFFSET = -2;
 
     /**
      * Updates the content priority of windows based on their recent interaction history.
