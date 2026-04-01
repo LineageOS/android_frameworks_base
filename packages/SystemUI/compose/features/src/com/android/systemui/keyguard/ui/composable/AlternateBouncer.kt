@@ -66,7 +66,9 @@ fun AlternateBouncer(
     modifier: Modifier = Modifier,
 ) {
     val alternateBouncerViewModel =
-        rememberViewModel("AlternateBouncerViewModel") { alternateBouncerDependencies.viewModel }
+        rememberViewModel("AlternateBouncerViewModel") {
+            alternateBouncerDependencies.viewModelFactory.create()
+        }
     val isVisible by alternateBouncerViewModel.isVisible.collectAsStateWithLifecycle(true)
     val visibleState = remember { MutableTransitionState(false) }
 
