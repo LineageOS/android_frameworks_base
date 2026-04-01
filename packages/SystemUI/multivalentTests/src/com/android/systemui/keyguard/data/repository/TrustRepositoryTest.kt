@@ -64,7 +64,8 @@ class TrustRepositoryTest : SysuiTestCase() {
         MockitoAnnotations.initMocks(this)
         val testDispatcher = StandardTestDispatcher()
         testScope = TestScope(testDispatcher)
-        userRepository = FakeUserRepository(UserIconProvider(context, userManager, testDispatcher))
+        userRepository =
+            FakeUserRepository(context, UserIconProvider(context, userManager, testDispatcher))
         userRepository.setUserInfos(users)
         val logger =
             TrustRepositoryLogger(

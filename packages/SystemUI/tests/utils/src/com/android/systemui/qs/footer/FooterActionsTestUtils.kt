@@ -174,7 +174,7 @@ class FooterActionsTestUtils(
         bgDispatcher: CoroutineDispatcher = StandardTestDispatcher(scheduler),
         userManager: UserManager = mock(),
         userRepository: UserRepository =
-            FakeUserRepository(UserIconProvider(context, userManager, bgDispatcher)),
+            FakeUserRepository(context, UserIconProvider(context, userManager, bgDispatcher)),
         userSwitcherController: UserSwitcherController = mock(),
         userInfoController: UserInfoController = FakeUserInfoController(),
         settings: GlobalSettings = FakeGlobalSettings(),
@@ -198,11 +198,12 @@ class FooterActionsTestUtils(
         devicePolicyManager: DevicePolicyManager = mock(),
         userRepository: UserRepository =
             FakeUserRepository(
+                this.context.applicationContext,
                 UserIconProvider(
                     this.context.applicationContext,
                     userManager = mock(),
                     StandardTestDispatcher(scheduler),
-                )
+                ),
             ),
         @Application context: Context = this.context.applicationContext,
         bgDispatcher: CoroutineDispatcher = StandardTestDispatcher(scheduler),

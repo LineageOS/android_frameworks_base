@@ -90,7 +90,10 @@ class QSTileViewModelUserInputTest : SysuiTestCase() {
     fun setup() {
         MockitoAnnotations.initMocks(this)
         userRepository =
-            FakeUserRepository(UserIconProvider(context, userManager, testCoroutineDispatcher))
+            FakeUserRepository(
+                context,
+                UserIconProvider(context, userManager, testCoroutineDispatcher),
+            )
         underTest = createViewModel(testScope)
     }
 

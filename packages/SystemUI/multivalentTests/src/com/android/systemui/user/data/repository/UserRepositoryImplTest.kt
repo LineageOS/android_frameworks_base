@@ -20,6 +20,7 @@ package com.android.systemui.user.data.repository
 import android.app.activityManager
 import android.app.admin.DevicePolicyManager
 import android.app.admin.devicePolicyManager
+import android.content.Context
 import android.content.Intent
 import android.content.applicationContext
 import android.content.pm.UserInfo
@@ -214,6 +215,55 @@ class UserRepositoryImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
+    fun userUnlockedFlow_tracksCurrentUser() =
+        testScope.runTest {
+            val firstUserHandle = UserHandle.of(1)
+            val secondUserHandle = UserHandle.of(2)
+
+            underTest = create(testScope.backgroundScope)
+
+            val latestFirst by collectLastValue(underTest.isUserUnlocked(firstUserHandle))
+            val latestSecond by collectLastValue(underTest.isUserUnlocked(secondUserHandle))
+
+            whenever(manager.isUserUnlocked(eq(firstUserHandle))).thenReturn(true)
+            whenever(manager.isUserUnlocked(eq(secondUserHandle))).thenReturn(true)
+
+            // WHEN the intent is sent for the second user
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+                context,
+                Intent(Intent.ACTION_USER_UNLOCKED),
+                userHandle = secondUserHandle,
+            )
+
+            // THEN only the second user updates (even though both users are unlocked from the
+            // manager's perspective)
+            assertThat(latestFirst).isFalse()
+            assertThat(latestSecond).isTrue()
+
+            // WHEN the intent is sent for an unrelated user
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+                context,
+                Intent(Intent.ACTION_USER_UNLOCKED),
+                userHandle = UserHandle.of(3),
+            )
+
+            // THEN neither user updates
+            assertThat(latestFirst).isFalse()
+            assertThat(latestSecond).isTrue()
+
+            // WHEN the intent is sent for the default context user
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+                context,
+                Intent(Intent.ACTION_USER_UNLOCKED),
+                userHandle = context.user,
+            )
+
+            // THEN neither user updates
+            assertThat(latestFirst).isFalse()
+            assertThat(latestSecond).isTrue()
+        }
+
+    @Test
     fun refreshUsers_sortsByCreationTime_guestUserLast() =
         testScope.runTest {
             underTest = create(testScope.backgroundScope)
@@ -284,7 +334,6 @@ class UserRepositoryImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             underTest = create(testScope.backgroundScope)
             var selectedUser: SelectedUserModel? = null
             val job = underTest.selectedUser.onEach { selectedUser = it }.launchIn(this)
-
             setUpUsers(count = 2, selectedIndex = 1)
 
             // WHEN the user switch is starting
@@ -323,6 +372,33 @@ class UserRepositoryImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             // THEN the selection status remains as IN_PROGRESS
             assertThat(selectedUser!!.selectionStatus)
                 .isEqualTo(SelectionStatus.SELECTION_IN_PROGRESS)
+            job.cancel()
+        }
+
+    @Test
+    fun userTrackerCallback_updatesSelectedUserContext() =
+        testScope.runTest {
+            underTest = create(testScope.backgroundScope)
+            var selectedUserContext: Context? = null
+            val job =
+                underTest.selectedUserContext.onEach { selectedUserContext = it }.launchIn(this)
+
+            val user1 = UserInfo(1, "user1", 0)
+            val user2 = UserInfo(2, "user2", 0)
+            val user1MockContext = mock<Context>()
+            val user2MockContext = mock<Context>()
+            context.prepareCreateContextAsUser(user1.userHandle, user1MockContext)
+            context.prepareCreateContextAsUser(user2.userHandle, user2MockContext)
+
+            tracker.set(listOf(user1, user2), selectedUserIndex = 0)
+            assertThat(selectedUserContext).isEqualTo(user1MockContext)
+
+            // WHEN the user changes
+            tracker.set(listOf(user1, user2), selectedUserIndex = 1)
+
+            // THEN the context also changes
+            assertThat(selectedUserContext).isEqualTo(user2MockContext)
+
             job.cancel()
         }
 

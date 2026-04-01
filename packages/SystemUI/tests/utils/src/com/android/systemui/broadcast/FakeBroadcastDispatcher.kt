@@ -48,7 +48,7 @@ class FakeBroadcastDispatcher(
     dumpManager: DumpManager,
     logger: BroadcastDispatcherLogger,
     userTracker: UserTracker,
-    private val shouldFailOnLeakedReceiver: Boolean
+    private val shouldFailOnLeakedReceiver: Boolean,
 ) :
     BroadcastDispatcher(
         context,
@@ -58,7 +58,7 @@ class FakeBroadcastDispatcher(
         dumpManager,
         logger,
         userTracker,
-        PendingRemovalStore(logger)
+        PendingRemovalStore(logger),
     ) {
 
     private val receivers: MutableSet<InternalReceiver> = ConcurrentHashMap.newKeySet()
@@ -69,9 +69,9 @@ class FakeBroadcastDispatcher(
         handler: Handler,
         user: UserHandle,
         @Context.RegisterReceiverFlags flags: Int,
-        permission: String?
+        permission: String?,
     ) {
-        receivers.add(InternalReceiver(receiver, filter))
+        receivers.add(InternalReceiver(receiver, filter, user))
     }
 
     override fun registerReceiver(
@@ -80,9 +80,9 @@ class FakeBroadcastDispatcher(
         executor: Executor?,
         user: UserHandle?,
         @Context.RegisterReceiverFlags flags: Int,
-        permission: String?
+        permission: String?,
     ) {
-        receivers.add(InternalReceiver(receiver, filter))
+        receivers.add(InternalReceiver(receiver, filter, user))
     }
 
     override fun unregisterReceiver(receiver: BroadcastReceiver) {
@@ -98,11 +98,15 @@ class FakeBroadcastDispatcher(
      * that matches the intent.
      *
      * A non-null [pendingResult] can be used to pass the sending user.
+     *
+     * @param userHandle if non-null, then only receivers registered for the given user will receive
+     *   the intent. If null, receivers for any user will receive the intent.
      */
     fun sendIntentToMatchingReceiversOnly(
         context: Context,
         intent: Intent,
-        pendingResult: PendingResult? = null
+        pendingResult: PendingResult? = null,
+        userHandle: UserHandle? = null,
     ) {
         receivers.forEach {
             if (
@@ -111,7 +115,7 @@ class FakeBroadcastDispatcher(
                     intent,
                     /* resolve= */ false,
                     /* logTag= */ "FakeBroadcastDispatcher",
-                ) > 0
+                ) > 0 && it.matchesUser(userHandle)
             ) {
                 if (pendingResult != null) {
                     it.receiver.pendingResult = pendingResult
@@ -119,6 +123,10 @@ class FakeBroadcastDispatcher(
                 it.receiver.onReceive(context, intent)
             }
         }
+    }
+
+    private fun InternalReceiver.matchesUser(userHandle: UserHandle?): Boolean {
+        return userHandle == null || this.userHandle == userHandle
     }
 
     val numReceiversRegistered: Int
@@ -138,6 +146,7 @@ class FakeBroadcastDispatcher(
     private data class InternalReceiver(
         val receiver: BroadcastReceiver,
         val filter: IntentFilter,
+        val userHandle: UserHandle?,
     )
 
     companion object {

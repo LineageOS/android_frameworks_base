@@ -181,6 +181,12 @@ constructor(
 
     override val selectedUserInfo: Flow<UserInfo> = selectedUser.map { it.userInfo }
 
+    override val selectedUserContext: Flow<Context> =
+        selectedUserInfo
+            .map { it.id }
+            .distinctUntilChanged()
+            .map { userId -> appContext.createContextAsUser(UserHandle.of(userId), 0) }
+
     /** Cold flow that emits upon ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED broadcast. */
     private val devicePolicyManagerStateChangeEvents: Flow<Unit> =
         broadcastDispatcher
@@ -208,7 +214,7 @@ constructor(
 
     override fun isUserUnlocked(userHandle: UserHandle?): Flow<Boolean> =
         broadcastDispatcher
-            .broadcastFlow(IntentFilter(Intent.ACTION_USER_UNLOCKED))
+            .broadcastFlow(IntentFilter(Intent.ACTION_USER_UNLOCKED), user = userHandle)
             .map { getUnlockedState(userHandle) }
             .onStart { emit(getUnlockedState(userHandle)) }
 
