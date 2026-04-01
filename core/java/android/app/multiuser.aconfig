@@ -1,0 +1,12 @@
+package: "android.app"
+container: "system"
+
+flag {
+    name: "fix_user_id_usage_on_context_impl"
+    namespace: "multiuser"
+    description: "Gets userId from context - not process - on ContextImpl."
+    bug: "494669374"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

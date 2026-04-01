@@ -96,6 +96,7 @@ per-file *Locale* = file:/services/core/java/com/android/server/locales/OWNERS
 
 # Multiuser
 per-file *User* = file:/MULTIUSER_OWNERS
+per-file *user* = file:/MULTIUSER_OWNERS
 
 # Notification, DND, Status bar, UiModeManager
 per-file *Notification* = file:/packages/SystemUI/OWNERS
