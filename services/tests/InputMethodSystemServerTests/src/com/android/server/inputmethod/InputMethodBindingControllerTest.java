@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -63,6 +64,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -282,6 +284,143 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             assertThat(mBindingController.getCurImeIntent()).isNotNull();
             assertThat(mBindingController.hasMainConnection()).isTrue();
             assertThat(mBindingController.getCurToken()).isEqualTo(curToken);
+        }
+    }
+
+    /**
+     * Verifies that {@link InputMethodBindingController#setActive()} correctly sets the IME window
+     * token even if the IME process is currently null (e.g. it crashed while inactive).
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_WARM_WORK_PROFILE_IME)
+    @Test
+    public void testSetActive_curImeNull_setsImeWindowToken() throws Exception {
+        testBindIme(/* wasBound= */ false);
+
+        synchronized (ImfLock.class) {
+            assertThat(mBindingController.hasBackgroundConnection()).isTrue();
+        }
+
+        final ArgumentCaptor<ServiceConnection> connCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext, times(1)).bindServiceAsUser(any(), connCaptor.capture(),
+                any(Context.BindServiceFlags.class), any());
+        ServiceConnection bgConn = connCaptor.getValue();
+
+        mInstrumentation.runOnMainSync(() -> {
+            synchronized (ImfLock.class) {
+                mBindingController.setInactive();
+            }
+        });
+
+        // Simulate crash while inactive (sets mLastBindTime and clears mCurIme)
+        final ComponentName componentName = new ComponentName(PACKAGE_NAME, TEST_SERVICE_NAME);
+        bgConn.onServiceDisconnected(componentName);
+
+        synchronized (ImfLock.class) {
+            assertThat(mBindingController.getCurIme()).isNull();
+            assertThat(mBindingController.getCurToken()).isNotNull();
+
+            // Clear invocation to simplify the validation that setActive invokes setImeWindowToken.
+            clearInvocations(mMockWindowManagerInternal);
+            mBindingController.setActive();
+
+            // Verify ImeWindowToken is set even if IME is null
+            verify(mMockWindowManagerInternal, times(1)).setImeWindowToken(
+                    eq(mBindingController.getCurToken()), eq(mBindingController.getCurDisplayId()));
+        }
+    }
+
+    /**
+     * Verifies that {@link InputMethodBindingController#tryReuseConnection()} correctly forces a
+     * re-bind of the main connection if it is missing.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_WARM_WORK_PROFILE_IME)
+    @Test
+    public void testTryReuseConnection_mainConnectionNull_forcesRebind() throws Exception {
+        testBindIme(/* wasBound= */ false);
+
+        synchronized (ImfLock.class) {
+            assertThat(mBindingController.hasBackgroundConnection()).isTrue();
+        }
+
+        final ArgumentCaptor<ServiceConnection> connCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext, times(1)).bindServiceAsUser(any(), connCaptor.capture(),
+                any(Context.BindServiceFlags.class), any());
+        ServiceConnection bgConn = connCaptor.getValue();
+
+        // Set inactive (unbinds main connection)
+        mInstrumentation.runOnMainSync(() -> {
+            synchronized (ImfLock.class) {
+                mBindingController.setInactive();
+            }
+        });
+
+        // Simulate crash while inactive (sets mLastBindTime and clears mCurIme)
+        final ComponentName componentName = new ComponentName(PACKAGE_NAME, TEST_SERVICE_NAME);
+        bgConn.onServiceDisconnected(componentName);
+
+        synchronized (ImfLock.class) {
+            // Activate the connection. the main connection has not set yet.
+            mBindingController.setActive();
+            assertThat(mBindingController.hasMainConnection()).isFalse();
+
+            // Clear invocation to simplify the validation that tryReuseConnection invokes
+            // bindServiceAsUser.
+            clearInvocations(mContext);
+            InputBindResult result = mBindingController.tryReuseConnection();
+
+            assertThat(result.result).isEqualTo(
+                    InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING);
+            verify(mContext, times(1)).bindServiceAsUser(any(Intent.class),
+                    any(ServiceConnection.class), eq(mImeConnectionBindFlags),
+                    any(UserHandle.class));
+        }
+    }
+
+    /**
+     * Verifies that {@link InputMethodBindingController#setImeVisibleOrReconnect()} correctly
+     * forces a re-bind of the main connection if it is missing.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_WARM_WORK_PROFILE_IME)
+    @Test
+    public void testSetImeVisibleOrReconnect_mainConnectionNull_forcesRebind() throws Exception {
+        testBindIme(/* wasBound= */ false);
+
+        synchronized (ImfLock.class) {
+            assertThat(mBindingController.hasBackgroundConnection()).isTrue();
+        }
+
+        final ArgumentCaptor<ServiceConnection> connCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext, times(1)).bindServiceAsUser(any(), connCaptor.capture(),
+                any(Context.BindServiceFlags.class), any());
+        ServiceConnection bgConn = connCaptor.getValue();
+
+        // Set inactive (unbinds main connection)
+        mInstrumentation.runOnMainSync(() -> {
+            synchronized (ImfLock.class) {
+                mBindingController.setInactive();
+            }
+        });
+
+        // Simulate crash while inactive (sets mLastBindTime and clears mCurIme)
+        final ComponentName componentName = new ComponentName(PACKAGE_NAME, TEST_SERVICE_NAME);
+        bgConn.onServiceDisconnected(componentName);
+
+        synchronized (ImfLock.class) {
+            // Activate the connection. the main connection has not set yet.
+            mBindingController.setActive();
+            assertThat(mBindingController.hasMainConnection()).isFalse();
+
+            // Clear invocation to simplify the validation that setImeVisibleOrReconnect invokes
+            // bindServiceAsUser.
+            clearInvocations(mContext);
+            mBindingController.setImeVisibleOrReconnect();
+
+            verify(mContext, times(1)).bindServiceAsUser(any(Intent.class),
+                    any(ServiceConnection.class), eq(mImeConnectionBindFlags),
+                    any(UserHandle.class));
         }
     }
 

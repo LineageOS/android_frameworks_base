@@ -1024,9 +1024,10 @@ final class InputMethodBindingController {
             return;
         }
 
-        // IME is not bound, but in the process of binding.
+        // IME is not bound.
+        // Reconnect if the main connection is missing or the binding is taking too long.
         final long bindingDuration = SystemClock.uptimeMillis() - mLastBindTime;
-        if (bindingDuration >= TIME_TO_RECONNECT_MS) {
+        if (mMainConnection == null || bindingDuration >= TIME_TO_RECONNECT_MS) {
             // It has been too long since the binding was created, reconnect (unbind and rebind) the
             // main connection.
             EventLog.writeEvent(EventLogTags.IMF_FORCE_RECONNECT_IME, mCurImeId, bindingDuration,
@@ -1092,19 +1093,25 @@ final class InputMethodBindingController {
             return;
         }
         mActive = true;
-        if (mCurIme == null) {
-            // IME is not bound.
-            return;
-        }
 
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "InputMethodBindingController.setActive");
         try {
+            // IME is bound, but could be disconnected.
+            if (mCurToken != null) {
+                mWindowManagerInternal.setImeWindowToken(mCurToken, mCurDisplayId);
+            }
+
+            if (mCurIme == null) {
+                // IME is disconnected.
+                // Normal binding flow such as setImeVisibleOrReconnect or tryReuseConnection will
+                // bind the main connection.
+                return;
+            }
+
             if (mMainConnection == null) {
                 // IME is bound while inactive, re-bind the main connection.
                 bindMainConnection();
             }
-
-            mWindowManagerInternal.setImeWindowToken(mCurToken, mCurDisplayId);
 
             mService.onImeConnected(mCurImeId, mCurImeUid, mUserId);
             mAutofillController.performOnCreateInlineSuggestionsRequest();
@@ -1129,6 +1136,14 @@ final class InputMethodBindingController {
                 return new InputBindResult(InputBindResult.ResultCode.SUCCESS_WAITING_IME_SESSION,
                         null /* method */, null /* accessibilitySessions */, null /* channel */,
                         mCurImeId, mCurSeq, false /* isInputMethodSuppressingSpellChecker */);
+            } else if (mMainConnection == null) {
+                // IME is bound but disconnected.
+                if (bindMainConnection()) {
+                    return new InputBindResult(
+                            InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING,
+                            null /* method */, null /* accessibilitySessions */, null /* channel */,
+                            mCurImeId, mCurSeq, false /* isInputMethodSuppressingSpellChecker */);
+                }
             } else {
                 // IME is not bound, but in the process of binding.
                 final long bindingDuration = SystemClock.uptimeMillis() - mLastBindTime;
