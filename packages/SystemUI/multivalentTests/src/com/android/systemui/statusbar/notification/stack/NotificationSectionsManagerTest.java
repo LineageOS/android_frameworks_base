@@ -345,4 +345,20 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
             assertThat(mSectionsManager.isGroupingDisabled(nonFgsNotif)).isFalse();
         }
     }
+
+    @Test
+    public void testUpdateFirstAndLastViews_clearsStateBetweenCalls() {
+        ExpandableNotificationRow row1 = mKosmos.createRow();
+        ExpandableNotificationRow row2 = mKosmos.createRow();
+
+        // WHEN update is called with row1, then with row2
+        mSectionsManager.updateFirstAndLastViewsForAllSections(List.of(row1));
+        mSectionsManager.updateFirstAndLastViewsForAllSections(List.of(row2));
+
+        // THEN row1's section-based rounding is reset
+        assertThat(row1.getTopRoundnessSources()).doesNotContain(
+            NotificationSectionsManager.Companion.getSECTION());
+        assertThat(row1.getBottomRoundnessSources()).doesNotContain(
+            NotificationSectionsManager.Companion.getSECTION());
+    }
 }
