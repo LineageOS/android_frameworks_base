@@ -45,7 +45,9 @@ import android.app.TaskInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherApps;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -186,6 +188,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public @interface SplitEnterReason {
     }
 
+    private static final String METADATA_TWA = "android.support.customtabs.trusted.DEFAULT_URL";
     private final ShellCommandHandler mShellCommandHandler;
     private final ShellController mShellController;
     private final ShellTaskOrganizer mTaskOrganizer;
@@ -728,11 +731,12 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         if (options == null) options = new Bundle();
         final ActivityOptions activityOptions = ActivityOptions.fromBundle(options);
         final int userId = user.getIdentifier();
+        final ComponentName shortcutComponent =
+                getShortcutComponent(packageName, shortcutId, user, mLauncherApps);
         if (matchPackageAndUser(packageName, userId,
-                    getPackageName(reverseSplitPosition(position), null),
-                    getUserId(reverseSplitPosition(position), null))) {
-            final ComponentName shortcutComponent =
-                    getShortcutComponent(packageName, shortcutId, user, mLauncherApps);
+                getPackageName(reverseSplitPosition(position), null),
+                getUserId(reverseSplitPosition(position), null),
+                isTwaActivity(shortcutComponent, userId))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(shortcutComponent, userId)) {
                 activityOptions.setApplyMultipleTaskFlagForShortcut(true);
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN, "Adding MULTIPLE_TASK");
@@ -770,7 +774,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         RecentTasksController recentTasksController = mRecentTasksOptional.get();
         final int userId2 = SplitScreenUtils.getUserId(taskId, recentTasksController);
         if (matchPackageAndUser(shortcutPackageName, userId1,
-                    ComponentUtils.getPackageName(taskId, recentTasksController), userId2)) {
+                ComponentUtils.getPackageName(taskId, recentTasksController), userId2,
+                isTwaActivity(shortcutInfo.getActivity(), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(shortcutInfo.getActivity(),
                     userId1)) {
                 activityOptions.setApplyMultipleTaskFlagForShortcut(true);
@@ -822,7 +827,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         final String packageName2 = ComponentUtils.getPackageName(taskId, recentTasksController);
         final int userId2 = SplitScreenUtils.getUserId(taskId, recentTasksController);
         boolean setSecondIntentMultipleTask = false;
-        if (matchPackageAndUser(packageName, userId1, packageName2, userId2)) {
+        if (matchPackageAndUser(packageName, userId1, packageName2, userId2,
+                isTwaActivity(getComponent(pendingIntent), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(getComponent(pendingIntent),
                     userId1)) {
                 setSecondIntentMultipleTask = true;
@@ -863,7 +869,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         final ActivityOptions activityOptions2 = options2 != null
                 ? ActivityOptions.fromBundle(options2) : ActivityOptions.makeBasic();
         boolean setSecondIntentMultipleTask = false;
-        if (matchPackageAndUser(packageName1, userId1, packageName2, userId2)) {
+        if (matchPackageAndUser(packageName1, userId1, packageName2, userId2,
+                isTwaActivity(getComponent(pendingIntent1), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(getComponent(pendingIntent1),
                     userId1)) {
                 fillInIntent1 = new Intent();
@@ -949,7 +956,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             return;
         }
         final String packageName = ComponentUtils.getPackageName(intent);
-        if (matchPackageAndUser(packageName, userId1, packageName2, userId2)) {
+        if (matchPackageAndUser(packageName, userId1, packageName2, userId2,
+                isTwaActivity(getComponent(intent), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(getComponent(intent), userId1)) {
                 // Flag with MULTIPLE_TASK if this is launching the same activity into both sides of
                 // the split and there is no reusable background task.
@@ -986,8 +994,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         return taskInfo != null ? ComponentUtils.getPackageName(taskInfo.baseIntent) : null;
     }
 
-    private boolean matchPackageAndUser(@Nullable String originalPackageName, int originalUserId,
-            @Nullable String targetPackageName, int targetUserId) {
+    boolean matchPackageAndUser(@Nullable String originalPackageName, int originalUserId,
+            @Nullable String targetPackageName, int targetUserId, boolean isTwaActivity) {
         if (originalPackageName == null || targetPackageName == null) {
             return false;
         }
@@ -996,6 +1004,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         final PackageAndUser original = new PackageAndUser(originalPackageName, originalUserId);
         if (original.equals(target)) {
             return true;
+        }
+
+        if (isTwaActivity) {
+            return false;
         }
 
         if (!Flags.resolveTrampolineDestinationPackages()) {
@@ -1007,6 +1019,25 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         final PackageAndUser destination =
                 new PackageAndUser(resolvedDestinationPackageName, originalUserId);
         return destination.equals(target);
+    }
+
+    boolean isTwaActivity(@Nullable ComponentName componentName, int userId) {
+        if (componentName == null) {
+            return false;
+        }
+
+        try {
+            final Context userContext = (userId == mContext.getUserId()) ? mContext
+                    : mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final ActivityInfo ai = userContext.getPackageManager().getActivityInfo(componentName,
+                    PackageManager.GET_META_DATA);
+            final Bundle metaData = ai.metaData;
+            return metaData != null && metaData.containsKey(METADATA_TWA);
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.e(TAG, "isTwaActivity check failed for user " + userId + " , component="
+                    + componentName);
+        }
+        return false;
     }
 
     @NonNull

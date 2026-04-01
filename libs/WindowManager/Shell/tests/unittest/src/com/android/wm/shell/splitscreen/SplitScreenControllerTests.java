@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -49,8 +50,10 @@ import android.app.ActivityTaskManager;
 import android.app.IActivityTaskManager;
 import android.app.PendingIntent;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.UserManager;
@@ -135,15 +138,17 @@ public class SplitScreenControllerTests extends ShellTestCase {
     private ShellController mShellController;
     private SplitScreenController mSplitScreenController;
     private FakeDesktopState mDesktopState;
+    private Context mSpiedContext;
 
     @Before
     public void setup() {
         assumeTrue(ActivityTaskManager.supportsSplitScreenMultiWindow(mContext));
         MockitoAnnotations.initMocks(this);
         mDesktopState = new FakeDesktopState();
-        mShellController = spy(new ShellController(mContext, mShellInit, mShellCommandHandler,
+        mSpiedContext = spy(mContext);
+        mShellController = spy(new ShellController(mSpiedContext, mShellInit, mShellCommandHandler,
                 mDisplayInsetsController, mUserManager, mMainExecutor));
-        mSplitScreenController = spy(new SplitScreenController(mContext, mShellInit,
+        mSplitScreenController = spy(new SplitScreenController(mSpiedContext, mShellInit,
                 mShellCommandHandler, mShellController, mTaskOrganizer, mSyncQueue,
                 mRootTDAOrganizer, mDisplayController, mDisplayImeController,
                 mDisplayInsetsController, mDragAndDropController, mTransitions, mTransactionPool,
@@ -363,6 +368,67 @@ public class SplitScreenControllerTests extends ShellTestCase {
         mSplitScreenController.switchSplitPosition(reason);
         mSplitScreenController.switchSplitPosition(reason);
         verify(mStageCoordinator, times(1)).switchSplitPosition(reason);
+    }
+
+    @Test
+    public void testIsTwaActivity_hasMetadata_returnsTrue() throws Exception {
+        ComponentName componentName = new ComponentName("com.example.twa", "MainActivity");
+        Context mockUserContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+        ActivityInfo activityInfo = new ActivityInfo();
+        Bundle metaData = new Bundle();
+        metaData.putString("android.support.customtabs.trusted.DEFAULT_URL", "https://twa.com");
+        activityInfo.metaData = metaData;
+
+        doReturn(mockPm).when(mSpiedContext).getPackageManager();
+        doReturn(mockUserContext).when(mSpiedContext).createContextAsUser(any(), anyInt());
+        doReturn(mockPm).when(mockUserContext).getPackageManager();
+        doReturn(activityInfo).when(mockPm).getActivityInfo(eq(componentName), anyInt());
+
+        boolean isTwa = mSplitScreenController.isTwaActivity(componentName, 0);
+        assertEquals(true, isTwa);
+    }
+
+    @Test
+    public void testIsTwaActivity_noMetadata_returnsFalse() throws Exception {
+        ComponentName componentName = new ComponentName("com.example.non_twa", "MainActivity");
+        Context mockUserContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+        ActivityInfo activityInfo = new ActivityInfo();
+
+        doReturn(mockPm).when(mSpiedContext).getPackageManager();
+        doReturn(mockUserContext).when(mSpiedContext).createContextAsUser(any(), anyInt());
+        doReturn(mockPm).when(mockUserContext).getPackageManager();
+        doReturn(activityInfo).when(mockPm).getActivityInfo(eq(componentName), anyInt());
+
+        boolean isTwa = mSplitScreenController.isTwaActivity(componentName, 0);
+        assertEquals(false, isTwa);
+    }
+
+    @Test
+    public void testIsTwaActivity_throwsException_returnsFalse() throws Exception {
+        ComponentName componentName = new ComponentName("com.example.error", "MainActivity");
+        Context mockUserContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+
+        doReturn(mockPm).when(mSpiedContext).getPackageManager();
+        doReturn(mockUserContext).when(mSpiedContext).createContextAsUser(any(), anyInt());
+        doReturn(mockPm).when(mockUserContext).getPackageManager();
+        doThrow(new PackageManager.NameNotFoundException()).when(mockPm).getActivityInfo(
+                eq(componentName), anyInt());
+
+        boolean isTwa = mSplitScreenController.isTwaActivity(componentName, 0);
+        assertEquals(false, isTwa);
+    }
+
+    @Test
+    public void testMatchPackageAndUser_twaActivity_blocksSplit() {
+        doReturn(true).when(mSplitScreenController).isTwaActivity(any(), anyInt());
+
+        boolean matched = mSplitScreenController.matchPackageAndUser("com.example.app1", 0,
+                "com.example.app2", 0, true /* isTwaActivity */);
+
+        assertEquals(false, matched);
     }
 
     private Intent createStartIntent(String activityName) {
