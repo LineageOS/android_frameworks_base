@@ -25,6 +25,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
@@ -54,6 +55,7 @@ class AppPinnedControllerTest : ShellTestCase() {
     private val mockDisplayLayout = mock<DisplayLayout>()
     private val mockTouchListener = mock<View.OnTouchListener>()
     private val mockMotionListener = mock<View.OnGenericMotionListener>()
+    private val mockGestureInterceptor = mock<WindowDecorLinearLayout.GestureInterceptor>()
     private val mockDecorationActions = mock<WindowDecorationActions>()
     private val mockTaskResourceLoader = mock<WindowDecorTaskResourceLoader>()
     private val mockTaskOrganizer = mock<ShellTaskOrganizer>()
@@ -68,6 +70,7 @@ class AppPinnedControllerTest : ShellTestCase() {
             mockDisplayController,
             mockTouchListener,
             mockMotionListener,
+            mockGestureInterceptor,
             mockDecorationActions,
             mockTaskResourceLoader,
             mockTaskOrganizer,

@@ -17,11 +17,8 @@ package com.android.wm.shell.windowdecor.caption
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
-import android.content.Intent
 import android.graphics.Rect
 import android.os.Trace
-import android.provider.Settings
-import android.util.Log
 import android.view.Display
 import android.view.LayoutInflater
 import android.view.SurfaceControl
@@ -54,6 +51,7 @@ class AppPinnedController(
     private val displayController: DisplayController,
     private val onTouchListener: View.OnTouchListener,
     private val onGenericMotionEventListener: View.OnGenericMotionListener,
+    private val gestureInterceptor: WindowDecorLinearLayout.GestureInterceptor,
     private val windowDecorationActions: WindowDecorationActions,
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
     taskOrganizer: ShellTaskOrganizer,
@@ -67,10 +65,6 @@ class AppPinnedController(
         bgScope,
     ) {
 
-    companion object {
-        private const val TAG = "AppPinnedController"
-    }
-
     private lateinit var viewHolder: AppPinnedViewHolder
 
     override fun createCaptionView(): WindowDecorationViewHolder<*> {
@@ -78,14 +72,10 @@ class AppPinnedController(
             LayoutInflater.from(decorWindowContext).inflate(R.layout.desktop_mode_app_pinned, null)
         return AppPinnedViewHolder(
                 rootView = rootView,
+                windowDecorationActions = windowDecorationActions,
+                gestureInterceptor = gestureInterceptor,
                 onTouchListener = onTouchListener,
                 onGenericMotionEventListener = onGenericMotionEventListener,
-                onOpenSettings = {
-                    getSettingsIntent()?.let {
-                        windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
-                    }
-                },
-                onCloseWindow = { windowDecorationActions.onClose(taskInfo) },
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
             .also {
@@ -164,17 +154,5 @@ class AppPinnedController(
             stableBounds.right - taskBounds.width(),
             stableBounds.bottom - taskBounds.height(),
         )
-    }
-
-    private fun getSettingsIntent(): Intent? {
-        val packageName = taskInfo.baseActivity?.packageName
-        if (packageName == null) {
-            Log.e(TAG, "Unable to find package name for the current window!")
-            return null
-        }
-        return Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS).apply {
-            setData(android.net.Uri.fromParts("package", packageName, null))
-            setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
     }
 }

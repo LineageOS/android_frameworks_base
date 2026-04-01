@@ -1388,6 +1388,16 @@ flag {
 }
 
 flag {
+    name: "use_gesture_interceptor_for_pinned_windows"
+    namespace: "lse_desktop_experience"
+    description: "Use gesture interceptor for dragging pinned windows"
+    bug: "498893727"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "use_top_opaque_background_color_for_caption"
     namespace: "lse_desktop_experience"
     description: "Use top opaque background color for the caption theme."
