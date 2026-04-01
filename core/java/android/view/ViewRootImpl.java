@@ -159,6 +159,8 @@ import android.app.UiModeManager;
 import android.app.UiModeManager.ForceInvertStateChangeListener;
 import android.app.WindowConfiguration;
 import android.app.compat.CompatChanges;
+import android.app.jank.AppJankStats;
+import android.app.jank.JankTracker;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -962,6 +964,7 @@ public final class ViewRootImpl implements ViewParent,
 
     boolean mHandlesWindowInsetsAnimation = false;
     private int mWindowInsetsAnimationCount = 0;
+    private int mSyncedWindowInsetsAnimationCount = 0;
     private boolean mUsesSyncedInsetsAnimationByDefault = false;
 
     // Insets types hidden by legacy window flags or system UI flags.
@@ -3782,8 +3785,17 @@ public final class ViewRootImpl implements ViewParent,
         }
         if (InsetsController.DEBUG) Log.d(mTag, "windowInsetsAnimation started");
         mWindowInsetsAnimationCount++;
-        if (com.android.window.flags.Flags.syncedInsetsAnimation()
-                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback) {
+        final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
+                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
+        if (isSyncedAnimation) {
+            mSyncedWindowInsetsAnimationCount++;
+            if (mSyncedWindowInsetsAnimationCount == 1) {
+                final JankTracker jankTracker = mView.getJankTracker();
+                if (jankTracker != null) {
+                    jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,
+                            AppJankStats.WIDGET_STATE_NONE, AppJankStats.WIDGET_STATE_ANIMATING);
+                }
+            }
             return null;
         }
         return mView.dispatchWindowInsetsAnimationStart(animation, bounds);
@@ -3848,8 +3860,17 @@ public final class ViewRootImpl implements ViewParent,
         if (mWindowInsetsAnimationCount == 0) {
             mHandlesWindowInsetsAnimation = false;
         }
-        if (com.android.window.flags.Flags.syncedInsetsAnimation()
-                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback) {
+        final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
+                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
+        if (isSyncedAnimation) {
+            mSyncedWindowInsetsAnimationCount--;
+            if (mSyncedWindowInsetsAnimationCount == 0) {
+                final JankTracker jankTracker = mView.getJankTracker();
+                if (jankTracker != null) {
+                    jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,
+                            AppJankStats.WIDGET_STATE_ANIMATING, AppJankStats.WIDGET_STATE_NONE);
+                }
+            }
             return;
         }
         mView.dispatchWindowInsetsAnimationEnd(animation);
