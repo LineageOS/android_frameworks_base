@@ -27,12 +27,11 @@ import org.junit.Test;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * Test to verify {@link android.ravenwood.annotation.RavenwoodSupported}
@@ -93,7 +92,7 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
     public void testPermissionEnforcer() throws Exception {
         check("android.os.PermissionEnforcer",
                 "android.platform.test.ravenwood.RavenwoodPermissionEnforcer",
-                sAllMethods // RavenwoodPackageManager doesn't use @RavenwoodKeep, etc
+                sAllMethods // RavenwoodPermissionEnforcer doesn't use @RavenwoodKeep, etc
         );
     }
 
@@ -110,21 +109,6 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
     private static void check(String frameworkClass, String subclass,
             Predicate<Method> methodFilter) throws Exception {
         check(Class.forName(frameworkClass), Class.forName(subclass), methodFilter);
-    }
-
-    /** Class to hold a Method with its signature. */
-    private static class MethodRef {
-        public final Method method;
-        private final String mSignature;
-
-        MethodRef(Method method) {
-            this.method = method;
-            this.mSignature = getMethodSignature(method);
-        }
-
-        String getSignature() {
-            return mSignature;
-        }
     }
 
     /** Build a simple method signature. (method name + arg types only) */
@@ -145,23 +129,20 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
 
 
     /** Return all methods (including super and interfaces' ones) from a given type. */
-    private static List<MethodRef> findAllMethods(Class<?> cls) throws Exception {
-        var ret = new ArrayList<MethodRef>();
-
+    private static List<Method> findAllMethods(Class<?> cls) {
+        var ret = new ArrayList<Method>();
         collectAllMethods(cls, ret);
-        ret.sort(Comparator.comparing(MethodRef::getSignature));
-
         return ret;
     }
 
     /** Collect methods from a given type. */
-    private static void collectAllMethods(Class<?> cls, List<MethodRef> methods) throws Exception {
+    private static void collectAllMethods(Class<?> cls, List<Method> methods) {
         if (cls == null || cls == Object.class) {
             return;
         }
-        for (var m : cls.getDeclaredMethods()) {
-            methods.add(new MethodRef(m));
-        }
+        Arrays.stream(cls.getDeclaredMethods())
+                .filter(m -> !Modifier.isStatic(m.getModifiers()) && !m.isSynthetic())
+                .forEach(methods::add);
 
         // Collect super methods.
         collectAllMethods(cls.getSuperclass(), methods);
@@ -173,40 +154,22 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
     }
 
     /**
-     * Find methods declared in {@code subclass} that's in {@code superMethods},
-     * meaning methods overriding the super methods.
+     * Find methods declared in {@code subclass} that's also in its super class.
      */
-    private static List<MethodRef> findOverridingMethods(Class<?> subclass,
-            List<MethodRef> superMethods, Predicate<Method> methodFilter) {
-        // Create a set of super method signatures.
-        var superMethodSet = new HashSet<String>();
-        superMethods.forEach(superMethod -> superMethodSet.add(superMethod.getSignature()));
-
-        var ret = new ArrayList<MethodRef>();
-        for (var m : subclass.getDeclaredMethods()) {
-            if (!methodFilter.test(m)) {
-                continue;
-            }
-            var sig = getMethodSignature(m);
-            if (superMethodSet.contains(sig)) {
-                ret.add(new MethodRef(m));
+    private static List<String> findOverridingMethods(Class<?> subclass,
+            List<Method> superMethods, Predicate<Method> methodFilter) {
+        var ret = new ArrayList<String>();
+        for (var m : superMethods) {
+            try {
+                var override = subclass.getDeclaredMethod(m.getName(), m.getParameterTypes());
+                if (methodFilter.test(override)) {
+                    ret.add(getMethodSignature(override));
+                }
+            } catch (NoSuchMethodException e) {
+                // Not overridden
             }
         }
         return ret;
-    }
-
-    /** Convert a method list to a single string for diffing. */
-    private static String toMethodListString(List<MethodRef> methods) {
-        var sb = new StringBuilder();
-
-        for (var m : methods) {
-            sb.append(m.getSignature());
-            sb.append("\n");
-        }
-        // If no methods are found, there's something wrong.
-        assertThat(sb.length()).isGreaterThan(0);
-
-        return sb.toString();
     }
 
     /**
@@ -215,7 +178,7 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
      * @param subclass subclass that provides the implementation.
      */
     private static void check(Class<?> frameworkClass, Class<?> subclass,
-            Predicate<Method> methodFilter) throws Exception {
+            Predicate<Method> methodFilter) {
         // First, check the class's annotation too.
         var anot = subclass.getAnnotation(RavenwoodProvidingImplementation.class);
         assertThat(anot).isNotNull();
@@ -226,18 +189,16 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
 
         // Extract only methods with @RavenwoodSupported.
         var supportedFrameworkMethods = frameworkMethods.stream()
-                .filter(m -> m.method.isAnnotationPresent(RavenwoodSupported.class))
-                .collect(Collectors.toList());
+                .filter(m -> m.isAnnotationPresent(RavenwoodSupported.class))
+                .map(RavenwoodRuntimeSupportedAnnotationTest::getMethodSignature)
+                .sorted()
+                .toList();
 
         // Find the implementation methods.
-        var overridingMethods = findOverridingMethods(subclass, frameworkMethods,
-                methodFilter);
-
-        supportedFrameworkMethods.sort(Comparator.comparing(MethodRef::getSignature));
-        overridingMethods.sort(Comparator.comparing(MethodRef::getSignature));
+        var overridingMethods = findOverridingMethods(subclass, frameworkMethods, methodFilter);
+        overridingMethods.sort(null);
 
         // Then compare them. They should match.
-        assertThat(toMethodListString(supportedFrameworkMethods))
-                .isEqualTo(toMethodListString(overridingMethods));
+        assertThat(supportedFrameworkMethods).containsExactlyElementsIn(overridingMethods);
     }
 }

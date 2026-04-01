@@ -138,7 +138,7 @@ public class RavenwoodRunnerExecutionTest extends RavenwoodRunnerTestBase {
     testSuiteStarted: classes
     testSuiteStarted: com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadFailureTest
     testStarted: test1(com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadFailureTest)
-    testFailure: Uncaught exception detected on thread Thread-1. *** Continue running remaining tests ***
+    testFailure: Uncaught exception detected on thread FailedBgThread. *** Continue running remaining tests ***
     testFinished: test1(com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadFailureTest)
     testSuiteFinished: com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadFailureTest
     testSuiteFinished: classes
@@ -148,9 +148,7 @@ public class RavenwoodRunnerExecutionTest extends RavenwoodRunnerTestBase {
     public static class BgThreadFailureTest {
         @Test
         public void test1() throws Exception {
-            var t = new Thread(() -> {
-                fail("Expected Exception");
-            });
+            var t = new Thread(() -> fail("Expected Exception"), "FailedBgThread");
             t.start();
             t.join();
 
@@ -175,7 +173,7 @@ public class RavenwoodRunnerExecutionTest extends RavenwoodRunnerTestBase {
     testSuiteStarted: classes
     testSuiteStarted: com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadUnsupportedApiTest
     testStarted: test1(com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadUnsupportedApiTest)
-    testFailure: Uncaught exception detected on thread Thread-0. *** Continue running remaining tests ***
+    testFailure: Uncaught exception detected on thread UnsupportedBgThread. *** Continue running remaining tests ***
     testFinished: test1(com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadUnsupportedApiTest)
     testSuiteFinished: com.android.ravenwoodtest.runnercallbacktests.RavenwoodRunnerExecutionTest$BgThreadUnsupportedApiTest
     testSuiteFinished: classes
@@ -187,7 +185,7 @@ public class RavenwoodRunnerExecutionTest extends RavenwoodRunnerTestBase {
         public void test1() throws Exception {
             var t = new Thread(() -> {
                 throw new RavenwoodUnsupportedApiException("[test] ");
-            });
+            }, "UnsupportedBgThread");
             t.start();
             t.join();
 
