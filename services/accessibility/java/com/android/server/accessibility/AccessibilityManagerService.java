@@ -1623,8 +1623,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         int resolvedUserId;
 
         synchronized (mLock) {
-            if (android.view.accessibility.Flags.embeddedUiUsesHostWindowId()
-                    && mA11yWindowManager.isEmbeddedHierarchyWindowsLocked(
+            if (mA11yWindowManager.isEmbeddedHierarchyWindowsLocked(
                             event.getRealWindowId())) {
                 int hostWindowId =
                         mA11yWindowManager.resolveParentWindowIdLocked(event.getRealWindowId());

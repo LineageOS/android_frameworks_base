@@ -162,16 +162,6 @@ flag {
 }
 
 flag {
-    name: "embedded_ui_uses_host_window_id"
-    namespace: "accessibility"
-    description: "Updates A11yNodeInfos & A11yEvents from embedded windows to return the ID of their host window from getWindowId()"
-    bug: "452744032"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_a11y_top_row_shortcut"
     namespace: "accessibility"
     description: "Support physical keyboard top row accessibility key shortcut"

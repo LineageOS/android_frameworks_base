@@ -1090,9 +1090,7 @@ public final class AccessibilityInteractionController {
     private void updateInfoForViewPort(AccessibilityNodeInfo info, MagnificationSpec spec,
             float[] matrixValues, Region interactiveRegion) {
         associateLeashedParentIfNeeded(info);
-        if (android.view.accessibility.Flags.embeddedUiUsesHostWindowId()) {
-            associateEmbeddingHostWindowId(info);
-        }
+        associateEmbeddingHostWindowId(info);
 
         applyHostWindowMatrixIfNeeded(info);
         // Transform view bounds from window coordinates to screen coordinates.
