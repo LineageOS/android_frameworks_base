@@ -26,6 +26,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
 import static android.Manifest.permission.SET_TIME;
 import static android.Manifest.permission.SET_TIME_ZONE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
@@ -682,6 +683,63 @@ public final class PolicyIdentifier<T> {
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
             new PolicyIdentifier<>("BLUETOOTH_SHARING");
+
+    /** Universal Clipboard is disallowed, preventing clip data being shared user's other devices */
+    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1;
+
+    /**
+     * Universal Clipboard is allowed, allowing user to opt in clip data sharing among other user
+     * owned devices.
+     */
+    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2;
+
+    /**
+     * Possible values {@link UNIVERSAL_CLIPBOARD}
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"UNIVERSAL_CLIPBOARD_"},
+            value = {
+                UNIVERSAL_CLIPBOARD_DISALLOWED,
+                UNIVERSAL_CLIPBOARD_ALLOWED,
+            })
+    public @interface UniversalClipboardValue {}
+
+    /**
+     * Policy that controls whether the Universal Clipboard feature is allowed or disallowed.
+     * Universal Clipboard is the feature that allows users to share clip data among their own
+     * devices automatically. When disallowed, users cannot enable the feature. When allowed, users
+     * can choose to enabled or disable the feature.
+     */
+    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            unaffiliatedFullUserProfileOwner = ALLOWED)),
+            intDef = UniversalClipboardValue.class,
+            defaultValue = UNIVERSAL_CLIPBOARD_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                UNIVERSAL_CLIPBOARD_DISALLOWED,
+                                UNIVERSAL_CLIPBOARD_ALLOWED
+                            }))
+    public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
+            new PolicyIdentifier<>("UNIVERSAL_CLIPBOARD");
 
     // Make sure to update the policy metadata file when updating the definitions above by running
     // the following commands:

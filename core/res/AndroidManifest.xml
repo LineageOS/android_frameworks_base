@@ -4750,6 +4750,16 @@
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT"
                 android:protectionLevel="internal" />
 
+    <!-- Allows an application to manage policy related to Universal Clipboard feature.
+        <p>{@link android.Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is required to call
+        APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
+        @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.companion.universal_clipboard" />
+
     <!-- Allows an application to access EnhancedConfirmationManager.
         @SystemApi
         @FlaggedApi("android.permission.flags.enhanced_confirmation_mode_apis_enabled")

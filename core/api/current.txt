@@ -227,6 +227,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_UPDATES = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_UPDATES";
     field @FlaggedApi("com.android.net.thread.platform.flags.thread_user_restriction_enabled") public static final String MANAGE_DEVICE_POLICY_THREAD_NETWORK = "android.permission.MANAGE_DEVICE_POLICY_THREAD_NETWORK";
     field public static final String MANAGE_DEVICE_POLICY_TIME = "android.permission.MANAGE_DEVICE_POLICY_TIME";
+    field @FlaggedApi("android.companion.universal_clipboard") public static final String MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD = "android.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD";
     field public static final String MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING = "android.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING";
     field public static final String MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER = "android.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER";
     field public static final String MANAGE_DEVICE_POLICY_USERS = "android.permission.MANAGE_DEVICE_POLICY_USERS";
@@ -9126,6 +9127,9 @@ package android.app.admin {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SCREEN_CAPTURE;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.companion.universal_clipboard") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD;
+    field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1; // 0x1
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {

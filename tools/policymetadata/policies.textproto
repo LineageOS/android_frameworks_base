@@ -510,6 +510,60 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "UNIVERSAL_CLIPBOARD"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the Universal Clipboard feature is allowed or disallowed.\nUniversal Clipboard is the feature that allows users to share clip data among their own\ndevices automatically. When disallowed, users cannot enable the feature. When allowed, users\ncan choose to enabled or disable the feature."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.UniversalClipboardValue"
+      documentation: "Possible values {@link UNIVERSAL_CLIPBOARD}\n\n@hide"
+      values {
+        field_name {
+          field_name: "UNIVERSAL_CLIPBOARD_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Universal Clipboard is disallowed, preventing clip data being shared user\'s other devices"
+      }
+      values {
+        field_name {
+          field_name: "UNIVERSAL_CLIPBOARD_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Universal Clipboard is allowed, allowing user to opt in clip data sharing among other user\nowned devices."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  flag: "android.companion.universal_clipboard"
+}
+policy_metadata {
+  identifier {
     field_name: "LOCKSCREEN_MESSAGE"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
