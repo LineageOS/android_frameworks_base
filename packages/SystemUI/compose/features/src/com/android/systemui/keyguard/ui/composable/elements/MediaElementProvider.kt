@@ -17,13 +17,17 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardMediaViewModel
@@ -47,6 +51,7 @@ constructor(
     private val mediaViewModelFactory: KeyguardMediaViewModel.Factory,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(MediaCarouselElement()) }
+    private var lastOrientation: Int = Configuration.ORIENTATION_UNDEFINED
 
     private inner class MediaCarouselElement : LockscreenElement {
         override val key = LockscreenElementKeys.MediaCarousel
@@ -58,9 +63,25 @@ constructor(
             val viewModel =
                 rememberViewModel("MediaCarouselElement") { mediaViewModelFactory.create() }
 
+            val currentOrientation = LocalConfiguration.current.orientation
+            val isOrientationChanged =
+                remember(currentOrientation, viewModel.isDozing) {
+                    val changed =
+                        !viewModel.isDozing &&
+                            lastOrientation != Configuration.ORIENTATION_UNDEFINED &&
+                            lastOrientation != currentOrientation
+                    lastOrientation = currentOrientation
+                    changed
+                }
+
             AnimatedVisibility(
                 viewModel.isMediaVisible && !viewModel.isDozing,
-                enter = expandVertically(expandFrom = Alignment.Top),
+                enter =
+                    if (!isOrientationChanged) {
+                        expandVertically(expandFrom = Alignment.Top)
+                    } else {
+                        EnterTransition.None
+                    },
                 exit = fadeOut(),
             ) {
                 Media(
