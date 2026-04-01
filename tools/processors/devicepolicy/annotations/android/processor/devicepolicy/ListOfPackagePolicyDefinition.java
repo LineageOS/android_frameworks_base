@@ -21,25 +21,19 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Metadata for a package list policy.
- */
+/** Metadata for a package list policy. */
 @Retention(RetentionPolicy.SOURCE)
 @Target({ElementType.FIELD})
 public @interface ListOfPackagePolicyDefinition {
-    /**
-     * Base data for all policies.
-     */
+    /** Base data for all policies. */
     PolicyDefinition base();
 
     /**
-     * By default an empty list is not allowed as a policy value. Set it to true if it should
-     * be allowed.
+     * By default an empty list is not allowed as a policy value. Set it to true if it should be
+     * allowed.
      */
     boolean emptyListAllowed() default false;
 
-    /**
-     * Indicates the conflict resolution mechanism used by this policy.
-     */
+    /** Indicates the conflict resolution mechanism used by this policy. */
     ListResolutionMechanism resolutionMechanism();
 }

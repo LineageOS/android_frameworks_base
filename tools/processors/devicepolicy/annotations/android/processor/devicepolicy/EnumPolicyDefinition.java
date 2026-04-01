@@ -19,28 +19,18 @@ package android.processor.devicepolicy;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * Metadata for a enum policy. Represented by an Integer.
- */
+/** Metadata for a enum policy. Represented by an Integer. */
 @Retention(RetentionPolicy.SOURCE)
 public @interface EnumPolicyDefinition {
-    /**
-     * Base data for all policies.
-     */
+    /** Base data for all policies. */
     PolicyDefinition base();
 
-    /**
-     * Indicates which IntDef represents this enum.
-     */
+    /** Indicates which IntDef represents this enum. */
     Class<?> intDef();
 
-    /**
-     * Indicates the conflict resolution mechanism used by this enum.
-     */
+    /** Indicates the conflict resolution mechanism used by this enum. */
     EnumResolutionMechanism resolutionMechanism();
 
-    /**
-     * Indicates the default value of this policy when unset or cleared.
-     */
+    /** Indicates the default value of this policy when unset or cleared. */
     int defaultValue();
 }

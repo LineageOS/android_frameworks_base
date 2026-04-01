@@ -36,8 +36,8 @@ public @interface ListResolutionMechanism {
     boolean custom() default false;
 
     /**
-     * The resolved policy will contain the union of all values set.
-     * Duplicate values will be present exactly once in the resulting union.
+     * The resolved policy will contain the union of all values set. Duplicate values will be
+     * present exactly once in the resulting union.
      */
     boolean union() default false;
 }
