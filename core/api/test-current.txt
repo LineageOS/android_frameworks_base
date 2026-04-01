@@ -826,6 +826,10 @@ package android.app.cloudsearch {
 
 package android.app.contentrestriction {
 
+  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public class ContentRestrictionAppService extends android.app.Service {
+    method public void onServiceBound(@Nullable android.content.Intent);
+  }
+
   @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public class ContentRestrictionManager {
     method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public void setShouldAllowBypassingContentRestrictionSandboxingForUser(int, boolean);
     method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public boolean shouldAllowBypassingContentRestrictionSandboxingForUser(int);

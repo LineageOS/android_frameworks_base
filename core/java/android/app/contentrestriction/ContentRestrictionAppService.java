@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SuppressLint;
+import android.annotation.TestApi;
 import android.app.Service;
 import android.app.contentrestriction.flags.Flags;
 import android.content.Intent;
@@ -87,8 +88,19 @@ public class ContentRestrictionAppService extends Service {
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {
+        onServiceBound(intent);
         return mBinder.asBinder();
     }
+
+    /**
+     * Called when the service is bound.
+     *
+     * <p>Used for testing since {@code onBind} is final.
+     *
+     * @hide
+     */
+    @TestApi
+    public void onServiceBound(@Nullable Intent intent) {}
 
     /**
      * Called when content restriction is enabled.
