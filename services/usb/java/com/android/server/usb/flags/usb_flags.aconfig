@@ -9,13 +9,6 @@ flag {
 }
 
 flag {
-    name: "check_user_action_unlocked"
-    namespace: "usb"
-    description: "This flag checks if phone is unlocked after boot"
-    bug: "73654179"
-}
-
-flag {
     name: "wait_for_alsa_scan_results_if_has_audio_interface"
     namespace: "usb"
     description: "This flag waits for alsa scan results for audio device"
