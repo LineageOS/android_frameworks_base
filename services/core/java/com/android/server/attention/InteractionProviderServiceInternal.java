@@ -200,8 +200,9 @@ public class InteractionProviderServiceInternal extends InteractionProviderInter
 
         @Override
         public void run() {
-            boolean isDeviceIdle = fetchInteractionData();
-            boolean hasActiveSessions = notifyListeners();
+            final long systemUptimeMillis = SystemClock.uptimeMillis();
+            boolean isDeviceIdle = fetchInteractionData(systemUptimeMillis);
+            boolean hasActiveSessions = notifyListeners(systemUptimeMillis);
             boolean pauseService = false;
             synchronized (mServiceLock) {
                 if (mIsServiceActive) {
@@ -222,7 +223,7 @@ public class InteractionProviderServiceInternal extends InteractionProviderInter
          * Device is considered idle if there are no new interactions.
          * @return is device idle.
          */
-        private boolean fetchInteractionData() {
+        private boolean fetchInteractionData(long systemUptimeMillis) {
             synchronized (mInteractionProviders) {
                 long latestInteractionTimeMillis = 0L;
                 for (InteractionProvider provider : mInteractionProviders) {
@@ -241,7 +242,7 @@ public class InteractionProviderServiceInternal extends InteractionProviderInter
                     }
                 }
                 // Device is considered idle if there are no recent interactions.
-                return SystemClock.uptimeMillis() - latestInteractionTimeMillis
+                return systemUptimeMillis - latestInteractionTimeMillis
                         > INACTIVITY_DELAY_MILLIS;
             }
         }
@@ -260,13 +261,13 @@ public class InteractionProviderServiceInternal extends InteractionProviderInter
          * Notify applicable listeners of new interactions.
          * @return true if there are active sessions remaining.
          */
-        private boolean notifyListeners() {
+        private boolean notifyListeners(long systemUptimeMillis) {
             boolean hasActiveSessions = false;
             synchronized (mPidToInteractionListeners) {
                 for (int i = 0; i < mPidToInteractionListeners.size(); ++i) {
                     InteractionListenerRecord listenerRecord =
                             mPidToInteractionListeners.valueAt(i);
-                    notifyListenerLocked(listenerRecord);
+                    notifyListenerLocked(listenerRecord, systemUptimeMillis);
                     hasActiveSessions |= listenerRecord.mInteractionSessions.size() > 0;
                 }
             }
@@ -274,9 +275,8 @@ public class InteractionProviderServiceInternal extends InteractionProviderInter
         }
 
         @GuardedBy("mPidToInteractionListeners")
-        private void notifyListenerLocked(InteractionListenerRecord listenerRecord) {
-            final long systemUptimeMillis = SystemClock.uptimeMillis();
-
+        private void notifyListenerLocked(InteractionListenerRecord listenerRecord,
+                long systemUptimeMillis) {
             boolean stateChanged = false;
             for (int i = 0; i < mLatestInteractions.size(); ++i) {
                 final int interactionType = mLatestInteractions.keyAt(i);
