@@ -261,3 +261,13 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "lock_ce_storage_when_user_not_running"
+    namespace: "security"
+    description: "Locks user's CE storage when credential changed while user was stopped"
+    bug: "495520051"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

@@ -240,6 +240,7 @@ import javax.crypto.NoSuchPaddingException;
  */
 public class LockSettingsService extends ILockSettings.Stub {
     private static final String TAG = "LockSettingsService";
+    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     private static final String SEPARATE_PROFILE_CHALLENGE_KEY = "lockscreen.profilechallenge";
     private static final String PREV_LSKF_BASED_PROTECTOR_ID_KEY = "prev-sp-handle";
@@ -2443,6 +2444,9 @@ public class LockSettingsService extends ILockSettings.Stub {
 
     @Override
     public void unlockUserKeyIfUnsecured(@UserIdInt int userId) {
+        if (android.security.Flags.lockCeStorageWhenUserNotRunning() && DEBUG) {
+            Slogf.d(TAG, "unlockUserKeyIfUnsecured(%d)", userId);
+        }
         checkReadPermission();
         synchronized (mSpManager) {
             if (isCeStorageUnlocked(userId)) {
@@ -2869,7 +2873,9 @@ public class LockSettingsService extends ILockSettings.Stub {
     }
 
     private void createNewUser(@UserIdInt int userId, int userSerialNumber) {
-
+        if (android.security.Flags.lockCeStorageWhenUserNotRunning() && DEBUG) {
+            Slogf.d(TAG, "createNewUser(%d, %d)", userId, userSerialNumber);
+        }
         // Delete all Keystore keys for userId, just in case any were left around from a removed
         // user with the same userId.  This should be unnecessary, but we've been doing this for a
         // long time, so for now we keep doing it just in case it's ever important.  Don't wait
@@ -3442,6 +3448,20 @@ public class LockSettingsService extends ILockSettings.Stub {
                 mSpManager.newSidForUser(getGateKeeperService(), sp, userId);
                 mSpManager.verifyChallenge(getGateKeeperService(), sp, 0L, userId);
             }
+
+            // When a new user is created, its CE storage is created in an unlocked state. Hence,
+            // when the user is started (or switched to), it would start in the RUNNING_UNLOCKED
+            // state.
+            // On "real life", the user is most likely always started before its LSKF is set, as the
+            // LSKF is set by the Settings app in the current user. But on tests / development, it's
+            // possible to set the LSKF before the user is started for the first time (for example,
+            // by calling `adb shell locksettings set-...`). Then when the user is started (for
+            // example, using `adb shell am start-user`), it would still start in the
+            // RUNNING_UNLOCKED (instead of RUNNING_LOCKED) state, which could cause issues down the
+            // line. So, the call below is made to avoid such scenario...
+            if (savedCredentialType == CREDENTIAL_TYPE_NONE) {
+                lockUserIfItsNotRunning(userId);
+            }
         } else {
             // Cache any unified profile passwords. These will later be used to clear passwords in
             // synchronizeTiedChallengeForProfiles().
@@ -3477,6 +3497,32 @@ public class LockSettingsService extends ILockSettings.Stub {
                 userId,
                 LockPatternUtils.credentialTypeToString(credential.getType()));
         return newProtectorId;
+    }
+
+    private void lockUserIfItsNotRunning(@UserIdInt int userId) {
+        if (!android.security.Flags.lockCeStorageWhenUserNotRunning()) {
+            if (DEBUG) {
+                Slogf.d(TAG, "lockUserIfItsNotRunning(%d): skipping, flag is disabled", userId);
+            }
+            return;
+        }
+
+        if (userId == USER_SYSTEM) {
+            if (DEBUG) {
+                Slogf.d(TAG, "lockUserIfItsNotRunning(): nope, SYSTEM_USER is always running");
+            }
+            return;
+        }
+        if (mInjector.getUserManagerInternal().isUserRunning(userId)) {
+            if (DEBUG) {
+                Slogf.d(TAG, "lockUserIfItsNotRunning(): nope, user %d is running", userId);
+            }
+            return;
+        }
+        if (DEBUG) {
+            Slogf.d(TAG, "lockUserIfItsNotRunning(): user %d is NOT running, locking it", userId);
+        }
+        lockUser(userId);
     }
 
     private void sendMainUserCredentialChangedNotificationIfNeeded(int userId) {
@@ -3767,7 +3813,11 @@ public class LockSettingsService extends ILockSettings.Stub {
     private void lockUser(@UserIdInt int userId) {
         // Lock the user's credential-encrypted storage.
         try {
-            Slogf.i(TAG, "Locking CE storage for user #" + userId);
+            if (android.security.Flags.lockCeStorageWhenUserNotRunning()) {
+                Slogf.i(TAG, "Locking CE storage for user #%d", userId);
+            } else {
+                Slogf.i(TAG, "Locking CE storage for user #" + userId);
+            }
             mInjector.getStorageManager().lockCeStorage(userId);
         } catch (RemoteException re) {
             throw re.rethrowAsRuntimeException();

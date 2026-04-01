@@ -17,6 +17,8 @@
 package com.android.server.locksettings;
 
 import static android.Manifest.permission.CONFIGURE_FACTORY_RESET_PROTECTION;
+import static android.os.UserHandle.USER_SYSTEM;
+import static android.security.Flags.FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 
 import static androidx.test.ext.truth.os.ParcelableSubject.assertThat;
@@ -538,6 +540,92 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         // unification.
         verify(mRecoverableKeyStoreManager)
                 .lockScreenSecretChanged(any(), eq(MANAGED_PROFILE_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_locksStorageWhenUserIsNotRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, false);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_doesntlocksStorageWhenUserIsNotRunningButHadCredentials()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, false);
+
+        // Set initial password
+        var oldPassword = setInitialPasswordOnSecondaryUser("4815162342");
+        verifyCeStorageLocked(SECONDARY_USER_ID);
+
+        // "Real" test - should not unlock user now...
+        setCredential(SECONDARY_USER_ID, newPassword("Shazam!"), oldPassword);
+        // ...so ideally call below should be verifyCeStorageNotLocked(), but it was called once
+        // above - resetting the mock would cause other issues. Notice that if it was called again,
+        // that check would fail anyways (as verify() without times() checks for exactly 1 call).
+        verifyCeStorageLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_doesntLocksStorageWhenUserIsSystem()
+            throws Exception {
+        // System user is always running, so service shouldn't check
+        mockExceptionOnIsUserRunning(USER_SYSTEM);
+
+        setCredential(USER_SYSTEM, newPassword("4815162342"));
+
+        verifyCeStorageNotLocked(USER_SYSTEM);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_doesntLocksStorageWhenUserIsRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, true);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageNotLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_flagDisabled_doesntLocksStorageWhenUserIsSystem()
+            throws Exception {
+        // System user is always running, so service shouldn't check
+        mockExceptionOnIsUserRunning(USER_SYSTEM);
+
+        setCredential(USER_SYSTEM, newPassword("4815162342"));
+
+        verifyCeStorageNotLocked(USER_SYSTEM);
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_flagDisabled_doesntLocksStorageWhenUserIsNotRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, false);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageNotLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_flagDisabled_doesntLocksStorageWhenUserIsRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, true);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageNotLocked(SECONDARY_USER_ID);
     }
 
     @Test
@@ -1328,5 +1416,13 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         } else {
             assertNotEquals(0, mGateKeeperService.getSecureUserId(userId));
         }
+    }
+
+    private LockscreenCredential setInitialPasswordOnSecondaryUser(String password)
+            throws RemoteException {
+        mService.initializeSyntheticPassword(SECONDARY_USER_ID);
+        LockscreenCredential newPassword = newPassword(password);
+        setCredential(SECONDARY_USER_ID, newPassword, nonePassword());
+        return newPassword;
     }
 }
