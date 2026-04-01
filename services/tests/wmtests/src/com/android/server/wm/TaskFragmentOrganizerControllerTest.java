@@ -46,6 +46,7 @@ import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_CHANGE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_CLOSE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_NONE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_OPEN;
+import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT;
 import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REPARENTED_TO_TASK;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_APPEARED;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_ERROR;
@@ -596,6 +597,54 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
 
         assertActivityReparentedToTaskTransaction(task.mTaskId, activity.intent, activity.token,
                 true /* isSameProcess */);
+    }
+
+    @Test
+    public void testOnActivityRemovedFromTaskFragment() {
+        // Setup activity in organizer process
+        final int pid = Binder.getCallingPid();
+        final int uid = Binder.getCallingUid();
+        final ActivityRecord activity = createActivityRecord(mDisplayContent);
+        activity.info.applicationInfo.uid = uid;
+        doReturn(pid).when(activity).getPid();
+
+        // Mock TaskFragment
+        setupMockParent(mTaskFragment, mTask);
+        mTaskFragment.setTaskFragmentOrganizer(mOrganizerToken, uid,
+                "Test:TaskFragmentOrganizer" /* processName */);
+
+        // Call the method
+        mController.onActivityRemovedFromTaskFragment(mIOrganizer, mTaskFragment, activity);
+        mController.dispatchPendingEvents();
+
+        // Verify transaction
+        verify(mOrganizer).onTransactionReady(mTransactionCaptor.capture());
+        final TaskFragmentTransaction transaction = mTransactionCaptor.getValue();
+        final List<TaskFragmentTransaction.Change> changes = transaction.getChanges();
+        assertEquals(1, changes.size());
+        final TaskFragmentTransaction.Change change = changes.get(0);
+        assertEquals(mTaskFragment.getFragmentToken(), change.getTaskFragmentToken());
+        assertEquals(TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT, change.getType());
+        assertEquals(activity.token, change.getActivityToken());
+    }
+
+    @Test
+    public void testOnActivityRemovedFromTaskFragment_notOrganizerProcess() {
+        // Setup activity in another process (different UID)
+        final ActivityRecord activity = createActivityRecord(mDisplayContent);
+        activity.info.applicationInfo.uid = WindowManagerService.MY_UID + 1;
+
+        // Mock TaskFragment with organizer
+        setupMockParent(mTaskFragment, mTask);
+        mTaskFragment.setTaskFragmentOrganizer(mOrganizerToken, WindowManagerService.MY_UID,
+                "Test:TaskFragmentOrganizer" /* processName */);
+
+        // Call the method
+        mController.onActivityRemovedFromTaskFragment(mIOrganizer, mTaskFragment, activity);
+        mController.dispatchPendingEvents();
+
+        // Verify that no transaction is sent to the organizer
+        verify(mOrganizer, never()).onTransactionReady(any());
     }
 
     @Test

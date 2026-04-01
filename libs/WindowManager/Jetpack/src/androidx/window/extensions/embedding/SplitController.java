@@ -32,6 +32,7 @@ import static android.window.TaskFragmentOrganizer.KEY_ERROR_CALLBACK_THROWABLE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_CLOSE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_DRAG_RESIZE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_OPEN;
+import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT;
 import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REPARENTED_TO_TASK;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_APPEARED;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_ERROR;
@@ -727,6 +728,11 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                                 lastOverlayToken,
                                 isSameProcess);
                         break;
+                    case TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT:
+                        final TaskFragmentContainer tf = getContainer(
+                                change.getTaskFragmentToken());
+                        onActivityRemovedFromTaskFragment(tf, change.getActivityToken());
+                        break;
                     default:
                         throw new IllegalArgumentException(
                                 "Unknown TaskFragmentEvent=" + change.getType());
@@ -1051,6 +1057,15 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                 activityToken);
         // Because the activity does not belong to the organizer process, we wait until
         // onTaskFragmentAppeared to trigger updateCallbackIfNecessary().
+    }
+
+    @GuardedBy("mLock")
+    private void onActivityRemovedFromTaskFragment(@Nullable TaskFragmentContainer container,
+            @NonNull IBinder activityToken) {
+        if (container == null) {
+            return;
+        }
+        container.removePendingAppearedActivity(activityToken);
     }
 
     /**

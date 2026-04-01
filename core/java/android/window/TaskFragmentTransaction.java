@@ -144,13 +144,22 @@ public final class TaskFragmentTransaction implements Parcelable {
      */
     public static final int TYPE_ACTIVITY_REPARENTED_TO_TASK = 6;
 
+    /**
+     * Change type: an Activity is removed from the embedded TaskFragment.
+     * This is to notify the organizer to clear any pending appeared Activity.
+     * Note: this will only be triggered for Activity belonging to the organizer process.
+     * @hide
+     */
+    public static final int TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT = 7;
+
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_TASK_FRAGMENT_APPEARED,
             TYPE_TASK_FRAGMENT_INFO_CHANGED,
             TYPE_TASK_FRAGMENT_VANISHED,
             TYPE_TASK_FRAGMENT_PARENT_INFO_CHANGED,
             TYPE_TASK_FRAGMENT_ERROR,
-            TYPE_ACTIVITY_REPARENTED_TO_TASK
+            TYPE_ACTIVITY_REPARENTED_TO_TASK,
+            TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface ChangeType {}
