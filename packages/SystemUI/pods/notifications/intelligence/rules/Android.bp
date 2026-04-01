@@ -63,6 +63,7 @@ java_library {
         "com.android.systemui.notifications.intelligence.rules_api",
         "com.android.systemui.notifications.intelligence.rules_main",
         "platform-test-annotations",
+        "testables",
     ],
 }
 

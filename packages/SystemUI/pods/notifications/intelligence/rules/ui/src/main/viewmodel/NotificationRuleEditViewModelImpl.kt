@@ -17,7 +17,6 @@
 package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 
 import android.annotation.Px
-import android.content.ContentResolver
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
@@ -134,16 +133,13 @@ constructor(
         onExitEditField()
     }
 
-    override suspend fun fetchPeople(
-        searchQuery: String,
-        contentResolver: ContentResolver,
-    ): List<PersonModel> {
+    override suspend fun fetchPeople(searchQuery: String): List<PersonModel> {
         if (!NmContextualDisplayLaunch.isEnabled) {
             return emptyList()
         }
         val contacts: Deferred<List<PersonModel.Contact>> =
             withContext(backgroundDispatcher) {
-                async { contactsInteractor.fetchContacts(searchQuery, contentResolver) }
+                async { contactsInteractor.fetchContacts(searchQuery) }
             }
         val conversationPartners: Deferred<List<PersonModel.ConversationPartner>> =
             withContext(backgroundDispatcher) {
@@ -157,12 +153,8 @@ constructor(
         }
     }
 
-    override suspend fun loadContactBitmapFromUri(
-        uri: Uri,
-        userContext: Context,
-        @Px sizePx: Int,
-    ): Bitmap? {
-        return contactsInteractor.loadBitmapFromUri(uri, userContext, sizePx)
+    override suspend fun loadContactBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap? {
+        return contactsInteractor.loadBitmapFromUri(uri, sizePx)
     }
 
     override suspend fun fetchInstalledApps(context: Context): List<AppModel> {

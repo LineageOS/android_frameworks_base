@@ -16,12 +16,11 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
-import android.app.notificationManager
 import android.content.applicationContext
-import android.content.mockContentResolver
 import androidx.compose.runtime.mutableStateListOf
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
@@ -33,13 +32,13 @@ import com.android.systemui.notifications.intelligence.rules.shared.notification
 val Kosmos.realNotificationRulesRepository by
     Kosmos.Fixture {
         NotificationRulesRepositoryImpl(
-            notificationManager,
             installedAppsRepository = fakeInstalledAppsRepository,
             contactsRepository = fakeContactsRepository,
             conversationPartnersRepository = fakeConversationPartnersRepository,
-            contentResolver = mockContentResolver,
+            perUserServicesRepository = fakePerUserServicesRepository,
             freeformRuleRepository = realFreeformRuleRepository,
             applicationContext = applicationContext,
+            backgroundScope = backgroundScope,
             applicationScope = applicationCoroutineScope,
             mainDispatcher = testDispatcher,
             backgroundDispatcher = testDispatcher,

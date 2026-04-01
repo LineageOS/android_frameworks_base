@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -46,7 +45,6 @@ fun PeopleChoiceScreen(
     onDismissRequest: () -> Unit,
 ) {
     val viewModel = viewState.viewModel
-    val contentResolver = LocalContext.current.contentResolver
 
     val initialSelection =
         when (val people = viewModel.rule.filter.people) {
@@ -60,7 +58,7 @@ fun PeopleChoiceScreen(
         initialSelection = initialSelection,
         onSelectionSaved = { viewState.onPeopleSaved(it) },
         onDismissRequest = onDismissRequest,
-        fetchSearchResults = { query -> viewModel.fetchPeople(query, contentResolver) },
+        fetchSearchResults = { query -> viewModel.fetchPeople(query) },
         sortKey = { it.displayLabel },
         uniqueId = { it.id },
         icon = { PersonIcon(it, EditScreenDimens.iconSize, viewModel::loadContactBitmapFromUri) },
@@ -72,7 +70,7 @@ fun PeopleChoiceScreen(
 fun PersonIcon(
     model: PersonModel,
     size: Dp,
-    loadContactBitmap: suspend (Uri, Context, Int) -> Bitmap?,
+    loadContactBitmap: suspend (Uri, Int) -> Bitmap?,
     modifier: Modifier = Modifier,
 ) {
     when (model) {
@@ -92,7 +90,7 @@ fun PersonIcon(
 private fun ContactIcon(
     model: PersonModel.Contact,
     size: Dp,
-    loadContactBitmap: suspend (Uri, Context, Int) -> Bitmap?,
+    loadContactBitmap: suspend (Uri, Int) -> Bitmap?,
     modifier: Modifier = Modifier,
 ) {
     AsyncUriImage(

@@ -17,7 +17,6 @@
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.app.people.ConversationChannel
-import android.app.people.IPeopleManager
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
@@ -40,10 +39,10 @@ class ConversationPartnersRepositoryImpl
 @Inject
 constructor(
     private val launcherApps: LauncherApps,
+    private val perUserServicesRepository: PerUserServicesRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val appIconProvider: AppIconProvider,
     private val userRepository: UserRepository,
-    private val peopleManager: IPeopleManager?,
     @NotificationRulesLog logBuffer: LogBuffer,
 ) : ConversationPartnersRepository {
     private val logger = Logger(logBuffer, "ConversationsRepo")
@@ -58,13 +57,15 @@ constructor(
         if (!NmContextualDisplayLaunch.isEnabled) {
             return emptyList()
         }
-        if (peopleManager == null) {
+
+        val currentPeopleManager = perUserServicesRepository.peopleManager
+        if (currentPeopleManager == null) {
             logger.e({ "IPeopleManager is null, cannot fetch recent conversations" }) {}
             return emptyList()
         }
         return withContext(backgroundDispatcher) {
             val recentConversations: List<ConversationChannel> =
-                peopleManager.recentConversations.getList() as List<ConversationChannel>
+                currentPeopleManager.recentConversations.getList() as List<ConversationChannel>
 
             recentConversations
                 .map { it.shortcutInfo }

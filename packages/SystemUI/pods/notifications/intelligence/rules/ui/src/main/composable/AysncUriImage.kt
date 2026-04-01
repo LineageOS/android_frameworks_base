@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -28,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
@@ -49,16 +47,15 @@ fun AsyncUriImage(
     uri: Uri?,
     contentDescription: String?,
     size: Dp,
-    loadBitmap: suspend (uri: Uri, context: Context, sizePx: Int) -> Bitmap?,
+    loadBitmap: suspend (uri: Uri, sizePx: Int) -> Bitmap?,
     modifier: Modifier = Modifier,
     placeholderContent: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.toPx().roundToInt() }
     val bitmap: Bitmap? by
-        produceState(initialValue = null, uri, loadBitmap, context, sizePx) {
-            uri?.let { value = loadBitmap(it, context, sizePx) }
+        produceState(initialValue = null, uri, loadBitmap, sizePx) {
+            uri?.let { value = loadBitmap(it, sizePx) }
         }
     Box(modifier = modifier.size(size)) {
         val currentBitmap = bitmap

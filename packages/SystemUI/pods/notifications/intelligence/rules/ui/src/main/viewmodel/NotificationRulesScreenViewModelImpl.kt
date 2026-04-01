@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 
-import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.net.Uri
@@ -62,12 +61,8 @@ constructor(
         return buildReadOnlyRuleText(rule, resources, logger)
     }
 
-    override suspend fun loadContactBitmapFromUri(
-        uri: Uri,
-        userContext: Context,
-        sizePx: Int,
-    ): Bitmap? {
-        return contactsInteractor.loadBitmapFromUri(uri, userContext, sizePx)
+    override suspend fun loadContactBitmapFromUri(uri: Uri, sizePx: Int): Bitmap? {
+        return contactsInteractor.loadBitmapFromUri(uri, sizePx)
     }
 
     override fun deleteRule(ruleId: Int) {

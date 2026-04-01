@@ -17,7 +17,6 @@
 package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 
 import android.annotation.Px
-import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.net.Uri
@@ -50,12 +49,8 @@ interface NotificationRulesScreenViewModel : Activatable {
      */
     fun buildRuleText(rule: RuleModel, resources: Resources): RuleDisplayModel
 
-    /**
-     * Loads the photo thumbnail for a contact from the given [uri].
-     *
-     * @param userContext a context specific to the user that owns the notification rule.
-     */
-    suspend fun loadContactBitmapFromUri(uri: Uri, userContext: Context, @Px sizePx: Int): Bitmap?
+    /** Loads the photo thumbnail for a contact from the given [uri]. */
+    suspend fun loadContactBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap?
 
     /**
      * Deletes the rule with the given ID. [ruleWithDeletionError] will update based on whether the
