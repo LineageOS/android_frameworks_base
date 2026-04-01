@@ -375,7 +375,7 @@ public class Handler {
 
     /** @hide */
     @NonNull
-    public String getTraceName(@NonNull Message message) {
+    final String getTraceName(@NonNull Message message) {
         if (message.callback instanceof TraceNameSupplier) {
             return ((TraceNameSupplier) message.callback).getTraceName();
         }

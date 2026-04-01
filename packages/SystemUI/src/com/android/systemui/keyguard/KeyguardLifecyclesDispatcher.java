@@ -61,20 +61,6 @@ public class KeyguardLifecyclesDispatcher {
     public @interface KeyguardLifecycleMessageType {
     }
 
-    private static String getNameOfMessage(@KeyguardLifecycleMessageType int what) {
-        return switch (what) {
-            case SCREEN_TURNING_ON -> "SCREEN_TURNING_ON";
-            case SCREEN_TURNED_ON -> "SCREEN_TURNED_ON";
-            case SCREEN_TURNING_OFF -> "SCREEN_TURNING_OFF";
-            case SCREEN_TURNED_OFF -> "SCREEN_TURNED_OFF";
-            case STARTED_WAKING_UP -> "STARTED_WAKING_UP";
-            case FINISHED_WAKING_UP -> "FINISHED_WAKING_UP";
-            case STARTED_GOING_TO_SLEEP -> "STARTED_GOING_TO_SLEEP";
-            case FINISHED_GOING_TO_SLEEP -> "FINISHED_GOING_TO_SLEEP";
-            default -> "UNKNOWN";
-        };
-    }
-
     private final Handler mHandler;
 
     @Inject
@@ -119,15 +105,6 @@ public class KeyguardLifecyclesDispatcher {
             super(looper);
             mScreenLifecycle = screenLifecycle;
             mWakefulnessLifecycle = wakefulnessLifecycle;
-        }
-
-        @NonNull
-        @Override
-        public String getTraceName(@NonNull Message msg) {
-            if (msg.getCallback() instanceof TraceNameSupplier || msg.getCallback() != null) {
-                return super.getTraceName(msg);
-            }
-            return TAG + "#" + getNameOfMessage(msg.what);
         }
 
         @Override
