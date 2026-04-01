@@ -35,7 +35,7 @@ open class SummarizationDecorator
 constructor(@ShadeDisplayAware private val context: Context) {
     fun decorateSummarization(entry: NotificationEntry, existingIcon: Drawable?): Drawable? {
         val iconRes = getIconRes()
-        val icon = existingIcon ?: iconRes?.mutate()
+        val icon = existingIcon ?: iconRes
         val imageSpan =
             icon?.let {
                 it.setBounds(
@@ -60,12 +60,14 @@ constructor(@ShadeDisplayAware private val context: Context) {
 
     open fun getIconRes(): Drawable? {
         if (NotificationSummarizationAllowAnimation.isEnabled)
-            return context.getDrawable(
-                com.android.systemui.res.R.drawable.generic_noti_summarization_animated
-            )
+            return context
+                .getDrawable(
+                    com.android.systemui.res.R.drawable.generic_noti_summarization_animated
+                )
+                ?.mutate()
         else
-            return context.getDrawable(
-                com.android.internal.R.drawable.ic_notification_summarization
-            )
+            return context
+                .getDrawable(com.android.internal.R.drawable.ic_notification_summarization)
+                ?.mutate()
     }
 }
