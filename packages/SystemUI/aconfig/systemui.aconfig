@@ -1349,6 +1349,13 @@ flag {
 }
 
 flag {
+    name: "qs_ime_tile"
+    namespace: "systemui"
+    description: "Enables the Quick Settings IME tile."
+    bug: "494394616"
+}
+
+flag {
     name: "qs_layout_mode"
     namespace: "systemui"
     description: "Adds a layout page to QS Edit mode to reorder QS Components"
