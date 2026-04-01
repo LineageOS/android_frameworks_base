@@ -355,7 +355,7 @@ abstract class ManageWindowsViewContainer(
         companion object {
             private const val MENU_RADIUS_DP = 26f
             private const val ICON_WIDTH_DP = 204f
-            private const val ICON_HEIGHT_DP = 127.5f
+            private const val ICON_HEIGHT_DP = 136f
             private const val ICON_RADIUS_DP = 16f
             private const val ICON_MARGIN_DP = 16f
             private const val MENU_ELEVATION_DP = 1f
