@@ -24,7 +24,8 @@ import android.view.Choreographer
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import androidx.core.animation.addListener
-import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.shared.R
+import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 
@@ -33,12 +34,15 @@ import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
  * bounds.
  */
 class DesktopToFullscreenTaskAnimator(
-    private val context: Context,
+    context: Context,
     private val transactionSupplier: () -> SurfaceControl.Transaction,
-    private val displayController: DisplayController,
     private val onTaskResizeAnimationListener: OnTaskResizeAnimationListener? = null,
 ) {
     private val rectEvaluator = RectEvaluator()
+    // TODO: b/487283132 - Introduce tunable configuration component.
+    private val desktopToFullscreenTaskAnimatorDuration: Long =
+        context.resources.getInteger(R.integer.to_fullscreen_animation_duration_ms).toLong()
+    private val desktopToFullscreenTaskAnimatorInterpolator = Interpolators.EMPHASIZED
 
     /** Starts the animation of [change]. */
     fun animate(
@@ -49,17 +53,12 @@ class DesktopToFullscreenTaskAnimator(
         overrideStartPosition: Point? = null,
     ) {
         val task = change.taskInfo ?: error("Expected non-null task info")
-        val context = displayController.getDisplayContext(task.displayId) ?: this.context
-        val screenWidth = context.resources.displayMetrics.widthPixels
-        val screenHeight = context.resources.displayMetrics.heightPixels
         val leash = change.leash
         val startAbsBounds = change.startAbsBounds
         val endBounds = change.endAbsBounds
         val startPosition = overrideStartPosition ?: Point(startAbsBounds.left, startAbsBounds.top)
         val startBounds =
             Rect(change.startAbsBounds).apply { offsetTo(startPosition.x, startPosition.y) }
-        val scaleX = startBounds.width().toFloat() / screenWidth
-        val scaleY = startBounds.height().toFloat() / screenHeight
 
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
@@ -69,31 +68,32 @@ class DesktopToFullscreenTaskAnimator(
                 taskId = task.taskId,
                 t = startTransaction,
                 bounds = startBounds,
-            ) ?: false
+            ) == true
         if (!startTransactionApplied) {
             startTransaction.apply()
         }
 
         val updateTransaction = transactionSupplier()
         ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
-            duration = ANIMATION_DURATION_MS
+            duration = desktopToFullscreenTaskAnimatorDuration
             addUpdateListener { animation ->
                 val rect = animation.animatedValue as Rect
                 updateTransaction
                     .setPosition(leash, rect.left.toFloat(), rect.top.toFloat())
                     .setWindowCrop(leash, rect.width(), rect.height())
                     .show(leash)
-                    .setFrameTimeline(Choreographer.getInstance().getVsyncId())
+                    .setFrameTimeline(Choreographer.getInstance().vsyncId)
                 val updateTransactionApplied =
                     onTaskResizeAnimationListener?.onBoundsChange(
                         taskId = task.taskId,
                         t = updateTransaction,
                         bounds = rect,
-                    ) ?: false
+                    ) == true
                 if (!updateTransactionApplied) {
                     updateTransaction.apply()
                 }
             }
+            interpolator = desktopToFullscreenTaskAnimatorInterpolator
             addListener(
                 onEnd = {
                     onTaskResizeAnimationListener?.onAnimationEnd(task.taskId)
@@ -103,9 +103,5 @@ class DesktopToFullscreenTaskAnimator(
             )
             start()
         }
-    }
-
-    companion object {
-        private const val ANIMATION_DURATION_MS = 336L
     }
 }

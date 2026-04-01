@@ -163,6 +163,26 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
         verify(mDisplayController).getDisplayContext(displayId);
     }
 
+    @Test
+    public void exitDesktop_nullDisplayContext_fallbacksToDefaultContext() {
+        final int displayId = 2;
+        doReturn(null).when(mDisplayController).getDisplayContext(displayId);
+        WindowContainerTransaction wct = new WindowContainerTransaction();
+        doReturn(mToken).when(mTransitions)
+                .startTransition(TRANSITION_TYPE, wct, mExitDesktopTaskTransitionHandler);
+        mExitDesktopTaskTransitionHandler.startTransition(DesktopModeTransitionSource.UNKNOWN,
+                wct, mPoint, null);
+        TransitionInfo.Change change =
+                createChange(WindowManager.TRANSIT_CHANGE, displayId);
+        TransitionInfo info = createTransitionInfo(TRANSITION_TYPE, change);
+
+        mExitDesktopTaskTransitionHandler.startAnimation(mToken, info,
+                new SurfaceControl.Transaction(), new SurfaceControl.Transaction(),
+                mTransitionFinishCallback);
+
+        verify(mDisplayController).getDisplayContext(displayId);
+    }
+
     private TransitionInfo.Change createChange(
             @WindowManager.TransitionType int type, int displayId) {
         final ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();

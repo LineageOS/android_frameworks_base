@@ -415,9 +415,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
         desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
         homeIntentProvider = HomeIntentProvider(context)
 
-        mContext
-            .getOrCreateTestableResources()
-            .addOverride(SharedR.integer.to_desktop_animation_duration_ms, TO_DESKTOP_ANIM_DURATION)
+        mContext.getOrCreateTestableResources().apply {
+            addOverride(SharedR.integer.to_desktop_animation_duration_ms, TO_DESKTOP_ANIM_DURATION)
+            addOverride(
+                SharedR.integer.to_fullscreen_animation_duration_ms,
+                TO_FULLSCREEN_ANIM_DURATION,
+            )
+        }
 
         whenever(shellTaskOrganizer.getRunningTasks(anyInt())).thenAnswer { runningTasks }
         whenever(shellTaskOrganizer.getRunningTasks()).thenAnswer { runningTasks }
@@ -6763,7 +6767,10 @@ class DesktopTasksControllerTest : ShellTestCase() {
             mockSurface,
         )
 
-        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+        verify(desktopRemoteListener)
+            .onEnterDesktopModeTransitionStarted(
+                DragToDesktopTransitionHandler.DRAG_TO_DESKTOP_FINISH_ANIM_DURATION_MS.toInt()
+            )
     }
 
     @Test
@@ -11315,7 +11322,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         private const val DISCONNECTED_DESK_ID = 200
         private val TASK_BOUNDS = Rect(100, 100, 300, 300)
 
-        private const val TO_DESKTOP_ANIM_DURATION = 336
+        private const val TO_DESKTOP_ANIM_DURATION = 300
+        private const val TO_FULLSCREEN_ANIM_DURATION = 300
     }
 }
 
