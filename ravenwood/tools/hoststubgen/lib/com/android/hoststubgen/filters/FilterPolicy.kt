@@ -15,10 +15,6 @@
  */
 package com.android.hoststubgen.filters
 
-import com.android.hoststubgen.HostStubGenInternalException
-
-private const val DEFAULT_POLICY_REASON = "default-by-options"
-
 enum class FilterPolicy(val policyStringOrPrefix: String) {
     /**
      * Keep the marked item in the output jar file.
@@ -169,15 +165,6 @@ enum class FilterPolicy(val policyStringOrPrefix: String) {
             }
         }
 
-    /** Returns whether a policy can be used as default policy. */
-    val isUsableWithDefault: Boolean
-        get() {
-            return when (this) {
-                Keep, Throw, Remove -> true
-                else -> false
-            }
-        }
-
     /** Returns whether a policy is considered supported. */
     val isSupported: Boolean
         get() {
@@ -245,14 +232,24 @@ enum class FilterPolicy(val policyStringOrPrefix: String) {
         }
 
     /**
-     * Convert KeepClass to Keep, or return itself.
+     * Convert class-wide policy to method policy.
      */
-    fun resolveClassWidePolicy(): FilterPolicy {
+    fun resolveClassWideMethodPolicy(): FilterPolicy {
         return when (this) {
             KeepClass -> Keep
             ExperimentalClass -> Experimental
             IgnoreClass -> Ignore
             ThrowClass -> Throw
+            else -> this
+        }
+    }
+
+    /**
+     * Convert class-wide policy to field policy.
+     */
+    fun resolveClassWideFieldPolicy(): FilterPolicy {
+        return when (this) {
+            KeepClass, ExperimentalClass, IgnoreClass, ThrowClass -> Keep
             else -> this
         }
     }
@@ -267,37 +264,5 @@ enum class FilterPolicy(val policyStringOrPrefix: String) {
     ): FilterPolicyWithReason {
         return FilterPolicyWithReason(this, reason, statsLabelOverride = statsLabelOverride,
             isDefault = isDefault)
-    }
-
-    private fun ensureUsableWithDefault() {
-        if (!this.isUsableWithDefault) {
-            throw HostStubGenInternalException("ConstantFilter doesn't support $this.")
-        }
-    }
-
-    /**
-     * Convert a policy to be usable as a default class policy.
-     */
-    fun resolveDefaultForClass(): FilterPolicyWithReason {
-        ensureUsableWithDefault()
-        return when (this) {
-            Throw -> Keep
-            else -> this
-        }.withReason(reason = DEFAULT_POLICY_REASON, isDefault = true)
-    }
-
-    /**
-     * Convert a policy to be usable as a default field policy.
-     */
-    fun resolveDefaultForFields(): FilterPolicyWithReason {
-        return resolveDefaultForClass()
-    }
-
-    /**
-     * Convert a policy to be usable as a default method policy.
-     */
-    fun resolveDefaultForMethods(): FilterPolicyWithReason {
-        ensureUsableWithDefault()
-        return this.withReason(reason = DEFAULT_POLICY_REASON, isDefault = true)
     }
 }

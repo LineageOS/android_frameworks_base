@@ -50,16 +50,13 @@ class ClassWidePolicyPropagatingFilter(
         }
     }
 
-    private fun getClassWidePolicy(className: String, resolve: Boolean): FilterPolicyWithReason? {
+    private fun getClassWidePolicy(
+        className: String,
+        classWideResolver: (FilterPolicy) -> FilterPolicy = { it }
+    ): FilterPolicyWithReason? {
         outermostFilter.getPolicyForClass(className).let { policy ->
             if (policy.policy.isClassWide) {
-                val p = if (resolve) {
-                    policy.policy.resolveClassWidePolicy()
-                } else {
-                    policy.policy
-                }
-
-                return p.withReason(policy.reason)
+                return classWideResolver(policy.policy).withReason(policy.reason)
                     .wrapReason("class-wide in $className", policy.statsLabelOverride)
             }
             // If the class's policy is remove, then remove it.
@@ -73,13 +70,13 @@ class ClassWidePolicyPropagatingFilter(
     override fun getPolicyForClass(className: String): FilterPolicyWithReason {
         // If the class name is `a.b.c.A$B$C`, then we try to get the class wide policy
         // from a.b.c.A$B$C, then a.b.c.A$B, and then a.b.c.A, recursively
-        return getDirectOuterClass(className)?.let { getClassWidePolicy(it, resolve = false) }
+        return getDirectOuterClass(className)?.let { getClassWidePolicy(it) }
             ?: super.getPolicyForClass(className)
     }
 
     override fun getPolicyForField(className: String, fieldName: String): FilterPolicyWithReason {
-        return getClassWidePolicy(className, resolve = true)
-                ?: super.getPolicyForField(className, fieldName)
+        return getClassWidePolicy(className) { it.resolveClassWideFieldPolicy() }
+            ?: super.getPolicyForField(className, fieldName)
     }
 
     override fun getPolicyForMethod(
@@ -87,7 +84,7 @@ class ClassWidePolicyPropagatingFilter(
         methodName: String,
         descriptor: String
     ): FilterPolicyWithReason {
-        return getClassWidePolicy(className, resolve = true)
+        return getClassWidePolicy(className) { it.resolveClassWideMethodPolicy() }
             ?: super.getPolicyForMethod(className, methodName, descriptor)
     }
 }

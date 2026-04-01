@@ -183,11 +183,7 @@ class HostStubGenClassProcessor(
             var filter: OutputFilter
 
             // The first filter is for the default policy from the command line options.
-            filter = ConstantFilter(
-                options.defaultPolicy.get.resolveDefaultForClass(),
-                options.defaultPolicy.get.resolveDefaultForFields(),
-                options.defaultPolicy.get.resolveDefaultForMethods(),
-            )
+            filter = ConstantFilter(options.defaultPolicy.get)
 
             // Next, we build a filter that preserves all native methods by default
             filter = KeepNativeFilter(allClasses, filter)

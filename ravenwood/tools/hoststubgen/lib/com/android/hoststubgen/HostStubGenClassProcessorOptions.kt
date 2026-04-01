@@ -107,8 +107,9 @@ open class HostStubGenClassProcessorOptions(
             "--policy-override-file" -> policyOverrideFiles.add(FileOrResource(nextArg()))
 
             "--default-remove" -> defaultPolicy.set(FilterPolicy.Remove)
-            "--default-throw" -> defaultPolicy.set(FilterPolicy.Throw)
-            "--default-keep" -> defaultPolicy.set(FilterPolicy.Keep)
+            "--default-throw" -> defaultPolicy.set(FilterPolicy.ThrowClass)
+            "--default-keep" -> defaultPolicy.set(FilterPolicy.KeepClass)
+            "--default-exp" -> defaultPolicy.set(FilterPolicy.ExperimentalClass)
 
             "--keep-annotation" ->
                 keepAnnotations.addUniqueAnnotationArg()
