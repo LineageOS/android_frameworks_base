@@ -1064,6 +1064,46 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SKIP_INCOMPATIBLE_ROOT_TASK_FROM_SOURCE)
+    public void getLaunchRootTask_sourceRootTaskHasIncompatibleMode_returnsNull() {
+        final TaskDisplayArea tda = mDefaultDisplay.getDefaultTaskDisplayArea();
+        // Set up a the source's root task as a multi-window launch root.
+        final Task sourceRoot = createTask(
+                mDisplayContent, WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD);
+        sourceRoot.mCreatedByOrganizer = true;
+        final Task sourceTask = createTaskInRootTask(sourceRoot, 0 /* userId */);
+
+        // Attempt to launch in fullscreen mode, which is incompatible with the source's
+        // multi-window root task.
+        final Task launchRootTask = tda.getLaunchRootTask(WINDOWING_MODE_FULLSCREEN,
+                ACTIVITY_TYPE_STANDARD, null /* options */, sourceTask, 0 /* launchFlags */,
+                null /* candidateTask */, 0 /* originalCallerUid */);
+
+        // The source root task should not be used.
+        assertThat(launchRootTask).isNull();
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SKIP_INCOMPATIBLE_ROOT_TASK_FROM_SOURCE)
+    public void getLaunchRootTask_undefinedModeCandidateRootWithSource_returnsSourceRoot() {
+        final TaskDisplayArea tda = mDefaultDisplay.getDefaultTaskDisplayArea();
+        final Task sourceRoot = createTask(
+                mDisplayContent, WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD);
+        sourceRoot.mCreatedByOrganizer = true;
+        final Task sourceTask = createTaskInRootTask(sourceRoot, 0 /* userId */);
+
+        // Attempt to launch in undefined mode, which is compatible with the source's
+        // multi-window root task.
+        final Task launchRootTask = tda.getLaunchRootTask(WINDOWING_MODE_UNDEFINED,
+                ACTIVITY_TYPE_STANDARD, null /* options */, sourceTask, 0 /* launchFlags */,
+                null /* candidateTask */, 0 /* originalCallerUid */);
+
+        // The source root task should be used.
+        assertThat(launchRootTask).isEqualTo(sourceRoot);
+
+    }
+
+    @Test
     public void testOnTaskMoved_topRootTaskToBack_notifiesNewTopTask() {
         final TaskDisplayArea tda = mDefaultDisplay.getDefaultTaskDisplayArea();
 

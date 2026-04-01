@@ -3062,6 +3062,12 @@ class Task extends TaskFragment {
             // created on a display, so they should be considered compatible.
             activityType = ACTIVITY_TYPE_STANDARD;
         }
+        if (Flags.skipIncompatibleRootTaskFromSource()
+                && windowingMode == WINDOWING_MODE_UNDEFINED) {
+            // Undefined windowing modes should be considered compatible, use the task's windowing
+            // mode for the following check.
+            windowingMode = this.getWindowingMode();
+        }
         return super.isCompatible(windowingMode, activityType);
     }
 
