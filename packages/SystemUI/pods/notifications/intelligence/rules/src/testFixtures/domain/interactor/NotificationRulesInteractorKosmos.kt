@@ -17,7 +17,15 @@
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
+import com.android.systemui.user.domain.interactor.userLockedInteractor
 
 val Kosmos.notificationRulesInteractor by
-    Kosmos.Fixture { NotificationRulesInteractorImpl(fakeNotificationRulesRepository) }
+    Kosmos.Fixture {
+        NotificationRulesInteractorImpl(
+            fakeNotificationRulesRepository,
+            userLockedInteractor,
+            backgroundScope,
+        )
+    }

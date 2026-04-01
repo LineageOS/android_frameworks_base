@@ -51,7 +51,13 @@ val Kosmos.fakeNotificationRulesRepository by Kosmos.Fixture { FakeNotificationR
 class FakeNotificationRulesRepository : NotificationRulesRepository {
     override var rules = mutableStateListOf<RuleModel>()
 
+    var fetchCurrentRulesInvoked = false
+
     var deleteRuleSuccessfully = true
+
+    override fun fetchCurrentRules() {
+        fetchCurrentRulesInvoked = true
+    }
 
     override suspend fun createDraftRuleFromFreeformText(
         action: ActionModel,

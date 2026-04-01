@@ -17,15 +17,23 @@
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
 import android.app.NotificationRule
+import android.content.pm.UserInfo
+import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.model.SelectedUserModel
+import com.android.systemui.user.data.model.SelectionStatus
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -148,4 +156,123 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
 
             assertThat(result).containsExactly(bundleRule)
         }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun start_currentUserBecomesUnlocked_notifiesRepository() =
+        kosmos.runTest {
+            underTest.start()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, false)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isFalse()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
+
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isTrue()
+        }
+
+    @Test
+    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun start_currentUserBecomesUnlocked_flagOff_repositoryNotNotified() =
+        kosmos.runTest {
+            underTest.start()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, false)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isFalse()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
+
+            // The repository isn't notified because the flag is off
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isFalse()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun start_userIsUnlockedBeforeStart_repositoryNotified() =
+        kosmos.runTest {
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+
+            underTest.start()
+
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isTrue()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun start_userIsUnlockedOnSelection_repositoryNotified() =
+        kosmos.runTest {
+            underTest.start()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isTrue()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun start_userSwitch_newUserLocked_repositoryNotNotified() =
+        kosmos.runTest {
+            underTest.start()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+            // True for the first user
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isTrue()
+
+            fakeNotificationRulesRepository.fetchCurrentRulesInvoked = false
+
+            // WHEN we switch users but that user isn't unlocked
+            fakeUserRepository.setUserUnlocked(OTHER_USER_HANDLE, false)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(OTHER_USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+
+            // THEN the repository isn't notified
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isFalse()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun start_userSwitch_andNewUserUnlocked_repositoryNotified() =
+        kosmos.runTest {
+            underTest.start()
+
+            fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+            // True for the first user
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isTrue()
+
+            fakeNotificationRulesRepository.fetchCurrentRulesInvoked = false
+
+            // WHEN we switch users
+            fakeUserRepository.setUserUnlocked(OTHER_USER_HANDLE, false)
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(OTHER_USER_INFO, SelectionStatus.SELECTION_COMPLETE)
+
+            // AND the user becomes unlocked
+            fakeUserRepository.setUserUnlocked(OTHER_USER_HANDLE, true)
+
+            // THEN the repository is notified
+            assertThat(fakeNotificationRulesRepository.fetchCurrentRulesInvoked).isTrue()
+        }
+
+    companion object {
+        private const val USER_ID = 12
+        private val USER_HANDLE = UserHandle.of(USER_ID)
+        private val USER_INFO = UserInfo(USER_ID, "selected user", 0)
+        private const val OTHER_USER_ID = USER_ID + 2
+        private val OTHER_USER_HANDLE = UserHandle.of(OTHER_USER_ID)
+        private val OTHER_USER_INFO = UserInfo(OTHER_USER_ID, "other user", 0)
+    }
 }

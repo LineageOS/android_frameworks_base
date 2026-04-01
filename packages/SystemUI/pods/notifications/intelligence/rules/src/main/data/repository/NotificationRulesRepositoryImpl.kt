@@ -86,7 +86,7 @@ constructor(
         }
     }
 
-    private fun fetchCurrentRules() {
+    override fun fetchCurrentRules() {
         if (!NmContextualDisplayLaunch.isEnabled) {
             return
         }
