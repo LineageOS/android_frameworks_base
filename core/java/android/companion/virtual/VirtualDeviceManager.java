@@ -126,6 +126,10 @@ import java.util.function.IntConsumer;
  *     <li>Preload the platform application {@code VirtualDeviceManager}</li>
  * </ul>
  *
+ * <p>ComputerControl may only be used by agent applications holding the {@link
+ * android.Manifest.permission#ACCESS_COMPUTER_CONTROL} permission and meeting the relevant policy
+ * requirements. Only the current ASSISTANT role holder can use ComputerControl.
+ *
  * <p class="note">Not to be confused with the Android Studio's Virtual Device Manager, which allows
  * for device emulation.
  */
