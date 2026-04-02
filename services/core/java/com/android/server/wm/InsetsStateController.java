@@ -273,14 +273,16 @@ class InsetsStateController {
                         // change the insets with its newly requested visibility.
                         || (caller == provider.getFakeControlTarget());
             } else if (isImeProvider) {
-                ImeTracker.forLogging().onCancelled(statsToken,
-                        ImeTracker.PHASE_SERVER_SET_REMOTE_TARGET_IME_VISIBILITY);
+                ImeTracker.forLogging()
+                        .onCancelled(
+                                statsToken,
+                                ImeTracker.PHASE_SERVER_REQUESTED_VISIBLE_TYPES_NOT_CHANGED);
             }
         }
         if ((WindowInsets.Type.ime() & changedTypes) != 0 && !hasImeProvider) {
             // The ImeInsetsSourceProvider was not created yet (e.g. no IME window was set).
-            ImeTracker.forLogging().onFailed(statsToken,
-                    ImeTracker.PHASE_SERVER_SET_REMOTE_TARGET_IME_VISIBILITY);
+            ImeTracker.forLogging()
+                    .onFailed(statsToken, ImeTracker.PHASE_SERVER_NO_IME_INSETS_SOURCE_PROVIDER);
         }
         if (changed) {
             notifyInsetsChanged();

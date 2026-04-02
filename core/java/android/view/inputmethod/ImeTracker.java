@@ -224,6 +224,7 @@ public interface ImeTracker {
             PHASE_SERVER_UPDATE_CLIENT_VISIBILITY,
             PHASE_SHELL_DISPLAY_IME_CONTROLLER_SET_IME_REQUESTED_VISIBLE,
             PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES,
+            PHASE_SERVER_REQUESTED_VISIBLE_TYPES_NOT_CHANGED,
             PHASE_CLIENT_UPDATE_ANIMATING_TYPES,
             PHASE_SERVER_UPDATE_ANIMATING_TYPES,
             PHASE_SERVER_WINDOW_ANIMATING_TYPES_CHANGED,
@@ -234,6 +235,7 @@ public interface ImeTracker {
             PHASE_SERVER_CLIENT_INVOKER,
             PHASE_SERVER_ALREADY_VISIBLE,
             PHASE_CLIENT_INSETS_CONTROLLER_DISPATCH,
+            PHASE_SERVER_NO_IME_INSETS_SOURCE_PROVIDER,
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface Phase {}
@@ -418,6 +420,9 @@ public interface ImeTracker {
     /** The control target reported its requestedVisibleTypes back to WindowManagerService. */
     int PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES =
             ImeProtoEnums.PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES;
+    /** The requestedVisibleTypes have not been changed, so this request is not continued. */
+    int PHASE_SERVER_REQUESTED_VISIBLE_TYPES_NOT_CHANGED =
+            ImeProtoEnums.PHASE_SERVER_REQUESTED_VISIBLE_TYPES_NOT_CHANGED;
     /** Updating the currently animating types on the client side. */
     int PHASE_CLIENT_UPDATE_ANIMATING_TYPES =
             ImeProtoEnums.PHASE_CLIENT_UPDATE_ANIMATING_TYPES;
@@ -445,6 +450,9 @@ public interface ImeTracker {
     /** The show/hide request will be dispatched to the InsetsController of the ViewRootImpl. */
     int PHASE_CLIENT_INSETS_CONTROLLER_DISPATCH =
             ImeProtoEnums.PHASE_CLIENT_INSETS_CONTROLLER_DISPATCH;
+    /** There is no ImeInsetsSourceProvider to dispatch the request to show the IME to. */
+    int PHASE_SERVER_NO_IME_INSETS_SOURCE_PROVIDER =
+            ImeProtoEnums.PHASE_SERVER_NO_IME_INSETS_SOURCE_PROVIDER;
 
     /**
      * Called when an IME request is started.
