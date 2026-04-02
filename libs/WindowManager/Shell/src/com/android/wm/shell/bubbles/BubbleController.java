@@ -451,7 +451,7 @@ public class BubbleController implements ConfigurationChangeListener,
         mFoldLockSettingsObserver = foldLockSettingsObserver;
         mSessionTracker = sessionTracker;
         mBubbleViewInfoTaskFactory = bubbleViewInfoTaskFactory;
-        mBubbleShellCommandHandler = new BubbleShellCommandHandler(this);
+        mBubbleShellCommandHandler = new BubbleShellCommandHandler(this, mContext);
         mBubbleHelper = bubbleHelper;
         mFeatureConfig = featureConfig;
         shellInit.addInitCallback(this::onInit, this);
@@ -3094,7 +3094,12 @@ public class BubbleController implements ConfigurationChangeListener,
         mBubbleTransitions.startDraggedBubbleIconToFullscreen(b, dropLocation);
     }
 
-    private boolean isDeviceLocked() {
+    // TODO (b/498703683) -- We can easily allow app bubbles being added while the device is locked,
+    //  however, it's not a typical flow. I think cleaning up the code paths to add bubbles would
+    //  make handling this more natural. For now expose this so that the adb command to add
+    //  bubbles for testing won't work when the device is locked (doesn't need to work while locked
+    //  anyways -- but if bubbles are added while locked currently, things can get broken).
+    public boolean isDeviceLocked() {
         return !mIsStatusBarShade;
     }
 
