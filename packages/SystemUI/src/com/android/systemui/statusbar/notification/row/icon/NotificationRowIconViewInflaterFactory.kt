@@ -79,7 +79,7 @@ constructor(
                     return null
                 }
 
-                override fun getLauncherIcon(): Drawable? {
+                override fun getLauncherIcon(transparent: Boolean): Drawable? {
                     return null
                 }
             }
@@ -110,7 +110,15 @@ constructor(
                 return bridgedIconProvider.getBridgedIcon(context, bridgedMetadata)
             }
 
-            override fun getLauncherIcon(): Drawable {
+            override fun getLauncherIcon(transparent: Boolean): Drawable {
+                if (android.app.Flags.bridgedNotifications() && transparent) {
+                    return appIconProvider.getOrFetchTransparentAppIcon(
+                        packageName = sbn.packageName,
+                        userHandle = context.user,
+                        instanceKey = "LEGACY",
+                    )
+                }
+
                 return appIconProvider.getOrFetchAppIcon(
                     packageName = sbn.packageName,
                     userHandle = context.user,

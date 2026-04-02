@@ -19,6 +19,7 @@ package com.android.systemui.notifications.content.icon
 import android.annotation.WorkerThread
 import android.app.Flags.notificationsRedesignThemedAppIcons
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -112,11 +113,37 @@ constructor(
                     ),
             )
 
+    private val transparentIconFactory: BaseIconFactory
+        get() =
+            BaseIconFactory(
+                context = sysuiContext,
+                fullResIconDpi = densityDpi,
+                iconBitmapSize = iconSize,
+                themeController =
+                    MonoIconThemeController(
+                        shouldForceThemeIcon = true,
+                        colorProvider = { ctx ->
+                            val res = ctx.resources
+                            val foregroundColor = res.getColor(R.color.materialColorOnSurface, null)
+                            ColorList(
+                                iconBackgroundColor = Color.TRANSPARENT,
+                                iconForegroundColor = foregroundColor,
+                                iconAdaptiveBackgroundColor = Color.TRANSPARENT,
+                                badgeBackgroundColor = Color.TRANSPARENT,
+                                badgeForegroundColor = foregroundColor,
+                            )
+                        },
+                    ),
+            )
+
     /** Cache of standard-appearance icons as used in the notification row and guts */
     private val standardCache = AppIconCache(systemClock = systemClock)
 
     /** Cache of black and white icons for use on AOD */
     private val skeletonCache = AppIconCache(systemClock = systemClock)
+
+    /** Cache of transparent icons for use on bridged notifications */
+    private val transparentCache = AppIconCache(systemClock = systemClock)
 
     override fun getOrFetchAppIcon(
         packageName: String,
@@ -145,6 +172,33 @@ constructor(
         ) {
             fetchAppIconBitmapInfo(skeletonIconFactory, packageName, userHandle)
         }
+
+    override fun getOrFetchTransparentAppIcon(
+        packageName: String,
+        userHandle: UserHandle,
+        instanceKey: String,
+    ): Drawable =
+        transparentCache.getOrFetchAppIcon(
+            packageName = packageName,
+            userHandle = null, // these aren't badged, so they don't need to be sharded by user
+            drawableInstanceKey =
+                if (isDarkMode(sysuiContext)) {
+                    "${instanceKey}_TRANSPARENT_DARK"
+                } else {
+                    "${instanceKey}_TRANSPARENT_LIGHT"
+                },
+            createDrawable = {
+                it.createIconDrawable(themed = true, outlined = Flags.aodNotifIconOutline())
+            },
+        ) {
+            fetchAppIconBitmapInfo(transparentIconFactory, packageName, userHandle)
+        }
+
+    private fun isDarkMode(context: Context): Boolean {
+        val currentNightMode =
+            context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return currentNightMode == Configuration.UI_MODE_NIGHT_YES
+    }
 
     @WorkerThread
     private fun fetchAppIconBitmapInfo(
