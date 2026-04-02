@@ -292,22 +292,20 @@ public class SlicePurchaseBroadcastReceiver extends BroadcastReceiver{
 
     @Override
     public void onReceive(@NonNull Context context, @NonNull Intent intent) {
-        logd("onReceive intent: " + intent.getAction());
-        switch (intent.getAction()) {
-            case Intent.ACTION_LOCALE_CHANGED:
-                onLocaleChanged(context);
-                break;
-            case SlicePurchaseController.ACTION_START_SLICE_PURCHASE_APP:
+        String action = intent.getAction();
+        if (action == null) {
+            loge("onReceive intent action is null");
+            return;
+        }
+        logd("onReceive intent: " + action);
+        switch (action) {
+            case Intent.ACTION_LOCALE_CHANGED -> onLocaleChanged(context);
+            case SlicePurchaseController.ACTION_START_SLICE_PURCHASE_APP ->
                 onDisplayPerformanceBoostNotification(context, intent, false);
-                break;
-            case SlicePurchaseController.ACTION_SLICE_PURCHASE_APP_RESPONSE_TIMEOUT:
+            case SlicePurchaseController.ACTION_SLICE_PURCHASE_APP_RESPONSE_TIMEOUT ->
                 onTimeout(context, intent);
-                break;
-            case ACTION_NOTIFICATION_CANCELED:
-                onUserCanceled(context, intent);
-                break;
-            default:
-                loge("Received unknown action: " + intent.getAction());
+            case ACTION_NOTIFICATION_CANCELED -> onUserCanceled(context, intent);
+            default -> loge("Received unknown action: " + action);
         }
     }
 

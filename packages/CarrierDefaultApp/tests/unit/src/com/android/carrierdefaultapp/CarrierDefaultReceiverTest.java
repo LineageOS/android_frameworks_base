@@ -54,6 +54,7 @@ public class CarrierDefaultReceiverTest extends InstrumentationTestCase {
     private ArgumentCaptor<String> mString;
     private TestContext mContext;
     private CarrierDefaultBroadcastReceiver mReceiver;
+    private AutoCloseable mClosable;
     private static String TAG;
 
     private static final String PORTAL_NOTIFICATION_TAG = "CarrierDefault.Portal.Notification";
@@ -64,7 +65,7 @@ public class CarrierDefaultReceiverTest extends InstrumentationTestCase {
     public void setUp() throws Exception {
         super.setUp();
         TAG = this.getClass().getSimpleName();
-        MockitoAnnotations.initMocks(this);
+        mClosable = MockitoAnnotations.openMocks(this);
         mContext = new TestContext(getInstrumentation().getTargetContext());
         mContext.injectSystemService(NotificationManager.class, mNotificationMgr);
         mContext.injectSystemService(TelephonyManager.class, mTelephonyMgr);
@@ -76,6 +77,9 @@ public class CarrierDefaultReceiverTest extends InstrumentationTestCase {
 
     @After
     public void tearDown() throws Exception {
+        if (mClosable != null) {
+            mClosable.close();
+        }
         super.tearDown();
     }
 
@@ -102,5 +106,11 @@ public class CarrierDefaultReceiverTest extends InstrumentationTestCase {
         assertNotNull(pendingIntent);
 
         verify(mTelephonyMgr).setCarrierDataEnabled(eq(false));
+    }
+
+    @Test
+    public void testOnReceiveNullAction() {
+        Intent intent = new Intent();
+        mReceiver.onReceive(mContext, intent);
     }
 }
