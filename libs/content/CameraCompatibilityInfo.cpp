@@ -35,6 +35,7 @@ namespace res {
         parcel->writeBool(mShouldLetterboxForCameraCompat);
         parcel->writeInt32(mDisplayRotationSandbox.transform(ui::toRotationInt).value_or(-1));
         parcel->writeBool(mShouldAllowTransformInverseDisplay);
+        parcel->writeBool(mShouldOverrideLensFacingFrontToBack);
 
         return OK;
     }
@@ -59,6 +60,7 @@ namespace res {
             mDisplayRotationSandbox = ui::toRotation(tmpInt);
         }
         parcel->readBool(&mShouldAllowTransformInverseDisplay);
+        parcel->readBool(&mShouldOverrideLensFacingFrontToBack);
         return OK;
     }
 
@@ -110,6 +112,15 @@ namespace res {
     void CameraCompatibilityInfo::setShouldAllowTransformInverseDisplay(bool
             shouldAllowTransformInverseDisplay) {
         mShouldAllowTransformInverseDisplay = shouldAllowTransformInverseDisplay;
+    }
+
+    bool CameraCompatibilityInfo::shouldOverrideLensFacingFrontToBack() const {
+        return mShouldOverrideLensFacingFrontToBack;
+    }
+
+    void CameraCompatibilityInfo::setShouldOverrideLensFacingFrontToBack(
+            bool shouldOverrideLensFacingFrontToBack) {
+        mShouldOverrideLensFacingFrontToBack = shouldOverrideLensFacingFrontToBack;
     }
 
 } // namespace res
