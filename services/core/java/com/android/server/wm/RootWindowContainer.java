@@ -122,6 +122,7 @@ import android.provider.Settings;
 import android.service.voice.IVoiceInteractionSession;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Pair;
 import android.util.Slog;
@@ -3858,21 +3859,18 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     /**
      * Dump all connected displays' configurations.
-     *
-     * @param prefix Prefix to apply to each line of the dump.
      */
-    void dumpDisplayConfigs(PrintWriter pw, String prefix) {
-        pw.print(prefix);
+    void dumpDisplayConfigs(@NonNull IndentingPrintWriter pw) {
         pw.println("Display override configurations:");
         final int displayCount = getChildCount();
+        pw.increaseIndent();
         for (int i = 0; i < displayCount; i++) {
             final DisplayContent displayContent = getChildAt(i);
-            pw.print(prefix);
-            pw.print("  ");
             pw.print(displayContent.mDisplayId);
             pw.print(": ");
             pw.println(displayContent.getRequestedOverrideConfiguration());
         }
+        pw.decreaseIndent();
     }
 
     boolean dumpActivities(FileDescriptor fd, PrintWriter pw, boolean dumpAll, boolean dumpClient,

@@ -92,6 +92,7 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.DebugUtils;
 import android.util.FeatureFlagUtils;
+import android.util.IndentingPrintWriter;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -2458,41 +2459,46 @@ public class AppProfiler {
     }
 
     @GuardedBy("mProfilerLock")
-    boolean dumpMemWatchProcessesLPf(PrintWriter pw, boolean needSep) {
+    boolean dumpMemWatchProcessesLPf(@NonNull IndentingPrintWriter pw, boolean needSep) {
         if (mMemWatchProcesses.getMap().size() > 0) {
-            pw.println("  Mem watch processes:");
+            pw.println("Mem watch processes:");
             final ArrayMap<String, SparseArray<Pair<Long, String>>> procs =
                     mMemWatchProcesses.getMap();
             for (int i = procs.size() - 1; i >= 0; i--) {
                 final String proc = procs.keyAt(i);
                 final SparseArray<Pair<Long, String>> uids = procs.valueAt(i);
+                pw.increaseIndent();
                 for (int j = uids.size() - 1; j >= 0; j--) {
                     if (needSep) {
                         pw.println();
                         needSep = false;
                     }
-                    StringBuilder sb = new StringBuilder();
-                    sb.append("    ").append(proc).append('/');
-                    UserHandle.formatUid(sb, uids.keyAt(j));
+                    pw.print(proc);
+                    pw.print('/');
+                    UserHandle.formatUid(pw, uids.keyAt(j));
                     Pair<Long, String> val = uids.valueAt(j);
-                    sb.append(": "); DebugUtils.sizeValueToString(val.first, sb);
+                    pw.print(": ");
+                    DebugUtils.printSizeValue(pw, val.first);
                     if (val.second != null) {
-                        sb.append(", report to ").append(val.second);
+                        pw.print(", report to ");
+                        pw.print(val.second);
                     }
-                    pw.println(sb.toString());
+                    pw.println();
                 }
+                pw.decreaseIndent();
             }
-            pw.print("  mMemWatchDumpProcName="); pw.println(mMemWatchDumpProcName);
-            pw.print("  mMemWatchDumpUri="); pw.println(mMemWatchDumpUri);
-            pw.print("  mMemWatchDumpPid="); pw.println(mMemWatchDumpPid);
-            pw.print("  mMemWatchDumpUid="); pw.println(mMemWatchDumpUid);
-            pw.print("  mMemWatchIsUserInitiated="); pw.println(mMemWatchIsUserInitiated);
+            pw.print("mMemWatchDumpProcName", mMemWatchDumpProcName).println();
+            pw.print("mMemWatchDumpUri", mMemWatchDumpUri).println();
+            pw.print("mMemWatchDumpPid", mMemWatchDumpPid).println();
+            pw.print("mMemWatchDumpUid", mMemWatchDumpUid).println();
+            pw.print("mMemWatchIsUserInitiated", mMemWatchIsUserInitiated).println();
         }
         return needSep;
     }
 
     @GuardedBy("mService")
-    boolean dumpProfileDataLocked(PrintWriter pw, String dumpPackage, boolean needSep) {
+    boolean dumpProfileDataLocked(@NonNull IndentingPrintWriter pw, String dumpPackage,
+            boolean needSep) {
         if (mProfileData.getProfileApp() != null || mProfileData.getProfileProc() != null
                 || (mProfileData.getProfilerInfo() != null
                 && (mProfileData.getProfilerInfo().profileFile != null
@@ -2502,20 +2508,17 @@ public class AppProfiler {
                     pw.println();
                     needSep = false;
                 }
-                pw.println("  mProfileApp=" + mProfileData.getProfileApp()
-                        + " mProfileProc=" + mProfileData.getProfileProc());
+                pw.print("mProfileApp", mProfileData.getProfileApp());
+                pw.print("mProfileProc", mProfileData.getProfileProc()).println();
                 if (mProfileData.getProfilerInfo() != null) {
-                    pw.println("  mProfileFile=" + mProfileData.getProfilerInfo().profileFile
-                            + " mProfileFd=" + mProfileData.getProfilerInfo().profileFd);
-                    pw.println(
-                            "  mSamplingInterval=" + mProfileData.getProfilerInfo().samplingInterval
-                            + " mAutoStopProfiler="
-                            + mProfileData.getProfilerInfo().autoStopProfiler
-                            + " mStreamingOutput="
-                            + mProfileData.getProfilerInfo().streamingOutput
-                            + " mProfilerFlags="
-                            + mProfileData.getProfilerInfo().profilerFlags);
-                    pw.println("  mProfileType=" + mProfileType);
+                    pw.print("mProfileFile", mProfileData.getProfilerInfo().profileFile);
+                    pw.print("mProfileFd", mProfileData.getProfilerInfo().profileFd).println();
+                    pw.print("mSamplingInterval", mProfileData.getProfilerInfo().samplingInterval);
+                    pw.print("mAutoStopProfiler", mProfileData.getProfilerInfo().autoStopProfiler);
+                    pw.print("mStreamingOutput", mProfileData.getProfilerInfo().streamingOutput);
+                    pw.print("mProfilerFlags", mProfileData.getProfilerInfo().profilerFlags);
+                    pw.println();
+                    pw.print("mProfileType", mProfileType).println();
                 }
             }
         }
@@ -2545,10 +2548,10 @@ public class AppProfiler {
     }
 
     @GuardedBy("mService")
-    void dumpMemoryLevelsLocked(PrintWriter pw) {
-        pw.println("  mAllowLowerMemLevel=" + mAllowLowerMemLevel
-                + " mLastMemoryLevel=" + mLastMemoryLevel
-                + " mLastNumProcesses=" + mLastNumProcesses);
+    void dumpMemoryLevelsLocked(@NonNull IndentingPrintWriter pw) {
+        pw.print("mAllowLowerMemLevel", mAllowLowerMemLevel);
+        pw.print("mLastMemoryLevel", mLastMemoryLevel);
+        pw.print("mLastNumProcesses", mLastNumProcesses).println();
     }
 
     @GuardedBy("mProfilerLock")

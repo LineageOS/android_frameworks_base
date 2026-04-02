@@ -24,12 +24,14 @@ import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESSES;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 
+import android.annotation.NonNull;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
 import android.os.Handler;
 import android.os.Process;
 import android.os.StrictMode;
 import android.util.FeatureFlagUtils;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -45,7 +47,6 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.function.Function;
@@ -570,33 +571,35 @@ public final class PhantomProcessList {
         }
     }
 
-    void dump(PrintWriter pw, String prefix) {
+    void dump(@NonNull IndentingPrintWriter pw) {
         synchronized (mLock) {
-            dumpPhantomeProcessLocked(pw, prefix, "All Active App Child Processes:",
+            dumpPhantomProcessLocked(pw, "All Active App Child Processes:",
                     mPhantomProcesses);
-            dumpPhantomeProcessLocked(pw, prefix, "All Zombie App Child Processes:",
+            dumpPhantomProcessLocked(pw, "All Zombie App Child Processes:",
                     mZombiePhantomProcesses);
         }
     }
 
-    void dumpPhantomeProcessLocked(PrintWriter pw, String prefix, String headline,
+    void dumpPhantomProcessLocked(@NonNull IndentingPrintWriter pw, String headline,
             SparseArray<PhantomProcessRecord> list) {
         final int size = list.size();
         if (size == 0) {
             return;
         }
         pw.println();
-        pw.print(prefix);
         pw.println(headline);
+        pw.increaseIndent();
         for (int i = 0; i < size; i++) {
             final PhantomProcessRecord proc = list.valueAt(i);
-            pw.print(prefix);
-            pw.print("  proc #");
+            pw.print("proc #");
             pw.print(i);
             pw.print(": ");
             pw.println(proc.toString());
-            proc.dump(pw, prefix + "    ");
+            pw.increaseIndent();
+            proc.dump(pw);
+            pw.decreaseIndent();
         }
+        pw.decreaseIndent();
     }
 
     @VisibleForTesting

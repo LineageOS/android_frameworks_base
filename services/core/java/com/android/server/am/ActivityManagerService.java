@@ -11346,6 +11346,9 @@ public class ActivityManagerService extends IActivityManager.Stub
     private void doDump(FileDescriptor fd, PrintWriter pw, String[] args, boolean useProto) {
         if (!DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw)) return;
 
+        // TODO: b/492052422 - Use IndentingPrintWriter for all the dump methods.
+        final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
         boolean dumpAll = false;
         boolean dumpClient = false;
         boolean dumpCheckin = false;
@@ -11596,9 +11599,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             } else if ("oom".equals(cmd) || "o".equals(cmd)) {
-                // TODO: b/492052422 - Use IndentingPrintWriter for all the other dump methods.
-                final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
-                        ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
                 ipw.increaseIndent();
                 try {
                     synchronized (mGlobalLock) {
@@ -11613,7 +11613,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
             } else if ("lru".equals(cmd)) {
                 synchronized (mGlobalLock) {
-                    mProcessList.dumpLruLocked(pw, dumpPackage, null);
+                    ipw.println("ACTIVITY MANAGER LRU PROCESSES (dumpsys activity lru)");
+                    ipw.increaseIndent();
+                    mProcessList.dumpLruLocked(ipw, dumpPackage);
+                    ipw.decreaseIndent();
                 }
             } else if ("permissions".equals(cmd) || "perm".equals(cmd)) {
                 dumpPermissions(fd, pw, args, opti, true, dumpPackage);
@@ -11956,7 +11959,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     @NeverCompile // Avoid size overhead of debugging code.
     @GuardedBy({"this", "mProcLock"})
-    void dumpOtherProcessesInfoLSP(FileDescriptor fd, PrintWriter pw,
+    void dumpOtherProcessesInfoLSP(FileDescriptor fd, @NonNull IndentingPrintWriter pw,
             boolean dumpAll, String dumpPackage, int dumpAppId, int numPers, boolean needSep) {
         if (dumpAll || dumpPackage != null) {
             final SparseArray<ProcessRecord> pidToProcess = new SparseArray<>();
@@ -11971,11 +11974,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (!printed) {
                         if (needSep) pw.println();
                         needSep = true;
-                        pw.println("  PID mappings:");
+                        pw.println("PID mappings:");
                         printed = true;
                     }
-                    pw.print("    PID #"); pw.print(mPidsSelfLocked.keyAt(i));
+                    pw.increaseIndent();
+                    pw.print("PID #"); pw.print(mPidsSelfLocked.keyAt(i));
                     pw.print(": "); pw.println(mPidsSelfLocked.valueAt(i));
+                    pw.decreaseIndent();
                 }
             }
 
@@ -11991,24 +11996,28 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (!printed) {
                         if (needSep) pw.println();
                         needSep = true;
-                        pw.println("  Active process infos:");
+                        pw.println("Active process infos:");
                         printed = true;
                     }
-                    pw.print("    Pinfo PID #"); pw.print(sActiveProcessInfoSelfLocked.keyAt(i));
+                    pw.increaseIndent();
+                    pw.print("Pinfo PID #"); pw.print(sActiveProcessInfoSelfLocked.keyAt(i));
                     pw.println(":");
-                    pw.print("      name="); pw.println(info.name);
+                    pw.increaseIndent();
+                    pw.print("name", info.name).println();
                     if (info.deniedPermissions != null) {
                         for (int j = 0; j < info.deniedPermissions.size(); j++) {
-                            pw.print("      deny: ");
+                            pw.print("deny: ");
                             pw.println(info.deniedPermissions.valueAt(j));
                         }
                     }
+                    pw.decreaseIndent();
+                    pw.decreaseIndent();
                 }
             }
         }
 
         if (dumpAll) {
-            mPhantomProcessList.dump(pw, "  ");
+            mPhantomProcessList.dump(pw);
         }
 
         if (mImportantProcesses.size() > 0) {
@@ -12023,11 +12032,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (!printed) {
                         if (needSep) pw.println();
                         needSep = true;
-                        pw.println("  Foreground Processes:");
+                        pw.println("Foreground Processes:");
                         printed = true;
                     }
-                    pw.print("    PID #"); pw.print(mImportantProcesses.keyAt(i));
-                            pw.print(": "); pw.println(mImportantProcesses.valueAt(i));
+                    pw.increaseIndent();
+                    pw.print("PID #"); pw.print(mImportantProcesses.keyAt(i));
+                    pw.print(": "); pw.println(mImportantProcesses.valueAt(i));
+                    pw.decreaseIndent();
                 }
             }
         }
@@ -12035,28 +12046,33 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (mPersistentStartingProcesses.size() > 0) {
             if (needSep) pw.println();
             needSep = true;
-            pw.println("  Persisent processes that are starting:");
-            dumpProcessList(pw, this, mPersistentStartingProcesses, "    ",
+            pw.println("Persistent processes that are starting:");
+            pw.increaseIndent();
+            dumpProcessList(pw, mPersistentStartingProcesses,
                     "Starting Norm", "Restarting PERS", dumpPackage);
+            pw.decreaseIndent();
         }
 
         if (mProcessList.mRemovedProcesses.size() > 0) {
             if (needSep) pw.println();
             needSep = true;
-            pw.println("  Processes that are being removed:");
-            dumpProcessList(pw, this, mProcessList.mRemovedProcesses, "    ",
+            pw.println("Processes that are being removed:");
+            pw.increaseIndent();
+            dumpProcessList(pw, mProcessList.mRemovedProcesses,
                     "Removed Norm", "Removed PERS", dumpPackage);
+            pw.decreaseIndent();
         }
 
         if (mProcessesOnHold.size() > 0) {
             if (needSep) pw.println();
             needSep = true;
-            pw.println("  Processes that are on old until the system is ready:");
-            dumpProcessList(pw, this, mProcessesOnHold, "    ",
-                    "OnHold Norm", "OnHold PERS", dumpPackage);
+            pw.println("Processes that are on hold until the system is ready:");
+            pw.increaseIndent();
+            dumpProcessList(pw, mProcessesOnHold, "OnHold Norm", "OnHold PERS", dumpPackage);
+            pw.decreaseIndent();
         }
 
-        needSep = mAppErrors.dumpLPr(fd, pw, needSep, dumpPackage);
+        needSep = mAppErrors.dumpLPr(pw, needSep, dumpPackage);
 
         needSep = mAtmInternal.dumpForProcesses(fd, pw, dumpAll, dumpPackage, dumpAppId, needSep,
                 mAppProfiler.getTestPssMode(), mWakefulness.get());
@@ -12064,24 +12080,26 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (dumpAll && mProcessList.mPendingStarts.size() > 0) {
             if (needSep) pw.println();
             needSep = true;
-            pw.println("  mPendingStarts: ");
+            pw.println("mPendingStarts: ");
+            pw.increaseIndent();
             for (int i = 0, len = mProcessList.mPendingStarts.size(); i < len; ++i ) {
-                pw.println("    " + mProcessList.mPendingStarts.keyAt(i) + ": "
+                pw.println(mProcessList.mPendingStarts.keyAt(i) + ": "
                         + mProcessList.mPendingStarts.valueAt(i));
             }
+            pw.decreaseIndent();
         }
         if (dumpAll) {
             mUidObserverController.dump(pw, dumpPackage);
 
-            pw.println("  mDeviceIdleAllowlist=" + Arrays.toString(mDeviceIdleAllowlist));
-            pw.println("  mDeviceIdleExceptIdleAllowlist="
+            pw.println("mDeviceIdleAllowlist=" + Arrays.toString(mDeviceIdleAllowlist));
+            pw.println("mDeviceIdleExceptIdleAllowlist="
                     + Arrays.toString(mDeviceIdleExceptIdleAllowlist));
-            pw.println("  mDeviceIdleTempAllowlist=" + Arrays.toString(mDeviceIdleTempAllowlist));
+            pw.println("mDeviceIdleTempAllowlist=" + Arrays.toString(mDeviceIdleTempAllowlist));
             if (mPendingTempAllowlist.size() > 0) {
-                pw.println("  mPendingTempAllowlist:");
+                pw.println("mPendingTempAllowlist:");
+                pw.increaseIndent();
                 for (int i = 0, size = mPendingTempAllowlist.size(); i < size; i++) {
                     PendingTempAllowlist ptw = mPendingTempAllowlist.valueAt(i);
-                    pw.print("    ");
                     UserHandle.formatUid(pw, ptw.targetUid);
                     pw.print(": ");
                     TimeUtils.formatDuration(ptw.duration, pw);
@@ -12092,14 +12110,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                     pw.print(" ");
                     pw.print(ptw.reasonCode);
                     pw.print(" ");
-                    pw.print(ptw.callingUid);
+                    pw.println(ptw.callingUid);
                 }
+                pw.decreaseIndent();
             }
-            pw.println("  mFgsStartTempAllowList:");
+            pw.println("mFgsStartTempAllowList:");
             final long currentTimeNow = System.currentTimeMillis();
             final long tempAllowlistCurrentTime = SystemClock.uptimeMillis();
+            pw.increaseIndent();
             mFgsStartTempAllowList.forEach((uid, entry) -> {
-                pw.print("    " + UserHandle.formatUid(uid) + ": ");
+                pw.print(UserHandle.formatUid(uid) + ": ");
                 entry.second.dump(pw);
                 pw.print(" expiration=");
                 // Convert entry.mExpirationTime, which is an elapsed time since boot,
@@ -12109,14 +12129,17 @@ public class ActivityManagerService extends IActivityManager.Stub
                 TimeUtils.dumpTimeWithDelta(pw, expirationInCurrentTime, currentTimeNow);
                 pw.println();
             });
+            pw.decreaseIndent();
 
             if (!mProcessList.mAppsInBackgroundRestricted.isEmpty()) {
-                pw.println("  Processes that are in background restricted:");
+                pw.println("Processes that are in background restricted:");
+                pw.increaseIndent();
                 for (int i = 0, size = mProcessList.mAppsInBackgroundRestricted.size();
                         i < size; i++) {
-                    pw.println(String.format("%s #%2d: %s", "    ", i,
+                    pw.println(String.format(" #%2d: %s", i,
                             mProcessList.mAppsInBackgroundRestricted.valueAt(i).toString()));
                 }
+                pw.decreaseIndent();
             }
         }
         if (mDebugApp != null || mOrigDebugApp != null || mDebugTransient
@@ -12127,7 +12150,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     pw.println();
                     needSep = false;
                 }
-                pw.println("  mDebugApp=" + mDebugApp + "/orig=" + mOrigDebugApp
+                pw.println("mDebugApp=" + mDebugApp + "/orig=" + mOrigDebugApp
                         + " mDebugTransient=" + mDebugTransient
                         + " mOrigWaitForDebugger=" + mOrigWaitForDebugger);
             }
@@ -12141,7 +12164,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     pw.println();
                     needSep = false;
                 }
-                pw.println("  mTrackAllocationApp=" + mTrackAllocationApp);
+                pw.println("mTrackAllocationApp=" + mTrackAllocationApp);
             }
         }
         needSep = mAppProfiler.dumpProfileDataLocked(pw, dumpPackage, needSep);
@@ -12151,43 +12174,45 @@ public class ActivityManagerService extends IActivityManager.Stub
                     pw.println();
                     needSep = false;
                 }
-                pw.println("  mNativeDebuggingApp=" + mNativeDebuggingApp);
+                pw.println("mNativeDebuggingApp=" + mNativeDebuggingApp);
             }
         }
         if (dumpPackage == null) {
             if (mAlwaysFinishActivities) {
-                pw.println("  mAlwaysFinishActivities=" + mAlwaysFinishActivities);
+                pw.println("mAlwaysFinishActivities=" + mAlwaysFinishActivities);
             }
             if (mAllowSpecifiedFifoScheduling) {
-                pw.println("  mAllowSpecifiedFifoScheduling=true");
+                pw.println("mAllowSpecifiedFifoScheduling=true");
             }
             if (dumpAll) {
-                pw.println("  Total persistent processes: " + numPers);
-                pw.println("  mProcessesReady=" + mProcessesReady
+                pw.println("Total persistent processes: " + numPers);
+                pw.println("mProcessesReady=" + mProcessesReady
                         + " mSystemReady=" + mSystemReady
                         + " mBooted=" + mBooted
                         + " mFactoryTest=" + mFactoryTest);
-                pw.println("  mBooting=" + mBooting
+                pw.println("mBooting=" + mBooting
                         + " mCallFinishBooting=" + mCallFinishBooting
                         + " mBootAnimationComplete=" + mBootAnimationComplete);
-                pw.print("  mLastPowerCheckUptime=");
+                pw.print("mLastPowerCheckUptime=");
                         TimeUtils.formatDuration(mLastPowerCheckUptime, pw);
                         pw.println("");
                 mOomAdjuster.dumpSequenceNumbersLocked(pw);
                 mOomAdjuster.dumpProcCountsLocked(pw);
                 mAppProfiler.dumpMemoryLevelsLocked(pw);
                 long now = SystemClock.uptimeMillis();
-                pw.print("  mLastIdleTime=");
+                pw.print("mLastIdleTime=");
                         TimeUtils.formatDuration(now, mLastIdleTime, pw);
                         pw.println();
 
                 pw.println();
-                pw.println("  ServiceManager statistics:");
-                ServiceManager.sStatLogger.dump(pw, "    ");
+                pw.println("ServiceManager statistics:");
+                pw.increaseIndent();
+                ServiceManager.sStatLogger.dump(pw);
+                pw.decreaseIndent();
                 pw.println();
             }
         }
-        pw.println("  mForceBackgroundCheck=" + mForceBackgroundCheck);
+        pw.println("mForceBackgroundCheck=" + mForceBackgroundCheck);
     }
 
     private void dumpUsers(PrintWriter pw) {
@@ -12564,19 +12589,16 @@ public class ActivityManagerService extends IActivityManager.Stub
         mUgmInternal.dump(pw, dumpAll, dumpPackage);
     }
 
-    private static int dumpProcessList(PrintWriter pw,
-            ActivityManagerService service, List list,
-            String prefix, String normalLabel, String persistentLabel,
-            String dumpPackage) {
+    private static int dumpProcessList(@NonNull IndentingPrintWriter pw,
+            List list, String normalLabel, String persistentLabel, String dumpPackage) {
         int numPers = 0;
         for (int i = list.size() - 1; i >= 0; i--) {
             ProcessRecord r = (ProcessRecord) list.get(i);
             if (dumpPackage != null && !dumpPackage.equals(r.info.packageName)) {
                 continue;
             }
-            pw.println(String.format("%s%s #%2d: %s",
-                    prefix, (r.isPersistent() ? persistentLabel : normalLabel),
-                    i, r.toString()));
+            pw.println(String.format("%s #%2d: %s",
+                    (r.isPersistent() ? persistentLabel : normalLabel), i, r.toString()));
             if (r.isPersistent()) {
                 numPers++;
             }

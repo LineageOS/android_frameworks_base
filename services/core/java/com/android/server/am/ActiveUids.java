@@ -16,13 +16,13 @@
 
 package com.android.server.am;
 
+import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.os.UserHandle;
+import android.util.IndentingPrintWriter;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.am.psc.ActiveUidsInternal;
-
-import java.io.PrintWriter;
 
 /**
  * Class for tracking active uids for running processes.
@@ -82,8 +82,8 @@ public final class ActiveUids extends ActiveUidsInternal {
         return (UidRecord) super.valueAt(index);
     }
 
-    boolean dump(final PrintWriter pw, String dumpPackage, int dumpAppId,
-            String header, boolean needSep) {
+    boolean dump(@NonNull IndentingPrintWriter pw, String dumpPackage, int dumpAppId,
+            boolean needSep) {
         boolean printed = false;
         for (int i = 0; i < size(); i++) {
             final UidRecord uidRec = valueAt(i);
@@ -95,18 +95,22 @@ public final class ActiveUids extends ActiveUidsInternal {
                 if (needSep) {
                     pw.println();
                 }
-                pw.print("  "); pw.println(header);
+                pw.println("UID states:");
             }
-            pw.print("    UID "); UserHandle.formatUid(pw, uidRec.getUid());
+
+            pw.increaseIndent();
+            pw.print("UID "); UserHandle.formatUid(pw, uidRec.getUid());
             pw.print(": "); pw.println(uidRec);
-            pw.print("      curProcState="); pw.print(uidRec.getCurProcState());
-            pw.print(" curCapability=");
+            pw.increaseIndent();
+            pw.print("curProcState", uidRec.getCurProcState());
+            pw.print("curCapability=");
             ActivityManager.printCapabilitiesFull(pw, uidRec.getCurCapability());
             pw.println();
             uidRec.forEachProcess(app -> {
-                pw.print("      proc=");
-                pw.println(app);
+                pw.print("proc", app).println();
             });
+            pw.decreaseIndent();
+            pw.decreaseIndent();
         }
         return printed;
     }

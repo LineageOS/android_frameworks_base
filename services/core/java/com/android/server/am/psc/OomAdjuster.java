@@ -156,6 +156,7 @@ import android.os.Handler;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.util.proto.ProtoOutputStream;
@@ -175,7 +176,6 @@ import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.wm.WindowProcessController;
 
-import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayDeque;
@@ -2660,18 +2660,19 @@ public abstract class OomAdjuster {
 
     /** Dumps OOM adjustment sequence numbers (adjSeq, lruSeq) to a PrintWriter. */
     @GuardedBy("mServiceLock")
-    public void dumpSequenceNumbersLocked(PrintWriter pw) {
-        pw.println("  mAdjSeq=" + mAdjSeq + " mLruSeq=" + mProcessList.getLruSeqLOSP());
+    public void dumpSequenceNumbersLocked(@NonNull IndentingPrintWriter pw) {
+        pw.print("mAdjSeq", mAdjSeq);
+        pw.print("mLruSeq", mProcessList.getLruSeqLOSP()).println();
     }
 
     /** Dumps process counts (non-cached, cached, service) to a PrintWriter. */
     @GuardedBy("mServiceLock")
-    public void dumpProcCountsLocked(PrintWriter pw) {
-        pw.println("  mNumNonCachedProcs=" + mNumNonCachedProcs
-                + " (" + mProcessList.getLruProcessesLOSP().size() + " total)"
-                + " mNumCachedHiddenProcs=" + mNumCachedHiddenProcs
-                + " mNumServiceProcs=" + mNumServiceProcs
-                + " mNewNumServiceProcs=" + mNewNumServiceProcs);
+    public void dumpProcCountsLocked(@NonNull IndentingPrintWriter pw) {
+        pw.print("mNumNonCachedProcs", mNumNonCachedProcs);
+        pw.print("(" + mProcessList.getLruProcessesLOSP().size() + " total) ");
+        pw.print("mNumCachedHiddenProcs", mNumCachedHiddenProcs);
+        pw.print("mNumServiceProcs", mNumServiceProcs);
+        pw.print("mNewNumServiceProcs", mNewNumServiceProcs).println();
     }
 
     /**
