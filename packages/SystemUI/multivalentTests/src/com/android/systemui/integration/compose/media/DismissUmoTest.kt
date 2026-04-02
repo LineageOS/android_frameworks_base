@@ -18,8 +18,6 @@ package com.android.systemui.media
 
 import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -37,25 +35,16 @@ import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
-import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.remedia.data.repository.fakeDismissibleMediaData
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
-import com.android.systemui.scene.session.shared.SessionStorage
-import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.scene.session.ui.composable.Session
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableSingleShade
-import com.android.systemui.shade.ui.composable.ShadeScene
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
-import com.android.systemui.shade.ui.viewmodel.shadeSceneContentViewModelFactory
-import com.android.systemui.shade.ui.viewmodel.shadeUserActionsViewModelFactory
-import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
+import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,28 +67,6 @@ class DismissUmoTest : SysuiTestCase() {
     @get:Rule val composeTestRule = createComposeRule()
 
     private val kosmos = testKosmos()
-    private val shadeSession =
-        object : SaveableSession, Session by Session(SessionStorage()) {
-            @Composable
-            override fun <T : Any> rememberSaveableSession(
-                vararg inputs: Any?,
-                saver: Saver<T, out Any>,
-                key: String?,
-                init: () -> T,
-            ): T = rememberSession(key, inputs = inputs, init = init)
-        }
-    private val scene =
-        ShadeScene(
-            shadeSession = shadeSession,
-            notificationStackScrollView = { kosmos.notificationScrollView },
-            actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
-            contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,
-            notificationsPlaceholderViewModelFactory =
-                kosmos.notificationsPlaceholderViewModelFactory,
-            notificationRulesParentViewModelFactory =
-                kosmos.notificationRulesParentViewModelFactory,
-            jankMonitor = kosmos.interactionJankMonitor,
-        )
 
     private fun Kosmos.runTest(body: suspend TestScope.() -> Unit) =
         this.testScope.runTest { body() }
@@ -132,7 +99,7 @@ class DismissUmoTest : SysuiTestCase() {
             composeTestRule.setContent {
                 PlatformTheme {
                     WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                        with(scene) {
+                        with(kosmos.shadeScene) {
                             TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
                         }
                     }

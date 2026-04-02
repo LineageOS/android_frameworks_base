@@ -19,7 +19,6 @@ import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -51,19 +50,15 @@ import com.android.systemui.qs.ui.viewmodel.quickSettingsSceneContentViewModelFa
 import com.android.systemui.qs.ui.viewmodel.quickSettingsUserActionsViewModelFactory
 import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
-import com.android.systemui.scene.session.shared.SessionStorage
-import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.scene.session.ui.composable.Session
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.SceneContainer
 import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
 import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.shade.domain.interactor.enableSingleShade
-import com.android.systemui.shade.ui.composable.ShadeScene
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
-import com.android.systemui.shade.ui.viewmodel.shadeSceneContentViewModelFactory
-import com.android.systemui.shade.ui.viewmodel.shadeUserActionsViewModelFactory
+import com.android.systemui.shade.ui.composable.fakeShadeSession
+import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
@@ -85,33 +80,9 @@ class MediaTransitionTest : SysuiTestCase() {
     @get:Rule val composeTestRule = createComposeRule()
 
     private val kosmos = testKosmos()
-    private val shadeSession =
-        object : SaveableSession, Session by Session(SessionStorage()) {
-            @Composable
-            override fun <T : Any> rememberSaveableSession(
-                vararg inputs: Any?,
-                saver: Saver<T, out Any>,
-                key: String?,
-                init: () -> T,
-            ): T = rememberSession(key, inputs = inputs, init = init)
-        }
-
-    private val shadeScene =
-        ShadeScene(
-            shadeSession = shadeSession,
-            notificationStackScrollView = { kosmos.notificationScrollView },
-            actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
-            contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,
-            notificationsPlaceholderViewModelFactory =
-                kosmos.notificationsPlaceholderViewModelFactory,
-            notificationRulesParentViewModelFactory =
-                kosmos.notificationRulesParentViewModelFactory,
-            jankMonitor = kosmos.interactionJankMonitor,
-        )
-
     private val quickSettingsScene =
         QuickSettingsScene(
-            shadeSession = shadeSession,
+            shadeSession = kosmos.fakeShadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,
@@ -277,7 +248,7 @@ class MediaTransitionTest : SysuiTestCase() {
                         viewModel = vm,
                         sceneByKey =
                             mapOf(
-                                Scenes.Shade to shadeScene,
+                                Scenes.Shade to kosmos.shadeScene,
                                 Scenes.QuickSettings to quickSettingsScene,
                             ),
                         initialSceneKey = Scenes.Shade,

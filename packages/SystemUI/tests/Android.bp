@@ -93,6 +93,7 @@ android_library {
 
     static_libs: [
         "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.runtime_runtime",
     ],
 
     libs: [
