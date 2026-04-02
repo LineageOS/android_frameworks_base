@@ -253,6 +253,10 @@ interface IDisplayManager {
     @EnforcePermission("MANAGE_DISPLAYS")
     void disableConnectedDisplay(int displayId);
 
+    // force enable app requested resolution switching or default
+    void setAppRequestEnabledForTesting(boolean enabled);
+
+
     // Request to power display OFF or reset it to a power state it supposed to have.
     @EnforcePermission("MANAGE_DISPLAYS")
     boolean requestDisplayPower(int displayId, int state);

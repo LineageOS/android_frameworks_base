@@ -1274,6 +1274,19 @@ public final class DisplayManager {
     }
 
     /**
+     * Sets the app requested resolution switch to enabled or default for testing purposes.
+     * @param value - true means always enabled, and false is default
+     *
+     * @hide
+     */
+    @TestApi
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    public void setAppRequestEnabledForTesting(boolean value) {
+        mGlobal.setAppRequestEnabledForTesting(value);
+    }
+
+
+    /**
      * Set the level of color saturation to apply to the display.
      * @param level The amount of saturation to apply, between 0 and 1 inclusive.
      * 0 produces a grayscale image, 1 is normal.

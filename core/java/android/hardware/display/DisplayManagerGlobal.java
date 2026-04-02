@@ -780,6 +780,19 @@ public final class DisplayManagerGlobal {
     }
 
     /**
+     * Sets the app requested resolution switch to enabled or default for testing purposes.
+     * @param enabled true means always enabled, and false is default
+     * @hide
+     */
+    public void setAppRequestEnabledForTesting(boolean enabled) {
+        try {
+            mDm.setAppRequestEnabledForTesting(enabled);
+        } catch (RemoteException ex) {
+            Log.e(TAG, "Error trying to set app requested resolution enabled", ex);
+        }
+    }
+
+    /**
      * Request to power a display OFF or reset it to a power state it supposed to have.
      * @param displayId the id of the display
      * @param state one of {@link android.view.Display#STATE_UNKNOWN} (to reset the state to
