@@ -7610,10 +7610,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * device shouldn't be wiped.
      */
     private @Nullable String reasonToWipeDeviceWhenUserCannotBeWiped(@UserIdInt int userId) {
+        if (!Flags.wipeDeviceWhenUserCannotBeRemoved()) {
+            Slog.d(LOG_TAG, "reasonToWipeDeviceWhenUserCannotBeWiped(%d): returning null because "
+                    + "wipe_device_when_user_cannot_be_removed flag is disabled");
+            return null;
+        }
         int removability = mContext.getSystemService(UserManager.class).getUserRemovability(userId);
         return switch(removability) {
-            case UserManager.REMOVE_RESULT_ERROR_LAST_ADMIN_USER ->
-                    Flags.wipeDeviceWhenWipedUserIsLastAdmin() ? "last admin user" : null;
+            case UserManager.REMOVE_RESULT_ERROR_LAST_ADMIN_USER -> "last admin user";
+            case UserManager.REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN -> "main user";
             default -> null;
         };
     }

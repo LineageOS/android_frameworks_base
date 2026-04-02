@@ -725,9 +725,9 @@ flag {
 }
 
 flag {
-  name: "wipe_device_when_wiped_user_is_last_admin"
+  name: "wipe_device_when_user_cannot_be_removed"
   namespace: "enterprise"
-  description: "Wipe the device instead of the user when the latter is the last admin in the device."
+  description: "Wipe the device instead of the user when the latter cannot be removed."
   bug: "480237028"
   metadata {
     purpose: PURPOSE_BUGFIX
