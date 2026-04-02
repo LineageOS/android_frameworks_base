@@ -29,10 +29,6 @@ namespace aapt {
 
 namespace {
 
-static bool cmp_name(const SourcedResourceName& a, const ResourceNameRef& b) {
-  return a.name < b;
-}
-
 struct IdCollector : public xml::Visitor {
  public:
   using xml::Visitor::Visit;
@@ -52,12 +48,7 @@ struct IdCollector : public xml::Visitor {
             source_diag_->Error(android::DiagMessage(element->line_number)
                                 << "id '" << name << "' has an invalid entry name");
           } else {
-            auto iter = std::lower_bound(out_symbols_->begin(),
-                                         out_symbols_->end(), name, cmp_name);
-            if (iter == out_symbols_->end() || iter->name != name) {
-              out_symbols_->insert(iter, SourcedResourceName{name.ToResourceName(),
-                                                             element->line_number});
-            }
+            out_symbols_->emplace_back(name.ToResourceName(), element->line_number);
           }
         }
       }
@@ -76,9 +67,26 @@ struct IdCollector : public xml::Visitor {
 bool XmlIdCollector::Consume(IAaptContext* context, xml::XmlResource* xmlRes) {
   TRACE_CALL();
   xmlRes->file.exported_symbols.clear();
+  // Pre-allocate to avoid small reallocations during DOM traversal
+  xmlRes->file.exported_symbols.reserve(64);
+
   android::SourcePathDiagnostics source_diag(xmlRes->file.source, context->GetDiagnostics());
   IdCollector collector(&xmlRes->file.exported_symbols, &source_diag);
   xmlRes->root->Accept(&collector);
+
+  auto& symbols = xmlRes->file.exported_symbols;
+
+  // Sort the collected symbols so we can remove duplicates. This is O(N log N).
+  std::sort(symbols.begin(), symbols.end(),
+            [](const auto& a, const auto& b) { return a.name < b.name; });
+
+  // Move any duplicate IDs to the end of the vector.
+  auto new_end = std::unique(symbols.begin(), symbols.end(),
+                             [](const auto& a, const auto& b) { return a.name == b.name; });
+
+  // Erase the leftover duplicate elements from the end of the vector.
+  symbols.erase(new_end, symbols.end());
+
   return !source_diag.HadError();
 }
 

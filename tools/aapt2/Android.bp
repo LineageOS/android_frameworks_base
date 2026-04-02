@@ -272,3 +272,27 @@ genrule {
         ],
     },
 }
+
+// ==========================================================
+// Build the host benchmarks: aapt2_benchmarks
+// ==========================================================
+cc_benchmark_host {
+    name: "aapt2_benchmarks",
+    srcs: [
+        "test/Builders.cpp",
+        "test/Common.cpp",
+        "test/Fixture.cpp",
+        "compile/XmlIdCollector_bench.cpp",
+    ] + toolSources,
+    static_libs: [
+        "libaapt2",
+        "libgmock",
+        "libgtest",
+    ],
+    target: {
+        windows: {
+            enabled: false, // libgoogle-benchmark is not enabled for Windows.
+        },
+    },
+    defaults: ["aapt2_defaults"],
+}
