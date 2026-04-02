@@ -5,7 +5,7 @@ import android.window.BackEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.util.dpToPx
+import com.android.systemui.util.dimens.dpToPx
 import com.google.common.truth.Truth.assertThat
 import junit.framework.TestCase.assertEquals
 import org.junit.Test

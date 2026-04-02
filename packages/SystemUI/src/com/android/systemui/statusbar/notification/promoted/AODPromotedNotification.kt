@@ -91,7 +91,7 @@ import com.android.systemui.res.R as systemuiR
 import com.android.systemui.statusbar.notification.promoted.AodPromotedNotificationColor.PrimaryText
 import com.android.systemui.statusbar.notification.promoted.AodPromotedNotificationColor.SecondaryText
 import com.android.systemui.statusbar.notification.promoted.ui.viewmodel.AODPromotedNotificationViewModel
-import com.android.systemui.util.dpToPx
+import com.android.systemui.util.dimens.dpToPx
 import java.time.Instant
 import kotlin.math.ceil
 import kotlin.math.min

@@ -20,7 +20,7 @@ import android.util.DisplayMetrics
 import android.view.animation.Interpolator
 import android.window.BackEvent
 import com.android.app.animation.Interpolators
-import com.android.systemui.util.dpToPx
+import com.android.systemui.util.dimens.dpToPx
 
 /** Used to convert [BackEvent] into a [BackTransformation]. */
 fun interface BackAnimationSpec {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util
+package com.android.systemui.util.dimens
 
 import android.content.Context
 import android.content.res.Resources
