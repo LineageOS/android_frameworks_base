@@ -29,8 +29,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -56,7 +56,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,6 +71,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.textEntryKey
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -403,6 +403,7 @@ private fun PinPadButton(
                     )
                 }
                 .clip(CircleShape)
+                .hoverable(interactionSource = interactionSource, enabled = isEnabled)
                 .pinPadButtonInput(
                     isEnabled = isEnabled,
                     onPointerDown = onPointerDown,
@@ -413,6 +414,7 @@ private fun PinPadButton(
                     indication = indication,
                 )
                 .semantics(mergeDescendants = true) {
+                    textEntryKey()
                     role = Role.Button
                     if (!isEnabled) {
                         disabled()
@@ -479,7 +481,6 @@ private fun Modifier.pinPadButtonInput(
                         var longClickJob: Job? = null
 
                         var downInteraction: PressInteraction.Press? = null
-                        var enterInteraction: HoverInteraction.Enter? = null
 
                         while (true) {
                             val event = awaitPointerEvent()
@@ -554,19 +555,6 @@ private fun Modifier.pinPadButtonInput(
                                 }
 
                                 change.consume()
-                            }
-
-                            if (event.type == PointerEventType.Enter) {
-                                enterInteraction =
-                                    HoverInteraction.Enter().also {
-                                        launch { interactionSource.emit(it) }
-                                    }
-                            }
-
-                            if (event.type == PointerEventType.Exit) {
-                                enterInteraction?.let {
-                                    launch { interactionSource.emit(HoverInteraction.Exit(it)) }
-                                }
                             }
                         }
                     }
