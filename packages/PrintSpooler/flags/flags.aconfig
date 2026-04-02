@@ -33,3 +33,10 @@ flag {
     }
     is_fixed_read_only: true
 }
+
+flag {
+  name: "enable_additional_printing_telemetry"
+  namespace: "printing"
+  description: "Add additional framework telemetry for printing."
+  bug: "497924572"
+}

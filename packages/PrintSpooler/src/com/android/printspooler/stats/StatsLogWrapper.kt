@@ -42,11 +42,13 @@ open class StatsLogWrapper {
     open fun internalMainPrintUiLaunched(
         @UserIdInt printServiceIds: Set<Int>,
         printServiceCount: Int,
+        callingPackageUid: Int,
     ) {
         PrintSpoolerStatsLog.write(
             PrintSpoolerStatsLog.FRAMEWORK_MAIN_PRINT_UI_LAUNCHED,
             printServiceIds.toIntArray(),
             printServiceCount,
+            callingPackageUid,
         )
     }
 
