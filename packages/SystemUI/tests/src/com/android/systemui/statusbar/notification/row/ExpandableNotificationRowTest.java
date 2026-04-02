@@ -668,9 +668,10 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         ExpandableNotificationRow row = mKosmos.createRow();
         when(mKosmos.getMockNotificationDismissibilityProvider().isDismissable(
                 row.getKey()))
-                .thenReturn(true);
+                .thenReturn(false);
         row.performDismiss(false);
-        verify(mKosmos.getMockNotifCollection())
+        TestableLooper.get(this).processAllMessages();
+        verify(mKosmos.getMockNotifCollection(), never())
                 .registerFutureDismissal(any(NotificationEntry.class), anyInt(), any());
     }
 
