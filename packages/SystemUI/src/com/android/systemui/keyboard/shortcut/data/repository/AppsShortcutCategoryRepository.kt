@@ -18,6 +18,7 @@ package com.android.systemui.keyboard.shortcut.data.repository
 
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
+import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyboard.shortcut.shared.model.Shortcut
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategory

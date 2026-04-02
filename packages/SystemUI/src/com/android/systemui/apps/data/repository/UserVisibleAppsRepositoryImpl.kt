@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.keyboard.shortcut.data.repository
+package com.android.systemui.apps.data.repository
 
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
@@ -32,16 +32,16 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 
 @SysUISingleton
-class UserVisibleAppsRepository
+class UserVisibleAppsRepositoryImpl
 @Inject
 constructor(
     private val userTracker: UserTracker,
     @Background private val bgExecutor: Executor,
     @Background private val bgHandler: Handler,
     private val launcherApps: LauncherApps,
-) {
+) : UserVisibleAppsRepository {
 
-    val userVisibleApps: Flow<List<LauncherActivityInfo>>
+    override val userVisibleApps: Flow<List<LauncherActivityInfo>>
         get() = conflatedCallbackFlow {
             val packageChangeCallback: LauncherApps.Callback =
                 object : LauncherApps.Callback() {
