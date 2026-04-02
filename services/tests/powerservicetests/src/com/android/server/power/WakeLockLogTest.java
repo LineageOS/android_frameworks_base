@@ -544,4 +544,17 @@ public class WakeLockLogTest {
             return format;
         }
     }
+
+    @Test
+    public void testTranslateFlags_partialSleepWakeLock() {
+        WakeLockLog log = new WakeLockLog(mContext);
+
+        // 1. Pass the raw API flag into the translator
+        int translatedFlags =
+            log.translateFlagsFromPowerManager(PowerManager.PARTIAL_SLEEP_WAKE_LOCK);
+
+        // 2. Verify it does NOT hit the 'default' case (which causes the warning)
+        // and instead successfully maps to LEVEL_PARTIAL_SLEEP_WAKE_LOCK (8)
+        assertEquals(8, translatedFlags);
+    }
 }
