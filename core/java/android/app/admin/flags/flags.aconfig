@@ -668,6 +668,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_physical_media_access"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the PHYSICAL_MEDIA_ACCESS API."
+  bug: "491048428"
+}
+
+flag {
   name: "policy_streamlining_disallow_factory_reset"
   is_exported: true
   namespace: "enterprise"

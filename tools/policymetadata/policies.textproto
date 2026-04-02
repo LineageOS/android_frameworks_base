@@ -622,6 +622,61 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "PHYSICAL_MEDIA_ACCESS"
+    class_name: "DataLeakPrevention"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether access to physical external media is allowed or disallowed.\n\n<p>Physical media includes portable storage devices such as SD cards inserted into hardware\nslots and USB flash drives connected via a USB port (OTG).\n\n<p>If the value is set to {@link #PHYSICAL_MEDIA_ACCESS_DISALLOWED}, the system will block\naccess to these devices, meaning they will not appear in the file manager and\ntheir contents cannot be accessed or modified. If the value is set to {@link\n#PHYSICAL_MEDIA_ACCESS_ALLOWED}, physical media will be accessible normally.\n\n<p>Note that this policy specifically targets physical removable media and does not affect\ninternal storage or emulated storage.\n\n<p>The policy does not take effect immediately for media that is already inserted. Access\nto such media will not be blocked until the device is rebooted or the media is removed and\nreinserted."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.policy.DataLeakPrevention.PhysicalMediaAccessValue"
+      documentation: "Possible values of {@link PHYSICAL_MEDIA_ACCESS}"
+      values {
+        field_name {
+          field_name: "PHYSICAL_MEDIA_ACCESS_DISALLOWED"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Physical media access is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "PHYSICAL_MEDIA_ACCESS_ALLOWED"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Physical media access is allowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_physical_media_access"
+}
+policy_metadata {
+  identifier {
     field_name: "PHYSICAL_SIM"
     class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"

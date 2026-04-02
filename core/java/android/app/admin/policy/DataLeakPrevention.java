@@ -18,12 +18,14 @@ package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ASSIST_CONTENT;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
 import static android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
@@ -206,4 +208,71 @@ public class DataLeakPrevention {
                             }))
     public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
             new PolicyIdentifier<>("UNIVERSAL_CLIPBOARD");
+
+    /** Physical media access is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS)
+    public static final int PHYSICAL_MEDIA_ACCESS_DISALLOWED = 1;
+
+    /** Physical media access is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS)
+    public static final int PHYSICAL_MEDIA_ACCESS_ALLOWED = 2;
+
+    /**
+     * Possible values of {@link PHYSICAL_MEDIA_ACCESS}
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"PHYSICAL_MEDIA_ACCESS_"},
+            value = {
+                PHYSICAL_MEDIA_ACCESS_DISALLOWED,
+                PHYSICAL_MEDIA_ACCESS_ALLOWED,
+            })
+    public @interface PhysicalMediaAccessValue {}
+
+    /**
+     * Policy that controls whether access to physical external media is allowed or disallowed.
+     *
+     * <p>Physical media includes portable storage devices such as SD cards inserted into hardware
+     * slots and USB flash drives connected via a USB port (OTG).
+     *
+     * <p>If the value is set to {@link #PHYSICAL_MEDIA_ACCESS_DISALLOWED}, the system will block
+     * access to these devices, meaning they will not appear in the file manager and
+     * their contents cannot be accessed or modified. If the value is set to {@link
+     * #PHYSICAL_MEDIA_ACCESS_ALLOWED}, physical media will be accessible normally.
+     *
+     * <p>Note that this policy specifically targets physical removable media and does not affect
+     * internal storage or emulated storage.
+     *
+     * <p>The policy does not take effect immediately for media that is already inserted. Access
+     * to such media will not be blocked until the device is rebooted or the media is removed and
+     * reinserted.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = PhysicalMediaAccessValue.class,
+            defaultValue = PHYSICAL_MEDIA_ACCESS_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                PHYSICAL_MEDIA_ACCESS_DISALLOWED,
+                                PHYSICAL_MEDIA_ACCESS_ALLOWED
+                            }))
+    public static final PolicyIdentifier<Integer> PHYSICAL_MEDIA_ACCESS =
+            new PolicyIdentifier<>("PHYSICAL_MEDIA_ACCESS");
 }
