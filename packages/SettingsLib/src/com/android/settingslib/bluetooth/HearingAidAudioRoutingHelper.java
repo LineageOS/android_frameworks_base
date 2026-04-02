@@ -212,9 +212,11 @@ public class HearingAidAudioRoutingHelper {
 
         AudioDeviceInfo[] audioDevices = mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
         for (AudioDeviceInfo audioDevice : audioDevices) {
-            //TODO: b/370812132 - Need to update if TYPE_LEA_HEARING_AID is added
-            // ASHA for TYPE_HEARING_AID, HAP for TYPE_BLE_HEADSET
+            // TODO: b/370812132 - Need to remove AudioDeviceInfo.TYPE_BLE_HEADSET once
+            // AudioDeviceInfo.TYPE_BLE_HEARING_AID is fully supported
+            // ASHA for TYPE_HEARING_AID, HAP for TYPE_BLE_HEARING_AID/TYPE_BLE_HEADSET
             if (audioDevice.getType() == AudioDeviceInfo.TYPE_HEARING_AID
+                    || audioDevice.getType() == AudioDeviceInfo.TYPE_BLE_HEARING_AID
                     || audioDevice.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) {
                 if (matchAddress(device, audioDevice)) {
                     return new AudioDeviceAttributes(audioDevice);
@@ -242,9 +244,11 @@ public class HearingAidAudioRoutingHelper {
 
         AudioDeviceInfo[] audioDevices = mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS);
         for (AudioDeviceInfo audioDevice : audioDevices) {
-            //TODO: b/370812132 - Need to update if TYPE_LEA_HEARING_AID is added
-            // HAP for TYPE_BLE_HEADSET
-            if (audioDevice.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+            // TODO: b/370812132 - Need to remove AudioDeviceInfo.TYPE_BLE_HEADSET once
+            // AudioDeviceInfo.TYPE_BLE_HEARING_AID is fully supported
+            // HAP for TYPE_BLE_HEARING_AID/TYPE_BLE_HEADSET
+            if (audioDevice.getType() == AudioDeviceInfo.TYPE_BLE_HEARING_AID
+                    || audioDevice.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) {
                 if (matchAddress(device, audioDevice)) {
                     return new AudioDeviceAttributes(audioDevice);
                 }

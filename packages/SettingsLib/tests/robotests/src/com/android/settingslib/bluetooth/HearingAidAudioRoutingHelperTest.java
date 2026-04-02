@@ -90,8 +90,14 @@ public class HearingAidAudioRoutingHelperTest {
             TEST_DEVICE_ADDRESS);
     private final AudioDeviceAttributes mHearingDeviceAttributeOutput2 = new AudioDeviceAttributes(
             AudioDeviceAttributes.ROLE_OUTPUT,
+            // TODO: b/370812132 - Remove this once TYPE_BLE_HEARING_AID is fully supported
             AudioDeviceInfo.TYPE_BLE_HEADSET,
             TEST_DEVICE_ADDRESS_2);
+    private final AudioDeviceAttributes mHearingDeviceAttributeOutputBleHearingAid =
+            new AudioDeviceAttributes(
+                    AudioDeviceAttributes.ROLE_OUTPUT,
+                    AudioDeviceInfo.TYPE_BLE_HEARING_AID,
+                    TEST_DEVICE_ADDRESS_2);
     private HearingAidAudioRoutingHelper mHelper;
 
     @Before
@@ -99,6 +105,7 @@ public class HearingAidAudioRoutingHelperTest {
         doReturn(mAudioManager).when(mContext).getSystemService(AudioManager.class);
         when(mHearingDeviceInfoOutput.getType()).thenReturn(AudioDeviceInfo.TYPE_HEARING_AID);
         when(mHearingDeviceInfoOutput.getAddress()).thenReturn(TEST_DEVICE_ADDRESS);
+        // TODO: b/370812132 - Need to update to TYPE_BLE_HEARING_AID
         when(mLeHearingDeviceInfoInput.getType()).thenReturn(AudioDeviceInfo.TYPE_BLE_HEADSET);
         when(mLeHearingDeviceInfoInput.getAddress()).thenReturn(TEST_DEVICE_ADDRESS);
         when(mCachedBluetoothDevice.getAddress()).thenReturn(TEST_DEVICE_ADDRESS);
@@ -277,5 +284,16 @@ public class HearingAidAudioRoutingHelperTest {
 
         verify(mAudioManager, atLeast(1)).removeDeviceAsNonDefaultForStrategy(eq(mAudioStrategy),
                 any(AudioDeviceAttributes.class));
+    }
+
+    @Test
+    public void removeDevicesStrategies_bleHearingAid_callRemoveStrategy() {
+        when(mAudioManager.getNonDefaultDevicesForStrategy(mAudioStrategy)).thenReturn(
+                List.of(mHearingDeviceAttributeOutputBleHearingAid));
+
+        mHelper.removeDevicesStrategies(List.of(mAudioStrategy), mCachedBluetoothDevice);
+
+        verify(mAudioManager).removeDeviceAsNonDefaultForStrategy(mAudioStrategy,
+                mHearingDeviceAttributeOutputBleHearingAid);
     }
 }

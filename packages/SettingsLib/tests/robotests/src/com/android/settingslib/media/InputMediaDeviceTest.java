@@ -34,25 +34,28 @@ import org.robolectric.RuntimeEnvironment;
 @RunWith(RobolectricTestRunner.class)
 public class InputMediaDeviceTest {
 
-    private final int BUILTIN_MIC_ID = 1;
-    private final int WIRED_HEADSET_ID = 2;
-    private final int USB_HEADSET_ID = 3;
-    private final int BT_HEADSET_ID = 4;
-    private final int BLE_HEADSET_ID = 5;
-    private final int MAX_VOLUME = 1;
-    private final int CURRENT_VOLUME = 0;
-    private final boolean IS_VOLUME_FIXED = true;
+    private static final int BUILTIN_MIC_ID = 1;
+    private static final int WIRED_HEADSET_ID = 2;
+    private static final int USB_HEADSET_ID = 3;
+    private static final int BT_HEADSET_ID = 4;
+    private static final int BLE_HEADSET_ID = 5;
+    private static final int BLE_HEARING_AID_ID = 6;
+    private static final int MAX_VOLUME = 1;
+    private static final int CURRENT_VOLUME = 0;
+    private static final boolean IS_VOLUME_FIXED = true;
     private static final boolean IS_SELECTED = true;
     private static final String PRODUCT_NAME_BUILTIN_MIC = "Built-in Mic";
     private static final String PRODUCT_NAME_WIRED_HEADSET = "My Wired Headset";
     private static final String PRODUCT_NAME_USB_HEADSET = "My USB Headset";
     private static final String PRODUCT_NAME_BT_HEADSET = "My Bluetooth Headset";
     private static final String PRODUCT_NAME_BLE_HEADSET = "My BLE Headset";
+    private static final String PRODUCT_NAME_BLE_HEARING_AID = "My BLE Hearing Aid";
     private static final String ADDR_BUILTIN_MIC = "";
     private static final String ADDR_WIRED_HEADSET = "";
     private static final String ADDR_USB_HEADSET = "card=1;device=0";
     private static final String ADDR_BT_HEADSET = "00:11:22:33:44:55";
     private static final String ADDR_BLE_HEADSET = "11:11:22:33:44:55";
+    private static final String ADDR_BLE_HEARING_AID = "11:11:22:33:44:66";
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -218,6 +221,41 @@ public class InputMediaDeviceTest {
                         null);
         assertThat(bleMediaDevice).isNotNull();
         assertThat(bleMediaDevice.getName())
+                .isEqualTo(mContext.getString(R.string.media_transfer_bt_device_mic_name));
+    }
+
+    @Test
+    public void getName_returnCorrectName_bleHearingAid() {
+        InputMediaDevice bleHearingAid =
+                InputMediaDevice.create(
+                        mContext,
+                        String.valueOf(BLE_HEARING_AID_ID),
+                        ADDR_BLE_HEARING_AID,
+                        AudioDeviceInfo.TYPE_BLE_HEARING_AID,
+                        MAX_VOLUME,
+                        CURRENT_VOLUME,
+                        IS_VOLUME_FIXED,
+                        IS_SELECTED,
+                        PRODUCT_NAME_BLE_HEARING_AID);
+        assertThat(bleHearingAid).isNotNull();
+        assertThat(bleHearingAid.getName()).isEqualTo(PRODUCT_NAME_BLE_HEARING_AID);
+    }
+
+    @Test
+    public void getName_returnCorrectName_bleHearingAid_nullProductName() {
+        InputMediaDevice bleHearingAid =
+                InputMediaDevice.create(
+                        mContext,
+                        String.valueOf(BLE_HEARING_AID_ID),
+                        ADDR_BLE_HEARING_AID,
+                        AudioDeviceInfo.TYPE_BLE_HEARING_AID,
+                        MAX_VOLUME,
+                        CURRENT_VOLUME,
+                        IS_VOLUME_FIXED,
+                        IS_SELECTED,
+                        null);
+        assertThat(bleHearingAid).isNotNull();
+        assertThat(bleHearingAid.getName())
                 .isEqualTo(mContext.getString(R.string.media_transfer_bt_device_mic_name));
     }
 }
