@@ -944,6 +944,16 @@ flag {
 }
 
 flag {
+    name: "media_compose_surface_effects"
+    namespace: "systemui"
+    description: "Add surface effects to the media composable"
+    bug: "360132530"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "media_controls_button_media3"
   namespace: "systemui"
   description: "Enable media action buttons updates using media3"
