@@ -238,6 +238,12 @@ object SceneWindowRootViewBinder {
         return ComposeView(context).apply {
             setSnapshotBinding {
                 accessibilityPaneTitle = viewModel.accessibilityTitle?.let(context::getString)
+                importantForAccessibility =
+                    if (viewModel.isImportantForAccessibility) {
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    } else {
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    }
             }
             setContent {
                 SceneContainerContainer(

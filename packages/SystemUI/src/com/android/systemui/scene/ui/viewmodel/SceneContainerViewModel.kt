@@ -172,8 +172,7 @@ constructor(
         @StringRes
         get() {
             if (accessibilityEnabled) {
-                val overlays = sceneInteractor.transitionState.currentOverlays
-                val topmostOverlay = if (overlays.isNotEmpty()) overlays.last() else null
+                val topmostOverlay = topmostCurrentOverlay
                 return when {
                     topmostOverlay == Overlays.NotificationsShade ->
                         R.string.accessibility_desc_notification_shade
@@ -195,6 +194,13 @@ constructor(
         desktopInteractor.useDesktopStatusBar
             .map { enabled -> enabled && StatusBarForDesktop.isEnabled }
             .hydratedStateOf(initialValue = false)
+
+    private val topmostCurrentOverlay: OverlayKey?
+        get() = sceneInteractor.transitionState.currentOverlays.lastOrNull()
+
+    /** Whether the container is important for accessibility. */
+    val isImportantForAccessibility: Boolean
+        get() = topmostCurrentOverlay != Overlays.Bouncer
 
     override suspend fun onActivated() {
         // Sends a MotionEventHandler to the owner of the view-model so they can report

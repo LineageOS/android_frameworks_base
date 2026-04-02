@@ -702,4 +702,28 @@ class SceneContainerViewModelTest : SysuiTestCase() {
             assertThat(underTest.accessibilityTitle)
                 .isEqualTo(R.string.accessibility_desc_quick_settings)
         }
+
+    @Test
+    fun isImportantForAccessibility_bouncerShowing_returnsFalse() =
+        kosmos.runTest {
+            fakeSceneDataSource.showOverlay(Overlays.Bouncer)
+
+            assertThat(underTest.isImportantForAccessibility).isFalse()
+        }
+
+    @Test
+    fun isImportantForAccessibility_bouncerNotShowing_returnsTrue() =
+        kosmos.runTest {
+            fakeSceneDataSource.showOverlay(Overlays.NotificationsShade)
+
+            assertThat(underTest.isImportantForAccessibility).isTrue()
+        }
+
+    @Test
+    fun isImportantForAccessibility_emptyOverlays_returnsTrue() =
+        kosmos.runTest {
+            fakeSceneDataSource.instantlyTransitionTo(overlays = emptySet())
+
+            assertThat(underTest.isImportantForAccessibility).isTrue()
+        }
 }
