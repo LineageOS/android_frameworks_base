@@ -50,6 +50,7 @@ import com.android.systemui.Dumpable;
 import com.android.systemui.Flags;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.statusbar.NotificationInteractionTracker;
 import com.android.systemui.statusbar.notification.collection.coordinator.BundleCoordinator;
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection;
@@ -73,7 +74,6 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.plugga
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager;
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.Pluggable;
 import com.android.systemui.statusbar.notification.collection.notifcollection.CollectionReadyForBuildListener;
-import com.android.systemui.statusbar.notification.shared.NmContextualDisplay;
 import com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt;
 import com.android.systemui.util.Assert;
 import com.android.systemui.util.NamedListenerSet;
@@ -805,7 +805,7 @@ public class ShadeListBuilder implements Dumpable, PipelineDumpable {
             }
         }
         // Add all BundleEntries to the list. They will be pruned later if they are empty.
-        if (NmContextualDisplay.isEnabled()) {
+        if (NmContextualDisplayLaunch.isEnabled()) {
             // maybe sure we pick up new dynamic bundles if they'd been added since the last run
             final List<BundleSpec> allBundleSpecs = mNotifBundler.getBundleSpecs();
             for (BundleSpec bundleSpec : allBundleSpecs) {

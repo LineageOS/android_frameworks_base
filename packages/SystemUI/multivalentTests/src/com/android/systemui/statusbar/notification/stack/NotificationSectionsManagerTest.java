@@ -39,6 +39,7 @@ import androidx.test.filters.SmallTest;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.notification.collection.BundleSpec;
@@ -46,7 +47,6 @@ import com.android.systemui.statusbar.notification.collection.render.MediaContai
 import com.android.systemui.statusbar.notification.collection.render.SectionHeaderController;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
-import com.android.systemui.statusbar.notification.shared.NmContextualDisplay;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 
 import org.junit.Before;
@@ -140,7 +140,7 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     public void testRoundAllBundles() {
         ExpandableNotificationRow be1 = mKosmos.createRowBundle(BundleSpec.Companion.getNEWS());
         ExpandableNotificationRow be2 = mKosmos.createRowBundle(
@@ -202,7 +202,7 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     public void testSilentSectionRounding_afterBundleRemoval() {
         ExpandableNotificationRow be1 = mKosmos.createRowBundle(BundleSpec.Companion.getNEWS());
         ExpandableNotificationRow silentSolo = mKosmos.createRow(
@@ -259,7 +259,7 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     public void testSiblingRoundingOnlyWithinSection() {
         ExpandableNotificationRow be1 = mKosmos.createRowBundle(BundleSpec.Companion.getNEWS());
         ExpandableNotificationRow silentSolo = mKosmos.createRow(

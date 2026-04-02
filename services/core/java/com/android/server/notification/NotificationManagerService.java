@@ -59,7 +59,6 @@ import static android.app.NotificationLoggingConstants.ERROR_XML_PARSING;
 import static android.app.NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED;
 import static android.app.NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED;
 import static android.app.NotificationManager.ACTION_CONSOLIDATED_NOTIFICATION_POLICY_CHANGED;
-import static android.app.NotificationManager.ACTION_DYNAMIC_BUNDLE_MODIFIED;
 import static android.app.NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED;
 import static android.app.NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED_INTERNAL;
 import static android.app.NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED;
@@ -69,12 +68,8 @@ import static android.app.NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_
 import static android.app.NotificationManager.ACTION_NOTIFICATION_POLICY_CHANGED;
 import static android.app.NotificationManager.ALLOWED_NAS_ADJUSTMENT_KEYS_CHANGED;
 import static android.app.NotificationManager.BUBBLE_PREFERENCE_ALL;
-import static android.app.NotificationManager.DYNAMIC_BUNDLE_MODIFICATION_TYPE_ADDED;
-import static android.app.NotificationManager.DYNAMIC_BUNDLE_MODIFICATION_TYPE_REMOVED;
 import static android.app.NotificationManager.EXTRA_AUTOMATIC_ZEN_RULE_ID;
 import static android.app.NotificationManager.EXTRA_AUTOMATIC_ZEN_RULE_STATUS;
-import static android.app.NotificationManager.EXTRA_DYNAMIC_BUNDLE;
-import static android.app.NotificationManager.EXTRA_DYNAMIC_BUNDLE_MODIFICATION_TYPE;
 import static android.app.NotificationManager.EXTRA_NOTIFICATION_POLICY;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
@@ -337,7 +332,6 @@ import android.service.notification.Adjustment;
 import android.service.notification.Condition;
 import android.service.notification.ConversationChannelWrapper;
 import android.service.notification.DeviceEffectsApplier;
-import android.service.notification.DynamicBundle;
 import android.service.notification.IConditionProvider;
 import android.service.notification.IDispatchCompletionListener;
 import android.service.notification.INotificationListener;
@@ -7607,97 +7601,6 @@ public class NotificationManagerService extends SystemService {
         }
 
         @Override
-        public List<DynamicBundle> getDynamicBundles(INotificationListener token, UserHandle user) {
-            if (token == null) {
-                assertCallerIsSystemOrSystemUiOrShell();
-            } else {
-                user = Binder.getCallingUserHandle();
-                final long identity = Binder.clearCallingIdentity();
-                try {
-                    synchronized (mNotificationLock) {
-                        mAssistants.checkServiceTokenLocked(token);
-                    }
-                } finally {
-                    Binder.restoreCallingIdentity(identity);
-                }
-            }
-            return new ArrayList<>(mAssistants.getDynamicBundles(user.getIdentifier()));
-        }
-
-        @Override
-        public void deleteDynamicBundle(INotificationListener token, int dynamicBundleId) {
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                // STOPSHIP(b/438704204): remove this check before teamfood
-                if (!isCallerSystemOrSystemUi()) {
-                    synchronized (mNotificationLock) {
-                        mAssistants.checkServiceTokenLocked(token);
-                    }
-                }
-                DynamicBundle existed = mAssistants.deleteDynamicBundle(
-                        Binder.getCallingUserHandle().getIdentifier(), dynamicBundleId);
-                if (existed != null) {
-                    setAssistantClassificationTypeState(dynamicBundleId, false);
-
-                    // TODO (b/452679429): Add event log?
-                    handleSavePolicyFile();
-                    // TODO (b/452679429): Handle multiuser
-                    getContext().sendBroadcastAsUser(
-                            new Intent(ACTION_DYNAMIC_BUNDLE_MODIFIED)
-                                    .putExtra(EXTRA_DYNAMIC_BUNDLE, existed)
-                                    .putExtra(EXTRA_DYNAMIC_BUNDLE_MODIFICATION_TYPE,
-                                            DYNAMIC_BUNDLE_MODIFICATION_TYPE_REMOVED)
-                                    .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
-                            UserHandle.ALL, STATUS_BAR_SERVICE);
-                }
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-        }
-
-        @Override
-        public void createDynamicBundle(INotificationListener token, int dynamicBundleType,
-                String bundleName) {
-            Preconditions.checkStringNotEmpty(bundleName);
-            Preconditions.checkArgumentInRange(dynamicBundleType,
-                    DynamicBundle.DYNAMIC_RANGE_START, DynamicBundle.DYNAMIC_RANGE_END,
-                    "Provided id outside of allowed range");
-
-            // limit length for legibility in the UI
-            if (bundleName.length() > 25) {
-                bundleName = bundleName.substring(0, 25);
-            }
-
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                // STOPSHIP(b/438704204): remove this check before teamfood
-                if (!isCallerSystemOrSystemUi()) {
-                    synchronized (mNotificationLock) {
-                        mAssistants.checkServiceTokenLocked(token);
-                    }
-                }
-                DynamicBundle created = mAssistants.createDynamicBundle(
-                        Binder.getCallingUserHandle().getIdentifier(),
-                        dynamicBundleType,
-                        bundleName);
-                if (created != null) {
-                    // TODO (b/452679429): Add event log?
-                    handleSavePolicyFile();
-                    // TODO (b/452679429): Handle multiuser
-                    getContext().sendBroadcastAsUser(
-                            new Intent(ACTION_DYNAMIC_BUNDLE_MODIFIED)
-                                    .putExtra(EXTRA_DYNAMIC_BUNDLE, created)
-                                    .putExtra(EXTRA_DYNAMIC_BUNDLE_MODIFICATION_TYPE,
-                                            DYNAMIC_BUNDLE_MODIFICATION_TYPE_ADDED)
-                                    .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
-                            UserHandle.ALL, STATUS_BAR_SERVICE);
-                }
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-        }
-
-        @Override
         public void applyEnqueuedAdjustmentFromAssistant(INotificationListener token,
                 Adjustment adjustment) {
             final long identity = Binder.clearCallingIdentity();
@@ -8341,8 +8244,7 @@ public class NotificationManagerService extends SystemService {
     private NotificationChannel getClassificationChannelLocked(NotificationRecord r,
             Bundle adjustments) {
         int type = adjustments.getInt(KEY_TYPE);
-        if ((type >= TYPE_PROMOTION && type <= TYPE_CONTENT_RECOMMENDATION)
-                || android.app.Flags.nmContextualDisplay()) {
+        if (type >= TYPE_PROMOTION && type <= TYPE_CONTENT_RECOMMENDATION) {
             NotificationChannel channel = mPreferencesHelper.getReservedChannel(
                     r.getSbn().getPackageName(), r.getUid(), type);
             if (channel == null) {
@@ -8368,7 +8270,7 @@ public class NotificationManagerService extends SystemService {
                     getContext().getString(R.string.news_notification_channel_label);
             case TYPE_SOCIAL_MEDIA ->
                     getContext().getString(R.string.social_notification_channel_label);
-            default -> mAssistants.getDynamicBundleName(userId, type);
+            default -> "";
         };
     }
 
@@ -13600,11 +13502,6 @@ public class NotificationManagerService extends SystemService {
 
         protected ComponentName mDefaultFromConfig = null;
 
-        // Map of user Id -> [dynamic bundle id -> DynamicBundle] for that user. User profiles share
-        // values with their parent user.
-        @GuardedBy("mLock")
-        private Map<Integer, ArrayMap<Integer,DynamicBundle>> mDynamicBundleMap = new ArrayMap<>();
-
         @Override
         protected void loadDefaultsFromConfig() {
             loadDefaultsFromConfig(true);
@@ -13760,13 +13657,6 @@ public class NotificationManagerService extends SystemService {
                 pw.println("      user " + userId + ": " + deniedAdjustmentsForUser(userId));
             }
 
-            if (android.app.Flags.nmContextualDisplay()) {
-                pw.println("    Dynamic bundle types: ");
-                for (int userId : mDynamicBundleMap.keySet()) {
-                    pw.println("      user " + userId + ": " + mDynamicBundleMap.get(userId));
-                }
-            }
-
             pw.println("    Disallowed adjustment pkg count: ");
             for (int userId : mAdjustmentKeyDeniedPackages.keySet()) {
                 pw.println("      user: " + userId + ": ");
@@ -13904,71 +13794,6 @@ public class NotificationManagerService extends SystemService {
                 }
             }
             return out;
-        }
-
-        protected DynamicBundle deleteDynamicBundle(@UserIdInt int userId, int dynamicBundleType) {
-            if (!android.app.Flags.nmContextualDisplay()) {
-                return null;
-            }
-            // profile users share dynamic bundles with their parent user
-            userId = getUserProfiles().getProfileParentId(userId, getContext());
-            synchronized (mLock) {
-                if (mDynamicBundleMap.containsKey(userId)) {
-                    return mDynamicBundleMap.get(userId).remove(dynamicBundleType);
-                }
-                return null;
-            }
-        }
-
-        protected DynamicBundle createDynamicBundle(@UserIdInt int userId, int dynamicBundleType,
-                String bundleName) {
-            if (!android.app.Flags.nmContextualDisplay()) {
-                return null;
-            }
-            // profile users share dynamic bundles with their parent user
-            userId = getUserProfiles().getProfileParentId(userId, getContext());
-            synchronized (mLock) {
-                mDynamicBundleMap.putIfAbsent(userId, new ArrayMap<>());
-                DynamicBundle db = new DynamicBundle(dynamicBundleType, bundleName);
-                if (mDynamicBundleMap.get(userId).containsKey(dynamicBundleType)) {
-                    return null;
-                }
-                if (mDynamicBundleMap.get(userId).put(dynamicBundleType, db) == null) {
-                    setAdjustmentKeySupportedState(userId, KEY_TYPE, true);
-                }
-                return db;
-            }
-        }
-
-        protected @Nullable String getDynamicBundleName(@UserIdInt int userId,
-                int dynamicBundleType) {
-            if (!android.app.Flags.nmContextualDisplay()) {
-                return null;
-            }
-            // profile users share dynamic bundles with their parent user
-            userId = getUserProfiles().getProfileParentId(userId, getContext());
-            synchronized (mLock) {
-                DynamicBundle db = mDynamicBundleMap.getOrDefault(userId, new ArrayMap<>())
-                        .get(dynamicBundleType);
-                if (db == null) {
-                    return null;
-                } else {
-                    return db.getBundleName();
-                }
-            }
-        }
-
-        protected Set<DynamicBundle> getDynamicBundles(@UserIdInt int userId) {
-            if (!android.app.Flags.nmContextualDisplay()) {
-                return new ArraySet<>();
-            }
-            // profile users share dynamic bundles with their parent user
-            userId = getUserProfiles().getProfileParentId(userId, getContext());
-            synchronized (mLock) {
-                Map<Integer, DynamicBundle> dbs =
-                        mDynamicBundleMap.getOrDefault(userId, new ArrayMap<>());
-                return new ArraySet<>(dbs.values());
-            }
         }
 
         protected void onNotificationsSeenLocked(ArrayList<NotificationRecord> records) {
@@ -14532,18 +14357,6 @@ public class NotificationManagerService extends SystemService {
                 // TAG_DENIED so we can properly migrate whether KEY_TYPE is enabled for work
                 // profiles
                 mNotificationRuleManager.writeLegacyBundleStorageTags(out);
-
-                if (android.app.Flags.nmContextualDisplay()) {
-                    for (int user : mDynamicBundleMap.keySet()) {
-                        for (DynamicBundle db : mDynamicBundleMap.get(user).values()) {
-                            out.startTag(null, TAG_BUNDLE);
-                            out.attributeInt(null, ATT_USER_ID, user);
-                            out.attributeInt(null, ATT_TYPE, db.getDynamicBundleType());
-                            out.attribute(null, ATT_NAME, db.getBundleName());
-                            out.endTag(null, TAG_BUNDLE);
-                        }
-                    }
-                }
             }
         }
 
@@ -14591,11 +14404,6 @@ public class NotificationManagerService extends SystemService {
                         mAdjustmentKeyDeniedPackages.put(user, userDeniedPackages);
                     }
                 }
-            } else if (android.app.Flags.nmContextualDisplay() && TAG_BUNDLE.equals(tag)) {
-                int user = XmlUtils.readIntAttribute(parser, ATT_USER_ID, USER_SYSTEM);
-                int type = XmlUtils.readIntAttribute(parser, ATT_TYPE);
-                String bundleName = XmlUtils.readStringAttribute(parser, ATT_NAME);
-                createDynamicBundle(user, type, bundleName);
             }
         }
 

@@ -353,7 +353,7 @@ package android.app {
 
   public final class NotificationChannel implements android.os.Parcelable {
     method @NonNull public android.app.NotificationChannel copy();
-    method @FlaggedApi("android.app.nm_contextual_display") public boolean isBundleChannel();
+    method @FlaggedApi("android.app.nm_contextual_display_launch") public boolean isBundleChannel();
     method public boolean isImportanceLockedByCriticalDeviceFunction();
     method public void lockFields(int);
     method public void setDeleted(boolean);

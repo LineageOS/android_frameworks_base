@@ -20,13 +20,11 @@ import android.app.NotificationChannel
 import android.content.Context
 import android.graphics.drawable.Icon
 import android.service.notification.Adjustment
-import android.service.notification.DynamicBundle
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.android.internal.R
-import com.android.systemui.statusbar.notification.stack.BUCKET_DYNAMIC_BUNDLE
 import com.android.systemui.statusbar.notification.stack.BUCKET_NEWS
 import com.android.systemui.statusbar.notification.stack.BUCKET_PROMO
 import com.android.systemui.statusbar.notification.stack.BUCKET_RECS
@@ -141,24 +139,6 @@ data class BundleSpec(
                 bucket = BUCKET_RECS,
                 bundleType = Adjustment.TYPE_CONTENT_RECOMMENDATION,
             )
-
-        fun fromDynamicBundle(dynamicBundle: DynamicBundle): BundleSpec {
-            return BundleSpec(
-                key =
-                    NotificationChannel.getChannelIdForBundleType(
-                        dynamicBundle.dynamicBundleType
-                    )!!,
-                titleText =
-                    BundleTitle.StringResource(R.string.promotional_notification_channel_label),
-                summaryText = dynamicBundle.bundleName,
-                icon =
-                    BundleIcon.DrawableResource(
-                        com.android.settingslib.R.drawable.ic_dynamic_bundle
-                    ),
-                bucket = BUCKET_DYNAMIC_BUNDLE,
-                bundleType = dynamicBundle.dynamicBundleType,
-            )
-        }
 
         /** Creates a bundle spec based on a bundle defined in a notification rule. */
         fun fromRuleBundle(ruleId: Int, bundleName: String?, bundleEmoji: String?): BundleSpec {

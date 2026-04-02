@@ -36,7 +36,6 @@ import com.android.systemui.statusbar.notification.dagger.PeopleHeader
 import com.android.systemui.statusbar.notification.dagger.SilentHeader
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
-import com.android.systemui.statusbar.notification.shared.NmContextualDisplay
 import com.android.systemui.statusbar.notification.stack.StackScrollAlgorithm.SectionProvider
 import com.android.systemui.statusbar.policy.ConfigurationController
 import javax.inject.Inject
@@ -258,7 +257,7 @@ internal constructor(
             noMoreLastChild.requestBottomRoundness(0f, SECTION)
         }
 
-        if (android.app.Flags.richOngoingImprovements() || NmContextualDisplay.isEnabled) {
+        if (android.app.Flags.richOngoingImprovements() || NmContextualDisplayLaunch.isEnabled) {
             for ((index, child) in children.withIndex()) {
                 if (child is ExpandableNotificationRow) {
                     if (android.app.Flags.richOngoingImprovements()) {
@@ -268,7 +267,7 @@ internal constructor(
                             child.requestRoundness(0f, 0f, GROUPING_DISABLED_SECTION)
                         }
                     }
-                    if (NmContextualDisplay.isEnabled) {
+                    if (NmContextualDisplayLaunch.isEnabled) {
                         if (child.entryAdapter.isBundle) {
                             child.requestRoundness(1f, 1f, BUNDLE)
                         }

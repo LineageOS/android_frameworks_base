@@ -699,9 +699,6 @@ public class PreferencesHelper implements RankingConfig {
     private @NonNull NotificationChannel addReservedChannelLocked(PackagePreferences p,
             String channelId, String label, String emoji) {
         NotificationChannel channel = new NotificationChannel(channelId, label, IMPORTANCE_LOW);
-        if (android.app.Flags.nmContextualDisplay()) {
-            channel.setIsBundleChannel(true);
-        }
         if (android.app.Flags.nmContextualDisplayLaunch()) {
             channel.setIsBundleChannel(true);
             channel.setEmoji(emoji);

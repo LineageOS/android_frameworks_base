@@ -62,6 +62,15 @@ import java.util.Objects;
 public final class NotificationRule implements Parcelable {
     private static final String TAG = "NotificationRule";
 
+    /**
+     * @hide
+     */
+    public static final int USER_RULE_ID_START = 100;
+    /**
+     * @hide
+     */
+    public static final int USER_RULE_ID_END = 200;
+
     // Rule ids 100-200 are reserved for user owned rules.
     /**
      * Reserved rule id for OS owned rule that highlights promoted notifications
@@ -93,7 +102,6 @@ public final class NotificationRule implements Parcelable {
     public static final String USER_ATTR = "user";
     private static final String ID_ATTR = "id";
     private static final String ENABLED_ATTR = "enabled";
-    private static final String NAME_ATTR = "name";
     private static final String EDIT_INTENT_ACTION_ATTR = "editIntentAction";
     private static final String CAN_BE_DISABLED_ATTR = "canBeDisabled";
 
