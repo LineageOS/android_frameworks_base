@@ -31,6 +31,7 @@ import static com.android.server.testutils.TestUtils.flushLoopers;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
@@ -47,6 +48,8 @@ import android.os.TestLooperManager;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.internal.util.function.QuadConsumer;
+import com.android.internal.util.function.TriConsumer;
 import com.android.server.display.DisplayAdapter;
 import com.android.server.display.DisplayDevice;
 
@@ -688,58 +691,114 @@ public class PersistentDataStoreTest {
         loadStore();
 
         // Remove the values
-        Map<Integer, Map<Key<?>, Object>> userData = getUserData();
-        for (Map.Entry<Integer, Map<Key<?>, Object>> userEntry : userData.entrySet()) {
-            for (Map.Entry<Key<?>, Object> entry : userEntry.getValue().entrySet()) {
-                Key key = entry.getKey();
-                boolean result = mDataStore.removeUserProperty(userEntry.getKey(), key);
-                assertTrue("Removing the property should return true: " + key.mName, result);
+        assertOnUserProperties((userSerial, key, value) -> {
+            if (mDataStore.getUserProperty(userSerial, key) == null) {
+                boolean result = mDataStore.removeUserProperty(userSerial, key);
+                assertFalse("Removing an absent value should return false: " + key.mName, result);
+            } else {
+                boolean result = mDataStore.removeUserProperty(userSerial, key);
+                assertTrue("Removing the user property should return true: " + key.mName, result);
             }
-        }
+        });
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            if (mDataStore.getDisplayProperty(userSerial, displayDevice, key) == null) {
+                boolean result = mDataStore.removeDisplayProperty(userSerial, displayDevice, key);
+                assertFalse("Removing an absent value should return false: " + key.mName, result);
+            } else {
+                boolean result = mDataStore.removeDisplayProperty(userSerial, displayDevice, key);
+                assertTrue("Removing the display property should return true: " + key.mName,
+                        result);
+            }
+        });
 
         PersistentDataStore newDataStore = saveAndLoadNewStore();
 
         // Verify the new store
-        for (Map.Entry<Integer, Map<Key<?>, Object>> userEntry : userData.entrySet()) {
-            for (Map.Entry<Key<?>, Object> entry : userEntry.getValue().entrySet()) {
-                Key key = entry.getKey();
-                assertNull("The value should be removed from the existing store: " + key.mName,
-                        mDataStore.getUserProperty(userEntry.getKey(), key));
+        assertOnUserProperties((userSerial, key, value) -> {
+            assertNull("The value should be removed from the existing store: " + key.mName,
+                    mDataStore.getUserProperty(userSerial, key));
 
-                boolean result = mDataStore.removeUserProperty(userEntry.getKey(), key);
-                assertFalse("Removing an absent value return false: " + key.mName, result);
+            boolean result = mDataStore.removeUserProperty(userSerial, key);
+            assertFalse("Removing an absent value should return false: " + key.mName, result);
 
-                assertNull("The property should be unset after a save/load cycle: " + key.mName,
-                        newDataStore.getUserProperty(userEntry.getKey(), key));
-            }
-        }
+            assertNull("The property should be unset after a save/load cycle: " + key.mName,
+                    newDataStore.getUserProperty(userSerial, key));
+        });
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            assertNull("The value should be removed from the existing store: " + key.mName,
+                    mDataStore.getDisplayProperty(userSerial, displayDevice, key));
+
+            boolean result = mDataStore.removeDisplayProperty(userSerial, displayDevice, key);
+            assertFalse("Removing an absent value should return false: " + key.mName, result);
+
+            assertNull("The property should be unset after a save/load cycle: " + key.mName,
+                    newDataStore.getDisplayProperty(userSerial, displayDevice, key));
+        });
     }
 
     @Test
-    public void testDisplayPropertyReturnsNull() {
+    public void testGetDisplayPropertyNoUniqueIdProvided() {
         loadStore();
-        for (Map.Entry<Integer, Map<String, Map<Key<?>, Object>>> userEntry :
-                getDisplayData().entrySet()) {
-            for (Map.Entry<String, Map<Key<?>, Object>> displayEntry :
-                    userEntry.getValue().entrySet()) {
-                for (Map.Entry<Key<?>, Object> entry : displayEntry.getValue().entrySet()) {
-                    Object result = mDataStore.getDisplayProperty(
-                            userEntry.getKey(), /* displayDevice= */ null, entry.getKey());
-                    assertNull("Null should be returned if display device is null", result);
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            Object result = mDataStore.getDisplayProperty(userSerial, /* displayDevice= */ null,
+                    key);
+            assertNull("Null should be returned if display device is null: " + key.mName,
+                    result);
 
-                    result = mDataStore.getDisplayProperty(userEntry.getKey(),
-                            createTestDisplayDevice(mDisplayAdapter, /* uniqueId= */ null),
-                            entry.getKey());
-                    assertNull("Null should be returned if unique ID is null", result);
+            result = mDataStore.getDisplayProperty(userSerial,
+                    createTestDisplayDevice(mDisplayAdapter, /* uniqueId= */ null), key);
+            assertNull("Null should be returned if unique ID is null: " + key.mName, result);
 
-                    result = mDataStore.getDisplayProperty(userEntry.getKey(),
-                            createTestDisplayDevice(mDisplayAdapter,
-                                    displayEntry.getKey(), /* hasStableUniqueId= */ false),
-                            entry.getKey());
-                    assertNull("Null should be returned if no stable unique ID", result);
-                }
-            }
-        }
+            result = mDataStore.getDisplayProperty(userSerial,
+                    createTestDisplayDevice(mDisplayAdapter,
+                            displayDevice.getUniqueId(), /* hasStableUniqueId= */ false), key);
+            assertNull("Null should be returned if no stable unique ID: " + key.mName, result);
+        });
+    }
+
+    @Test
+    public void testSetDisplayPropertyNoUniqueIdProvided() {
+        loadStore();
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            DisplayDevice badDisplayDevice = null;
+            boolean result = mDataStore.setDisplayProperty(userSerial, badDisplayDevice, key,
+                    value);
+            assertFalse("False should be returned if display device is null: " + key.mName, result);
+
+            badDisplayDevice = createTestDisplayDevice(mDisplayAdapter, /* uniqueId= */ null);
+            result = mDataStore.setDisplayProperty(userSerial, badDisplayDevice, key, value);
+            assertFalse("False should be returned if unique ID is null: " + key.mName, result);
+            assertNotEquals(
+                    "The value should not have been set if unique ID was null: " + key.mName, value,
+                    mDataStore.getDisplayProperty(userSerial, displayDevice, key));
+
+            badDisplayDevice = createTestDisplayDevice(mDisplayAdapter,
+                    displayDevice.getUniqueId(), /* hasStableUniqueId= */ false);
+            result = mDataStore.setDisplayProperty(userSerial, badDisplayDevice, key, value);
+            assertFalse("False should be returned if no stable unique ID: " + key.mName, result);
+            assertNotEquals(
+                    "The value should not have been set if no stable unique ID: " + key.mName,
+                    value, mDataStore.getDisplayProperty(userSerial, badDisplayDevice, key));
+        });
+    }
+
+    @Test
+    public void testRemoveDisplayPropertyNoUniqueIdProvided() {
+        loadStore();
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            boolean result = mDataStore.removeDisplayProperty(userSerial, /* displayDevice= */ null,
+                    key);
+            assertFalse("False should be returned if display device is null: " + key.mName, result);
+
+            result = mDataStore.removeDisplayProperty(userSerial,
+                    createTestDisplayDevice(mDisplayAdapter, /* uniqueId= */ null), key);
+            assertFalse("False should be returned if unique ID is null: " + key.mName, result);
+
+            result = mDataStore.removeDisplayProperty(userSerial,
+                    createTestDisplayDevice(mDisplayAdapter,
+                            displayDevice.getUniqueId(), /* hasStableUniqueId= */ false), key);
+            assertFalse("False should be returned if no stable unique ID: " + key.mName, result);
+        });
     }
 
     @Test
@@ -764,15 +823,15 @@ public class PersistentDataStoreTest {
         mDataStore.removeUserData(userSerial);
 
         for (Map.Entry<Key<?>, Object> entry : userData.entrySet()) {
-            assertNull("User data should have been removed: " + entry.getKey(),
+            assertNull("User data should have been removed: " + entry.getKey().mName,
                     mDataStore.getUserProperty(userSerial, entry.getKey()));
         }
         for (Map.Entry<String, Map<Key<?>, Object>> displayEntry : getDisplayData().get(
                 userSerial).entrySet()) {
             for (Map.Entry<Key<?>, Object> entry : displayEntry.getValue().entrySet()) {
-                assertNull("User display-specific data should have been removed: " + entry.getKey(),
-                        mDataStore.getDisplayProperty(userSerial,
-                                mDisplayDevices.get(displayEntry.getKey()), entry.getKey()));
+                assertNull("User display-specific data should have been removed: "
+                        + entry.getKey().mName, mDataStore.getDisplayProperty(userSerial,
+                        mDisplayDevices.get(displayEntry.getKey()), entry.getKey()));
             }
         }
     }
@@ -808,32 +867,20 @@ public class PersistentDataStoreTest {
     }
 
     private void verifyStoreEmpty() {
-        for (Map.Entry<Key<?>, Object> entry : getGlobalData().entrySet()) {
-            assertNull("Initial data store should be empty",
-                    mDataStore.getGlobalProperty(entry.getKey()));
+        for (Key<?> key : getGlobalData().keySet()) {
+            assertNull("Initial data store should be empty: " + key.mName,
+                    mDataStore.getGlobalProperty(key));
         }
-        for (Map.Entry<Integer, Map<Key<?>, Object>> userEntry : getUserData().entrySet()) {
-            for (Map.Entry<Key<?>, Object> entry : userEntry.getValue().entrySet()) {
-                assertNull("Initial data store should be empty",
-                        mDataStore.getUserProperty(userEntry.getKey(), entry.getKey()));
-            }
-        }
-        for (Map.Entry<Integer, Map<String, Map<Key<?>, Object>>> userEntry :
-                getDisplayData().entrySet()) {
-            for (Map.Entry<String, Map<Key<?>, Object>> displayEntry :
-                    userEntry.getValue().entrySet()) {
-                for (Key<?> key : displayEntry.getValue().keySet()) {
-                    assertNull("Initial data store should be empty",
-                            mDataStore.getDisplayProperty(userEntry.getKey(),
-                                    mDisplayDevices.get(displayEntry.getKey()), key));
-                }
-            }
-        }
+        assertOnUserProperties((userSerial, key, value) -> assertNull(
+                "Initial data store should be empty: " + key.mName,
+                mDataStore.getUserProperty(userSerial, key)));
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> assertNull(
+                "Initial data store should be empty: " + key.mName,
+                mDataStore.getDisplayProperty(userSerial, displayDevice, key)));
     }
 
     private void testSaveAndRestore() {
         // Set new values
-
         Map<Key<?>, Object> globalData = getGlobalData();
         for (Map.Entry<Key<?>, Object> entry : globalData.entrySet()) {
             Key key = entry.getKey();
@@ -842,39 +889,20 @@ public class PersistentDataStoreTest {
             assertTrue("Setting the property should return true: " + key.mName + " " + value,
                     result);
         }
-
-        Map<Integer, Map<Key<?>, Object>> userData = getUserData();
-        for (Map.Entry<Integer, Map<Key<?>, Object>> userEntry : userData.entrySet()) {
-            for (Map.Entry<Key<?>, Object> entry : userEntry.getValue().entrySet()) {
-                Key key = entry.getKey();
-                Object value = entry.getValue();
-                boolean result = mDataStore.setUserProperty(userEntry.getKey(), key, value);
-                assertTrue("Setting the property should return true: " + key.mName + " " + value,
-                        result);
-            }
-        }
-
-        Map<Integer, Map<String, Map<Key<?>, Object>>> displayData = getDisplayData();
-        for (Map.Entry<Integer, Map<String, Map<Key<?>, Object>>> userEntry :
-                displayData.entrySet()) {
-            for (Map.Entry<String, Map<Key<?>, Object>> displayEntry :
-                    userEntry.getValue().entrySet()) {
-                for (Map.Entry<Key<?>, Object> entry : displayEntry.getValue().entrySet()) {
-                    Key key = entry.getKey();
-                    Object value = entry.getValue();
-                    boolean result = mDataStore.setDisplayProperty(userEntry.getKey(),
-                            mDisplayDevices.get(displayEntry.getKey()), key, value);
-                    assertTrue(
-                            "Setting the property should return true: " + key.mName + " " + value,
-                            result);
-                }
-            }
-        }
+        assertOnUserProperties((userSerial, key, value) -> {
+            boolean result = mDataStore.setUserProperty(userSerial, key, value);
+            assertTrue("Setting the property should return true: " + key.mName + " " + value,
+                    result);
+        });
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            boolean result = mDataStore.setDisplayProperty(userSerial, displayDevice, key, value);
+            assertTrue("Setting the property should return true: " + key.mName + " " + value,
+                    result);
+        });
 
         PersistentDataStore newDataStore = saveAndLoadNewStore();
 
         // Verify the new store
-
         for (Map.Entry<Key<?>, Object> entry : globalData.entrySet()) {
             Key key = entry.getKey();
             Object value = entry.getValue();
@@ -889,52 +917,31 @@ public class PersistentDataStoreTest {
                     "The new value should be restored after a save/load cycle: " + key.mName + " "
                             + value, value, newDataStore.getGlobalProperty(key));
         }
+        assertOnUserProperties((userSerial, key, value) -> {
+            assertEquals("The new value should be saved in the existing store: " + key.mName + " "
+                    + value, value, mDataStore.getUserProperty(userSerial, key));
 
-        for (Map.Entry<Integer, Map<Key<?>, Object>> userEntry : userData.entrySet()) {
-            for (Map.Entry<Key<?>, Object> entry : userEntry.getValue().entrySet()) {
-                Key key = entry.getKey();
-                Object value = entry.getValue();
-                assertEquals(
-                        "The new value should be saved in the existing store: " + key.mName + " "
-                                + value, value,
-                        mDataStore.getUserProperty(userEntry.getKey(), key));
+            boolean result = mDataStore.setUserProperty(userSerial, key, value);
+            assertFalse("Setting the same value should return false: " + key.mName + " " + value,
+                    result);
 
-                boolean result = mDataStore.setUserProperty(userEntry.getKey(), key, value);
-                assertFalse(
-                        "Setting the same value should return false: " + key.mName + " " + value,
-                        result);
+            assertEquals(
+                    "The new value should be restored after a save/load cycle: " + key.mName + " "
+                            + value, value, newDataStore.getUserProperty(userSerial, key));
+        });
+        assertOnDisplayProperties((userSerial, displayDevice, key, value) -> {
+            assertEquals("The new value should be saved in the existing store: " + key.mName + " "
+                    + value, value, mDataStore.getDisplayProperty(userSerial, displayDevice, key));
 
-                assertEquals(
-                        "The new value should be restored after a save/load cycle: " + key.mName
-                                + " " + value, value,
-                        newDataStore.getUserProperty(userEntry.getKey(), key));
-            }
-        }
+            boolean result = mDataStore.setDisplayProperty(userSerial, displayDevice, key, value);
+            assertFalse("Setting the same value should return false: " + key.mName + " " + value,
+                    result);
 
-        for (Map.Entry<Integer, Map<String, Map<Key<?>, Object>>> userEntry :
-                displayData.entrySet()) {
-            for (Map.Entry<String, Map<Key<?>, Object>> displayEntry :
-                    userEntry.getValue().entrySet()) {
-                for (Map.Entry<Key<?>, Object> entry : displayEntry.getValue().entrySet()) {
-                    Key key = entry.getKey();
-                    Object value = entry.getValue();
-                    assertEquals("The new value should be saved in the existing store: " + key.mName
-                            + " " + value, value, mDataStore.getDisplayProperty(userEntry.getKey(),
-                            mDisplayDevices.get(displayEntry.getKey()), key));
-
-                    boolean result = mDataStore.setDisplayProperty(userEntry.getKey(),
-                            mDisplayDevices.get(displayEntry.getKey()), key, value);
-                    assertFalse("Setting the same value should return false: " + key.mName + " "
-                            + value, result);
-
-                    assertEquals(
-                            "The new value should be restored after a save/load cycle: " + key.mName
-                                    + " " + value, value,
-                            newDataStore.getDisplayProperty(userEntry.getKey(),
-                                    mDisplayDevices.get(displayEntry.getKey()), key));
-                }
-            }
-        }
+            assertEquals(
+                    "The new value should be restored after a save/load cycle: " + key.mName + " "
+                            + value, value,
+                    newDataStore.getDisplayProperty(userSerial, displayDevice, key));
+        });
     }
 
     private void loadStore() {
@@ -961,5 +968,27 @@ public class PersistentDataStoreTest {
         ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
         newInjector.setReadStream(bais);
         return newDataStore;
+    }
+
+    private void assertOnUserProperties(TriConsumer<Integer, Key, Object> assertion) {
+        for (Map.Entry<Integer, Map<Key<?>, Object>> userEntry : getUserData().entrySet()) {
+            for (Map.Entry<Key<?>, Object> entry : userEntry.getValue().entrySet()) {
+                assertion.accept(userEntry.getKey(), entry.getKey(), entry.getValue());
+            }
+        }
+    }
+
+    private void assertOnDisplayProperties(
+            QuadConsumer<Integer, DisplayDevice, Key, Object> assertion) {
+        for (Map.Entry<Integer, Map<String, Map<Key<?>, Object>>> userEntry :
+                getDisplayData().entrySet()) {
+            for (Map.Entry<String, Map<Key<?>, Object>> displayEntry :
+                    userEntry.getValue().entrySet()) {
+                for (Map.Entry<Key<?>, Object> entry : displayEntry.getValue().entrySet()) {
+                    assertion.accept(userEntry.getKey(), mDisplayDevices.get(displayEntry.getKey()),
+                            entry.getKey(), entry.getValue());
+                }
+            }
+        }
     }
 }
