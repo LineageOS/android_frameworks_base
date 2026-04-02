@@ -16,9 +16,12 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.MailAppHelper
@@ -34,18 +37,29 @@ abstract class EnterDesktopViaMenuOfStaticOverviewTask : TestScenarioBase() {
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val tapl = LauncherInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
+    private val device = UiDevice.getInstance(instrumentation)
     private val mailApp = MailAppHelper(instrumentation)
 
     private lateinit var overview: BaseOverview
 
     @Before
     fun setup() {
-        mailApp.open()
+        mailApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
+        // Go to home first to verify minimized fullscreen task will still be able to transition
+        // to desktop
+        device.pressHome()
         overview = Utils.switchToOverview(tapl, wmHelper)
     }
 
     @Test
     open fun desktopViaMenuOfStaticOverviewTask() {
+        overview.scrollForwardByOneTask()
         overview.getCurrentTask().tapMenu().tapDesktopMenuItem()
     }
 
