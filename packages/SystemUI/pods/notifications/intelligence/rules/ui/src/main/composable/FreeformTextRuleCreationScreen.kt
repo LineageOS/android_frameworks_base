@@ -40,6 +40,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.Action
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleFreeformTextCreationViewModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RulesScreenViewState
 import com.android.systemui.res.R
+import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 import kotlinx.coroutines.launch
 
 /** Screen allowing the user to input freeform text in order to generate a new notification rule. */
@@ -61,6 +62,7 @@ fun FreeformTextRuleCreationScreen(
         )
 
         FreeformTextArea(
+            selectedUserId = viewModel.selectedUserId,
             action = viewModel.selectedAction,
             textFieldState = viewModel.enteredText,
             isLoadingIndicatorVisible = viewModel.isLoadingIndicatorVisible,
@@ -89,6 +91,7 @@ fun FreeformTextRuleCreationScreen(
 
 @Composable
 private fun FreeformTextArea(
+    selectedUserId: Int,
     action: ActionModel,
     textFieldState: TextFieldState,
     isLoadingIndicatorVisible: Boolean,
@@ -109,11 +112,13 @@ private fun FreeformTextArea(
             )
         }
 
-        TextField(
-            textFieldState,
-            enabled = !isLoadingIndicatorVisible,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-        )
+        SelectedUserAwareInputConnection(selectedUserId) {
+            TextField(
+                textFieldState,
+                enabled = !isLoadingIndicatorVisible,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+        }
 
         if (isErrorVisible) {
             ErrorMessage(

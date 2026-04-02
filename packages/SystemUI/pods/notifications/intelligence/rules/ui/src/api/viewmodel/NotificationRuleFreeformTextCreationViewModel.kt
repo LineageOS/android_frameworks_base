@@ -21,12 +21,15 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.Action
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 
 /** View model for the screen allowing a user to input freeform text in order to create a rule. */
-public interface NotificationRuleFreeformTextCreationViewModel {
+interface NotificationRuleFreeformTextCreationViewModel {
+    /** The currently-selected user ID. */
+    val selectedUserId: Int
+
     /** The currently-selected action on the screen. */
-    public var selectedAction: ActionModel
+    var selectedAction: ActionModel
 
     /** The currently-inputted text on the screen. */
-    public val enteredText: TextFieldState
+    val enteredText: TextFieldState
 
     /**
      * True if the user's freeform text has been sent for processing and SysUI awaits a response.
@@ -36,13 +39,13 @@ public interface NotificationRuleFreeformTextCreationViewModel {
     val isErrorVisible: Boolean
 
     /** Creates a draft rule based on the freeform text inputted by the user. */
-    public suspend fun createDraftRuleFromFreeformText()
+    suspend fun createDraftRuleFromFreeformText()
 
     /** Cancels any pending requests. */
-    public fun cancelRequest()
+    fun cancelRequest()
 
-    public interface Factory {
-        public fun create(
+    interface Factory {
+        fun create(
             onNavigateToEditScreen: (DraftRuleModel) -> Unit
         ): NotificationRuleFreeformTextCreationViewModel
     }

@@ -16,18 +16,19 @@
 
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
+import android.annotation.UserIdInt
 import android.os.UserHandle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRulesRepository
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ResponseModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -40,9 +41,17 @@ class NotificationRulesInteractorImpl
 @Inject
 constructor(
     private val repository: NotificationRulesRepository,
+    selectedUserInteractor: SelectedUserInteractor,
     private val userLockedInteractor: UserLockedInteractor,
     @Background private val backgroundScope: CoroutineScope,
-) : NotificationRulesInteractor, CoreStartable {
+) :
+    NotificationRulesInteractor,
+    CoreStartable,
+    HydratedActivatable(traceName = "NotificationRulesInteractorImpl") {
+    @get:UserIdInt
+    override val selectedUserId by
+        selectedUserInteractor.selectedUser.hydratedStateOf(initialValue = 0)
+
     override val customRules: List<RuleModel>
         get() = repository.rules.filter { !it.isSystemRule }
 
@@ -54,6 +63,8 @@ constructor(
         if (!NmContextualDisplayLaunch.isEnabled) {
             return
         }
+
+        backgroundScope.launch { activate() }
 
         backgroundScope.launch {
             // Some information (like contact information) is only available after first unlock, so

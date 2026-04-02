@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import com.android.systemui.res.R
+import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 import kotlinx.coroutines.launch
 
 /** Represents search results that should be shown in a tab with the given [title]. */
@@ -64,6 +65,7 @@ data class SearchResultsPage<T>(@StringRes val title: Int, val results: List<T>)
  * A generic composable supporting an edit screen for a particular type [T]. The screen shows the
  * currently-selected set of items *and* lets the user search for items to add or remove them.
  *
+ * @param selectedUserId the currently-selected user ID.
  * @param allSearchResults a list of full search results, shown when the user first opens the search
  *   box but hasn't typed a query yet. If null, no default results will be shown.
  * @param fetchSearchResults a function that fetches the relevant search results based on the
@@ -74,6 +76,7 @@ data class SearchResultsPage<T>(@StringRes val title: Int, val results: List<T>)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> EditScreenWithSearch(
+    selectedUserId: Int,
     title: String,
     initialSelection: List<T>,
     onSelectionSaved: (List<T>) -> Unit,
@@ -102,19 +105,21 @@ fun <T> EditScreenWithSearch(
         }
     val inputField =
         @Composable {
-            SearchBarDefaults.InputField(
-                textFieldState = textFieldState,
-                searchBarState = searchBarState,
-                onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.notification_rules_search),
-                        // Use `clearAndSetSemantics` because `ExpandedFullScreenSearchBar` will
-                        // handle accessibility for us.
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                },
-            )
+            SelectedUserAwareInputConnection(selectedUserId) {
+                SearchBarDefaults.InputField(
+                    textFieldState = textFieldState,
+                    searchBarState = searchBarState,
+                    onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.notification_rules_search),
+                            // Use `clearAndSetSemantics` because `ExpandedFullScreenSearchBar` will
+                            // handle accessibility for us.
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    },
+                )
+            }
         }
 
     EditScreen(

@@ -34,6 +34,9 @@ constructor(
     private val interactor: NotificationRulesInteractor,
     @Assisted private val onNavigateToEditScreen: (DraftRuleModel) -> Unit,
 ) : NotificationRuleFreeformTextCreationViewModel {
+    override val selectedUserId: Int
+        get() = interactor.selectedUserId
+
     // These items are stored in the view model so that they're retained even when going between
     // different pages (e.g. editing the action then coming back, editing the rule then coming back)
     override var selectedAction: ActionModel by mutableStateOf(ActionModel.Highlight)

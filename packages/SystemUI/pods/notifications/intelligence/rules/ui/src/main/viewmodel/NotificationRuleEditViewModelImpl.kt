@@ -72,6 +72,9 @@ constructor(
 ) : NotificationRuleEditViewModel {
     private val logger = Logger(logBuffer, "EditViewModel")
 
+    override val selectedUserId: Int
+        get() = rulesInteractor.selectedUserId
+
     override var rule: DraftRuleModel by mutableStateOf(startingRule)
 
     override var isErrorVisible: Boolean by mutableStateOf(false)

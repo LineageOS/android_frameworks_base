@@ -29,6 +29,9 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.Person
 
 /** A view model for editing a specific notification rule. Work-in-progress. */
 interface NotificationRuleEditViewModel {
+    /** The currently-selected user ID. */
+    val selectedUserId: Int
+
     /** The rule being edited or created. */
     var rule: DraftRuleModel
 

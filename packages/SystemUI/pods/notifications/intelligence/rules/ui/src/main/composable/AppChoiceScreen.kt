@@ -69,6 +69,7 @@ fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissReq
         }
 
     EditScreenWithSearch(
+        selectedUserId = viewModel.selectedUserId,
         title = stringResource(R.string.notification_rules_field_app),
         initialSelection = initialSelection,
         onSelectionSaved = { viewState.onAppsSaved(it) },

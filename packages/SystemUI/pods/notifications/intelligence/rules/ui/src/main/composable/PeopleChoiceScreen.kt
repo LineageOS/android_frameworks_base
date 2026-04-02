@@ -56,6 +56,7 @@ fun PeopleChoiceScreen(
         }
 
     EditScreenWithSearch(
+        selectedUserId = viewModel.selectedUserId,
         title = stringResource(R.string.notification_rules_field_people),
         initialSelection = initialSelection,
         onSelectionSaved = { viewState.onPeopleSaved(it) },
