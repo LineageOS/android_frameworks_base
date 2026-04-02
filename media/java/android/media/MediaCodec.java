@@ -5344,10 +5344,10 @@ final public class MediaCodec {
      * called.
      *<p>
      * The value is an Integer object containing the value 1 to enable or the value 0 to disable.
+     * Once a frame has been rendered, changing this parameter has no effect until a
+     * subsequent {@link #flush} or {@link #stop}/{@link #start}.
      *<p>
-     * The default for this parameter is <b>enabled</b>. Once a frame has been rendered, changing
-     * this parameter has no effect until a subsequent {@link #flush} or
-     * {@link #stop}/{@link #start}.
+     * If this parameter isn't set, the OEM determines the behavior for the device.
      *
      * @see #setParameters(Bundle)
      */
