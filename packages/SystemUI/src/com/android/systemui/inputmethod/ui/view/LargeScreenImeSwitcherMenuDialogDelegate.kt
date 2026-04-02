@@ -143,7 +143,8 @@ constructor(
     private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int): Int {
         val gravity =
             when (entryPoint) {
-                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP ->
+                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS ->
                     Gravity.TOP or Gravity.END
                 else -> Gravity.BOTTOM or Gravity.END
             }
