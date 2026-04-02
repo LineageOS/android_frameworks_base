@@ -65,6 +65,7 @@ final class TestGraphElements {
         private final boolean mHasForegroundActivities;
         private final boolean mHasExecutingServices;
         private final boolean mIsReceivingBroadcast;
+        private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasIntrinsicImplicitCpuTime;
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
@@ -77,7 +78,8 @@ final class TestGraphElements {
                 boolean cachedCompatChangeCameraMicrophoneCapability,
                 boolean cachedCompatChangeProcessCapability, boolean isCurAllowListed,
                 boolean hasForegroundActivities, boolean hasExecutingServices,
-                boolean isReceivingBroadcast, boolean hasIntrinsicImplicitCpuTime, int maxAdj,
+                boolean isReceivingBroadcast, boolean isRunningRemoteAnimation,
+                boolean hasIntrinsicImplicitCpuTime, int maxAdj,
                 @ProcessState int curProcState, ArrayList<TestServiceRecord> services) {
             super(mock(ProcessRecordInternal.class));
             mIsProcessRunning = isProcessRunning;
@@ -91,6 +93,7 @@ final class TestGraphElements {
             mHasForegroundActivities = hasForegroundActivities;
             mHasExecutingServices = hasExecutingServices;
             mIsReceivingBroadcast = isReceivingBroadcast;
+            mIsRunningRemoteAnimation = isRunningRemoteAnimation;
             mHasIntrinsicImplicitCpuTime = hasIntrinsicImplicitCpuTime;
             mMaxAdj = maxAdj;
             mCurProcState = curProcState;
@@ -166,6 +169,11 @@ final class TestGraphElements {
         }
 
         @Override
+        boolean isRunningRemoteAnimation() {
+            return mIsRunningRemoteAnimation;
+        }
+
+        @Override
         boolean hasIntrinsicImplicitCpuTime() {
             return mHasIntrinsicImplicitCpuTime;
         }
@@ -213,6 +221,7 @@ final class TestGraphElements {
             private boolean mHasForegroundActivities = false;
             private boolean mHasExecutingServices = false;
             private boolean mIsReceivingBroadcast = false;
+            private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasIntrinsicImplicitCpuTime = false;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
@@ -268,6 +277,11 @@ final class TestGraphElements {
                 return this;
             }
 
+            Builder withRunningRemoteAnimation(boolean isRunningRemoteAnimation) {
+                mIsRunningRemoteAnimation = isRunningRemoteAnimation;
+                return this;
+            }
+
             Builder withHasIntrinsicImplicitCpuTime(boolean hasIntrinsicImplicitCpuTime) {
                 mHasIntrinsicImplicitCpuTime = hasIntrinsicImplicitCpuTime;
                 return this;
@@ -294,7 +308,8 @@ final class TestGraphElements {
                         mCachedCompatChangeCameraMicrophoneCapability,
                         mCachedCompatChangeProcessCapability, mIsCurAllowListed,
                         mHasForegroundActivities, mHasExecutingServices, mIsReceivingBroadcast,
-                        mHasIntrinsicImplicitCpuTime, mMaxAdj, mCurProcState, mServices);
+                        mIsRunningRemoteAnimation, mHasIntrinsicImplicitCpuTime, mMaxAdj,
+                        mCurProcState, mServices);
             }
         }
     }

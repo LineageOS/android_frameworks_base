@@ -265,4 +265,28 @@ public class ProcStateControllerTest {
         assertThat(ProcStateController.evaluateTopPolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
+
+    @Test
+    public void testEvaluateRunningRemoteAnimationPolicy_Running() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withRunningRemoteAnimation(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateRunningRemoteAnimationPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+    }
+
+    @Test
+    public void testEvaluateRunningRemoteAnimationPolicy_NotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder().build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateRunningRemoteAnimationPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
 }

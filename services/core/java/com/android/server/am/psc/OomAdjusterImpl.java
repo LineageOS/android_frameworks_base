@@ -1354,11 +1354,14 @@ public class OomAdjusterImpl extends OomAdjuster {
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making top: " + app);
             }
+            // LINT.IfChange(computeOomAdjLSP_isRunningRemoteAnimation)
         } else if (app.isRunningRemoteAnimation()) {
             adj = VISIBLE_APP_ADJ;
             schedGroup = SCHED_GROUP_TOP_APP;
             app.setAdjType("running-remote-anim");
             procState = PROCESS_STATE_CUR_TOP;
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateRunningRemoteAnimationPolicy)
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making running remote anim: " + app);
             }

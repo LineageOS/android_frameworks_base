@@ -207,7 +207,9 @@ final class ProcStateController {
 
         // Evaluate all the policies and return the minimum result.
         // TODO: b/479360024 - Implement other policies.
-        return evaluateTopPolicy(edge, globalArgs);
+        int result = evaluateTopPolicy(edge, globalArgs);
+        result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
+        return result;
     }
 
     /**
@@ -231,6 +233,23 @@ final class ProcStateController {
     // LINT.ThenChange(
     //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopState|
     //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopSleepingState)
+
+    /**
+     * Evaluates the {@link ProcessState} for a process that is running a remote animation.
+     *
+     * <p>Processes running remote animations are prioritized and typically assigned a top-level
+     * process state to ensure smooth performance during transitions.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateRunningRemoteAnimationPolicy)
+    static @ProcessState int evaluateRunningRemoteAnimationPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget().isRunningRemoteAnimation()) {
+            return globalArgs.getProcessStateCurTop();
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to

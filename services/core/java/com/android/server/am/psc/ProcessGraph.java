@@ -488,6 +488,10 @@ final class ProcessGraph {
             return uidRec != null && uidRec.isCurAllowListed();
         }
 
+        boolean isRunningRemoteAnimation() {
+            return mProc.isRunningRemoteAnimation();
+        }
+
         boolean isReceivingBroadcast() {
             return mProc.getReceivers().isReceivingBroadcast();
         }
