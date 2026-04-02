@@ -22,7 +22,6 @@ import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_UNRESIZEABLE;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
-import static android.service.dreams.Flags.FLAG_DREAMS_QUERY_APPLICATION_INFO;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
@@ -2090,8 +2089,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     private static final int DREAM_PID = 2000;
 
     @Test
-    @EnableFlags(FLAG_DREAMS_QUERY_APPLICATION_INFO)
-    public void startDreamActivity_flagEnabled_usesFreshApplicationInfo() throws Exception {
+    public void startDreamActivity_usesFreshApplicationInfo() throws Exception {
         // Depends on the mocked package manager set in SystemServicesTestRule#setUpLocalServices.
         final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
         // Setup mocks for fresh app info
@@ -2127,39 +2125,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(FLAG_DREAMS_QUERY_APPLICATION_INFO)
-    public void startDreamActivity_flagDisabled_usesProcessApplicationInfo() throws Exception {
-        // Depends on the mocked package manager set in SystemServicesTestRule#setUpLocalServices.
-        final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
-
-        // Setup process with its app info
-        final ApplicationInfo processAppInfo = new ApplicationInfo();
-        processAppInfo.packageName = DREAM_PACKAGE_NAME;
-        processAppInfo.uid = DREAM_UID;
-        processAppInfo.flags = ApplicationInfo.FLAG_PERSISTENT;
-        setupDreamProcess(DREAM_PACKAGE_NAME, DREAM_UID, DREAM_PID, processAppInfo);
-
-        // Capture what is passed to ActivityStarter
-        final ActivityStarter starter = setupStarterMock();
-
-        // Call the method
-        final Intent intent = new Intent().setPackage(DREAM_PACKAGE_NAME);
-        final IAppTask task = mAtm.mInternal.startDreamActivity(intent, DREAM_UID, DREAM_PID);
-
-        // Verify
-        assertNotNull("startDreamActivity should return a non-null task", task);
-        verify(pmi, never()).getApplicationInfo(anyString(), anyInt(), anyInt(), anyInt());
-        final ArgumentCaptor<ActivityInfo> activityInfoCaptor =
-                ArgumentCaptor.forClass(ActivityInfo.class);
-        verify(starter).setActivityInfo(activityInfoCaptor.capture());
-        final ApplicationInfo usedAppInfo = activityInfoCaptor.getValue().applicationInfo;
-        assertEquals("Process's ApplicationInfo should be used",
-                processAppInfo.flags, usedAppInfo.flags);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DREAMS_QUERY_APPLICATION_INFO)
-    public void startDreamActivity_flagEnabled_noProcess_returnsNull() {
+    public void startDreamActivity_noProcess_returnsNull() {
         // No process is set up, so getProcess will return null.
 
         // Call and verify
@@ -2168,8 +2134,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_DREAMS_QUERY_APPLICATION_INFO)
-    public void startDreamActivity_flagEnabled_noAppInfo_returnsNull() {
+    public void startDreamActivity_noAppInfo_returnsNull() {
         // Depends on the mocked package manager set in SystemServicesTestRule#setUpLocalServices.
         final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
         final int userId = UserHandle.getUserId(DREAM_UID);
