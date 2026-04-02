@@ -15,4 +15,4 @@ per-file ComponentCallbacksController = charlesccchen@google.com
 per-file AttributionSource* = file:/core/java/android/permission/OWNERS
 per-file Broadcast* = file:/BROADCASTS_OWNERS
 per-file ComponentCallbacks*.java = file:/PERFORMANCE_OWNERS
-per-file Clip*.java = file:/services/core/java/com/android/server/clipboard/OWNERS
+per-file *Clip* = file:/services/core/java/com/android/server/clipboard/OWNERS
