@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.hierarchy.updates
 
+import android.window.WindowContainerToken
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_CHILDREN
 import java.util.BitSet
@@ -74,6 +75,18 @@ class HierarchySnapshot {
         for (container in containers) {
             snapshots[container] = SavedContainerState(container)
         }
+    }
+
+    /**
+     * Returns the container in the pre-update snapshot with the given token.
+     */
+    fun getContainer(token: WindowContainerToken): Container? {
+        for (container in preUpdateContainers) {
+            if (container.token == token) {
+                return container
+            }
+        }
+        return null
     }
 
     /**

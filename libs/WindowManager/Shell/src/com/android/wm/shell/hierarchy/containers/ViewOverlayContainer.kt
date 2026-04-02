@@ -28,7 +28,6 @@ import android.view.WindowlessWindowManager
 import android.window.WindowContainerToken
 import androidx.core.graphics.toRect
 import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 
 typealias RootViewSupplier = (Context, ViewOverlayContainer) -> View

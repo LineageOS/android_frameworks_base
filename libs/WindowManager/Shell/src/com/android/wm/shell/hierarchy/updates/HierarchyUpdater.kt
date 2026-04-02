@@ -43,6 +43,7 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.modes.FormFactorModes
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.NULL_SURFACE_TRANSACTION
 import com.android.wm.shell.hierarchy.properties.ActivityContainerProperties
 import com.android.wm.shell.hierarchy.properties.ContainerProperties
 import com.android.wm.shell.hierarchy.properties.DeviceState
@@ -125,10 +126,9 @@ class HierarchyUpdater(
 
         // If a transaction was not provided, then create one now for convenience and apply it
         // after notifying the modes
-        var preTransitTx: SurfaceControl.Transaction? = null
-        if (updateContext.preTransitionTx == null) {
-            preTransitTx = SurfaceControl.Transaction()
-            updateContext.preTransitionTx = preTransitTx
+        val applyStartTx = (updateContext.preTransitionTx == NULL_SURFACE_TRANSACTION)
+        if (updateContext.preTransitionTx == NULL_SURFACE_TRANSACTION) {
+            updateContext.preTransitionTx = SurfaceControl.Transaction()
         }
 
         // Iterate the pre-existing containers from bottom-up to notify old modes that their
@@ -227,8 +227,10 @@ class HierarchyUpdater(
         }
         updaterTestHook?.onModesNotified()
 
-        // Apply the tx created above if necessary
-        preTransitTx?.apply()
+        // Apply the tx created above if one was created inline above
+        if (applyStartTx) {
+            updateContext.preTransitionTx.apply()
+        }
 
         // Dump the container requested, or the full hierarchy
         if (updateContext.dumpOnlyContainer != null) {

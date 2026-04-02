@@ -28,7 +28,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.util.Log
 import android.view.Gravity
-import android.window.TransitionInfo
 import android.view.SurfaceControl
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -39,6 +38,7 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.window.TaskCreationParams
+import android.window.TransitionInfo
 import android.window.WindowAnimationState
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
@@ -206,7 +206,7 @@ class SplitMode(
         val newBounds = RectF(overlay.props.bounds)
         newBounds.offset(100f, 100f)
 
-        val tx = updateContext.preTransitionTx!!
+        val tx = updateContext.preTransitionTx
         overlay.surface.setBounds(tx, newBounds).setLayer(tx, Integer.MAX_VALUE).show(tx)
         overlays[splitRoot.token] = overlay
 
@@ -354,8 +354,8 @@ class SplitMode(
         }
 
         if (taskToPip != null) {
-            val request = Mode.EnterRequestContext(displayId)
-            val wct = modeRequester.requestEnterPipMode(taskToPip, request)
+            val request = Mode.EnterRequestContext(displayId, listOf(taskToPip))
+            val wct = modeRequester.requestEnterPipMode(request)
             wct?.let {
                 cleanupSplitContent(displayId, it, excludeContainer = taskToPip)
                 hierarchy.update.wm("Enter PIP", TRANSIT_CHANGE, it)
@@ -613,7 +613,8 @@ class SplitMode(
                 "removedContainers: $removedContainers",
         )
         if (animationPlan != null && mUseTransitions) {
-            applySplitAnimation(leavingContainers, snapshot, animationPlan)
+            val allLeavingContainers = leavingContainers + removedContainers
+            applySplitAnimation(allLeavingContainers, snapshot, animationPlan)
         }
     }
 
@@ -625,7 +626,7 @@ class SplitMode(
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
-            val tx = updateContext.preTransitionTx!!
+            val tx = updateContext.preTransitionTx
             overlay.release(tx)
             overlay.parent = null
         }
@@ -665,10 +666,10 @@ class SplitMode(
 
     /** @see Mode.requestEnterMode */
     override fun requestEnterMode(
-        task: Container,
         request: Mode.EnterRequestContext,
         wct: WindowContainerTransaction,
     ): Boolean {
+        val task = request.tasks.first()
         Log.d(TAG, "requestEnter: $task")
         val displayId = request.displayId
         val root = rootsPerDisplay[displayId] ?: return false
@@ -699,6 +700,12 @@ class SplitMode(
         return isBrowserApp(appContext, packageName, taskInfo.userId)
     }
 
+    /** @see Mode.printShellCommandHelp */
+    override fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
+        pw.println("${prefix}launch_new_activity")
+        pw.println("${prefix}move_focused_task")
+    }
+
     override fun onShellCommand(displayId: Int, args: MutableList<String>, pw: PrintWriter) {
         val action = args.removeFirst()
         when (action.lowercase()) {
@@ -721,7 +728,7 @@ class SplitMode(
                 }
 
                 val wct = WindowContainerTransaction()
-                requestEnterMode(task, Mode.EnterRequestContext(displayId), wct)
+                requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
                 hierarchy.update.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

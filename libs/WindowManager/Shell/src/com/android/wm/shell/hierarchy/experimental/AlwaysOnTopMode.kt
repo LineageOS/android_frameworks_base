@@ -30,13 +30,11 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import java.io.PrintWriter
-import kotlin.collections.set
-
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 
 /**
  * An example mode implementation for a non-trivial windowing feature.
@@ -80,7 +78,7 @@ class AlwaysOnTopMode(
         )
         overlay.parent = root
         overlay.initialize(display.displayProps().createWindowContext(appContext))
-        val tx = updateContext.preTransitionTx!!
+        val tx = updateContext.preTransitionTx
         overlay.surface
             .setLayer(tx, Integer.MAX_VALUE)
             .show(tx)
@@ -95,7 +93,7 @@ class AlwaysOnTopMode(
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
-            val tx = updateContext.preTransitionTx!!
+            val tx = updateContext.preTransitionTx
             overlay.release(tx)
             overlay.parent = null
         }
@@ -103,13 +101,19 @@ class AlwaysOnTopMode(
 
     /** @see Mode.requestEnterMode */
     override fun requestEnterMode(
-        task: Container,
         request: Mode.EnterRequestContext,
         wct: WindowContainerTransaction
     ): Boolean {
+        val task = request.tasks.first()
         val root = rootsPerDisplay[request.displayId]!!
         wct.reparent(task.token, root.token, true)
         return true
+    }
+
+    /** @see Mode.printShellCommandHelp */
+    override fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
+        pw.println("${prefix}launch_new_activity")
+        pw.println("${prefix}move_focused_task")
     }
 
     /** @see Mode.onShellCommand */
@@ -141,7 +145,7 @@ class AlwaysOnTopMode(
                 }
 
                 val wct = WindowContainerTransaction()
-                requestEnterMode(task, Mode.EnterRequestContext(displayId), wct)
+                requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
                 hierarchy.update.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

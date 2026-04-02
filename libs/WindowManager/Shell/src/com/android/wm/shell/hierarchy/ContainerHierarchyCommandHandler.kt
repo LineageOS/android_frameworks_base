@@ -76,13 +76,14 @@ class ContainerHierarchyCommandHandler(
         pw.println("Modes:")
         for (mode in modes) {
             pw.println("  ${mode.getId()}")
+            mode.printShellCommandHelp(pw, "    ")
         }
         return true
     }
 
     private fun callMode(args: MutableList<String>, pw: PrintWriter): Boolean {
-        if (args.size < 2) {
-            pw.println("Not enough args, need <mode id> and <action>")
+        if (args.isEmpty()) {
+            pw.println("Not enough args, need <mode id> [<action> <args>]")
             return false
         }
         val modeId = args.removeFirst()
@@ -93,6 +94,12 @@ class ContainerHierarchyCommandHandler(
         if (mode == null) {
             pw.println("No available mode on disp=$displayId with id=$modeId")
             return false
+        }
+        if (args.isEmpty()) {
+            // No action, just print the help for this mode
+            pw.println(mode.getId())
+            mode.printShellCommandHelp(pw, "  ")
+            return true
         }
         mode.onShellCommand(displayId, args, pw)
         return true

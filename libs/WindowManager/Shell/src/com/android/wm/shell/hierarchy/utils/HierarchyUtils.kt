@@ -62,31 +62,6 @@ class HierarchyUtils {
         }
 
         /**
-         * Returns the container in the list with the given token.
-         */
-        fun getContainer(containers: List<Container>, token: WindowContainerToken): Container? {
-            for (container in containers) {
-                if (container.token == token) {
-                    return container
-                }
-            }
-            return null
-        }
-
-        /**
-         * Returns the index of a container with the given token in the given list, or -1 if it
-         * doesn't exist in the list.
-         */
-        fun findContainer(containers: List<Container>, token: WindowContainerToken): Int {
-            for ((i, container) in containers.withIndex()) {
-                if (container.token == token) {
-                    return i
-                }
-            }
-            return -1
-        }
-
-        /**
          * Returns a display container that is a descendant of root with the given display id.
          */
         fun getDisplay(root: Container, displayId: Int): Container? {
