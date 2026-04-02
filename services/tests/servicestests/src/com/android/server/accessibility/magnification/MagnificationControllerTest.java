@@ -2833,6 +2833,20 @@ public class MagnificationControllerTest {
         }
 
         @Override
+        public void onImeRegionChanged(int displayId, @NonNull Region imeRegion) {
+            if (mCallback != null) {
+                mCallback.onImeRegionChanged(displayId, imeRegion);
+            }
+        }
+
+        @Override
+        public void onNavBarPanelRegionChanged(int displayId, @NonNull Region navBarRegion) {
+            if (mCallback != null) {
+                mCallback.onNavBarPanelRegionChanged(displayId, navBarRegion);
+            }
+        }
+
+        @Override
         public void onFullScreenMagnificationChanged(int displayId, @NonNull Region region,
                 @NonNull MagnificationConfig config) {
             if (mCallback != null) {

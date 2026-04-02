@@ -24,6 +24,7 @@ import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_IS_ROUNDED_CO
 import static android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.WindowManager.LayoutParams.TYPE_MAGNIFICATION_OVERLAY;
+import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.TRANSIT_FLAG_IS_RECENTS;
 
 import static com.android.internal.accessibility.common.ShortcutConstants.CHOOSER_PACKAGE_NAME;
@@ -575,6 +576,8 @@ final class AccessibilityController {
         private final Region mOldMagnificationRegion = new Region();
         private final Region mImeRegion = new Region();
         private final Region mOldImeRegion = new Region();
+        private final Region mNavigationBarPanelRegion = new Region();
+        private final Region mOldNavigationBarPanelRegion = new Region();
 
         private final MagnificationSpec mMagnificationSpec = new MagnificationSpec();
 
@@ -828,6 +831,7 @@ final class AccessibilityController {
 
             mMagnificationRegion.setEmpty();
             mImeRegion.setEmpty();
+            mNavigationBarPanelRegion.setEmpty();
             final Region availableBounds = mTempRegion1;
             availableBounds.set(0, 0, screenWidth, screenHeight);
 
@@ -885,6 +889,13 @@ final class AccessibilityController {
                     // mMagnificationRegion (these regions may overlap if the user chooses to
                     // magnify their keyboard) so this does not affect other calculations.
                     mImeRegion.op(windowBounds, Region.Op.UNION);
+                }
+                if (windowType == TYPE_NAVIGATION_BAR_PANEL) {
+                    // Track the bounds of Navigation Bar Panel windows separately. This region
+                    // is unrelated to mMagnificationRegion (these regions may overlap if the
+                    // magnification window covers the navigation area) so this does not
+                    // affect other calculations.
+                    mNavigationBarPanelRegion.op(windowBounds, Region.Op.UNION);
                 }
 
                 // Only update new regions
@@ -950,6 +961,13 @@ final class AccessibilityController {
                 args.arg1 = Region.obtain(mImeRegion);
                 mHandler.obtainMessage(MyHandler.MESSAGE_NOTIFY_IME_REGION_CHANGED, args)
                         .sendToTarget();
+            }
+            if (!mOldNavigationBarPanelRegion.equals(mNavigationBarPanelRegion)) {
+                mOldNavigationBarPanelRegion.set(mNavigationBarPanelRegion);
+                final SomeArgs args = SomeArgs.obtain();
+                args.arg1 = Region.obtain(mNavigationBarPanelRegion);
+                mHandler.obtainMessage(MyHandler.MESSAGE_NOTIFY_NAVIGATION_BAR_PANEL_REGION_CHANGED,
+                                args).sendToTarget();
             }
         }
 
@@ -1029,6 +1047,7 @@ final class AccessibilityController {
             public static final int MESSAGE_NOTIFY_DISPLAY_SIZE_CHANGED = 4;
             public static final int MESSAGE_NOTIFY_IME_WINDOW_VISIBILITY_CHANGED = 5;
             public static final int MESSAGE_NOTIFY_IME_REGION_CHANGED = 6;
+            public static final int MESSAGE_NOTIFY_NAVIGATION_BAR_PANEL_REGION_CHANGED = 7;
 
             MyHandler(Looper looper) {
                 super(looper);
@@ -1062,6 +1081,13 @@ final class AccessibilityController {
                         final Region imeRegion = (Region) args.arg1;
                         mCallbacks.onImeRegionChanged(imeRegion);
                         imeRegion.recycle();
+                    } break;
+
+                    case MESSAGE_NOTIFY_NAVIGATION_BAR_PANEL_REGION_CHANGED: {
+                        final SomeArgs args = (SomeArgs) message.obj;
+                        final Region region = (Region) args.arg1;
+                        mCallbacks.onNavigationBarPanelRegionChanged(region);
+                        region.recycle();
                     } break;
                 }
             }

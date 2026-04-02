@@ -245,9 +245,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
         mMagnificationInfoChangedCallback =
                 new FullScreenMagnificationController.MagnificationInfoChangedCallback() {
                     @Override
-                    public void onRequestMagnificationSpec(int displayId, int serviceId) {
-                        return;
-                    }
+                    public void onRequestMagnificationSpec(int displayId, int serviceId) {}
 
                     @Override
                     public void onFullScreenMagnificationActivationState(int displayId,
@@ -263,16 +261,19 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                     }
 
                     @Override
-                    public void onImeWindowVisibilityChanged(int displayId, boolean shown) {
-                        return;
-                    }
+                    public void onImeWindowVisibilityChanged(int displayId, boolean shown) {}
+
+                    @Override
+                    public void onImeRegionChanged(int displayId, @NonNull Region imeRegion) {}
+
+                    @Override
+                    public void onNavBarPanelRegionChanged(int displayId,
+                            @NonNull Region navBaregion) {}
 
                     @Override
                     public void onFullScreenMagnificationChanged(int displayId,
                             @NonNull Region region,
-                            @NonNull MagnificationConfig config) {
-                        return;
-                    }
+                            @NonNull MagnificationConfig config) {}
                 };
         mFullScreenMagnificationController.addInfoChangedCallback(
                 mMagnificationInfoChangedCallback);

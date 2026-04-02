@@ -218,6 +218,13 @@ public abstract class WindowManagerInternal {
         void onImeRegionChanged(Region imeRegion);
 
         /**
+         * Called when the region used by TYPE_NAVIGATION_BAR_PANEL windows changes.
+         *
+         * @param region the current region taken by TYPE_NAVIGATION_BAR_PANEL window(s).
+         */
+        void onNavigationBarPanelRegionChanged(Region region);
+
+        /**
          * Called when an application requests a rectangle on the screen to allow
          * the client to apply the appropriate pan and scale.
          *

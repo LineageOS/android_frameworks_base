@@ -465,8 +465,16 @@ public class FullScreenMagnificationController implements
         @Override
         public void onImeRegionChanged(Region imeRegion) {
             final Message m = PooledLambda.obtainMessage(
-                    DisplayMagnification::updateImeRegion, this,
-                    Region.obtain(imeRegion));
+                    FullScreenMagnificationController::onImeRegionChanged,
+                    FullScreenMagnificationController.this, mDisplayId, Region.obtain(imeRegion));
+            mControllerCtx.getHandler().sendMessage(m);
+        }
+
+        @Override
+        public void onNavigationBarPanelRegionChanged(Region region) {
+            final Message m = PooledLambda.obtainMessage(
+                    FullScreenMagnificationController::onNavigationBarPanelRegionChanged,
+                    FullScreenMagnificationController.this, mDisplayId, Region.obtain(region));
             mControllerCtx.getHandler().sendMessage(m);
         }
 
@@ -499,7 +507,7 @@ public class FullScreenMagnificationController implements
         @Override
         public void onImeWindowVisibilityChanged(boolean shown) {
             final Message m = PooledLambda.obtainMessage(
-                    FullScreenMagnificationController::notifyImeWindowVisibilityChanged,
+                    FullScreenMagnificationController::onImeWindowVisibilityChanged,
                     FullScreenMagnificationController.this, mDisplayId, shown);
             mControllerCtx.getHandler().sendMessage(m);
         }
@@ -533,13 +541,12 @@ public class FullScreenMagnificationController implements
             }
         }
 
-        void updateImeRegion(Region imeRegion) {
-            synchronized (mLock) {
-                if (!mRegistered) {
-                    return;
-                }
-                mImeRegion.set(imeRegion);
+        @GuardedBy("mLock")
+        void updateImeRegionLocked(Region imeRegion) {
+            if (!mRegistered) {
+                return;
             }
+            mImeRegion.set(imeRegion);
         }
 
         void sendSpecToAnimation(MagnificationSpec spec,
@@ -2119,18 +2126,46 @@ public class FullScreenMagnificationController implements
         }
     }
 
-    /**
-     * Notifies that the IME window visibility changed.
-     *
-     * @param displayId the logical display id
-     * @param shown {@code true} means the IME window shows on the screen. Otherwise it's
-     *                           hidden.
-     */
-    void notifyImeWindowVisibilityChanged(int displayId, boolean shown) {
+    void onImeWindowVisibilityChanged(int displayId, boolean shown) {
         synchronized (mLock) {
+            final DisplayMagnification display = mDisplays.get(displayId);
+            if (Flags.enableMagnificationSkipTripleTapOnImeAndPanel()
+                    && (display == null || !display.isRegistered())) {
+                return;
+            }
+
             mMagnificationInfoChangedCallbacks.forEach(callback -> {
                 callback.onImeWindowVisibilityChanged(displayId, shown);
             });
+        }
+    }
+
+    @SuppressWarnings("GuardedBy")
+    void onImeRegionChanged(int displayId, Region imeRegion) {
+        synchronized (mLock) {
+            final DisplayMagnification display = mDisplays.get(displayId);
+            if (display != null && display.isRegistered()) {
+                display.updateImeRegionLocked(imeRegion);
+                if (Flags.enableMagnificationSkipTripleTapOnImeAndPanel()) {
+                    mMagnificationInfoChangedCallbacks.forEach(callback -> {
+                        callback.onImeRegionChanged(displayId, imeRegion);
+                    });
+                }
+            }
+            imeRegion.recycle();
+        }
+    }
+
+    void onNavigationBarPanelRegionChanged(int displayId, Region navBaregion) {
+        synchronized (mLock) {
+            final DisplayMagnification display = mDisplays.get(displayId);
+            if (display != null && display.isRegistered()
+                    && Flags.enableMagnificationSkipTripleTapOnImeAndPanel()) {
+                mMagnificationInfoChangedCallbacks.forEach(callback -> {
+                    callback.onNavBarPanelRegionChanged(displayId, navBaregion);
+                });
+            }
+            navBaregion.recycle();
         }
     }
 
@@ -2659,6 +2694,22 @@ public class FullScreenMagnificationController implements
          *                           hidden.
          */
         void onImeWindowVisibilityChanged(int displayId, boolean shown);
+
+        /**
+         * Called when the IME region changed.
+         *
+         * @param displayId the logical display id
+         * @param imeRegion the new IME region
+         */
+        void onImeRegionChanged(int displayId, @NonNull Region imeRegion);
+
+        /**
+         * Called when the region of the navigation bar panel has changed.
+         *
+         * @param displayId the logical display id
+         * @param navBarRegion the updated region occupied by the navigation bar panel
+         */
+        void onNavBarPanelRegionChanged(int displayId, @NonNull Region navBarRegion);
 
         /**
          * Called when the magnification spec changed.

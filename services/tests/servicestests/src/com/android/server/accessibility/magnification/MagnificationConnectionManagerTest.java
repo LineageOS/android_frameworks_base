@@ -1086,6 +1086,177 @@ public class MagnificationConnectionManagerTest {
                 /* flags */ 0);
     }
 
+    @Test
+    public void imeRegionContains_magnifierOff_insideRegion_returnsTrue() {
+        mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 100, 100));
+
+        assertTrue(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 50, 50));
+    }
+
+    @Test
+    public void imeRegionContains_magnifierOff_outsideRegion_returnsFalse() {
+        mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 100, 100));
+
+        assertFalse(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 150, 150));
+    }
+
+    @Test
+    public void imeRegionContains_magnifierOn_insideBounds_insideRegion_returnsTrue()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(0, 0, 100, 100),
+                /* sourceBounds= */ new Rect(0, 0, 50, 50)
+        );
+        mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 25, 25));
+
+        // 1. Tapping the window point (40, 40)
+        // unmagnifiedX = (40 - 50) / 2.0 + 25 = 20
+        // unmagnifiedY = (40 - 50) / 2.0 + 25 = 20
+        // The mapped point (20, 20) is INSIDE the IME region (0, 0, 25, 25).
+        assertTrue(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 40, 40));
+    }
+
+    @Test
+    public void imeRegionContains_magnifierOn_insideBounds_outsideRegion_returnsFalse()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(0, 0, 100, 100),
+                /* sourceBounds= */ new Rect(0, 0, 50, 50)
+        );
+        mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 25, 25));
+
+        // 1. Tapping the window point (80, 80)
+        // unmagnifiedX = (80 - 50) / 2.0 + 25 = 40
+        // unmagnifiedY = (80 - 50) / 2.0 + 25 = 40
+        // The mapped point (40, 40) is OUTSIDE the IME region (0, 0, 25, 25).
+        assertFalse(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 80, 80));
+    }
+
+    @Test
+    public void imeRegionContains_magnifierOn_outsideBounds_insideRegion_returnsTrue()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(300, 300, 400, 400),
+                /* sourceBounds= */ new Rect(325, 325, 375, 375)
+        );
+        mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 50, 50));
+
+        assertTrue(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 45, 45));
+    }
+
+    @Test
+    public void imeRegionContains_magnifierOn_outsideBounds_outsideRegion_returnsFalse()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(300, 300, 400, 400),
+                /* sourceBounds= */ new Rect(325, 325, 375, 375)
+        );
+        mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 50, 50));
+
+        assertFalse(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 100, 100));
+    }
+
+    // NavBar Region Tests
+    @Test
+    public void navBarRegionContains_magnifierOff_insideRegion_returnsTrue() {
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 100, 100));
+
+        assertTrue(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 50, 50));
+    }
+
+    @Test
+    public void navBarRegionContains_magnifierOff_outsideRegion_returnsFalse() {
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 100, 100));
+
+        assertFalse(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 150, 150));
+    }
+
+    @Test
+    public void navBarRegionContains_magnifierOn_insideBounds_insideRegion_returnsTrue()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(0, 0, 100, 100),
+                /* sourceBounds= */ new Rect(0, 0, 50, 50)
+        );
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 25, 25));
+
+        // 1. Tapping the window point (40, 40)
+        // unmagnifiedX = (40 - 50) / 2.0 + 25 = 20
+        // unmagnifiedY = (40 - 50) / 2.0 + 25 = 20
+        // The mapped point (20, 20) is INSIDE the Nav bar region (0, 0, 25, 25).
+        assertTrue(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 40, 40));
+    }
+
+    @Test
+    public void navBarRegionContains_magnifierOn_insideBounds_outsideRegion_returnsFalse()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(0, 0, 100, 100),
+                /* sourceBounds= */ new Rect(0, 0, 50, 50)
+        );
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 25, 25));
+
+        // 1. Tapping the window point (80, 80)
+        // unmagnifiedX = (80 - 50) / 2.0 + 25 = 40
+        // unmagnifiedY = (80 - 50) / 2.0 + 25 = 40
+        // The mapped point (40, 40) is OUTSIDE the nav bar region (0, 0, 25, 25).
+        assertFalse(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 80, 80));
+    }
+
+    @Test
+    public void navBarRegionContains_magnifierOn_outsideBounds_insideRegion_returnsTrue()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(300, 300, 400, 400),
+                /* sourceBounds= */ new Rect(325, 325, 375, 375)
+        );
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 50, 50));
+
+        assertTrue(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 45, 45));
+    }
+
+    @Test
+    public void navBarRegionContains_magnifierOn_outsideBounds_outsideRegion_returnsFalse()
+            throws RemoteException {
+        setupMagnificationEnvironment(
+                /* scale= */ 2.0f,
+                /* windowBounds= */ new Rect(300, 300, 400, 400),
+                /* sourceBounds= */ new Rect(325, 325, 375, 375)
+        );
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
+                new Region(0, 0, 50, 50));
+
+        assertFalse(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 100, 100));
+    }
+
+    private void setupMagnificationEnvironment(float scale, Rect windowBounds, Rect sourceBounds)
+            throws RemoteException {
+        mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
+        mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, scale,
+                windowBounds.centerX(), windowBounds.centerY());
+        mMockConnection.getConnectionCallback().onWindowMagnifierBoundsChanged(
+                TEST_DISPLAY, windowBounds);
+        mMockConnection.getConnectionCallback().onSourceBoundsChanged(TEST_DISPLAY, sourceBounds);
+    }
+
     private Rect requestRectOnScreen(
             MagnificationConnectionManager manager, int displayId, boolean inBounds, int source) {
         final Region curRegion = new Region();

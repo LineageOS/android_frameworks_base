@@ -39,6 +39,7 @@ import com.android.internal.accessibility.util.AccessibilityStatsLogUtils;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.accessibility.AccessibilityTraceManager;
 import com.android.server.accessibility.EventStreamTransformation;
+import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.gestures.MultiTap;
 import com.android.server.accessibility.gestures.MultiTapAndHold;
 
@@ -492,8 +493,21 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
 
         @Override
         public boolean shouldStopDetection(MotionEvent motionEvent) {
-            return !mMagnificationConnectionManager.isWindowMagnifierEnabled(mDisplayId)
-                    && !mDetectSingleFingerTripleTap;
+            if (!mMagnificationConnectionManager.isWindowMagnifierEnabled(mDisplayId)
+                    && !mDetectSingleFingerTripleTap) {
+                return true;
+            }
+
+            if (Flags.enableMagnificationSkipTripleTapOnImeAndPanel()) {
+                final int x = (int) motionEvent.getX();
+                final int y = (int) motionEvent.getY();
+                if (mMagnificationConnectionManager.navBarRegionContains(mDisplayId, x, y)
+                        || mMagnificationConnectionManager.imeRegionContains(mDisplayId, x, y)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         @Override
