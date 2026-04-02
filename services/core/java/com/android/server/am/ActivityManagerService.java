@@ -11596,8 +11596,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             } else if ("oom".equals(cmd) || "o".equals(cmd)) {
-                synchronized (mGlobalLock) {
-                    mProcessList.dumpOomLocked(fd, pw, false, args, opti, true, dumpPackage, true);
+                // TODO: b/492052422 - Use IndentingPrintWriter for all the other dump methods.
+                final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                        ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
+                ipw.increaseIndent();
+                try {
+                    synchronized (mGlobalLock) {
+                        mProcessList.dumpOomLocked(ipw, false, dumpPackage);
+                    }
+                } finally {
+                    ipw.decreaseIndent();
                 }
             } else if ("lmk".equals(cmd)) {
                 synchronized (mGlobalLock) {
@@ -11907,7 +11915,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     @GuardedBy("this")
-    boolean dumpActiveInstruments(PrintWriter pw, String dumpPackage, boolean needSep) {
+    boolean dumpActiveInstruments(@NonNull IndentingPrintWriter pw, String dumpPackage,
+            boolean needSep) {
         final int size = mActiveInstrumentation.size();
         if (size > 0) {
             boolean printed = false;
@@ -11921,13 +11930,25 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (needSep) {
                         pw.println();
                     }
-                    pw.println("  Active instrumentation:");
+                    pw.println("Active instrumentation:");
                     printed = true;
                     needSep = true;
                 }
-                pw.print("    Instrumentation #"); pw.print(i); pw.print(": ");
-                pw.println(ai);
-                ai.dump(pw, "      ");
+                pw.increaseIndent();
+                try {
+                    pw.print("Instrumentation #");
+                    pw.print(i);
+                    pw.print(": ");
+                    pw.println(ai);
+                    pw.increaseIndent();
+                    try {
+                        ai.dump(pw);
+                    } finally {
+                        pw.decreaseIndent();
+                    }
+                } finally {
+                    pw.decreaseIndent();
+                }
             }
         }
         return needSep;

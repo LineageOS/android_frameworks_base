@@ -16,15 +16,16 @@
 
 package com.android.server.am;
 
+import android.annotation.NonNull;
 import android.app.IInstrumentationWatcher;
 import android.app.IUiAutomationConnection;
 import android.content.ComponentName;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
+import android.util.IndentingPrintWriter;
 import android.util.PrintWriterPrinter;
 import android.util.proto.ProtoOutputStream;
 
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -107,37 +108,38 @@ class ActiveInstrumentation {
         return sb.toString();
     }
 
-    void dump(PrintWriter pw, String prefix) {
-        pw.print(prefix); pw.print("mClass="); pw.print(mClass);
-        pw.print(" mFinished="); pw.println(mFinished);
-        pw.print(prefix); pw.println("mRunningProcesses:");
+    void dump(@NonNull IndentingPrintWriter pw) {
+        pw.print("mClass", mClass);
+        pw.print("mFinished", mFinished).println();
+        pw.println("mRunningProcesses:");
+        pw.increaseIndent();
         for (int i=0; i<mRunningProcesses.size(); i++) {
-            pw.print(prefix); pw.print("  #"); pw.print(i); pw.print(": ");
+            pw.print("#"); pw.print(i); pw.print(": ");
             pw.println(mRunningProcesses.get(i));
         }
-        pw.print(prefix); pw.print("mTargetProcesses=");
-        pw.println(Arrays.toString(mTargetProcesses));
-        pw.print(prefix); pw.print("mTargetInfo=");
-        pw.println(mTargetInfo);
+        pw.decreaseIndent();
+
+        pw.print("mTargetProcesses", Arrays.toString(mTargetProcesses)).println();
+        pw.print("mTargetInfo", mTargetInfo).println();
         if (mTargetInfo != null) {
-            mTargetInfo.dump(new PrintWriterPrinter(pw), prefix + "  ", 0);
+            pw.increaseIndent();
+            mTargetInfo.dump(new PrintWriterPrinter(pw), /* prefix= */ "", 0);
+            pw.decreaseIndent();
         }
         if (mProfileFile != null) {
-            pw.print(prefix); pw.print("mProfileFile="); pw.println(mProfileFile);
+            pw.print("mProfileFile", mProfileFile).println();
         }
         if (mWatcher != null) {
-            pw.print(prefix); pw.print("mWatcher="); pw.println(mWatcher);
+            pw.print("mWatcher", mWatcher).println();
         }
         if (mUiAutomationConnection != null) {
-            pw.print(prefix); pw.print("mUiAutomationConnection=");
-            pw.println(mUiAutomationConnection);
+            pw.print("mUiAutomationConnection", mUiAutomationConnection).println();
         }
-        pw.print("mHasBackgroundActivityStartsPermission=");
-        pw.println(mHasBackgroundActivityStartsPermission);
-        pw.print("mHasBackgroundForegroundServiceStartsPermission=");
-        pw.println(mHasBackgroundForegroundServiceStartsPermission);
-        pw.print(prefix); pw.print("mArguments=");
-        pw.println(mArguments);
+        pw.print("mHasBackgroundActivityStartsPermission", mHasBackgroundActivityStartsPermission)
+                .println();
+        pw.print("mHasBackgroundForegroundServiceStartsPermission",
+                mHasBackgroundForegroundServiceStartsPermission).println();
+        pw.print("mArguments", mArguments).println();
     }
 
     void dumpDebug(ProtoOutputStream proto, long fieldId) {

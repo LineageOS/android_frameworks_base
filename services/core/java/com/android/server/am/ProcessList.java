@@ -4548,8 +4548,8 @@ public final class ProcessList extends ProcessListInternal
     }
 
     @GuardedBy("mService")
-    void dumpLruListHeaderLocked(PrintWriter pw) {
-        pw.print("  Process LRU list (sorted by oom_adj, "); pw.print(mLruProcesses.size());
+    private void dumpLruListHeaderLocked(@NonNull IndentingPrintWriter pw) {
+        pw.print("Process LRU list (sorted by oom_adj, "); pw.print(mLruProcesses.size());
         pw.print(" total, non-act at ");
         pw.print(mLruProcesses.size() - mLruProcessActivityStart);
         pw.print(", non-svc at ");
@@ -4676,90 +4676,138 @@ public final class ProcessList extends ProcessListInternal
     @GuardedBy({"mService", "mProcLock"})
     void dumpProcessesLSP(FileDescriptor fd, PrintWriter pw, String[] args,
             int opti, boolean dumpAll, String dumpPackage, int dumpAppId) {
+        final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
         boolean needSep = false;
         int numPers = 0;
 
-        pw.println("ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)");
+        ipw.println("ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)");
 
         if (dumpAll || dumpPackage != null) {
             final int numOfNames = mProcessNames.getMap().size();
-            for (int ip = 0; ip < numOfNames; ip++) {
-                SparseArray<ProcessRecord> procs = mProcessNames.getMap().valueAt(ip);
-                for (int ia = 0, size = procs.size(); ia < size; ia++) {
-                    ProcessRecord r = procs.valueAt(ia);
-                    if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                        continue;
-                    }
-                    if (!needSep) {
-                        pw.println("  All known processes:");
-                        needSep = true;
-                    }
-                    pw.print(r.isPersistent() ? "  *PERS*" : "  *APP*");
-                    pw.print(" UID "); pw.print(procs.keyAt(ia));
-                    pw.print(" "); pw.println(r);
+            ipw.increaseIndent();
+            try {
+                for (int ip = 0; ip < numOfNames; ip++) {
+                    SparseArray<ProcessRecord> procs = mProcessNames.getMap().valueAt(ip);
+                    for (int ia = 0, size = procs.size(); ia < size; ia++) {
+                        ProcessRecord r = procs.valueAt(ia);
+                        if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
+                            continue;
+                        }
+                        if (!needSep) {
+                            ipw.println("All known processes:");
+                            needSep = true;
+                        }
+                        ipw.print(r.isPersistent() ? "*PERS*" : "*APP*");
+                        ipw.print(" UID ");
+                        ipw.print(procs.keyAt(ia));
+                        ipw.print(" ");
+                        ipw.println(r);
 
-                    // TODO: b/492052422 - Use IndentingPrintWriter for the whole dumpProcessesLSP.
-                    r.dump(new IndentingPrintWriter(pw, "  ", "    "));
-                    if (r.isPersistent()) {
-                        numPers++;
+                        ipw.increaseIndent();
+                        try {
+                            r.dump(ipw);
+                        } finally {
+                            ipw.decreaseIndent();
+                        }
+                        if (r.isPersistent()) {
+                            numPers++;
+                        }
                     }
                 }
+            } finally {
+                ipw.decreaseIndent();
             }
         }
 
         if (mIsolatedProcesses.size() > 0) {
             boolean printed = false;
-            for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
-                ProcessRecord r = mIsolatedProcesses.valueAt(i);
-                if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                    continue;
-                }
-                if (!printed) {
-                    if (needSep) {
-                        pw.println();
+            ipw.increaseIndent();
+            try {
+                for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
+                    ProcessRecord r = mIsolatedProcesses.valueAt(i);
+                    if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
+                        continue;
                     }
-                    pw.println("  Isolated process list (sorted by uid):");
-                    printed = true;
-                    needSep = true;
+                    if (!printed) {
+                        if (needSep) {
+                            ipw.println();
+                        }
+                        ipw.println("Isolated process list (sorted by uid):");
+                        printed = true;
+                        needSep = true;
+                    }
+
+                    ipw.increaseIndent();
+                    try {
+                        ipw.print("Isolated #");
+                        ipw.print(i);
+                        ipw.print(": ");
+                        ipw.println(r);
+                    } finally {
+                        ipw.decreaseIndent();
+                    }
                 }
-                pw.print("    Isolated #"); pw.print(i); pw.print(": ");
-                pw.println(r);
+            } finally {
+                ipw.decreaseIndent();
             }
         }
 
-        needSep = mService.dumpActiveInstruments(pw, dumpPackage, needSep);
+        ipw.increaseIndent();
+        needSep = mService.dumpActiveInstruments(ipw, dumpPackage, needSep);
+        ipw.decreaseIndent();
 
-        if (dumpOomLocked(fd, pw, needSep, args, opti, dumpAll, dumpPackage, false)) {
-            needSep = true;
+        ipw.increaseIndent();
+        try {
+            if (dumpOomLocked(ipw, needSep, dumpPackage)) {
+                needSep = true;
+            }
+        } finally {
+            ipw.decreaseIndent();
         }
 
         if (mActiveUids.size() > 0) {
+            // TODO: b/492052422 - Pass IndentingPrintWriter to mActiveUids.dump().
             needSep |= mActiveUids.dump(pw, dumpPackage, dumpAppId,
                     "UID states:", needSep);
         }
 
         if (dumpAll) {
+            // TODO: b/492052422 - Pass IndentingPrintWriter to dumpValidateUids().
             needSep |= mService.mUidObserverController.dumpValidateUids(pw,
                     dumpPackage, dumpAppId, "UID validation:", needSep);
         }
 
         if (needSep) {
-            pw.println();
+            ipw.println();
         }
+        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpLruLocked().
         if (dumpLruLocked(pw, dumpPackage, "  ")) {
             needSep = true;
         }
 
         if (getLruSizeLOSP() > 0) {
             if (needSep) {
-                pw.println();
+                ipw.println();
             }
-            dumpLruListHeaderLocked(pw);
-            dumpProcessOomList(pw, mService, mLruProcesses, "    ", "Proc", "PERS", false,
-                    dumpPackage);
+
+            ipw.increaseIndent();
+            try {
+                dumpLruListHeaderLocked(ipw);
+                ipw.increaseIndent();
+                try {
+                    dumpProcessOomList(ipw, mService, mLruProcesses, "Proc", "PERS", false,
+                            dumpPackage);
+                } finally {
+                    ipw.decreaseIndent();
+                }
+            } finally {
+                ipw.decreaseIndent();
+            }
             needSep = true;
         }
 
+        // TODO: b/492052422 - Pass IndentingPrintWriter to dumpOtherProcessesInfoLSP().
         mService.dumpOtherProcessesInfoLSP(fd, pw, dumpAll, dumpPackage, dumpAppId, numPers,
                 needSep);
     }
@@ -4947,9 +4995,9 @@ public final class ProcessList extends ProcessListInternal
         return true;
     }
 
-    private static boolean dumpProcessOomList(PrintWriter pw,
+    private static boolean dumpProcessOomList(@NonNull IndentingPrintWriter pw,
             ActivityManagerService service, List<ProcessRecord> origList,
-            String prefix, String normalLabel, String persistentLabel,
+            String normalLabel, String persistentLabel,
             boolean inclDetails, String dumpPackage) {
 
         ArrayList<Pair<ProcessRecord, Integer>> list = sortProcessOomList(origList, dumpPackage);
@@ -4993,7 +5041,6 @@ public final class ProcessList extends ProcessListInternal
                 foreground = ' ';
             }
             String procState = makeProcStateString(state.getProcState());
-            pw.print(prefix);
             pw.print(r.isPersistent() ? persistentLabel : normalLabel);
             pw.print(" #");
             int num = (origList.size() - 1) - list.get(i).second;
@@ -5020,82 +5067,81 @@ public final class ProcessList extends ProcessListInternal
             pw.print(" (");
             pw.print(state.getAdjType());
             pw.println(')');
-            if (state.getAdjSource() != null || state.getAdjTarget() != null) {
-                pw.print(prefix);
-                pw.print("    ");
-                if (state.getAdjTarget() instanceof ComponentName) {
-                    pw.print(((ComponentName) state.getAdjTarget()).flattenToShortString());
-                } else if (state.getAdjTarget() != null) {
-                    pw.print(state.getAdjTarget().toString());
-                } else {
-                    pw.print("{null}");
-                }
-                pw.print("<=");
-                if (state.getAdjSource() instanceof ProcessRecord) {
-                    pw.print("Proc{");
-                    pw.print(((ProcessRecord) state.getAdjSource()).toShortString());
-                    pw.println("}");
-                } else if (state.getAdjSource() != null) {
-                    pw.println(state.getAdjSource().toString());
-                } else {
-                    pw.println("{null}");
-                }
-            }
-            if (inclDetails) {
-                pw.print(prefix);
-                pw.print("    ");
-                pw.print("oom: max="); pw.print(state.getMaxAdj());
-                pw.print(" curRaw="); pw.print(state.getCurRawAdj());
-                pw.print(" setRaw="); pw.print(state.getSetRawAdj());
-                pw.print(" cur="); pw.print(state.getCurAdj());
-                pw.print(" set="); pw.println(state.getSetAdj());
-                pw.print(prefix);
-                pw.print("    ");
-                pw.print("state: cur="); pw.print(makeProcStateString(state.getProcState()));
-                pw.print(" set="); pw.print(makeProcStateString(state.getSetProcState()));
-                // These values won't be collected if the flag is enabled.
-                if (service.mAppProfiler.isProfilingPss()) {
-                    pw.print(" lastPss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastPss() * BYTES_IN_KB);
-                    pw.print(" lastSwapPss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastSwapPss() * BYTES_IN_KB);
-                    pw.print(" lastCachedPss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedPss() * BYTES_IN_KB);
-                } else {
-                    pw.print(" lastRss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastRss() * BYTES_IN_KB);
-                    pw.print(" lastCachedRss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedRss() * BYTES_IN_KB);
-                }
-                pw.println();
-                pw.print(prefix);
-                pw.print("    ");
-                pw.print("cached="); pw.print(state.isCached());
-                pw.print(" empty="); pw.print(state.isEmpty());
-                pw.print(" hasAboveClient="); pw.println(psr.hasBindAboveClient());
 
-                if (state.getSetProcState() >= ActivityManager.PROCESS_STATE_SERVICE) {
-                    long lastCpuTime = r.mProfile.mLastCpuTime.get();
-                    if (lastCpuTime != 0 && uptimeSince > 0) {
-                        long timeUsed = r.mProfile.mCurCpuTime.get() - lastCpuTime;
-                        pw.print(prefix);
-                        pw.print("    ");
-                        pw.print("run cpu over ");
-                        TimeUtils.formatDuration(uptimeSince, pw);
-                        pw.print(" used ");
-                        TimeUtils.formatDuration(timeUsed, pw);
-                        pw.print(" (");
-                        pw.print((timeUsed * 100) / uptimeSince);
-                        pw.println("%)");
+            pw.increaseIndent();
+            pw.increaseIndent();
+            try {
+                if (state.getAdjSource() != null || state.getAdjTarget() != null) {
+                    if (state.getAdjTarget() instanceof ComponentName) {
+                        pw.print(((ComponentName) state.getAdjTarget()).flattenToShortString());
+                    } else if (state.getAdjTarget() != null) {
+                        pw.print(state.getAdjTarget().toString());
+                    } else {
+                        pw.print("{null}");
+                    }
+                    pw.print("<=");
+                    if (state.getAdjSource() instanceof ProcessRecord) {
+                        pw.print("Proc{");
+                        pw.print(((ProcessRecord) state.getAdjSource()).toShortString());
+                        pw.println("}");
+                    } else if (state.getAdjSource() != null) {
+                        pw.println(state.getAdjSource().toString());
+                    } else {
+                        pw.println("{null}");
                     }
                 }
+                if (inclDetails) {
+                    pw.print("oom: ");
+                    pw.print("max", state.getMaxAdj());
+                    pw.print("curRaw", state.getCurRawAdj());
+                    pw.print("setRaw", state.getSetRawAdj());
+                    pw.print("cur", state.getCurAdj());
+                    pw.print("set", state.getSetAdj()).println();
+                    pw.print("state: ");
+                    pw.print("cur", makeProcStateString(state.getProcState()));
+                    pw.print("set", makeProcStateString(state.getSetProcState()));
+                    // These values won't be collected if the flag is enabled.
+                    if (service.mAppProfiler.isProfilingPss()) {
+                        pw.print(" lastPss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastPss() * BYTES_IN_KB);
+                        pw.print(" lastSwapPss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastSwapPss() * BYTES_IN_KB);
+                        pw.print(" lastCachedPss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedPss() * BYTES_IN_KB);
+                    } else {
+                        pw.print(" lastRss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastRss() * BYTES_IN_KB);
+                        pw.print(" lastCachedRss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedRss() * BYTES_IN_KB);
+                    }
+                    pw.println();
+                    pw.print("cached", state.isCached());
+                    pw.print("empty", state.isEmpty());
+                    pw.print("hasAboveClient", psr.hasBindAboveClient()).println();
+
+                    if (state.getSetProcState() >= ActivityManager.PROCESS_STATE_SERVICE) {
+                        long lastCpuTime = r.mProfile.mLastCpuTime.get();
+                        if (lastCpuTime != 0 && uptimeSince > 0) {
+                            long timeUsed = r.mProfile.mCurCpuTime.get() - lastCpuTime;
+                            pw.print("run cpu over ");
+                            TimeUtils.formatDuration(uptimeSince, pw);
+                            pw.print(" used ");
+                            TimeUtils.formatDuration(timeUsed, pw);
+                            pw.print(" (");
+                            pw.print((timeUsed * 100) / uptimeSince);
+                            pw.println("%)");
+                        }
+                    }
+                }
+            } finally {
+                pw.decreaseIndent();
+                pw.decreaseIndent();
             }
         }
         return true;
     }
 
-    private void printOomLevel(PrintWriter pw, String name, int adj) {
-        pw.print("    ");
+    private void printOomLevel(@NonNull IndentingPrintWriter pw, String name, int adj) {
         if (adj >= 0) {
             pw.print(' ');
             if (adj < 10) pw.print(' ');
@@ -5111,38 +5157,46 @@ public final class ProcessList extends ProcessListInternal
     }
 
     @GuardedBy("mService")
-    boolean dumpOomLocked(FileDescriptor fd, PrintWriter pw, boolean needSep, String[] args,
-            int opti, boolean dumpAll, String dumpPackage, boolean inclGc) {
+    boolean dumpOomLocked(@NonNull IndentingPrintWriter pw, boolean needSep, String dumpPackage) {
         if (getLruSizeLOSP() > 0) {
             if (needSep) pw.println();
             needSep = true;
-            pw.println("  OOM levels:");
-            printOomLevel(pw, "SYSTEM_ADJ", SYSTEM_ADJ);
-            printOomLevel(pw, "PERSISTENT_PROC_ADJ", PERSISTENT_PROC_ADJ);
-            printOomLevel(pw, "PERSISTENT_SERVICE_ADJ", PERSISTENT_SERVICE_ADJ);
-            printOomLevel(pw, "FOREGROUND_APP_ADJ", FOREGROUND_APP_ADJ);
-            printOomLevel(pw, "VISIBLE_APP_ADJ", VISIBLE_APP_ADJ);
-            printOomLevel(pw, "PERCEPTIBLE_APP_ADJ", PERCEPTIBLE_APP_ADJ);
-            printOomLevel(pw, "PERCEPTIBLE_MEDIUM_APP_ADJ", PERCEPTIBLE_MEDIUM_APP_ADJ);
-            printOomLevel(pw, "PERCEPTIBLE_LOW_APP_ADJ", PERCEPTIBLE_LOW_APP_ADJ);
-            printOomLevel(pw, "BACKUP_APP_ADJ", BACKUP_APP_ADJ);
-            printOomLevel(pw, "HEAVY_WEIGHT_APP_ADJ", HEAVY_WEIGHT_APP_ADJ);
-            printOomLevel(pw, "SERVICE_ADJ", SERVICE_ADJ);
-            printOomLevel(pw, "HOME_APP_ADJ", HOME_APP_ADJ);
-            printOomLevel(pw, "PREVIOUS_APP_ADJ", PREVIOUS_APP_ADJ);
-            printOomLevel(pw, "SERVICE_B_ADJ", SERVICE_B_ADJ);
-            printOomLevel(pw, "CACHED_APP_MIN_ADJ", CACHED_APP_MIN_ADJ);
-            printOomLevel(pw, "CACHED_APP_MAX_ADJ", CACHED_APP_MAX_ADJ);
+            pw.println("OOM levels:");
+            pw.increaseIndent();
+            try {
+                printOomLevel(pw, "SYSTEM_ADJ", SYSTEM_ADJ);
+                printOomLevel(pw, "PERSISTENT_PROC_ADJ", PERSISTENT_PROC_ADJ);
+                printOomLevel(pw, "PERSISTENT_SERVICE_ADJ", PERSISTENT_SERVICE_ADJ);
+                printOomLevel(pw, "FOREGROUND_APP_ADJ", FOREGROUND_APP_ADJ);
+                printOomLevel(pw, "VISIBLE_APP_ADJ", VISIBLE_APP_ADJ);
+                printOomLevel(pw, "PERCEPTIBLE_APP_ADJ", PERCEPTIBLE_APP_ADJ);
+                printOomLevel(pw, "PERCEPTIBLE_MEDIUM_APP_ADJ", PERCEPTIBLE_MEDIUM_APP_ADJ);
+                printOomLevel(pw, "PERCEPTIBLE_LOW_APP_ADJ", PERCEPTIBLE_LOW_APP_ADJ);
+                printOomLevel(pw, "BACKUP_APP_ADJ", BACKUP_APP_ADJ);
+                printOomLevel(pw, "HEAVY_WEIGHT_APP_ADJ", HEAVY_WEIGHT_APP_ADJ);
+                printOomLevel(pw, "SERVICE_ADJ", SERVICE_ADJ);
+                printOomLevel(pw, "HOME_APP_ADJ", HOME_APP_ADJ);
+                printOomLevel(pw, "PREVIOUS_APP_ADJ", PREVIOUS_APP_ADJ);
+                printOomLevel(pw, "SERVICE_B_ADJ", SERVICE_B_ADJ);
+                printOomLevel(pw, "CACHED_APP_MIN_ADJ", CACHED_APP_MIN_ADJ);
+                printOomLevel(pw, "CACHED_APP_MAX_ADJ", CACHED_APP_MAX_ADJ);
+            } finally {
+                pw.decreaseIndent();
+            }
 
             if (needSep) pw.println();
-            pw.print("  Process OOM control ("); pw.print(getLruSizeLOSP());
+            pw.print("Process OOM control ("); pw.print(getLruSizeLOSP());
             pw.print(" total, non-act at ");
             pw.print(getLruSizeLOSP() - mLruProcessActivityStart);
             pw.print(", non-svc at ");
             pw.print(getLruSizeLOSP() - mLruProcessServiceStart);
             pw.println("):");
-            dumpProcessOomList(pw, mService, mLruProcesses,
-                    "    ", "Proc", "PERS", true, dumpPackage);
+            pw.increaseIndent();
+            try {
+                dumpProcessOomList(pw, mService, mLruProcesses, "Proc", "PERS", true, dumpPackage);
+            } finally {
+                pw.decreaseIndent();
+            }
             needSep = true;
         }
 
