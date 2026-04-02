@@ -95,10 +95,13 @@ public class UsbHostManager {
     // Caches the value of the USB authorization flag.
     private final boolean mUsingAuthorization;
 
-    private Object mSettingsLock = new Object();
+    private final Object mSettingsLock = new Object();
 
     @GuardedBy("mSettingsLock")
     private UsbProfileGroupSettingsManager mCurrentSettings;
+
+    @GuardedBy("mSettingsLock")
+    private UsbUserPermissionManager mCurrentPermissions;
 
     private Object mHandlerLock = new Object();
     @GuardedBy("mHandlerLock")
@@ -295,9 +298,22 @@ public class UsbHostManager {
         }
     }
 
+    /** Update the per user permission manager for the current user. */
+    public void setCurrentUserPermissions(UsbUserPermissionManager permissions) {
+        synchronized (mSettingsLock) {
+            mCurrentPermissions = permissions;
+        }
+    }
+
     private UsbProfileGroupSettingsManager getCurrentUserSettings() {
         synchronized (mSettingsLock) {
             return mCurrentSettings;
+        }
+    }
+
+    private UsbUserPermissionManager getCurrentUserPermissions() {
+        synchronized (mSettingsLock) {
+            return mCurrentPermissions;
         }
     }
 
@@ -558,6 +574,14 @@ public class UsbHostManager {
                 addUsbAlsaDeviceAndMidiDevices(deviceAddress, newDevice, parser);
             } else {
                 Slog.e(TAG, "Cannot find descriptors for authorized device: " + deviceAddress);
+            }
+        }
+
+        if (mCollectFingerprints) {
+            // Update the current permission manager before broadcasting to users.
+            UsbUserPermissionManager permissions = getCurrentUserPermissions();
+            if (permissions != null) {
+                permissions.usbDeviceAdded(newDevice, mDeviceFingerprints.get(deviceAddress));
             }
         }
 
