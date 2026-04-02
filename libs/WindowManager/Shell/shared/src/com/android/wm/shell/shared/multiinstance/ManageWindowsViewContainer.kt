@@ -22,8 +22,10 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.annotation.ColorInt
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Outline
+import android.graphics.PorterDuff
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.util.TypedValue
@@ -205,6 +207,8 @@ abstract class ManageWindowsViewContainer(
                     }
                 appSnapshotButton.clipToOutline = true
                 appSnapshotButton.scaleType = ImageView.ScaleType.FIT_CENTER
+                appSnapshotButton.imageTintList = ColorStateList.valueOf(SNAPSHOT_TINT_COLOR)
+                appSnapshotButton.imageTintMode = PorterDuff.Mode.SRC_ATOP
                 appSnapshotButton.contentDescription =
                     context.resources.getString(R.string.manage_windows_icon_text, iconCount + 1)
                 appSnapshotButton.setOnClickListener { onIconClickListener?.invoke(taskId) }
@@ -351,7 +355,7 @@ abstract class ManageWindowsViewContainer(
         companion object {
             private const val MENU_RADIUS_DP = 26f
             private const val ICON_WIDTH_DP = 204f
-            private const val ICON_HEIGHT_DP = 127.5f
+            private const val ICON_HEIGHT_DP = 136f
             private const val ICON_RADIUS_DP = 16f
             private const val ICON_MARGIN_DP = 16f
             private const val MENU_ELEVATION_DP = 1f
@@ -366,6 +370,7 @@ abstract class ManageWindowsViewContainer(
             private const val MENU_ALPHA_ANIM_DELAY = 50L
             private const val MENU_START_ALPHA = 0f
             private const val MENU_FULL_ALPHA = 1f
+            private const val SNAPSHOT_TINT_COLOR = 0x29000000
         }
     }
 }
