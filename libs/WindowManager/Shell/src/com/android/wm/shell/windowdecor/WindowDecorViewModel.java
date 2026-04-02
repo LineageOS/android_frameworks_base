@@ -108,12 +108,4 @@ public interface WindowDecorViewModel {
      * @param taskInfo the info of the task
      */
     void destroyWindowDecoration(ActivityManager.RunningTaskInfo taskInfo);
-
-    /**
-     * Returns a {@link WindowDecorations} implementation if this view model supports it.
-     * This is used to relay events like status bar hover changes to the window decoration.
-     */
-    default WindowDecorations asWindowDecorations() {
-        return null;
-    }
 }

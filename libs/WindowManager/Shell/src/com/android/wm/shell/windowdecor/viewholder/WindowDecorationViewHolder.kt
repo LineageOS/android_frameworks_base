@@ -17,7 +17,6 @@ package com.android.wm.shell.windowdecor.viewholder
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.view.View
-import android.view.ViewGroup
 import com.android.wm.shell.windowdecor.viewholder.WindowDecorationViewHolder.Data
 
 /**
@@ -57,20 +56,5 @@ abstract class WindowDecorationViewHolder<T : Data> : AutoCloseable {
             rootView.paddingRight,
             rootView.paddingBottom,
         )
-    }
-
-    private fun isHoveredRecursively(v: View): Boolean {
-        if (v.isHovered) return true
-        if (v is ViewGroup) {
-            for (i in 0 until v.childCount) {
-                if (isHoveredRecursively(v.getChildAt(i))) return true
-            }
-        }
-        return false
-    }
-
-    /** Returns whether any of the views managed by this view holder are currently hovered. */
-    fun isHovered(): Boolean {
-        return isHoveredRecursively(rootView)
     }
 }

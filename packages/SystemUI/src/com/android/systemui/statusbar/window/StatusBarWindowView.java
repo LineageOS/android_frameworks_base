@@ -33,8 +33,6 @@ import androidx.annotation.Nullable;
 import com.android.systemui.compose.ComposeInitializer;
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController;
 
-import java.util.function.Consumer;
-
 /**
  * Status bar view
  * We now extend WindowRootView so that we can host Compose views
@@ -49,8 +47,6 @@ public class StatusBarWindowView extends FrameLayout {
     private int mTopInset = 0;
 
     @Nullable private StatusBarConfigurationController mConfigurationController;
-
-    private Consumer<Boolean> mOnHoverChangeListener;
 
     public StatusBarWindowView(Context context, AttributeSet attrs) {
         super(context, attrs);
