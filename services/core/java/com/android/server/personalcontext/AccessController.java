@@ -72,7 +72,8 @@ public class AccessController {
             ACCESS_PCC_OR_TRUSTED_PACKAGE,
             ACCESS_PCC_OR_AUTO_COMPANION_ROLE,
             ACCESS_REGISTER_VISUALIZER,
-            ACCESS_BIND_CONTEXT_PERMISSION
+            ACCESS_BIND_CONTEXT_PERMISSION,
+            ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE,
     })
     public @interface Access {
     }
@@ -129,6 +130,9 @@ public class AccessController {
 
     /** Access to bind context via permissions. */
     public static final int ACCESS_BIND_CONTEXT_PERMISSION = 1 << 13;
+
+    /** Access to bind visualizer surface via permissions. */
+    public static final int ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE = 1 << 14;
 
     /** All access flags related to permissions */
     public static final int ACCESS_ALL_PERMISSIONS =
@@ -373,13 +377,23 @@ public class AccessController {
             }
         }
 
+        if ((accessFlags & ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE) != 0) {
+            if (!Manifest.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE.equals(
+                    serviceInfo.permission)) {
+                makeAccessDecision(
+                        serviceInfo.packageName, "Bind Visualizer Service", RESULT_DENIED);
+                result = false;
+            }
+        }
+
         return result
                 & isPackageAllowed(
                         serviceInfo.packageName,
                         accessFlags
                                 & ~ACCESS_PCC_OR_TRUSTED_PACKAGE
                                 & ~ACCESS_PCC_OR_AUTO_COMPANION_ROLE
-                                & ~ACCESS_BIND_CONTEXT_PERMISSION);
+                                & ~ACCESS_BIND_CONTEXT_PERMISSION
+                                & ~ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE);
     }
 
     /**
@@ -400,12 +414,13 @@ public class AccessController {
         }
 
         // We need the service info to check the PCC flag.
-        if ((accessFlags & (ACCESS_PCC_OR_TRUSTED_PACKAGE
-                | ACCESS_PCC_OR_AUTO_COMPANION_ROLE)) != 0) {
+        if ((accessFlags & (ACCESS_PCC_OR_TRUSTED_PACKAGE | ACCESS_PCC_OR_AUTO_COMPANION_ROLE))
+                != 0) {
             throw new IllegalStateException("PCC check: requires ServiceInfo");
         }
 
-        if ((accessFlags & ACCESS_BIND_CONTEXT_PERMISSION) != 0) {
+        if ((accessFlags & (ACCESS_BIND_CONTEXT_PERMISSION
+                | ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE)) != 0) {
             throw new IllegalStateException("Service permission check: requires ServiceInfo");
         }
 

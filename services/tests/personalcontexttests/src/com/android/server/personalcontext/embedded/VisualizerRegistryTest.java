@@ -34,10 +34,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.BundleInsight;
@@ -212,29 +209,20 @@ public class VisualizerRegistryTest {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = packageName;
         serviceInfo.name = serviceName;
-        serviceInfo.permission = "android.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE";
         return serviceInfo;
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
-    public void testFetchingVisualizerServices_hasPermissionAndAccess() {
-        testFetchingVisualizerServices(true, true);
+    public void testFetchingVisualizerServices_hasAccess() {
+        testFetchingVisualizerServices(true);
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
-    public void testFetchingVisualizerServices_serviceLacksPermission() {
-        testFetchingVisualizerServices(false, true);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testFetchingVisualizerServices_accessDenied() {
-        testFetchingVisualizerServices(true, false);
+        testFetchingVisualizerServices(false);
     }
 
-    private void testFetchingVisualizerServices(boolean hasPermission, boolean hasAccess) {
+    private void testFetchingVisualizerServices(boolean hasAccess) {
         final Context context = mock(Context.class);
         final PackageManager packageManager = mock(PackageManager.class);
         when(context.getPackageManager()).thenReturn(packageManager);
@@ -242,20 +230,19 @@ public class VisualizerRegistryTest {
         final ResolveInfo resolveInfo = new ResolveInfo();
         resolveInfo.serviceInfo =
                 createServiceInfo(VISUALIZER_PACKAGE_NAME, VISUALIZER_SERVICE_NAME);
-        if (!hasPermission) {
-            resolveInfo.serviceInfo.permission = null;
-        }
+
         when(packageManager.queryIntentServices(any(Intent.class), anyInt()))
                 .thenReturn(List.of(resolveInfo));
 
         when(mAccessController.isServiceAllowed(
-                any(), eq(AccessController.ACCESS_REGISTER_VISUALIZER)))
+                any(), eq(AccessController.ACCESS_REGISTER_VISUALIZER
+                        | AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE)))
                 .thenReturn(hasAccess);
 
         final VisualizerRegistry.DefaultInjector injector =
                 new VisualizerRegistry.DefaultInjector(context, mAccessController, Runnable::run);
         final List<ServiceInfo> services =
                 injector.fetchVisualizerServiceInfos(VISUALIZER_PACKAGE_NAME);
-        assertThat(services).hasSize(hasPermission && hasAccess ? 1 : 0);
+        assertThat(services).hasSize(hasAccess ? 1 : 0);
     }
 }
