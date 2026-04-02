@@ -22,8 +22,10 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
+// Lighter weight plugin library that explicitly excludes any Compose-specific
+// deps or plugin components.
 java_library {
-    name: "SystemUIPluginLib",
+    name: "SystemUIPluginNoComposeLib",
     srcs: [
         "bcsmartspace/src/**/*.java",
         "bcsmartspace/src/**/*.kt",
@@ -32,6 +34,7 @@ java_library {
     ],
     exclude_srcs: [
         "src/**/PluginProtector.kt",
+        "src/com/android/systemui/plugins/keyguard/**/*",
     ],
 
     optimize: {
@@ -50,16 +53,31 @@ java_library {
     // of the library which are used by the plugins but not by systemui itself.
     static_libs: [
         "PlatformAnimationLib",
-        "PlatformComposeSceneTransitionLayout",
         "PluginCoreLib",
         "SystemUICommon",
         "SystemUILogLib",
         "androidx-constraintlayout_constraintlayout",
         "androidx.annotation_annotation",
-        "androidx.annotation_annotation",
+        "monet",
+    ],
+}
+
+java_library {
+    name: "SystemUIPluginLib",
+    srcs: [
+        "src/com/android/systemui/plugins/keyguard/**/*",
+    ],
+
+    plugins: ["PluginAnnotationProcessor"],
+    static_kotlin_stdlib: false,
+
+    // See guidance in `SystemUIPluginNoComposeLib` static deps if making any
+    // changes to this list.
+    static_libs: [
+        "SystemUIPluginNoComposeLib",
+        "PlatformComposeSceneTransitionLayout",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
-        "monet",
     ],
 }
 
