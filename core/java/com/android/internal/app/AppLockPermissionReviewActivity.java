@@ -36,6 +36,8 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.android.internal.R;
@@ -100,6 +102,8 @@ public class AppLockPermissionReviewActivity extends Activity {
     }
 
     private final ExecutorService mBackgroundExecutor = Executors.newSingleThreadExecutor();
+    private ViewTreeObserver.OnGlobalLayoutListener mGlobalLayoutListener;
+    private ScrollView mScrollView;
 
     /**
      * Creates an {@link Intent} to launch {@link AppLockPermissionReviewActivity} to show a
@@ -160,6 +164,25 @@ public class AppLockPermissionReviewActivity extends Activity {
                 new AppLockPermissionReviewAdapter();
         recyclerView.setAdapter(appLockPermissionReviewAdapter);
 
+        // Show the divider only when content is scrollable.
+        mScrollView = findViewById(R.id.app_lock_permission_review_scroll_view);
+        if (mScrollView != null) {
+            mGlobalLayoutListener = () -> {
+                final boolean canScrollParent = mScrollView.canScrollVertically(/* direction= */ 1)
+                        || mScrollView.canScrollVertically(/* direction= */ -1);
+                final boolean canScrollRecycler =
+                        recyclerView.canScrollVertically(/* direction= */ 1)
+                        || recyclerView.canScrollVertically(/* direction= */ -1);
+
+                recyclerView.setVerticalScrollBarEnabled(!canScrollParent);
+                findViewById(R.id.app_lock_permission_review_bottom_sheet_divider).setVisibility(
+                        canScrollParent || canScrollRecycler ? View.VISIBLE : View.GONE);
+            };
+            mScrollView.getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
+        } else {
+            Slog.w(TAG, "mScrollView is null, cannot toggle divider visibility.");
+        }
+
         findViewById(R.id.app_lock_permission_review_btn_cancel).setOnClickListener(v -> {
             onBackPressed();
         });
@@ -195,6 +218,13 @@ public class AppLockPermissionReviewActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         mBackgroundExecutor.shutdownNow();
+        if (mGlobalLayoutListener != null && mScrollView != null) {
+            final ViewTreeObserver observer = mScrollView.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnGlobalLayoutListener(mGlobalLayoutListener);
+            }
+            mGlobalLayoutListener = null;
+        }
     }
 
     /** Populates the list of apps that hold the permissions currently being reviewed. */

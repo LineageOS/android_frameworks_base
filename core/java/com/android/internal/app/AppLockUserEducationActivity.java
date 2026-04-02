@@ -33,6 +33,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -67,6 +68,8 @@ public class AppLockUserEducationActivity extends Activity {
     private final Injector mInjector = sInjector == null ? new Injector() : sInjector;
 
     private View mAppLockLayout;
+    private ViewTreeObserver.OnGlobalLayoutListener mGlobalLayoutListener;
+    private ScrollView mScrollView;
 
     /**
      * Creates an {@link Intent} to launch {@link AppLockUserEducationActivity} to show the user
@@ -138,6 +141,18 @@ public class AppLockUserEducationActivity extends Activity {
         finishAffinity();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mGlobalLayoutListener != null && mScrollView != null) {
+            final ViewTreeObserver observer = mScrollView.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnGlobalLayoutListener(mGlobalLayoutListener);
+            }
+            mGlobalLayoutListener = null;
+        }
+    }
+
     /** Sets up the UI and displays the App Lock education dialog. */
     private void setupUiAndShowDialog(CharSequence packageLabel) {
         if (DEBUG) {
@@ -150,12 +165,17 @@ public class AppLockUserEducationActivity extends Activity {
                 packageLabel));
 
         // Show the divider only when content is scrollable.
-        final ScrollView scrollView = mAppLockLayout.findViewById(R.id.app_lock_edu_scrollview);
-        scrollView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-            final boolean canScroll = scrollView.canScrollVertically(/* direction= */ 1);
-            mAppLockLayout.findViewById(R.id.app_lock_edu_bottom_sheet_divider)
-                    .setVisibility(canScroll ? View.VISIBLE : View.GONE);
-        });
+        mScrollView = mAppLockLayout.findViewById(R.id.app_lock_edu_scroll_view);
+        if (mScrollView != null) {
+            mGlobalLayoutListener = () -> {
+                final boolean canScroll = mScrollView.canScrollVertically(/* direction= */ 1);
+                mAppLockLayout.findViewById(R.id.app_lock_edu_bottom_sheet_divider)
+                        .setVisibility(canScroll ? View.VISIBLE : View.GONE);
+            };
+            mScrollView.getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
+        } else {
+            Slog.w(TAG, "mScrollView is null, cannot toggle divider visibility.");
+        }
 
         // Customize description based on available authentication methods.
         final TextView descriptionView = mAppLockLayout.findViewById(R.id.app_lock_edu_dialog_desc);
