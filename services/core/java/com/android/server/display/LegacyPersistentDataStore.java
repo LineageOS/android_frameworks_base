@@ -18,9 +18,17 @@ package com.android.server.display;
 
 import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 import static android.hardware.display.DisplayManager.DEFAULT_HDR_PREFERENCE;
-import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_ASK;
 
 import static com.android.server.display.BrightnessMappingStrategy.INVALID_NITS;
+import static com.android.server.display.persistence.DisplayState.BRIGHTNESS_CONFIGURATION_KEY;
+import static com.android.server.display.persistence.DisplayState.BRIGHTNESS_KEY;
+import static com.android.server.display.persistence.DisplayState.COLOR_MODE_KEY;
+import static com.android.server.display.persistence.DisplayState.CONNECTION_PREFERENCE_KEY;
+import static com.android.server.display.persistence.DisplayState.DISPLAY_MODE_KEY;
+import static com.android.server.display.persistence.DisplayState.HDR_PREFERENCE_KEY;
+import static com.android.server.display.persistence.PersistentDataStore.BRIGHTNESS_NITS_FOR_DEFAULT_DISPLAY_KEY;
+import static com.android.server.display.persistence.PersistentDataStore.REMEMBERED_WIFI_DISPLAYS_KEY;
+import static com.android.server.display.persistence.PersistentDataStore.STABLE_DEVICE_VALUES_KEY;
 
 import android.annotation.Nullable;
 import android.graphics.Point;
@@ -29,6 +37,7 @@ import android.hardware.display.DisplayManager.ExternalDisplayConnection;
 import android.hardware.display.DisplayManager.HdrPreference;
 import android.hardware.display.WifiDisplay;
 import android.os.Handler;
+import android.os.UserHandle;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseLongArray;
@@ -36,11 +45,14 @@ import android.util.TimeUtils;
 import android.util.Xml;
 import android.view.Display;
 
-import com.android.internal.annotations.VisibleForTesting;
+import androidx.annotation.VisibleForTesting;
+
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.server.display.persistence.DisplayMode;
+import com.android.server.display.persistence.PersistentDataStore;
 import com.android.server.display.persistence.PersistentDataStoreDelegate;
 
 import libcore.io.IoUtils;
@@ -62,53 +74,64 @@ import java.util.Objects;
  * Manages persistent state recorded by the display manager service as an XML file.
  * Caller must acquire lock on the data store before accessing it.
  *
- * File format:
- * <code>
- * &lt;display-manager-state>
- *   &lt;remembered-wifi-displays>
- *     &lt;wifi-display deviceAddress="00:00:00:00:00:00" deviceName="XXXX" deviceAlias="YYYY" />
- *   &lt;remembered-wifi-displays>
- *   &lt;display-states>
- *      &lt;display unique-id="XXXXXXX">
- *          &lt;color-mode>0&lt;/color-mode>
- *          &lt;brightness-value>0&lt;/brightness-value>
- *          &lt;brightness-configurations>
- *              &lt;brightness-configuration user-serial="0" package-name="com.example"
- *              timestamp="1234">
- *                  &lt;brightness-curve description="some text">
- *                      &lt;brightness-point lux="0" nits="13.25"/>
- *                      &lt;brightness-point lux="20" nits="35.94"/>
- *                  &lt;/brightness-curve>
- *              &lt;/brightness-configuration>
- *          &lt;/brightness-configurations>
- *          &lt;display-mode>0&lt;
- *              &lt;resolution-width>1080&lt;/resolution-width>
- *              &lt;resolution-height>1920&lt;/resolution-height>
- *              &lt;refresh-rate>60&lt;/refresh-rate>
- *          &lt;/display-mode>
- *      &lt;/display>
- *  &lt;/display-states>
- *  &lt;stable-device-values>
- *      &lt;stable-display-height>1920&lt;/stable-display-height>
- *      &lt;stable-display-width>1080&lt;/stable-display-width>
- *  &lt;/stable-device-values>
- *  &lt;brightness-configurations>
- *      &lt;brightness-configuration user-serial="0" package-name="com.example" timestamp="1234">
- *          &lt;brightness-curve description="some text">
- *              &lt;brightness-point lux="0" nits="13.25"/>
- *              &lt;brightness-point lux="20" nits="35.94"/>
- *          &lt;/brightness-curve>
- *      &lt;/brightness-configuration>
- *  &lt;/brightness-configurations>
- *  &lt;brightness-nits-for-default-display>600&lt;/brightness-nits-for-default-display>
- * &lt;/display-manager-state>
- * </code>
+ * <p>File format:
+ * <pre>{@code
+ * <display-manager-state>
+ *
+ *   <remembered-wifi-displays>
+ *     <wifi-display deviceAddress="01:20:30:06:88:10" deviceName="someName1"
+ *         deviceAlias="someAlias1" />
+ *   </remembered-wifi-displays>
+ *   <stable-device-values>
+ *     <stable-display-width>1920</stable-display-width>
+ *     <stable-display-height>1080</stable-display-height>
+ *   </stable-device-values>
+ *   <brightness-nits-for-default-display>600</brightness-nits-for-default-display>
+ *
+ *   <brightness-configurations>
+ *     <brightness-configuration user-serial="123" package-name="com.example" timestamp="1234">
+ *       <brightness-curve description="some text">
+ *         <brightness-point lux="0" nits="13.25"/>
+ *         <brightness-point lux="20" nits="35.94"/>
+ *       </brightness-curve>
+ *       <brightness-corrections>
+ *         <brightness-correction package-name="com.correction">
+ *           <scale-and-translate-log scale="0.2" translate="0.3" />
+ *         </brightness-correction>
+ *       </brightness-corrections>
+ *       <brightness-params collect-color="true" model-timeout="2000" model-lower-bound="0.2"
+ *           model-upper-bound="0.8" />
+ *     </brightness-configuration>
+ *   </brightness-configurations>
+ *
+ *   <display-states>
+ *     <display unique-id="test:12345">
+ *       <color-mode>2</color-mode>
+ *       <brightness-value user-serial="123">0.23</brightness-value>
+ *       <brightness-configurations>
+ *         <brightness-configuration user-serial="123" package-name="com.example" timestamp="1234">
+ *           <brightness-curve description="some text">
+ *             <brightness-point lux="0" nits="13.25"/>
+ *             <brightness-point lux="20" nits="35.94"/>
+ *           </brightness-curve>
+ *         </brightness-configuration>
+ *       </brightness-configurations>
+ *       <resolution-width>1200</resolution-width>
+ *       <resolution-height>600</resolution-height>
+ *       <refresh-rate>100</refresh-rate>
+ *       <connection-preference>4</connection-preference>
+ *       <hdr-preference>0</hdr-preference>
+ *     </display>
+ *   </display-states>
+ *
+ * </display-manager-state>
+ * }</pre>
  *
  * TODO: refactor this to extract common code shared with the input manager's data store
  */
 public final class LegacyPersistentDataStore {
-    private static final String TAG = "DisplayManager.PersistentDataStore";
-    private static final String FILE_NAME = "/data/system/display-manager-state.xml";
+    private static final String TAG = "DisplayManager.LegacyPersistentDataStore";
+    public static final String FILE_NAME = "/data/system/display-manager-state.xml";
 
     private static final String TAG_DISPLAY_MANAGER_STATE = "display-manager-state";
 
@@ -172,13 +195,6 @@ public final class LegacyPersistentDataStore {
     private final Object mFileAccessLock = new Object();
 
     /**
-     * Creates a new instance of LegacyPersistentDataStore.
-     */
-    public LegacyPersistentDataStore() {
-        this(new PersistentDataStoreDelegate.Injector(FILE_NAME));
-    }
-
-    /**
      * Creates a new instance of LegacyPersistentDataStore with a specific injector.
      * @param injector The injector to use for file operations.
      */
@@ -192,8 +208,7 @@ public final class LegacyPersistentDataStore {
      * @param injector The injector to use for file operations.
      * @param handler The handler to use for asynchronous operations.
      */
-    @VisibleForTesting
-    LegacyPersistentDataStore(PersistentDataStoreDelegate.Injector injector,
+    public LegacyPersistentDataStore(PersistentDataStoreDelegate.Injector injector,
             Handler handler) {
         mInjector = injector;
         mHandler = handler;
@@ -669,7 +684,7 @@ public final class LegacyPersistentDataStore {
     }
 
     /**
-     * Removes all persistent data associated with a specific deleted user id.
+     * Removes all persistent data associated with a specific deleted user serial.
      * This should be called when a device user is removed from the system.
      * @param userSerial The id number of the user to remove.
      */
@@ -683,6 +698,42 @@ public final class LegacyPersistentDataStore {
         }
 
         setDirty();
+    }
+
+    /**
+     * Migrate LegacyPersistentDataStore into the new PersistentDataStore.
+     */
+    public void migrateToNewStore(PersistentDataStore newStore) {
+        loadIfNeeded();
+
+        Slog.d(TAG, "Migrating to new PersistentDataStore");
+        for (WifiDisplay wifiDisplay : getRememberedWifiDisplays()) {
+            newStore.addToGlobalPropertyMap(REMEMBERED_WIFI_DISPLAYS_KEY,
+                    wifiDisplay.getDeviceAddress(), wifiDisplay);
+            Slog.d(TAG, "Migrated Wi-Fi display: " + wifiDisplay);
+        }
+
+        Point sds = getStableDisplaySize();
+        if (sds.x != 0 || sds.y != 0) {
+            newStore.setGlobalProperty(STABLE_DEVICE_VALUES_KEY,
+                    new com.android.server.display.persistence.StableDeviceValues(sds));
+            Slog.d(TAG, "Migrated stable display size: " + sds);
+        }
+
+        float nitsForDefaultDisplay = getBrightnessNitsForDefaultDisplay();
+        if (nitsForDefaultDisplay != INVALID_NITS) {
+            newStore.setGlobalProperty(BRIGHTNESS_NITS_FOR_DEFAULT_DISPLAY_KEY,
+                    nitsForDefaultDisplay);
+            Slog.d(TAG, "Migrated nits for default display: " + nitsForDefaultDisplay);
+        }
+
+        mGlobalBrightnessConfigurations.migrateToNewStore(newStore, /* displayUniqueId= */ null);
+
+        for (Map.Entry<String, DisplayState> entry : mDisplayStates.entrySet()) {
+            entry.getValue().migrateToNewStore(newStore, entry.getKey());
+        }
+
+        newStore.saveIfNeeded();
     }
 
     private void setDirty() {
@@ -886,11 +937,11 @@ public final class LegacyPersistentDataStore {
     }
 
     private static final class DisplayState {
-        private int mColorMode;
+        private int mColorMode = Display.COLOR_MODE_INVALID;
 
         private final SparseArray<Float> mPerUserBrightness = new SparseArray<>();
-        private int mWidth;
-        private int mHeight;
+        private int mWidth = Display.INVALID_DISPLAY_WIDTH;
+        private int mHeight = Display.INVALID_DISPLAY_HEIGHT;
         private float mRefreshRate;
         private int mHdrPreference = DEFAULT_HDR_PREFERENCE;
 
@@ -898,7 +949,7 @@ public final class LegacyPersistentDataStore {
         private final BrightnessConfigurations mDisplayBrightnessConfigurations =
                 new BrightnessConfigurations();
 
-        private int mConnectionPreference = EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_ASK;
+        private int mConnectionPreference = EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 
         public boolean setColorMode(int colorMode) {
             if (colorMode == mColorMode) {
@@ -1107,6 +1158,41 @@ public final class LegacyPersistentDataStore {
                 Slog.e(TAG, "Failed to read brightness", nfe);
             }
         }
+
+        private void migrateToNewStore(PersistentDataStore newStore, String displayUniqueId) {
+            if (getColorMode() != Display.COLOR_MODE_INVALID) {
+                newStore.setDisplayProperty(UserHandle.USER_SERIAL_SYSTEM, displayUniqueId,
+                        COLOR_MODE_KEY, getColorMode());
+                Slog.d(TAG, "Migrated color mode for displayUniqueId=" + displayUniqueId + ": "
+                        + getColorMode());
+            }
+            for (int i = 0; i < mPerUserBrightness.size(); i++) {
+                int userSerial = mPerUserBrightness.keyAt(i);
+                newStore.setDisplayProperty(userSerial, displayUniqueId, BRIGHTNESS_KEY,
+                        mPerUserBrightness.valueAt(i));
+                Slog.d(TAG, "Migrated brightness for userSerial=" + userSerial + " displayUniqueId="
+                        + displayUniqueId + ": " + mPerUserBrightness.valueAt(i));
+            }
+            mDisplayBrightnessConfigurations.migrateToNewStore(newStore, displayUniqueId);
+            if ((mWidth != Display.INVALID_DISPLAY_WIDTH
+                    && mHeight != Display.INVALID_DISPLAY_HEIGHT)
+                    || getRefreshRate() != Display.INVALID_DISPLAY_REFRESH_RATE) {
+                DisplayMode newDisplayMode = new DisplayMode(mWidth, mHeight, getRefreshRate());
+                newStore.setDisplayProperty(UserHandle.USER_SERIAL_SYSTEM, displayUniqueId,
+                        DISPLAY_MODE_KEY, newDisplayMode);
+                Slog.d(TAG, "Migrated display mode for displayUniqueId=" + displayUniqueId + ": "
+                        + newDisplayMode);
+            }
+            newStore.setDisplayProperty(UserHandle.USER_SERIAL_SYSTEM, displayUniqueId,
+                    CONNECTION_PREFERENCE_KEY, getConnectionPreference());
+            Slog.d(TAG,
+                    "Migrated connection preference for displayUniqueId=" + displayUniqueId + ": "
+                            + getConnectionPreference());
+            newStore.setDisplayProperty(UserHandle.USER_SERIAL_SYSTEM, displayUniqueId,
+                    HDR_PREFERENCE_KEY, getHdrPreference());
+            Slog.d(TAG, "Migrated HDR preference for displayUniqueId=" + displayUniqueId + ": "
+                    + getHdrPreference());
+        }
     }
 
     private static final class StableDeviceValues {
@@ -1169,7 +1255,7 @@ public final class LegacyPersistentDataStore {
     }
 
     private static final class BrightnessConfigurations {
-        // Maps from a user ID to the users' given brightness configuration
+        // Maps from a user serial to the users' given brightness configuration
         private final SparseArray<BrightnessConfiguration> mConfigurations;
         // Timestamp of time the configuration was set.
         private final SparseLongArray mTimeStamps;
@@ -1283,6 +1369,30 @@ public final class LegacyPersistentDataStore {
                     pw.println(prefix + "  set by: " + packageName);
                 }
                 pw.println(prefix + "  " + mConfigurations.valueAt(i));
+            }
+        }
+
+        private void migrateToNewStore(PersistentDataStore newStore,
+                @Nullable String displayUniqueId) {
+            for (int i = 0; i < mConfigurations.size(); i++) {
+                int userSerial = mConfigurations.keyAt(i);
+                BrightnessConfiguration config = mConfigurations.valueAt(i);
+                long timestamp = mTimeStamps.get(userSerial);
+                String packageName = mPackageNames.get(userSerial);
+                com.android.server.display.persistence.BrightnessConfiguration newConfig =
+                        new com.android.server.display.persistence.BrightnessConfiguration(config,
+                                timestamp, packageName);
+                if (displayUniqueId == null) {
+                    newStore.setUserProperty(userSerial, BRIGHTNESS_CONFIGURATION_KEY, newConfig);
+                    Slog.d(TAG,
+                            "Migrated brighntess configuration for userSerial=" + userSerial + ": "
+                                    + newConfig);
+                } else {
+                    newStore.setDisplayProperty(userSerial, displayUniqueId,
+                            BRIGHTNESS_CONFIGURATION_KEY, newConfig);
+                    Slog.d(TAG, "Migrated brighntess configuration for userSerial=" + userSerial
+                            + " displayUniqueID=" + displayUniqueId + ": " + newConfig);
+                }
             }
         }
     }
