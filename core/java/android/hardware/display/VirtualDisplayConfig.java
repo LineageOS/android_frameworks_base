@@ -253,11 +253,9 @@ public final class VirtualDisplayConfig implements Parcelable {
      * @see Builder#setIgnoreActivitySizeRestrictions(boolean)
      * @hide
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     @SystemApi
     public boolean isIgnoreActivitySizeRestrictions() {
-        return mIgnoreActivitySizeRestrictions
-                && com.android.window.flags.Flags.vdmForceAppUniversalResizableApi();
+        return mIgnoreActivitySizeRestrictions;
     }
 
     /**
@@ -643,7 +641,6 @@ public final class VirtualDisplayConfig implements Parcelable {
          *
          * @hide
          */
-        @FlaggedApi(com.android.window.flags.Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
         @SystemApi
         @NonNull
         public Builder setIgnoreActivitySizeRestrictions(boolean enabled) {
