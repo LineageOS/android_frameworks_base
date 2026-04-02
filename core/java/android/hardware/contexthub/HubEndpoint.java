@@ -605,64 +605,72 @@ public class HubEndpoint {
                         HubMessage msg,
                         int sessionId)
                         throws RemoteException {
-                    Log.d(
-                            TAG,
-                            "onDataFlowHostSinkRegistered: data flow = "
-                                    + context.id.id
-                                    + " from source endpoint="
-                                    + source);
-                    if (mDataFlowCallback == null) {
-                        Log.w(TAG, "onDataFlowHostSinkRegistered: no data flow callback attached");
-                        return;
-                    }
-
-                    DataFlowDataConfig config =
-                            enableHostSinkFromContext(context, source.getIdentifier());
-                    DataFlowSink sink = createDataFlowSink(config, context);
-                    synchronized (mLock) {
-                        mSinks.put(new DataFlowIdWrapper(context.id), sink);
-                    }
-
-                    Log.d(TAG, "onDataFlowHostSinkRegistered: sink = " + sink);
-
-                    if (Flags.fmcqShareDataFlowMessageFix()) {
-                        HubEndpointSession activeSession = null;
-                        if (sessionId != IContextHubEndpoint.SESSION_ID_INVALID) {
-                            activeSession = getActiveSession(sessionId);
-                            if (activeSession == null) {
-                                Log.w(
-                                        TAG,
-                                        "onDataFlowHostSinkRegistered: session not active, id="
-                                                + sessionId);
-                                return;
-                            }
-                            if (msg == null) {
-                                Log.w(
-                                        TAG,
-                                        "onDataFlowHostSinkRegistered: message is null for"
-                                                + " session"
-                                                + " id="
-                                                + sessionId);
-                                return;
-                            }
-                        } else {
-                            msg = null;
+                    try (CloseableDataFlowSinkContext closeableContext =
+                            new CloseableDataFlowSinkContext(context)) {
+                        Log.d(
+                                TAG,
+                                "onDataFlowHostSinkRegistered: data flow = "
+                                        + context.id.id
+                                        + " from source endpoint="
+                                        + source);
+                        if (mDataFlowCallback == null) {
+                            Log.w(
+                                    TAG,
+                                    "onDataFlowHostSinkRegistered: no data flow callback attached");
+                            return;
                         }
 
-                        final HubEndpointSession finalActiveSession = activeSession;
-                        final HubMessage finalMsg = msg;
-                        mDataFlowCallbackExecutor.execute(
-                                () -> {
-                                    mDataFlowCallback.onReceivedDataFlowSink(
-                                            sink, source, finalActiveSession, finalMsg);
-                                });
-                    } else {
-                        final HubMessage finalMsg = msg;
-                        mDataFlowCallbackExecutor.execute(
-                                () -> {
-                                    mDataFlowCallback.onReceivedDataFlowSink(
-                                            sink, source, getActiveSession(sessionId), finalMsg);
-                                });
+                        DataFlowDataConfig config =
+                                enableHostSinkFromContext(context, source.getIdentifier());
+                        DataFlowSink sink = createDataFlowSink(config, context);
+                        synchronized (mLock) {
+                            mSinks.put(new DataFlowIdWrapper(context.id), sink);
+                        }
+
+                        Log.d(TAG, "onDataFlowHostSinkRegistered: sink = " + sink);
+
+                        if (Flags.fmcqShareDataFlowMessageFix()) {
+                            HubEndpointSession activeSession = null;
+                            if (sessionId != IContextHubEndpoint.SESSION_ID_INVALID) {
+                                activeSession = getActiveSession(sessionId);
+                                if (activeSession == null) {
+                                    Log.w(
+                                            TAG,
+                                            "onDataFlowHostSinkRegistered: session not active, id="
+                                                    + sessionId);
+                                    return;
+                                }
+                                if (msg == null) {
+                                    Log.w(
+                                            TAG,
+                                            "onDataFlowHostSinkRegistered: message is null for"
+                                                    + " session"
+                                                    + " id="
+                                                    + sessionId);
+                                    return;
+                                }
+                            } else {
+                                msg = null;
+                            }
+
+                            final HubEndpointSession finalActiveSession = activeSession;
+                            final HubMessage finalMsg = msg;
+                            mDataFlowCallbackExecutor.execute(
+                                    () -> {
+                                        mDataFlowCallback.onReceivedDataFlowSink(
+                                                sink, source, finalActiveSession, finalMsg);
+                                    });
+                        } else {
+                            final HubMessage finalMsg = msg;
+                            mDataFlowCallbackExecutor.execute(
+                                    () -> {
+                                        mDataFlowCallback.onReceivedDataFlowSink(
+                                                sink,
+                                                source,
+                                                getActiveSession(sessionId),
+                                                finalMsg);
+                                    });
+                        }
                     }
                 }
 
@@ -1079,7 +1087,8 @@ public class HubEndpoint {
         SharedDataRegion region = null;
         Optional<Integer> dataFlowId = Optional.empty();
         DataFlowSource ret = null;
-        try {
+        DataFlowInfo info = new DataFlowInfo();
+        try (CloseableDataFlowInfo closeableInfo = new CloseableDataFlowInfo(info)) {
             // TODO(b/460528144): Support re-using of existing shared data regions
             SharedDataRegionRequirements req = new SharedDataRegionRequirements();
             req.sizeBytes = isFixedSize ? elementSize * maxCapacity : maxCapacity;
@@ -1087,7 +1096,6 @@ public class HubEndpoint {
             req.permissions = new String[0];
 
             region = mServiceToken.allocateSharedDataRegion(req);
-            DataFlowInfo info = new DataFlowInfo();
             info.region = region;
             info.debugName = mPendingHubEndpointInfo.getName();
             int minElementCount = minCapacity / elementSize;
@@ -1124,14 +1132,6 @@ public class HubEndpoint {
             info.alertFds.nonWaking = ParcelFileDescriptor.adoptFd(dataFlowValues[2]);
             info.alertFds.halAck = ParcelFileDescriptor.adoptFd(dataFlowValues[3]);
             dataFlowId = Optional.of(mServiceToken.registerDataFlowHostSource(info));
-
-            try {
-                // Close the region fd as its is now managed by the native code.
-                region.sharedMemory.close();
-            } catch (IOException e) {
-                throw new IllegalStateException(
-                        "createDataFlowSource: failed to close region fd", e);
-            }
 
             synchronized (mNativeLock) {
                 if (mNativeHandle == 0) {
@@ -1731,15 +1731,6 @@ public class HubEndpoint {
                             context.info.metadataOffsetBytes,
                             context.metadataOffsetBytes);
         }
-        try {
-            // Close the region FDs since they are now managed by the native side.
-            context.info.region.sharedMemory.close();
-            if (context.sinkMetadataRegion != null) {
-                context.sinkMetadataRegion.sharedMemory.close();
-            }
-        } catch (IOException e) {
-            Log.e(TAG, "enableHostSinkFromContext: failed to close region FDs", e);
-        }
         if (hostSinkValues == null) {
             Log.e(TAG, "enableHostSinkFromContext: failed to enable host sink");
             return null;
@@ -1773,6 +1764,79 @@ public class HubEndpoint {
     private HubEndpointSession getActiveSession(int sessionId) {
         synchronized (mLock) {
             return mActiveSessions.get(sessionId);
+        }
+    }
+
+    /**
+     * Close shared memory region fds in the DataFlowInfo. This should be called when the fds have
+     * either been duplicated or if the relevant operation has failed to avoid leaking region
+     * memory.
+     *
+     * @param info The DataFlowInfo contains DMA region FDs.
+     */
+    private static void closeDataFlowInfoRegionFds(@Nullable DataFlowInfo info) throws IOException {
+        if (info == null || info.region == null || info.region.sharedMemory == null) return;
+        info.region.sharedMemory.close();
+    }
+
+    /**
+     * Close shared memory region fds in the DataFlowSinkContext. This should be called when the fds
+     * have either been duplicated or if the relevant operation has failed to avoid leaking region
+     * memory.
+     *
+     * @param context The DataFlowSinkContext contains DMA region FDs.
+     */
+    private static void closeDataFlowSinkContextRegionFds(@Nullable DataFlowSinkContext context)
+            throws IOException {
+        if (context == null) return;
+        closeDataFlowInfoRegionFds(context.info);
+        if (context.sinkMetadataRegion == null || context.sinkMetadataRegion.sharedMemory == null) {
+            return;
+        }
+        context.sinkMetadataRegion.sharedMemory.close();
+    }
+
+    /**
+     * Wrapper class to ensure that the shared memory region fds in a DataFlowInfo are closed once a
+     * try {} scope is exited to avoid leaking the region memory.
+     */
+    private static final class CloseableDataFlowInfo implements AutoCloseable {
+        DataFlowInfo info;
+
+        CloseableDataFlowInfo(DataFlowInfo info) {
+            this.info = info;
+        }
+
+        @Override
+        public void close() {
+            try {
+                closeDataFlowInfoRegionFds(info);
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "Failed to close DataFlowInfo shared memory fds", e);
+            }
+        }
+    }
+
+    /**
+     * Wrapper class to ensure that the shared memory region fds in a DataFlowSinkContext are closed
+     * once a try {} scope is exited to avoid leaking the region memory.
+     */
+    private static final class CloseableDataFlowSinkContext implements AutoCloseable {
+        DataFlowSinkContext context;
+
+        CloseableDataFlowSinkContext(DataFlowSinkContext context) {
+            this.context = context;
+        }
+
+        @Override
+        public void close() {
+            try {
+                closeDataFlowSinkContextRegionFds(context);
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "Failed to close DataFlowSinkContext shared memory fds", e);
+            }
         }
     }
 }

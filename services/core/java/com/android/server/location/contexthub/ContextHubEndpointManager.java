@@ -530,16 +530,21 @@ import java.util.function.Consumer;
             HubEndpointInfo.HubEndpointIdentifier sinkId,
             HubMessage msg,
             int sessionId) {
-        ContextHubEndpointBroker broker = mEndpointMap.get(sinkId.getEndpoint());
-        if (broker == null) {
-            Log.w(
-                    TAG,
-                    "onDataFlowHostSinkRegistered: unknown sink endpoint ID "
-                            + sinkId.getEndpoint());
-            return;
+        try {
+            ContextHubEndpointBroker broker = mEndpointMap.get(sinkId.getEndpoint());
+            if (broker == null) {
+                Log.w(
+                        TAG,
+                        "onDataFlowHostSinkRegistered: unknown sink endpoint ID "
+                                + sinkId.getEndpoint());
+                return;
+            }
+            broker.onDataFlowHostSinkRegistered(
+                    context, mHubInfoRegistry.getEndpointInfo(sourceId), msg, sessionId);
+        } finally {
+            // Manually close FD to make sure DMA region unmap after release.
+            ContextHubEndpointBroker.closeDataFlowSinkContextRegionFds(context);
         }
-        broker.onDataFlowHostSinkRegistered(
-                context, mHubInfoRegistry.getEndpointInfo(sourceId), msg, sessionId);
     }
 
     @Override
