@@ -76,7 +76,8 @@ class ActionExecutorTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        userRepository = FakeUserRepository(UserIconProvider(context, userManager, mainDispatcher))
+        userRepository =
+            FakeUserRepository(context, UserIconProvider(context, userManager, mainDispatcher))
     }
 
     @Test

@@ -65,7 +65,7 @@ class ControlsSettingsRepositoryImplTest : SysuiTestCase() {
         secureSettings = FakeSettings()
         val coroutineDispatcher = UnconfinedTestDispatcher()
         userRepository =
-            FakeUserRepository(UserIconProvider(context, userManager, coroutineDispatcher))
+            FakeUserRepository(context, UserIconProvider(context, userManager, coroutineDispatcher))
         userRepository.setUserInfos(ALL_USERS.values.toList())
         testScope = TestScope(coroutineDispatcher)
 

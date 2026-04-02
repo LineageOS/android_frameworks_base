@@ -82,7 +82,10 @@ class QSTileViewModelImplTest : SysuiTestCase() {
     @Before
     fun setup() {
         userRepository =
-            FakeUserRepository(UserIconProvider(context, userManager, testCoroutineDispatcher))
+            FakeUserRepository(
+                context,
+                UserIconProvider(context, userManager, testCoroutineDispatcher),
+            )
     }
 
     @Test

@@ -18,10 +18,12 @@
 package com.android.systemui.user.data.repository
 
 import android.annotation.UserIdInt
+import android.content.Context
 import android.content.pm.UserInfo
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.user.data.model.SelectedUserModel
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
@@ -39,8 +41,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 
 @SysUISingleton
-class FakeUserRepository @Inject constructor(private val userIconProvider: UserIconProvider) :
-    UserRepository {
+class FakeUserRepository
+@Inject
+constructor(
+    @Application private val applicationContext: Context,
+    private val userIconProvider: UserIconProvider,
+) : UserRepository {
     companion object {
         // User id to represent a non system (human) user id. We presume this is the main user.
         const val MAIN_USER_ID = 10
@@ -72,6 +78,11 @@ class FakeUserRepository @Inject constructor(private val userIconProvider: UserI
             SelectedUserModel(DEFAULT_SELECTED_USER_INFO, SelectionStatus.SELECTION_COMPLETE)
         )
     override val selectedUserInfo: Flow<UserInfo> = selectedUser.map { it.userInfo }
+
+    override val selectedUserContext: Flow<Context> =
+        selectedUserInfo.map { user ->
+            applicationContext.createContextAsUser(UserHandle.of(user.id), 0)
+        }
 
     private val _isPolicyManagerLogoutEnabled = MutableStateFlow<Boolean>(false)
     override val isPolicyManagerLogoutEnabled: StateFlow<Boolean> =

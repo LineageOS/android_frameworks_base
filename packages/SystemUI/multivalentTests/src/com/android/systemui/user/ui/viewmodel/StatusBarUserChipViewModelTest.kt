@@ -104,7 +104,8 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
             }
             .`when`(manager)
             .getUserIcon(anyInt())
-        userRepository = FakeUserRepository(UserIconProvider(context, manager, testDispatcher))
+        userRepository =
+            FakeUserRepository(context, UserIconProvider(context, manager, testDispatcher))
         userRepository.isStatusBarUserChipEnabled = true
 
         refreshUsersScheduler =
@@ -255,9 +256,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                     headlessSystemUserMode = headlessSystemUserMode,
                     applicationScope = testScope.backgroundScope,
                     telephonyInteractor =
-                        TelephonyInteractor(
-                            repository = FakeTelephonyRepository(),
-                        ),
+                        TelephonyInteractor(repository = FakeTelephonyRepository()),
                     broadcastDispatcher = fakeBroadcastDispatcher,
                     keyguardUpdateMonitor = keyguardUpdateMonitor,
                     backgroundDispatcher = testDispatcher,
@@ -267,7 +266,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                     guestUserInteractor = guestUserInteractor,
                     uiEventLogger = uiEventLogger,
                     userRestrictionChecker = mock(),
-                    processWrapper = ProcessWrapperFake(activityManager)
+                    processWrapper = ProcessWrapperFake(activityManager),
                 )
         )
     }
@@ -297,7 +296,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                 USER_NAME_0.text!!,
                 /* iconPath */ "",
                 /* flags */ UserInfo.FLAG_FULL,
-                /* userType */ UserManager.USER_TYPE_FULL_SYSTEM
+                /* userType */ UserManager.USER_TYPE_FULL_SYSTEM,
             )
 
         private val USER_1 =
@@ -306,7 +305,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                 USER_NAME_1.text!!,
                 /* iconPath */ "",
                 /* flags */ UserInfo.FLAG_FULL,
-                /* userType */ UserManager.USER_TYPE_FULL_SYSTEM
+                /* userType */ UserManager.USER_TYPE_FULL_SYSTEM,
             )
 
         private val USER_2 =
@@ -315,7 +314,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                 USER_NAME_2.text!!,
                 /* iconPath */ "",
                 /* flags */ UserInfo.FLAG_FULL,
-                /* userType */ UserManager.USER_TYPE_FULL_SYSTEM
+                /* userType */ UserManager.USER_TYPE_FULL_SYSTEM,
             )
     }
 }

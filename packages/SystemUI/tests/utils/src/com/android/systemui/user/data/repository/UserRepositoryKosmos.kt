@@ -30,4 +30,5 @@ val Kosmos.userIconProvider by
         )
     }
 var Kosmos.userRepository: UserRepository by Kosmos.Fixture { fakeUserRepository }
-val Kosmos.fakeUserRepository by Kosmos.Fixture { FakeUserRepository(userIconProvider) }
+val Kosmos.fakeUserRepository by
+    Kosmos.Fixture { FakeUserRepository(applicationContext, userIconProvider) }

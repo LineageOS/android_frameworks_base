@@ -102,7 +102,8 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
 
         testDispatcher = UnconfinedTestDispatcher()
         testScope = TestScope(testDispatcher)
-        userRepository = FakeUserRepository(UserIconProvider(context, manager, testDispatcher))
+        userRepository =
+            FakeUserRepository(context, UserIconProvider(context, manager, testDispatcher))
         runBlocking {
             val userInfos =
                 listOf(
@@ -114,15 +115,11 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                             UserInfo.FLAG_ADMIN or
                             UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
+                    )
                 )
             userRepository.setUserInfos(userInfos)
             userRepository.setSelectedUserInfo(userInfos[0])
-            userRepository.setSettings(
-                UserSwitcherSettingsModel(
-                    isUserSwitcherEnabled = true,
-                )
-            )
+            userRepository.setSettings(UserSwitcherSettingsModel(isUserSwitcherEnabled = true))
         }
 
         val refreshUsersScheduler =
@@ -169,9 +166,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         headlessSystemUserMode = headlessSystemUserMode,
                         applicationScope = testScope.backgroundScope,
                         telephonyInteractor =
-                            TelephonyInteractor(
-                                repository = FakeTelephonyRepository(),
-                            ),
+                            TelephonyInteractor(repository = FakeTelephonyRepository()),
                         broadcastDispatcher = fakeBroadcastDispatcher,
                         keyguardUpdateMonitor = keyguardUpdateMonitor,
                         backgroundDispatcher = testDispatcher,
@@ -181,7 +176,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         guestUserInteractor = guestUserInteractor,
                         uiEventLogger = uiEventLogger,
                         userRestrictionChecker = mock(),
-                        processWrapper = ProcessWrapperFake(activityManager)
+                        processWrapper = ProcessWrapperFake(activityManager),
                     ),
                 guestUserInteractor = guestUserInteractor,
             )

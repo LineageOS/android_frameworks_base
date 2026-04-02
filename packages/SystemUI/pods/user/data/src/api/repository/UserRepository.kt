@@ -17,6 +17,7 @@
 package com.android.systemui.user.data.repository
 
 import android.annotation.UserIdInt
+import android.content.Context
 import android.content.pm.UserInfo
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
@@ -44,6 +45,9 @@ public interface UserRepository {
 
     /** Information about the currently-selected user, including [UserInfo] and other details. */
     public val selectedUser: StateFlow<SelectedUserModel>
+
+    /** A context created specifically for the [selectedUser]. */
+    public val selectedUserContext: Flow<Context>
 
     /** [UserInfo] of the currently-selected user. */
     @get:JvmName("selectedUserInfo") public val selectedUserInfo: Flow<UserInfo>

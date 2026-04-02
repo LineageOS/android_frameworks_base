@@ -46,7 +46,7 @@ class RefreshUsersSchedulerTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
 
-        repository = FakeUserRepository(UserIconProvider(context, userManager, IMMEDIATE))
+        repository = FakeUserRepository(context, UserIconProvider(context, userManager, IMMEDIATE))
     }
 
     @Test

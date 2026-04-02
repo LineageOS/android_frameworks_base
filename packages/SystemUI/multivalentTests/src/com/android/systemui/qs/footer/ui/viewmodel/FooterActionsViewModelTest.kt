@@ -84,7 +84,7 @@ class FooterActionsViewModelTest : SysuiTestCase() {
     private val testScope = TestScope(testDispatcher)
     private val userManager = mock<UserManager>()
     private val userRepository =
-        FakeUserRepository(UserIconProvider(context, userManager, testDispatcher))
+        FakeUserRepository(context, UserIconProvider(context, userManager, testDispatcher))
     private val selectedUserInteractor =
         SelectedUserInteractor(userRepository, testScope.backgroundScope)
     private lateinit var utils: FooterActionsTestUtils
