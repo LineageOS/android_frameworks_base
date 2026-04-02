@@ -19,11 +19,14 @@
 package com.android.wm.shell.flicker.utils
 
 import android.graphics.Point
+import android.graphics.Rect
 import android.tools.PlatformConsts.DESKTOP_MODE_CASCADING_OFFSET_DP
 import android.tools.flicker.FlickerTest
 import android.tools.helpers.WindowUtils
 import android.tools.traces.component.IComponentMatcher
 import android.tools.traces.wm.WindowManagerState
+import com.android.internal.policy.DesktopModeLaunchBoundsUtils
+import com.android.internal.policy.DesktopModeLaunchBoundsUtils.CascadingDirection
 import com.android.window.flags.Flags
 
 // Common assertions for Desktop mode features.
@@ -53,11 +56,31 @@ fun FlickerTest.cascadingEffectAppliedAtEnd(
             val newBounds = visibleRegion(newComponent).region.bounds
             val newPosition = Point(newBounds.left, newBounds.top)
             val prevBounds = visibleRegion(prevComponent).region.bounds
-            val cascadedPrevPosition = Point(prevBounds.left + offset, prevBounds.top + offset)
 
-            check { "new window must cascade from previous" }
-                .that(newPosition)
-                .isEqual(cascadedPrevPosition)
+            val displayAppBounds = WindowUtils.getInsetDisplayBounds(scenario.startRotation)
+            val cascadedPositions =
+                CascadingDirection.entries.map {
+                    val cascadedBounds = Rect(prevBounds)
+                    DesktopModeLaunchBoundsUtils.cascadeOneStep(
+                        cascadedBounds,
+                        displayAppBounds,
+                        it,
+                        offset,
+                    )
+                    Point(cascadedBounds.left, cascadedBounds.top)
+                }
+
+            if (
+                newBounds.width() != prevBounds.width() || newBounds.height() != prevBounds.height()
+            ) {
+                check { "window with different size must not cascade" }
+                    .that(newPosition in cascadedPositions)
+                    .isEqual(false)
+            } else {
+                check { "new window must cascade from previous" }
+                    .that(newPosition in cascadedPositions)
+                    .isEqual(true)
+            }
         }
     }
 }
