@@ -38,6 +38,7 @@ import android.app.admin.metadata.EnumPolicyMetadata;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.metadata.IntegerPolicyMetadata;
 import android.app.admin.metadata.ListPolicyMetadata;
+import android.app.admin.metadata.LongPolicyMetadata;
 import android.app.admin.metadata.PackagePolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.metadata.ResolutionMechanismMetadata;
@@ -49,10 +50,13 @@ import androidx.annotation.VisibleForTesting;
 import com.android.server.devicepolicy.EnforcingAdmin;
 import com.android.server.devicepolicy.IntegerPolicySerializer;
 import com.android.server.devicepolicy.LeastRecent;
+import com.android.server.devicepolicy.ListOfPackagePolicySerializer;
 import com.android.server.devicepolicy.ListOfStringPolicySerializer;
 import com.android.server.devicepolicy.ListUnion;
+import com.android.server.devicepolicy.LongPolicySerializer;
 import com.android.server.devicepolicy.MostRecent;
 import com.android.server.devicepolicy.MostRestrictive;
+import com.android.server.devicepolicy.PackagePolicySerializer;
 import com.android.server.devicepolicy.PolicyDefinition;
 import com.android.server.devicepolicy.PolicyEnforcerCallbacks;
 import com.android.server.devicepolicy.PolicySerializer;
@@ -345,7 +349,9 @@ public class PolicyDefinitionFactory {
                     switch (mMetadata) {
                         case EnumPolicyMetadata e -> new IntegerPolicySerializer();
                         case IntegerPolicyMetadata e -> new IntegerPolicySerializer();
+                        case LongPolicyMetadata l -> new LongPolicySerializer();
                         case StringPolicyMetadata s -> new StringPolicySerializer();
+                        case PackagePolicyMetadata p -> new PackagePolicySerializer();
                         case ListPolicyMetadata l -> getListSerializer(l);
                         default ->
                                 throw new UnsupportedOperationException(
@@ -358,6 +364,7 @@ public class PolicyDefinitionFactory {
             return (PolicySerializer)
                     switch (listPolicy.getElementMetadata()) {
                         case StringPolicyMetadata s -> new ListOfStringPolicySerializer();
+                        case PackagePolicyMetadata p -> new ListOfPackagePolicySerializer();
                         default ->
                                 throw new UnsupportedOperationException(
                                         "Unsupported list policy: " + listPolicy.getId());

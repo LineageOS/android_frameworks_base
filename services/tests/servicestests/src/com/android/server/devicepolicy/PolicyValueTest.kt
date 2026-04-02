@@ -16,7 +16,10 @@
 
 package com.android.server.devicepolicy
 
+import android.app.admin.ListOfPackagePolicyValue
 import android.app.admin.ListOfStringPolicyValue
+import android.app.admin.PackageIdentifier
+import android.app.admin.PackagePolicyValue
 import android.app.admin.StringPolicyValue
 import android.os.Parcel
 import android.os.Parcelable
@@ -25,13 +28,13 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 
-
 @RunWith(AndroidJUnit4::class)
 class PolicyValueTest {
-    private fun toParcel(parcelable: Parcelable) = Parcel.obtain().apply {
-        parcelable.writeToParcel(this, 0)
-        setDataPosition(0)
-    }
+    private fun toParcel(parcelable: Parcelable) =
+        Parcel.obtain().apply {
+            parcelable.writeToParcel(this, 0)
+            setDataPosition(0)
+        }
 
     @Test
     fun serialize_emptyString_matches() {
@@ -65,15 +68,46 @@ class PolicyValueTest {
 
     @Test
     fun serialize_filledStringList_matches() {
-        val original = ListOfStringPolicyValue(
-            listOf(
-                "firstTestString",
-                "secondTestString",
-            )
-        )
+        val original = ListOfStringPolicyValue(listOf("firstTestString", "secondTestString"))
 
         val parcel = toParcel(original)
         val parsed = ListOfStringPolicyValue.CREATOR.createFromParcel(parcel)
+
+        assertThat(parsed).isEqualTo(original)
+    }
+
+    @Test
+    fun serialize_testPackage_matches() {
+        val original = PackagePolicyValue(PackageIdentifier("test.package.name"))
+
+        val parcel = toParcel(original)
+        val parsed = PackagePolicyValue.CREATOR.createFromParcel(parcel)
+
+        assertThat(parsed).isEqualTo(original)
+    }
+
+    @Test
+    fun serialize_emptyPackageList_matches() {
+        val original = ListOfPackagePolicyValue(listOf())
+
+        val parcel = toParcel(original)
+        val parsed = ListOfPackagePolicyValue.CREATOR.createFromParcel(parcel)
+
+        assertThat(parsed).isEqualTo(original)
+    }
+
+    @Test
+    fun serialize_testPackageList_matches() {
+        val original =
+            ListOfPackagePolicyValue(
+                listOf(
+                    PackageIdentifier("first.test.package.name"),
+                    PackageIdentifier("second.test.package.name"),
+                )
+            )
+
+        val parcel = toParcel(original)
+        val parsed = ListOfPackagePolicyValue.CREATOR.createFromParcel(parcel)
 
         assertThat(parsed).isEqualTo(original)
     }

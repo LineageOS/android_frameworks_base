@@ -182,6 +182,9 @@ public abstract class PolicyValidator<T> {
     private static final PolicyValidator<List<String>> LIST_OF_STRING_POLICY_VALIDATOR =
             new ListPolicyValidator<>();
 
+    private static final PolicyValidator<List<PackageIdentifier>> LIST_OF_PACKAGE_POLICY_VALIDATOR =
+            new ListPolicyValidator<>();
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static <T> PolicyValidator<List<T>> getListInstance(ListPolicyMetadata<T> listPolicy) {
         // Cast is safe since metadata already checked the type when building.
@@ -190,6 +193,7 @@ public abstract class PolicyValidator<T> {
         return (PolicyValidator)
                 switch (listPolicy.getElementMetadata()) {
                     case StringPolicyMetadata s -> LIST_OF_STRING_POLICY_VALIDATOR;
+                    case PackagePolicyMetadata p -> LIST_OF_PACKAGE_POLICY_VALIDATOR;
                     default ->
                             throw new UnsupportedOperationException(
                                     "Unsupported list policy: " + listPolicy.getId().getId());
