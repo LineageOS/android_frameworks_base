@@ -23,7 +23,6 @@ import android.os.RemoteException
 import android.window.DesktopModeFlags
 import androidx.annotation.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
-import com.android.server.am.Flags
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.freeform.TaskChangeListener
@@ -368,7 +367,7 @@ class DesktopTaskChangeListener(
         )
 
         // Enables the task as a perceptible task (i.e. OOM adj is boosted)
-        if (Flags.perceptibleTasks() && !isTaskPerceptible(taskId)) {
+        if (!isTaskPerceptible(taskId)) {
             try {
                 ActivityTaskManager.getService().setTaskIsPerceptible(taskId, true)
                 perceptibleTasks += taskId
@@ -406,7 +405,7 @@ class DesktopTaskChangeListener(
         desktopRepository.updateTask(displayId, taskId, isVisible, taskBounds)
 
         // Enables the task as a perceptible task (i.e. OOM adj is boosted)
-        if (Flags.perceptibleTasks() && !isTaskPerceptible(taskId)) {
+        if (!isTaskPerceptible(taskId)) {
             try {
                 ActivityTaskManager.getService().setTaskIsPerceptible(taskId, true)
                 perceptibleTasks += taskId

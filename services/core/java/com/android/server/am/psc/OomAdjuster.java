@@ -1909,7 +1909,7 @@ public abstract class OomAdjuster {
                             "Raise procstate to cached activity: " + mApp);
                 }
             }
-            if (Flags.perceptibleTasks() && mAdj > PERCEPTIBLE_MEDIUM_APP_ADJ) {
+            if (mAdj > PERCEPTIBLE_MEDIUM_APP_ADJ) {
                 if (perceptibleTaskStoppedTimeMillis >= 0) {
                     final long now = mInjector.getUptimeMillis();
                     if (now - perceptibleTaskStoppedTimeMillis < PERCEPTIBLE_TASK_TIMEOUT_MILLIS) {

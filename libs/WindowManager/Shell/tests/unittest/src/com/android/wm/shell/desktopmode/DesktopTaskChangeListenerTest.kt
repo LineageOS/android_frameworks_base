@@ -28,7 +28,6 @@ import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
-import com.android.server.am.Flags.FLAG_PERCEPTIBLE_TASKS
 import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION
 import com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2
@@ -197,7 +196,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskOpening_freeformTask_enablePerceptibleTask() {
         val task = createFreeformTask(bounds = TASK_BOUNDS).apply { isVisible = false }
@@ -206,7 +204,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskOpening_fullscreenTask_notEnablePerceptibleTask() {
         val task = createFullscreenTask().apply { isVisible = true }
@@ -291,7 +288,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskChanging_fullscreenTask_notEnablePerceptibleTask() {
         val task = createFullscreenTask().apply { isVisible = true }
@@ -300,7 +296,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskChanging_freeformTask_enablePerceptibleTask() {
         val task = createFreeformTask(bounds = TASK_BOUNDS).apply { isVisible = true }
@@ -420,7 +415,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskMovingToFront_fullscreenTask_notEnablePerceptibleTask() {
         val task = createFullscreenTask().apply { isVisible = true }
@@ -429,7 +423,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskMovingToFront_freeformTask_enablePerceptibleTask() {
         val task = createFreeformTask(bounds = TASK_BOUNDS).apply { isVisible = true }
@@ -568,7 +561,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION, FLAG_PERCEPTIBLE_TASKS)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskClosing_backNavEnabled_disablePerceptibleTask() {
         val task = createFreeformTask().apply { isVisible = true }
@@ -581,7 +574,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION, FLAG_PERCEPTIBLE_TASKS)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskClosing_backNavEnabled_minimizedTask_perceptibleTasks_noop() {
         val task = createFreeformTask().apply { isVisible = true }
@@ -595,7 +588,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_PERCEPTIBLE_TASKS)
     @DisableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskClosing_backNavDisabled_closingTask_disablePerceptibleTask() {
