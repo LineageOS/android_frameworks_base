@@ -160,6 +160,7 @@ import com.android.wm.shell.unfold.ShellUnfoldProgressProvider;
 import com.android.wm.shell.unfold.UnfoldAnimationController;
 import com.android.wm.shell.unfold.UnfoldTransitionHandler;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
+import com.android.wm.shell.windowdecor.WindowDecorations;
 import com.android.wm.shell.windowdecor.viewholder.AppHandleNotifier;
 import com.android.wm.shell.windowdecor.viewholder.AppHandles;
 
@@ -692,6 +693,12 @@ public abstract class WMShellBaseModule {
 
     @BindsOptionalOf
     abstract WindowDecorViewModel optionalWindowDecorViewModel();
+
+    @WMSingleton
+    @Provides
+    static Optional<WindowDecorations> provideWindowDecorations(WindowDecorViewModel viewModel) {
+        return  Optional.ofNullable(viewModel.asWindowDecorations());
+    }
 
     //
     // Unfold transition

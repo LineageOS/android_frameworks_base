@@ -87,8 +87,10 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipM
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
+import com.android.wm.shell.windowdecor.WindowDecorations
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import java.util.Optional
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
@@ -261,6 +263,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** Notifies that the current user should be signed out. */
     fun onSignOut()
 
+    /** Notifies that the hover state of the status bar has changed. */
+    fun onStatusBarHoverChanged(isHovering: Boolean)
+
     /** Interface for the assisted factory, to allow for providing a fake in tests */
     interface HomeStatusBarViewModelFactory {
         fun create(): HomeStatusBarViewModel
@@ -307,6 +312,7 @@ constructor(
     deviceProvisioningInteractor: DeviceProvisioningInteractor,
     private val userLogoutInteractor: UserLogoutInteractor,
     private val scrollToTopInteractor: ScrollToTopInteractor,
+    private val windowDecorations: Optional<WindowDecorations>,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -673,6 +679,10 @@ constructor(
             launch { uiEventLogger.hydrateUiEventLogging(chipsFlow = chipsVisibilityModel) }
             awaitCancellation()
         }
+    }
+
+    override fun onStatusBarHoverChanged(isHovering: Boolean) {
+        windowDecorations.ifPresent { it.onStatusBarHoverChanged(thisDisplayId, isHovering) }
     }
 
     /** Inject this to create the display-dependent view model */
