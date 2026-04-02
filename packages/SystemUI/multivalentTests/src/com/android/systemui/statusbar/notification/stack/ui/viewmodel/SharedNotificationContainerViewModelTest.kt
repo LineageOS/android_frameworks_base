@@ -1902,6 +1902,48 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
 
     @Test
     @EnableSceneContainer
+    fun blurRadius_transitionToBouncer_whenShadeNotExpanded_doesNotBlur() =
+        kosmos.runTest {
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            enableSingleShade()
+            // GIVEN an expansion flow based on overlay transitions while on lockscreen
+            val key = Scenes.Lockscreen
+            val blurRadius by collectLastValue(underTest.blurRadius)
+
+            // WHEN transition state is starting show overlay
+            val progress = MutableStateFlow(0f)
+            sceneInteractor.setTransitionState(
+                flowOf(
+                    ObservableTransitionState.Transition.showOverlay(
+                        fromScene = key,
+                        overlay = Overlays.Bouncer,
+                        progress = progress,
+                        isInitiatedByUserInput = false,
+                        isUserInputOngoing = flowOf(false),
+                        currentOverlays = flowOf(emptySet()),
+                    )
+                )
+            )
+
+            // THEN blur radius is 0 initially
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition state is partially to the scene
+            progress.value = .4f
+
+            // THEN blur radius still remains at 0
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition completes
+            progress.value = 1f
+
+            // THEN blur radius is still 0
+            assertThat(blurRadius).isEqualTo(0f)
+        }
+
+    @Test
+    @EnableSceneContainer
     fun blurRadius_transitionToBouncer_blurNotSupported_remainsZero() =
         kosmos.runTest {
             fakeWindowRootViewBlurRepository.isBlurSupported.value = false
