@@ -71,7 +71,11 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
                 TO_DESKTOP_ANIMATION_DURATION_MS.toInt(),
             )
         animator =
-            EnterDesktopTaskAnimator(mContext, { updateTransaction }, onTaskResizeAnimationListener)
+            EnterDesktopTaskAnimator(
+                DesktopModeAnimationConfig(mContext),
+                { updateTransaction },
+                onTaskResizeAnimationListener,
+            )
     }
 
     @Test

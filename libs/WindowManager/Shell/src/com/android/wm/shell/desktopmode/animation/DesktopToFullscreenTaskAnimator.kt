@@ -17,14 +17,12 @@ package com.android.wm.shell.desktopmode.animation
 
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
-import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.view.Choreographer
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import androidx.core.animation.addListener
-import com.android.wm.shell.shared.R
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
@@ -34,14 +32,11 @@ import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
  * bounds.
  */
 class DesktopToFullscreenTaskAnimator(
-    context: Context,
+    private val animationConfig: DesktopModeAnimationConfig,
     private val transactionSupplier: () -> SurfaceControl.Transaction,
     private val onTaskResizeAnimationListener: OnTaskResizeAnimationListener? = null,
 ) {
     private val rectEvaluator = RectEvaluator()
-    // TODO: b/487283132 - Introduce tunable configuration component.
-    private val desktopToFullscreenTaskAnimatorDuration: Long =
-        context.resources.getInteger(R.integer.to_fullscreen_animation_duration_ms).toLong()
     private val desktopToFullscreenTaskAnimatorInterpolator = Interpolators.EMPHASIZED
 
     /** Starts the animation of [change]. */
@@ -75,7 +70,7 @@ class DesktopToFullscreenTaskAnimator(
 
         val updateTransaction = transactionSupplier()
         ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
-            duration = desktopToFullscreenTaskAnimatorDuration
+            duration = animationConfig.toFullscreenDuration
             addUpdateListener { animation ->
                 val rect = animation.animatedValue as Rect
                 updateTransaction

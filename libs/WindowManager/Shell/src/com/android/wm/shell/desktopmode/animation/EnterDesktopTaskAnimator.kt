@@ -17,12 +17,10 @@ package com.android.wm.shell.desktopmode.animation
 
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
-import android.content.Context
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import androidx.core.animation.addListener
-import com.android.wm.shell.shared.R
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
@@ -32,14 +30,11 @@ import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
  * bounds.
  */
 class EnterDesktopTaskAnimator(
-    context: Context,
+    private val animationConfig: DesktopModeAnimationConfig,
     private val transactionSupplier: () -> SurfaceControl.Transaction,
     private val onTaskResizeAnimationListener: OnTaskResizeAnimationListener?,
 ) {
     private val rectEvaluator = RectEvaluator()
-    // TODO: b/487283132 - Introduce tunable configuration component.
-    private val enterDesktopTaskAnimatorDuration: Long =
-        context.resources.getInteger(R.integer.to_desktop_animation_duration_ms).toLong()
     private val enterDesktopTaskAnimatorInterpolator = Interpolators.EMPHASIZED
 
     /** Starts the animation of [change]. */
@@ -71,7 +66,7 @@ class EnterDesktopTaskAnimator(
 
         val updateTransaction = transactionSupplier()
         ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
-            duration = enterDesktopTaskAnimatorDuration
+            duration = animationConfig.toDesktopDuration
             addListener(
                 onEnd = {
                     finishTransaction
