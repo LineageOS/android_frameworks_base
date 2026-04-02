@@ -62,6 +62,7 @@ fun isBluetoothMediaDevice(deviceType: Int): Boolean {
     MediaRoute2Info.TYPE_HEARING_AID,
     MediaRoute2Info.TYPE_BLUETOOTH_A2DP,
     MediaRoute2Info.TYPE_BLE_HEADSET,
+    MediaRoute2Info.TYPE_BLE_HEARING_AID,
       -> true
     else -> false
   }
