@@ -46,7 +46,8 @@ fun KeywordChoiceScreen(
         sortKey = { it },
         uniqueId = { it },
         icon = null,
-        text = { it },
+        itemTitle = { it },
+        itemSubtitle = null,
         inputSlot = { selectionHandler -> KeywordInputField(selectionHandler) },
         additionalContentSlot = null,
     )

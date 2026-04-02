@@ -68,7 +68,8 @@ fun <T> EditScreenWithSearch(
     sortKey: (T) -> String,
     uniqueId: (T) -> Any,
     icon: @Composable (T) -> Unit,
-    text: (T) -> String,
+    itemTitle: (T) -> String,
+    itemSubtitle: (@Composable (T) -> String)?,
 ) {
     val scope = rememberCoroutineScope()
 
@@ -105,7 +106,8 @@ fun <T> EditScreenWithSearch(
         sortKey = sortKey,
         uniqueId = uniqueId,
         icon = icon,
-        text = text,
+        itemTitle = itemTitle,
+        itemSubtitle = itemSubtitle,
         inputSlot = { SearchBar(state = searchBarState, inputField = inputField) },
     ) { currentSelection, selectionHandler ->
         ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
@@ -118,7 +120,8 @@ fun <T> EditScreenWithSearch(
                         currentSelection = currentSelection,
                         uniqueId = uniqueId,
                         icon = icon,
-                        text = text,
+                        itemTitle = itemTitle,
+                        itemSubtitle = itemSubtitle,
                     )
                 } else {
                     LoadingIcon(Modifier.fillMaxSize())
@@ -148,7 +151,8 @@ private fun <T> SearchResults(
     currentSelection: List<T>,
     uniqueId: (T) -> Any,
     icon: @Composable (T) -> Unit,
-    text: (T) -> String,
+    itemTitle: (T) -> String,
+    itemSubtitle: (@Composable (T) -> String)?,
 ) {
     LazyColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -169,7 +173,8 @@ private fun <T> SearchResults(
                 isSelected = it in currentSelection,
                 selectionHandler = selectionHandler,
                 icon = icon,
-                text = text,
+                title = itemTitle,
+                subtitle = itemSubtitle,
             )
         }
     }

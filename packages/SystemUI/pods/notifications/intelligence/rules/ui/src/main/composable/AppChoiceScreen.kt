@@ -62,7 +62,8 @@ fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissReq
         sortKey = { it.label },
         uniqueId = { it.uniqueId },
         icon = { AppIcon(it, viewModel::loadAppIcon) },
-        text = { it.label },
+        itemTitle = { it.label },
+        itemSubtitle = null,
     )
 }
 

@@ -71,7 +71,13 @@ fun PeopleChoiceScreen(
                 viewModel::loadAppIcon,
             )
         },
-        text = { it.displayLabel },
+        itemTitle = { it.displayLabel },
+        itemSubtitle = {
+            when (it) {
+                is PersonModel.Contact -> stringResource(R.string.notification_rules_contact)
+                is PersonModel.ConversationPartner -> it.app.label
+            }
+        },
     )
 }
 
