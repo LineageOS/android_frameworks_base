@@ -18,16 +18,25 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_HOME;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
+
+import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_VISIBLE;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -297,6 +306,143 @@ public class ProcStateControllerTest {
         mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
         assertThat(ProcStateController.evaluateRunningRemoteAnimationPolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_NoActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_TopApp() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_VISIBLE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, node, 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_Visible() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_VISIBLE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_Paused() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_StoppingNotFinishing() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_STOPPING)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_StoppingFinishing() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_STOPPING
+                        | ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_PerceptibleTaskWithinTimeout() {
+        final long now = 1000000;
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS + 1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_BACKGROUND);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_PerceptibleTaskAtExactTimeout() {
+        final long now = 1000000;
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_PerceptibleTaskExceedsTimeout() {
+        final long now = 1000000;
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS - 1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void testEvaluateActivityPolicy_NoPerceptibleTaskStoppedTime() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(-1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY);
     }
 
     @Test

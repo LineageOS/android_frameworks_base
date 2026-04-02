@@ -554,6 +554,18 @@ final class ProcessGraph {
             return mProc.isRunningRemoteAnimation();
         }
 
+        boolean getHasActivities() {
+            return mProc.getHasActivities();
+        }
+
+        int getActivityStateFlags() {
+            return mProc.getActivityStateFlags();
+        }
+
+        long getPerceptibleTaskStoppedTimeMillis() {
+            return mProc.getPerceptibleTaskStoppedTimeMillis();
+        }
+
         boolean isReceivingBroadcast() {
             return mProc.getReceivers().isReceivingBroadcast();
         }
