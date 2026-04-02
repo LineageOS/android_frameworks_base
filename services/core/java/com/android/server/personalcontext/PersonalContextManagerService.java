@@ -42,6 +42,7 @@ import android.os.ShellCommand;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.IPersonalContextManager;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.RenderToken;
@@ -69,6 +70,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.internal.content.PackageMonitor;
 import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
@@ -185,6 +187,12 @@ public class PersonalContextManagerService extends SystemService {
             monitor.unregister();
             observer.unregister();
         }
+
+        Set<PackageMonitor> monitors() {
+            return Flags.useSharedPackageMonitorInEmbeddedRenderer()
+                    ? Set.of(monitor, embeddedInsightRenderer.getPackageMonitor())
+                    : Set.of(monitor);
+        }
     }
 
     /**
@@ -231,7 +239,7 @@ public class PersonalContextManagerService extends SystemService {
 
     private final PackageMonitorProxy.PackageMonitorProvider mPackageMonitorProxyProvider = uid -> {
         final int userId = UserHandle.getUserId(uid);
-        return mUserStates.contains(userId) ? Set.of(mUserStates.get(userId).monitor) : Set.of();
+        return mUserStates.contains(userId) ? mUserStates.get(userId).monitors() : Set.of();
     };
 
     private final SparseArray<OperatingModeProvider> mOperatingModeProviders = new SparseArray<>();

@@ -29,6 +29,7 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.content.PackageMonitor;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
@@ -68,6 +69,11 @@ public class EmbeddedInsightRenderer implements Renderer {
         mClientRegistry = clientRegistry;
         mVisualizerRegistry = visualizerRegistry;
         mExecutor = executor;
+    }
+
+    /** Return this renderer's {@link PackageMonitor}. */
+    public PackageMonitor getPackageMonitor() {
+        return mVisualizerRegistry.getPackageMonitor();
     }
 
     /**
@@ -115,7 +121,7 @@ public class EmbeddedInsightRenderer implements Renderer {
             unregisterInsightSurfaceClient(client.getId());
         }
 
-        mVisualizerRegistry.stopMonitoringPackagesForVisualizers();
+        mVisualizerRegistry.stopRegisteringVisualizers();
         mIsRegistered = false;
     }
 
@@ -220,6 +226,8 @@ public class EmbeddedInsightRenderer implements Renderer {
     public void dump(@NonNull PrintWriter fout) {
         fout.write("EmbeddedInsightRenderer\n");
         fout.write("=======================\n");
+        fout.println(" isRegistered=" + mIsRegistered);
+        fout.write("\n");
         mClientRegistry.dump(fout);
         mVisualizerRegistry.dump(fout);
         fout.write("\n");

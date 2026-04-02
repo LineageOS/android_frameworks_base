@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.UserHandle;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.embedded.InsightSurfaceVisualizerService;
@@ -56,10 +57,6 @@ import java.util.function.Consumer;
  * A registry used to track {@link VisualizerConnection}s. Connections are stored and retrieved by
  * their {@link ComponentName}.
  *
- * TODO(b/467086671): Use PersonalContextManagerService's PackageMonitor instead, and then move the
- * rest of the functionality of this class into EmbeddedInsightRenderer. Then this class should no
- * longer be needed.
- *
  * @hide
  */
 public class VisualizerRegistry {
@@ -68,6 +65,7 @@ public class VisualizerRegistry {
     private final Injector mInjector;
     private final Map<ComponentName, VisualizerConnection> mVisualizers = new HashMap<>();
     private Consumer<Set<UUID>> mOnVisualizerDiedCallback;
+    private boolean mCurrentlyRegisteringVisualizers;
 
     private final PackageMonitor mMonitor = new PackageMonitor() {
         @Override
@@ -111,7 +109,7 @@ public class VisualizerRegistry {
         List<ServiceInfo> fetchVisualizerServiceInfos(@Nullable String packageName);
 
         /**
-         * Register the {@link PackageMonitor} that will be used detect visualizer services as
+         * Register the {@link PackageMonitor} that will be used to detect visualizer services as
          * packages come and go.
          */
         void registerPackageMonitor(PackageMonitor monitor);
@@ -218,9 +216,14 @@ public class VisualizerRegistry {
         return mVisualizers.isEmpty();
     }
 
+    /** Return the registry's {@link PackageMonitor}. */
+    public PackageMonitor getPackageMonitor() {
+        return mMonitor;
+    }
+
     /**
-     * Tell the registry to start registering visualizers. The registry will also begin monitoring
-     * package changes so that visualizers can be automatically added and removed as necessary.
+     * Tell the registry to start registering visualizers. The registry will also do an initial
+     * fetch of existing visualizers to register.
      *
      * @param onVisualizerDiedCallback a callback to be called if a visualizer dies
      */
@@ -229,16 +232,24 @@ public class VisualizerRegistry {
         mInjector.queueAction(() -> {
             mVisualizers.clear();
 
+            mCurrentlyRegisteringVisualizers = true;
             registerVisualizers(null, mOnVisualizerDiedCallback);
-            mInjector.registerPackageMonitor(mMonitor);
+            if (!Flags.useSharedPackageMonitorInEmbeddedRenderer()) {
+                mInjector.registerPackageMonitor(mMonitor);
+            }
         });
     }
 
     /**
-     * Stop monitoring package changes in order to add new visualizer services.
+     * Tell the registry to stop registering visualizers.
      */
-    public void stopMonitoringPackagesForVisualizers() {
-        mInjector.queueAction(() -> mInjector.unregisterPackageMonitor(mMonitor));
+    public void stopRegisteringVisualizers() {
+        mInjector.queueAction(() -> {
+            mCurrentlyRegisteringVisualizers = false;
+            if (!Flags.useSharedPackageMonitorInEmbeddedRenderer()) {
+                mInjector.unregisterPackageMonitor(mMonitor);
+            }
+        });
     }
 
     /** Perform the given action on all visualizers. */
@@ -273,6 +284,10 @@ public class VisualizerRegistry {
     private void registerVisualizers(
             @Nullable String packageName, Consumer<Set<UUID>> onVisualizerDiedCallback) {
         mInjector.queueAction(() -> {
+            if (!mCurrentlyRegisteringVisualizers) {
+                return;
+            }
+
             for (ServiceInfo serviceInfo :
                     mInjector.fetchVisualizerServiceInfos(packageName)) {
                 final ComponentName visualizerComponentName =
