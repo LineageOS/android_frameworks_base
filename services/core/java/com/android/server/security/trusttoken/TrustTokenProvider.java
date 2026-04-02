@@ -100,11 +100,9 @@ final class TrustTokenProvider {
             List<TrustTokenKey> keys,
             TrustTokenBatchAttestation attestation,
             OutcomeReceiver<Pair<TrustConfiguration, List<byte[]>>, Throwable> callback) {
-        var cancellationSignal = new CancellationSignal();
         var request =
                 new Request(
                         createRequest(keys, attestation),
-                        cancellationSignal,
                         new OutcomeReceiver<TrustTokenResponse, Throwable>() {
                             @Override
                             public void onResult(TrustTokenResponse response) {
@@ -128,26 +126,23 @@ final class TrustTokenProvider {
                                 callback.onError(throwable);
                             }
                         });
-        request.start();
-        return cancellationSignal;
+        return request.start();
     }
 
     private class Request implements ServiceConnection {
         private final TrustTokenRequest mRequest;
-        private final CancellationSignal mCancellationSignal;
+        private final CancellationSignal mCancellationSignal = new CancellationSignal();
         private final OutcomeReceiver<TrustTokenResponse, Throwable> mCallback;
         private boolean mStarted = false;
 
         Request(
                 TrustTokenRequest request,
-                CancellationSignal cancellationSignal,
                 OutcomeReceiver<TrustTokenResponse, Throwable> callback) {
             mRequest = request;
-            mCancellationSignal = cancellationSignal;
             mCallback = callback;
         }
 
-        void start() {
+        CancellationSignal start() {
             if (mStarted) {
                 throw new IllegalStateException("the request is already started");
             }
@@ -157,6 +152,11 @@ final class TrustTokenProvider {
                     intent, /* flags= */ Context.BIND_AUTO_CREATE, mExecutor, this)) {
                 mCallback.onError(new IllegalStateException("failed to bind TrustTokenService"));
             }
+            mCancellationSignal.setOnCancelListener(
+                    () -> {
+                        close();
+                    });
+            return mCancellationSignal;
         }
 
         private void close() {
@@ -191,6 +191,7 @@ final class TrustTokenProvider {
                             }
                         });
             } catch (Exception e) {
+                close();
                 mCallback.onError(e);
             }
         }
