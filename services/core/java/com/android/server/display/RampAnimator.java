@@ -136,17 +136,9 @@ class RampAnimator<T> {
 
     private boolean setAnimationTarget(float targetLinear, float rate,
             float maxIncreaseTimeSecs, float maxDecreaseTimeSecs) {
-        mCurrentRampGamma = targetLinear > BrightnessUtils.convertGammaToLinear(mCurrentValue)
-                ? mBrighteningRampGamma : mDarkeningRampGamma;
-        final float target;
+        updateCurrentRampGamma(targetLinear);
         // Convert the target from the linear into the HLG space.
-        if (!Float.isNaN(mCurrentRampGamma)) {
-            target = BrightnessUtils.convertLinearToGamma(
-                    (float) Math.pow(targetLinear, 1.0f / mCurrentRampGamma));
-        } else {
-            mCurrentRampGamma = 1.0f;
-            target = BrightnessUtils.convertLinearToGamma(targetLinear);
-        }
+        final float target = convertLinearToGammaSpace(targetLinear, mCurrentRampGamma);
 
         // Immediately jump to the target the first time.
         if (mFirstTime || rate <= 0) {
@@ -200,6 +192,27 @@ class RampAnimator<T> {
         return changed;
     }
 
+    private void updateCurrentRampGamma(float targetLinear) {
+        if (Float.isNaN(mBrighteningRampGamma) || Float.isNaN(mDarkeningRampGamma)) {
+            return;
+        }
+        if (Float.isNaN(mCurrentRampGamma)) {
+            // This is the initial brightness transition, mCurrentValue=0.
+            mCurrentRampGamma = mBrighteningRampGamma;
+            return;
+        }
+        float currentValueLinear = convertGammaToLinearSpace(mCurrentValue, mCurrentRampGamma);
+        float newRampGamma =
+                targetLinear > currentValueLinear ? mBrighteningRampGamma : mDarkeningRampGamma;
+        if (newRampGamma != mCurrentRampGamma) {
+            // The HLG space is associated with a ramp gamma value, so when that value changes,
+            // the values in the HLG space need to be updated.
+            mCurrentValue = convertLinearToGammaSpace(currentValueLinear, newRampGamma);
+            mAnimatedValue = mCurrentValue;
+            mCurrentRampGamma = newRampGamma;
+        }
+    }
+
     /**
      * Returns true if the animation is running.
      */
@@ -212,14 +225,10 @@ class RampAnimator<T> {
      * into linear space.
      */
     private void setPropertyValue(float val) {
-        float newValue = BrightnessUtils.convertGammaToLinear(val);
-        if (!Float.isNaN(mCurrentRampGamma)) {
-            newValue = (float) Math.pow(newValue, mCurrentRampGamma);
-        }
-
         // To avoid linearVal inconsistency when converting to HLG and back to linear space
         // used original target linear value for final animation step
-        float linearVal = val == mTargetHlgValue ? mTargetLinearValue : newValue;
+        float linearVal = val == mTargetHlgValue ? mTargetLinearValue : convertGammaToLinearSpace(
+                val, mCurrentRampGamma);
         mProperty.setValue(mObject, linearVal);
     }
 
@@ -251,6 +260,33 @@ class RampAnimator<T> {
         if (mTargetHlgValue == mCurrentValue) {
             mAnimating = false;
         }
+    }
+
+    /**
+     * Convert from linear to HLG space.
+     * @param value The linear value to be converted
+     * @param rampGamma The ramp gamma value to apply, not used if NaN
+     * @return The value in HLG space
+     */
+    private static float convertLinearToGammaSpace(float value, float rampGamma) {
+        if (!Float.isNaN(rampGamma)) {
+            value = (float) Math.pow(value, 1.0f / rampGamma);
+        }
+        return BrightnessUtils.convertLinearToGamma(value);
+    }
+
+    /**
+     * Convert from HLG to linear space.
+     * @param value The HLG value to be converted
+     * @param rampGamma The ramp gamma value to apply, not used if NaN
+     * @return The value in linear space
+     */
+    private static float convertGammaToLinearSpace(float value, float rampGamma) {
+        value = BrightnessUtils.convertGammaToLinear(value);
+        if (!Float.isNaN(rampGamma)) {
+            value = (float) Math.pow(value, rampGamma);
+        }
+        return value;
     }
 
     public interface Listener {

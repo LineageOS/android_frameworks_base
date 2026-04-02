@@ -178,13 +178,15 @@ public class RampAnimatorTest {
     public void testRampGammaAnimation() {
         mRampAnimator.setRampGammaValues(/* brighteningGamma= */ 2.0f, /* darkeningGamma= */ 3.0f);
         // initial brightness, applied immediately
+        // initial ramp gamma: 2
         mRampAnimator.setAnimationTarget(/* targetLinear= */ 0.5f, /* rate= */
                 0.0f, /* ignoreAnimationLimits= */ false, /* luxDelta= */ 0.0f);
         assertEquals(0.5f, mTestObject.mValue, FLOAT_TOLERANCE);
 
-        // brighten to 0.8 at rate 0.01 u/s
-        mRampAnimator.setAnimationTarget(/* targetLinear= */ 0.8f, /* rate= */
+        // brighten to 0.58 at rate 0.01 u/s
+        mRampAnimator.setAnimationTarget(/* targetLinear= */ 0.58f, /* rate= */
                 0.01f, /* ignoreAnimationLimits= */ false, /* luxDelta= */ 0.0f);
+        // new ramp gamma: 2 (no change)
         // current_HLG = convertLinearToGamma(0.5^(1/2)) = 0.93621222569
         // current time: 1 s
         // new_HLG = 0.93621222569 + 0.01 u/s * 1 s = 0.94621222569
@@ -193,14 +195,16 @@ public class RampAnimatorTest {
         assertEquals(0.5571264f, mTestObject.mValue, 0.000001f);
 
         // darken to 0.2 at rate 0.02 u/s
+        // new ramp gamma: 3 (different)
         mRampAnimator.setAnimationTarget(/* targetLinear= */ 0.2f, /* rate= */
                 0.02f, /* ignoreAnimationLimits= */ false, /* luxDelta= */ 0.0f);
-        // current_HLG = 0.94621222569
+        // current_linear = 0.5571263851
+        // current_HLG (new ramp gamma) = convertLinearToGamma(0.5571263851^(1/3)) = 0.96419179203
         // current time: 2 s
-        // new_HLG = 0.94621222569 - 0.02 u/s * 1 s = 0.92621222569
-        // new_linear = convertGammaToLinear(0.92621222569)^3 = 0.3006848446
+        // new_HLG = 0.96419179203 - 0.02 u/s * 1 s = 0.94419179203
+        // new_linear = convertGammaToLinear(0.94419179203)^3 = 0.40242147243
         mRampAnimator.performNextAnimationStep(2_000_000_000);
-        assertEquals(0.30068484f, mTestObject.mValue, 0.000001f);
+        assertEquals(0.40242147f, mTestObject.mValue, 0.000001f);
     }
 
     private static class TestObject {
