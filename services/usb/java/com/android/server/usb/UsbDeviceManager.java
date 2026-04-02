@@ -435,6 +435,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         Slog.i(TAG, "Initial userspace AOA enablement: " + mEnableAoaUserspaceImplementation);
 
         int openControlResult = UsbStatsEnums.UNSPECIFIED;
+        boolean disabledByUser = false;
         if (mEnableAoaUserspaceImplementation) {
             try {
                 IUsbAoa service = getUsbAoaService();
@@ -442,15 +443,21 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     AoaInitializationStatus status = service.getInitializationStatus();
                     checkAccessoryFfsDirectories = status.isFfsDirectoryPresent;
                     openControlResult = status.openControlResult;
+                    disabledByUser = status.disabledByUser;
                 } else {
                     Slog.i(TAG, "No service: aoad");
                 }
             } catch (RemoteException e) {
-                Slog.e(TAG, "RemoteException calling openAccessoryControl", e);
+                Slog.e(TAG, "RemoteException calling getInitializationStatus", e);
             }
+            Slog.i(TAG, "FFS directories exist: " + checkAccessoryFfsDirectories);
             Slog.i(TAG, "openControlResult AOA enablement: " + openControlResult);
+            Slog.i(TAG, "disabled by user: " + disabledByUser);
 
-            if (UsbStatsEnums.SUCCESS != openControlResult) {
+            if (disabledByUser) {
+                Slog.w(TAG, "Userspace AOA disabled by user, disabling userspace AOA");
+                mEnableAoaUserspaceImplementation = false;
+            } else if (UsbStatsEnums.SUCCESS != openControlResult) {
                 Slog.e(TAG, "Failed to open control for accessory, disabling userspace AOA");
                 mEnableAoaUserspaceImplementation = false;
             } else {
