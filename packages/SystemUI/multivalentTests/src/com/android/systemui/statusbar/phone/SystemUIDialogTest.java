@@ -18,8 +18,6 @@ package com.android.systemui.statusbar.phone;
 
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_STASH_TASKBAR;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_SHOWING;
-import static com.android.systemui.statusbar.phone.SystemUIDialog.DEFAULT_DISMISS_ON_DEVICE_LOCK;
-import static com.android.systemui.statusbar.phone.SystemUIDialog.DEFAULT_THEME;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -32,7 +30,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
@@ -45,11 +42,11 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.ravenwood.RavenwoodRule;
 import android.testing.TestableLooper.RunWithLooper;
 
+import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.app.displaylib.fakes.FakePerDisplayRepository;
-import com.android.systemui.Dependency;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.animation.back.BackAnimationSpec;
@@ -58,7 +55,6 @@ import com.android.systemui.display.data.repository.FakeDisplayRepository;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.shared.Flags;
-import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 
 import org.junit.After;
 import org.junit.Before;
@@ -95,7 +91,8 @@ public class SystemUIDialogTest extends SysuiTestCase {
     private FakeDisplayRepository mDisplayRepository;
     private SysUiState mConnectedDisplaySysUiState;
     private FakePerDisplayRepository<SysUiState> mStateRepository;
-    private WindowRootViewBlurInteractor mBlurInteractor;
+    private SystemUIDialog.Factory mSystemUIDialogDotFactory;
+    private SystemUIDialog.Factory mFakeSystemUIDialogDotFactory;
     private VirtualDisplay mConnectedDisplay;
     private int mConnectedDisplayId;
 
@@ -112,7 +109,13 @@ public class SystemUIDialogTest extends SysuiTestCase {
         mSysUiState = kosmos.getSysuiState();
         mDisplayRepository = kosmos.getDisplayRepository();
         mStateRepository = kosmos.getFakeSysUIStatePerDisplayRepository();
-        mBlurInteractor = kosmos.getWindowRootViewBlurInteractor();
+        mSystemUIDialogDotFactory = kosmos.getSystemUIDialogDotFactory();
+        mFakeSystemUIDialogDotFactory = new SystemUIDialog.Factory(
+                mContext,
+                mSystemUIDialogManager,
+                mBroadcastDispatcher,
+                mDialogTransitionAnimator,
+                kosmos.getWindowRootViewBlurInteractor());
 
         mConnectedDisplay = mContext.getSystemService(DisplayManager.class).createVirtualDisplay(
                 SystemUIDialogTest.class.getSimpleName(), DEFAULT_WIDTH, DEFAULT_HEIGHT,
@@ -122,9 +125,6 @@ public class SystemUIDialogTest extends SysuiTestCase {
         mConnectedDisplaySysUiState = kosmos.getSysUiStateFactory().create(mConnectedDisplayId);
         mStateRepository.add(mConnectedDisplayId, mConnectedDisplaySysUiState);
 
-        mDependency.injectTestDependency(SystemUIDialogManager.class,
-                kosmos.getSystemUIDialogManager());
-        mDependency.injectTestDependency(BroadcastDispatcher.class, mBroadcastDispatcher);
         when(mDelegate.getBackAnimationSpec(ArgumentMatchers.any()))
                 .thenReturn(mock(BackAnimationSpec.class));
     }
@@ -138,13 +138,7 @@ public class SystemUIDialogTest extends SysuiTestCase {
 
     @Test
     public void testRegisterReceiver() {
-        final SystemUIDialog dialog = new SystemUIDialog.Factory(
-                mContext,
-                mSystemUIDialogManager,
-                mBroadcastDispatcher,
-                mDialogTransitionAnimator,
-                null)
-                .create();
+        final SystemUIDialog dialog = mFakeSystemUIDialogDotFactory.create();
         final ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         final ArgumentCaptor<IntentFilter> intentFilterCaptor =
@@ -163,7 +157,8 @@ public class SystemUIDialogTest extends SysuiTestCase {
 
     @Test
     public void testNoRegisterReceiver() {
-        final SystemUIDialog dialog = new SystemUIDialog(mContext, 0, false);
+        final SystemUIDialog dialog = mFakeSystemUIDialogDotFactory.create(mDelegate, mContext, 0,
+                false /* dismissOnDeviceLock */, true /* shouldAcsdDismissDialog */);
 
         dialog.show();
         verify(mBroadcastDispatcher, never()).registerReceiver(ArgumentMatchers.any(),
@@ -177,8 +172,8 @@ public class SystemUIDialogTest extends SysuiTestCase {
 
     @Test
     public void testRegisterReceiverWithoutAcsd() {
-        SystemUIDialog dialog = createDialogWithDelegate(mContext, mDelegate,
-                false /* shouldAcsdDismissDialog */, mBlurInteractor);
+        SystemUIDialog dialog = mFakeSystemUIDialogDotFactory.create(mDelegate, mContext,
+                false /* shouldAcsdDismissDialog */);
         final ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         final ArgumentCaptor<IntentFilter> intentFilterCaptor =
@@ -198,13 +193,7 @@ public class SystemUIDialogTest extends SysuiTestCase {
 
     @Test
     public void usePredictiveBackAnimFlag() {
-        final SystemUIDialog dialog = new SystemUIDialog.Factory(
-                mContext,
-                mSystemUIDialogManager,
-                mBroadcastDispatcher,
-                mDialogTransitionAnimator,
-                null)
-                .create();
+        final SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mContext);
 
         dialog.show();
         assertTrue(dialog.isShowing());
@@ -217,28 +206,25 @@ public class SystemUIDialogTest extends SysuiTestCase {
     public void startAndStopAreCalled() {
         AtomicBoolean calledStart = new AtomicBoolean(false);
         AtomicBoolean calledStop = new AtomicBoolean(false);
-        SystemUIDialog dialog = new SystemUIDialog(
-                mContext,
-                DEFAULT_THEME,
-                DEFAULT_DISMISS_ON_DEVICE_LOCK,
-                false /* refreshBackgroundOnThemeChange */,
-                mSystemUIDialogManager,
-                mBroadcastDispatcher,
-                mDialogTransitionAnimator,
-                null,
-                mDelegate,
-                true,
-                false) {
+        final SystemUIDialog.Delegate delegate = new SystemUIDialog.Delegate() {
+
             @Override
-            protected void start() {
+            public SystemUIDialog createDialog() {
+                return mSystemUIDialogDotFactory.create(this, mContext,
+                        /* shouldAcsdDismissDialog */ true);
+            }
+
+            @Override
+            public void onStart(@NonNull SystemUIDialog dialog) {
                 calledStart.set(true);
             }
 
             @Override
-            protected void stop() {
+            public void onStop(@NonNull SystemUIDialog dialog) {
                 calledStop.set(true);
             }
         };
+        SystemUIDialog dialog = delegate.createDialog();
 
         assertThat(calledStart.get()).isFalse();
         assertThat(calledStop.get()).isFalse();
@@ -256,12 +242,10 @@ public class SystemUIDialogTest extends SysuiTestCase {
     @Test
     @EnableFlags(Flags.FLAG_SELECTIVE_DIALOG_TASKBAR_STASH)
     public void sysuiStateUpdated() {
-        SystemUIDialog dialog1 =
-                createDialogWithDelegate(mContext, mDelegate, /* shouldAcsDismissDialog */ true,
-                        mBlurInteractor);
-        SystemUIDialog dialog2 =
-                createDialogWithDelegate(mContext, mDelegate, /* shouldAcsDismissDialog */ true,
-                        mBlurInteractor);
+        SystemUIDialog dialog1 = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
+        SystemUIDialog dialog2 = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
 
         when(mDelegate.shouldStashTaskbar(ArgumentMatchers.any())).thenReturn(true);
 
@@ -287,9 +271,8 @@ public class SystemUIDialogTest extends SysuiTestCase {
     @Test
     @EnableFlags(Flags.FLAG_SELECTIVE_DIALOG_TASKBAR_STASH)
     public void sysuiStateUpdated_noStash() {
-        SystemUIDialog dialog =
-                createDialogWithDelegate(mContext, mDelegate, /* shouldAcsDismissDialog */ true,
-                        mBlurInteractor);
+        SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
 
         when(mDelegate.shouldStashTaskbar(ArgumentMatchers.any())).thenReturn(false);
 
@@ -305,9 +288,8 @@ public class SystemUIDialogTest extends SysuiTestCase {
     @Test
     @DisableFlags(Flags.FLAG_SELECTIVE_DIALOG_TASKBAR_STASH)
     public void sysuiStateUpdated_flagDisabled() {
-        SystemUIDialog dialog =
-                createDialogWithDelegate(mContext, mDelegate, /* shouldAcsDismissDialog */ true,
-                        mBlurInteractor);
+        SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
 
         dialog.show();
         assertThat((mSysUiState.getFlags() & SYSUI_STATE_DIALOG_SHOWING) != 0).isTrue();
@@ -318,12 +300,11 @@ public class SystemUIDialogTest extends SysuiTestCase {
 
     @Test
     public void perDisplaySysuiStateUpdated() {
-        SystemUIDialog connectedDisplayDialog = createDialogWithDelegate(
+        SystemUIDialog connectedDisplayDialog = mSystemUIDialogDotFactory.create(mDelegate,
                 mContext.createDisplayContext(mConnectedDisplay.getDisplay()),
-                mDelegate, /* shouldAcsDismissDialog */ true, mBlurInteractor);
-        SystemUIDialog primaryDisplayDialog =
-                createDialogWithDelegate(mContext, mDelegate, /* shouldAcsDismissDialog */ true,
-                        mBlurInteractor);
+                /* shouldAcsdDismissDialog */ true);
+        SystemUIDialog primaryDisplayDialog = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
 
         primaryDisplayDialog.show();
         assertThat((mSysUiState.getFlags() & SYSUI_STATE_DIALOG_SHOWING) != 0).isTrue();
@@ -350,8 +331,8 @@ public class SystemUIDialogTest extends SysuiTestCase {
     public void delegateIsCalled_inCorrectOrder() {
         Configuration configuration = new Configuration();
         InOrder inOrder = Mockito.inOrder(mDelegate);
-        SystemUIDialog dialog = createDialogWithDelegate(mContext, mDelegate,
-                true /* shouldAcsdDismissDialog */, mBlurInteractor);
+        SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                true /* shouldAcsdDismissDialog */);
 
         dialog.show();
         dialog.onWindowFocusChanged(/* hasFocus= */ true);
@@ -364,18 +345,5 @@ public class SystemUIDialogTest extends SysuiTestCase {
         inOrder.verify(mDelegate).onWindowFocusChanged(dialog, /* hasFocus= */ true);
         inOrder.verify(mDelegate).onConfigurationChanged(dialog, configuration);
         inOrder.verify(mDelegate).onStop(dialog);
-    }
-
-    private static SystemUIDialog createDialogWithDelegate(Context context,
-            SystemUIDialog.Delegate delegate, boolean shouldAcsdDismissDialog,
-            WindowRootViewBlurInteractor blurInteractor) {
-        SystemUIDialog.Factory factory = new SystemUIDialog.Factory(
-                context,
-                Dependency.get(SystemUIDialogManager.class),
-                Dependency.get(BroadcastDispatcher.class),
-                Dependency.get(DialogTransitionAnimator.class),
-                blurInteractor
-        );
-        return factory.create(delegate, context, shouldAcsdDismissDialog);
     }
 }
