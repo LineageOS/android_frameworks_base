@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Velocity
 import com.android.compose.ui.util.HorizontalSpaceVectorConverter
 import com.android.compose.ui.util.SpaceVectorConverter
 import com.android.compose.ui.util.VerticalSpaceVectorConverter
+import com.android.systemui.Flags
 import com.android.systemui.Flags.stlFlingAnimationConsumeOvershoot
 import kotlin.math.abs
 import kotlin.math.sign
@@ -168,8 +169,18 @@ open class BaseContentOverscrollEffect(
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity,
     ) {
-        val converter = converterOrNull(velocity.x, velocity.y) ?: return
-        converter.applyToFling(velocity, performFling)
+        if (Flags.stlFlingDelegateUseTargetContent()) {
+            val converter = converterOrNull(velocity.x, velocity.y)
+            if (converter != null) {
+                converter.applyToFling(velocity, performFling)
+            } else {
+                // Make sure to call performFling even if no orientation was detected.
+                performFling(velocity)
+            }
+        } else {
+            val converter = converterOrNull(velocity.x, velocity.y) ?: return
+            converter.applyToFling(velocity, performFling)
+        }
     }
 
     private suspend fun SpaceVectorConverter.applyToFling(
