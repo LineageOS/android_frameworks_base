@@ -130,9 +130,7 @@ class DesktopDisplayModeController(
     init {
         shellInit.addInitCallback({ onInit() }, this)
         inputManager.registerInputDeviceListener(inputDeviceListener, mainHandler)
-        if (Flags.enableDesktopFirstLaptopStateBugfix()) {
-            deviceStateManager.registerCallback(mainExecutor, deviceStateCallback)
-        }
+        deviceStateManager.registerCallback(mainExecutor, deviceStateCallback)
     }
 
     private fun onInit() {
@@ -274,14 +272,12 @@ class DesktopDisplayModeController(
             if (hasAnyTouchpadDevice && hasAnyPhysicalKeyboardDevice) {
                 return true
             }
-            if (Flags.enableDesktopFirstLaptopStateBugfix()) {
-                logV(
-                    "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDesktopFirstDeviceState=%b",
-                    isDesktopFirstDeviceState,
-                )
-                if (isDesktopFirstDeviceState) {
-                    return true
-                }
+            logV(
+                "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDesktopFirstDeviceState=%b",
+                isDesktopFirstDeviceState,
+            )
+            if (isDesktopFirstDeviceState) {
+                return true
             }
         }
         return false
@@ -369,9 +365,7 @@ class DesktopDisplayModeController(
         )
         pw.println("hasAnyTouchpadDevice=" + hasAnyTouchpadDevice())
         pw.println("hasAnyPhysicalKeyboardDevice=" + hasAnyPhysicalKeyboardDevice())
-        if (Flags.enableDesktopFirstLaptopStateBugfix()) {
-            pw.println("isDesktopFirstDeviceState=" + isDesktopFirstDeviceState)
-        }
+        pw.println("isDesktopFirstDeviceState=" + isDesktopFirstDeviceState)
 
         pw.println("Current Desktop Display Modes:")
         pw.increaseIndent()
