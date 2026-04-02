@@ -130,7 +130,7 @@ public class Handler {
      *
      * @hide
      */
-    public void dispatchMessageImpl(@NonNull Message msg) {
+    public final void dispatchMessageImpl(@NonNull Message msg) {
         if (msg.callback != null) {
             handleCallback(msg);
         } else {
