@@ -378,7 +378,8 @@ public class AccessController {
                         serviceInfo.packageName,
                         accessFlags
                                 & ~ACCESS_PCC_OR_TRUSTED_PACKAGE
-                                & ~ACCESS_PCC_OR_AUTO_COMPANION_ROLE);
+                                & ~ACCESS_PCC_OR_AUTO_COMPANION_ROLE
+                                & ~ACCESS_BIND_CONTEXT_PERMISSION);
     }
 
     /**
@@ -398,14 +399,17 @@ public class AccessController {
             return true;
         }
 
-        boolean result = true;
-
         // We need the service info to check the PCC flag.
-        if ((accessFlags & (ACCESS_PCC_OR_TRUSTED_PACKAGE | ACCESS_PCC_OR_AUTO_COMPANION_ROLE))
-                != 0) {
-            Log.d(TAG, "PCC check: requires ServiceInfo");
-            result = false;
+        if ((accessFlags & (ACCESS_PCC_OR_TRUSTED_PACKAGE
+                | ACCESS_PCC_OR_AUTO_COMPANION_ROLE)) != 0) {
+            throw new IllegalStateException("PCC check: requires ServiceInfo");
         }
+
+        if ((accessFlags & ACCESS_BIND_CONTEXT_PERMISSION) != 0) {
+            throw new IllegalStateException("Service permission check: requires ServiceInfo");
+        }
+
+        boolean result = true;
 
         if ((accessFlags & ACCESS_PUBLISH_HINTS_ALLOWLIST) != 0) {
             if (!checkAllowList(

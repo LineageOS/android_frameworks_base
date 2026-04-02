@@ -273,6 +273,11 @@ public class AccessControllerTest {
 
         assertThat(controller.isServiceAllowed(deniedService,
                 AccessController.ACCESS_BIND_CONTEXT_PERMISSION)).isFalse();
+
+        assertThrows(IllegalStateException.class, () ->
+                controller.isPackageAllowed(
+                        "any.package",
+                        AccessController.ACCESS_BIND_CONTEXT_PERMISSION));
     }
 
     @Test
@@ -459,6 +464,21 @@ public class AccessControllerTest {
                         controller.isServiceAllowed(
                                 trustedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
                 .isTrue();
+    }
+
+    @Test
+    public void testPccChecksRequireService() {
+        final AccessController controller = new AccessControllerBuilder().build();
+
+        assertThrows(IllegalStateException.class, () -> {
+            controller.isPackageAllowed(
+                    "any.package", AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE);
+        });
+
+        assertThrows(IllegalStateException.class, () -> {
+            controller.isPackageAllowed(
+                    "any.package", AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE);
+        });
     }
 
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
