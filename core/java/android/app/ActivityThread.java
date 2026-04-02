@@ -1815,15 +1815,23 @@ public final class ActivityThread extends ClientTransactionHandler
         }
 
         @NeverCompile
-        private void dumpMemInfoMappedBitmaps(PrintWriter pw, Debug.MemoryInfo memInfo) {
+        private void dumpMemInfoSharedBitmaps(PrintWriter pw, Debug.MemoryInfo memInfo) {
             pw.println(" ");
-            pw.println(" Mapped Bitmaps");
+            pw.println(" Shared Bitmaps");
             printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "Count", "", "Size(KB)");
             printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "------", "", "------");
             printRow(pw, TWO_COUNT_COLUMNS,
                     "Mapped:", memInfo.totalBitmapCount, "", memInfo.totalBitmapSize);
-            printRow(pw, TWO_COUNT_COLUMNS,
-                    "Unique:", memInfo.uniqueBitmapCount, "", memInfo.uniqueBitmapSize);
+            if (SystemProperties.getBoolean("debug.hwui.bitmap_ashmem_long_name", false)) {
+                // Shared bitmap memory maps have long names that uniquely identify the underlying
+                // allocation. We can use this information to count unique instances.
+                printRow(pw, TWO_COUNT_COLUMNS,
+                        "Unique:", memInfo.uniqueBitmapCount, "", memInfo.uniqueBitmapSize);
+            } else {
+                pw.println(
+                        "  (Enable debug.hwui.bitmap_ashmem_long_name sysprop to count unique "
+                        + "bitmap allocations)");
+            }
         }
 
         @NeverCompile
@@ -1953,7 +1961,7 @@ public final class ActivityThread extends ClientTransactionHandler
             if (com.android.libcore.readonly.Flags.nativeMetrics()) {
                 dumpMemInfoNativeAllocations(pw);
             }
-            dumpMemInfoMappedBitmaps(pw, memInfo);
+            dumpMemInfoSharedBitmaps(pw, memInfo);
 
             // SQLite mem info
             pw.println(" ");
@@ -4153,7 +4161,7 @@ public final class ActivityThread extends ClientTransactionHandler
         proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.UNKNOWN_RSS_KB,
                 memInfo.getSummaryUnknownRss());
 
-        // Mapped Bitmaps
+        // Shared Bitmaps
         proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.TOTAL_BITMAP_COUNT,
                 memInfo.totalBitmapCount);
         proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.TOTAL_BITMAP_SIZE_KB,
