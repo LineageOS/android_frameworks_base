@@ -464,7 +464,7 @@ public final class BackgroundBlurDrawable extends Drawable {
                 }
             }
             if (DEBUG) {
-                Log.d(TAG, "Dispatching " + blurRegionsForFrame.length + " blur regions:");
+                Log.d(TAG, "Dispatching " + filteredBlurRegionsForFrame.size() + " blur regions:");
             }
 
             final float[][] blurRegionsArray = new float[filteredBlurRegionsForFrame.size()][];
