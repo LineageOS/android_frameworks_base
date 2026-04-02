@@ -40,15 +40,12 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Environment;
-import android.platform.test.flag.junit.FlagsParameterization;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.util.SparseArray;
 
 import androidx.test.core.app.ApplicationProvider;
 
-import com.android.crashrecovery.flags.Flags;
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
 import org.junit.After;
@@ -57,13 +54,11 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
+import org.junit.runners.JUnit4;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
-
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -87,13 +82,11 @@ import java.util.stream.Stream;
 /**
  * Test CrashRecovery Utils.
  */
-@RunWith(ParameterizedAndroidJunit4.class)
+@RunWith(JUnit4.class)
 public class CrashRecoveryUtilsTest {
 
     private final String mLogMsg = "Logging from test";
     private final String mCrashrecoveryEventTag = "CrashRecovery Events: ";
-    @Rule
-    public SetFlagsRule mSetFlagsRule;
     @Rule
     public TemporaryFolder tempFolder = new TemporaryFolder();
     private MockitoSession mStaticMockSession;
@@ -107,25 +100,13 @@ public class CrashRecoveryUtilsTest {
     @Mock
     private PackageManager mMockPackageManager;
 
-    public CrashRecoveryUtilsTest(FlagsParameterization flags) {
-        mSetFlagsRule = new SetFlagsRule(flags);
-    }
-
-    @Parameters(name = "{0}")
-    public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(
-                Flags.FLAG_ADDITIONAL_DEVICE_CONFIG_NAMESPACES);
-    }
-
     @Before
     public void setup() throws Exception {
         mNamespacesAlwaysMonitored = new HashSet<>();
         mNamespacesAlwaysMonitored.add("com_android_networkstack");
         mNamespacesAlwaysMonitored.add("com_android_captiveportallogin");
-        if (Flags.additionalDeviceConfigNamespaces()) {
-            mNamespacesAlwaysMonitored.add("computer_control");
-            mNamespacesAlwaysMonitored.add("machine_learning");
-        }
+        mNamespacesAlwaysMonitored.add("computer_control");
+        mNamespacesAlwaysMonitored.add("machine_learning");
 
         Context context = ApplicationProvider.getApplicationContext();
         mCacheDir = context.getCacheDir();
