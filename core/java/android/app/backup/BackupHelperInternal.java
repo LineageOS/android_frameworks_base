@@ -20,11 +20,13 @@ import android.os.ParcelFileDescriptor;
 
 /**
  * Utility class for writing BackupHelpers for shared backup agents.
+ *
  * @hide
  */
 public abstract class BackupHelperInternal implements BackupHelper {
     private BackupRestoreEventLogger mLogger;
     private boolean mIsLoggerSet = false;
+    private int mSourceVersion = -1;
 
     public abstract void writeNewStateDescription(ParcelFileDescriptor newState);
 
@@ -53,5 +55,14 @@ public abstract class BackupHelperInternal implements BackupHelper {
      */
     public boolean isLoggerSet() {
         return mIsLoggerSet;
+    }
+
+    /** {@return the source sdk version, or -1 if unset} */
+    public int getSourceVersion() {
+        return mSourceVersion;
+    }
+
+    public void setSourceVersion(int version) {
+        mSourceVersion = version;
     }
 }

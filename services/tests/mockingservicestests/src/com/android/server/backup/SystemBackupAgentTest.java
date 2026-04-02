@@ -30,6 +30,7 @@ import android.app.backup.BackupHelper;
 import android.app.backup.BackupHelperInternal;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -231,7 +232,26 @@ public class SystemBackupAgentTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
-    public void onRestore_restoreAnyVersionFlagOn_addsHelpers() throws Exception {
+    public void onRestore_notDowngrade_restoreAnyVersionFlagOn_addsHelpers() throws Exception {
+        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isEmpty();
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+
+        mSystemBackupAgent.onRestore(backupDataInput, Build.VERSION.SDK_INT, null);
+
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isNotEmpty();
+        // Specifically verify the restore-only helpers
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).containsAtLeast("wallpaper",
+                "system_files");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_downgrade_restoreAnyVersionFlagOn_addsAllowlistedHelpers()
+            throws Exception {
         UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
         mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
         assertThat(mSystemBackupAgent.mAddedHelpersKey).isEmpty();
@@ -241,10 +261,8 @@ public class SystemBackupAgentTest {
 
         mSystemBackupAgent.onRestore(backupDataInput, Integer.MAX_VALUE, null);
 
-        assertThat(mSystemBackupAgent.mAddedHelpersKey).isNotEmpty();
-        // Specifically verify the restore-only helpers
-        assertThat(mSystemBackupAgent.mAddedHelpersKey).containsAtLeast("wallpaper",
-                "system_files");
+        // Currently none are allowlisted
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).containsExactly();
     }
 
     @Test
@@ -270,6 +288,41 @@ public class SystemBackupAgentTest {
         mSystemBackupAgent.onRestore(backupDataInput, Integer.MAX_VALUE, null);
 
         verifyNoInteractions(backupDataInput);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOn_setsSourceSdk() throws Exception {
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+        int sourceSdkForTest = 5;
+
+        mSystemBackupAgent.onRestore(backupDataInput, sourceSdkForTest, null);
+
+        assertThat(mSystemBackupAgent.mAddedHelpers).isNotEmpty();
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
+            assertThat(helper.getSourceVersion()).isEqualTo(sourceSdkForTest);
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOff_doesNotSetSourceSdk() throws Exception {
+        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+        int sourceSdkForTest = 5;
+        int unsetSourceSdk = -1;
+
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
+        mSystemBackupAgent.onRestore(backupDataInput, sourceSdkForTest, null);
+
+        assertThat(mSystemBackupAgent.mAddedHelpers).isNotEmpty();
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
+            assertThat(helper.getSourceVersion()).isEqualTo(unsetSourceSdk);
+        }
     }
 
     private class TestableSystemBackupAgent extends SystemBackupAgent {

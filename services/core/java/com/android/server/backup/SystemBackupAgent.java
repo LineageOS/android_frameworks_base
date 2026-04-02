@@ -120,9 +120,14 @@ public class SystemBackupAgent extends BackupAgentHelper {
                     Sets.newArraySet(ACCOUNT_MANAGER_HELPER, USAGE_STATS_HELPER, PREFERRED_HELPER,
                             SHORTCUT_MANAGER_HELPER, INPUT_HELPER, WEAR_BACKUP_HELPER));
 
+    /** Helpers that are enabled for SDK downgrade scenarios */
+    private static final Set<String> sEligibleHelpersForDowngrade = Sets.newArraySet();
+
     private int mUserId = UserHandle.USER_SYSTEM;
     private boolean mIsProfileUser = false;
     private BackupRestoreEventLogger mLogger;
+    private boolean mIsDowngradeRestore = false;
+    private int mSourceSdk = -1;
 
     @Override
     public void onCreate(
@@ -165,6 +170,8 @@ public class SystemBackupAgent extends BackupAgentHelper {
         }
 
         if (Flags.enableRestoreAnyVersionSystemBackupAgent()) {
+            mIsDowngradeRestore = appVersionCode > Build.VERSION.SDK_INT;
+            mSourceSdk = appVersionCode;
             // Add eligible helpers since we did not add them in onCreate for restore operations.
             addEligibleHelpersForOperationType(OperationType.RESTORE);
         }
@@ -204,7 +211,7 @@ public class SystemBackupAgent extends BackupAgentHelper {
 
             if (restoredWallpaper) {
                 IWallpaperManager wallpaper =
-                        (IWallpaperManager)ServiceManager.getService(
+                        (IWallpaperManager) ServiceManager.getService(
                                 Context.WALLPAPER_SERVICE);
                 if (wallpaper != null) {
                     try {
@@ -252,8 +259,9 @@ public class SystemBackupAgent extends BackupAgentHelper {
             addHelperIfEligibleForUser(WEAR_BACKUP_HELPER, new WearBackupHelper());
         }
 
-        // Additional restore-only helpers, for supporting old backups
-        if (operationType == OperationType.RESTORE) {
+        // Additional restore-only helpers, for supporting old backups. Since these are only
+        // added for very old backups, we do not support downgrade by definition
+        if (operationType == OperationType.RESTORE && !mIsDowngradeRestore) {
             // Slot in a restore helper for the older wallpaper backup schema to support restore
             // from devices still generating data in that format.
             //TODO(b/147732386): Add multi-display support for wallpaper backup.
@@ -267,10 +275,18 @@ public class SystemBackupAgent extends BackupAgentHelper {
     }
 
     private void addHelperIfEligibleForUser(String keyPrefix, BackupHelperInternal helper) {
+        if (Flags.enableRestoreAnyVersionSystemBackupAgent() && mIsDowngradeRestore) {
+            if (!sEligibleHelpersForDowngrade.contains(keyPrefix)) {
+                return;
+            }
+        }
         if (isHelperEligibleForUser(keyPrefix)) {
             addHelper(keyPrefix, helper);
             if (Flags.enableMetricsSystemBackupAgents()) {
                 helper.setLogger(mLogger);
+            }
+            if (Flags.enableRestoreAnyVersionSystemBackupAgent() && mSourceSdk > -1) {
+                helper.setSourceVersion(mSourceSdk);
             }
         }
     }
