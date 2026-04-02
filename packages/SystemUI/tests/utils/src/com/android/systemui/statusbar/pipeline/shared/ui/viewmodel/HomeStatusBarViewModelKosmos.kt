@@ -113,6 +113,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by
                 deviceProvisioningInteractor = deviceProvisioningInteractor,
                 userLogoutInteractor = userLogoutInteractor,
                 scrollToTopInteractor = scrollToTopInteractor,
+                windowDecorations = java.util.Optional.empty(),
             )
         }
     }
