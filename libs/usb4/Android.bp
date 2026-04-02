@@ -63,7 +63,7 @@ rust_ffi_shared {
     srcs: ["src/bindings/lib.rs"],
     rustlibs: [
         "libonce_cell",
-        "libjni",
+        "libjni_legacy",
         "liblogger",
         "liblog_rust",
         "libusb4_policies",
