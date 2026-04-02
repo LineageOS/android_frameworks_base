@@ -3859,21 +3859,6 @@ public final class Settings {
             final boolean useCache = isSelf && !isInSystemServer();
             boolean needsGenerationTracker = false;
 
-            // Check if there is a redacted value for this setting
-            if (!mReadableFieldsWithRedactedValue.isEmpty()) {
-                boolean isSystemCaller =
-                        Settings.isInSystemServer()
-                                || UserHandle.getAppId(Binder.getCallingUid())
-                                    < Process.FIRST_APPLICATION_UID;
-                if (!isSystemCaller) {
-                    String redactedValue = mReadableFieldsWithRedactedValue.get(name);
-                    if (redactedValue != null && !redactedValue.isEmpty()
-                            && Flags.enableRedactedValueForReadableV2()) {
-                        return redactedValue;
-                    }
-                }
-            }
-
             if (useCache) {
                 synchronized (NameValueCache.this) {
                     final GenerationTracker generationTracker = mGenerationTrackers.get(key);
@@ -3907,39 +3892,6 @@ public final class Settings {
                 if (DEBUG || LOCAL_LOGV) {
                     Log.v(TAG, "get setting for user " + userId
                             + " by user " + UserHandle.myUserId() + " so skipping cache");
-                }
-            }
-
-            // Check if the target settings key is readable. Reject if the caller is not system and
-            // is trying to access a settings key defined in the Settings.Secure, Settings.System or
-            // Settings.Global and is not annotated as @Readable.
-            // Notice that a key string that is not defined in any of the Settings.* classes will
-            // still be regarded as readable.
-            if (!isCallerExemptFromReadableRestriction() && mAllFields.contains(name)) {
-                if (!mReadableFields.contains(name)) {
-                    throw new SecurityException(
-                            "Settings key: <" + name + "> is not readable. From S+, settings keys "
-                                    + "annotated with @hide are restricted to system_server and "
-                                    + "system apps only, unless they are annotated with @Readable."
-                    );
-                } else {
-                    // When the target settings key has @Readable annotation, if the caller app's
-                    // target sdk is higher than the maxTargetSdk of the annotation, reject access.
-                    if (mReadableFieldsWithMaxTargetSdk.containsKey(name)) {
-                        final int maxTargetSdk = mReadableFieldsWithMaxTargetSdk.get(name);
-                        final Application application = ActivityThread.currentApplication();
-                        final boolean targetSdkCheckOk = application != null
-                                && application.getApplicationInfo() != null
-                                && application.getApplicationInfo().targetSdkVersion
-                                <= maxTargetSdk;
-                        if (!targetSdkCheckOk) {
-                            throw new SecurityException(
-                                    "Settings key: <" + name + "> is only readable to apps with "
-                                            + "targetSdkVersion lower than or equal to: "
-                                            + maxTargetSdk
-                            );
-                        }
-                    }
                 }
             }
 
@@ -4087,24 +4039,6 @@ public final class Settings {
             } finally {
                 if (c != null) c.close();
             }
-        }
-
-        private static boolean isCallerExemptFromReadableRestriction() {
-            if (Settings.isInSystemServer()) {
-                return true;
-            }
-            if (UserHandle.getAppId(Binder.getCallingUid()) < Process.FIRST_APPLICATION_UID) {
-                return true;
-            }
-            final Application application = ActivityThread.currentApplication();
-            if (application == null || application.getApplicationInfo() == null) {
-                return false;
-            }
-            final ApplicationInfo applicationInfo = application.getApplicationInfo();
-            final boolean isTestOnly =
-                    (applicationInfo.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0;
-            return isTestOnly || applicationInfo.isSystemApp() || applicationInfo.isPrivilegedApp()
-                    || applicationInfo.isSignedWithPlatformKey();
         }
 
         private Map<String, String> getStringsForPrefixStripPrefix(
