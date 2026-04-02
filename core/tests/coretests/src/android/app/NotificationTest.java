@@ -166,6 +166,20 @@ public class NotificationTest {
     }
 
     @Test
+    public void toString_noStyle_includesStyle() {
+        Notification n = new Notification.Builder(mContext, "test").build();
+        assertThat(n.toString()).contains("template=null");
+    }
+
+    @Test
+    public void toString_withStyle_includesStyle() {
+        Notification n = new Notification.Builder(mContext, "test")
+                .setStyle(new Notification.BigTextStyle())
+                .build();
+        assertThat(n.toString()).contains("template=android.app.Notification$BigTextStyle");
+    }
+
+    @Test
     public void testColorizedByPermission() {
         Notification n = new Notification.Builder(mContext, "test")
                 .setFlag(FLAG_CAN_COLORIZE, true)
