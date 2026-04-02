@@ -180,7 +180,6 @@ public class ActivityManagerInternalTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SIMPLIFY_TOAST_IMPORTANCE)
     public void setIsToastActive_active() {
         mAms.mPidsSelfLocked.doAddInternal(TEST_PID, mProc);
         mAmi.setIsToastActive(TEST_PID, true);
@@ -188,7 +187,6 @@ public class ActivityManagerInternalTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SIMPLIFY_TOAST_IMPORTANCE)
     public void setIsToastActive_inactive() {
         mAms.mPidsSelfLocked.doAddInternal(TEST_PID, mProc);
         mAmi.setIsToastActive(TEST_PID, false);
@@ -196,7 +194,6 @@ public class ActivityManagerInternalTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SIMPLIFY_TOAST_IMPORTANCE)
     public void setIsToastActive_unknownPid() {
         // mPidsSelfLocked should not contain TEST_PID by default.
         mAmi.setIsToastActive(TEST_PID, true);

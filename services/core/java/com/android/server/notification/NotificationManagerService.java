@@ -11668,15 +11668,7 @@ public class NotificationManagerService extends SystemService {
                 toastCount++;
             }
         }
-        if (com.android.server.am.Flags.simplifyToastImportance()) {
-            mAmi.setIsToastActive(pid, toastCount > 0);
-        } else {
-            try {
-                mAm.setProcessImportant(mForegroundToken, pid, toastCount > 0, "toast");
-            } catch (RemoteException e) {
-                // Shouldn't happen.
-            }
-        }
+        mAmi.setIsToastActive(pid, toastCount > 0);
     }
 
     /**
