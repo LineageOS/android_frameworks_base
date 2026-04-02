@@ -144,7 +144,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         mDesktopModeCompatPolicy = spy(new DesktopModeCompatPolicy(spyContext));
         mTarget = spy(new DesktopModeLaunchParamsModifier(spyContext, mSupervisor,
                 mDesktopModeCompatPolicy));
-        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any());
+        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());
         doReturn(mPackageManager).when(spyContext).getPackageManager();
         doReturn(HOME_ACTIVITIES.getPackageName()).when(mDesktopModeCompatPolicy)
                 .getDefaultHomePackage(anyInt());
@@ -200,7 +200,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testReturnsSkipIfIsEnteringDesktopModeFalse() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenReturn(false);
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenReturn(false);
 
         final Task task = createStandardTask();
 
@@ -211,7 +211,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testAppliesFullscreenAndReturnDoneIfRequestViaActivityOptions() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenReturn(true);
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenReturn(true);
 
         final Task task = createStandardTask();
         final ActivityOptions options = ActivityOptions.makeBasic();
@@ -330,7 +330,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     })
     public void testFullscreenLaunchByAllowlist_inAllowlist_activityWithTask_touchFirstInDesktopMode_launchesInFullscreen() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a touch-first display with an active desk.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
         final Task deskRoot = setUpActiveDeskRootTask(display);
@@ -364,7 +364,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     })
     public void testFullscreenLaunchByAllowlist_inAllowlist_activityWithTask_desktopFirst_launchesInFullscreen() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a desktop-first display.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
 
@@ -390,7 +390,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     })
     public void testFullscreenLaunchByAllowlist_inAllowlist_activityWithoutTask_touchFirstInDesktopMode_launchesInFullscreen() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a touch-first display with an active desk.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
         final Task deskRoot = setUpActiveDeskRootTask(display);
@@ -422,7 +422,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     })
     public void testFullscreenLaunchByAllowlist_inAllowlist_activityWithoutTask_desktopFirst_launchesInFullscreen() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a desktop-first display.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
 
@@ -446,7 +446,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     })
     public void testFullscreenLaunchByAllowlist_notInAllowlist_touchFirstInDesktopMode_launchesInDesktop() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a touch-first display with an active desk.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
         final Task deskRoot = setUpActiveDeskRootTask(display);
@@ -480,7 +480,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     })
     public void testFullscreenLaunchByAllowlist_notInAllowlist_activityWithoutTask_desktopFirst_launchesInDesktop() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a desktop-first display with an active desk.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
         final Task deskRoot = setUpActiveDeskRootTask(display);
@@ -573,7 +573,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testReturnsContinueIfFreeformTaskExists() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = spy(createNewDisplay());
         final Task existingFreeformTask = createFreeformTask(/* createActivity */ true);
@@ -589,7 +589,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testReturnsContinueIfTaskInFreeform() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final Task task = createFreeformTask(/* createActivity */ false);
 
@@ -601,7 +601,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testReturnsContinueIfFreeformRequestViaActivityOptions() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final Task task = createStandardTask();
         final ActivityOptions options = ActivityOptions.makeBasic();
@@ -615,7 +615,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testReturnsContinueIfFreeformRequestViaPreviousModifier() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final Task task = createStandardTask();
         final ActivityOptions options = ActivityOptions.makeBasic();
@@ -2148,7 +2148,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     public void testOptionsBoundsSet_steppedCascading() {
         setupDesktopModeLaunchParamsModifier();
         doReturn(true).when(mTarget).isDesktopModeSupportedOnDisplay(any());
-        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any());
+        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());
 
         final TestDisplayContent display = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2242,7 +2242,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testDoesntInheritWindowingModeFromCurrentParams() {
         setupDesktopModeLaunchParamsModifier();
-        doCallRealMethod().when(mTarget).isEnteringDesktopMode(any(), any(), any(), any());
+        doCallRealMethod().when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());
 
         final Task task = createStandardTask();
         final TaskDisplayArea currTaskDisplayArea = mock(TaskDisplayArea.class);
@@ -2301,7 +2301,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
     public void testCalculate_desktopFirstPolicy_forcesFreeform() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2340,7 +2340,7 @@ public class DesktopModeLaunchParamsModifierTests extends
             Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX})
     public void testCalculate_desktopFirstPolicy_taskNull_activeDeskInvisibleHome_forceFreeform() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
         final Task deskRoot = createDesktopRootTask(dc);
@@ -2362,7 +2362,7 @@ public class DesktopModeLaunchParamsModifierTests extends
             Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX})
     public void testCalculate_desktopFirstPolicy_taskNull_activeDeskVisibleHome_forceFreeform() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
         final Task deskRoot = createDesktopRootTask(dc);
@@ -2386,7 +2386,7 @@ public class DesktopModeLaunchParamsModifierTests extends
             Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX})
     public void testCalculate_desktopFirstPolicy_taskNull_inactiveDeskVisibleHome_forceFreeform() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
         final Task homeTask = createHomeTask(dc);
@@ -2403,14 +2403,15 @@ public class DesktopModeLaunchParamsModifierTests extends
     @Test
     @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM,
             Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX})
-    public void testCalculate_desktopFirstPolicy_taskNull_inactiveDeskInvisibleHome_fullscreen() {
+    public void testCalculate_desktopFirstPolicy_inactiveDeskInvisibleHome_crossApp_fullscreen() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+        mActivity.mLaunchSourceType = ActivityRecord.LAUNCH_SOURCE_TYPE_APPLICATION;
 
         assertEquals(RESULT_DONE,
-                new CalculateRequestBuilder().setTask(null).setOptions(
+                new CalculateRequestBuilder().setActivity(mActivity).setTask(null).setOptions(
                         ActivityOptions.makeBasic().setLaunchDisplayId(
                                 dc.getDisplayId())).calculate());
         assertEquals(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode);
@@ -2418,10 +2419,28 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM,
+            Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX,
+            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX})
+    public void testCalculate_desktopFirstPolicy_inactiveDeskInvisibleHome_nonCrossApp_freeform() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+        mActivity.mLaunchSourceType = ActivityRecord.LAUNCH_SOURCE_TYPE_SYSTEM;
+
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setActivity(mActivity).setTask(null).setOptions(
+                        ActivityOptions.makeBasic().setLaunchDisplayId(
+                                dc.getDisplayId())).calculate());
+        assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
     public void testCalculate_desktopFirstPolicy_fullscreenRelaunch_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2440,7 +2459,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_fullscreenSourceTask_forcesFreeform() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2458,7 +2477,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
     public void testCalculate_desktopFirstPolicy_taskNull_requestFullscreen_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2476,7 +2495,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
     public void testCalculate_desktopFirstPolicy_requestFullscreen_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2497,7 +2516,7 @@ public class DesktopModeLaunchParamsModifierTests extends
             Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_FULLSCREEN_REFOCUS_BUGFIX})
     public void testCalculate_desktopFirstPolicy_fullscreenRefocus_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2513,7 +2532,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
     public void testCalculate_desktopFirstPolicy_clearCurrentParams() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2532,7 +2551,7 @@ public class DesktopModeLaunchParamsModifierTests extends
             Flags.FLAG_ENABLE_DESKTOP_FIRST_MULTIPLE_LAUNCH_ROOT_BUGFIX})
     public void testCalculate_desktopFirstPolicy_taskNull_multipleLaunchRoots_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
         final Task deskRoot = createDesktopRootTask(dc);
@@ -2560,7 +2579,7 @@ public class DesktopModeLaunchParamsModifierTests extends
             Flags.FLAG_ENABLE_DESKTOP_FIRST_MULTIPLE_LAUNCH_ROOT_BUGFIX})
     public void testCalculate_desktopFirstPolicy_multipleLaunchRoots_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any())).thenCallRealMethod();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
@@ -2808,7 +2827,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     public void testOptionsBoundsSet_steppedCascading_resolverOnTop() {
         setupDesktopModeLaunchParamsModifier();
         doReturn(true).when(mTarget).isDesktopModeSupportedOnDisplay(any());
-        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any());
+        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());
 
         final TestDisplayContent display = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);

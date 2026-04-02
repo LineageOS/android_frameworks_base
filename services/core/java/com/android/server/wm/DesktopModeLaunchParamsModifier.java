@@ -149,8 +149,8 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             }
         }
 
-        final int desktopFirstOverrideWindowingMode = getWindowingModeForDesktopFirstPolicy(task,
-                source, options, suggestedDisplayArea);
+        final int desktopFirstOverrideWindowingMode = getWindowingModeForDesktopFirstPolicy(
+                activity, task, source, options, suggestedDisplayArea);
         if (desktopFirstOverrideWindowingMode != WINDOWING_MODE_UNDEFINED) {
             outParams.mWindowingMode = desktopFirstOverrideWindowingMode;
             if (task == null) {
@@ -172,7 +172,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
-        if (!isEnteringDesktopMode(task, source, options, suggestedDisplayArea)) {
+        if (!isEnteringDesktopMode(activity, task, source, options, suggestedDisplayArea)) {
             appendLog("not entering desktop mode, skipping");
             if (currentParams.mWindowingMode == WINDOWING_MODE_FREEFORM) {
                 appendLog("clearing freeform windowing mode from current params");
@@ -249,6 +249,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             }
             isFullscreenInDeskTask = inDesktopFirstContainer && requestFullscreen;
             if (isEnteringDesktopMode(
+                    source,
                     sourceTask,
                     source,
                     options,
@@ -332,6 +333,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
      */
     @VisibleForTesting
     boolean isEnteringDesktopMode(
+            @Nullable ActivityRecord activity,
             @NonNull Task task,
             @Nullable ActivityRecord source,
             @Nullable ActivityOptions options,
@@ -346,7 +348,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return false;
         }
 
-        if (getWindowingModeForDesktopFirstPolicy(task, source, options, taskDisplayArea)
+        if (getWindowingModeForDesktopFirstPolicy(activity, task, source, options, taskDisplayArea)
                 == WINDOWING_MODE_FREEFORM) {
             // It's a target of desktop-first policy.
             return true;
@@ -393,6 +395,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
      * WINDOWING_MODE_UNDEFINED if the policy is not applied.
      */
     private int getWindowingModeForDesktopFirstPolicy(
+            @Nullable ActivityRecord activity,
             @Nullable Task task,
             @Nullable ActivityRecord source,
             @Nullable ActivityOptions options,
@@ -494,9 +497,18 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                     && launchRootCandidateFreeform.getWindowingMode() == WINDOWING_MODE_FREEFORM;
             final boolean isHomeVisible = taskDisplayArea.getDisplayContent()
                     .getTask(t -> t.isActivityTypeHome() && t.isVisibleRequested()) != null;
-            if (!isAnyDeskActive && !isHomeVisible) {
-                appendLog("desktop-first-but-fullscreen-visible");
-                return WINDOWING_MODE_FULLSCREEN;
+            if (Flags.enableDesktopFirstPolicyNoActiveDeskBugfix()) {
+                final boolean isCrossAppLaunch = activity != null
+                        && !activity.launchedFromSystemSurface();
+                if (!isAnyDeskActive && !isHomeVisible && isCrossAppLaunch) {
+                    appendLog("desktop-first-but-fullscreen-cross-app-launch");
+                    return WINDOWING_MODE_FULLSCREEN;
+                }
+            } else {
+                if (!isAnyDeskActive && !isHomeVisible) {
+                    appendLog("desktop-first-but-fullscreen-visible");
+                    return WINDOWING_MODE_FULLSCREEN;
+                }
             }
         }
 

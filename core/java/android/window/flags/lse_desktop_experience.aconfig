@@ -358,6 +358,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_first_policy_no_active_desk_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables a bugfix to make desktop-first policy correctly handle the case where there is no active desk."
+    bug: "498770282"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_first_top_fullscreen_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fix desktop-first policy for the case where any fullscreen app is focused."
