@@ -56,10 +56,6 @@ class MaximizeButtonView(context: Context, attrs: AttributeSet) : FrameLayout(co
         maximizeWindow = requireViewById(R.id.maximize_window)
     }
 
-    override fun isHovered(): Boolean {
-        return maximizeWindow.isHovered
-    }
-
     fun startHoverAnimation() {
         if (hoverDisabled) return
         if (hoverProgressAnimatorSet.isRunning) {

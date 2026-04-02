@@ -17,6 +17,7 @@ package com.android.wm.shell.windowdecor.viewholder
 
 import android.app.ActivityManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
 import android.widget.ImageButton
@@ -32,6 +33,7 @@ import com.android.wm.shell.windowdecor.common.OPACITY_100
 import com.android.wm.shell.windowdecor.common.OPACITY_55
 import com.android.wm.shell.windowdecor.common.OPACITY_65
 import com.android.wm.shell.windowdecor.common.Theme
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
 import com.android.wm.shell.windowdecor.viewholder.AppPinnedViewHolder.AppPinnedData
@@ -76,28 +78,25 @@ class AppPinnedViewHolder(
         // caption bar, in which case we use the best color scheme based on the background color's
         // luminance.
         val isTransparentCaptionBar = data.taskInfo.isTransparentCaptionBarAppearance
-        val theme =
-            when {
-                isTransparentCaptionBar -> decorThemeUtil.getAppTheme(data.taskInfo)
-                else -> Theme.DARK
-            }
+        val theme = when {
+            isTransparentCaptionBar -> decorThemeUtil.getAppTheme(data.taskInfo)
+            else -> Theme.DARK
+        }
         val isThemeDark = theme == Theme.DARK
         val colorScheme = decorThemeUtil.getColorScheme(/* isDarkMode= */ isThemeDark)
 
-        val backgroundColor =
-            when {
-                isTransparentCaptionBar -> Color.TRANSPARENT
-                else -> colorScheme.surfaceContainerHigh.toArgb()
-            }
+        val backgroundColor = when {
+            isTransparentCaptionBar -> Color.TRANSPARENT
+            else -> colorScheme.surfaceContainerHigh.toArgb()
+        }
         captionView.setBackgroundColor(backgroundColor)
 
         val foregroundColor = colorScheme.onSurface.toArgb()
-        val opacity =
-            when {
-                isThemeDark && !data.hasGlobalFocus -> OPACITY_55
-                !isThemeDark && !data.hasGlobalFocus -> OPACITY_65
-                else -> OPACITY_100
-            }
+        val opacity = when {
+            isThemeDark && !data.hasGlobalFocus -> OPACITY_55
+            !isThemeDark && !data.hasGlobalFocus -> OPACITY_65
+            else -> OPACITY_100
+        }
         val colorStateList = ColorStateList.valueOf(foregroundColor).withAlpha(opacity)
 
         closeButton.apply {

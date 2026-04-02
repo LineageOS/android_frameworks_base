@@ -43,8 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -114,21 +112,7 @@ fun DesktopStatusBar(
         modifier =
             // TODO(b/478352392): Move this padding to clickable Row below (after applying the
             // clickable modifier), so it's included in the click target. Ref: b/494287030.
-            modifier
-                .fillMaxSize()
-                .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
-                // Handle hover events using pointerInput
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            when (event.type) {
-                                PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true)
-                                PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false)
-                            }
-                        }
-                    }
-                },
+            modifier.fillMaxSize().padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
     ) {
         StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
 

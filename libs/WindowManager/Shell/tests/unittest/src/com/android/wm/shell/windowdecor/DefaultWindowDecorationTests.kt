@@ -19,7 +19,6 @@ package com.android.wm.shell.windowdecor
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Region
 import android.os.Looper
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -184,24 +183,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
-    @DisableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
     fun isCaptionVisible_fullscreen_returnsTrue() {
-        insetsState.addInsetsSource(type = statusBars(), visible = true)
-        val task = createFullscreenTask()
-        val decoration = setUpWindowDecoration(task)
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        assertTrue(relayoutParams.isCaptionVisible)
-    }
-
-    // TODO: Add more tests for fullscreen header visibility
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
-        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
-    )
-    fun isCaptionVisible_fullscreen_returnsTrue_statusBarHovered() {
         insetsState.addInsetsSource(type = statusBars(), visible = true)
         val task = createFullscreenTask()
         val decoration = setUpWindowDecoration(task)

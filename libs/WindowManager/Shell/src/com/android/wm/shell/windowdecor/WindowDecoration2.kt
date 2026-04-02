@@ -586,12 +586,6 @@ abstract class WindowDecoration2<T>(
         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
     }
 
-    /** Updates the window decoration on status bar hover changes. */
-    open fun onStatusBarHoverChanged() {}
-
-    /** Updates the window decoration on caption hover changes. */
-    open fun onCaptionHoveredChanged() {}
-
     /**
      * Obtains the [Display] instance for the display ID in [taskInfo] if it exists or registers
      * [OnDisplaysChangedListener] if it doesn't.

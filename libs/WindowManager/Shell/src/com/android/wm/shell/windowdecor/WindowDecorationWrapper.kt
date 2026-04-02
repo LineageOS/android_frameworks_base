@@ -520,16 +520,6 @@ private constructor(
             else -> error("Expected Non-null default or desktop window decoration")
         }
 
-    /** Updates the window decoration on status bar hover changed. */
-    fun onStatusBarHoverChanged() {
-        defaultWindowDecor?.onStatusBarHoverChanged()
-    }
-
-    /** Updates the window decoration on caption hover changes. */
-    fun onCaptionHoveredChanged() {
-        defaultWindowDecor?.onCaptionHoveredChanged()
-    }
-
     /**
      * Check a passed MotionEvent if it has occurred on any button related to this decor. Note this
      * should only be called when a regular onClick is not possible (i.e. the button was clicked
