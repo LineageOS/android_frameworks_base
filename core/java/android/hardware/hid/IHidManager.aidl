@@ -16,9 +16,11 @@
 
 package android.hardware.hid;
 
+import android.hardware.hid.HidDeviceInfo;
+
 /** @hide */
 interface IHidManager {
     /** Returns a list of all connected hidraw devices */
     @PermissionManuallyEnforced
-    List<String> getDevices();
+    List<HidDeviceInfo> getDevices();
 }
