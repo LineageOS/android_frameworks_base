@@ -18,6 +18,7 @@ package com.android.server.devicepolicy.handlers;
 
 import android.annotation.NonNull;
 import android.app.admin.IntegerPolicyValue;
+import android.app.admin.ListOfPackagePolicyValue;
 import android.app.admin.ListOfStringPolicyValue;
 import android.app.admin.LongPolicyValue;
 import android.app.admin.PackageIdentifier;
@@ -84,6 +85,16 @@ public abstract class PolicyValueConvertor<T> {
                 }
             };
 
+    private static final PolicyValueConvertor<List<PackageIdentifier>>
+            LIST_OF_PACKAGE_POLICY_VALUE_CONVERTOR =
+                    new PolicyValueConvertor<>() {
+                        @Override
+                        public @NonNull PolicyValue<List<PackageIdentifier>> toPolicyValue(
+                                @NonNull List<PackageIdentifier> value) {
+                            return new ListOfPackagePolicyValue(value);
+                        }
+                    };
+
     /**
      * Gets a convertor that can handle the given policy.
      *
@@ -118,6 +129,7 @@ public abstract class PolicyValueConvertor<T> {
         return (PolicyValueConvertor)
                 switch (listPolicy.getElementMetadata()) {
                     case StringPolicyMetadata s -> LIST_OF_STRING_POLICY_VALUE_CONVERTOR;
+                    case PackagePolicyMetadata p -> LIST_OF_PACKAGE_POLICY_VALUE_CONVERTOR;
                     default ->
                             throw new UnsupportedOperationException(
                                     "Unsupported list policy: " + listPolicy.getId().getId());

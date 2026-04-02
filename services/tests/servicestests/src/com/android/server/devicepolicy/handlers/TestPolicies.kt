@@ -33,6 +33,7 @@ import android.app.admin.metadata.ResolutionMechanismMetadata
 import android.app.admin.metadata.StringPolicyMetadata
 import com.android.server.devicepolicy.CallerIdentity
 import com.android.server.devicepolicy.IntegerPolicySerializer
+import com.android.server.devicepolicy.ListOfPackagePolicySerializer
 import com.android.server.devicepolicy.ListOfStringPolicySerializer
 import com.android.server.devicepolicy.LongPolicySerializer
 import com.android.server.devicepolicy.MostRecent
@@ -327,3 +328,58 @@ object PackagePolicy {
             PackagePolicySerializer(),
         )
 }
+
+object ListOfPackagePolicy {
+    val name = "thePackageListPolicy"
+    val key = PolicyIdentifier<List<PackageIdentifier>>(name)
+    val metadata =
+        ListPolicyMetadata(
+            /* id= */ key,
+            /* elementMetadata= */ PackagePolicyMetadata(
+                /* id= */ PolicyIdentifier<PackageIdentifier>(name + "#elements"),
+                /* allowedScopes= */ setOf(POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE),
+                /* affectedResource= */ RESOURCE_PER_USER,
+                /*requiredPermission=*/ "testPermission",
+                /*requiredCrossUserPermission=*/ "testCrossUserPermission",
+                /* allowedDpcTypes= */ setOf(),
+            ),
+            /* resolutionMechanism= */ null,
+            /* emptyListAllowed= */ false,
+        )
+    val anyTransportValue: PolicyValueTransport =
+        PolicyValueTransport.listOfPackageField(
+            listOf(PackageIdentifier("com.example.app").createTransport())
+        )
+    val definition =
+        PolicyDefinition<List<PackageIdentifier>>(
+            NoArgsPolicyKey(name),
+            MostRecent(),
+            PolicyEnforcerCallbacks::noOp,
+            ListOfPackagePolicySerializer(),
+        )
+}
+
+fun ListPolicyMetadata<PackageIdentifier>.copy(
+    id: PolicyIdentifier<List<PackageIdentifier>>? = null,
+    allowedScopes: Set<Int>? = null,
+    affectedResource: Int? = null,
+    requiredPermission: String? = null,
+    requiredCrossUserPermission: String? = null,
+    allowedDpcTypes: Set<Int>? = null,
+    emptyListAllowed: Boolean? = null,
+) =
+    ListPolicyMetadata(
+        /* id= */ id ?: this.id,
+        /* elementMetadata= */ PackagePolicyMetadata(
+            /* id= */ id?.run { PolicyIdentifier<PackageIdentifier>("$id#elements") }
+                ?: PolicyIdentifier<PackageIdentifier>("${this.id.id}#elements"),
+            /* allowedScopes= */ allowedScopes ?: this.elementMetadata.allowedScopes,
+            /* affectedResource= */ affectedResource ?: this.elementMetadata.affectedResource,
+            /* requiredPermission= */ requiredPermission ?: this.elementMetadata.requiredPermission,
+            /* requiredCrossUserPermission= */ requiredCrossUserPermission
+                ?: this.elementMetadata.requiredCrossUserPermission,
+            /* allowedDpcTypes= */ allowedDpcTypes ?: this.elementMetadata.allowedDpcTypes,
+        ),
+        /* resolutionMechanism= */ null,
+        /* emptyListAllowed= */ emptyListAllowed ?: this.isEmptyListAllowed,
+    )
