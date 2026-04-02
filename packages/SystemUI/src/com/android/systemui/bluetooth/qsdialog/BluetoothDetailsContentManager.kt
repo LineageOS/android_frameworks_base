@@ -232,7 +232,19 @@ constructor(
         doneButton?.setOnClickListener { doneButtonCallback() }
         subtitleTextView?.text = contentView.context.getString(initialUiProperties.subTitleResId)
         seeAllButton.setOnClickListener { onSeeAllClicked(it) }
-        pairNewDeviceButton.setOnClickListener { onPairNewDeviceClicked(it) }
+        pairNewDeviceButton.apply {
+            setOnClickListener { onPairNewDeviceClicked(it) }
+            accessibilityDelegate =
+                object : AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: AccessibilityNodeInfo,
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = Button::class.java.name
+                    }
+                }
+        }
         audioSharingButton.apply {
             setOnClickListener { onAudioSharingButtonClicked(it) }
             accessibilityDelegate =
@@ -254,6 +266,7 @@ constructor(
                     }
                 }
         }
+
         // If it's in the Compose-based detailed view, min and max height are set in the
         // `TileDetails`.
         if (isInDialog) {
