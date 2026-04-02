@@ -25,7 +25,18 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.transition.Transitions
 
-/** Handles the transition to drag a window to another display by dragging the caption. */
+/**
+ * Handles the transition that occurs after a window drag is completed.
+ *
+ * This handler is responsible for:
+ * 1. Synchronizing the surface leash bounds and position with the final window bounds set by the
+ *    transition request.
+ * 2. Cleaning up any visual indicators used during cross-display drags.
+ * 3. Ending the jank monitoring for the window drag interaction.
+ *
+ * It is used for both cross-display drags and same-display drags (when bounds are updated via a
+ * transition).
+ */
 class WindowDragTransitionHandler(
     private val multiDisplayDragMoveIndicatorController: MultiDisplayDragMoveIndicatorController,
     private val interactionJankMonitor: InteractionJankMonitor,
