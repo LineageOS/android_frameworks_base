@@ -27,6 +27,6 @@ val Kosmos.shadeStatusBarComponentsInteractor by
             applicationCoroutineScope,
             { shadeDisplaysInteractor },
             homeStatusBarComponentsRepository,
-            displaySubcomponentPerDisplayRepository,
+            { displaySubcomponentPerDisplayRepository },
         )
     }

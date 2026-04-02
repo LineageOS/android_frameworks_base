@@ -50,7 +50,7 @@ constructor(
     @Background private val bgScope: CoroutineScope,
     shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>,
     homeStatusBarComponentsRepository: HomeStatusBarComponentsRepository,
-    perDisplaySubcomponentRepository: PerDisplayRepository<SystemUIDisplaySubcomponent>,
+    perDisplaySubcomponentRepository: Lazy<PerDisplayRepository<SystemUIDisplaySubcomponent>>,
 ) {
 
     private val shadeDisplayId: StateFlow<Int> = shadeDisplaysInteractor.get().displayId
@@ -81,7 +81,7 @@ constructor(
     val ongoingActivityChipsViewModel: Flow<OngoingActivityChipsViewModel> =
         shadeDisplayId
             .map { displayId ->
-                perDisplaySubcomponentRepository[displayId]?.ongoingActivityChipsViewModel
+                perDisplaySubcomponentRepository.get()[displayId]?.ongoingActivityChipsViewModel
             }
             .filterNotNull()
 
@@ -89,6 +89,7 @@ constructor(
         shadeDisplayId
             .flatMapLatest { displayId ->
                 perDisplaySubcomponentRepository
+                    .get()
                     .getOrDefault(displayId)
                     .disableFlagsInteractor
                     .disableFlags
@@ -99,6 +100,7 @@ constructor(
                 SharingStarted.Eagerly,
                 initialValue =
                     perDisplaySubcomponentRepository
+                        .get()
                         .getOrDefault(shadeDisplayId.value)
                         .disableFlagsInteractor
                         .disableFlags
@@ -108,7 +110,9 @@ constructor(
     val systemStatusEventAnimationInteractor: Flow<SystemStatusEventAnimationInteractor> =
         shadeDisplayId
             .map { displayId ->
-                perDisplaySubcomponentRepository[displayId]?.systemStatusEventAnimationInteractor
+                perDisplaySubcomponentRepository
+                    .get()[displayId]
+                    ?.systemStatusEventAnimationInteractor
             }
             .filterNotNull()
 
