@@ -47,7 +47,9 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.nestedscroll.PriorityNestedScrollConnection
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.DejankUtils
 import com.android.systemui.notifications.ui.composable.notificationScrimNestedScrollConnection
+import com.android.systemui.notifications.ui.composable.trackScrolling
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
@@ -116,26 +118,6 @@ fun ContentScope.SingleShadeNestedScrollLayout(
     // components could pollute the shared state with incorrect values. The cleanest way to prevent
     // this is to remove these side effects when the content is not visible.
     if (isAlwaysComposedContentVisible()) {
-        // whether the stack is moving due to a swipe or fling
-        val isScrollInProgress by remember {
-            derivedStateOf {
-                contentScrollState.isScrollInProgress ||
-                    scrollingContentOverscrollEffect.isInProgress ||
-                    shortContentOverscrollEffect.isInProgress ||
-                    scrimOffset.isRunning
-            }
-        }
-
-        LaunchedEffect(isScrollInProgress) {
-            if (isScrollInProgress) {
-                jankMonitor.begin(composeViewRoot, CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
-                debugLog(viewModel) { "STACK scroll begins" }
-            } else {
-                debugLog(viewModel) { "STACK scroll ends" }
-                jankMonitor.end(CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
-            }
-        }
-
         LaunchedEffect(contentScrollState, scrimOffset) {
             snapshotFlow {
                     ShadeScrollState(
@@ -200,6 +182,23 @@ fun ContentScope.SingleShadeNestedScrollLayout(
                             // When part of the gesture was used to scroll Notifications, don't
                             // allow Scene changes by swipes.
                             .disableSwipesWhenScrolling()
+                            .trackScrolling(
+                                onScrollStarted = {
+                                    DejankUtils.notifyRendererOfExpensiveFrame(
+                                        composeViewRoot,
+                                        "NotifsNestedScroll",
+                                    )
+                                    jankMonitor.begin(
+                                        composeViewRoot,
+                                        CUJ_NOTIFICATION_SHADE_SCROLL_FLING,
+                                    )
+                                    debugLog(viewModel) { "SCROLL START" }
+                                },
+                                onScrollFinished = {
+                                    debugLog(viewModel) { "SCROLL END" }
+                                    jankMonitor.end(CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
+                                },
+                            )
                             // The glue between scrolling the content and offsetting the scrim.
                             .nestedScroll(
                                 remember(scrimOffset, flingBehavior) {
