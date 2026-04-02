@@ -103,6 +103,16 @@ flag {
 }
 
 flag {
+  name: "app_compat_restart_button_flicker"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Whether the workaround for restart button flicker is enabled"
+  bug: "467644920"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "letterbox_background_wallpaper"
   namespace: "large_screen_experiences_app_compat"
   description: "Whether the blurred letterbox wallpaper background is enabled by default"
