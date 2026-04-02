@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
 import android.tools.device.apphelpers.CalculatorAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -28,6 +30,7 @@ import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.KeyEventHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
+import com.android.wm.shell.Utils
 import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import org.junit.After
 import org.junit.Before
@@ -51,7 +54,13 @@ abstract class SwitchBetweenDesktopAndSplitScreen(val rotation: Rotation = Rotat
     @Before
     fun setup() {
         // Launch app in order to enter split screen
-        primaryApp.launchViaIntent(wmHelper)
+        primaryApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
         primaryApp.enterSplitScreenFromAppHandleMenu(wmHelper, device)
         // Open allApps via keyboard shortcut
         keyEventHelper.press(KEYCODE_META_RIGHT)
@@ -62,7 +71,7 @@ abstract class SwitchBetweenDesktopAndSplitScreen(val rotation: Rotation = Rotat
 
     @Test
     open fun switchToSplitScreenApps() {
-        tapl.launchedAppState.switchToOverview().apply { flingForward() }.currentTask.open()
+        Utils.switchToOverview(tapl, wmHelper).apply { flingForward() }.currentTask.open()
         SplitScreenUtils.waitForSplitComplete(wmHelper, primaryApp, secondaryApp)
     }
 

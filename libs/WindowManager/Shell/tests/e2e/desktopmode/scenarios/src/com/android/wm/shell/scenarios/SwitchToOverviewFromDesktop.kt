@@ -25,6 +25,7 @@ import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
+import com.android.wm.shell.Utils
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -56,7 +57,7 @@ constructor(
 
     @Test
     open fun switchToOverview() {
-        tapl.getLaunchedAppState().switchToOverview()
+        Utils.switchToOverview(tapl, wmHelper)
     }
 
     @After

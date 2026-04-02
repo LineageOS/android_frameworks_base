@@ -33,6 +33,7 @@ import android.tools.traces.component.ComponentNameMatcher
 import android.tools.traces.component.IComponentNameMatcher
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.util.Log
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.BaseOverview
@@ -177,16 +178,19 @@ object Utils {
     }
 
     /**
-     * Convenient function supporting overview switch on both cases where home screen is shown
-     * behind freeform tasks or completely hidden behind a task.
-     *
-     * @see [LauncherInstrumentation.shouldShowHomeBehindDesktop]
+     * Convenient function supporting overview switch on both cases where home screen is visible or
+     * invisible
      */
-    fun switchToOverview(tapl: LauncherInstrumentation): BaseOverview {
-        // If home screen is shown behind freeform tasks, overview couldn't be launched by
-        // interacting with launched apps, i.e. swiping up will not work, and 3 nav bars don't
-        // appear on the taskbar. Therefore, it has to be opened through keyboard shortcut
-        return if (tapl.shouldShowHomeBehindDesktop()) {
+    fun switchToOverview(
+        tapl: LauncherInstrumentation,
+        wmHelper: WindowManagerStateHelper,
+        displayId: Int = DEFAULT_DISPLAY,
+    ): BaseOverview {
+        // If home screen is still visible, overview couldn't be launched by interacting with
+        // launched apps, i.e. swiping up will not work, and 3 nav bars is not visible on taskbar.
+        // Therefore, it has to be opened through keyboard shortcut.
+        val isHomeActivityVisible = wmHelper.currentState.wmState.isHomeActivityVisible(displayId)
+        return if (isHomeActivityVisible) {
             tapl.workspace.openOverviewFromActionPlusTabKeyboardShortcut()
         } else tapl.launchedAppState.switchToOverview()
     }

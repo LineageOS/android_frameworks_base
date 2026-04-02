@@ -17,9 +17,12 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.MailAppHelper
+import com.android.wm.shell.Utils
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -30,17 +33,20 @@ abstract class EnterDesktopViaMenuOfStaticOverviewTask : TestScenarioBase() {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val tapl = LauncherInstrumentation()
+    private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val mailApp = MailAppHelper(instrumentation)
+
+    private lateinit var overview: BaseOverview
 
     @Before
     fun setup() {
         mailApp.open()
-        tapl.goHome().switchToOverview()
+        overview = Utils.switchToOverview(tapl, wmHelper)
     }
 
     @Test
     open fun desktopViaMenuOfStaticOverviewTask() {
-        tapl.overview.getCurrentTask().tapMenu().tapDesktopMenuItem()
+        overview.getCurrentTask().tapMenu().tapDesktopMenuItem()
     }
 
     @After
