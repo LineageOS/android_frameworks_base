@@ -121,6 +121,7 @@ constructor(
                     dialog.setTitle(stringResource(R.string.shortcut_helper_title))
                 },
                 maxWidth = ShortcutHelperBottomSheet.LargeScreenWidthLandscape,
+                shouldStashTaskbar = false,
                 context = displayContext,
             )
             .apply {
