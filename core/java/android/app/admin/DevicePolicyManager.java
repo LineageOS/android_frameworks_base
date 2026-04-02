@@ -10377,7 +10377,7 @@ public class DevicePolicyManager {
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    @RequiresPermission(value = MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE, conditional = true)
+    @RequiresPermission(value = MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE)
     public @MultiuserManagedDeviceProvisioningState int
             getMultiuserManagedDeviceProvisioningState() {
         if (mService != null) {
@@ -10404,7 +10404,7 @@ public class DevicePolicyManager {
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    @RequiresPermission(value = MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE, conditional = true)
+    @RequiresPermission(value = MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE)
     public void startMultiuserManagedDeviceProvisioning() {
         if (mService != null) {
             try {
