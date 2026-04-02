@@ -307,6 +307,7 @@ cc_benchmark {
         "tests/LocaleDataLookup_bench.cpp",
         "tests/SparseEntry_bench.cpp",
         "tests/Theme_bench.cpp",
+        "tests/Util_bench.cpp",
     ],
     shared_libs: common_test_libs,
     data: [
