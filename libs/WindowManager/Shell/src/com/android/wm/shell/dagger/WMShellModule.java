@@ -1546,10 +1546,10 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static ToggleResizeDesktopTaskTransitionHandler provideToggleResizeDesktopTaskTransitionHandler(
-            Transitions transitions, InteractionJankMonitor interactionJankMonitor,
+            Context context, Transitions transitions, InteractionJankMonitor interactionJankMonitor,
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver) {
-        return new ToggleResizeDesktopTaskTransitionHandler(transitions, interactionJankMonitor,
-                desktopTasksTransitionObserver);
+        return new ToggleResizeDesktopTaskTransitionHandler(context, transitions,
+                interactionJankMonitor, desktopTasksTransitionObserver);
     }
 
     @WMSingleton

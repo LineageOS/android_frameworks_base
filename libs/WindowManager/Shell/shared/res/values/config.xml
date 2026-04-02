@@ -20,4 +20,7 @@
 
     <!-- The time duration for animating a desktop task to a fullscreen. -->
     <integer name="to_fullscreen_animation_duration_ms">300</integer>
+
+    <!-- The time duration for animating the quick resize of a desktop task. -->
+    <integer name="desktop_mode_toggle_resize_duration_ms">300</integer>
 </resources>
