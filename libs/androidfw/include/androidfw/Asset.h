@@ -137,7 +137,7 @@ public:
      * function implementation.
      */
     using Data = std::variant<base::MappedFile, std::unique_ptr<uint8_t[]>, std::monostate>;
-    Data takeData() && { return mTakeData(); }
+    Data takeData() && { return mTakeData(this); }
 
     /*
      * Get a string identifying the asset's source.  This might be a full
@@ -177,7 +177,8 @@ protected:
 
     AccessMode getAccessMode(void) const { return mAccessMode; }
 
-    std::function<Data()> mTakeData = [] { return std::monostate{}; };
+    using TakeDataFun = Data(Asset*);
+    TakeDataFun* mTakeData = [](Asset*) -> Data { return std::monostate{}; };
 
 private:
     /* AssetManager needs access to our "create" functions */
