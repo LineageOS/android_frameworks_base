@@ -16,6 +16,8 @@
 package com.android.systemui.user.domain
 
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserModeModule
+import com.android.systemui.user.domain.interactor.UserLockedInteractorModule
 import dagger.Module
 
-@Module(includes = [HeadlessSystemUserModeModule::class]) object UserDomainLayerModule
+@Module(includes = [HeadlessSystemUserModeModule::class, UserLockedInteractorModule::class])
+object UserDomainLayerModule

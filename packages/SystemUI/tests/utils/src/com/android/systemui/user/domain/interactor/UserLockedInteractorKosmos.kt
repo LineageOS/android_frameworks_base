@@ -20,9 +20,9 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.user.data.repository.userRepository
 
-val Kosmos.userLockedInteractor by
+val Kosmos.userLockedInteractor: UserLockedInteractor by
     Kosmos.Fixture {
-        UserLockedInteractor(
+        UserLockedInteractorImpl(
             backgroundDispatcher = testDispatcher,
             userRepository = userRepository,
             selectedUserInteractor = selectedUserInteractor,
