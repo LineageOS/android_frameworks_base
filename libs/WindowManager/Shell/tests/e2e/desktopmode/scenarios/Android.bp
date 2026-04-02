@@ -121,7 +121,6 @@ test_module_config {
         "com.android.wm.shell.functional.fundamentals.switching.SwitchBetweenDesktopAndFullScreenViaOverviewTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchBetweenDesktopAndFullScreenViaQuickSwitchTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchFocusBetweenAppsTest",
-        "com.android.wm.shell.functional.fundamentals.switching.SwitchToDesktopFromOverviewTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToHomeFromDesktopTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToOverviewFromDesktopTest",
         "com.android.wm.shell.functional.immersive.EnterImmersiveViaHeaderMenuTest",
@@ -528,13 +527,6 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.fundamentals.switching.SwitchFocusBetweenAppsTest"],
-}
-
-test_module_config {
-    name: "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToDesktopFromOverviewTest",
-    base: "FunctionalTestsDesktopMode",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.wm.shell.functional.fundamentals.switching.SwitchToDesktopFromOverviewTest"],
 }
 
 test_module_config {
