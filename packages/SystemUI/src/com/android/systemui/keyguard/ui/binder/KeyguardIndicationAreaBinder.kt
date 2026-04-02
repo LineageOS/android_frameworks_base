@@ -59,6 +59,7 @@ object KeyguardIndicationAreaBinder {
         indicationController.indicationArea = view
         disposables += DisposableHandle {
             previous?.let { indicationController.indicationArea = it }
+            indicationController.dispose()
         }
 
         val indicationText: TextView = view.requireViewById(R.id.keyguard_indication_text)
