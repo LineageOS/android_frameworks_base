@@ -35,9 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon as IconModel
@@ -175,7 +180,16 @@ private fun SettingsMenuItem(
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean,
 ) {
+    val stateDescriptionText =
+        stringResource(if (checked) R.string.switch_bar_on else R.string.switch_bar_off)
+
     DropdownMenuItem(
+        modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+                stateDescription = stateDescriptionText
+            },
         text = { Text(text) },
         onClick = { onCheckedChange(!checked) },
         leadingIcon = {
@@ -186,7 +200,12 @@ private fun SettingsMenuItem(
             }
         },
         trailingIcon = {
-            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                modifier = Modifier.clearAndSetSemantics {},
+                enabled = enabled,
+            )
         },
         enabled = enabled,
     )
