@@ -20,6 +20,7 @@ import static android.Manifest.permission.MODIFY_HANDOFF_SETTINGS;
 import static android.Manifest.permission.READ_HANDOFF_SETTINGS;
 import static android.Manifest.permission.READ_REMOTE_TASKS;
 import static android.Manifest.permission.REQUEST_TASK_HANDOFF;
+
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOrCanInteractWithUserId;
 
 import android.annotation.EnforcePermission;
@@ -28,13 +29,20 @@ import android.companion.datatransfer.continuity.IHandoffFeatureStateListener;
 import android.companion.datatransfer.continuity.IHandoffRequestCallback;
 import android.companion.datatransfer.continuity.IRemoteTaskListener;
 import android.companion.datatransfer.continuity.ITaskContinuityManager;
+import android.content.ClipData;
 import android.content.Context;
 import android.os.Binder;
+
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
 import com.android.server.companion.datatransfer.continuity.settings.HandoffPreferenceStore;
 import com.android.server.companion.datatransfer.continuity.settings.HandoffSettingsManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardController;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardControllerCache;
+
 import java.util.Objects;
 
 /**
@@ -47,9 +55,32 @@ public final class TaskContinuityManagerService extends SystemService {
     private static final String TAG = TaskContinuityManagerService.class.getSimpleName();
 
     private final MultiUserResourceCache<HandoffController> mHandoffControllerCache;
+    private final MultiUserResourceCache<UniversalClipboardController>
+            mUniversalClipboardControllerCache;
     private HandoffPreferenceStore mHandoffPreferenceStore;
     private HandoffSettingsManager mHandoffSettingsManager;
     private TaskContinuityManagerServiceImpl mTaskContinuityManagerService;
+
+    private ClipboardManagerInternal mClipboardManagerInternal;
+
+    private final ClipboardManagerInternal.PrimaryClipListener mPrimaryClipListener =
+            new ClipboardManagerInternal.PrimaryClipListener() {
+                @Override
+                public void onPrimaryClipChanged(ClipData clip, int userId) {
+                    Binder.withCleanCallingIdentity(
+                            () -> {
+                                mUniversalClipboardControllerCache
+                                        .getOrCreateResource(userId)
+                                        .sendClip(clip);
+                            });
+                }
+
+                @Override
+                public void onPrimaryClipAccessed(String packageName, int userId) {
+                    // TODO: Implement the function to show send clip access events to
+                    // original device.
+                }
+            };
 
     public TaskContinuityManagerService(Context context) {
         super(context);
@@ -57,10 +88,24 @@ public final class TaskContinuityManagerService extends SystemService {
         mHandoffPreferenceStore = new HandoffPreferenceStore();
         mHandoffSettingsManager = new HandoffSettingsManager(mHandoffPreferenceStore);
         mHandoffControllerCache = new HandoffControllerCache(context);
+        mUniversalClipboardControllerCache = new UniversalClipboardControllerCache(context);
     }
 
     @Override
-    public void onUserUnlocked(TargetUser user) {
+    public void onBootPhase(@BootPhase int phase) {
+        if (phase == PHASE_SYSTEM_SERVICES_READY) {
+            if (android.companion.Flags.universalClipboard()) {
+                mClipboardManagerInternal =
+                        LocalServices.getService(ClipboardManagerInternal.class);
+                if (mClipboardManagerInternal != null) {
+                    mClipboardManagerInternal.addPrimaryClipListener(mPrimaryClipListener);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onUserUnlocked(@NonNull TargetUser user) {
         updateHandoffEnablementForUser(user.getUserIdentifier());
     }
 

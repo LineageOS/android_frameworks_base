@@ -30,6 +30,7 @@ import android.util.ArrayMap;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.server.companion.datatransfer.continuity.FeatureController;
@@ -85,7 +86,11 @@ public class UniversalClipboardController extends FeatureController {
         mClipboard = clipboard;
     }
 
-    public void sendClip(ClipData clipData) {
+    public void sendClip(@Nullable ClipData clipData) {
+        if (clipData == null || isClipRemote(clipData)) {
+            return;
+        }
+
         int[] connectedAssociationsWithUniversalClipboardEnabled =
                 mTaskContinuityMessenger.getConnectedAssociations().stream()
                         .filter(
@@ -250,6 +255,14 @@ public class UniversalClipboardController extends FeatureController {
     @Override
     protected String getTag() {
         return UniversalClipboardController.class.getSimpleName();
+    }
+
+    private boolean isClipRemote(ClipData clipData) {
+        return clipData.getDescription() != null
+                && clipData.getDescription().getExtras() != null
+                && clipData.getDescription()
+                        .getExtras()
+                        .getBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, false);
     }
 
     private void startNewTransfer(

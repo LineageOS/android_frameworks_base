@@ -124,6 +124,7 @@ import com.android.server.wm.WindowManagerInternal;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -204,6 +205,10 @@ public class ClipboardService extends SystemService {
     @GuardedBy("mLock")
     private int mMaxClassificationLength = DEFAULT_MAX_CLASSIFICATION_LENGTH;
 
+    @GuardedBy("mLock")
+    private final ArraySet<ClipboardManagerInternal.PrimaryClipListener>
+            mPrimaryClipListeners = new ArraySet<>();
+
     private final Object mLock = new Object();
 
     /**
@@ -258,6 +263,7 @@ public class ClipboardService extends SystemService {
     @Override
     public void onStart() {
         publishBinderService(Context.CLIPBOARD_SERVICE, new ClipboardImpl());
+        LocalServices.addService(ClipboardManagerInternal.class, new ClipboardInternalImpl());
         registerVirtualDeviceListener();
     }
 
@@ -924,6 +930,24 @@ public class ClipboardService extends SystemService {
 
     }
 
+    private class ClipboardInternalImpl implements ClipboardManagerInternal {
+        @Override
+        public void addPrimaryClipListener(
+                @NonNull PrimaryClipListener listener) {
+            synchronized (mLock) {
+                mPrimaryClipListeners.add(Objects.requireNonNull(listener));
+            }
+        }
+
+        @Override
+        public void removePrimaryClipListener(
+                @NonNull PrimaryClipListener listener) {
+            synchronized (mLock) {
+                mPrimaryClipListeners.remove(Objects.requireNonNull(listener));
+            }
+        }
+    }
+
     @GuardedBy("mLock")
     private @Nullable Clipboard getClipboardLocked(@UserIdInt int userId, int deviceId) {
         Clipboard clipboard = mClipboards.get(userId, deviceId);
@@ -1082,6 +1106,15 @@ public class ClipboardService extends SystemService {
             final ClipDescription description = clip.getDescription();
             if (description != null) {
                 description.setTimestamp(System.currentTimeMillis());
+            }
+        }
+        if (android.companion.Flags.universalClipboard()) {
+            for (ClipboardManagerInternal.PrimaryClipListener listener : mPrimaryClipListeners) {
+                mWorkerHandler.post(PooledLambda.obtainRunnable(
+                        ClipboardManagerInternal.PrimaryClipListener::onPrimaryClipChanged,
+                        listener,
+                        clip,
+                        clipboard.userId));
             }
         }
         sendClipChangedBroadcast(clipboard);
