@@ -17,6 +17,7 @@
 package android.hardware.hid;
 
 import android.hardware.hid.HidDeviceInfo;
+import android.hardware.hid.HidReport;
 import android.hardware.hid.IHidDeviceListener;
 
 /** @hide */
@@ -42,4 +43,16 @@ interface IHidManager {
         HID reports can be sent nor received from it. */
     @PermissionManuallyEnforced
     void close(in HidDeviceInfo info);
+
+    /** Sends a feature report to a HID device. */
+    @PermissionManuallyEnforced
+    void sendFeatureReport(in HidDeviceInfo info, in HidReport report);
+
+    /** Gets a feature report from a HID device. */
+    @PermissionManuallyEnforced
+    HidReport getFeatureReport(in HidDeviceInfo info, int reportId);
+
+    /** Sends an output report to a HID device. */
+    @PermissionManuallyEnforced
+    void sendOutputReport(in HidDeviceInfo info, in HidReport report);
 }
