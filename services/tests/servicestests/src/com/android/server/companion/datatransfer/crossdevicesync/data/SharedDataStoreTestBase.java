@@ -18,12 +18,12 @@ package com.android.server.companion.datatransfer.crossdevicesync.data;
 import com.android.server.companion.datatransfer.crossdevicesync.data.SharedDataStore.MutableDocument;
 import com.android.server.companion.datatransfer.crossdevicesync.data.fake.FakeSharedDataStore;
 import com.android.server.companion.datatransfer.crossdevicesync.data.fake.TestSharedDataStoreFactory;
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import java.util.List;
 
 /** Base class for tests dependent on the shared storage component. */
-public abstract class SharedDataStoreTestBase extends SyncServiceTestBase {
+public abstract class SharedDataStoreTestBase extends CrossDeviceSyncServiceTestBase {
     public static final String DOC_ID = "test_doc";
 
     protected final String mDataStoreName = getClass().getSimpleName();

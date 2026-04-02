@@ -75,7 +75,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
 /** Manual dependency injector for the CrossDeviceSync application. */
-public class SyncServiceInjectorImpl implements SyncServiceInjector {
+public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServiceInjector {
     private static final String DEFAULT_SHARED_PREFS_FILE_NAME = "cross_device_sync_prefs";
     private static final String GLOBAL_DATABASE_NAME = "cross_device_sync_global_db";
 
@@ -83,10 +83,10 @@ public class SyncServiceInjectorImpl implements SyncServiceInjector {
     private final NetworkManager mNetworkManager;
     private final MetadataPublisher mMetadataPublisher;
     private final NotificationHelper mNotificationHelper;
-    private final SyncServiceShellCommand mSyncServiceShellCommand;
+    private final CrossDeviceSyncServiceShellCommand mCrossDeviceSyncServiceShellCommand;
     private final Map<String, Supplier<FeatureManager>> mFeatureManagers;
 
-    public SyncServiceInjectorImpl(Context context) {
+    public CrossDeviceSyncServiceInjectorImpl(Context context) {
         Executor mainExecutor = context.getMainExecutor();
         UserHelper userHelper = new UserHelperImpl(context);
         ContextualModeManagerProxy contextualModeManagerProxy =
@@ -170,7 +170,8 @@ public class SyncServiceInjectorImpl implements SyncServiceInjector {
                         mainExecutor,
                         userHelper);
 
-        mSyncServiceShellCommand = new SyncServiceShellCommand(mNotificationHelper);
+        mCrossDeviceSyncServiceShellCommand =
+                new CrossDeviceSyncServiceShellCommand(mNotificationHelper);
 
         final AirplaneModeController apmController =
                 new AirplaneModeControllerImpl(context, mainExecutor);
@@ -232,8 +233,8 @@ public class SyncServiceInjectorImpl implements SyncServiceInjector {
     }
 
     @Override
-    public SyncServiceShellCommand getSyncServiceShellCommand() {
-        return mSyncServiceShellCommand;
+    public CrossDeviceSyncServiceShellCommand getSyncServiceShellCommand() {
+        return mCrossDeviceSyncServiceShellCommand;
     }
 
     @Override

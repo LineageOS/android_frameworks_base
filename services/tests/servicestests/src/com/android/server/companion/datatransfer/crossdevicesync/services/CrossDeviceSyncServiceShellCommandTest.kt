@@ -22,20 +22,21 @@ import android.os.ResultReceiver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class SyncServiceShellCommandTest : SyncServiceTestBase() {
+class CrossDeviceSyncServiceShellCommandTest : CrossDeviceSyncServiceTestBase() {
 
     @Test
     fun testOnCommand_resetNotifications_succeeds() {
         val (outRead, outWrite) = ParcelFileDescriptor.createPipe()
 
-        val args = arrayOf("reset", "notifications")
+        val args = arrayOf("crossdevicesync", "reset", "notifications")
         val result =
-            mSyncServiceShellCommand.exec(
+            mCrossDeviceSyncServiceShellCommand.exec(
                 Binder(),
                 null, // in
                 outWrite.fileDescriptor, // out
@@ -61,9 +62,9 @@ class SyncServiceShellCommandTest : SyncServiceTestBase() {
     fun testOnCommand_resetUnknown_returnsError() {
         val (outRead, outWrite) = ParcelFileDescriptor.createPipe()
 
-        val args = arrayOf("reset", "unknown_type")
+        val args = arrayOf("crossdevicesync", "reset", "unknown_type")
         val result =
-            mSyncServiceShellCommand.exec(
+            mCrossDeviceSyncServiceShellCommand.exec(
                 Binder(),
                 null,
                 outWrite.fileDescriptor,
@@ -89,9 +90,9 @@ class SyncServiceShellCommandTest : SyncServiceTestBase() {
     fun testOnCommand_help_printsHelp() {
         val (outRead, outWrite) = ParcelFileDescriptor.createPipe()
 
-        val args = arrayOf("help")
+        val args = arrayOf("crossdevicesync", "help")
         val result =
-            mSyncServiceShellCommand.exec(
+            mCrossDeviceSyncServiceShellCommand.exec(
                 Binder(),
                 null,
                 outWrite.fileDescriptor,
@@ -109,6 +110,6 @@ class SyncServiceShellCommandTest : SyncServiceTestBase() {
             FileInputStream(outRead.fileDescriptor).bufferedReader(StandardCharsets.UTF_8).use {
                 it.readText()
             }
-        assertThat(output).contains("SyncService commands:")
+        assertThat(output).contains("crossdevicesync commands:")
     }
 }

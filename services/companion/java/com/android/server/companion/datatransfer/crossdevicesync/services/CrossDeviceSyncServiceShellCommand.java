@@ -23,19 +23,23 @@ import com.android.server.companion.datatransfer.crossdevicesync.notification.No
 import java.io.PrintWriter;
 
 /** {@link ShellCommand} Handler for commands passed to the {@link SyncService}. */
-public class SyncServiceShellCommand extends ShellCommand {
+public class CrossDeviceSyncServiceShellCommand extends ShellCommand {
     private final NotificationHelper mNotificationHelper;
 
-    public SyncServiceShellCommand(NotificationHelper notificationHelper) {
+    public CrossDeviceSyncServiceShellCommand(NotificationHelper notificationHelper) {
         mNotificationHelper = notificationHelper;
     }
 
     @Override
     public int onCommand(String cmd) {
-        if (cmd == null || "dump".equals(cmd)) {
+        if (!"crossdevicesync".equals(cmd)) {
             return -1;
         }
-        switch (cmd) {
+        String arg = getNextArg();
+        if (arg == null) {
+            return -1;
+        }
+        switch (arg) {
             case "reset":
                 String type = getNextArg();
                 if ("notifications".equals(type)) {
@@ -51,14 +55,15 @@ public class SyncServiceShellCommand extends ShellCommand {
                 onHelp();
                 return 0;
             default:
-                return handleDefaultCommands(cmd);
+                getOutPrintWriter().println("Unknown command : " + arg);
+                return -1;
         }
     }
 
     @Override
     public void onHelp() {
         PrintWriter pw = getOutPrintWriter();
-        pw.println("SyncService commands:");
+        pw.println("crossdevicesync commands:");
         pw.println("  help");
         pw.println("      Print this help text.");
         pw.println("  reset notifications");

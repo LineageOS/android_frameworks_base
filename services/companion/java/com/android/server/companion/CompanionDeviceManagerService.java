@@ -71,6 +71,7 @@ import android.companion.AssociationInfo;
 import android.companion.AssociationRequest;
 import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
+import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnActionResultListener;
@@ -121,6 +122,8 @@ import com.android.server.companion.datatransfer.SystemDataTransferRequestStore;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceCall;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncController;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncControllerCallback;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncService;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceImpl;
 import com.android.server.companion.devicepresence.CompanionAppBinder;
 import com.android.server.companion.devicepresence.DevicePresenceProcessor;
 import com.android.server.companion.devicepresence.ObservableUuid;
@@ -168,6 +171,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final TrustedDeviceProcessor mTrustedDeviceProcessor;
     private final ActionRequestProcessor mActionRequestProcessor;
     private final CompanionExemptionStore mCompanionExemptionStore;
+    private final CrossDeviceSyncService mCrossDeviceSyncService;
     private final Object mPackageLock = new Object();
 
     public CompanionDeviceManagerService(Context context) {
@@ -238,6 +242,8 @@ public class CompanionDeviceManagerService extends SystemService {
 
         // TODO(b/279663946): move context sync to a dedicated system service
         mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
+
+        mCrossDeviceSyncService = new CrossDeviceSyncServiceImpl(getContext());
     }
 
     @Override
@@ -274,6 +280,10 @@ public class CompanionDeviceManagerService extends SystemService {
             // Run the Inactive Association Removal job service daily.
             InactiveAssociationsRemovalService.schedule(getContext());
             mCrossDeviceSyncController.onBootCompleted();
+            if (Flags.startCdmSyncService()) {
+                mCrossDeviceSyncService.onCreate();
+                LocalServices.addService(CrossDeviceSyncService.class, mCrossDeviceSyncService);
+            }
         }
     }
 
@@ -1033,6 +1043,11 @@ public class CompanionDeviceManagerService extends SystemService {
         public int handleShellCommand(@NonNull ParcelFileDescriptor in,
                 @NonNull ParcelFileDescriptor out, @NonNull ParcelFileDescriptor err,
                 @NonNull String[] args) {
+            if (Flags.startCdmSyncService()
+                   && args.length > 0 && args[0].equals("crossdevicesync")) {
+                return mCrossDeviceSyncService.handleShellCommand(this, in.getFileDescriptor(),
+                        out.getFileDescriptor(), err.getFileDescriptor(), args);
+            }
             return new CompanionDeviceShellCommand(CompanionDeviceManagerService.this,
                     mAssociationStore, mDevicePresenceProcessor, mTransportManager,
                     mSystemDataTransferProcessor, mAssociationRequestsProcessor,
@@ -1053,6 +1068,9 @@ public class CompanionDeviceManagerService extends SystemService {
             mCompanionAppBinder.dump(out);
             mTransportManager.dump(out);
             mSystemDataTransferRequestStore.dump(out);
+            if (Flags.startCdmSyncService()) {
+                mCrossDeviceSyncService.dump(fd, out, args);
+            }
         }
     }
 

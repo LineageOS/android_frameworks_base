@@ -36,7 +36,7 @@ import com.android.server.companion.datatransfer.crossdevicesync.feature.airplan
 import com.android.server.companion.datatransfer.crossdevicesync.feature.airplanemode.AirplaneModeSyncManager.APM_SYNC_SUPPORTED
 import com.android.server.companion.datatransfer.crossdevicesync.network.fake.FakeNetworkManager.FakeRemoteDevice
 import com.android.server.companion.datatransfer.crossdevicesync.notification.NotificationReason.AIRPLANE_MODE_SYNCED
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase
 import com.android.internal.R
 import com.android.internal.util.FrameworkStatsLog.CROSS_DEVICE_SYNC_EVENT__FEATURE__FEATURE_AIRPLANE_MODE_SYNC
 import com.android.server.connectivity.Flags
@@ -49,7 +49,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class AirplaneModeSyncManagerTest : SyncServiceTestBase() {
+class AirplaneModeSyncManagerTest : CrossDeviceSyncServiceTestBase() {
     @get:Rule val setFlagsRule: SetFlagsRule = SetFlagsRule()
 
     private lateinit var mRemoteDeviceContext: RemoteDeviceContext

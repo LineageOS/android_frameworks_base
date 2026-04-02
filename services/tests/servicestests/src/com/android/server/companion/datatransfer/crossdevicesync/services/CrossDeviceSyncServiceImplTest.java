@@ -38,14 +38,14 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 @RunWith(AndroidJUnit4.class)
-public final class SyncServiceTest {
+public final class CrossDeviceSyncServiceImplTest {
     private final NetworkManager mNetworkManager = mock(NetworkManager.class);
     private final MetadataPublisher mMetadataPublisher = mock(MetadataPublisher.class);
     private final NotificationHelper mNotificationHelper = mock(NotificationHelper.class);
     private final IStorage mStorage = mock(IStorage.class);
     private final FeatureManager mFeatureManager = mock(FeatureManager.class);
-    private final SyncServiceInjector mInjector =
-            new SyncServiceInjector() {
+    private final CrossDeviceSyncServiceInjector mInjector =
+            new CrossDeviceSyncServiceInjector() {
                 @Override
                 public NetworkManager getNetworkManager() {
                     return mNetworkManager;
@@ -67,8 +67,8 @@ public final class SyncServiceTest {
                 }
 
                 @Override
-                public SyncServiceShellCommand getSyncServiceShellCommand() {
-                    return new SyncServiceShellCommand(mock(NotificationHelper.class));
+                public CrossDeviceSyncServiceShellCommand getSyncServiceShellCommand() {
+                    return new CrossDeviceSyncServiceShellCommand(mock(NotificationHelper.class));
                 }
 
                 @Override
@@ -80,8 +80,9 @@ public final class SyncServiceTest {
 
     @Test
     public void testFeatureManagerLifeCycle() {
-        SyncService service =
-                new SyncService(ApplicationProvider.getApplicationContext(), mInjector);
+        CrossDeviceSyncServiceImpl service =
+                new CrossDeviceSyncServiceImpl(ApplicationProvider.getApplicationContext(),
+                        mInjector);
         InOrder inOrder =
                 inOrder(
                         mNetworkManager,

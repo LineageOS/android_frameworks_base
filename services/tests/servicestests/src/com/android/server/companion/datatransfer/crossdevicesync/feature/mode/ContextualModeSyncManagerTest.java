@@ -32,7 +32,7 @@ import android.service.notification.Flags;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.server.companion.datatransfer.crossdevicesync.services.SyncServiceTestBase;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceTestBase;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -44,7 +44,7 @@ import java.util.Map;
 
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_ENABLE_DND_SYNC)
-public class ContextualModeSyncManagerTest extends SyncServiceTestBase {
+public class ContextualModeSyncManagerTest extends CrossDeviceSyncServiceTestBase {
     @Rule public final SetFlagsRule rule = new SetFlagsRule();
 
     private FakeModeSyncControllerFactory mModeSyncControllerFactory;

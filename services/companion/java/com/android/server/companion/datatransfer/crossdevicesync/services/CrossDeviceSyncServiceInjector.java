@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /** Interface for injecting dependencies into {@link SyncService}. */
-public interface SyncServiceInjector {
+public interface CrossDeviceSyncServiceInjector {
     /** Returns the {@link NetworkManager} for cross-device communication. */
     NetworkManager getNetworkManager();
 
@@ -39,8 +39,8 @@ public interface SyncServiceInjector {
     /** Returns the {@link IStorage} for global data persistence. */
     IStorage getGlobalStorage();
 
-    /** Returns the {@link SyncServiceShellCommand} for handling shell commands. */
-    SyncServiceShellCommand getSyncServiceShellCommand();
+    /** Returns the {@link CrossDeviceSyncServiceShellCommand} for handling shell commands. */
+    CrossDeviceSyncServiceShellCommand getSyncServiceShellCommand();
 
     /** Returns the map of {@link FeatureManager}s that implement specific sync features. */
     Map<String, Supplier<FeatureManager>> getFeatureManagers();
