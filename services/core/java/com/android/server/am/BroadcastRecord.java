@@ -823,6 +823,25 @@ final class BroadcastRecord extends Binder {
         }
     }
 
+    /**
+     * Returns the process name of the given receiver, or {@code null} if the process
+     * record associated with a runtime receiver has already been cleaned up.
+     *
+     * <p> If the caller knows that the process exists and expects the process name to be non-null,
+     * they can use {@link #getReceiverProcessName(Object)} instead.
+     *
+     * @param receiver a {@code BroadcastFilter} with non-null receiverList or {@code ResolveInfo}
+     *                 with non-null activityInfo
+     */
+    static @Nullable String getReceiverProcessNameOrNull(@NonNull Object receiver) {
+        if (receiver instanceof BroadcastFilter) {
+            final ProcessRecord app = ((BroadcastFilter) receiver).receiverList.app;
+            return (app != null) ? app.processName : null;
+        } else /* if (receiver instanceof ResolveInfo) */ {
+            return ((ResolveInfo) receiver).activityInfo.processName;
+        }
+    }
+
     static @NonNull String getReceiverPackageName(@NonNull Object receiver) {
         if (receiver instanceof BroadcastFilter) {
             return ((BroadcastFilter) receiver).receiverList.app.info.packageName;
