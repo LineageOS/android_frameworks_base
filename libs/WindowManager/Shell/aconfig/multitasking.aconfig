@@ -311,16 +311,6 @@ flag {
 }
 
 flag {
-    name: "bubble_dismiss_magnetize_collision_prevention"
-    namespace: "multitasking"
-    description: "Move the dismiss view higher so it`s magnetize zone does not collide with the bubble bar"
-    bug: "481701224"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_reduce_shadow_alpha"
     namespace: "multitasking"
     description: "Reduce floating bubbles scrim view alpha to make navigation buttons visible"
