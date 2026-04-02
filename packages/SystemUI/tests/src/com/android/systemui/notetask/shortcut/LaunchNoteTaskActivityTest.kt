@@ -23,13 +23,11 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.content.Intent
-import android.platform.test.flag.junit.FlagsParameterization
 import androidx.core.app.AppComponentFactory
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.rules.AppComponentFactoryRule
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.verify
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notetask.NoteTaskController
 import com.android.systemui.notetask.NoteTaskEntryPoint
@@ -47,17 +45,6 @@ import platform.test.runner.parameterized.Parameters
 @RunWith(ParameterizedAndroidJunit4::class)
 @SmallTest
 class LaunchNoteTaskActivityTest(private val testCase: TestCase) : SysuiTestCase() {
-
-    init {
-        mSetFlagsRule.setFlagsParameterization(
-            FlagsParameterization(
-                mapOf(
-                    Flags.FLAG_FIX_NOTES_ROLE_IN_FREEFORM to
-                        testCase.isFixNotesRoleInFreeformEnabled
-                )
-            )
-        )
-    }
 
     private val fakeWindowModeFetcher =
         object : WindowingModeFetcher {
@@ -96,7 +83,6 @@ class LaunchNoteTaskActivityTest(private val testCase: TestCase) : SysuiTestCase
     }
 
     data class TestCase(
-        val isFixNotesRoleInFreeformEnabled: Boolean,
         val windowingMode: Int,
         val resultEntryPoint: NoteTaskEntryPoint,
     ) {
@@ -109,42 +95,18 @@ class LaunchNoteTaskActivityTest(private val testCase: TestCase) : SysuiTestCase
         fun data(): Collection<TestCase> =
             listOf(
                 TestCase(
-                    isFixNotesRoleInFreeformEnabled = true,
                     windowingMode = WINDOWING_MODE_FULLSCREEN,
                     resultEntryPoint = WIDGET_PICKER_SHORTCUT,
                 ),
                 TestCase(
-                    isFixNotesRoleInFreeformEnabled = false,
-                    windowingMode = WINDOWING_MODE_FULLSCREEN,
-                    resultEntryPoint = WIDGET_PICKER_SHORTCUT,
-                ),
-                TestCase(
-                    isFixNotesRoleInFreeformEnabled = true,
                     windowingMode = WINDOWING_MODE_PINNED,
                     resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
                 ),
                 TestCase(
-                    isFixNotesRoleInFreeformEnabled = false,
-                    windowingMode = WINDOWING_MODE_PINNED,
-                    resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
-                ),
-                TestCase(
-                    isFixNotesRoleInFreeformEnabled = true,
                     windowingMode = WINDOWING_MODE_FREEFORM,
                     resultEntryPoint = WIDGET_PICKER_SHORTCUT,
                 ),
                 TestCase(
-                    isFixNotesRoleInFreeformEnabled = false,
-                    windowingMode = WINDOWING_MODE_FREEFORM,
-                    resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
-                ),
-                TestCase(
-                    isFixNotesRoleInFreeformEnabled = true,
-                    windowingMode = WINDOWING_MODE_MULTI_WINDOW,
-                    resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
-                ),
-                TestCase(
-                    isFixNotesRoleInFreeformEnabled = false,
                     windowingMode = WINDOWING_MODE_MULTI_WINDOW,
                     resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
                 ),

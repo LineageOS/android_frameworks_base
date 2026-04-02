@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import com.android.systemui.Flags
 import com.android.systemui.notetask.NoteTaskController
 import com.android.systemui.notetask.NoteTaskEntryPoint
 import javax.inject.Inject
@@ -55,12 +54,8 @@ constructor(
      */
     private fun shouldLaunchInActivity(): Boolean {
         val isInMultiWindowMode = windowingModeFetcher.isInMultiWindowMode(this)
-        return if (Flags.fixNotesRoleInFreeform()) {
-            val windowMode = windowingModeFetcher.getWindowingMode(this)
-            isInMultiWindowMode && windowMode != WINDOWING_MODE_FREEFORM
-        } else {
-            isInMultiWindowMode
-        }
+        val windowMode = windowingModeFetcher.getWindowingMode(this)
+        return isInMultiWindowMode && windowMode != WINDOWING_MODE_FREEFORM
     }
 
     companion object {
