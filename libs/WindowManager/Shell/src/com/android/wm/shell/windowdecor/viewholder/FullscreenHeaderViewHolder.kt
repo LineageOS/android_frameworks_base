@@ -24,7 +24,6 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.accessibility.AccessibilityEvent
@@ -136,16 +135,6 @@ class FullscreenHeaderViewHolder(
             exitFullscreenWindowButton.setOnTouchListener(gestureInterceptor)
             minimizeWindowButton.setOnTouchListener(gestureInterceptor)
             openMenuButton.setOnTouchListener(gestureInterceptor)
-        }
-
-        rootView.setOnGenericMotionListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_HOVER_ENTER,
-                MotionEvent.ACTION_HOVER_EXIT -> {
-                    windowDecorationActions.onCaptionHoveredChanged(currentTaskInfo.taskId)
-                }
-            }
-            false
         }
 
         closeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->

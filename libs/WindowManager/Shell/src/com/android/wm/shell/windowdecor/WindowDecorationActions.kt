@@ -120,7 +120,4 @@ interface WindowDecorationActions {
      * @param intent to be launched
      */
     fun onOpenIntent(taskId: Int, intent: Intent)
-
-    /** Notifies that the hover state of the caption has changed. */
-    fun onCaptionHoveredChanged(taskId: Int)
 }

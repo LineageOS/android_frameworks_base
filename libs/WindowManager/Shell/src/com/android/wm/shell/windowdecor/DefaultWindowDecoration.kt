@@ -145,7 +145,6 @@ constructor(
     private val captionVisibilityHelper: CaptionVisibilityHelper,
     private val focusTransitionObserver: FocusTransitionObserver,
     private val recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener,
-    private val statusBarHoverResolver: (displayId: Int) -> Boolean,
     private val windowManagerWrapper: WindowManagerWrapper =
         WindowManagerWrapper(context.getSystemService(WindowManager::class.java)),
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
@@ -706,23 +705,6 @@ constructor(
             else -> false
         }
 
-    private fun fullscreenHeaderVisibility(): Boolean {
-        val captionHovered = captionController?.isHovered() ?: false
-        return statusBarHoverResolver(taskInfo.displayId) || captionHovered
-    }
-
-    override fun onStatusBarHoverChanged() {
-        if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
-            relayout(taskInfo, hasGlobalFocus, exclusionRegion)
-        }
-    }
-
-    override fun onCaptionHoveredChanged() {
-        if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
-            relayout(taskInfo, hasGlobalFocus, exclusionRegion)
-        }
-    }
-
     private fun shouldShowCaption(
         taskInfo: RunningTaskInfo,
         captionType: CaptionController.CaptionType,
@@ -737,9 +719,6 @@ constructor(
                 // drag
                 // input
                 true
-            }
-            captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
-                fullscreenHeaderVisibility()
             }
             isStatusBarVisible -> {
                 // Always show the caption when status bar is visible, regardless of the mode

@@ -37,7 +37,6 @@ import com.android.wm.shell.splitscreen.SplitScreen;
 import com.android.wm.shell.startingsurface.StartingSurface;
 import com.android.wm.shell.sysui.ShellInterface;
 import com.android.wm.shell.taskview.TaskViewFactory;
-import com.android.wm.shell.windowdecor.WindowDecorations;
 import com.android.wm.shell.windowdecor.viewholder.AppHandles;
 
 import dagger.BindsInstance;
@@ -128,12 +127,6 @@ public interface WMComponent {
 
     @WMSingleton
     Optional<ScrollToTop> getScrollToTop();
-
-    /**
-     * Optional {@link WindowDecorations} component to notify status bar hover to headers
-     */
-    @WMSingleton
-    Optional<WindowDecorations> getWindowDecorations();
 
     // Injector methods to support field injection
 
