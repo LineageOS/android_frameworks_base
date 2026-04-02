@@ -751,6 +751,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
 
         if (params.whitelistedRestrictedPermissions != null) {
+            params.whitelistedRestrictedPermissions = new ArrayList<>(
+                    new java.util.LinkedHashSet<>(params.whitelistedRestrictedPermissions));
             mPermissionManager.retainHardAndSoftRestrictedPermissions(
                     params.whitelistedRestrictedPermissions);
         }
