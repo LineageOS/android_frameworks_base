@@ -242,7 +242,10 @@ public class Transitions implements RemoteCallable<Transitions>,
 
     private final TransactionPool mTransactionPool;
     private final TransitionMixpatcher mMixpatcher;
+    @Nullable
     private final ActivityPlanner mActivityPlanner;
+    @Nullable
+    private final TaskPlanner mTaskPlanner;
 
     /** List of possible handlers. Ordered by specificity (eg. tapped back to front). */
     private final ArrayList<TransitionHandler> mHandlers = new ArrayList<>();
@@ -405,13 +408,19 @@ public class Transitions implements RemoteCallable<Transitions>,
             mMixpatcher = new TransitionMixpatcher(mOrganizer, mMainExecutor);
             mMixpatcher.overridePrePlanner(mMixpatchLegacyPrePlanner);
             mActivityPlanner = new ActivityPlanner(context, pool,
-                    displayController, displayInsetsController, mainExecutor, animExecutor);
+                    displayController, displayInsetsController, mainExecutor,
+                    animExecutor);
+            mTaskPlanner = new TaskPlanner(context, pool,
+                    displayController, displayInsetsController, mainExecutor,
+                    animExecutor);
 
             addPlanner(mMixpatchLegacyPlanner);
             addPlanner(mActivityPlanner);
+            addPlanner(mTaskPlanner);
         } else {
             mMixpatcher = null;
             mActivityPlanner = null;
+            mTaskPlanner = null;
         }
     }
 
@@ -1663,23 +1672,45 @@ public class Transitions implements RemoteCallable<Transitions>,
                 @NonNull TransitionInfo fullInfo, @NonNull IBinder transition,
                 @NonNull TransitionInfo info,
                 @NonNull SurfaceControl.Transaction startTransaction) {
+            boolean isRemote = false;
+            if (mRemoteTransitionHandler != null) {
+                for (int i = 0; i < mRemoteTransitionHandler.mFilters.size(); ++i) {
+                    if (mRemoteTransitionHandler.mFilters.get(i).first.matches(fullInfo)) {
+                        isRemote = true;
+                        break;
+                    }
+                }
+            }
+
             final boolean isSleepOrKeyguard =
                     (info.getType() == TRANSIT_SLEEP
                             || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0)
                             || KeyguardTransitionHandler.handles(info);
-            if (!isSleepOrKeyguard && !TransitionUtil.isDreamTransition(info)) {
+            final boolean isDream = TransitionUtil.isDreamTransition(info);
+            if (!isRemote && !isSleepOrKeyguard && !isDream) {
                 return;
             }
             // Synthesize a change for sleep/keyguard (in order to ensure at-least one
             // animation record so that control returns).
             final MixpatchAnimationWrapper next = new MixpatchAnimationWrapper(transition);
-            final TransitionInfo.Change sleepKgChg = new TransitionInfo.Change(
-                    mSleepOrKeyguardProxy,
-                    new SurfaceControl.Builder().setName("SleepKeyguardProxy").build());
-            info.addChange(sleepKgChg);
-            plan.setAnimation(sleepKgChg.getContainer(), next);
-            ProtoLog.v(WM_SHELL_TRANSITIONS, "Build sleep/keyguard proxy in transition #%d",
-                    info.getDebugId());
+
+            if (isSleepOrKeyguard || isDream) {
+                final TransitionInfo.Change sleepKgChg = new TransitionInfo.Change(
+                        mSleepOrKeyguardProxy,
+                        new SurfaceControl.Builder().setName("SleepKeyguardProxy").build());
+                info.addChange(sleepKgChg);
+                plan.setAnimation(sleepKgChg.getContainer(), next);
+                ProtoLog.v(WM_SHELL_TRANSITIONS,
+                        "Build sleep/keyguard/dream proxy for transition #%d",
+                        info.getDebugId());
+            }
+            if (isRemote) {
+                ProtoLog.v(WM_SHELL_TRANSITIONS,
+                        "PrePlanner claim for remote filter");
+                for (int c = 0; c < info.getChanges().size(); ++c) {
+                    plan.setAnimation(info.getChanges().get(c).getContainer(), next);
+                }
+            }
             // Since direct transitions go through mixpather, we may need to hack-in the state now.
             final ActiveTransition active = MixpatchLegacyPlanner.ensureActive(Transitions.this,
                     transition);
