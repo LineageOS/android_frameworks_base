@@ -497,4 +497,19 @@ public class MediaRouterMetricLoggerTest {
                         MediaRouterMetricLogger.convertEntryPointForLogging(
                                 EVENT_TYPE_SCANNING_STOPPED + 1));
     }
+
+    @Test
+    public void logSetBluetoothA2dpOnReported_writesToStatsLog() {
+        int callingPackageUid = 123;
+        boolean on = false;
+
+        mLogger.logSetBluetoothA2dpOnReported(callingPackageUid, on);
+
+        verify(
+                () ->
+                        MediaRouterStatsLog.write(
+                                MediaRouterStatsLog.MEDIA_ROUTER_SET_BLUETOOTH_A2DP_ON_REPORTED,
+                                callingPackageUid,
+                                on));
+    }
 }
