@@ -146,6 +146,13 @@ flag {
 }
 
 flag {
+    name: "user_admin_status_changed_broadcast"
+    namespace: "multiuser"
+    description: "Add broadcast for user admin status changes"
+    bug: "498306821"
+}
+
+flag {
     name: "enable_permission_to_access_hidden_profiles"
     is_exported: true
     namespace: "profile_experiences"
