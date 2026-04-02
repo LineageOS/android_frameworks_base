@@ -17,6 +17,7 @@ EMOJI_FONT_TO_UNICODE_MAP = {
     '2.042': 15.1,
     '2.047': 16.0,
     '2.051': 17.0,
+    '2.052': 17.0,
 }
 
 EMOJI_FLAG_FONT_TO_UNICODE_MAP = {
@@ -24,6 +25,7 @@ EMOJI_FLAG_FONT_TO_UNICODE_MAP = {
     '2.042': 15.1,
     '2.047': 16.0,
     '2.048': 16.0,
+    '2.052': 17.0,
 }
 
 EMOJI_VS = 0xFE0F
