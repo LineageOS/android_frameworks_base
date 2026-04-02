@@ -271,9 +271,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
             }
         } else if (ctrlType == DragPositioningCallback.CTRL_TYPE_UNDEFINED) {
             // Begin window drag CUJ instrumentation only when drag position moves.
-            interactionJankMonitor.begin(
-                createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-            )
+            if (!hasMoved) {
+                interactionJankMonitor.begin(
+                    createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+                )
+            }
 
             val t = transactionSupplier()
             val startDisplayLayout = displayController.getDisplayLayout(startDisplayId)
