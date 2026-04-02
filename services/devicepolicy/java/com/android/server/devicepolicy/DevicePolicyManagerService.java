@@ -22925,8 +22925,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return true;
         }
 
-        if (isDeviceManagedUnchecked() && hasNonTestOnlyDevicePolicyManagementRoleHolder()) {
-            Slogf.i(LOG_TAG, "Found non test-only DMRH, not allowing bypassing");
+        if (!mDeviceAdmins.isDeviceMultiuserUnmanaged()
+                && hasNonTestOnlyDevicePolicyManagementRoleHolder()) {
+            Slogf.i(LOG_TAG, "Found multiuser management and non test-only DMRH, not allowing"
+                    + " bypassing");
             return true;
         }
         return false;
