@@ -179,6 +179,7 @@ object WindowDecorationTestHelper {
                 pinnedLayerController = pinnedLayerController,
                 focusTransitionObserver = mock<FocusTransitionObserver>(),
                 recentsTransitionStateListener = recentsTransitionStateListener,
+                statusBarHoverResolver = { false },
                 desktopTasksController = mock(),
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
             )

@@ -442,6 +442,11 @@ abstract class CaptionController<T>(
             return true
         }
 
+    /** Returns whether any part of the caption managed by this controller is currently hovered. */
+    fun isHovered(): Boolean {
+        return windowDecorationViewHolder?.isHovered() ?: false
+    }
+
     private fun clearExcludeLayerJob() {
         setExcludeLayerJob?.cancel()
         setExcludeLayerJob = null

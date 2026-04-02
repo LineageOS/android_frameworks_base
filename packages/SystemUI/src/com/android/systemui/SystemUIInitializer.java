@@ -103,7 +103,8 @@ public abstract class SystemUIInitializer {
                     .setDesktopMode(mWMComponent.getDesktopMode())
                     .setAppZoomOut(mWMComponent.getAppZoomOut())
                     .setAppHandles(mWMComponent.getAppHandles())
-                    .setScrollToTop(mWMComponent.getScrollToTop());
+                    .setScrollToTop(mWMComponent.getScrollToTop())
+                    .setWindowDecorations(mWMComponent.getWindowDecorations());
 
             // Only initialize when not starting from tests since this currently initializes some
             // components that shouldn't be run in the test environment
@@ -127,7 +128,8 @@ public abstract class SystemUIInitializer {
                     .setDesktopMode(Optional.ofNullable(null))
                     .setAppZoomOut(Optional.ofNullable(null))
                     .setAppHandles(Optional.ofNullable(null))
-                    .setScrollToTop(Optional.ofNullable(null));
+                    .setScrollToTop(Optional.ofNullable(null))
+                    .setWindowDecorations(Optional.ofNullable(null));
         }
         mSysUIComponent = builder.build();
 
