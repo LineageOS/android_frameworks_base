@@ -538,7 +538,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_RETURN_CREDENTIAL_NOT_ENROLLED)
     public void testAuthenticateStatus_whenBiometricsStrengthInsufficient_andNoDeviceCredentialSet()
             throws RemoteException {
         when(mTrustManager.isDeviceSecure(eq(USER_ID), anyInt())).thenReturn(false);

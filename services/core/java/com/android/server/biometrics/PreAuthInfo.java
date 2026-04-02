@@ -486,9 +486,8 @@ class PreAuthInfo {
                 // Pick the first sensor error if it exists
                 if (!ineligibleSensors.isEmpty()) {
                     final Pair<BiometricSensor, Integer> pair = calculateErrorByPriority();
-                    if (com.android.server.biometrics.Flags.returnCredentialNotEnrolled()
-                            && (pair.second == BIOMETRIC_INSUFFICIENT_STRENGTH
-                            || pair.second == BIOMETRIC_INSUFFICIENT_STRENGTH_AFTER_DOWNGRADE)) {
+                    if (pair.second == BIOMETRIC_INSUFFICIENT_STRENGTH
+                            || pair.second == BIOMETRIC_INSUFFICIENT_STRENGTH_AFTER_DOWNGRADE) {
                         modality |= TYPE_CREDENTIAL;
                         status = CREDENTIAL_NOT_ENROLLED;
                     } else {

@@ -9,16 +9,6 @@ flag {
 }
 
 flag {
-  name: "return_credential_not_enrolled"
-  namespace: "biometrics_framework"
-  description: "This bugfix flag is to prioritize credential not enrolled error"
-  bug: "466940874"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "bp_computer_controlled"
   namespace: "biometrics_framework"
   description: "This flag is to block biometric prompt in computer controlled displays"
