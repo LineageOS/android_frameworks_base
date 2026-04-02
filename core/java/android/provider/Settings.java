@@ -3868,7 +3868,7 @@ public final class Settings {
                 if (!isSystemCaller) {
                     String redactedValue = mReadableFieldsWithRedactedValue.get(name);
                     if (redactedValue != null && !redactedValue.isEmpty()
-                            && Flags.enableRedactedValueForReadable()) {
+                            && Flags.enableRedactedValueForReadableV2()) {
                         return redactedValue;
                     }
                 }

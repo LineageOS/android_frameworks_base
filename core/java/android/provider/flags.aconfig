@@ -134,10 +134,10 @@ flag {
 
 #OWNER=pdxt
 flag {
-    name: "enable_redacted_value_for_readable"
+    name: "enable_redacted_value_for_readable_v2"
     namespace: "app_compat"
     description: "Allows returning a redacted value from Readable annotation"
-    bug: "440232200"
+    bug: "266606160"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
