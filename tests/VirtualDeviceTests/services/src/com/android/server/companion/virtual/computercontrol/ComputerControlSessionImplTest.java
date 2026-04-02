@@ -78,6 +78,7 @@ import android.companion.virtual.audio.VirtualAudioDevice;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
+import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
 import android.content.AttributionSource;
@@ -218,11 +219,10 @@ public class ComputerControlSessionImplTest {
     }
 
     private static final List<Interactor> ALL_INTERACTIONS = List.of(
-            (session) -> session.tap(0, 0),
-            (session) -> session.swipe(0, 0, 1, 1),
-            (session) -> session.longPress(0, 0),
-            (session) -> session.performAction(ComputerControlSession.ACTION_GO_BACK),
-            (session) -> session.insertText("text", true, true)
+            (session) -> session.tap(0, 0, null), (session) -> session.swipe(0, 0, 1, 1, null),
+            (session) -> session.longPress(0, 0, null),
+            (session) -> session.performAction(ComputerControlSession.ACTION_GO_BACK, null),
+            (session) -> session.insertText("text", true, true, null)
     );
 
     @Rule
@@ -289,6 +289,8 @@ public class ComputerControlSessionImplTest {
     private IApplicationThread mAppThread;
     @Mock
     private IComputerControlSessionCallback mCallback;
+    @Mock
+    private IInteractionResultReceiver mInteractionResultReceiver;
     @Mock
     private IResultReceiver mA11yEmbeddedConnectionReceiver;
 
@@ -767,7 +769,9 @@ public class ComputerControlSessionImplTest {
     @Test
     public void tap_sendsTouchscreenEvents() throws Exception {
         createComputerControlSession(mDefaultParams);
-        mSession.tap(60, 200);
+        mSession.tap(60, 200, mInteractionResultReceiver);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
                 new MatchesTouchEvent(60, 200, VirtualTouchEvent.ACTION_DOWN)));
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
@@ -777,7 +781,7 @@ public class ComputerControlSessionImplTest {
     @Test
     public void swipe_sendsTouchscreenEvents() throws Exception {
         createComputerControlSession(mDefaultParams);
-        mSession.swipe(60, 200, 180, 400);
+        mSession.swipe(60, 200, 180, 400, mInteractionResultReceiver);
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
                 new MatchesTouchEvent(60, 200, VirtualTouchEvent.ACTION_DOWN)));
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
@@ -788,9 +792,11 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualTouchscreen, timeout(2 * TOUCH_EVENT_DELAY_MS))
                 .sendTouchEvent(argThat(
                         new MatchesTouchEvent(180, 400, VirtualTouchEvent.ACTION_MOVE)));
-        verify(mVirtualTouchscreen, timeout(2 * TOUCH_EVENT_DELAY_MS))
-                .sendTouchEvent(argThat(
-                        new MatchesTouchEvent(180, 400, VirtualTouchEvent.ACTION_UP)));
+
+        verify(mInteractionResultReceiver, timeout(2 * TOUCH_EVENT_DELAY_MS)).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+        verify(mVirtualTouchscreen).sendTouchEvent(
+                argThat(new MatchesTouchEvent(180, 400, VirtualTouchEvent.ACTION_UP)));
     }
 
     @Test
@@ -800,37 +806,82 @@ public class ComputerControlSessionImplTest {
                         * (int) (TOUCH_EVENT_DELAY_MS / LONG_PRESS_TIMEOUT_MULTIPLIER));
         createComputerControlSession(mDefaultParams);
 
-        mSession.longPress(100, 200);
+        mSession.longPress(100, 200, mInteractionResultReceiver);
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
                 new MatchesTouchEvent(100, 200, VirtualTouchEvent.ACTION_DOWN)));
         verify(mVirtualTouchscreen, timeout(TOUCH_EVENT_DELAY_MS * (LONG_PRESS_STEP_COUNT + 1)))
                 .sendTouchEvent(
                         argThat(new MatchesTouchEvent(100, 200, VirtualTouchEvent.ACTION_MOVE)));
-        verify(mVirtualTouchscreen, timeout(TOUCH_EVENT_DELAY_MS * (LONG_PRESS_STEP_COUNT + 2)))
-                .sendTouchEvent(argThat(
-                        new MatchesTouchEvent(100, 200, VirtualTouchEvent.ACTION_UP)));
+        verify(mInteractionResultReceiver,
+                timeout(TOUCH_EVENT_DELAY_MS * (LONG_PRESS_STEP_COUNT + 2)))
+                .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
+        verify(mVirtualTouchscreen).sendTouchEvent(
+                argThat(new MatchesTouchEvent(100, 200, VirtualTouchEvent.ACTION_UP)));
     }
 
     @Test
     public void newTouchGesture_cancelsOngoingGesture() throws Exception {
         createComputerControlSession(mDefaultParams);
 
-        mSession.swipe(100, 200, 300, 400);
+        mSession.swipe(100, 200, 300, 400, mInteractionResultReceiver);
 
-        mSession.swipe(400, 300, 200, 100);
-        verify(mVirtualTouchscreen, times(1)).sendTouchEvent(
+        mSession.swipe(400, 300, 200, 100, mInteractionResultReceiver);
+        verify(mVirtualTouchscreen,
+                timeout(TOUCH_EVENT_DELAY_MS * (SWIPE_STEPS + 1)).times(1)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
+        verify(mInteractionResultReceiver,
+                timeout(TOUCH_EVENT_DELAY_MS * (SWIPE_STEPS + 1)).times(1)).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
 
-        mSession.longPress(100, 200);
+        mSession.longPress(100, 200, mInteractionResultReceiver);
         verify(mVirtualTouchscreen, times(2)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
+        verify(mInteractionResultReceiver, times(2)).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
 
-        mSession.longPress(300, 400);
+        mSession.longPress(300, 400, mInteractionResultReceiver);
         verify(mVirtualTouchscreen, times(3)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
+        verify(mInteractionResultReceiver, times(3)).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
 
-        mSession.tap(500, 600);
+        mSession.tap(500, 600, mInteractionResultReceiver);
         verify(mVirtualTouchscreen, times(4)).sendTouchEvent(
+                argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
+        verify(mInteractionResultReceiver, times(4)).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
+    }
+
+    @Test
+    public void swipe_explicitCancellation_cancelsOngoingInteraction() throws Exception {
+        createComputerControlSession(mDefaultParams);
+
+        android.os.ICancellationSignal signal = mSession.swipe(100, 200, 300, 400,
+                mInteractionResultReceiver);
+        signal.cancel();
+
+        verify(mInteractionResultReceiver,
+                timeout(TOUCH_EVENT_DELAY_MS * (SWIPE_STEPS + 1))).onInteractionResult(
+                IInteractionResultReceiver.Result.CANCELLED);
+        verify(mVirtualTouchscreen).sendTouchEvent(
+                argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
+    }
+
+    @Test
+    public void longPress_explicitCancellation_cancelsOngoingInteraction() throws Exception {
+        when(mViewConfiguration.getLongPressTimeoutMillis()).thenReturn(
+                LONG_PRESS_STEP_COUNT * (int) (TOUCH_EVENT_DELAY_MS
+                        / LONG_PRESS_TIMEOUT_MULTIPLIER));
+        createComputerControlSession(mDefaultParams);
+
+        android.os.ICancellationSignal signal = mSession.longPress(100, 200,
+                mInteractionResultReceiver);
+        signal.cancel();
+
+        verify(mInteractionResultReceiver,
+                timeout(TOUCH_EVENT_DELAY_MS * (LONG_PRESS_STEP_COUNT + 1))).onInteractionResult(
+                IInteractionResultReceiver.Result.CANCELLED);
+        verify(mVirtualTouchscreen).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
     }
 
@@ -840,21 +891,21 @@ public class ComputerControlSessionImplTest {
             @Override
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
-                session.tap(1, 1);
+                session.tap(1, 1, null);
             }
         },
         INSERT_TEXT {
             @Override
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
-                session.insertText("text", false, false);
+                session.insertText("text", false, false, null);
             }
         },
         PERFORM_ACTION {
             @Override
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
-                session.performAction(ComputerControlSession.ACTION_GO_BACK);
+                session.performAction(ComputerControlSession.ACTION_GO_BACK, null);
             }
         },
         LAUNCH_APPLICATION {
@@ -920,17 +971,23 @@ public class ComputerControlSessionImplTest {
     @Test
     public void insertText_callsCommitTextOnAvailableInputConnection() throws RemoteException {
         createComputerControlSession(mDefaultParams);
-        mSession.insertText("text", false /* replaceExisting */, false /* commit */);
+        mSession.insertText("text", false /* replaceExisting */, false /* commit */,
+                mInteractionResultReceiver);
         verify(mRemoteComputerControlInputConnection).commitText(any(), eq("text"), eq(1));
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
     public void insertTextWithReplaceExisting_callsReplaceTextOnAvailableInputConnection()
             throws RemoteException {
         createComputerControlSession(mDefaultParams);
-        mSession.insertText("text", true /* replaceExisting */, false /* commit */);
+        mSession.insertText("text", true /* replaceExisting */, false /* commit */,
+                mInteractionResultReceiver);
         verify(mRemoteComputerControlInputConnection).replaceText(any(), eq(0),
                 eq(Integer.MAX_VALUE), eq("text"), eq(1));
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -939,11 +996,15 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         mEditorInfo.imeOptions = EditorInfo.IME_ACTION_NONE;
 
-        mSession.insertText("text", false /* replaceExisting */, true /* commit */);
+        mSession.insertText("text", false /* replaceExisting */, true /* commit */,
+                mInteractionResultReceiver);
         verify(mRemoteComputerControlInputConnection).commitText(any(), eq("text"), eq(1));
-        verify(mRemoteComputerControlInputConnection, timeout(2 * KEY_EVENT_DELAY_MS)).sendKeyEvent(
+
+        verify(mInteractionResultReceiver, timeout(2 * KEY_EVENT_DELAY_MS)).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+        verify(mRemoteComputerControlInputConnection).sendKeyEvent(
                 any(), argThat(new MatchesKeyEvent(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_DOWN)));
-        verify(mRemoteComputerControlInputConnection, timeout(2 * KEY_EVENT_DELAY_MS)).sendKeyEvent(
+        verify(mRemoteComputerControlInputConnection).sendKeyEvent(
                 any(), argThat(new MatchesKeyEvent(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_UP)));
     }
 
@@ -953,12 +1014,31 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         mEditorInfo.imeOptions = EditorInfo.IME_ACTION_DONE;
 
-        mSession.insertText("text", false /* replaceExisting */, true /* commit */);
+        mSession.insertText("text", false /* replaceExisting */, true /* commit */,
+                mInteractionResultReceiver);
         verify(mRemoteComputerControlInputConnection).commitText(any(), eq("text"), eq(1));
         verify(mRemoteComputerControlInputConnection,
                 timeout(2 * KEY_EVENT_DELAY_MS)).performEditorAction(any(),
                 eq(EditorInfo.IME_ACTION_DONE));
         verify(mRemoteComputerControlInputConnection, never()).sendKeyEvent(any(), any());
+        verify(mInteractionResultReceiver, timeout(2 * KEY_EVENT_DELAY_MS)).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+    }
+
+    @Test
+    public void insertText_explicitCancellation_cancelsOngoingInteraction() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mEditorInfo.imeOptions = EditorInfo.IME_ACTION_DONE;
+
+        android.os.ICancellationSignal signal = mSession.insertText("text", false, true,
+                mInteractionResultReceiver);
+        signal.cancel();
+
+        verify(mRemoteComputerControlInputConnection,
+                after(KEY_EVENT_DELAY_MS * 2).never()).performEditorAction(any(), anyInt());
+        verify(mRemoteComputerControlInputConnection, never()).sendKeyEvent(any(), any());
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.CANCELLED);
     }
 
     @Test
@@ -966,7 +1046,9 @@ public class ComputerControlSessionImplTest {
             throws RemoteException {
         createComputerControlSession(mDefaultParams);
 
-        mSession.performAction(ComputerControlSession.ACTION_GO_BACK);
+        mSession.performAction(ComputerControlSession.ACTION_GO_BACK, mInteractionResultReceiver);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
         verify(mVirtualDpad).sendKeyEvent(argThat(
                 new MatchesVirtualKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN)));
         verify(mVirtualDpad).sendKeyEvent(argThat(
@@ -1762,9 +1844,7 @@ public class ComputerControlSessionImplTest {
         setupMockMirror();
         IInteractiveMirror mirror = mSession.createInteractiveMirror(
                 mA11yEmbeddedConnectionReceiver, new SurfaceControl());
-        // DISPLAY_WIDTH = 600, DISPLAY_HEIGHT = 1000
-        // resize to 300x500 -> scale = 2.0
-        mirror.resize(300, 500);
+        mirror.updateScale(/* sessionToMirrorScale= */0.5f);
         Insets insets = Insets.of(10, 20, 30, 40);
 
         mirror.updateInsets(insets);
@@ -2288,12 +2368,15 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         // Start a swipe, which is asynchronous.
-        mSession.swipe(100, 200, 300, 400);
+        mSession.swipe(100, 200, 300, 400, mInteractionResultReceiver);
 
         // Perform the action.
         action.interact(mSession);
 
         // Verify the ongoing swipe was cancelled.
+        verify(mInteractionResultReceiver,
+                timeout(TOUCH_EVENT_DELAY_MS * (SWIPE_STEPS + 1))).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
         verify(mVirtualTouchscreen).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
     }
@@ -2303,12 +2386,15 @@ public class ComputerControlSessionImplTest {
         mEditorInfo.imeOptions = EditorInfo.IME_ACTION_DONE;
 
         // Start an insertText with a delayed commit action.
-        mSession.insertText("text", false /* replaceExisting */, true /* commit */);
+        mSession.insertText("text", false /* replaceExisting */, true /* commit */,
+                mInteractionResultReceiver);
 
         // Perform the action.
         action.interact(mSession);
 
         // Verify the commit action was cancelled.
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
         verify(mRemoteComputerControlInputConnection, after(KEY_EVENT_DELAY_MS * 2).never())
                 .performEditorAction(any(), anyInt());
         verify(mRemoteComputerControlInputConnection, never()).sendKeyEvent(any(), any());

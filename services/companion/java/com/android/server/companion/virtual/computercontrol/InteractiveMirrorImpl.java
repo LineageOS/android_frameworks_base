@@ -84,11 +84,13 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
     @GuardedBy("this")
     @Nullable
     private Boolean mIsInteractive = null;
+    // Insets are in the mirror's coordinate space.
     @GuardedBy("this")
     @Nullable
     private Insets mRequestedInsets = null;
+    // The scale maps the mirror's coordinate space to the session display's coordinate space.
     @GuardedBy("this")
-    private float mScale = 1.f;
+    private float mMirrorToSessionDisplayScale = 1.f;
 
     InteractiveMirrorImpl(WindowManagerInternal.DisplayMirror mirror,
             IResultReceiver a11yEmbeddedConnectionReceiver,
@@ -174,19 +176,15 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
 
     @RequiresNoPermission
     @Override
-    public void resize(int width, int height) {
-        if (width <= 0 || height <= 0) {
+    public void updateScale(float sessionToMirrorScale) {
+        if (sessionToMirrorScale <= 0) {
             return;
         }
 
-        final float sx = ((float) mDisplayInfo.logicalWidth) / width;
-        final float sy = ((float) mDisplayInfo.logicalHeight) / height;
         synchronized (this) {
-            mScale = Math.max(sx, sy);
-            // The overall scale is the max due to letterboxing / pillarboxing
-            // TODO(b/448309877): Figure out if we need a different scale mechanism here.
+            mMirrorToSessionDisplayScale = 1.f / sessionToMirrorScale;
             mInputManagerInternal.setAccessibilityPointerIconScaleFactor(mDisplayInfo.displayId,
-                    mScale);
+                    mMirrorToSessionDisplayScale);
         }
     }
 
@@ -199,10 +197,13 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
         mCallback.onRequestedInsetsChanged();
     }
 
+    /** Get the insets requested by this mirror, in the session display's coordinate space. */
     @NonNull
     Insets getRequestedInsets() {
         synchronized (this) {
-            return mRequestedInsets != null ? Insets.scale(mRequestedInsets, mScale) : Insets.NONE;
+            return mRequestedInsets != null
+                    ? Insets.scale(mRequestedInsets, mMirrorToSessionDisplayScale)
+                    : Insets.NONE;
         }
     }
 

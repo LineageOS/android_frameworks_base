@@ -18,7 +18,7 @@ package android.companion.virtual.computercontrol;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -76,19 +76,15 @@ public class InteractiveMirrorTest {
     }
 
     @Test
-    public void resize_invalidDimensions_doesNotResizeMirrorSurface() throws RemoteException {
-        final int width = -100;
-        final int height = 0;
-        mMirror.resize(width, height);
-        verify(mMockRemoteMirror, never()).resize(anyInt(), anyInt());
+    public void updateScale_invalidDimensions_doesNotResizeMirrorSurface() throws RemoteException {
+        mMirror.updateScale(0.f);
+        verify(mMockRemoteMirror, never()).updateScale(anyFloat());
     }
 
     @Test
-    public void resize_resizesMirrorSurface() throws RemoteException {
-        final int width = 100;
-        final int height = 600;
-        mMirror.resize(width, height);
-        verify(mMockRemoteMirror).resize(width, height);
+    public void updateScale_resizesMirrorSurface() throws RemoteException {
+        mMirror.updateScale(2.f);
+        verify(mMockRemoteMirror).updateScale(2.f);
     }
 
     @Test

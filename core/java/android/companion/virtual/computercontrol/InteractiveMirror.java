@@ -76,16 +76,16 @@ public final class InteractiveMirror implements AutoCloseable {
     }
 
     /**
-     * Resizes the mirror.
+     * Updates the scale.
      */
     @RequiresNoPermission
-    public void resize(int width, int height) {
-        if (width <= 0 || height <= 0) {
+    public void updateScale(float sessionToMirrorScale) {
+        if (sessionToMirrorScale <= 0) {
             return;
         }
 
         try {
-            mMirror.resize(width, height);
+            mMirror.updateScale(sessionToMirrorScale);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

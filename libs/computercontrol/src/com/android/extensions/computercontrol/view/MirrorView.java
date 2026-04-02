@@ -112,6 +112,8 @@ public class MirrorView extends FrameLayout {
 
     private float mLastCompoundedAlpha = -1f;
 
+    // The current mirror scale reported to the interactive mirror.
+    private float mCurrentMirrorScale = 1.f;
     // The latest window insets that was applied to this view.
     @NonNull
     private WindowInsets mWindowInsets = WindowInsets.CONSUMED;
@@ -205,6 +207,7 @@ public class MirrorView extends FrameLayout {
             @Nullable ComputerControlSession requestedSession, boolean isInteractive) {
         final var session = isMirrorViewAllowedOnDisplay(getDisplay())
                 ? requestedSession : null;
+        final var scale = mCurrentMirrorScale;
         final var insets = mCurrentMirrorInsets;
 
         mHandlerThread.getThreadExecutor().execute(() -> {
@@ -223,8 +226,12 @@ public class MirrorView extends FrameLayout {
                 if (isInteractive != InteractiveMirror.DEFAULT_INTERACTIVE) {
                     interactiveMirror.setInteractive(isInteractive);
                 }
+                if (scale != 1.f) {
+                    interactiveMirror.updateScale(scale);
+                }
                 if (!Insets.NONE.equals(insets)) {
                     interactiveMirror.updateInsets(insets);
+                    session.onMirrorInsetsChanged();
                 }
             } else {
                 mirrorSurface = null;
@@ -308,11 +315,14 @@ public class MirrorView extends FrameLayout {
 
     private void updateInsets() {
         final var mirrorInsets = calculateInsetsForInteractiveMirror();
-        if (Objects.equals(mCurrentMirrorInsets, mirrorInsets) || mComputerControlSession == null) {
+        if (Objects.equals(mCurrentMirrorInsets, mirrorInsets)) {
+            return;
+        }
+        mCurrentMirrorInsets = mirrorInsets;
+        if (mComputerControlSession == null) {
             return;
         }
 
-        mCurrentMirrorInsets = mirrorInsets;
         var session = mComputerControlSession;
         mHandlerThread.getThreadExecutor().execute(() -> {
             if (mInteractiveMirror != null) {
@@ -331,14 +341,31 @@ public class MirrorView extends FrameLayout {
         mMirrorSurface.getBoundsInWindow(mirrorBounds, true);
 
         // 2. Adjust the window insets so they are relative to the MirrorSurface bounds
-        var baseInsets = mWindowInsets.inset(mirrorBounds.left - windowBounds.left,
+        var mirrorBoundsInsets = Insets.of(mirrorBounds.left - windowBounds.left,
                 mirrorBounds.top - windowBounds.top,
                 windowBounds.right - mirrorBounds.right,
-                windowBounds.bottom - mirrorBounds.bottom
-        ).getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                windowBounds.bottom - mirrorBounds.bottom);
+        var insets = mWindowInsets.inset(Insets.max(Insets.NONE, mirrorBoundsInsets))
+                .getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
 
         // 3. Combine with the cropped area insets (from scaling) using Insets.max()
-        return Insets.max(baseInsets, mMirrorSurface.getCroppedAreaAsInsets());
+        return Insets.max(insets, mMirrorSurface.getCroppedAreaAsInsets());
+    }
+
+    private void updateScale() {
+        var scale = mMirrorSurface.getCurrentTransformation().scale();
+        if (scale == mCurrentMirrorScale) {
+            return;
+        }
+        mCurrentMirrorScale = scale;
+        if (mComputerControlSession == null) {
+            return;
+        }
+        mHandlerThread.getThreadExecutor().execute(() -> {
+            if (mInteractiveMirror != null) {
+                mInteractiveMirror.updateScale(scale);
+            }
+        });
     }
 
     private void init() {
@@ -366,11 +393,6 @@ public class MirrorView extends FrameLayout {
             @Override
             public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width,
                     int height) {
-                mHandlerThread.getThreadExecutor().execute(() -> {
-                    if (mInteractiveMirror != null) {
-                        mInteractiveMirror.resize(width, height);
-                    }
-                });
             }
 
             @Override
@@ -381,7 +403,10 @@ public class MirrorView extends FrameLayout {
                 updateInteractiveMirrorOnAuxThread(null, false);
             }
         });
-        mMirrorSurface.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateInsets());
+        mMirrorSurface.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            updateScale();
+            updateInsets();
+        });
         addView(mMirrorSurface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
     }
@@ -623,6 +648,13 @@ public class MirrorView extends FrameLayout {
             return result != null ? result : Transformation.IDENTITY;
         }
 
+        @NonNull
+        Transformation getCurrentTransformation() {
+            return mCurrentTransformation != null
+                    ? mCurrentTransformation
+                    : Transformation.IDENTITY;
+        }
+
         /** Get the area of the SurfaceView that is cropped due to scaling as Insets. */
         @NonNull
         Insets getCroppedAreaAsInsets() {
@@ -630,10 +662,8 @@ public class MirrorView extends FrameLayout {
                 return Insets.NONE;
             }
             if (mScaleType == SCALE_TYPE_FILL_CENTER) {
-                var tx = Math.round(
-                        -mCurrentTransformation.translateX * mCurrentTransformation.scale);
-                var ty = Math.round(
-                        -mCurrentTransformation.translateY * mCurrentTransformation.scale);
+                var tx = Math.round(-mCurrentTransformation.translateX);
+                var ty = Math.round(-mCurrentTransformation.translateY);
                 return Insets.max(Insets.NONE, Insets.of(tx, ty, tx, ty));
             }
             return Insets.NONE;

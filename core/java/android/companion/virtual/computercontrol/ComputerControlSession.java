@@ -25,6 +25,7 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams.NotificationParams;
+import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -37,6 +38,7 @@ import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.os.Trace;
@@ -446,6 +448,47 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Exception used to indicate how an interaction request failed.
+     */
+    public static class InteractionException extends Exception {
+
+        /** An unknown error occurred when processing this interaction request. */
+        public static final int ERROR_UNKNOWN = 0;
+
+        /** The interaction was canceled, as requested by the caller. */
+        public static final int ERROR_CANCELED = 1;
+
+        /** The interaction failed. */
+        public static final int ERROR_FAILED = 2;
+
+        /** The interaction was not permitted. */
+        public static final int ERROR_NOT_PERMITTED = 3;
+
+        @ErrorCode
+        private final int mErrorCode;
+
+        /**
+         * Get the error code that describes the failure mode.
+         */
+        @ErrorCode
+        public int getErrorCode() {
+            return mErrorCode;
+        }
+
+        /** @hide */
+        @IntDef({ERROR_UNKNOWN, ERROR_CANCELED, ERROR_FAILED, ERROR_NOT_PERMITTED})
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface ErrorCode {
+        }
+
+        /** @hide */
+        public InteractionException(@ErrorCode int errorCode) {
+            super("errorCode=" + errorCode);
+            mErrorCode = errorCode;
+        }
+    }
+
+    /**
      * Exception used to indicate how a screenshot request failed.
      */
     public static class ScreenshotException extends Exception {
@@ -634,15 +677,28 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>The coordinates are in relative display space, e.g. (0.5, 0.5) is the center of the
      * display.</p>
+     *
+     * @param x                  the x coordinate for the tap
+     * @param y                  the y coordinate for the tap
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
-    public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
+    public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
         validateTouchCoordinates(x, y);
+        ICancellationSignal syncSignal;
         try {
-            mSession.tap(x, y);
+            syncSignal = mSession.tap(x, y, createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
     /**
@@ -654,18 +710,33 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>The coordinates are in relative display space, e.g. (0.5, 0.5) is the center of the
      * display.</p>
+     *
+     * @param fromX              x-coordinate of the start position
+     * @param fromY              y-coordinate of the start position
+     * @param toX                x-coordinate of the end position
+     * @param toY                y-coordinate of the end position
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
-    public void swipe(
-            @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
-            @IntRange(from = 0) int toX, @IntRange(from = 0) int toY) {
+    public void swipe(@IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
+            @IntRange(from = 0) int toX, @IntRange(from = 0) int toY,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
         validateTouchCoordinates(fromX, fromY);
         validateTouchCoordinates(toX, toY);
+        ICancellationSignal syncSignal;
         try {
-            mSession.swipe(fromX, fromY, toX, toY);
+            syncSignal = mSession.swipe(fromX, fromY, toX, toY,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
     /**
@@ -673,15 +744,29 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>The coordinates are in relative display space, e.g. (0.5, 0.5) is the center of the
      * display.</p>
+     *
+     * @param x                  the x coordinate for the long press
+     * @param y                  the y coordinate for the long press
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
-    public void longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
+    public void longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
         validateTouchCoordinates(x, y);
+        ICancellationSignal syncSignal;
         try {
-            mSession.longPress(x, y);
+            syncSignal = mSession.longPress(x, y,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
     /**
@@ -692,27 +777,53 @@ public final class ComputerControlSession implements AutoCloseable {
      * It inserts text at the current cursor position in the text field and moves the cursor to
      * the end of inserted text. </p>
      *
-     * @param text to be inserted
-     * @param replaceExisting whether the current text in the text field needs to be overwritten
-     * @param commit whether the text should be submitted after insertion
+     * @param text               to be inserted
+     * @param replaceExisting    whether the current text in the text field needs to be overwritten
+     * @param commit             whether the text should be submitted after insertion
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
-    public void insertText(@NonNull String text, boolean replaceExisting, boolean commit) {
+    public void insertText(@NonNull String text, boolean replaceExisting, boolean commit,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        ICancellationSignal syncSignal;
         try {
-            mSession.insertText(text, replaceExisting, commit);
+            syncSignal = mSession.insertText(text, replaceExisting, commit,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
-    /** Perform provided action on the trusted virtual display. */
-    public void performAction(@Action int actionCode) {
+    /**
+     * Perform provided action on the trusted virtual display.
+     *
+     * @param actionCode         the code of the action to perform
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void performAction(@Action int actionCode,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        ICancellationSignal syncSignal;
         try {
-            mSession.performAction(actionCode);
+            syncSignal = mSession.performAction(actionCode,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
+        }
     }
 
     /** Creates an interactive virtual display, mirroring the trusted one. */
@@ -1083,7 +1194,49 @@ public final class ComputerControlSession implements AutoCloseable {
         void onSessionStable();
 
         /** Called when the computer control session is considered unstable. */
-        default void onSessionUnstable(@UnstableReason int reason) {}
+        default void onSessionUnstable(@UnstableReason int reason) {
+        }
+    }
+
+    @NonNull
+    private IInteractionResultReceiver createInteractionResultReceiver(@Nullable Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        if (receiver != null && executor == null) {
+            throw new IllegalArgumentException(
+                    "executor must not be null when receiver is provided");
+        }
+        var unstablePeriod = mAccessibilityProxy.newUnstablePeriod(
+                UNSTABLE_REASON_CALLER_INTERACTION);
+
+        return new IInteractionResultReceiver.Stub() {
+            @Override
+            public void onInteractionResult(int result) {
+                unstablePeriod.close();
+
+                // Notify the callback
+                if (executor == null || receiver == null) {
+                    return;
+                }
+                executor.execute(() ->
+                        Binder.withCleanCallingIdentity(() -> {
+                            switch (result) {
+                                case IInteractionResultReceiver.Result.SUCCESS -> receiver.onResult(
+                                        null);
+                                case IInteractionResultReceiver.Result.CANCELLED ->
+                                        receiver.onError(
+                                                new InteractionException(
+                                                        InteractionException.ERROR_CANCELED));
+                                case IInteractionResultReceiver.Result.NOT_PERMITTED ->
+                                        receiver.onError(
+                                                new InteractionException(
+                                                        InteractionException.ERROR_NOT_PERMITTED));
+                                default -> receiver.onError(
+                                        new InteractionException(
+                                                InteractionException.ERROR_FAILED));
+                            }
+                        }));
+            }
+        };
     }
 
     /**

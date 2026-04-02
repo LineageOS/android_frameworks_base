@@ -30,6 +30,7 @@ import com.android.internal.annotations.GuardedBy;
 
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * {@link AccessibilityDisplayProxy} for gathering A11y signals for apps running on a
@@ -94,6 +95,29 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
     }
 
     /**
+     * Declares that the session is unstable for the duration of the returned
+     * {@link UnstablePeriod}.
+     *
+     * <p>When the returned object is closed, the session may become stable again after the
+     * idle timeout expires.
+     */
+    @NonNull
+    UnstablePeriod newUnstablePeriod(@ComputerControlSession.UnstableReason int reason) {
+        synchronized (this) {
+            if (mStabilitySignalTracker != null) {
+                return mStabilitySignalTracker.newUnstablePeriod(reason);
+            }
+            return () -> {};
+        }
+    }
+
+    /** Represents a period during which the session is considered unstable. */
+    interface UnstablePeriod extends AutoCloseable {
+        @Override
+        void close();
+    }
+
+    /**
      * Sets a {@link ComputerControlSession.StabilityListener} to be invoked on a given
      * {@link Executor} whenever a session is considered stable.
      */
@@ -106,18 +130,21 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
             final var callbackRecord = new ComputerControlSession.StabilityListener() {
                 @Override
                 public void onSessionStable() {
-                    synchronized (ComputerControlAccessibilityProxy.this) {
-                        // Ensure the listener does not fire after it was changed or removed.
-                        if (mStabilitySignalTracker.mStabilityListener == this) {
-                            executor.execute(listener::onSessionStable);
-                        }
-                    }
+                    executeSafely(listener::onSessionStable);
                 }
 
                 @Override
                 public void onSessionUnstable(@ComputerControlSession.UnstableReason int reason) {
-                    if (mStabilitySignalTracker.mStabilityListener == this) {
-                        executor.execute(() -> listener.onSessionUnstable(reason));
+                    executeSafely(() -> listener.onSessionUnstable(reason));
+                }
+
+                private void executeSafely(Runnable runnable) {
+                    synchronized (ComputerControlAccessibilityProxy.this) {
+                        // Ensure the listener does not fire after it was changed or removed.
+                        if (mStabilitySignalTracker != null
+                                && mStabilitySignalTracker.mStabilityListener == this) {
+                            executor.execute(runnable);
+                        }
                     }
                 }
             };
@@ -160,10 +187,13 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
         final ComputerControlSession.StabilityListener mStabilityListener;
 
         private final Handler mHandler;
+
+        // All member variables MUST only be accessed from the Handler thread.
         private final EventIdleTracker mEventIdleTracker;
         private boolean mIsFirstFrameReceived;
         @Nullable
         private Integer mUnstableReason;
+        private int mActiveUnstablePeriods = 0;
 
         StabilitySignalTracker(long timeoutMillis, Handler handler,
                 ComputerControlSession.StabilityListener listener, boolean isFirstFrameReceived) {
@@ -190,10 +220,36 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
         void resetStabilityState(@ComputerControlSession.UnstableReason int reason) {
             mHandler.post(() -> {
                 mUnstableReason = reason;
-                mEventIdleTracker.reset();
-                mEventIdleTracker.registerOneShotIdleCallback(this);
+                if (mActiveUnstablePeriods == 0) {
+                    mEventIdleTracker.reset();
+                    mEventIdleTracker.registerOneShotIdleCallback(this);
+                }
                 mStabilityListener.onSessionUnstable(reason);
             });
+        }
+
+        @NonNull
+        UnstablePeriod newUnstablePeriod(@ComputerControlSession.UnstableReason int reason) {
+            AtomicBoolean closed = new AtomicBoolean(false);
+            mHandler.post(() -> {
+                mActiveUnstablePeriods++;
+                mUnstableReason = reason;
+                mEventIdleTracker.reset();
+                mStabilityListener.onSessionUnstable(reason);
+            });
+            return () -> {
+                if (closed.compareAndSet(false, true)) {
+                    mHandler.post(() -> {
+                        if (mActiveUnstablePeriods > 0) {
+                            mActiveUnstablePeriods--;
+                            if (mActiveUnstablePeriods == 0) {
+                                mEventIdleTracker.reset();
+                                mEventIdleTracker.registerOneShotIdleCallback(this);
+                            }
+                        }
+                    });
+                }
+            };
         }
 
         @Override
@@ -206,9 +262,10 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
             checkStability();
         }
 
+        // Must be called from the Handler thread.
         private void checkStability() {
             if (mUnstableReason == null || mEventIdleTracker.hasPendingCallback()
-                    || !mIsFirstFrameReceived) {
+                    || !mIsFirstFrameReceived || mActiveUnstablePeriods > 0) {
                 return;
             }
             mUnstableReason = null;
