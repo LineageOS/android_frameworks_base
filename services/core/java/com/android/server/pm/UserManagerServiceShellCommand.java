@@ -151,6 +151,9 @@ public class UserManagerServiceShellCommand extends ShellCommand {
         pw.println("  revoke-admin <USER_ID>");
         pw.println("    Revokes admin privileges from the given user (requires adb root)");
         pw.println();
+        pw.println("  set-quiet-mode <USER_ID> <true|false>");
+        pw.println("    Enables or disables quiet mode for the given user.");
+        pw.println();
         if (android.multiuser.Flags.hsuAllowlistActivities()
                 && isBuildDebuggable() && isCalledByRoot()) {
             showActivitiesAllowlistHelp(pw);
@@ -189,6 +192,8 @@ public class UserManagerServiceShellCommand extends ShellCommand {
                     return runGrantAdmin();
                 case "revoke-admin":
                     return runRevokeAdmin();
+                case "set-quiet-mode":
+                    return runSetQuietMode();
                 case "activities-allowlist":
                     return android.multiuser.Flags.hsuAllowlistActivities()
                             ? runActivitiesAllowlist()
@@ -617,6 +622,29 @@ public class UserManagerServiceShellCommand extends ShellCommand {
 
     private int runRevokeAdmin() throws RemoteException {
         return grantOrRevokeAdmin(/* grant= */ false);
+    }
+
+    private int runSetQuietMode() throws RemoteException {
+        int userId = getRequiredUserIdNextArg();
+        if (userId == UserHandle.USER_NULL) {
+            return -1;
+        }
+        boolean quietMode = Boolean.parseBoolean(getNextArgRequired());
+        Slogf.i(LOG_TAG, "Calling requestQuietModeEnabled(userId=%d, quietMode=%b)",
+                userId, quietMode);
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            boolean success = mService.requestQuietModeEnabled("android", quietMode, userId,
+                    /* target= */ null, /* flags= */ 0);
+            if (success) {
+                return printAndReturnSuccess();
+            } else {
+                return printAndReturnFailed();
+            }
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     private int grantOrRevokeAdmin(boolean grant) {
