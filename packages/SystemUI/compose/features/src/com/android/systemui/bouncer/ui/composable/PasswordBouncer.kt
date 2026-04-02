@@ -64,11 +64,11 @@ import com.android.compose.PlatformIconButton
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
-import com.android.systemui.common.ui.compose.SelectedUserAwareInputConnection
 import com.android.systemui.common.ui.compose.SelectedUserAwareLocalContext
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 import kotlinx.coroutines.awaitCancellation
 
 /** UI for the input part of a password-requiring version of the bouncer. */
