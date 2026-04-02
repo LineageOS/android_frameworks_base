@@ -80,9 +80,9 @@ class AnrController {
             timeoutRecord.mLatencyTracker.preDumpIfLockTooSlowEnded();
             final ActivityRecord activity;
             timeoutRecord.mLatencyTracker.waitingOnGlobalLockStarted();
-            boolean blamePendingFocusRequest = false;
             IBinder focusToken = null;
             WindowState targetWindowState = null;
+            InputTarget focusTarget = null;
             synchronized (mService.mGlobalLock) {
                 timeoutRecord.mLatencyTracker.waitingOnGlobalLockEnded();
                 activity = ActivityRecord.forTokenLocked(applicationHandle.token);
@@ -102,26 +102,20 @@ class AnrController {
                 if (display != null) {
                     focusToken = display.getInputMonitor().mInputFocus;
                 }
-                InputTarget focusTarget = mService.getInputTargetFromToken(focusToken);
 
-                if (focusTarget != null) {
-                    // Check if we have a recent focus request, newer than the dispatch timeout,
-                    // then ignore the focus request.
-                    targetWindowState = focusTarget.getWindowState();
-                    blamePendingFocusRequest = SystemClock.uptimeMillis()
-                            - display.getInputMonitor().mInputFocusRequestTimeMillis
-                            >= getInputDispatchingTimeoutMillisLocked(
-                                    targetWindowState.getActivityRecord());
-                }
+                focusTarget = calculateInputFocusBlameTargetLocked(activity);
 
-                if (!blamePendingFocusRequest) {
+                // Is the focus target not to be blamed? then blame the activity
+                if (focusTarget == null) {
                     Slog.i(TAG_WM, "ANR in " + activity.getName() + ".  Reason: "
                             + timeoutRecord.mReason);
                     mUnresponsiveAppByDisplay.put(activity.getDisplayId(), activity);
+                } else {
+                    targetWindowState = focusTarget.getWindowState();
                 }
             }
 
-            if (blamePendingFocusRequest && notifyWindowUnresponsive(focusToken, timeoutRecord)) {
+            if (focusTarget != null && notifyWindowUnresponsive(focusToken, timeoutRecord)) {
                 Slog.i(TAG_WM, "Blamed " + targetWindowState.getName()
                         + " using pending focus request. Focused activity: "
                         + activity.getName());
@@ -129,7 +123,7 @@ class AnrController {
                 activity.inputDispatchingTimedOut(timeoutRecord, INVALID_PID);
             }
 
-            if (!blamePendingFocusRequest) {
+            if (focusTarget == null) {
                 dumpAnrStateAsync(activity, null /* windowState */, timeoutRecord.mReason);
             }
 
@@ -161,7 +155,7 @@ class AnrController {
                 return;
             }
             focusTargetToBlame = Flags.enableInputDispatcherLongMethodTracing()
-                    ? calculateInputFocusBlameTarget(activity)
+                    ? calculateInputFocusBlameTargetLocked(activity)
                     : null;
         }
         if (Flags.enableInputDispatcherLongMethodTracing()) {
@@ -212,7 +206,7 @@ class AnrController {
      * @param activity The activity being checked for unresponsiveness.
      * @return The input target to blame, or null if no target should be blamed.
      */
-    private @Nullable InputTarget calculateInputFocusBlameTarget(
+    private @Nullable InputTarget calculateInputFocusBlameTargetLocked(
             ActivityRecord activity) {
         final DisplayContent display = mService.mRoot.getDisplayContent(activity.getDisplayId());
         if (display == null) return null;
