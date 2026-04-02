@@ -2954,8 +2954,9 @@ package android.os {
 package android.os.allowlist {
 
   @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public final class AllowlistManager {
-    method @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void notifyAllowlistChangedListenersForTestProvider(@NonNull java.util.List<android.os.allowlist.AllowlistRequest>);
-    method @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void setTestProviderEnabled(boolean);
+    method @Deprecated @FlaggedApi("android.permission.flags.allowlist_test_provider_enabled") @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void notifyAllowlistChangedListenersForTestProvider(@NonNull java.util.List<android.os.allowlist.AllowlistRequest>);
+    method @FlaggedApi("android.permission.flags.allowlist_test_provider_enabled") @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void setTestAllowlistProvider(@Nullable String);
+    method @Deprecated @FlaggedApi("android.permission.flags.allowlist_test_provider_enabled") @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void setTestProviderEnabled(boolean);
     field public static final int ALLOWLIST_ID_TEST = 1; // 0x1
     field public static final String REQUEST_KEY_TEST_RESPONSE_STATUS = "android.allowlist.request.key.TEST_RESPONSE_STATUS";
   }

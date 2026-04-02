@@ -748,3 +748,11 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "allowlist_test_provider_enabled"
+    is_exported: true
+    namespace: "permissions"
+    description: "Enable setting a test allowlist provider in CTS"
+    bug: "499321561"
+}
