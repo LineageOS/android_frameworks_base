@@ -16,6 +16,8 @@
 
 package com.android.server.am.psc;
 
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import android.annotation.NonNull;
@@ -101,5 +103,16 @@ public class ProcStateControllerTest {
             throw new IllegalArgumentException("Unknown source type");
         }
         return edge;
+    }
+
+    @Test
+    public void testEvaluateProcState_ProcessEdge_ProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateProcState(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
     }
 }
