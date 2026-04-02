@@ -11,7 +11,7 @@
             time_approved="1634389553216"
             system_data_sync_flags="0"
             transport_flags="0"
-            extra_permissions="NEARBY_DEVICES|WIFI">
+            extra_permissions="NEARBY_DEVICES">
             <device_id
                 custom_device_id="1234"/>
             <packages_to_notify
