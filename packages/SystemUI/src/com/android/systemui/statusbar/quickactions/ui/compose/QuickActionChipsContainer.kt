@@ -185,7 +185,7 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
             icons = chip.icons,
             colors = chip.colors,
             contentDescription = chip.contentDescription,
-            onClick = { chip.togglePopup(context, RectF(boundsCache)) },
+            onClick = { chip.togglePopup(RectF(boundsCache)) },
             cornerRadius = 16.dp,
             horizontalPadding = PaddingValues(horizontal = 8.dp),
         )
@@ -197,7 +197,7 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
             icons = chip.icons,
             colors = chip.colors,
             contentDescription = chip.contentDescription,
-            onClick = { chip.togglePopup(context, RectF(boundsCache)) },
+            onClick = { chip.togglePopup(RectF(boundsCache)) },
         )
     }
 }

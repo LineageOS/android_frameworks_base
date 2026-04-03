@@ -101,7 +101,7 @@ constructor(
                 .map { chip ->
                     chip.copy(
                         isPopupShown = chip.chipId == currentActiveQuickActionId,
-                        togglePopup = { _, anchorBounds ->
+                        togglePopup = { anchorBounds ->
                             quickActionsInteractor.toggle(
                                 QuickActionPanelModel(
                                     chipId = chip.chipId,
