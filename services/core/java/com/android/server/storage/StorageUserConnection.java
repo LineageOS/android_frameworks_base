@@ -36,6 +36,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
@@ -68,7 +69,8 @@ import java.util.function.Consumer;
 public final class StorageUserConnection {
     private static final String TAG = "StorageUserConnection";
 
-    private static final int DEFAULT_REMOTE_TIMEOUT_SECONDS = 20;
+    private static final int HW_MULTIPLIER = SystemProperties.getInt("ro.hw_timeout_multiplier", 1);
+    private static final int DEFAULT_REMOTE_TIMEOUT_SECONDS = 20 * HW_MULTIPLIER;
 
     private final Object mSessionsLock = new Object();
     private final Context mContext;
