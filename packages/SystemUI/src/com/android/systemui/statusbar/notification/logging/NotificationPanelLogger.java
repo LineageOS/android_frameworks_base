@@ -37,8 +37,8 @@ import com.android.internal.logging.UiEvent;
 import com.android.internal.logging.UiEventLogger;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.statusbar.notification.logging.nano.Notifications;
-import com.android.systemui.statusbar.notification.shared.NmContextualDisplay;
 import com.android.systemui.statusbar.notification.stack.PriorityBucket;
 
 import java.util.List;
@@ -110,7 +110,7 @@ public interface NotificationPanelLogger {
                 if (n.getNotification() != null) {
                     proto.isGroupSummary = n.getNotification().isGroupSummary();
                 }
-                proto.section = toNotificationSection(NmContextualDisplay.isEnabled()
+                proto.section = toNotificationSection(NmContextualDisplayLaunch.isEnabled()
                         ? ne.getBucketForLogging()
                         : ne.getBucket());
                 proto_array[i] = proto;
@@ -148,7 +148,7 @@ public interface NotificationPanelLogger {
                 if (n.getNotification() != null) {
                     proto.isGroupSummary = n.getNotification().isGroupSummary();
                 }
-                proto.section = toNotificationSection(NmContextualDisplay.isEnabled()
+                proto.section = toNotificationSection(NmContextualDisplayLaunch.isEnabled()
                         ? ne.getLoggingBucket()
                         : ne.getSectionBucket());
                 proto_array[i] = proto;

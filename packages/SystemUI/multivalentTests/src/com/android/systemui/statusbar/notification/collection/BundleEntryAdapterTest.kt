@@ -24,10 +24,10 @@ import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier.Companion.TYPE_NON_PERSON
 import com.android.systemui.statusbar.notification.row.data.repository.TEST_BUNDLE_SPEC
 import com.android.systemui.statusbar.notification.row.entryAdapterFactory
-import com.android.systemui.statusbar.notification.shared.NmContextualDisplay
 import com.android.systemui.statusbar.notification.stack.BUCKET_DYNAMIC_BUNDLE
 import com.android.systemui.statusbar.notification.stack.BUCKET_NEWS
 import com.android.systemui.statusbar.notification.stack.BUCKET_SILENT
@@ -57,7 +57,7 @@ class BundleEntryAdapterTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun getLoggingBucket_staticBundle() {
         entry = BundleEntry(BundleSpec.NEWS)
         underTest = factory.create(entry) as BundleEntryAdapter
@@ -66,7 +66,7 @@ class BundleEntryAdapterTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun getSectionBucket_staticBundle() {
         entry = BundleEntry(BundleSpec.NEWS)
         underTest = factory.create(entry) as BundleEntryAdapter
@@ -75,13 +75,13 @@ class BundleEntryAdapterTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun getLoggingBucket_dynamicBundle() {
         assertThat(underTest.loggingBucket).isEqualTo(BUCKET_DYNAMIC_BUNDLE)
     }
 
     @Test
-    @EnableFlags(NmContextualDisplay.FLAG_NAME)
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun getSectionBucket_dynamicBundle() {
         assertThat(underTest.sectionBucket).isEqualTo(BUCKET_SILENT)
     }

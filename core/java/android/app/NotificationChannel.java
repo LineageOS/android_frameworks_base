@@ -41,7 +41,6 @@ import android.os.VibrationEffect;
 import android.os.vibrator.persistence.VibrationXmlParser;
 import android.os.vibrator.persistence.VibrationXmlSerializer;
 import android.provider.Settings;
-import android.service.notification.DynamicBundle;
 import android.service.notification.NotificationListenerService;
 import android.text.TextUtils;
 import android.util.Log;
@@ -412,7 +411,7 @@ public final class NotificationChannel implements Parcelable {
                 }
             }
         }
-        if (Flags.nmContextualDisplay() || Flags.nmContextualDisplayLaunch()) {
+        if (Flags.nmContextualDisplayLaunch()) {
             mIsBundleChannel = in.readBoolean();
         }
         if (Flags.nmContextualDisplayLaunch()) {
@@ -492,10 +491,8 @@ public final class NotificationChannel implements Parcelable {
             }
         }
 
-        if (Flags.nmContextualDisplay() || Flags.nmContextualDisplayLaunch()) {
-            dest.writeBoolean(mIsBundleChannel);
-        }
         if (Flags.nmContextualDisplayLaunch()) {
+            dest.writeBoolean(mIsBundleChannel);
             if (mEmoji != null) {
                 dest.writeByte((byte) 1);
                 dest.writeString(mEmoji);
@@ -1107,10 +1104,9 @@ public final class NotificationChannel implements Parcelable {
      * @hide
      */
     @TestApi
-    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY)
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public boolean isBundleChannel() {
         return SYSTEM_RESERVED_IDS.contains(mId)
-                || (Flags.nmContextualDisplay() && mIsBundleChannel)
                 || (Flags.nmContextualDisplayLaunch() && mIsBundleChannel);
     }
 
@@ -1328,11 +1324,12 @@ public final class NotificationChannel implements Parcelable {
                 parser.getAttributeValue(null, ATT_CONVERSATION_ID));
         setDemoted(safeBool(parser, ATT_DEMOTE, false));
         setImportantConversation(safeBool(parser, ATT_IMP_CONVERSATION, false));
-        if (Flags.nmContextualDisplay() || Flags.nmContextualDisplayLaunch()) {
+        if (Flags.nmContextualDisplayLaunch()) {
             setIsBundleChannel(safeBool(parser, ATT_BUNDLE, false));
-        }
-        if (Flags.nmContextualDisplayLaunch() && isBundleChannel()) {
-            setEmoji(parser.getAttributeValue(null, ATT_EMOJI));
+
+            if (isBundleChannel()) {
+                setEmoji(parser.getAttributeValue(null, ATT_EMOJI));
+            }
         }
     }
 
@@ -1464,8 +1461,7 @@ public final class NotificationChannel implements Parcelable {
             out.attributeBoolean(null, ATT_IMP_CONVERSATION, isImportantConversation());
         }
 
-        if ((Flags.nmContextualDisplay() || Flags.nmContextualDisplayLaunch())
-                && isBundleChannel()) {
+        if (Flags.nmContextualDisplayLaunch() && isBundleChannel()) {
             out.attributeBoolean(null, ATT_BUNDLE, isBundleChannel());
         }
 
@@ -1619,9 +1615,9 @@ public final class NotificationChannel implements Parcelable {
             case TYPE_SOCIAL_MEDIA:
                 return SOCIAL_MEDIA_ID;
         }
-        if ((Flags.nmContextualDisplayLaunch() || Flags.nmContextualDisplay() )
-                && type >= DynamicBundle.DYNAMIC_RANGE_START
-                && type <= DynamicBundle.DYNAMIC_RANGE_END) {
+        if (Flags.nmContextualDisplayLaunch()
+                && type >= NotificationRule.USER_RULE_ID_START
+                && type <= NotificationRule.USER_RULE_ID_END) {
             return DYNAMIC_BUNDLE_PREFIX + type;
         }
         return null;

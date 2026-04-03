@@ -636,7 +636,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
         NotificationChannel dynamicBundle =
                 new NotificationChannel("dynamic", "dynamic", IMPORTANCE_LOW);
-        if (android.app.Flags.nmContextualDisplay()) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
             dynamicBundle.setIsBundleChannel(true);
             assertTrue(mHelper.createNotificationChannel(PKG_P, UID_P, dynamicBundle, false, false,
                     1000, true));
@@ -683,7 +683,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(mXmlHelper.getNotificationChannel(PKG_N_MR1, UID_N_MR1, updateNews.getId(),
                 false).getImportance()).isEqualTo(IMPORTANCE_LOW);
 
-        if (android.app.Flags.nmContextualDisplay()) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
             assertThat(mXmlHelper.getNotificationChannel(PKG_P, UID_P, dynamicBundle.getId(),
                     false).getImportance()).isEqualTo(IMPORTANCE_LOW);
             assertThat(mXmlHelper.getNotificationChannel(PKG_P, UID_P, dynamicBundle.getId(),
@@ -6519,7 +6519,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(1);
-        if (android.app.Flags.nmContextualDisplay()) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6528,7 +6528,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(2);
-        if (android.app.Flags.nmContextualDisplay()) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6537,7 +6537,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(3);
-        if (android.app.Flags.nmContextualDisplay()) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6546,7 +6546,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(4);
-        if (android.app.Flags.nmContextualDisplay()) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
