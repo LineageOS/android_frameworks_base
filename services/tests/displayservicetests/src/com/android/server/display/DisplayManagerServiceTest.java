@@ -745,6 +745,66 @@ public class DisplayManagerServiceTest {
         }
     }
 
+    /**
+      * Tests that the DisplayViewport for an external display is populated with a valid
+      * logical density, even if the underlying DisplayDeviceInfo reports a raw densityDpi of 0.
+      * This reproduces a bug where external displays were assigned 0 densityDpi in their viewport,
+      * causing CursorInputMapper to disable cursor scaling.
+      * In this test, mock an external display with 0 densityDpi and check that the resulting
+      * viewport has a calculated density greater than 0.
+      */
+    @Test
+    public void testExternalDisplayViewportDensity() {
+        // This is to update the display device config such that DisplayManagerService can ignore
+        // the usage of SensorManager, which is available only after the PowerManagerService
+        // is ready.
+        resetConfigToIgnoreSensorManager();
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.systemReady(false /* safeMode */);
+        mDisplayManager.windowManagerAndInputReady();
+
+        // Create an external display
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(mDisplayManager);
+        DisplayDeviceInfo displayDeviceInfo = new DisplayDeviceInfo();
+        displayDeviceInfo.copyFrom(displayDevice.getDisplayDeviceInfoLocked());
+        displayDeviceInfo.width = 3840;
+        displayDeviceInfo.height = 2160;
+        // Density is 0 for external displays
+        displayDeviceInfo.densityDpi = 0;
+        displayDeviceInfo.xDpi = 160f;
+        displayDeviceInfo.yDpi = 160f;
+        displayDeviceInfo.touch = DisplayDeviceInfo.TOUCH_EXTERNAL;
+        updateDisplayDeviceInfo(mDisplayManager, displayDevice, displayDeviceInfo);
+
+        // Trigger traversal to populate viewports
+        performTraversalInternal(mDisplayManager);
+        flushHandlers();
+
+        ArgumentCaptor<List<DisplayViewport>> viewportCaptor = ArgumentCaptor.forClass(List.class);
+        verify(mMockInputManagerInternal, atLeastOnce()).setDisplayViewports(
+                viewportCaptor.capture());
+        List<DisplayViewport> viewports = viewportCaptor.getValue();
+
+        DisplayViewport externalViewport = null;
+        for (DisplayViewport v : viewports) {
+            if (v.type == DisplayViewport.VIEWPORT_EXTERNAL
+                        && displayDeviceInfo.uniqueId.equals(v.uniqueId)) {
+                externalViewport = v;
+                break;
+            }
+        }
+
+        assertNotNull("External viewport should be present", externalViewport);
+        assertTrue("External viewport density should be greater than 0, but was "
+                        + externalViewport.densityDpi,
+                externalViewport.densityDpi > 0);
+        // The expected density is calculated from DisplayDensityConfiguration.calculateBaseDensity
+        // using xDpi=160, yDpi=160.
+        assertEquals("External viewport density should be exactly calculated base density",
+                218, externalViewport.densityDpi);
+    }
+
     @Test
     public void testCreateVirtualDisplayRotatesWithContent() throws Exception {
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);

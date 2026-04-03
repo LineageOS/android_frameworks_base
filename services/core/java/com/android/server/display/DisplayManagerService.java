@@ -3868,7 +3868,8 @@ public final class DisplayManagerService extends SystemService {
                 mHandlerExecutor);
         final Optional<Integer> viewportType = getViewportType(info);
         if (viewportType.isPresent()) {
-            populateViewportLocked(viewportType.get(), display.getDisplayIdLocked(), device, info);
+            populateViewportLocked(viewportType.get(), display.getDisplayIdLocked(), device, info,
+                    display.getDisplayInfoLocked().logicalDensityDpi);
         }
     }
 
@@ -3904,13 +3905,13 @@ public final class DisplayManagerService extends SystemService {
     }
 
     private void populateViewportLocked(int viewportType, int displayId, DisplayDevice device,
-            DisplayDeviceInfo info) {
+            DisplayDeviceInfo info, int densityDpi) {
         final DisplayViewport viewport = getViewportLocked(viewportType, info.uniqueId);
         device.populateViewportLocked(viewport);
         viewport.valid = true;
         viewport.displayId = displayId;
         viewport.isActive = Display.isActiveState(info.state);
-        viewport.densityDpi = info.densityDpi;
+        viewport.densityDpi = densityDpi;
         viewport.xDpi = info.xDpi;
         viewport.yDpi = info.yDpi;
     }
