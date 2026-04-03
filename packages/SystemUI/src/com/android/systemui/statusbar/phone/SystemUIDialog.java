@@ -77,13 +77,16 @@ public class SystemUIDialog extends AlertDialog {
     public static final boolean DEFAULT_DISMISS_ON_DEVICE_LOCK = true;
     public static final int DIALOG_WINDOW_TYPE = LayoutParams.TYPE_STATUS_BAR_SUB_PANEL;
 
+    @NonNull
     private final Context mContext;
+    @NonNull
     private final DialogTransitionAnimator mDialogTransitionAnimator;
-    @Nullable
+    @NonNull
     private final WindowRootViewBlurInteractor mBlurInteractor;
     private final DialogDelegate<SystemUIDialog> mDelegate;
     @Nullable
     private final DismissReceiver mDismissReceiver;
+    @NonNull
     private final SystemUIDialogManager mDialogManager;
     /**
      * Whether the dialog background should be refreshed when the theme changes between light and
@@ -93,6 +96,10 @@ public class SystemUIDialog extends AlertDialog {
      */
     private final boolean mRefreshBackgroundOnThemeChange;
 
+    /**
+     * Whether the dialog is transient, meaning it passes through touches and should take care of
+     * dismissing itself.
+     */
     private final boolean mIsTransient;
 
     private int mLastWidth = Integer.MIN_VALUE;
@@ -102,36 +109,6 @@ public class SystemUIDialog extends AlertDialog {
     private int mLastNightMode = -1;
 
     private final List<Runnable> mOnCreateRunnables = new ArrayList<>();
-
-    /**
-     * @deprecated Don't subclass SystemUIDialog. Please subclass {@link Delegate} and pass it to
-     * {@link Factory#create(Delegate)} to create a custom dialog.
-     */
-    @Deprecated
-    public SystemUIDialog(Context context) {
-        this(context, DEFAULT_THEME, DEFAULT_DISMISS_ON_DEVICE_LOCK);
-    }
-
-    public SystemUIDialog(Context context, int theme) {
-        this(context, theme, DEFAULT_DISMISS_ON_DEVICE_LOCK);
-    }
-
-    public SystemUIDialog(Context context, int theme, boolean dismissOnDeviceLock) {
-        // TODO(b/219008720): Remove those calls to Dependency.get by introducing a
-        // SystemUIDialogFactory and make all other dialogs create a SystemUIDialog to which we set
-        // the content and attach listeners.
-        //
-        // When adding WindowRootViewBlurInteractor to Dependency.java, it causes this exception:
-        // Scoped provider was invoked recursively returning different results. Since this is what
-        // we want to deprecate and we only need blur for bottom sheet dialogs, we can make
-        // blurInteractor null here and disable that functionalitiy when constructed not from
-        // Factory.
-        this(context, theme, dismissOnDeviceLock,
-                Dependency.get(SystemUIDialogManager.class),
-                Dependency.get(BroadcastDispatcher.class),
-                Dependency.get(DialogTransitionAnimator.class),
-                null /* blurInteractor */);
-    }
 
     public static class Factory {
         private final Context mContext;
@@ -226,61 +203,41 @@ public class SystemUIDialog extends AlertDialog {
         }
     }
 
+    /**
+     * Creates a new SystemUI dialog. This should only be called from a factory. Custom
+     * implementations should create a {@link DialogDelegate} instead of subclassing this.
+     *
+     * @param context the context for the dialog.
+     * @param theme the theme for the dialog.
+     * @param dismissOnDeviceLock whether the dialog should be dismissed when the device is locked.
+     * @param refreshBackgroundOnThemeChange whether the dialog background should be refreshed when
+     *                                       the theme changes between light and dark mode. Note,
+     *                                       when set to `true` the content of the dialog should
+     *                                       also handle the configuration change. Composables
+     *                                       usually handle this by default, but Views may need a
+     *                                       manual update.
+     * @param dialogManager the dialog manager.
+     * @param broadcastDispatcher the dispatcher to register broadcast receivers on.
+     * @param dialogTransitionAnimator the transition animator, enables a custom animation when
+     *                                 showing the dialog from a view.
+     * @param blurInteractor the interactor for the blur state for the window.
+     * @param delegate the delegate that enables customizing the dialog, and receives callbacks from
+     *                 the dialog.
+     * @param shouldAcsdDismissDialog whether the dialog should be dismissed when
+     *                                {@link Intent#ACTION_CLOSE_SYSTEM_DIALOGS} is received. Only
+     *                                takes effect if {@code dismissOnDeviceLock} is also set.
+     * @param isTransient whether the dialog is transient, meaning it passes through touches, and
+     *                    will take care of dismissing itself.
+     */
     public SystemUIDialog(
-            Context context,
-            int theme,
-            boolean dismissOnDeviceLock,
-            SystemUIDialogManager dialogManager,
-            BroadcastDispatcher broadcastDispatcher,
-            DialogTransitionAnimator dialogTransitionAnimator,
-            WindowRootViewBlurInteractor blurInteractor) {
-        this(
-                context,
-                theme,
-                dismissOnDeviceLock,
-                false /* refreshBackgroundOnThemeChange */,
-                dialogManager,
-                broadcastDispatcher,
-                dialogTransitionAnimator,
-                blurInteractor,
-                new DialogDelegate<>() {
-                },
-                /* shouldAcsdDismissDialog= */ true,
-                /* isTransient= */ false);
-    }
-
-    public SystemUIDialog(
-            Context context,
-            int theme,
-            boolean dismissOnDeviceLock,
-            SystemUIDialogManager dialogManager,
-            BroadcastDispatcher broadcastDispatcher,
-            DialogTransitionAnimator dialogTransitionAnimator,
-            WindowRootViewBlurInteractor blurInteractor,
-            Delegate delegate) {
-        this(
-                context,
-                theme,
-                dismissOnDeviceLock,
-                false /* refreshBackgroundOnThemeChange */,
-                dialogManager,
-                broadcastDispatcher,
-                dialogTransitionAnimator,
-                blurInteractor,
-                delegate,
-                /* shouldAcsdDismissDialog= */ true,
-                /* isTransient= */ false);
-    }
-
-    public SystemUIDialog(
-            Context context,
-            int theme,
+            @NonNull Context context,
+            @StyleRes int theme,
             boolean dismissOnDeviceLock,
             boolean refreshBackgroundOnThemeChange,
-            SystemUIDialogManager dialogManager,
-            BroadcastDispatcher broadcastDispatcher,
-            DialogTransitionAnimator dialogTransitionAnimator,
-            WindowRootViewBlurInteractor blurInteractor,
+            @NonNull SystemUIDialogManager dialogManager,
+            @NonNull BroadcastDispatcher broadcastDispatcher,
+            @NonNull DialogTransitionAnimator dialogTransitionAnimator,
+            @NonNull WindowRootViewBlurInteractor blurInteractor,
             DialogDelegate<SystemUIDialog> delegate,
             boolean shouldAcsdDismissDialog,
             boolean isTransient) {
@@ -581,7 +538,7 @@ public class SystemUIDialog extends AlertDialog {
         dialog.getWindow().setElevation(0);
     }
 
-    @Nullable
+    @NonNull
     public WindowRootViewBlurInteractor getBlurInteractor() {
         return mBlurInteractor;
     }
@@ -818,7 +775,7 @@ public class SystemUIDialog extends AlertDialog {
     }
 
     /** Empty view, used only to receive configuration changes. */
-    static final class ConfigurationListenerView extends View {
+    private static final class ConfigurationListenerView extends View {
 
         /** The callback to be invoked when the configuration changes. */
         @NonNull
