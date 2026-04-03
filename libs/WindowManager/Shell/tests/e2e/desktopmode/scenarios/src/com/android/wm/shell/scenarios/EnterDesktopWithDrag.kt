@@ -19,7 +19,11 @@ package com.android.wm.shell.scenarios
 import android.app.ActivityOptions
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
+import android.view.Display.DEFAULT_DISPLAY
+import com.android.window.flags.Flags
+import com.android.wm.shell.Utils
 import org.junit.After
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -34,6 +38,13 @@ constructor(
 
     @Before
     fun setup() {
+        // Entering desktop mode with drag doesn't work with the fullscreen window control
+        // TODO(b/499840635): Update tests to check the new behavior
+        Assume.assumeFalse(
+            Utils.isInDesktopFirstMode(wmHelper, DEFAULT_DISPLAY) &&
+                Flags.enableFullscreenWindowControls()
+        )
+
         testApp.launchViaIntent(
             wmHelper,
             options =
