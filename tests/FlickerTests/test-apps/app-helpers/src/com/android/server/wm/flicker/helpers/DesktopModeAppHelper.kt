@@ -209,8 +209,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             ?: error("Unable to find resource $MAXIMIZE_BUTTON_VIEW\n")
     }
 
-    /** Maximize a given app to fill the stable bounds. */
-    fun maximiseDesktopApp(
+    /** Toggle the maximize state of a given app. If maximized, restores to windowed. If windowed, maximizes. */
+    fun toggleDesktopAppMaximizeState(
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
         trigger: MaximizeDesktopAppTrigger = MaximizeDesktopAppTrigger.LAYOUT_MENU,

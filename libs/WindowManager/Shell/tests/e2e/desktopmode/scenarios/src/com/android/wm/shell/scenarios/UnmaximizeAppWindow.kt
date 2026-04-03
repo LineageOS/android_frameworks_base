@@ -53,13 +53,13 @@ abstract class UnmaximizeAppWindow(
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
         // Press the buttonn once to setup app window to be maximized already
-        testApp.maximiseDesktopApp(wmHelper, device)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device)
     }
 
     @Test
     open fun unmaximizeAppWindow() {
         // Re-press button to exit maximized state
-        testApp.maximiseDesktopApp(wmHelper, device)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device)
     }
 
     @After

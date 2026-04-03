@@ -46,7 +46,7 @@ abstract class ShowAppDialogInDesktopMode(val rotation: Rotation = Rotation.ROTA
         browserDesktopAppHelper.enterDesktopMode(wmHelper, device)
         // Maximize app windows to see the full menu view, clickAddToHomeScreenInMenu() with
         // scrolling is unreliable.
-        browserDesktopAppHelper.maximiseDesktopApp(
+        browserDesktopAppHelper.toggleDesktopAppMaximizeState(
             wmHelper,
             device,
             DesktopModeAppHelper.MaximizeDesktopAppTrigger.KEYBOARD_SHORTCUT,

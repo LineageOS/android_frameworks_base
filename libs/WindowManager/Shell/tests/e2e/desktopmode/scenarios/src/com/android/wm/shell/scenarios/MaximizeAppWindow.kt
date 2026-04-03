@@ -55,7 +55,7 @@ abstract class MaximizeAppWindow(
 
     @Test
     open fun maximizeAppWindow() {
-        testApp.maximiseDesktopApp(wmHelper, device, trigger)
+        testApp.toggleDesktopAppMaximizeState(wmHelper, device, trigger)
     }
 
     @After
