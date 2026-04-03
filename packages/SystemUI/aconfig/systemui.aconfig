@@ -1583,13 +1583,6 @@ flag {
 }
 
 flag {
-    name: "show_locked_by_your_watch_keyguard_indicator"
-    namespace: "systemui"
-    description: "Show a Locked by your watch indicator on the keyguard when the device is locked by the watch."
-    bug: "387322459"
-}
-
-flag {
    name: "sim_pin_bouncer_reset"
    namespace: "systemui"
    description: "The SIM PIN bouncer does not close after unlocking"

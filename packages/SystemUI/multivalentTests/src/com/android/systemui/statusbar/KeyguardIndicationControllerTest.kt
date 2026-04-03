@@ -1882,7 +1882,6 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SHOW_LOCKED_BY_YOUR_WATCH_KEYGUARD_INDICATOR)
     fun updateWatchDisconnectedMessage_whenNotLockedWatchDisconnect_doesNotShowMsg() {
         createController()
         mController.setVisible(true)
@@ -1894,9 +1893,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SHOW_LOCKED_BY_YOUR_WATCH_KEYGUARD_INDICATOR)
     fun updateWatchDisconnectedMessage_whenLockedWatchDisconnect_noSkipBouncer_showsMsg() {
-        assertTrue(Flags.showLockedByYourWatchKeyguardIndicator())
         whenever(mKeyguardUpdateMonitor.getUserCanSkipBouncer(this.currentUser)).thenReturn(false)
         createController()
         mController.mDeviceEntryBiometricSettingsInteractorCallback.accept(
