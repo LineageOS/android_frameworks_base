@@ -113,7 +113,7 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
 
     @Override
     public Set<PublishedContextHint> getInterestedHintClusters(
-            Set<PublishedContextHint> allContextHints, Set<UUID> seenIDs, boolean isFirstRun) {
+            Set<PublishedContextHint> allContextHints, Set<UUID> seenIDs) {
         if (mFilter == null) {
             return null;
         } else {

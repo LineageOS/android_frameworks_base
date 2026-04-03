@@ -271,16 +271,14 @@ public final class RefinerWorkflow {
     }
 
     private void runPassOnSingleRefiner(Refiner refiner) {
-        // If we don't have a set yet, then the refiner hasn't been run yet for this session.
-        final boolean isFirstRun = !mSeenHintIds.containsKey(refiner);
-
         // Get the list of hint IDs this refiner has seen or create a new one.
-        final Set<UUID> seenIds = isFirstRun ? new HashSet<>() : mSeenHintIds.get(refiner);
+        mSeenHintIds.putIfAbsent(refiner, new HashSet<>());
+        final Set<UUID> seenIds = mSeenHintIds.get(refiner);
 
         // Ask the refiner's filter for the clusters of hints that the refiner wants as input.
         // If this is null then we skip the refiner.
         final Set<PublishedContextHint> interestedHints =
-                refiner.getInterestedHintClusters(mAllHints, seenIds, isFirstRun);
+                refiner.getInterestedHintClusters(mAllHints, seenIds);
 
         // If the refiner isn't interested in any clusters, skip it.
         if (interestedHints == null || interestedHints.isEmpty()) {
@@ -299,12 +297,6 @@ public final class RefinerWorkflow {
             for (PublishedContextHint hint : interestedHints) {
                 Slog.d(TAG, "    Hint: " + hint);
             }
-        }
-
-        // Store the set of hint IDs seen by this refiner. This indicates that the refiner has
-        // been run at least once in this workflow.
-        if (isFirstRun) {
-            mSeenHintIds.put(refiner, seenIds);
         }
 
         // Add all of the interesting hints' IDs to the set of IDs this refiner has seen.

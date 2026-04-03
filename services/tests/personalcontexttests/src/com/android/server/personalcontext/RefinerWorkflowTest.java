@@ -17,7 +17,6 @@
 package com.android.server.personalcontext;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -81,7 +80,7 @@ public class RefinerWorkflowTest {
                 return result;
             }
         })
-                .when(refiner).getInterestedHintClusters(any(), any(), anyBoolean());
+                .when(refiner).getInterestedHintClusters(any(), any());
 
         return refiner;
     }
