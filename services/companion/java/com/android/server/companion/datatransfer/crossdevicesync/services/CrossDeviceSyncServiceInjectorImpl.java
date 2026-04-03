@@ -107,19 +107,21 @@ public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServic
         mGlobalStorage = new SqliteStorage(context, GLOBAL_DATABASE_NAME);
         StringConverter stringConverter = new StringConverter();
 
+        DelayedExecutor mainDelayedExecutor =
+                new HandlerDelayedExecutorImpl(new Handler(Looper.getMainLooper()));
+
         SharedDataStoreHandle.Factory sharedDataStoreHandleFactory =
                 new SharedDataStoreHandleFactory(
                         new DeviceNodeIdProviderImpl(sharedPreferences),
                         mGlobalStorage,
                         frameworkStatsLogProxy,
-                        timestampProvider);
+                        timestampProvider,
+                        mainDelayedExecutor,
+                        clock);
 
         Object networkLock = new Object();
         CompanionDeviceManagerProxy companionDeviceManagerProxy =
                 new CompanionDeviceManagerProxyImpl(context);
-
-        DelayedExecutor mainDelayedExecutor =
-                new HandlerDelayedExecutorImpl(new Handler(Looper.getMainLooper()));
 
         CompanionActionController companionActionController =
                 new CompanionActionControllerImpl(

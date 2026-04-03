@@ -582,4 +582,25 @@ public final class SqliteStorageTest {
         assertThat(isFutureFailed(mSqliteStorage.runInIoThread(() -> {}))).isTrue();
         assertThat(isFutureFailed(mSqliteStorage.submitToIoThread(() -> true))).isTrue();
     }
+
+    @Test
+    public void testOpenCloseReferenceCounting() {
+        mSqliteStorage.runInIoThread(
+                () -> {
+                    // Open count 2 (first open() is from setup())
+                    mSqliteStorage.open();
+
+                    assertThat(mSqliteStorage.isOpen()).isTrue();
+
+                    // Open count 1
+                    mSqliteStorage.close();
+
+                    assertThat(mSqliteStorage.isOpen()).isTrue();
+
+                    // Open count 0
+                    mSqliteStorage.close();
+
+                    assertThat(mSqliteStorage.isOpen()).isFalse();
+                });
+    }
 }

@@ -18,6 +18,8 @@ package com.android.server.companion.datatransfer.crossdevicesync.data;
 
 import android.annotation.NonNull;
 
+import com.android.server.companion.datatransfer.crossdevicesync.common.Clock;
+import com.android.server.companion.datatransfer.crossdevicesync.common.DelayedExecutor;
 import com.android.server.companion.datatransfer.crossdevicesync.common.FrameworkStatsLogProxy;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.StorageNamespaceDecorator;
@@ -31,16 +33,22 @@ public class SharedDataStoreHandleFactory implements SharedDataStoreHandle.Facto
     private final IStorage mGlobalStorage;
     private final FrameworkStatsLogProxy mFrameworkStatsLogProxy;
     private final TimestampProvider mTimestampProvider;
+    private final DelayedExecutor mDelayedExecutor;
+    private final Clock mClock;
 
     public SharedDataStoreHandleFactory(
             DeviceNodeIdProvider deviceNodeIdProvider,
             IStorage globalStorage,
             FrameworkStatsLogProxy frameworkStatsLogProxy,
-            TimestampProvider timestampProvider) {
+            TimestampProvider timestampProvider,
+            DelayedExecutor delayedExecutor,
+            Clock clock) {
         mDeviceNodeIdProvider = deviceNodeIdProvider;
         mGlobalStorage = globalStorage;
         mFrameworkStatsLogProxy = frameworkStatsLogProxy;
         mTimestampProvider = timestampProvider;
+        mDelayedExecutor = delayedExecutor;
+        mClock = clock;
     }
 
     /**
@@ -76,7 +84,9 @@ public class SharedDataStoreHandleFactory implements SharedDataStoreHandle.Facto
                                 converter,
                                 schemaProvider,
                                 schemaUpgradeHelper,
-                                dataStoreHandle);
+                                dataStoreHandle,
+                                mDelayedExecutor,
+                                mClock);
 
         return new DefaultSharedDataStoreHandle<>(
                 name, lock, mDeviceNodeIdProvider, storage, dataStoreFactory);
