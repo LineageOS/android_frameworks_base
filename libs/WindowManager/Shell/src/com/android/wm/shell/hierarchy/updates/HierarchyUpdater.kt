@@ -296,7 +296,7 @@ class HierarchyUpdater(
             Container(token, TaskContainerProperties(appearedInfo.taskInfo)).apply {
                 this.name += " ($name)"
                 parent = parentContainer
-                leash = appearedInfo.leash
+                leash = SurfaceControl(appearedInfo.leash, "HierarchyUpdater.handleCreateRootTask")
                 props.config.setTo(appearedInfo.taskInfo.configuration)
                 if (mode != null) {
                     this.mode = mode

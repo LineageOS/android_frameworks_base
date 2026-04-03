@@ -52,13 +52,11 @@ open class Container(
     var name = "${name ?: props.getTypeName()} ${tokenToString(token)}"
 
     // The actual SurfaceControl for this container. For containers that have corresponding WM
-    // containers, then this leash is provided by WM via transitions. Otherwise the creator of
-    // the shell-only container is responsible for managing this surface.
+    // containers, then this leash is provided by WM via transitions and must be copied (transition
+    // leashes are released after use). Otherwise the creator of the shell-only container is
+    // responsible for managing this surface.
     var leash = NULL_SURFACE
         get() {
-            if (field === NULL_SURFACE) {
-                throw UninitializedPropertyAccessException("Expected leash to be set on $token")
-            }
             return field
         }
 
@@ -181,8 +179,11 @@ open class Container(
         }
 
         updateSurfaceFromPropertyChanges()
-        // Update the leash
-        leash = change.leash
+        // Update the leash, we make a copy otherwise the transition system will release the surface
+        // after the transition plays
+        // TODO: Still need to clean up the last copy when the container is no longer used
+        leash.release()
+        leash = SurfaceControl(change.leash, "Container.updateFromWindowChange")
 
         // Update shell-only container's configurations as necessary
         for (child in children) {
