@@ -17,13 +17,19 @@
 package com.android.systemui.qs.tiles.impl.ime.domain.interactor
 
 import android.content.Context
+import android.content.Intent
+import android.os.UserHandle
+import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import com.android.systemui.animation.Expandable
 import com.android.systemui.inputmethod.data.repository.InputMethodRepository
 import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
+import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.impl.ime.domain.model.ImeTileModel
+import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 
@@ -33,10 +39,11 @@ constructor(
     @param:ShadeDisplayAware private val context: Context,
     private val inputMethodRepository: InputMethodRepository,
     private val panelInteractor: PanelInteractor,
+    private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
 ) : QSTileUserActionInteractor<ImeTileModel> {
     override suspend fun handleInput(input: QSTileInput<ImeTileModel>) {
-        when (input.action) {
-            is QSTileUserAction.Click -> handleClick()
+        when (val action = input.action) {
+            is QSTileUserAction.Click -> handleClick(action.expandable, input.user)
             is QSTileUserAction.LongClick -> {
                 // TODO(b/501281399): Implement long-click behaviours.
             }
@@ -44,7 +51,20 @@ constructor(
         }
     }
 
-    suspend fun handleClick() {
+    suspend fun handleClick(expandable: Expandable?, user: UserHandle) {
+        val shouldOpenSettingsInstead =
+            context.resources.getBoolean(R.bool.config_openSettingsOnImeQuickSettingsTileActivation)
+
+        if (shouldOpenSettingsInstead) {
+            // Try to open the language settings page for the currently selected IME. Otherwise,
+            // fall back to the overall IME settings page.
+            val intent =
+                inputMethodRepository.getCurrentImeLanguageSettingsIntent(user)
+                    ?: Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+            qsTileIntentUserActionHandler.handle(expandable, intent)
+            return
+        }
+
         // TODO: b/498806159 - Embed InputMethodPicker's composables as ImeTile's detail view in
         // QuickSettings, instead of showing it as a separate SystemUI Dialog.
         inputMethodRepository.showInputMethodPicker(

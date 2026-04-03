@@ -112,6 +112,13 @@ interface InputMethodRepository {
      */
     // TODO: b/496501764 - Remove unused "displayId" param.
     suspend fun hideInputMethodPicker(displayId: Int)
+
+    /**
+     * Returns the language settings intent for the currently selected input method.
+     *
+     * @param user The user to query.
+     */
+    suspend fun getCurrentImeLanguageSettingsIntent(user: UserHandle): android.content.Intent?
 }
 
 @SysUISingleton
@@ -225,6 +232,16 @@ constructor(
         withContext(backgroundDispatcher) {
             inputMethodManager.hideInputMethodPickerFromSystem(displayId)
         }
+    }
+
+    override suspend fun getCurrentImeLanguageSettingsIntent(
+        user: UserHandle
+    ): android.content.Intent? {
+        val selectedIme =
+            withContext(backgroundDispatcher) {
+                inputMethodManager.getCurrentInputMethodInfoAsUser(user)
+            }
+        return selectedIme?.createImeLanguageSettingsActivityIntent()
     }
 
     /**
