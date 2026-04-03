@@ -509,8 +509,6 @@ class MultiDisplayVeiledResizeTaskPositioner(
                     )
                 )
             }
-
-            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
         }
 
         ctrlType = DragPositioningCallback.CTRL_TYPE_UNDEFINED

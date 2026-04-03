@@ -192,7 +192,6 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
         } else if (mCtrlType == CTRL_TYPE_UNDEFINED) {
             DragPositioningCallbackUtility.updateTaskBounds(mRepositionTaskBounds,
                     mTaskBoundsAtDragStart, mRepositionStartPoint, x, y);
-            mInteractionJankMonitor.end(CUJ_DESKTOP_MODE_DRAG_WINDOW);
         }
 
         mTaskBoundsAtDragStart.setEmpty();
