@@ -257,6 +257,41 @@ public class MultisensoryServiceScopeTest {
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
 
+    @Test
+    public void registerRemotePlayer_capabilitiesAreQueried() throws RemoteException {
+        int capability = MultisensoryRemotePlayerScope.CAPABILITY_FLAG_SUPPORTS_SESSIONS;
+        mRemotePlayer.setCapability(capability);
+        mUnderTest.registerRemotePlayer(mRemotePlayer);
+
+        mRemotePlayer.triggerCapabilitiesUpdated();
+
+        assertTrue(mUnderTest.isRemoteCapabilitySupported(capability));
+    }
+
+    @Test
+    public void registerRemotePlayer_whenRemoteIsDropped_capabilitiesAreMostRecent()
+            throws RemoteException {
+        // Two remote players where the original player supports the sessions' capability but the
+        // backup player does not
+        int capability = MultisensoryRemotePlayerScope.CAPABILITY_FLAG_SUPPORTS_SESSIONS;
+        FakeMultisensoryPlayer backupPlayer = new FakeMultisensoryPlayer();
+        mRemotePlayer.setCapability(capability);
+
+        // When the original player is registered but is dropped
+        mUnderTest.registerRemotePlayer(mRemotePlayer);
+        mRemotePlayer.triggerBinderDied();
+
+        // When the backup player is registered due to the crash
+        mUnderTest.registerRemotePlayer(backupPlayer);
+
+        // In the race condition, the dropped player reports its capabilities
+        mRemotePlayer.triggerCapabilitiesUpdated();
+
+        // Then, the callback from the dropped player is ignored and the current remote player does
+        // not support the sessions' capability, reflecting the state of the most recent player.
+        assertFalse(mUnderTest.isRemoteCapabilitySupported(capability));
+    }
+
     private void initializeScope() {
         Context testContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
         VibratorManager vibratorManager = testContext.getSystemService(VibratorManager.class);
