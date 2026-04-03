@@ -722,6 +722,28 @@ public final class MediaRoute2Info implements Parcelable {
     @FlaggedApi(FLAG_ENABLE_BUILT_IN_SPEAKER_ROUTE_SUITABILITY_STATUSES)
     public @interface SuitabilityStatus {}
 
+    /**
+     * Indicates whether a route is public or has a package allowlist (possibly also allowing
+     * privileged routers).
+     *
+     * @hide
+     */
+    @IntDef(
+            value = {
+                    VISIBILITY_PUBLIC,
+                    VISIBILITY_RESTRICTED_TO_ALLOWLIST,
+                    VISIBILITY_RESTRICTED_TO_ALLOWLIST_AND_PRIVILEGED
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    private @interface Visibility {}
+
+    /** @hide */
+    public static final int VISIBILITY_PUBLIC = 0;
+    /** @hide */
+    public static final int VISIBILITY_RESTRICTED_TO_ALLOWLIST = 1;
+    /** @hide */
+    public static final int VISIBILITY_RESTRICTED_TO_ALLOWLIST_AND_PRIVILEGED = 2;
+
     private final String mId;
     private final CharSequence mName;
     private final List<String> mFeatures;
@@ -744,9 +766,8 @@ public final class MediaRoute2Info implements Parcelable {
     private final Set<String> mDeduplicationIds;
     private final Bundle mExtras;
     private final String mProviderId;
-    private final boolean mIsVisibilityRestricted;
+    @Visibility private final int mVisibility;
     private final Set<String> mAllowedPackages;
-    private final boolean mAlsoAllowPrivilegedPackages;
     private final List<Set<String>> mRequiredPermissions;
     @SuitabilityStatus private final int mSuitabilityStatus;
     private Set<String> mTemporaryVisibilityPackages;
@@ -772,9 +793,8 @@ public final class MediaRoute2Info implements Parcelable {
         mDeduplicationIds = builder.mDeduplicationIds;
         mExtras = builder.mExtras;
         mProviderId = builder.mProviderId;
-        mIsVisibilityRestricted = builder.mIsVisibilityRestricted;
+        mVisibility = builder.mVisibility;
         mAllowedPackages = builder.mAllowedPackages;
-        mAlsoAllowPrivilegedPackages = builder.mAlsoAllowPrivilegedPackages;
         mSuitabilityStatus = builder.mSuitabilityStatus;
         mRequiredPermissions = List.copyOf(builder.mRequiredPermissions);
         mTemporaryVisibilityPackages = builder.mTemporaryVisibilityPackages;
@@ -806,9 +826,8 @@ public final class MediaRoute2Info implements Parcelable {
         mDeduplicationIds = Set.of(in.readStringArray());
         mExtras = in.readBundle();
         mProviderId = in.readString();
-        mIsVisibilityRestricted = in.readBoolean();
+        mVisibility = in.readInt();
         mAllowedPackages = Set.of(in.createString8Array());
-        mAlsoAllowPrivilegedPackages = in.readBoolean();
         ArrayList<Set<String>> requiredPermissions = new ArrayList<>();
         int numRequiredPermissionSets = in.readInt();
         for (int i = 0; i < numRequiredPermissionSets; i++) {
@@ -1118,7 +1137,7 @@ public final class MediaRoute2Info implements Parcelable {
      * @hide
      */
     public boolean isPublic() {
-        return !mIsVisibilityRestricted && mRequiredPermissions.isEmpty();
+        return mVisibility == VISIBILITY_PUBLIC && mRequiredPermissions.isEmpty();
     }
 
     /**
@@ -1127,7 +1146,7 @@ public final class MediaRoute2Info implements Parcelable {
      * @hide
      */
     public boolean isVisibleTo(@NonNull String packageName) {
-        return !mIsVisibilityRestricted
+        return mVisibility == VISIBILITY_PUBLIC
                 || TextUtils.equals(getProviderPackageName(), packageName)
                 || mAllowedPackages.contains(packageName)
                 || mTemporaryVisibilityPackages.contains(packageName);
@@ -1137,9 +1156,9 @@ public final class MediaRoute2Info implements Parcelable {
      * @hide
      */
     public boolean isVisibleTo(@NonNull String packageName, boolean callerIsPrivileged) {
-        // TODO(b/426044649) - see the comment above on the mAlsoAllowPrivilegedPackages member
-        //  variable when removing the enableRouteVisibilityControlApi flag.
-        return isVisibleTo(packageName) || (callerIsPrivileged && mAlsoAllowPrivilegedPackages)
+        return isVisibleTo(packageName)
+                || (callerIsPrivileged
+                && mVisibility == VISIBILITY_RESTRICTED_TO_ALLOWLIST_AND_PRIVILEGED)
                 || mTemporaryVisibilityPackages.contains(packageName);
     }
 
@@ -1236,9 +1255,8 @@ public final class MediaRoute2Info implements Parcelable {
         pw.println(indent + "mDeduplicationIds=" + mDeduplicationIds);
         pw.println(indent + "mExtras=" + mExtras);
         pw.println(indent + "mProviderId=" + mProviderId);
-        pw.println(indent + "mIsVisibilityRestricted=" + mIsVisibilityRestricted);
+        pw.println(indent + "mVisibility=" + mVisibility);
         pw.println(indent + "mAllowedPackages=" + mAllowedPackages);
-        pw.println(indent + "mAlsoAllowPrivilegedPackages=" + mAlsoAllowPrivilegedPackages);
         pw.println(indent + "mSuitabilityStatus=" + mSuitabilityStatus);
         pw.println(indent + "mRequiredPermissions=" + mRequiredPermissions);
     }
@@ -1277,9 +1295,8 @@ public final class MediaRoute2Info implements Parcelable {
                 && Objects.equals(mAddress, other.mAddress)
                 && Objects.equals(mDeduplicationIds, other.mDeduplicationIds)
                 && Objects.equals(mProviderId, other.mProviderId)
-                && (mIsVisibilityRestricted == other.mIsVisibilityRestricted)
+                && (mVisibility == other.mVisibility)
                 && Objects.equals(mAllowedPackages, other.mAllowedPackages)
-                && mAlsoAllowPrivilegedPackages == other.mAlsoAllowPrivilegedPackages
                 && Objects.equals(mRequiredPermissions, other.mRequiredPermissions)
                 && mSuitabilityStatus == other.mSuitabilityStatus
                 && Objects.equals(mTemporaryVisibilityPackages, other.mTemporaryVisibilityPackages);
@@ -1308,9 +1325,8 @@ public final class MediaRoute2Info implements Parcelable {
                 mAddress,
                 mDeduplicationIds,
                 mProviderId,
-                mIsVisibilityRestricted,
+                mVisibility,
                 mAllowedPackages,
-                mAlsoAllowPrivilegedPackages,
                 mRequiredPermissions,
                 mSuitabilityStatus);
     }
@@ -1352,12 +1368,10 @@ public final class MediaRoute2Info implements Parcelable {
                 .append(String.join(",", getDeduplicationIds()))
                 .append(", providerId=")
                 .append(getProviderId())
-                .append(", isVisibilityRestricted=")
-                .append(mIsVisibilityRestricted)
+                .append(", visibility=")
+                .append(mVisibility)
                 .append(", allowedPackages=")
                 .append(String.join(",", mAllowedPackages))
-                .append(", alsoAllowPrivilegedPackages=")
-                .append(mAlsoAllowPrivilegedPackages)
                 .append(", mRequiredPermissions=")
                 .append(
                         mRequiredPermissions.stream()
@@ -1396,9 +1410,8 @@ public final class MediaRoute2Info implements Parcelable {
         dest.writeStringArray(mDeduplicationIds.toArray(new String[mDeduplicationIds.size()]));
         dest.writeBundle(mExtras);
         dest.writeString(mProviderId);
-        dest.writeBoolean(mIsVisibilityRestricted);
+        dest.writeInt(mVisibility);
         dest.writeString8Array(mAllowedPackages.toArray(new String[0]));
-        dest.writeBoolean(mAlsoAllowPrivilegedPackages);
         dest.writeInt(mRequiredPermissions.size());
         for (Set<String> permissionSet : mRequiredPermissions) {
             dest.writeString8Array(permissionSet.toArray(new String[0]));
@@ -1583,14 +1596,8 @@ public final class MediaRoute2Info implements Parcelable {
         private Set<String> mDeduplicationIds;
         private Bundle mExtras;
         private String mProviderId;
-        private boolean mIsVisibilityRestricted;
+        @Visibility private int mVisibility;
         private Set<String> mAllowedPackages;
-        // TODO(b/426044649) - when cleaning up the FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API flag,
-        //  coalesce the mIsVisibilityRestricted and mAlsoAllowPrivilegedPackages booleans into an
-        //  IntDef with the following 3 states:
-        //    VISIBILITY_PUBLIC, VISIBILITY_RESTRICTED_TO_ALLOWLIST, and
-        //    VISIBILITY_RESTRICTED_TO_ALLOWLIST_AND_PRIVILEGED
-        private boolean mAlsoAllowPrivilegedPackages;
         private List<Set<String>> mRequiredPermissions;
         private Set<String> mTemporaryVisibilityPackages;
         @SuitabilityStatus private int mSuitabilityStatus;
@@ -1618,6 +1625,7 @@ public final class MediaRoute2Info implements Parcelable {
             mDeduplicationIds = Set.of();
             mAllowedPackages = Set.of();
             mSuitabilityStatus = SUITABILITY_STATUS_SUITABLE_FOR_DEFAULT_TRANSFER;
+            mVisibility = VISIBILITY_PUBLIC;
             mRequiredPermissions = List.of();
             mTemporaryVisibilityPackages = Set.of();
         }
@@ -1668,9 +1676,8 @@ public final class MediaRoute2Info implements Parcelable {
                 mExtras = new Bundle(routeInfo.mExtras);
             }
             mProviderId = routeInfo.mProviderId;
-            mIsVisibilityRestricted = routeInfo.mIsVisibilityRestricted;
+            mVisibility = routeInfo.mVisibility;
             mAllowedPackages = routeInfo.mAllowedPackages;
-            mAlsoAllowPrivilegedPackages = routeInfo.mAlsoAllowPrivilegedPackages;
             mSuitabilityStatus = routeInfo.mSuitabilityStatus;
             mRequiredPermissions = routeInfo.mRequiredPermissions;
             mTemporaryVisibilityPackages = routeInfo.mTemporaryVisibilityPackages;
@@ -1941,9 +1948,8 @@ public final class MediaRoute2Info implements Parcelable {
          */
         @NonNull
         public Builder setVisibilityPublic() {
-            mIsVisibilityRestricted = false;
+            mVisibility = VISIBILITY_PUBLIC;
             mAllowedPackages = Set.of();
-            mAlsoAllowPrivilegedPackages = false;
             mRequiredPermissions = List.of();
             return this;
         }
@@ -1963,10 +1969,7 @@ public final class MediaRoute2Info implements Parcelable {
          */
         @NonNull
         public Builder setVisibilityRestricted(@NonNull Set<String> allowedPackages) {
-            mIsVisibilityRestricted = true;
-            mAllowedPackages = Set.copyOf(allowedPackages);
-            mAlsoAllowPrivilegedPackages = false;
-            return this;
+            return setVisibilityRestricted(allowedPackages, /* alsoAllowPrivileged= */ false);
         }
 
         /**
@@ -1982,11 +1985,12 @@ public final class MediaRoute2Info implements Parcelable {
         @SuppressLint("MissingGetterMatchingBuilder")
         public Builder setVisibilityRestricted(@NonNull Set<String> allowedPackages,
                 boolean alsoAllowPrivileged) {
-            // TODO(b/426044649) - when cleaning up the FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API
-            // flag, make the other version of setVisibilityRestricted call through to this one.
-            mIsVisibilityRestricted = true;
+            if (alsoAllowPrivileged) {
+                mVisibility = VISIBILITY_RESTRICTED_TO_ALLOWLIST_AND_PRIVILEGED;
+            } else {
+                mVisibility = VISIBILITY_RESTRICTED_TO_ALLOWLIST;
+            }
             mAllowedPackages = Set.copyOf(allowedPackages);
-            mAlsoAllowPrivilegedPackages = alsoAllowPrivileged;
             return this;
         }
 
