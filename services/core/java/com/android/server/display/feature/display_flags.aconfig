@@ -367,3 +367,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "update_increase_brightness_ramp_speed"
+    namespace: "display_manager"
+    description: "Updates the brightness ramp increase max idle millis, so brightness ramp is faster"
+    bug: "488510379"
+}
