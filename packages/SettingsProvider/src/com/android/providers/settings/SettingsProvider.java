@@ -4403,7 +4403,7 @@ public class SettingsProvider extends ContentProvider {
 
         @VisibleForTesting
         final class UpgradeController {
-            private static final int SETTINGS_VERSION = 236;
+            private static final int SETTINGS_VERSION = 237;
 
             private final int mUserId;
             private final int mDeviceId;
@@ -7083,6 +7083,24 @@ public class SettingsProvider extends ContentProvider {
                         }
                     }
                     currentVersion = 236;
+                }
+
+                if (currentVersion == 236) {
+                    // Version 237: Migrate keyboard_vibration_enabled to
+                    // keyboard_vibration_intensity
+                    final Setting keyboardVibrationEnabled =
+                            systemSettings.getSettingLocked(
+                                    Settings.System.KEYBOARD_VIBRATION_ENABLED);
+                    if (!keyboardVibrationEnabled.isNull()) {
+                        int intensity = "1".equals(keyboardVibrationEnabled.getValue()) ? 2 : 0;
+                        systemSettings.insertSettingOverrideableByRestoreLocked(
+                                Settings.System.KEYBOARD_VIBRATION_INTENSITY,
+                                Integer.toString(intensity),
+                                null,
+                                true,
+                                SettingsState.SYSTEM_PACKAGE_NAME);
+                    }
+                    currentVersion = 237;
                 }
 
                 // vXXX: Add new settings above this point.

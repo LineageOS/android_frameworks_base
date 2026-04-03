@@ -110,6 +110,9 @@ public class UpgradeControllerTest {
     @Mock
     private SettingsState.Setting mAdaptiveConnectivitySetting;
 
+    @Mock
+    private SettingsState.Setting mKeyboardVibrationEnabledSetting;
+
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
@@ -289,5 +292,39 @@ public class UpgradeControllerTest {
         verify(mSecureSettings, never()).insertSettingOverrideableByRestoreLocked(
                 eq(Settings.Secure.ADAPTIVE_CONNECTIVITY_MOBILE_NETWORK_ENABLED),
                 any(), any(), anyBoolean(), any());
+    }
+
+    @Test
+    public void testUpgrade_keyboardVibrationMigration_enabled() {
+        when(mSystemSettings.getSettingLocked(Settings.System.KEYBOARD_VIBRATION_ENABLED))
+                .thenReturn(mKeyboardVibrationEnabledSetting);
+        when(mKeyboardVibrationEnabledSetting.isNull()).thenReturn(false);
+        when(mKeyboardVibrationEnabledSetting.getValue()).thenReturn("1");
+
+        mUpgradeController.upgradeIfNeededLocked();
+
+        verify(mSystemSettings).insertSettingOverrideableByRestoreLocked(
+                eq(Settings.System.KEYBOARD_VIBRATION_INTENSITY),
+                eq("2"),
+                /* tag= */ any(),
+                /* makeDefault= */ eq(true),
+                /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
+    }
+
+    @Test
+    public void testUpgrade_keyboardVibrationMigration_disabled() {
+        when(mSystemSettings.getSettingLocked(Settings.System.KEYBOARD_VIBRATION_ENABLED))
+                .thenReturn(mKeyboardVibrationEnabledSetting);
+        when(mKeyboardVibrationEnabledSetting.isNull()).thenReturn(false);
+        when(mKeyboardVibrationEnabledSetting.getValue()).thenReturn("0");
+
+        mUpgradeController.upgradeIfNeededLocked();
+
+        verify(mSystemSettings).insertSettingOverrideableByRestoreLocked(
+                eq(Settings.System.KEYBOARD_VIBRATION_INTENSITY),
+                eq("0"),
+                /* tag= */ any(),
+                /* makeDefault= */ eq(true),
+                /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
     }
 }
