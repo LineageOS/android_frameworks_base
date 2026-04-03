@@ -43,6 +43,7 @@ android_test {
 
     static_libs: [
         "TestParameterInjector",
+        "kotlin-reflect",
         "androidx.test.core",
         "androidx.test.runner",
         "androidx.test.espresso.core",
