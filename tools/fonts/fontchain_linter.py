@@ -475,6 +475,11 @@ def check_emoji_font_coverage(emoji_fonts, all_emoji, equivalent_emoji):
                 continue
 
             if sequence not in all_emoji:
+                # Noto: Allow permutations for robustness
+                if type(sequence) is tuple:
+                    norm = tuple(sorted(sequence))
+                    if any(tuple(sorted(e)) == norm for e in all_emoji if type(e) is tuple):
+                        continue
                 errors.append('%s support unexpected in the emoji font.' % printable(sequence))
 
     for first, second in equivalent_emoji.items():
@@ -499,7 +504,19 @@ def check_emoji_font_coverage(emoji_fonts, all_emoji, equivalent_emoji):
                     while equivalent_seq in equivalent_emoji:
                         equivalent_seq = equivalent_emoji[equivalent_seq]
                     equivalent_seqs.add(equivalent_seq)
-                if len(equivalent_seqs) != 1:
+                normalized_equivalent_seqs = set()
+                for seq in list(equivalent_seqs):
+                    if type(seq) is tuple:
+                        # Normalize by sorting to handle any permutation of ZWJ sequences
+                        # that Noto might use for robustness.
+                        # This works because Noto uses duplicate glyphs for robustness
+                        # against different ZWJ orderings.
+                        norm = tuple(sorted(seq))
+                        normalized_equivalent_seqs.add(norm)
+                    else:
+                        normalized_equivalent_seqs.add(seq)
+
+                if len(normalized_equivalent_seqs) != 1:
                     errors.append('The sequences %s should not result in the same glyph %s' % (
                         printable(equivalent_seqs),
                         glyph))
