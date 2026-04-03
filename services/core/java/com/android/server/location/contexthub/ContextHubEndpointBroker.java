@@ -56,6 +56,7 @@ import android.util.SparseArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -563,22 +564,24 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
     @android.annotation.EnforcePermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
     public int registerDataFlowHostSource(DataFlowInfo info) {
         super.registerDataFlowHostSource_enforcePermission();
-        if (info == null) {
-            throw new IllegalArgumentException(
-                    "info must be provided when registering a data flow host source");
-        }
-        if (!isRegistered()) {
-            throw new IllegalStateException(
-                    "Endpoint is not registered, cannot register data flow host source");
-        }
+        try (CloseableDataFlowInfo closeableInfo = new CloseableDataFlowInfo(info)) {
+            if (info == null) {
+                throw new IllegalArgumentException(
+                        "info must be provided when registering a data flow host source");
+            }
+            if (!isRegistered()) {
+                throw new IllegalStateException(
+                        "Endpoint is not registered, cannot register data flow host source");
+            }
 
-        try {
-            return getHubInterface().registerDataFlowHostSource(mHalEndpointInfo.id, info);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        } catch (IllegalArgumentException | UnsupportedOperationException e) {
-            Log.e(TAG, "HAL exception in registerDataFlowHostSource", e);
-            throw e;
+            try {
+                return getHubInterface().registerDataFlowHostSource(mHalEndpointInfo.id, info);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            } catch (IllegalArgumentException | UnsupportedOperationException e) {
+                Log.e(TAG, "HAL exception in registerDataFlowHostSource", e);
+                throw e;
+            }
         }
     }
 
@@ -607,71 +610,108 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
             int sessionId,
             IContextHubTransactionCallback transactionCallback) {
         super.registerDataFlowOffloadSink_enforcePermission();
+        try (CloseableDataFlowSinkContext closeableContext =
+                new CloseableDataFlowSinkContext(context)) {
+            if (context == null) {
+                throw new IllegalArgumentException(
+                        "context must be provided when registering a data flow offload sink");
+            }
+            if (sink == null) {
+                throw new IllegalArgumentException(
+                        "sink must be provided when registering a data flow offload sink");
+            }
+            if (callback == null) {
+                throw new IllegalArgumentException(
+                        "callback must be provided when registering a data flow offload sink");
+            }
+            if (!hasEndpointPermissions(sink)) {
+                throw new SecurityException(
+                        "Insufficient permission to register a data flow offload sink: " + sink);
+            }
+            PccAccessList.getInstance().maybeNotePccAccessForEndpoint(mUid, sink);
 
-        if (context == null) {
-            throw new IllegalArgumentException(
-                    "context must be provided when registering a data flow offload sink");
-        }
-        if (sink == null) {
-            throw new IllegalArgumentException(
-                    "sink must be provided when registering a data flow offload sink");
-        }
-        if (callback == null) {
-            throw new IllegalArgumentException(
-                    "callback must be provided when registering a data flow offload sink");
-        }
-        if (!hasEndpointPermissions(sink)) {
-            throw new SecurityException(
-                    "Insufficient permission to register a data flow offload sink: " + sink);
-        }
-        PccAccessList.getInstance().maybeNotePccAccessForEndpoint(mUid, sink);
+            if (Flags.fmcqShareDataFlowMessageFix() && msg != null) {
+                // The incoming message is forced to be reliable since we utilize the transaction
+                // callback to notify the client when the message has been delivered and the sink
+                // has been registered.
+                msg.setIsResponseRequired(true);
+            }
+            Message halMessage = (msg != null) ? ContextHubServiceUtil.createHalMessage(msg) : null;
 
-        if (Flags.fmcqShareDataFlowMessageFix() && msg != null) {
-            // The incoming message is forced to be reliable since we utilize the transaction
-            // callback to notify the client when the message has been delivered and the sink
-            // has been registered.
-            msg.setIsResponseRequired(true);
-        }
-        Message halMessage = (msg != null) ? ContextHubServiceUtil.createHalMessage(msg) : null;
+            DataFlowSinkRegistrationParams params = new DataFlowSinkRegistrationParams();
+            params.context = context;
+            params.sinkId = ContextHubServiceUtil.convertHalEndpointInfo(sink).id;
+            params.sourceId = mHalEndpointInfo.id;
+            params.msg = halMessage;
+            params.sessionId = sessionId;
+            Binder.allowBlocking(callback.asBinder());
+            IEndpointCommunication.IRegisterOffloadSinkCallback halCallback =
+                    new IEndpointCommunication.IRegisterOffloadSinkCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public long addSinkInRegion(SharedDataRegion region)
+                                throws RemoteException {
+                            return callback.addSinkInRegion(region);
+                        }
 
-        DataFlowSinkRegistrationParams params = new DataFlowSinkRegistrationParams();
-        params.context = context;
-        params.sinkId = ContextHubServiceUtil.convertHalEndpointInfo(sink).id;
-        params.sourceId = mHalEndpointInfo.id;
-        params.msg = halMessage;
-        params.sessionId = sessionId;
-        Binder.allowBlocking(callback.asBinder());
-        IEndpointCommunication.IRegisterOffloadSinkCallback halCallback =
-                new IEndpointCommunication.IRegisterOffloadSinkCallback.Stub() {
-                    @Override
-                    @RequiresNoPermission
-                    public long addSinkInRegion(SharedDataRegion region) throws RemoteException {
-                        return callback.addSinkInRegion(region);
-                    }
+                        @Override
+                        @RequiresNoPermission
+                        public int getInterfaceVersion() throws RemoteException {
+                            return IEndpointCommunication.IRegisterOffloadSinkCallback.VERSION;
+                        }
 
-                    @Override
-                    @RequiresNoPermission
-                    public int getInterfaceVersion() throws RemoteException {
-                        return IEndpointCommunication.IRegisterOffloadSinkCallback.VERSION;
-                    }
-
-                    @Override
-                    @RequiresNoPermission
-                    public String getInterfaceHash() throws RemoteException {
-                        return IEndpointCommunication.IRegisterOffloadSinkCallback.HASH;
-                    }
-                };
-
-        if (Flags.fmcqShareDataFlowMessageFix()) {
-            ContextHubTransactionManager.SessionMessageSender registerDataFlowOffloadSinkCb =
-                    (int sessionIdCopy, Message message) -> {
-                        params.sessionId = sessionIdCopy;
-                        params.msg = message;
-                        getHubInterface().registerDataFlowOffloadSink(params, halCallback);
+                        @Override
+                        @RequiresNoPermission
+                        public String getInterfaceHash() throws RemoteException {
+                            return IEndpointCommunication.IRegisterOffloadSinkCallback.HASH;
+                        }
                     };
-            if (transactionCallback == null) {
+
+            if (Flags.fmcqShareDataFlowMessageFix()) {
+                ContextHubTransactionManager.SessionMessageSender registerDataFlowOffloadSinkCb =
+                        (int sessionIdCopy, Message message) -> {
+                            params.sessionId = sessionIdCopy;
+                            params.msg = message;
+                            getHubInterface().registerDataFlowOffloadSink(params, halCallback);
+                        };
+                if (transactionCallback == null) {
+                    try {
+                        registerDataFlowOffloadSinkCb.sendMessage(sessionId, halMessage);
+                    } catch (RemoteException e) {
+                        throw e.rethrowFromSystemServer();
+                    } catch (IllegalArgumentException
+                            | SecurityException
+                            | UnsupportedOperationException e) {
+                        Log.e(TAG, "HAL exception in registerDataFlowOffloadSink", e);
+                        throw e;
+                    }
+                } else {
+                    synchronized (mOpenSessionLock) {
+                        Session session = mSessionMap.get(sessionId);
+                        if (session == null) {
+                            throw new IllegalArgumentException(
+                                    "registerDataFlowOffloadSink for invalid session id="
+                                            + sessionId);
+                        }
+                        if (!session.isActive()) {
+                            throw new SecurityException(
+                                    "registerDataFlowOffloadSink called on inactive session (id= "
+                                            + sessionId
+                                            + ")");
+                        }
+
+                        sendReliableSessionMessageLocked(
+                                halMessage,
+                                transactionCallback,
+                                session,
+                                sessionId,
+                                "registerDataFlowOffloadSink",
+                                registerDataFlowOffloadSinkCb);
+                    }
+                }
+            } else {
                 try {
-                    registerDataFlowOffloadSinkCb.sendMessage(sessionId, halMessage);
+                    getHubInterface().registerDataFlowOffloadSink(params, halCallback);
                 } catch (RemoteException e) {
                     throw e.rethrowFromSystemServer();
                 } catch (IllegalArgumentException
@@ -680,39 +720,6 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
                     Log.e(TAG, "HAL exception in registerDataFlowOffloadSink", e);
                     throw e;
                 }
-            } else {
-                synchronized (mOpenSessionLock) {
-                    Session session = mSessionMap.get(sessionId);
-                    if (session == null) {
-                        throw new IllegalArgumentException(
-                                "registerDataFlowOffloadSink for invalid session id=" + sessionId);
-                    }
-                    if (!session.isActive()) {
-                        throw new SecurityException(
-                                "registerDataFlowOffloadSink called on inactive session (id= "
-                                        + sessionId
-                                        + ")");
-                    }
-
-                    sendReliableSessionMessageLocked(
-                            halMessage,
-                            transactionCallback,
-                            session,
-                            sessionId,
-                            "registerDataFlowOffloadSink",
-                            registerDataFlowOffloadSinkCb);
-                }
-            }
-        } else {
-            try {
-                getHubInterface().registerDataFlowOffloadSink(params, halCallback);
-            } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
-            } catch (IllegalArgumentException
-                    | SecurityException
-                    | UnsupportedOperationException e) {
-                Log.e(TAG, "HAL exception in registerDataFlowOffloadSink", e);
-                throw e;
             }
         }
     }
@@ -1389,6 +1396,76 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
     private IEndpointCommunication getHubInterface() {
         synchronized (mRegistrationLock) {
             return mHubInterface;
+        }
+    }
+
+    /**
+     * Close shared memory region fds in the DataFlowInfo. This should be called when the fds have
+     * either been duplicated or if the relevant operation has failed to avoid leaking region
+     * memory.
+     *
+     * @param info The DataFlowInfo contains DMA region FDs.
+     */
+    private static void closeDataFlowInfoRegionFds(DataFlowInfo info) {
+        if (info == null || info.region == null || info.region.sharedMemory == null) return;
+        try {
+            info.region.sharedMemory.close();
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to close DataFlowInfo shared memory fds", e);
+        }
+    }
+
+    /**
+     * Close shared memory region fds in the DataFlowSinkContext. This should be called when the fds
+     * have either been duplicated or if the relevant operation has failed to avoid leaking region
+     * memory.
+     *
+     * @param context The DataFlowSinkContext contains DMA region FDs.
+     */
+    public static void closeDataFlowSinkContextRegionFds(DataFlowSinkContext context) {
+        if (context == null) return;
+        closeDataFlowInfoRegionFds(context.info);
+        if (context.sinkMetadataRegion == null || context.sinkMetadataRegion.sharedMemory == null) {
+            return;
+        }
+        try {
+            context.sinkMetadataRegion.sharedMemory.close();
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to close DataFlowSinkContext shared memory fds", e);
+        }
+    }
+
+    /**
+     * Wrapper class to ensure that the shared memory region fds in a DataFlowInfo are closed once a
+     * try {} scope is exited to avoid leaking the region memory.
+     */
+    private static final class CloseableDataFlowInfo implements AutoCloseable {
+        DataFlowInfo info;
+
+        CloseableDataFlowInfo(DataFlowInfo info) {
+            this.info = info;
+        }
+
+        @Override
+        public void close() {
+            closeDataFlowInfoRegionFds(info);
+        }
+    }
+
+    /**
+     * Wrapper class to ensure that the shared memory region fds in a DataFlowSinkContext are closed
+     * once a try {} scope is exited to avoid leaking the region memory.
+     */
+    private static final class CloseableDataFlowSinkContext implements AutoCloseable {
+        DataFlowSinkContext context;
+
+        CloseableDataFlowSinkContext(DataFlowSinkContext context) {
+            this.context = context;
+        }
+
+        @Override
+        public void close() {
+            closeDataFlowSinkContextRegionFds(context);
         }
     }
 }
