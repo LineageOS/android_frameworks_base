@@ -112,14 +112,12 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
     }
 
     @Override
-    public Set<Set<PublishedContextHint>> getInterestedHintClusters(
+    public Set<PublishedContextHint> getInterestedHintClusters(
             Set<PublishedContextHint> allContextHints, Set<UUID> seenIDs, boolean isFirstRun) {
         if (mFilter == null) {
             return null;
         } else {
-            final Set<PublishedContextHint> hints = mFilter.getInterestedHintClusters(
-                    allContextHints, seenIDs);
-            return hints == null || hints.isEmpty() ? null : Set.of(hints);
+            return mFilter.getInterestedHintClusters(allContextHints, seenIDs);
         }
     }
 

@@ -46,7 +46,7 @@ public interface Refiner extends Component {
 
     /** Gets a grouping of hints the refiner is interested in. */
     @Nullable
-    Set<Set<PublishedContextHint>> getInterestedHintClusters(
+    Set<PublishedContextHint> getInterestedHintClusters(
             @NonNull Set<PublishedContextHint> allContextHints,
             @NonNull Set<UUID> seenIDs,
             boolean isFirstRun);
