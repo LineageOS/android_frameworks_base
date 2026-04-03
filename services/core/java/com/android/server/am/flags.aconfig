@@ -348,16 +348,6 @@ flag {
 }
 
 flag {
-    name: "error_dialog_for_visible_background_users"
-    namespace: "multiuser"
-    description: "Show Error dialog for visible background user on their assigned display"
-    bug: "442905483"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "batch_power_manager_calls"
     namespace: "backstage_power"
     description: "Batch PowerManagerInternal calls to reduce the lock contention."
