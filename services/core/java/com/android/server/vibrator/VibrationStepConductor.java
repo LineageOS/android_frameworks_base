@@ -23,6 +23,7 @@ import android.os.VibrationEffect;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
+import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.IntArray;
 import android.util.Slog;
@@ -146,6 +147,14 @@ final class VibrationStepConductor {
     @NonNull
     AbstractVibratorStep nextVibrateStep(long startTime, HalVibrator vibrator,
             VibrationEffect.Composed effect, int segmentIndex, long pendingVibratorOffDeadline) {
+        return nextVibrateStep(startTime, vibrator, effect, segmentIndex,
+                pendingVibratorOffDeadline, /* isWaveformAlreadyOn= */ false);
+    }
+
+    @NonNull
+    AbstractVibratorStep nextVibrateStep(long startTime, HalVibrator vibrator,
+            VibrationEffect.Composed effect, int segmentIndex, long pendingVibratorOffDeadline,
+            boolean isWaveformAlreadyOn) {
         if (Build.IS_DEBUGGABLE) {
             expectIsVibrationThread(true);
         }
@@ -171,6 +180,33 @@ final class VibrationStepConductor {
             return new ComposePwleV2VibratorStep(this, startTime, vibrator, effect,
                     segmentIndex, pendingVibratorOffDeadline);
         }
+
+        if (segment instanceof StepSegment stepSegment) {
+            return createStepForStepSegment(startTime, vibrator, effect, segmentIndex,
+                    pendingVibratorOffDeadline, stepSegment, isWaveformAlreadyOn);
+        }
+
+        Slog.w(TAG, "Ignoring unexpected segment type for vibrator " + vibrator.getInfo().getId()
+                + ": " + segment);
+        return new CompleteEffectVibratorStep(this, startTime, /* cancelled= */ false,
+                vibrator, pendingVibratorOffDeadline);
+    }
+
+    private AbstractVibratorStep createStepForStepSegment(long startTime, HalVibrator vibrator,
+            VibrationEffect.Composed effect, int segmentIndex, long pendingVibratorOffDeadline,
+            StepSegment stepSegment, boolean isWaveformAlreadyOn) {
+        if (stepSegment.getAmplitude() == 0) {
+            return new TurnOffWaveformVibratorStep(this, startTime, vibrator, effect,
+                    segmentIndex, pendingVibratorOffDeadline, isWaveformAlreadyOn);
+        }
+        if (!isWaveformAlreadyOn) {
+            // This is the start of a waveform sequence, so turn it ON.
+            // Using TurnOnWaveformVibratorStep to initiate all new waveform sequences
+            // fixes b/494136806.
+            return new TurnOnWaveformVibratorStep(this, startTime, vibrator, effect,
+                    segmentIndex, pendingVibratorOffDeadline);
+        }
+
         return new SetAmplitudeVibratorStep(this, startTime, vibrator, effect, segmentIndex,
                 pendingVibratorOffDeadline);
     }
@@ -466,7 +502,7 @@ final class VibrationStepConductor {
      *
      * <p>This is a lightweight method intended to be called by the vibration thread directly. The
      * VibrationThread may still be continuing with cleanup tasks, and should not be given new work
-     * until it notifies the manager that it has been released.
+     * until it notifies the manager that it has been released.</p>
      */
     public void notifyVibrationComplete(@NonNull Vibration.EndInfo endInfo) {
         if (Build.IS_DEBUGGABLE) {
