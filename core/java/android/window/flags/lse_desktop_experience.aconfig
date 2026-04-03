@@ -368,6 +368,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_first_policy_relaunch_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables a bugfix to make desktop-first policy correctly handle relaunch."
+    bug: "477907968"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_first_top_fullscreen_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fix desktop-first policy for the case where any fullscreen app is focused."

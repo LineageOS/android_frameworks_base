@@ -2455,6 +2455,26 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM,
+            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_RELAUNCH_BUGFIX,
+            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX})
+    public void testCalculate_desktopFirstPolicy_fullscreenRelaunch_sameActivity_freeform() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
+
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+        final Task launchingTask = createFullscreenTask(dc);
+        final ActivityRecord source = new ActivityBuilder(mAtm).setTask(launchingTask).build();
+
+        // The task is relaunched by the same activity on a desktop-first display.
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setActivity(source).setTask(launchingTask)
+                        .setSource(source).calculate());
+        assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
     @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_fullscreenSourceTask_forcesFreeform() {

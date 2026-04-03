@@ -425,7 +425,8 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
 
         final boolean isFullscreenRelaunch = source != null && source.getTask() != null
                 && source.getTask().getWindowingMode() == WINDOWING_MODE_FULLSCREEN
-                && source.getTask() == task;
+                && source.getTask() == task
+                && (!Flags.enableDesktopFirstPolicyRelaunchBugfix() || activity != source);
         if (isFullscreenRelaunch) {
             if (Flags.enableDesktopFirstExemptedSourceBugfix()) {
                 final boolean isSourceExempt = mDesktopModeCompatPolicy
