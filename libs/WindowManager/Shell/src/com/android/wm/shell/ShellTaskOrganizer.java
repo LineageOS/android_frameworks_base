@@ -804,18 +804,14 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     /** Adds a listener to be notified when the top task occluding the keyguard changes. */
     public void addKeyguardOccludingTaskListener(@NonNull KeyguardOccludingTaskListener listener) {
         Objects.requireNonNull(listener, "listener cannot be null");
-        synchronized (mLock) {
-            mKeyguardOccludingTaskListeners.add(listener);
-        }
+        mKeyguardOccludingTaskListeners.add(listener);
     }
 
     /** Removes a keyguard-occluding-task listener. */
     public void removeKeyguardOccludingTaskListener(
             @NonNull KeyguardOccludingTaskListener listener) {
         Objects.requireNonNull(listener, "listener cannot be null");
-        synchronized (mLock) {
-            mKeyguardOccludingTaskListeners.remove(listener);
-        }
+        mKeyguardOccludingTaskListeners.remove(listener);
     }
 
     @Override
