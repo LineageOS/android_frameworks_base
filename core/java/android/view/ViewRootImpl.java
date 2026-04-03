@@ -14350,6 +14350,15 @@ public final class ViewRootImpl implements ViewParent,
             return;
         }
 
+        // For MRR devices, we only allow setFrameRate votes to go through if there is no
+        // explicit category preference. If there is a category preference, then we clear the
+        // setFrameRate vote.
+        if (sToolkitDisableCategoryOnMrrFlagValue && !mDisplay.hasArrSupport()
+                && mPreferredFrameRateCategory != FRAME_RATE_CATEGORY_NO_PREFERENCE
+                && mPreferredFrameRateCategory != FRAME_RATE_CATEGORY_DEFAULT) {
+            preferredFrameRate = 0;
+        }
+
         boolean traceFrameRate = false;
         try {
             if (mLastPreferredFrameRate != preferredFrameRate || mSurfaceReplaced) {

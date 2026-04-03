@@ -764,7 +764,7 @@ public class ViewRootImplTest {
         });
         sInstrumentation.waitForIdleSync();
         mView.getViewTreeObserver().removeOnDrawListener(failIfDrawn);
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_HIGH;
 
@@ -808,7 +808,7 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_LOW;
 
@@ -849,7 +849,7 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
@@ -897,7 +897,7 @@ public class ViewRootImplTest {
         sInstrumentation.runOnMainSync(
                 () -> mView.getViewTreeObserver().removeOnDrawListener(failIfDrawn));
 
-        int expectedHigh = hasArrSupport()
+        int expectedHigh = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_HIGH;
         sInstrumentation.runOnMainSync(() -> {
@@ -915,7 +915,7 @@ public class ViewRootImplTest {
 
         waitForFrameRateCategoryToSettle(mView);
 
-        int expectedNormal = hasArrSupport()
+        int expectedNormal = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
@@ -956,7 +956,7 @@ public class ViewRootImplTest {
         waitForFrameRateCategoryToSettle(mView);
         sInstrumentation.runOnMainSync(() -> {
             mView.invalidate();
-            int expected = hasArrSupport()
+            int expected = hasNoArrSupport()
                     ? FRAME_RATE_CATEGORY_DEFAULT
                     : FRAME_RATE_CATEGORY_NORMAL;
             runAfterDraw(() -> assertEquals(expected,
@@ -994,7 +994,7 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
@@ -1148,7 +1148,7 @@ public class ViewRootImplTest {
 
         waitForFrameRateCategoryToSettle(mView);
 
-        int expectedLow = hasArrSupport()
+        int expectedLow = hasNoArrSupport()
                     ? FRAME_RATE_CATEGORY_DEFAULT
                     : FRAME_RATE_CATEGORY_LOW;
         sInstrumentation.runOnMainSync(() -> {
@@ -1158,7 +1158,7 @@ public class ViewRootImplTest {
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
-        int expectedNormal = hasArrSupport()
+        int expectedNormal = hasNoArrSupport()
                     ? FRAME_RATE_CATEGORY_DEFAULT
                     : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
@@ -1168,7 +1168,7 @@ public class ViewRootImplTest {
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
-        int expectedHigh = hasArrSupport()
+        int expectedHigh = hasNoArrSupport()
                     ? FRAME_RATE_CATEGORY_DEFAULT
                     : FRAME_RATE_CATEGORY_HIGH;
         sInstrumentation.runOnMainSync(() -> {
@@ -1211,11 +1211,12 @@ public class ViewRootImplTest {
             mView.setFrameContentVelocity(100);
             mView.invalidate();
             runAfterDraw(() -> {
-                int expected = hasArrSupport()
+                int expected = hasNoArrSupport()
                         ? FRAME_RATE_CATEGORY_DEFAULT
                         : FRAME_RATE_CATEGORY_NORMAL;
                 assertEquals(expected, mViewRootImpl.getLastPreferredFrameRateCategory());
-                assertTrue(mViewRootImpl.getLastPreferredFrameRate() >= 60f);
+                float expectedFrameRate = hasNoArrSupport() ? 0f : 60f;
+                assertTrue(mViewRootImpl.getLastPreferredFrameRate() >= expectedFrameRate);
             });
         });
         waitForAfterDraw();
@@ -1254,7 +1255,7 @@ public class ViewRootImplTest {
         });
         sInstrumentation.waitForIdleSync();
 
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_HIGH;
         sInstrumentation.runOnMainSync(() -> {
@@ -1354,7 +1355,7 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
-        int expectedNormal = hasArrSupport()
+        int expectedNormal = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
 
@@ -1366,7 +1367,8 @@ public class ViewRootImplTest {
             mView.invalidate();
             runAfterDraw(() -> {
                 assertEquals(expectedNormal, mViewRootImpl.getLastPreferredFrameRateCategory());
-                assertEquals(frameRate, mViewRootImpl.getLastPreferredFrameRate(), 0.1);
+                float expectedFrameRate = hasNoArrSupport() ? 0f : frameRate;
+                assertEquals(expectedFrameRate, mViewRootImpl.getLastPreferredFrameRate(), 0.1);
             });
         });
         waitForAfterDraw();
@@ -1380,7 +1382,7 @@ public class ViewRootImplTest {
             sInstrumentation.waitForIdleSync();
         }
 
-        int expectedLow = hasArrSupport()
+        int expectedLow = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_LOW;
         sInstrumentation.runOnMainSync(() -> {
@@ -1409,7 +1411,7 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         WindowManager.LayoutParams wmlp = new WindowManager.LayoutParams(TYPE_APPLICATION_OVERLAY);
         wmlp.token = new Binder(); // Set a fake token to bypass 'is your activity running' check
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
 
@@ -1448,7 +1450,7 @@ public class ViewRootImplTest {
         Thread.sleep(delay);
 
         // The expected category is normal for intermittent.
-        int intermittentExpected = hasArrSupport()
+        int intermittentExpected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
 
@@ -1624,7 +1626,7 @@ public class ViewRootImplTest {
         }
 
         Thread.sleep(delay);
-        int expected = hasArrSupport()
+        int expected = hasNoArrSupport()
                 ? FRAME_RATE_CATEGORY_DEFAULT
                 : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
@@ -1681,7 +1683,6 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         double delta = 0.1;
         float pixelsPerSecond = 1000_000;
-        float expectedFrameRate = 120;
         attachViewToWindow(mView);
         sInstrumentation.waitForIdleSync();
         ViewRootImpl viewRoot = mView.getViewRootImpl();
@@ -1693,6 +1694,7 @@ public class ViewRootImplTest {
             assertEquals(0, viewRoot.getPreferredFrameRate(), delta);
             assertEquals(0, viewRoot.getLastPreferredFrameRate(), delta);
             runAfterDraw(() -> {
+                float expectedFrameRate = hasNoArrSupport() ? 0f : 120f;
                 assertEquals(expectedFrameRate, viewRoot.getPreferredFrameRate(), delta);
                 assertEquals(expectedFrameRate, viewRoot.getLastPreferredFrameRate(), delta);
             });
@@ -2392,7 +2394,7 @@ public class ViewRootImplTest {
         setUpViewAttributes(sContext, isLightTheme, isForceDarkAllowed);
     }
 
-    private boolean hasArrSupport() {
+    private boolean hasNoArrSupport() {
         return toolkitDisableCategoryOnMrr() && !mViewRootImpl.getHasArrSupport();
     }
 
