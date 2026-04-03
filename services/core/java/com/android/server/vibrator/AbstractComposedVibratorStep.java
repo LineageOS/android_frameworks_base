@@ -18,6 +18,8 @@ package com.android.server.vibrator;
 
 import android.os.SystemClock;
 import android.os.VibrationEffect;
+import android.os.vibrator.StepSegment;
+import android.os.vibrator.VibrationEffectSegment;
 
 import java.util.List;
 
@@ -26,6 +28,12 @@ import java.util.List;
  * {@link VibrationEffect.Composed} effect.
  */
 abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
+    /**
+     * The repeating waveform keeps the vibrator ON all the time. Use a minimum duration to
+     * prevent short patterns from turning the vibrator ON too frequently.
+     */
+    static final int REPEATING_EFFECT_ON_DURATION = 5000; // 5s
+
     public final VibrationEffect.Composed effect;
     public final int segmentIndex;
 
@@ -61,7 +69,7 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
      * the current segment from the effect.
      */
     protected List<Step> skipStep(long nextStartTime) {
-        return nextSteps(nextStartTime, /* segmentsPlayed= */ 1);
+        return nextSteps(nextStartTime, /* segmentsPlayed= */ 1, /* isWaveformAlreadyOn= */ false);
     }
 
     /**
@@ -92,6 +100,22 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
      * execution timing, e.g. while playing the vibrator amplitudes.
      */
     protected List<Step> nextSteps(long nextStartTime, int segmentsPlayed) {
+        return nextSteps(nextStartTime, segmentsPlayed, /* isWaveformAlreadyOn= */ false);
+    }
+
+    /**
+     * Return the {@link VibrationStepConductor#nextVibrateStep} with given start time,
+     * which might be calculated independently, and jumping all played segments from the effect.
+     *
+     * <p>This should be used when the vibrator on/off state is not responsible for the step
+     * execution timing, e.g. while playing the vibrator amplitudes.
+     *
+     * @param isWaveformAlreadyOn whether the vibrator is already ON for a waveform sequence
+     *                               from the current step and can potentially skip re-activating
+     *                               the vibrator.
+     */
+    protected List<Step> nextSteps(long nextStartTime, int segmentsPlayed,
+            boolean isWaveformAlreadyOn) {
         int nextSegmentIndex = segmentIndex + segmentsPlayed;
         int effectSize = effect.getSegments().size();
         int repeatIndex = effect.getRepeatIndex();
@@ -103,7 +127,7 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
             nextSegmentIndex = repeatIndex + ((nextSegmentIndex - effectSize) % loopSize);
         }
         Step nextStep = conductor.nextVibrateStep(nextStartTime, vibrator, effect,
-                nextSegmentIndex, mPendingVibratorOffDeadline);
+                nextSegmentIndex, mPendingVibratorOffDeadline, isWaveformAlreadyOn);
         return List.of(nextStep);
     }
 
@@ -111,5 +135,61 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
     protected List<Step> cancelStep() {
         return List.of(new CompleteEffectVibratorStep(conductor, SystemClock.uptimeMillis(),
                 /* cancelled= */ true, vibrator, /* pendingVibratorOffDeadline= */ 0));
+    }
+
+    /**
+     * Turn the vibrator ON for given duration and update the conductor's callback step id.
+     *
+     * @return The result of {@link HalVibrator#on(long, long, long)}
+     */
+    protected long turnVibratorOn(long onDuration) {
+        int stepId = conductor.nextVibratorCallbackStepId(getVibratorId());
+        long result = vibrator.on(getVibration().id, stepId, onDuration);
+        handleVibratorOnResult(result);
+        getVibration().stats.reportVibratorOn(result);
+        return result;
+    }
+
+    /**
+     * Returns the duration the vibrator should be turned ON to play a sequence of {@link
+     * StepSegment}s starting at {@code startIndex} until the next non-step segment or a segment
+     * with zero amplitude.
+     *
+     * Note that since step segments with zero duration have already been filtered out by the
+     * ZeroDurationSegmentsAdapter, this method won't return a zero duration if the starting
+     * segment is a step segment with amplitude > 0.
+     */
+    protected long getVibratorOnDurationForWaveform(VibrationEffect.Composed effect,
+            int startIndex) {
+        List<VibrationEffectSegment> segments = effect.getSegments();
+        int segmentCount = segments.size();
+        int repeatIndex = effect.getRepeatIndex();
+        int i = startIndex;
+        long onDuration = 0;
+        while (i < segmentCount) {
+            VibrationEffectSegment segment = segments.get(i);
+            if (!(segment instanceof StepSegment step) || step.getAmplitude() == 0) {
+                break;
+            }
+            onDuration += segment.getDuration();
+            i++;
+            if (i == segmentCount && repeatIndex >= 0) {
+                i = repeatIndex;
+                // prevent infinite loop
+                repeatIndex = -1;
+            }
+            if (i == startIndex) {
+                onDuration = Math.max(onDuration, REPEATING_EFFECT_ON_DURATION);
+                break;
+            }
+        }
+
+        if (i == segmentCount && effect.getRepeatIndex() < 0) {
+            // Vibration ending at non-zero amplitude, add extra timings to ramp down after
+            // vibration is complete.
+            onDuration += conductor.vibrationSettings.getRampDownDuration();
+        }
+
+        return onDuration;
     }
 }

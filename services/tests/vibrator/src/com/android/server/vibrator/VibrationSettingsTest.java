@@ -944,6 +944,15 @@ public class VibrationSettingsTest {
         assertNotNull(mVibrationSettings.getFallbackEffect(VibrationEffect.EFFECT_DOUBLE_CLICK));
     }
 
+    @Test
+    public void getRampDownDuration_returnsValueFromConfig() {
+        int rampDownDuration = 123;
+        mVibrationConfigBuilder.setRampDownDurationMs(rampDownDuration);
+        createSystemReadyVibrationSettings();
+
+        assertEquals(rampDownDuration, mVibrationSettings.getRampDownDuration());
+    }
+
     private void assertVibrationIgnoredForUsage(@VibrationAttributes.Usage int usage,
             Status expectedStatus) {
         assertVibrationIgnoredForUsageAndDevice(usage, Context.DEVICE_ID_DEFAULT, expectedStatus);

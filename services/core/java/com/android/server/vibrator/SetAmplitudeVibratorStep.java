@@ -24,21 +24,18 @@ import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.Slog;
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Represents a step to turn the vibrator on and change its amplitude.
+ * Represents a step to change the vibrator amplitude for a waveform sequence.
  *
- * <p>This step ignores vibration completion callbacks and control the vibrator on/off state
- * and amplitude to simulate waveforms represented by a sequence of {@link StepSegment}.
+ * <p>This step handles active segments (amplitude > 0) following the initial
+ * {@link TurnOnWaveformVibratorStep} in a waveform.
+ *
+ * <p>This class is also responsible for re-activating the vibrator hardware if it turned off
+ * prematurely (e.g. initial on-duration expired or unexpected completion callback).
  */
 final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
-    /**
-     * The repeating waveform keeps the vibrator ON all the time. Use a minimum duration to
-     * prevent short patterns from turning the vibrator ON too frequently.
-     */
-    static final int REPEATING_EFFECT_ON_DURATION = 5000; // 5s
 
     SetAmplitudeVibratorStep(VibrationStepConductor conductor, long startTime,
             HalVibrator vibrator, VibrationEffect.Composed effect, int index,
@@ -50,10 +47,14 @@ final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
     @NonNull
     @Override
     public List<Step> play() {
-        // TODO: consider separating the "on" steps at the start into a separate Step.
-        // TODO: consider instantiating the step with the required amplitude, rather than
-        // needing to dig into the effect.
         Trace.traceBegin(Trace.TRACE_TAG_VIBRATOR, "SetAmplitudeVibratorStep");
+        VibrationEffectSegment segment = effect.getSegments().get(segmentIndex);
+        if (!(segment instanceof StepSegment stepSegment)) {
+            Slog.w(VibrationThread.TAG,
+                    "Ignoring wrong segment for a SetAmplitudeVibratorStep: " + segment);
+            return skipStep(startTime);
+        }
+
         try {
             long now = SystemClock.uptimeMillis();
             long latency = now - startTime;
@@ -63,128 +64,58 @@ final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
             }
 
             if (mVibratorCompleteCallbackReceived && latency < 0) {
-                // This step was run early because the vibrator turned off prematurely.
-                // Turn it back on and return this same step to run at the exact right time.
-                return turnVibratorBackOn(/* remainingDuration= */ -latency);
+                return attemptVibratorRecovery(/* remainingDuration= */ -latency);
             }
-
-            VibrationEffectSegment segment = effect.getSegments().get(segmentIndex);
-            if (!(segment instanceof StepSegment stepSegment)) {
-                Slog.w(VibrationThread.TAG,
-                        "Ignoring wrong segment for a SetAmplitudeVibratorStep: " + segment);
-                // Use original startTime to avoid propagating latencies to the waveform.
-                return skipStep(startTime);
-            }
-
-            if (stepSegment.getDuration() == 0) {
-                // Use original startTime to avoid propagating latencies to the waveform.
-                return skipStep(startTime);
-            }
-
-            float amplitude = stepSegment.getAmplitude();
-            if (amplitude == 0) {
-                if (mPendingVibratorOffDeadline > now) {
-                    // Amplitude cannot be set to zero, so stop the vibrator.
-                    stopVibrating();
-                }
-            } else {
-                if (startTime >= mPendingVibratorOffDeadline) {
-                    // Vibrator is OFF. Turn vibrator back on for the duration of another
-                    // cycle before setting the amplitude.
-                    long onDuration = getVibratorOnDuration(effect, segmentIndex);
-                    if (onDuration > 0) {
-                        long vibratorOnResult = startVibrating(onDuration, amplitude);
-                        if (vibratorOnResult <= 0) {
-                            // Error turning vibrator ON, cancel the waveform playback.
-                            return cancelStep();
-                        }
-                    }
-                } else {
-                    changeAmplitude(amplitude);
-                }
-            }
-
-            // Use original startTime to avoid propagating latencies to the waveform.
-            long nextStartTime = startTime + segment.getDuration();
-            return nextSteps(nextStartTime, /* segmentsPlayed= */ 1);
+            return playStep(stepSegment);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);
         }
     }
 
-    private List<Step> turnVibratorBackOn(long remainingDuration) {
-        long onDuration = getVibratorOnDuration(effect, segmentIndex);
-        if (onDuration > 0) {
-            onDuration += remainingDuration;
-            if (VibrationThread.DEBUG) {
-                Slog.d(VibrationThread.TAG,
-                        "Turning the vibrator back ON using the remaining duration of "
-                                + remainingDuration + "ms, for a total of " + onDuration + "ms");
-            }
+    private List<Step> attemptVibratorRecovery(long remainingDuration) {
+        // The vibrator turned off unexpectedly and this step is not due yet.
+        // Turn it back on immediately and wait until its intended startTime.
+        long onDuration = getVibratorOnDurationForWaveform(effect, segmentIndex);
 
-            float expectedAmplitude = vibrator.getCurrentAmplitude();
-            long vibratorOnResult = startVibrating(onDuration, expectedAmplitude);
-            if (vibratorOnResult <= 0) {
-                // Error turning vibrator back ON, cancel the waveform playback.
-                return cancelStep();
-            }
+        // Restore the amplitude that was active before the callback.
+        float amplitudeToRestore = vibrator.getCurrentAmplitude();
+
+        if (VibrationThread.DEBUG) {
+            Slog.i(VibrationThread.TAG, "Turning on vibrator " + getVibratorId()
+                    + " for " + (onDuration + remainingDuration) + "ms (recovery)");
         }
+        long vibratorOnResult = turnVibratorOn(onDuration + remainingDuration);
+        if (vibratorOnResult <= 0) {
+            return cancelStep();
+        }
+
+        changeAmplitude(amplitudeToRestore);
+
         // Return this same step to be played at the correct time.
-        return Arrays.asList(new SetAmplitudeVibratorStep(conductor, startTime, vibrator,
+        return List.of(new SetAmplitudeVibratorStep(conductor, startTime, vibrator,
                 effect, segmentIndex, mPendingVibratorOffDeadline));
     }
 
-    private long startVibrating(long duration, float amplitude) {
-        if (VibrationThread.DEBUG) {
-            Slog.d(VibrationThread.TAG,
-                    "Turning on vibrator " + vibrator.getInfo().getId() + " for "
-                            + duration + "ms");
-        }
-        int stepId = conductor.nextVibratorCallbackStepId(getVibratorId());
-        long vibratorOnResult = vibrator.on(getVibration().id, stepId, duration);
-        handleVibratorOnResult(vibratorOnResult);
-        getVibration().stats.reportVibratorOn(vibratorOnResult);
-        if (vibratorOnResult > 0) {
-            changeAmplitude(amplitude);
-        }
-        return vibratorOnResult;
-    }
+    private List<Step> playStep(StepSegment stepSegment) {
+        float amplitude = stepSegment.getAmplitude();
 
-    /**
-     * Get the duration the vibrator will be on for a waveform, starting at {@code startIndex}
-     * until the next time it's vibrating amplitude is zero or a different type of segment is
-     * found.
-     */
-    private long getVibratorOnDuration(VibrationEffect.Composed effect, int startIndex) {
-        List<VibrationEffectSegment> segments = effect.getSegments();
-        int segmentCount = segments.size();
-        int repeatIndex = effect.getRepeatIndex();
-        int i = startIndex;
-        long timing = 0;
-        while (i < segmentCount) {
-            VibrationEffectSegment segment = segments.get(i);
-            if (!(segment instanceof StepSegment step)
-                    // play() will ignore segments with zero duration, so it's important that
-                    // zero-duration segments don't affect this method.
-                    || (segment.getDuration() > 0 && step.getAmplitude() == 0)) {
-                break;
-            }
-            timing += segment.getDuration();
-            i++;
-            if (i == segmentCount && repeatIndex >= 0) {
-                i = repeatIndex;
-                // prevent infinite loop
-                repeatIndex = -1;
-            }
-            if (i == startIndex) {
-                return Math.max(timing, REPEATING_EFFECT_ON_DURATION);
+        // This step has non-zero amplitude, so make sure the vibrator is ON.
+        if (startTime >= mPendingVibratorOffDeadline || mVibratorCompleteCallbackReceived) {
+            // Vibrator is OFF, either because the previous on() duration has expired
+            // or because a completion callback was received.
+            // Turn vibrator back on for the duration of the next waveform sequence
+            // before setting the amplitude.
+            long onDuration = getVibratorOnDurationForWaveform(effect, segmentIndex);
+            long vibratorOnResult = turnVibratorOn(onDuration);
+            if (vibratorOnResult <= 0) {
+                return cancelStep();
             }
         }
-        if (i == segmentCount && effect.getRepeatIndex() < 0) {
-            // Vibration ending at non-zero amplitude, add extra timings to ramp down after
-            // vibration is complete.
-            timing += conductor.vibrationSettings.getRampDownDuration();
-        }
-        return timing;
+        changeAmplitude(amplitude);
+
+        return nextSteps(
+                startTime + stepSegment.getDuration(),
+                /* segmentsPlayed= */ 1,
+                /* isWaveformAlreadyOn= */ true);
     }
 }

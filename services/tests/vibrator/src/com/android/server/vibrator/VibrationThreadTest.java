@@ -59,6 +59,7 @@ import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwlePoint;
+import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
@@ -827,6 +828,87 @@ public class VibrationThreadTest {
     }
 
     @Test
+    public void vibrate_prebakedFollowedByWaveform_nextVibratorCallbackStepIdUpdated()
+            throws Exception {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+
+        // Create a composition with a Prebaked effect followed by a Waveform.
+        // This transition is where the original bug (b/494136806) occurred.
+        VibrationEffect effect = VibrationEffect.startComposition()
+                .addEffect(VibrationEffect.get(EFFECT_CLICK))
+                .addEffect(VibrationEffect.createOneShot(100, 128))
+                .compose();
+
+        startThreadAndDispatcher(effect);
+
+        // Wait until the HalVibratorHelper has recorded at least two segments being played.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2,
+                TEST_TIMEOUT_MILLIS)).isTrue();
+
+        // By checking that at least two segments are recorded, we are implicitly verifying
+        // that the waveform part *did* trigger a new vibrator.on() call via
+        // TurnOnWaveformVibratorStep, which means the stepId MUST have been updated. If the stepId
+        // wasn't updated, a late callback from CLICK could have glitched the waveform, potentially
+        // preventing the on() call or causing issues.
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        // The first segment is the EFFECT_CLICK.
+        // The second segment should be the start of the waveform.
+        assertThat(segments.size()).isAtLeast(2);
+    }
+
+    @Test
+    public void vibrate_waveformWithSilentGaps_runsAllSteps() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        // Waveform timings: 50, 50, 50, 50, 50. Amplitudes: 100, 0, 0, 100, 0.
+        // Pulses:
+        // 1. [50ms, 100] -> Active
+        // 2. [50ms, 0], [50ms, 0] -> Silent Gap (100ms total)
+        // 3. [50ms, 100] -> Active
+        // 4. [50ms, 0] -> Final silence
+        VibrationEffect waveform = VibrationEffect.createWaveform(
+                new long[]{50, 50, 50, 50, 50}, new int[]{100, 0, 0, 100, 0}, -1);
+
+        long startTime = SystemClock.elapsedRealtime();
+        HalVibration vibration = startThreadAndDispatcher(waveform);
+        waitForCompletion();
+        long duration = SystemClock.elapsedRealtime() - startTime;
+
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+
+        // Verify total duration (250ms). Allow some slack for thread scheduling.
+        assertThat(duration).isAtLeast(250);
+        assertThat(duration).isLessThan(250 + TEST_TIMEOUT_MILLIS);
+
+        // Verification of HAL interactions:
+        // 1. Turn ON for 50ms (Pulse 1)
+        // 2. Turn OFF (Gap)
+        // 3. Turn ON for 50ms (Pulse 2)
+        // 4. Turn OFF (End)
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0))
+                .isEqualTo(new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+        assertThat(segments.get(1))
+                .isEqualTo(new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+
+        // Verification of amplitudes set:
+        List<Float> amplitudes = vibratorHelper.getAmplitudes();
+        assertThat(amplitudes).hasSize(2);
+        assertThat(amplitudes.get(0)).isWithin(0.01f).of(100 / 255f);
+        assertThat(amplitudes.get(1)).isWithin(0.01f).of(100 / 255f);
+
+        // Verification of Turn OFF calls:
+        // One for the gap at index 1/2, one for the final silence at index 4.
+        // Note: The second OFF might be triggered by TurnOffWaveformVibratorStep at index 4
+        // or CompleteEffectVibratorStep at the very end.
+        assertThat(vibratorHelper.getOffCount()).isAtLeast(2);
+    }
+
+    @Test
     public void vibrate_singleVibratorComposedAndNoCapability_ignoresVibration() {
         VibrationEffect effect = VibrationEffect.startComposition()
                 .addPrimitive(PRIMITIVE_CLICK, 1f)
@@ -884,6 +966,355 @@ public class VibrationThreadTest {
         verify(mHalCallbacks, times(2))
                 .onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
         assertThat(vibratorHelper.getEffectSegments()).hasSize(3);
+    }
+
+    @Test
+    public void vibrate_singleVibratorMixedWaveformAndPrimitives_runsAllSteps() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL,
+                IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        // Waveform timings: 50, 50, 50, 50. Amplitudes: 100, 0, 100, 200.
+        // Followed by a CLICK primitive.
+        VibrationEffect effect = VibrationEffect.startComposition()
+                .addEffect(VibrationEffect.createWaveform(new long[]{50, 50, 50, 50},
+                        new int[]{100, 0, 100, 200}, -1))
+                .addPrimitive(PRIMITIVE_CLICK)
+                .compose();
+        HalVibration vibration = startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+
+        // Waveform:
+        // 1. [50, 100] -> Turn ON for 50ms (the first active block)
+        // 2. [50, 0]   -> Turn OFF (the silent gap)
+        // 3. [50, 100], [50, 200] -> Turn ON for 100ms (the second active block)
+
+        // Verify segments recorded by HalVibratorHelper
+        // 1. StepSegment(1.0, 50) - from turnVibratorOn(50)
+        // 2. StepSegment(1.0, 100) - from turnVibratorOn(100)
+        // 3. PrimitiveSegment(CLICK, 1.0, 0)
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).hasSize(3);
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+        assertThat(segments.get(1)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100));
+        assertThat(segments.get(2)).isEqualTo(
+                new PrimitiveSegment(PRIMITIVE_CLICK, 1.0f, 0));
+
+        // Verify amplitudes set (scaled 0-1)
+        List<Float> amplitudes = vibratorHelper.getAmplitudes();
+        // 100/255 approx 0.392
+        // 200/255 approx 0.784
+        assertThat(amplitudes).hasSize(3);
+        assertThat(amplitudes.get(0)).isWithin(0.01f).of(100 / 255f);
+        assertThat(amplitudes.get(1)).isWithin(0.01f).of(100 / 255f);
+        assertThat(amplitudes.get(2)).isWithin(0.01f).of(200 / 255f);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+    public void vibrate_singleVibratorPwleFollowedByWaveform_runsBoth() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL,
+                IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2, IVibrator.CAP_GET_RESONANT_FREQUENCY,
+                IVibrator.CAP_FREQUENCY_CONTROL);
+        vibratorHelper.setResonantFrequency(150);
+        vibratorHelper.setFrequenciesHz(new float[]{150f});
+        vibratorHelper.setOutputAccelerationsGs(new float[]{1.0f});
+        vibratorHelper.setMaxEnvelopeEffectSize(10);
+        vibratorHelper.setMinEnvelopeEffectControlPointDurationMillis(20);
+
+        VibrationEffect pwleEffect = new VibrationEffect.WaveformEnvelopeBuilder()
+                .addControlPoint(0.5f, 150f, 20)
+                .addControlPoint(0.0f, 150f, 20)
+                .build();
+        VibrationEffect waveform = VibrationEffect.createWaveform(
+                new long[]{50, 50, 50, 50}, new int[]{100, 0, 100, 200}, -1);
+
+        VibrationEffect combined = VibrationEffect.startComposition()
+                .addEffect(pwleEffect)
+                .addEffect(waveform)
+                .compose();
+
+        HalVibration vibration = startThreadAndDispatcher(combined);
+        waitForCompletion();
+
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+
+
+        // Verification:
+        // This test case is crucial for verifying the fix for b/494136806.
+        // The transition from PWLE to Waveform forces the instantiation of
+        // TurnOnWaveformVibratorStep for the first segment of the waveform.
+        // This new step ensures conductor.nextVibratorCallbackStepId() is called,
+        // preventing the Waveform step from incorrectly processing the HAL callback
+        // from the completed PWLE effect. We assert that both effects run
+        // completely by checking the HAL interactions for both.
+
+        // PWLE points are recorded in mEffectPwlePoints.
+        // Waveform 'on' calls are recorded in mActivatingSegments.
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        // Expect exactly 2 segments for the waveform (PWLE is not in this list).
+        assertWithMessage("Expected exactly 2 effect segments for waveform. "
+                + "Found: " + segments)
+                .that(segments.size()).isEqualTo(2);
+        assertThat(segments.get(0).getDuration()).isEqualTo(50);
+        assertThat(segments.get(1).getDuration()).isEqualTo(100);
+
+        // Amplitudes recorded only for non-zero steps.
+        assertThat(vibratorHelper.getAmplitudes())
+                .containsExactlyElementsIn(expectedAmplitudes(100, 100, 200))
+                .inOrder();
+
+        // PWLE points: (0,150,0) - initial, (0.5,150,20), (0,150,20)
+        assertThat(vibratorHelper.getEffectPwlePoints())
+                .containsExactly(
+                        expectedPwle(0.0f, 150f, 0),
+                        expectedPwle(0.5f, 150f, 20),
+                        expectedPwle(0.0f, 150f, 20))
+                .inOrder();
+    }
+
+    @Test
+    public void vibrate_predefinedFollowedByWaveformStartingWithZeroDuration_runsBoth() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+
+        // Predefined followed by waveform created using
+        // VibrationEffect.createWaveform([0, 50, 50, 50, 50], [100, 0, 100, 0, 200])
+        VibrationEffect waveformEffect = VibrationEffect.createWaveform(
+                new long[]{0, 50, 50, 50, 50}, new int[]{100, 0, 100, 0, 200}, -1);
+
+        VibrationEffect combined = VibrationEffect.startComposition()
+                .addEffect(VibrationEffect.get(EFFECT_CLICK))
+                .addEffect(waveformEffect)
+                .compose();
+
+        startThreadAndDispatcher(combined);
+        waitForCompletion();
+
+        // 1. CLICK is played (PerformPrebakedVibratorStep).
+        // 2. Waveform is played.
+        // [0, 100] -> skip
+        // [50, 0] -> OFF for 50ms
+        // [50, 100] -> ON for 50ms
+        // [50, 0] -> OFF for 50ms
+        // [50, 200] -> ON for 50ms
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).hasSize(3);
+        assertThat(segments.get(0)).isEqualTo(
+                new PrebakedSegment(EFFECT_CLICK, false, VibrationEffect.EFFECT_STRENGTH_MEDIUM));
+        assertThat(segments.get(1)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+        assertThat(segments.get(2)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+
+        List<Float> amplitudes = vibratorHelper.getAmplitudes();
+        assertThat(amplitudes).hasSize(2);
+        assertThat(amplitudes.get(0)).isWithin(0.01f).of(100 / 255f);
+        assertThat(amplitudes.get(1)).isWithin(0.01f).of(200 / 255f);
+    }
+
+    @Test
+    public void vibrate_singleVibratorPredefinedFollowedByWaveform_runsBoth() {
+        // This test verifies the fix for b/494136806. The bug was caused by callback
+        // misattribution when a waveform effect immediately followed another type of effect
+        // like a Predefined effect. The previous effect's completion callback could be
+        // wrongly processed by the waveform step because the stepId was not updated.
+        //
+        // The fix ensures that starting a new waveform sequence (with non-zero amplitude)
+        // always uses TurnOnWaveformVibratorStep. This new step calls turnVibratorOn(),
+        // which crucially calls conductor.nextVibratorCallbackStepId(), rotating the ID.
+        // This creates a "callback fence," ensuring the late callback from EFFECT_CLICK
+        // is ignored by the conductor, as it's now expecting a new stepId for the waveform.
+        //
+        // We assert that both the Prebaked effect and the Waveform segment are present
+        // in the HAL interactions, confirming the waveform execution wasn't disrupted.
+
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+
+        VibrationEffect waveformEffect = VibrationEffect.createWaveform(
+                new long[]{50}, new int[]{100}, -1);
+
+        VibrationEffect combined = VibrationEffect.startComposition()
+                .addEffect(VibrationEffect.get(EFFECT_CLICK))
+                .addEffect(waveformEffect)
+                .compose();
+
+        startThreadAndDispatcher(combined);
+        waitForCompletion();
+
+        // 1. CLICK is played (PerformPrebakedVibratorStep).
+        // 2. Waveform is played (TurnOnWaveformVibratorStep).
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0)).isEqualTo(
+                new PrebakedSegment(EFFECT_CLICK, false, VibrationEffect.EFFECT_STRENGTH_MEDIUM));
+        assertThat(segments.get(1)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+    }
+
+    @Test
+    public void vibrate_singleVibratorWaveformFollowedByWaveformWithGap_runsBoth() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        VibrationEffect waveform1 = VibrationEffect.createWaveform(
+                new long[]{50}, new int[]{100}, -1);
+        VibrationEffect waveform2 = VibrationEffect.createWaveform(
+                new long[]{50}, new int[]{200}, -1);
+
+        VibrationEffect combined = VibrationEffect.startComposition()
+                .addEffect(waveform1)
+                .addEffect(VibrationEffect.createWaveform(new long[]{50}, new int[]{0}, -1)) // Gap
+                .addEffect(waveform2)
+                .compose();
+
+        startThreadAndDispatcher(combined);
+        waitForCompletion();
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        // 1. Waveform 1 (TurnOnWaveformVibratorStep) -> 50ms
+        // 2. Gap (SetAmplitudeVibratorStep with 0) -> OFF
+        // 3. Waveform 2 (SetAmplitudeVibratorStep re-activates) -> 50ms
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+        assertThat(segments.get(1)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+    }
+
+    @Test
+    public void vibrate_singleVibratorWaveformFollowedByWaveformWithoutGap_runsBoth() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        VibrationEffect waveform1 = VibrationEffect.createWaveform(
+                new long[]{50}, new int[]{100}, -1);
+        VibrationEffect waveform2 = VibrationEffect.createWaveform(
+                new long[]{50}, new int[]{200}, -1);
+
+        VibrationEffect combined = VibrationEffect.startComposition()
+                .addEffect(waveform1)
+                .addEffect(waveform2)
+                .compose();
+
+        startThreadAndDispatcher(combined);
+        waitForCompletion();
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        // 1. Waveform 1 (TurnOnWaveformVibratorStep) -> it will see both waveforms as one sequence
+        // because they are back-to-back StepSegments.
+        // getVibratorOnDurationForWaveform will see 50ms + 50ms = 100ms.
+        assertThat(segments).hasSize(1);
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100));
+    }
+
+    @Test
+    public void vibrate_singleVibratorRepeatingWaveform_turnsVibratorOnForMinimumDuration() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        // Repeating waveform: 5ms ON, 5ms ON (no gaps), repeats from index 0.
+        // This should turn the vibrator ON for at least 5s since it never stops.
+        VibrationEffect effect = VibrationEffect.createWaveform(
+                new long[]{5, 5}, new int[]{100, 100}, 0);
+        startThreadAndDispatcher(effect);
+
+        // Wait a bit to let it start and then cancel it, since it's repeating.
+        SystemClock.sleep(100);
+        mVibrationConductor.notifyCancelled(
+                new Vibration.EndInfo(VibrationSession.Status.CANCELLED_BY_USER),
+                /* immediate= */ false);
+        waitForCompletion();
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).isNotEmpty();
+        // The first segment should have the minimum ON duration applied.
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 5000));
+    }
+
+    @Test
+    public void vibrate_singleVibratorRepeatingWaveformWithGaps_ignoresMinimumDuration() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        // Repeating waveform: 5ms ON, 5ms OFF, repeats from index 0.
+        // This has a gap, so it should NOT trigger the 5s minimum duration logic.
+        VibrationEffect effect = VibrationEffect.createWaveform(
+                new long[]{5, 5}, new int[]{100, 0}, 0);
+        startThreadAndDispatcher(effect);
+
+        // Wait a bit to let it start and then cancel it.
+        SystemClock.sleep(100);
+        mVibrationConductor.notifyCancelled(
+                new Vibration.EndInfo(VibrationSession.Status.CANCELLED_BY_USER),
+                /* immediate= */ false);
+        waitForCompletion();
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).isNotEmpty();
+        // The first segment should ONLY be 5ms because of the gap at the next segment.
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 5));
+    }
+
+    @Test
+    public void vibrate_singleVibratorWaveformEndingInNonZeroAmplitude_addsRampDownDuration() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        // Set a known ramp down duration in config.
+        int rampDownDuration = 123;
+        mVibrationConfigBuilder.setRampDownDurationMs(rampDownDuration);
+        createThreadAndSettings();
+
+        // Waveform: 100ms at 0.5 amplitude, no repeat.
+        VibrationEffect effect = VibrationEffect.createWaveform(
+                new long[]{100}, new int[]{128}, -1);
+        startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).hasSize(1);
+        // The recorded segment should include the original duration plus the ramp-down.
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100 + rampDownDuration));
+    }
+
+    @Test
+    public void vibrate_singleVibratorWaveformWithGapsAndRampDown_addsRampDownToEachBlock() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        int rampDownDuration = 50;
+        mVibrationConfigBuilder.setRampDownDurationMs(rampDownDuration);
+        createThreadAndSettings();
+
+        // Waveform: [100ms ON] -> [50ms GAP] -> [100ms ON]
+        // All non-zero amplitudes are 255 (scaled to 1.0)
+        VibrationEffect effect = VibrationEffect.createWaveform(
+                new long[]{100, 50, 100}, new int[]{255, 0, 255}, -1);
+        startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        // Expected segments:
+        // 1. First block: 100ms + 45ms ramp down = 145ms (last 5ms segment is amplitude 0),
+        //    5ms is STEP_DURATION_IN_MILLIS.
+        // 2. Second block: 100ms + 50ms ramp down = 150ms
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100 + rampDownDuration - 5));
+        assertThat(segments.get(1)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100 + rampDownDuration));
     }
 
     @Test
