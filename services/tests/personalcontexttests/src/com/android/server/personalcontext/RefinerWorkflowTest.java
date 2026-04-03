@@ -23,6 +23,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import static java.util.Collections.emptySet;
@@ -37,13 +38,15 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.component.Refiner;
 
+import com.google.common.util.concurrent.MoreExecutors;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.security.GeneralSecurityException;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 
@@ -55,9 +58,11 @@ public class RefinerWorkflowTest {
     private static final ScheduledExecutorService INLINE_EXECUTOR;
 
     static {
+        final Executor executor = MoreExecutors.newSequentialExecutor(Runnable::run);
+
         INLINE_EXECUTOR = mock(ScheduledExecutorService.class);
         doAnswer(invocation -> {
-            invocation.getArgument(0, Runnable.class).run();
+            executor.execute(invocation.getArgument(0, Runnable.class));
             return null;
         }).when(INLINE_EXECUTOR).execute(any());
     }
@@ -65,22 +70,8 @@ public class RefinerWorkflowTest {
     private static Refiner buildMockRefiner() {
         Refiner refiner = mock(Refiner.class);
 
-        doAnswer(invocation -> {
-            final Set<PublishedContextHint> hints = invocation.getArgument(0, Set.class);
-            final Set<UUID> seenIds = invocation.getArgument(1, Set.class);
-            final Set<PublishedContextHint> result = new HashSet<>();
-            for (PublishedContextHint hint : hints) {
-                if (!seenIds.contains(hint.getContextHint().getHintId())) {
-                    result.add(hint);
-                }
-            }
-            if (result.isEmpty()) {
-                return emptySet();
-            } else {
-                return result;
-            }
-        })
-                .when(refiner).getInterestedHintClusters(any(), any());
+        doAnswer(invocation ->  invocation.getArgument(0, Set.class))
+                .when(refiner).getInterestedHintClusters(any());
 
         return refiner;
     }
@@ -194,7 +185,7 @@ public class RefinerWorkflowTest {
 
         verify(listener).onRefinerWorkflowStarted(anyLong(), any());
         verify(listener).onHintsSentToRefiner(anyLong(), any(), eq(refiner1));
-        verify(listener).onHintsSentToRefiner(anyLong(), any(), eq(refiner2));
+        verify(listener, times(2)).onHintsSentToRefiner(anyLong(), any(), eq(refiner2));
         verify(listener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
         verify(listener).onRefinerWorkflowFinished(anyLong());
         verify(listener, never()).onRefinerWorkflowError(anyLong(), any());

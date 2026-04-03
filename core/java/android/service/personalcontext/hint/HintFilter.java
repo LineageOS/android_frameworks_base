@@ -431,22 +431,25 @@ public final class HintFilter implements Parcelable {
     }
 
     /** @hide */
+    // TODO(b/500111551): Add @Deprecated or remove altogether when we're ready to make API changes.
     @TestApi
     @NonNull
     public Set<PublishedContextHint> getInterestedHintClusters(
             @NonNull Set<PublishedContextHint> allContextHints,
-            @NonNull Set<UUID> seenIDs) {
+            @NonNull Set<UUID> unusedSeenIDs) {
+        return getInterestedHintClusters(allContextHints);
+    }
+
+    /** @hide */
+    @NonNull
+    public Set<PublishedContextHint> getInterestedHintClusters(
+            @NonNull Set<PublishedContextHint> allContextHints) {
         final ArraySet<FilterEntry> requiredFilters = getFilterEntries(FILTER_TYPE_REQUIRED);
         final ArraySet<FilterEntry> allowedFilters = getFilterEntries(FILTER_TYPE_ALLOWED);
 
         final Set<PublishedContextHint> interestingHints = new HashSet<>();
         for (PublishedContextHint hintWithSignature : allContextHints) {
             final ContextHint hint = hintWithSignature.getContextHint();
-
-            // Filter out hints that have already been seen.
-            if (seenIDs.contains(hint.getHintId())) {
-                continue;
-            }
 
             // Filter out hints that don't match at least one filter.
             Set<FilterEntry> matchingFilters =
