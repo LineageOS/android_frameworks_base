@@ -209,17 +209,6 @@ flag {
 }
 
 flag {
-    name: "lower_ime_oom_importance"
-    namespace: "input_method"
-    description: "Lower keyboard app process oom importance to PERCEPTIBLE_APP_ADJ + 1."
-    bug: "372511805"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "optimize_ime_input_target_update"
   namespace: "input_method"
   description: "Optimizes the IME Input Target update flow by bypassing the InputMethodService, as there are no checks done there"

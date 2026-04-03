@@ -279,21 +279,10 @@ final class InputMethodBindingController {
 
     /** The set of binding flags used for the {@link #mMainConnection} binding. */
     @VisibleForTesting
-    static final int IME_CONNECTION_BIND_FLAGS;
-    static {
-        if (Flags.lowerImeOomImportance()) {
-            IME_CONNECTION_BIND_FLAGS = Context.BIND_AUTO_CREATE
-                    | Context.BIND_ALMOST_PERCEPTIBLE
-                    | Context.BIND_IMPORTANT_BACKGROUND
-                    | Context.BIND_SCHEDULE_LIKE_TOP_APP;
-        } else {
-            IME_CONNECTION_BIND_FLAGS = Context.BIND_AUTO_CREATE
-                    | Context.BIND_NOT_VISIBLE
-                    | Context.BIND_NOT_FOREGROUND
-                    | Context.BIND_IMPORTANT_BACKGROUND
-                    | Context.BIND_SCHEDULE_LIKE_TOP_APP;
-        }
-    }
+    static final int IME_CONNECTION_BIND_FLAGS = Context.BIND_AUTO_CREATE
+            | Context.BIND_ALMOST_PERCEPTIBLE
+            | Context.BIND_IMPORTANT_BACKGROUND
+            | Context.BIND_SCHEDULE_LIKE_TOP_APP;
 
     private final int mImeConnectionBindFlags;
 
