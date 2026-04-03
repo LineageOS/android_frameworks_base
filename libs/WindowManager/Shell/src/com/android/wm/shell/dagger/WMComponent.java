@@ -78,61 +78,44 @@ public interface WMComponent {
 
     // Interfaces provided to SysUI
 
-    @WMSingleton
     ShellInterface getShell();
 
-    @WMSingleton
     Optional<OneHanded> getOneHanded();
 
-    @WMSingleton
     Optional<Pip> getPip();
 
-    @WMSingleton
     Optional<SplitScreen> getSplitScreen();
 
-    @WMSingleton
     Optional<Bubbles> getBubbles();
 
-    @WMSingleton
     Optional<TaskViewFactory> getTaskViewFactory();
 
-    @WMSingleton
     ShellTransitions getShellTransitions();
 
-    @WMSingleton
     KeyguardTransitions getKeyguardTransitions();
 
-    @WMSingleton
     Optional<StartingSurface> getStartingSurface();
 
-    @WMSingleton
     Optional<DisplayAreaHelper> getDisplayAreaHelper();
 
-    @WMSingleton
     Optional<RecentTasks> getRecentTasks();
 
-    @WMSingleton
     Optional<BackAnimation> getBackAnimation();
 
     /**
      * Optional {@link DesktopMode} component for interacting with desktop mode.
      */
-    @WMSingleton
     Optional<DesktopMode> getDesktopMode();
 
-    @WMSingleton
     Optional<AppZoomOut> getAppZoomOut();
 
-    @WMSingleton
     Optional<AppHandles> getAppHandles();
 
-    @WMSingleton
     Optional<ScrollToTop> getScrollToTop();
 
     /**
      * Optional {@link WindowDecorations} component to notify status bar hover to headers
      */
-    @WMSingleton
     Optional<WindowDecorations> getWindowDecorations();
 
     // Injector methods to support field injection
