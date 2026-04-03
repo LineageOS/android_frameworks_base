@@ -263,8 +263,9 @@ public class AccessControllerTest {
 
     @Test
     public void testServiceBindContextPermissionEnforced() {
-        final ServiceInfo allowedService = serviceInfo("com.foo.baz", "good_service", true);
-        final ServiceInfo deniedService = serviceInfo("com.foo.bar", "bad_service", false);
+        final ServiceInfo allowedService = serviceInfo(
+                "com.foo.baz", "good_service", Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
+        final ServiceInfo deniedService = serviceInfo("com.foo.bar", "bad_service", null);
 
         final AccessController controller = new AccessControllerBuilder().build();
 
@@ -273,22 +274,49 @@ public class AccessControllerTest {
 
         assertThat(controller.isServiceAllowed(deniedService,
                 AccessController.ACCESS_BIND_CONTEXT_PERMISSION)).isFalse();
+
+        assertThrows(IllegalStateException.class, () ->
+                controller.isPackageAllowed(
+                        "any.package",
+                        AccessController.ACCESS_BIND_CONTEXT_PERMISSION));
+    }
+
+    @Test
+    public void testServiceBindSurfaceVisualizerPermissionEnforced() {
+        final ServiceInfo allowedService = serviceInfo(
+                "com.foo.baz",
+                "good_service",
+                Manifest.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE);
+        final ServiceInfo deniedService = serviceInfo("com.foo.bar", "bad_service", null);
+
+        final AccessController controller = new AccessControllerBuilder().build();
+
+        assertThat(controller.isServiceAllowed(allowedService,
+                AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE)).isTrue();
+
+        assertThat(controller.isServiceAllowed(deniedService,
+                AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE)).isFalse();
+
+        assertThrows(IllegalStateException.class, () ->
+                controller.isPackageAllowed(
+                    "any.package",
+                    AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE));
     }
 
     @Test
     public void testPccOrTrustedCheck_strictCheckEnabled() {
-        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", true);
+        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
         pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", false);
+        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", null);
 
         // This service has restricted access but should not be allowed as the strict check is
         // enabled.
         final String accessRestrictedPackage = "com.access.restricted";
         final ServiceInfo accessRestrictedService =
-                serviceInfo(accessRestrictedPackage, "bad_service_2", false);
+                serviceInfo(accessRestrictedPackage, "bad_service_2", null);
 
         // Trusted components are always allowed.
-        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", false);
+        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", null);
 
         final AccessController controller =
                 new AccessControllerBuilder()
@@ -320,22 +348,22 @@ public class AccessControllerTest {
 
     @Test
     public void testPccOrTrustedCheck_strictCheckDisabled() {
-        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", true);
+        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
         pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", false);
+        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", null);
 
         // Restricted access is allowed if strict check is disabled
         final String accessRestrictedPackage = "com.access.restricted";
         final ServiceInfo accessRestrictedService =
-                serviceInfo(accessRestrictedPackage, "bad_service_2", false);
+                serviceInfo(accessRestrictedPackage, "bad_service_2", null);
 
         // Having internet permission cancels out restricted access status.
         final String notAccessRestrictedPackage = "com.access.restricted2";
         final ServiceInfo notAccessRestrictedService =
-                serviceInfo(notAccessRestrictedPackage, "bad_service_2", false);
+                serviceInfo(notAccessRestrictedPackage, "bad_service_2", null);
 
         // Trusted components are always allowed.
-        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", false);
+        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", null);
 
         final AccessController controller =
                 new AccessControllerBuilder()
@@ -376,16 +404,16 @@ public class AccessControllerTest {
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ROLE_ACCESS_CONTROL)
     @Test
     public void testPccOrAutoRoleCheck() {
-        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", true);
+        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
         pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", false);
+        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", null);
 
         final String autoRolePackageName = "com.access.restricted";
         final ServiceInfo autoRoleService =
-                serviceInfo(autoRolePackageName, "bad_service_2", false);
+                serviceInfo(autoRolePackageName, "bad_service_2", null);
 
         // Trusted components are always allowed.
-        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", false);
+        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", null);
 
         final AccessController controller =
                 new AccessControllerBuilder()
@@ -420,16 +448,16 @@ public class AccessControllerTest {
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ROLE_ACCESS_CONTROL)
     @Test
     public void testPccOrAutoRoleCheck_roleFlagDisabled() {
-        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", true);
+        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
         pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", false);
+        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", null);
 
         final String autoRolePackageName = "com.access.restricted";
         final ServiceInfo autoRoleService =
-                serviceInfo(autoRolePackageName, "bad_service_2", false);
+                serviceInfo(autoRolePackageName, "bad_service_2", null);
 
         // Trusted components are always allowed.
-        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", false);
+        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", null);
 
         final AccessController controller =
                 new AccessControllerBuilder()
@@ -459,6 +487,21 @@ public class AccessControllerTest {
                         controller.isServiceAllowed(
                                 trustedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
                 .isTrue();
+    }
+
+    @Test
+    public void testPccChecksRequireService() {
+        final AccessController controller = new AccessControllerBuilder().build();
+
+        assertThrows(IllegalStateException.class, () -> {
+            controller.isPackageAllowed(
+                    "any.package", AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE);
+        });
+
+        assertThrows(IllegalStateException.class, () -> {
+            controller.isPackageAllowed(
+                    "any.package", AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE);
+        });
     }
 
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
@@ -503,7 +546,8 @@ public class AccessControllerTest {
     private static ServiceInfo serviceInfo(
             String packageName,
             String name,
-            boolean permitBindContext
+            String permission
+
     ) {
         ApplicationInfo applicationInfo = new ApplicationInfo();
         applicationInfo.packageName = packageName;
@@ -513,8 +557,8 @@ public class AccessControllerTest {
         serviceInfo.applicationInfo = applicationInfo;
         serviceInfo.packageName = packageName;
         serviceInfo.name = name;
-        if (permitBindContext) {
-            serviceInfo.permission = Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE;
+        if (permission != null) {
+            serviceInfo.permission = permission;
         }
         serviceInfo.enabled = true;
 

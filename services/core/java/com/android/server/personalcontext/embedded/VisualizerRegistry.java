@@ -16,7 +16,6 @@
 
 package com.android.server.personalcontext.embedded;
 
-import static android.Manifest.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE;
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
 import android.content.ComponentName;
@@ -157,17 +156,9 @@ public class VisualizerRegistry {
                     mContext.getPackageManager().queryIntentServices(intent, 0);
             final List<ServiceInfo> result = new ArrayList<>(services.size());
             for (ResolveInfo resolveInfo : services) {
-                if (!BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE
-                        .equals(resolveInfo.serviceInfo.permission)) {
-                    Slog.w(TAG, resolveInfo.serviceInfo.packageName
-                            + " does not have the BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE "
-                            + "permission");
-                    continue;
-                }
-
-                if (!mAccessController.isServiceAllowed(
-                                resolveInfo.serviceInfo,
-                                AccessController.ACCESS_REGISTER_VISUALIZER)) {
+                int permissions = AccessController.ACCESS_REGISTER_VISUALIZER
+                        | AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE;
+                if (!mAccessController.isServiceAllowed(resolveInfo.serviceInfo, permissions)) {
                     Slog.w(TAG, resolveInfo.serviceInfo.packageName
                             + " does not have access to register a visualizer.");
                     continue;

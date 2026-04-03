@@ -72,7 +72,8 @@ public class AccessController {
             ACCESS_PCC_OR_TRUSTED_PACKAGE,
             ACCESS_PCC_OR_AUTO_COMPANION_ROLE,
             ACCESS_REGISTER_VISUALIZER,
-            ACCESS_BIND_CONTEXT_PERMISSION
+            ACCESS_BIND_CONTEXT_PERMISSION,
+            ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE,
     })
     public @interface Access {
     }
@@ -129,6 +130,9 @@ public class AccessController {
 
     /** Access to bind context via permissions. */
     public static final int ACCESS_BIND_CONTEXT_PERMISSION = 1 << 13;
+
+    /** Access to bind visualizer surface via permissions. */
+    public static final int ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE = 1 << 14;
 
     /** All access flags related to permissions */
     public static final int ACCESS_ALL_PERMISSIONS =
@@ -351,14 +355,35 @@ public class AccessController {
 
         boolean result = true;
 
-        // We only need the service info to check the PCC flag.
+        // We need the service info to check the PCC flag and service permissions.
         if ((accessFlags & ACCESS_PCC_OR_TRUSTED_PACKAGE) != 0) {
-            result &= checkPccFlagOrTrusted(serviceInfo);
-        } else if ((accessFlags & ACCESS_PCC_OR_AUTO_COMPANION_ROLE) != 0) {
-            result &= checkPccOrAutoCompanionFlag(serviceInfo);
-        } else if ((accessFlags & ACCESS_BIND_CONTEXT_PERMISSION) != 0) {
-            result &= Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE.equals(
-                    serviceInfo.permission);
+            if (!checkPccFlagOrTrusted(serviceInfo)) {
+                result = false;
+            }
+        }
+
+        if ((accessFlags & ACCESS_PCC_OR_AUTO_COMPANION_ROLE) != 0) {
+            if (!checkPccOrAutoCompanionFlag(serviceInfo)) {
+                result = false;
+            }
+        }
+
+        if ((accessFlags & ACCESS_BIND_CONTEXT_PERMISSION) != 0) {
+            if (!Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE.equals(
+                    serviceInfo.permission)) {
+                makeAccessDecision(
+                        serviceInfo.packageName, "Bind Context Permission", RESULT_DENIED);
+                result = false;
+            }
+        }
+
+        if ((accessFlags & ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE) != 0) {
+            if (!Manifest.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE.equals(
+                    serviceInfo.permission)) {
+                makeAccessDecision(
+                        serviceInfo.packageName, "Bind Visualizer Service", RESULT_DENIED);
+                result = false;
+            }
         }
 
         return result
@@ -366,7 +391,9 @@ public class AccessController {
                         serviceInfo.packageName,
                         accessFlags
                                 & ~ACCESS_PCC_OR_TRUSTED_PACKAGE
-                                & ~ACCESS_PCC_OR_AUTO_COMPANION_ROLE);
+                                & ~ACCESS_PCC_OR_AUTO_COMPANION_ROLE
+                                & ~ACCESS_BIND_CONTEXT_PERMISSION
+                                & ~ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE);
     }
 
     /**
@@ -386,63 +413,87 @@ public class AccessController {
             return true;
         }
 
-        boolean result = true;
-
         // We need the service info to check the PCC flag.
         if ((accessFlags & (ACCESS_PCC_OR_TRUSTED_PACKAGE | ACCESS_PCC_OR_AUTO_COMPANION_ROLE))
                 != 0) {
-            Log.d(TAG, "PCC check: requires ServiceInfo");
-            result = false;
+            throw new IllegalStateException("PCC check: requires ServiceInfo");
         }
 
+        if ((accessFlags & (ACCESS_BIND_CONTEXT_PERMISSION
+                | ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE)) != 0) {
+            throw new IllegalStateException("Service permission check: requires ServiceInfo");
+        }
+
+        boolean result = true;
+
         if ((accessFlags & ACCESS_PUBLISH_HINTS_ALLOWLIST) != 0) {
-            result &= checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextHintPublishing);
+            if (!checkAllowList(
+                    packageName, R.array.config_allowlistPersonalContextHintPublishing)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_RECEIVE_HINTS_ALLOWLIST) != 0) {
-            result &= checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextHintReceiving);
+            if (!checkAllowList(
+                    packageName, R.array.config_allowlistPersonalContextHintReceiving)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_PUBLISH_INSIGHTS_ALLOWLIST) != 0) {
-            result &= checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextInsightPublishing);
+            if (!checkAllowList(
+                    packageName, R.array.config_allowlistPersonalContextInsightPublishing)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_RECEIVE_INSIGHTS_ALLOWLIST) != 0) {
-            result &= checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextInsightReceiving);
+            if (!checkAllowList(
+                    packageName, R.array.config_allowlistPersonalContextInsightReceiving)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_FILTER_INSIGHTS_ALLOWLIST) != 0) {
-            result &= checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextInsightFiltering);
+            if (!checkAllowList(
+                    packageName, R.array.config_allowlistPersonalContextInsightFiltering)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_PUBLISH_HINTS_PERMISSION) != 0) {
-            result &= checkPermission(
-                    packageName, Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS);
+            if (!checkPermission(
+                    packageName, Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_RECEIVE_HINTS_PERMISSION) != 0) {
-            result &= checkPermission(
-                    packageName, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_HINTS);
+            if (!checkPermission(
+                    packageName, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_HINTS)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_PUBLISH_INSIGHTS_PERMISSION) != 0) {
-            result &= checkPermission(
-                    packageName, Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS);
+            if (!checkPermission(
+                    packageName, Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_RECEIVE_INSIGHTS_PERMISSION) != 0) {
-            result &= checkPermission(
-                    packageName, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS);
+            if (!checkPermission(
+                    packageName, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS)) {
+                result = false;
+            }
         }
 
         if ((accessFlags & ACCESS_REGISTER_VISUALIZER) != 0) {
-            result &= checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextVisualizers);
+            if (!checkAllowList(
+                    packageName, R.array.config_allowlistPersonalContextVisualizers)) {
+                result = false;
+            }
         }
 
         return result;
