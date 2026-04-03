@@ -50,7 +50,6 @@ import android.util.LongSparseArray;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.flags.Flags;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -752,7 +751,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
         public void updateDiscoveryPreference(RouteDiscoveryPreference discoveryPreference,
                 Map<String, RouteDiscoveryPreference> perAppPreferences) {
-            if (!Flags.enableRouteVisibilityControlApi() || perAppPreferences == null
+            if (perAppPreferences == null
                     || mPackageManager.checkPermission(MEDIA_CONTENT_CONTROL,
                     mComponentName.getPackageName()) != PERMISSION_GRANTED) {
                 perAppPreferences = Map.of();

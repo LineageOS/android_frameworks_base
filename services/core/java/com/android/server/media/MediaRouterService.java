@@ -434,31 +434,27 @@ public final class MediaRouterService extends IMediaRouterService.Stub
             throw new SecurityException("packageName must match the calling identity");
         }
         if (sessionToken != null) {
-            if (Flags.enableRouteVisibilityControlApi()) {
-                String sessionOwnerPackageName =
-                        new MediaController(mContext, sessionToken).getPackageName();
-                int sessionUid = sessionToken.getUid();
-                if (callerUid != sessionUid
-                        && !TextUtils.equals(sessionOwnerPackageName, callerPackageName)) {
-                    // We need either the uids or the package names to match because:
-                    // 1. A single uid may map to multiple package names in some rare occasions.
-                    // This means even if the package name doesn't match, the uid can match.
-                    // 2. A session's package name can be overridden by privileged apps, but the uid
-                    // will remain unmodified. Which means the uid might not match, but the package
-                    // name can.
-                    String errorMessage =
-                            TextUtils.formatSimple(
-                                    "showMediaOutputSwitcherWithRouter2: The caller (uid=%d,"
+            String sessionOwnerPackageName =
+                    new MediaController(mContext, sessionToken).getPackageName();
+            int sessionUid = sessionToken.getUid();
+            if (callerUid != sessionUid
+                    && !TextUtils.equals(sessionOwnerPackageName, callerPackageName)) {
+                // We need either the uids or the package names to match because:
+                // 1. A single uid may map to multiple package names in some rare occasions.
+                // This means even if the package name doesn't match, the uid can match.
+                // 2. A session's package name can be overridden by privileged apps, but the uid
+                // will remain unmodified. Which means the uid might not match, but the package
+                // name can.
+                String errorMessage =
+                        TextUtils.formatSimple(
+                                "showMediaOutputSwitcherWithRouter2: The caller (uid=%d,"
                                         + " pkg=%s) must own the provided session token (owned by"
                                         + " uid=%d,pkg=%s)",
-                                    callerUid,
-                                    callerPackageName,
-                                    sessionUid,
-                                    sessionOwnerPackageName);
-                    throw new SecurityException(errorMessage);
-                }
-            } else {
-                sessionToken = null;
+                                callerUid,
+                                callerPackageName,
+                                sessionUid,
+                                sessionOwnerPackageName);
+                throw new SecurityException(errorMessage);
             }
         }
         return mService2.showMediaOutputSwitcherWithRouter2(callerPackageName, sessionToken);
@@ -749,9 +745,6 @@ public final class MediaRouterService extends IMediaRouterService.Stub
     @Override
     public boolean showMediaOutputSwitcherWithProxyRouter(
             @NonNull IMediaRouter2Manager proxyRouter, @Nullable MediaSession.Token sessionToken) {
-        if (!Flags.enableRouteVisibilityControlApi()) {
-            sessionToken = null;
-        }
         return mService2.showMediaOutputSwitcherWithProxyRouter(proxyRouter, sessionToken);
     }
 

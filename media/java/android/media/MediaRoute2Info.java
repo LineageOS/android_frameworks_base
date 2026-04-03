@@ -25,7 +25,6 @@ import static com.android.media.flags.Flags.FLAG_ENABLE_MEDIA_ROUTE_2_INFO_PROVI
 import static com.android.media.flags.Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2;
 import static com.android.media.flags.Flags.FLAG_ENABLE_NEW_MEDIA_ROUTE_2_INFO_TYPES;
 import static com.android.media.flags.Flags.FLAG_ENABLE_NEW_WIRED_MEDIA_ROUTE_2_INFO_TYPES;
-import static com.android.media.flags.Flags.FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API;
 
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
@@ -1047,8 +1046,7 @@ public final class MediaRoute2Info implements Parcelable {
     public boolean isVisibleTo(@NonNull String packageName, boolean callerIsPrivileged) {
         // TODO(b/426044649) - see the comment above on the mAlsoAllowPrivilegedPackages member
         //  variable when removing the enableRouteVisibilityControlApi flag.
-        return isVisibleTo(packageName) || (Flags.enableRouteVisibilityControlApi()
-                && callerIsPrivileged && mAlsoAllowPrivilegedPackages)
+        return isVisibleTo(packageName) || (callerIsPrivileged && mAlsoAllowPrivilegedPackages)
                 || mTemporaryVisibilityPackages.contains(packageName);
     }
 
@@ -1057,7 +1055,6 @@ public final class MediaRoute2Info implements Parcelable {
      * held to see this route.
      */
     @NonNull
-    @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
     public List<Set<String>> getRequiredPermissions() {
         return mRequiredPermissions;
     }
@@ -1857,7 +1854,6 @@ public final class MediaRoute2Info implements Parcelable {
         @NonNull
         // No getter, as we don't want to leak information about other installed packages.
         @SuppressLint("MissingGetterMatchingBuilder")
-        @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
         public Builder setVisibilityRestricted(@NonNull Set<String> allowedPackages,
                 boolean alsoAllowPrivileged) {
             // TODO(b/426044649) - when cleaning up the FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API
@@ -1878,7 +1874,6 @@ public final class MediaRoute2Info implements Parcelable {
          *                            see this route.
          */
         @NonNull
-        @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
         public Builder setRequiredPermissions(@NonNull Set<String> requiredPermissions) {
             return setRequiredPermissions(List.of(requiredPermissions));
         }
@@ -1893,7 +1888,6 @@ public final class MediaRoute2Info implements Parcelable {
          *                      one of the Sets is required for the route to be visible.
          */
         @NonNull
-        @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
         public Builder setRequiredPermissions(@NonNull List<Set<String>> requiresOneOf) {
             mRequiredPermissions = List.copyOf(requiresOneOf);
             return this;

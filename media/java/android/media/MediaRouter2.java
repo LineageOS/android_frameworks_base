@@ -22,7 +22,6 @@ import static android.media.RoutingChangeInfo.ENTRY_POINT_PROXY_ROUTER_UNSPECIFI
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 import static com.android.media.flags.Flags.FLAG_ENABLE_GET_TRANSFERABLE_ROUTES;
 import static com.android.media.flags.Flags.FLAG_ENABLE_PRIVILEGED_ROUTING_FOR_MEDIA_ROUTING_CONTROL;
-import static com.android.media.flags.Flags.FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API;
 import static com.android.media.flags.Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API;
 
 import android.Manifest;
@@ -868,7 +867,6 @@ public final class MediaRouter2 {
      *
      * @throws IllegalArgumentException if the provided {@code sessionToken} is invalid.
      */
-    @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
     public boolean showSystemOutputSwitcher(@NonNull MediaSession.Token sessionToken) {
         Objects.requireNonNull(sessionToken, "sessionToken must not be null");
         return mImpl.showSystemOutputSwitcher(sessionToken);

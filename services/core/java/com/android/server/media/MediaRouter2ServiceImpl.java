@@ -1018,9 +1018,6 @@ class MediaRouter2ServiceImpl {
                     throw new UnsupportedOperationException(
                             "Only proxy routers can show the Output Switcher.");
                 }
-                if (!Flags.enableRouteVisibilityControlApi()) {
-                    sessionToken = null;
-                }
                 return showOutputSwitcher(
                         callingUid,
                         proxyRouterRecord.mTargetPackageName,
@@ -2616,9 +2613,6 @@ class MediaRouter2ServiceImpl {
     @NonNull
     private Set<String> doPermissionCheck(MediaRoute2Info route, int uid, String packageName,
             Predicate<String> permissionChecker, boolean collectAllMissingPermissions) {
-        if (!Flags.enableRouteVisibilityControlApi()) {
-            return Collections.emptySet();
-        }
         if (route.getTemporaryVisibilityPackages().contains(packageName)) {
             return Collections.emptySet();
         }
