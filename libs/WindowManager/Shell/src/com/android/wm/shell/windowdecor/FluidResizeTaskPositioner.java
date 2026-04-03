@@ -79,6 +79,7 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
             new DragPositioningCallbackUtility.ChangeBoundsResult();
     private final DesktopState mDesktopState;
     private boolean mHasDragResized;
+    private boolean mHasDragPositioningMoved;
     private boolean mIsResizingOrAnimatingResize;
     private int mCtrlType;
     private IBinder mDragResizeEndTransition;
@@ -118,6 +119,7 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
         mTaskBoundsAtDragStart.set(
                 mWindowDecoration.getTaskInfo().configuration.windowConfiguration.getBounds());
         mRepositionStartPoint.set(x, y);
+        mHasDragPositioningMoved = false;
         if (isResizing()) {
             // Capture CUJ for re-sizing window in DW mode.
             mInteractionJankMonitor.begin(
@@ -157,9 +159,12 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
             mHasDragResized = true;
             mIsResizingOrAnimatingResize = true;
         } else if (mCtrlType == CTRL_TYPE_UNDEFINED) {
-            // Begin window drag CUJ instrumentation only when drag position moves.
-            mInteractionJankMonitor.begin(
-                    createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_DRAG_WINDOW));
+            if (!mHasDragPositioningMoved) {
+                // Begin window drag CUJ instrumentation only when drag position moves.
+                mInteractionJankMonitor.begin(
+                        createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_DRAG_WINDOW));
+                mHasDragPositioningMoved = true;
+            }
             final SurfaceControl.Transaction t = mTransactionSupplier.get();
             DragPositioningCallbackUtility.setPositionOnDrag(mWindowDecoration,
                     mRepositionTaskBounds, mTaskBoundsAtDragStart, mRepositionStartPoint, t, x, y);
@@ -194,6 +199,7 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
         mRepositionStartPoint.set(0, 0);
         mCtrlType = CTRL_TYPE_UNDEFINED;
         mHasDragResized = false;
+        mHasDragPositioningMoved = false;
         return new Rect(mRepositionTaskBounds);
     }
 
