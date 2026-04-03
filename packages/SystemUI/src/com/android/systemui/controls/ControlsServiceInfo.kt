@@ -21,6 +21,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE
 import android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE
@@ -37,18 +38,14 @@ import java.util.Objects
 
 open class ControlsServiceInfo(
     private val context: Context,
-    val serviceInfo: ServiceInfo
-) : DefaultAppInfo(
-    context,
-    context.packageManager,
-    context.userId,
-    serviceInfo.componentName
-) {
+    val serviceInfo: ServiceInfo,
+    val packageInfo: PackageInfo = dummyPackageInfo,
+) : DefaultAppInfo(context, context.packageManager, context.userId, serviceInfo.componentName) {
     private val _panelActivity: ComponentName?
 
     init {
-        val metadata = serviceInfo.metaData
-            ?.getString(ControlsProviderService.META_DATA_PANEL_ACTIVITY) ?: ""
+        val metadata =
+            serviceInfo.metaData?.getString(ControlsProviderService.META_DATA_PANEL_ACTIVITY) ?: ""
         val unflatenned = ComponentName.unflattenFromString(metadata)
         if (unflatenned != null && unflatenned.packageName == componentName.packageName) {
             _panelActivity = unflatenned
@@ -68,27 +65,28 @@ open class ControlsServiceInfo(
     var panelActivity: ComponentName? = null
         protected set
 
-    private var resolved: Boolean = false
+    private var panelActivityResolved: Boolean = false
 
     @WorkerThread
     fun resolvePanelActivity() {
-        if (resolved) return
-        resolved = true
-        panelActivity = _panelActivity?.let {
-            val resolveInfos = mPm.queryIntentActivitiesAsUser(
-                Intent().setComponent(it),
-                PackageManager.ResolveInfoFlags.of(
-                    MATCH_DIRECT_BOOT_AWARE.toLong() or
-                            MATCH_DIRECT_BOOT_UNAWARE.toLong()
-                ),
-                UserHandle.of(userId)
-            )
-            if (resolveInfos.isNotEmpty() && verifyResolveInfo(resolveInfos[0])) {
-                it
-            } else {
-                null
+        if (panelActivityResolved) return
+        panelActivityResolved = true
+        panelActivity =
+            _panelActivity?.let {
+                val resolveInfos =
+                    mPm.queryIntentActivitiesAsUser(
+                        Intent().setComponent(it),
+                        PackageManager.ResolveInfoFlags.of(
+                            MATCH_DIRECT_BOOT_AWARE.toLong() or MATCH_DIRECT_BOOT_UNAWARE.toLong()
+                        ),
+                        UserHandle.of(userId),
+                    )
+                if (resolveInfos.isNotEmpty() && verifyResolveInfo(resolveInfos[0])) {
+                    it
+                } else {
+                    null
+                }
             }
-        }
     }
 
     /**
@@ -100,7 +98,8 @@ open class ControlsServiceInfo(
     private fun verifyResolveInfo(resolveInfo: ResolveInfo): Boolean {
         return resolveInfo.activityInfo?.let {
             it.permission == Manifest.permission.BIND_CONTROLS &&
-                    it.exported && isComponentActuallyEnabled(it)
+                it.exported &&
+                isComponentActuallyEnabled(it)
         } ?: false
     }
 
@@ -137,24 +136,52 @@ open class ControlsServiceInfo(
 
     override fun equals(other: Any?): Boolean {
         return other is ControlsServiceInfo &&
-                userId == other.userId &&
-                componentName == other.componentName &&
-                panelActivity == other.panelActivity
+            userId == other.userId &&
+            componentName == other.componentName &&
+            panelActivity == other.panelActivity
     }
 
     override fun hashCode(): Int {
         return Objects.hash(userId, componentName, panelActivity)
     }
 
-    fun copy(): ControlsServiceInfo {
-        return ControlsServiceInfo(context, serviceInfo).also {
+    fun copy(newPackageInfo: PackageInfo = packageInfo): ControlsServiceInfo {
+        return ControlsServiceInfo(context, serviceInfo, newPackageInfo).also {
             it.panelActivity = this.panelActivity
+        }
+    }
+
+    /** Fetch the [PackageInfo] for this package, with [PackageManager.GET_SIGNING_CERTIFICATES]. */
+    @WorkerThread
+    fun fetchPackageInfo(): PackageInfo {
+        return try {
+            mPm.getPackageInfoAsUser(
+                componentName.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES,
+                userId,
+            )
+        } catch (_: PackageManager.NameNotFoundException) {
+            errorPackageInfo
         }
     }
 
     override fun toString(): String {
         return """
-            ControlsServiceInfo(serviceInfo=$serviceInfo, panelActivity=$panelActivity, resolved=$resolved)
-        """.trimIndent()
+            ControlsServiceInfo(serviceInfo=$serviceInfo, panelActivity=$panelActivity, resolved=$panelActivityResolved)
+        """
+            .trimIndent()
+    }
+
+    companion object {
+        /**
+         * Dummy package info used by default.
+         *
+         * This can be matched using `===` to determine packages that are safe and don't need
+         * verification (for example, non preferred packages)
+         */
+        val dummyPackageInfo = PackageInfo()
+
+        /** Error package info, used if there's an error when fetching the [PackageInfo]. */
+        val errorPackageInfo = PackageInfo()
     }
 }

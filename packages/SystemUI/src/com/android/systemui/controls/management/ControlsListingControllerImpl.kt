@@ -28,12 +28,13 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.settingslib.applications.ServiceListing
 import com.android.settingslib.widget.CandidateInfo
 import com.android.systemui.Dumpable
+import com.android.systemui.Flags
 import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.dump.util.asIndenting
-import com.android.systemui.flags.FeatureFlags
+import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.ActivityTaskManagerProxy
 import com.android.systemui.util.indentIfPossible
@@ -73,7 +74,6 @@ constructor(
     private val userTracker: UserTracker,
     private val activityTaskManagerProxy: ActivityTaskManagerProxy,
     dumpManager: DumpManager,
-    private val featureFlags: FeatureFlags,
 ) : ControlsListingController, Dumpable {
 
     @Inject
@@ -83,7 +83,6 @@ constructor(
         userTracker: UserTracker,
         activityTaskManagerProxy: ActivityTaskManagerProxy,
         dumpManager: DumpManager,
-        featureFlags: FeatureFlags,
     ) : this(
         context,
         executor,
@@ -91,12 +90,15 @@ constructor(
         userTracker,
         activityTaskManagerProxy,
         dumpManager,
-        featureFlags,
     )
 
     private var serviceListing = serviceListingBuilder(context)
     // All operations in background thread
     private val callbacks = CopyOnWriteArraySet<ControlsListingController.ControlsListingCallback>()
+
+    // This will be read in background and cached by Resource Manager
+    private val preferredPackages
+        get() = context.resources.getStringArray(R.array.config_controlsPreferredPackages)
 
     companion object {
         private const val TAG = "ControlsListingControllerImpl"
@@ -128,13 +130,27 @@ constructor(
         serviceListing.reload()
     }
 
+    @WorkerThread
     private fun updateServices(newServices: List<ControlsServiceInfo>) {
         if (activityTaskManagerProxy.supportsMultiWindow(context)) {
             newServices.forEach { it.resolvePanelActivity() }
         }
 
-        if (newServices != availableServices) {
-            availableServices = newServices
+        val newServicesWithPackageInfo =
+            if (Flags.controlsValidatePreferredPackages()) {
+                newServices.map {
+                    if (it.componentName.packageName in preferredPackages) {
+                        it.copy(newPackageInfo = it.fetchPackageInfo())
+                    } else {
+                        it
+                    }
+                }
+            } else {
+                newServices
+            }
+
+        if (newServicesWithPackageInfo != availableServices) {
+            availableServices = newServicesWithPackageInfo
             callbacks.forEach { it.onServicesUpdated(getCurrentServices()) }
         }
     }

@@ -20,6 +20,8 @@ package com.android.systemui.controls.panels
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.UserHandle
+import androidx.core.content.edit
+import com.android.systemui.Flags
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
@@ -57,20 +59,43 @@ constructor(
     override fun removeAuthorizedPanels(packageNames: Set<String>) {
         with(instantiateSharedPrefs(userTracker.userHandle)) {
             val currentSet = getAuthorizedPanelsInternal(this)
-            edit().putStringSet(KEY, currentSet - packageNames).apply()
+            val currentDeauthorized = getDeAuthorizedPanelsInternal(this)
+            edit {
+                putStringSet(KEY_AUTHORIZED, currentSet - packageNames)
+                if (Flags.controlsValidatePreferredPackages()) {
+                    putStringSet(KEY_DEAUTHORIZED, currentDeauthorized + packageNames)
+                }
+            }
         }
     }
 
     private fun getAuthorizedPanelsInternal(sharedPreferences: SharedPreferences): Set<String> {
-        return sharedPreferences.getStringSet(KEY, emptySet())!!
+        return sharedPreferences.getStringSet(KEY_AUTHORIZED, emptySet())!!
+    }
+
+    private fun getDeAuthorizedPanelsInternal(sharedPreferences: SharedPreferences): Set<String> {
+        return sharedPreferences.getStringSet(KEY_DEAUTHORIZED, emptySet())!!
     }
 
     private fun addAuthorizedPanelsInternal(
         sharedPreferences: SharedPreferences,
-        packageNames: Set<String>
+        packageNames: Set<String>,
     ) {
         val currentSet = getAuthorizedPanelsInternal(sharedPreferences)
-        sharedPreferences.edit().putStringSet(KEY, currentSet + packageNames).apply()
+        val currentDeauthorized = getDeAuthorizedPanelsInternal(sharedPreferences)
+        sharedPreferences.edit {
+            putStringSet(KEY_AUTHORIZED, currentSet + packageNames)
+            if (Flags.controlsValidatePreferredPackages()) {
+                putStringSet(KEY_DEAUTHORIZED, currentDeauthorized - packageNames)
+            }
+        }
+    }
+
+    override fun canPackageBeAutomaticallyAuthorized(packageName: String): Boolean {
+        with(instantiateSharedPrefs(userTracker.userHandle)) {
+            return packageName !in getAuthorizedPanelsInternal(this) &&
+                packageName !in getDeAuthorizedPanelsInternal(this)
+        }
     }
 
     private fun instantiateSharedPrefs(user: UserHandle): SharedPreferences {
@@ -81,15 +106,18 @@ constructor(
                 user.identifier,
             )
 
-        // We should add default packages when we've never run this
-        val needToSetup = sharedPref.getStringSet(KEY, null) == null
-        if (needToSetup) {
-            sharedPref.edit().putStringSet(KEY, getPreferredPackages()).apply()
+        if (!Flags.controlsValidatePreferredPackages()) {
+            // We should add default packages when we've never run this
+            val needToSetup = sharedPref.getStringSet(KEY_AUTHORIZED, null) == null
+            if (needToSetup) {
+                sharedPref.edit().putStringSet(KEY_AUTHORIZED, getPreferredPackages()).apply()
+            }
         }
         return sharedPref
     }
 
     companion object {
-        private const val KEY = "authorized_panels"
+        private const val KEY_AUTHORIZED = "authorized_panels"
+        private const val KEY_DEAUTHORIZED = "deauthorized_panels"
     }
 }

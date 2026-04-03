@@ -232,6 +232,16 @@ flag {
 }
 
 flag {
+    name: "controls_validate_preferred_packages"
+    namespace: "systemui"
+    description: "Validate packages in the preferred list for authorization and seeding"
+    bug: "477595114"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "decouple_view_controller_in_animlib"
     namespace: "systemui"
     description: "Decouple view and controller in AnimLib."

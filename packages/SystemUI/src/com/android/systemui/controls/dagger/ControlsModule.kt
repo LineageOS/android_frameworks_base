@@ -40,6 +40,8 @@ import com.android.systemui.controls.settings.ControlsSettingsDialogManager
 import com.android.systemui.controls.settings.ControlsSettingsDialogManagerImpl
 import com.android.systemui.controls.settings.ControlsSettingsRepository
 import com.android.systemui.controls.settings.ControlsSettingsRepositoryImpl
+import com.android.systemui.controls.shared.PackageSignatureChecker
+import com.android.systemui.controls.shared.PackageSignatureCheckerImpl
 import com.android.systemui.controls.ui.ControlActionCoordinator
 import com.android.systemui.controls.ui.ControlActionCoordinatorImpl
 import com.android.systemui.controls.ui.ControlsActivity
@@ -61,6 +63,9 @@ import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 import dagger.multibindings.StringKey
+import java.util.Optional
+import javax.inject.Named
+import kotlin.jvm.optionals.getOrDefault
 
 /**
  * Module for injecting classes in `com.android.systemui.controls`-
@@ -74,6 +79,8 @@ abstract class ControlsModule {
 
     @Module
     companion object {
+        const val PACKAGE_SIGNATURE_CHECKER_OPTIONAL = "package_signature_checker_optional"
+
         @JvmStatic
         @Provides
         @SysUISingleton
@@ -98,6 +105,14 @@ abstract class ControlsModule {
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.UTILITIES,
             )
+
+        @Provides
+        @SysUISingleton
+        fun providePackageSignatureChecker(
+            @Named(PACKAGE_SIGNATURE_CHECKER_OPTIONAL) optional: Optional<PackageSignatureChecker>
+        ): PackageSignatureChecker {
+            return optional.getOrDefault(PackageSignatureCheckerImpl)
+        }
     }
 
     @Binds
@@ -148,6 +163,10 @@ abstract class ControlsModule {
 
     @BindsOptionalOf
     abstract fun provideControlsTileResourceConfiguration(): ControlsTileResourceConfiguration
+
+    @BindsOptionalOf
+    @Named(PACKAGE_SIGNATURE_CHECKER_OPTIONAL)
+    abstract fun providePackageSignatureCheckerOptional(): PackageSignatureChecker
 
     @Binds
     @IntoMap
