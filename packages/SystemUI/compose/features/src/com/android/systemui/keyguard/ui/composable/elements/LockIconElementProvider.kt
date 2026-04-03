@@ -20,10 +20,12 @@ import android.content.Context
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
@@ -68,6 +71,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.flow.filterNotNull
 
 @SysUISingleton
 class LockIconElementProvider
@@ -96,14 +100,20 @@ constructor(
 
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
-            LockIcon()
+            with(contentScope) { LockIcon() }
         }
     }
 
     @Composable
-    fun LockIcon(modifier: Modifier = Modifier, overrideColor: Color? = null) {
+    fun ContentScope.LockIcon(modifier: Modifier = Modifier, overrideColor: Color? = null) {
         val lockIconBounds = rememberLockIconBounds()
         val (disposable, setDisposable) = remember { mutableStateOf<DisposableHandle?>(null) }
+
+        LaunchedEffect(Unit) {
+            snapshotFlow { LockIconElement().key.currentAlpha() }
+                .filterNotNull()
+                .collect { alpha -> deviceEntryIconViewModel.get().currentAlpha.value = alpha }
+        }
 
         AndroidView(
             factory = { context ->
@@ -118,7 +128,8 @@ constructor(
                             DeviceEntryIconViewBinder.bind(
                                 applicationScope,
                                 mainDispatcher,
-                                windowRootViewBlurInteractor,this,
+                                windowRootViewBlurInteractor,
+                                this,
                                 deviceEntryIconViewModel.get(),
                                 deviceEntryForegroundViewModel.get(),
                                 deviceEntryBackgroundViewModel.get(),

@@ -277,6 +277,16 @@ object DeviceEntryIconViewBinder {
         disposables +=
             bgView.repeatWhenAttached(mainImmediateDispatcher) {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
+                    launch("$TAG#bgViewModel.alpha") {
+                        bgViewModel.alpha.collect { alpha -> bgView.alpha = alpha }
+                    }
+
+                    launch("$TAG#bgViewModel.color") {
+                        bgViewModel.color.collect { color ->
+                            bgView.imageTintList = ColorStateList.valueOf(color)
+                        }
+                    }
+
                     if (enableLockscreenBlur()) {
                         bgView.background =
                             bgView.viewRootImpl.createBackgroundBlurDrawable().apply {
@@ -298,19 +308,24 @@ object DeviceEntryIconViewBinder {
                                 bgView.background?.setVisible(isSupported, false)
                             }
                         }
-                    }
 
-                    launch("$TAG#bgViewModel.alpha") {
-                        bgViewModel.alpha.collect { alpha ->
-                            bgView.alpha = alpha
-                            if (enableLockscreenBlur()) {
-                                bgView.background?.alpha = (255 * alpha).toInt()
+                        launch("$TAG#bgViewModel.blurDrawableAlpha") {
+                            bgViewModel.blurDrawableAlpha.collect { blurDrawableAlpha ->
+                                val needsToRefresh =
+                                    blurDrawableAlpha > 0 && bgView.background?.alpha == 0
+                                bgView.background?.alpha = (255 * blurDrawableAlpha).toInt()
+                                // An hack for BackgroundBlurDrawable to retrieve the view position
+                                // and triggers its internal position update listener to get
+                                // the render node bounds to send to SF. Without this,
+                                // the position update listener stops listening when alpha is set
+                                // to 0. Without any redraw that position update is involved
+                                // (view.invalidate() doesn't work), the bounds don't get updated.
+                                if (needsToRefresh) {
+                                    val blurDrawable = bgView.background
+                                    bgView.background = null
+                                    bgView.background = blurDrawable
+                                }
                             }
-                        }
-                    }
-                    launch("$TAG#bgViewModel.color") {
-                        bgViewModel.color.collect { color ->
-                            bgView.imageTintList = ColorStateList.valueOf(color)
                         }
                     }
                 }
