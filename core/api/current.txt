@@ -56779,6 +56779,7 @@ package android.view {
     ctor public WindowManager.LayoutParams(int, int, int, int, int);
     ctor public WindowManager.LayoutParams(int, int, int, int, int, int, int);
     method public boolean areWallpaperTouchEventsEnabled();
+    method @FlaggedApi("com.android.window.flags.can_control_touch_mode_api") public boolean canControlTouchMode();
     method public boolean canPlayMoveAnimation();
     method public final int copyFrom(android.view.WindowManager.LayoutParams);
     method public String debug(String);
@@ -56796,6 +56797,7 @@ package android.view {
     method public boolean isHdrConversionEnabled();
     method public static boolean mayUseInputMethod(int);
     method public void setBlurBehindRadius(@IntRange(from=0) int);
+    method @FlaggedApi("com.android.window.flags.can_control_touch_mode_api") public void setCanControlTouchMode(boolean);
     method public void setCanPlayMoveAnimation(boolean);
     method public void setColorMode(int);
     method public void setDesiredHdrHeadroom(@FloatRange(from=0.0f, to=10000.0f) float);
