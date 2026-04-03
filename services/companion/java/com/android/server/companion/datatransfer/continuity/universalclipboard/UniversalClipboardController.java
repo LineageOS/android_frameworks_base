@@ -32,25 +32,26 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.framework.protobuf.ByteString;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
 import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ClipDataParser;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ParsedClipData;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Objects;
-import java.util.UUID;
 
 public class UniversalClipboardController extends FeatureController {
 
     private static final int CHUNK_SIZE = 512 * 1024; // 512KB for a single chunk
 
     private final Context mContext;
+
+    private final ClipDataParser mClipDataParser;
 
     private final ArrayMap<String, ActiveTransfer> mActiveTransfers = new ArrayMap<>();
 
@@ -61,9 +62,11 @@ public class UniversalClipboardController extends FeatureController {
     public UniversalClipboardController(
             @NonNull Context context,
             int userId,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger) {
+            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull ClipDataParser clipDataParser) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
+        mClipDataParser = Objects.requireNonNull(clipDataParser);
 
         mClipboard = (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE);
     }
@@ -73,9 +76,11 @@ public class UniversalClipboardController extends FeatureController {
             @NonNull Context context,
             int userId,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
-            IClipboard clipboard) {
+            IClipboard clipboard,
+            @NonNull ClipDataParser clipDataParser) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
+        mClipDataParser = Objects.requireNonNull(clipDataParser);
 
         mClipboard = clipboard;
     }
@@ -96,50 +101,15 @@ public class UniversalClipboardController extends FeatureController {
             return;
         }
 
-        String contentToSend = null;
-        String mimeType = null;
-        for (int i = 0; i < clipData.getItemCount(); i++) {
-            if (clipData.getItemAt(i).getHtmlText() != null
-                    && !clipData.getItemAt(i).getHtmlText().isBlank()) {
-                contentToSend = clipData.getItemAt(i).getHtmlText();
-                mimeType = ClipDescription.MIMETYPE_TEXT_HTML;
-                break;
-            } else if (clipData.getItemAt(i).getText() != null
-                    && !clipData.getItemAt(i).getText().isEmpty()) {
-                contentToSend = clipData.getItemAt(i).getText().toString();
-                mimeType = ClipDescription.MIMETYPE_TEXT_PLAIN;
-                break;
-            }
-        }
-
-        if (contentToSend == null) {
+        ParsedClipData parsedClipData = mClipDataParser.parse(clipData, CHUNK_SIZE);
+        if (parsedClipData == null) {
             Slog.w(getTag(), "Unsupported clip data type. Aborting.");
             return;
         }
 
-        String transferId = UUID.randomUUID().toString();
-        ClipDescription description = clipData.getDescription();
-        byte[] textBytes = contentToSend.getBytes(StandardCharsets.UTF_8);
-        boolean isSensitive =
-                description != null
-                        && description.getExtras() != null
-                        && description
-                                .getExtras()
-                                .getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false);
-        long timestamp =
-                description == null ? System.currentTimeMillis() : description.getTimestamp();
-        UniversalClipboardClipMetadata metadata =
-                new UniversalClipboardClipMetadata.Builder()
-                        .setTransferId(transferId)
-                        .setSensitive(isSensitive)
-                        .setMimeType(mimeType)
-                        .setTotalSize(textBytes.length)
-                        .setTimestampWhenCopiedMs(timestamp)
-                        .build();
-
         TaskContinuityMessage metadataMessage =
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(metadata)
+                        .setUniversalClipboardClipMetadata(parsedClipData.metadata())
                         .build();
         TaskContinuityMessenger.SendMessageResult sendMessageResult =
                 mTaskContinuityMessenger.sendMessage(
@@ -149,24 +119,7 @@ public class UniversalClipboardController extends FeatureController {
             return;
         }
 
-        int totalChunks = (int) Math.ceil((double) textBytes.length / CHUNK_SIZE);
-
-        for (int i = 0; i < totalChunks; i++) {
-            int offset = i * CHUNK_SIZE;
-
-            int length = Math.min(CHUNK_SIZE, textBytes.length - offset);
-
-            byte[] chunkPayload = Arrays.copyOfRange(textBytes, offset, offset + length);
-            boolean isFinalChunk = (i == totalChunks - 1);
-
-            UniversalClipboardClipChunkData chunk =
-                    new UniversalClipboardClipChunkData.Builder()
-                            .setTransferId(transferId)
-                            .setChunkId(i)
-                            .setIsFinalChunk(isFinalChunk)
-                            .setChunkContent(ByteString.copyFrom(chunkPayload))
-                            .build();
-
+        for (UniversalClipboardClipChunkData chunk : parsedClipData.chunks()) {
             TaskContinuityMessage chunkMessage =
                     new TaskContinuityMessage.Builder()
                             .setUniversalClipboardClipChunkData(chunk)
@@ -177,7 +130,12 @@ public class UniversalClipboardController extends FeatureController {
                             connectedAssociationsWithUniversalClipboardEnabled, chunkMessage);
 
             if (result != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
-                Slog.e(getTag(), "Failed to send chunk " + i + " for transfer " + transferId);
+                Slog.e(
+                        getTag(),
+                        "Failed to send chunk "
+                                + chunk.chunkId()
+                                + " for transfer "
+                                + parsedClipData.metadata().transferId());
             }
         }
     }
