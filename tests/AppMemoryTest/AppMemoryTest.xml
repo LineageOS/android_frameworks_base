@@ -100,4 +100,9 @@
         <option name="clean-up" value="true" />
     </metrics_collector>
 
+    <!--  Collect the showmap file. -->
+    <metrics_collector class="com.android.tradefed.device.metric.ShowmapPullerMetricCollector">
+        <option name="pull-pattern-keys" value="showmap_output_file"/>
+    </metrics_collector>
+
 </configuration>
