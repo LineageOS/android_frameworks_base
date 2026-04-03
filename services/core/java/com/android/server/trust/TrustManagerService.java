@@ -662,7 +662,7 @@ public class TrustManagerService extends SystemService {
                     userId,
                     flags,
                     isFromUnlock,
-                    Objects.isNull(resultCallback));
+                    Objects.nonNull(resultCallback));
         }
         boolean managed = aggregateIsTrustManaged(userId);
         dispatchOnTrustManagedChanged(managed, userId);
