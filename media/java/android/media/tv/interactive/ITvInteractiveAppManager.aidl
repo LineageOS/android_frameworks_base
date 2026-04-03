@@ -84,7 +84,7 @@ interface ITvInteractiveAppManager {
     void notifyRecordingScheduled(
             in IBinder sessionToken, in String recordingId, in String requestId, int userId);
     void createSession(in ITvInteractiveAppClient client, in String iAppServiceId, int type,
-            int seq, int userId);
+            int subtype, int seq, int userId);
     void releaseSession(in IBinder sessionToken, int userId);
     void notifyTuned(in IBinder sessionToken, in Uri channelUri, int userId);
     void notifyTrackSelected(in IBinder sessionToken, int type, in String trackId, int userId);
@@ -98,6 +98,7 @@ interface ITvInteractiveAppManager {
     void notifyRecordingStarted(in IBinder sessionToken, in String recordingId, String requestId,
             int userId);
     void notifyRecordingStopped(in IBinder sessionToken, in String recordingId, int userId);
+    void notifyInteractiveAppFocusChanged(in IBinder sessionToken, boolean focusLost, int userId);
     void notifyTvMessage(in IBinder sessionToken, in int type, in Bundle data, int userId);
     void setSurface(in IBinder sessionToken, in Surface surface, int userId);
     void dispatchSurfaceChanged(in IBinder sessionToken, int format, int width, int height,
@@ -108,6 +109,12 @@ interface ITvInteractiveAppManager {
     void notifyAdBufferConsumed(in IBinder sessionToken, in AdBuffer buffer, int userId);
     void sendSelectedTrackInfo(in IBinder sessionToken, in List<TvTrackInfo> tracks,
             int userId);
+    void sendParentalControlApprovalResult(in IBinder sessionToken, int requestId, boolean granted,
+            int userId);
+    void sendVerifyParentalControlPinResult(in IBinder sessionToken, int requestId, int result,
+            int userId);
+    void sendParentalControlPinLength(in IBinder sessionToken, int length, int userId);
+    void sendSetParentalControlPinResult(in IBinder sessionToken, int result, int userId);
 
     void createMediaView(in IBinder sessionToken, in IBinder windowToken, in Rect frame,
             int userId);

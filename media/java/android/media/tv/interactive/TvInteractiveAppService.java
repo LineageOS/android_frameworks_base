@@ -327,7 +327,7 @@ public abstract class TvInteractiveAppService extends Service {
 
             @Override
             public void createSession(InputChannel channel, ITvInteractiveAppSessionCallback cb,
-                    String iAppServiceId, int type) {
+                    String iAppServiceId, int type, int subtype) {
                 if (cb == null) {
                     return;
                 }
@@ -336,6 +336,7 @@ public abstract class TvInteractiveAppService extends Service {
                 args.arg2 = cb;
                 args.arg3 = iAppServiceId;
                 args.arg4 = type;
+                args.arg5 = subtype;
                 mServiceHandler.obtainMessage(ServiceHandler.DO_CREATE_SESSION, args)
                         .sendToTarget();
             }
@@ -392,6 +393,25 @@ public abstract class TvInteractiveAppService extends Service {
     public abstract Session onCreateSession(
             @NonNull String iAppServiceId,
             @TvInteractiveAppServiceInfo.InteractiveAppType int type);
+
+    /**
+     * Returns a concrete implementation of {@link Session} with a designated subtype.
+     *
+     * <p>May return {@code null} if this TV Interactive App service fails to create a session for
+     * some reason.
+     *
+     * @param iAppServiceId The ID of the TV Interactive App associated with the session.
+     * @param type The type of the TV Interactive App associated with the session.
+     * @param subtype The subtype of the TV Interactive App associated with the session.
+     * @hide
+     */
+    @Nullable
+    public Session onCreateSession(
+            @NonNull String iAppServiceId,
+            @TvInteractiveAppServiceInfo.InteractiveAppType int type,
+            @TvInteractiveAppServiceInfo.InteractiveAppSubtype int subtype) {
+        return onCreateSession(iAppServiceId, type);
+    }
 
     /**
      * Notifies the system when the state of the interactive app RTE has been changed.
@@ -493,6 +513,20 @@ public abstract class TvInteractiveAppService extends Service {
          */
         public boolean isMediaViewEnabled() {
             return mMediaViewEnabled;
+        }
+
+        /**
+         * Returns the hash code of the window token for the media view.
+         * This can be used to check if 2 sessions' {@code TvInteractiveAppView}s are attached
+         * to the same window.
+         * @see android.view.WindowManager.LayoutParams.token
+         *
+         * @return The hash code of the window token. {@code null} if the window token is null.
+         * @hide
+         */
+        @Nullable
+        public Integer getMediaViewWindowTokenHashCode() {
+            return mWindowToken == null ? null : mWindowToken.hashCode();
         }
 
         /**
@@ -868,6 +902,15 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Called when the window token of this session is cleared, which will happen when the
+         * {@link TvInteractiveAppView} related to the session become not visible or detached from
+         * window, or the session is released.
+         * @hide
+         */
+        public void onWindowTokenCleared() {
+        }
+
+        /**
          * Releases TvInteractiveAppService session.
          */
         public abstract void onRelease();
@@ -972,6 +1015,15 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Called when interactive app focus is changed.
+         *
+         * @param focusLost Whether or not the focus is lost.
+         * @hide
+         */
+        public void onInteractiveAppFocusChanged(boolean focusLost) {
+        }
+
+        /**
          * Called when the TV App sends the selected track info as a response to
          * {@link #requestSelectedTrackInfo()}.
          *
@@ -983,6 +1035,46 @@ public abstract class TvInteractiveAppService extends Service {
          */
         @FlaggedApi(Flags.FLAG_TIAF_V_APIS)
         public void onSelectedTrackInfo(@NonNull List<TvTrackInfo> tracks) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control approval result.
+         *
+         * @param requestId The ID to identify the request.
+         * @param granted {@code true} if the parental control approval is granted.
+         * @hide
+         */
+        public void onParentalControlApprovalResult(int requestId, boolean granted) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control PIN verification result.
+         *
+         * @param requestId The ID to identify the request.
+         * @param result the PIN verification result.
+         * @hide
+         */
+        public void onVerifyParentalControlPinResult(int requestId,
+                @TvInteractiveAppManager.PinVerificationResult int result) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control PIN length.
+         *
+         * @param length the PIN length.
+         * @hide
+         */
+        public void onParentalControlPinLength(int length) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control PIN set result.
+         *
+         * @param result the PIN verification result.
+         * @hide
+         */
+        public void onSetParentalControlPinResult(
+                @TvInteractiveAppManager.PinVerificationResult int result) {
         }
 
         @Override
@@ -1122,6 +1214,143 @@ public abstract class TvInteractiveAppService extends Service {
                         }
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in requestBroadcastInfo", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests parental control approval.
+         *
+         * @param requestId The ID to identify the request.
+         * @param challengeUser {@code true} if the user should be challenged for
+         *                      parental control approval.
+         * @param keyValues The key-value pairs of the parental control approval.
+         * @hide
+         */
+        @CallSuper
+        public void requestParentalControlApproval(
+                int requestId, boolean challengeUser, @NonNull Bundle keyValues) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestParentalControlApproval (requestId="
+                                    + requestId + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestParentalControlApproval(
+                                    requestId, challengeUser, keyValues);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestParentalControlApproval", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Cancels parental control approval.
+         *
+         * @hide
+         */
+        @CallSuper
+        public void cancelParentalControlApproval() {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "cancelParentalControlApproval");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onCancelParentalControlApproval();
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in cancelParentalControlApproval", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests to verify parental control PIN.
+         *
+         * @param requestId The ID to identify the request.
+         * @param pcPin The parental control PIN.
+         * @hide
+         */
+        @CallSuper
+        public void requestVerifyParentalControlPin(int requestId, @NonNull String pcPin) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestVerifyParentalControlPin (requestId="
+                                    + requestId + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestVerifyParentalControlPin(requestId, pcPin);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestVerifyParentalControlPin", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests parental control PIN length.
+         *
+         * @hide
+         */
+        @CallSuper
+        public void requestParentalControlPinLength() {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestParentalControlPinLength");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestParentalControlPinLength();
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestParentalControlPinLength", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Sets parental control PIN.
+         *
+         * @param oldPcPin The old parental control PIN.
+         * @param newPcPin The new parental control PIN.
+         * @hide
+         */
+        @CallSuper
+        public void setParentalControlPin(@NonNull String oldPcPin, @NonNull String newPcPin) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "setParentalControlPin");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onSetParentalControlPin(oldPcPin, newPcPin);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in setParentalControlPin", e);
                     }
                 }
             });
@@ -2021,11 +2250,48 @@ public abstract class TvInteractiveAppService extends Service {
             onTvMessage(type, data);
         }
 
+        void notifyInteractiveAppFocusChanged(boolean focusLost) {
+            if (DEBUG) {
+                Log.d(TAG, "notifyInteractiveAppFocusChanged (focusLost= " + focusLost + ")");
+            }
+            onInteractiveAppFocusChanged(focusLost);
+        }
+
         void sendSelectedTrackInfo(List<TvTrackInfo> tracks) {
             if (DEBUG) {
                 Log.d(TAG, "notifySelectedTrackInfo (tracks= " + tracks + ")");
             }
             onSelectedTrackInfo(tracks);
+        }
+
+        void sendParentalControlApprovalResult(int requestId, boolean granted) {
+            if (DEBUG) {
+                Log.d(TAG, "sendParentalControlApprovalResult (requestId= " + requestId
+                        + ", granted= " + granted + ")");
+            }
+            onParentalControlApprovalResult(requestId, granted);
+        }
+
+        void sendVerifyParentalControlPinResult(int requestId, int result) {
+            if (DEBUG) {
+                Log.d(TAG, "sendVerifyParentalControlPinResult (requestId= " + requestId
+                        + ", result= " + result + ")");
+            }
+            onVerifyParentalControlPinResult(requestId, result);
+        }
+
+        void sendParentalControlPinLength(int length) {
+            if (DEBUG) {
+                Log.d(TAG, "sendParentalControlPinLength (length= " + length + ")");
+            }
+            onParentalControlPinLength(length);
+        }
+
+        void sendSetParentalControlPinResult(int result) {
+            if (DEBUG) {
+                Log.d(TAG, "sendSetParentalControlPinResult (result= " + result + ")");
+            }
+            onSetParentalControlPinResult(result);
         }
 
         /**
@@ -2142,6 +2408,86 @@ public abstract class TvInteractiveAppService extends Service {
                         }
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in notifySessionStateChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when the streaming tracks are changed.
+         *
+         * @param tracks the current streaming tracks.
+         * @hide
+         */
+        @CallSuper
+        public void notifyStreamingTracksChanged(@NonNull List<TvTrackInfo> tracks) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyStreamingTracksChanged (tracks=" + tracks + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onStreamingTracksChanged(tracks);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyStreamingTracksChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when the streaming tracks are selected.
+         *
+         * @param tracks the current streaming tracks.
+         * @hide
+         */
+        @CallSuper
+        public void notifyStreamingTracksSelected(@NonNull List<TvTrackInfo> tracks) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyStreamingTracksSelected (tracks=" + tracks + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onStreamingTracksSelected(tracks);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyStreamingTracksSelected", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Sends the streaming playback status.
+         *
+         * @param status the current streaming playback status.
+         * @hide
+         */
+        @CallSuper
+        public void sendInteractiveAppStreamingPlaybackStatus(
+                @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "sendInteractiveAppStreamingPlaybackStatus (status="
+                                    + status + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onStreamingPlaybackStatusChanged(status);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in sendInteractiveAppStreamingPlaybackStatus", e);
                     }
                 }
             });
@@ -2440,6 +2786,7 @@ public abstract class TvInteractiveAppService extends Service {
             if (clearWindowToken) {
                 mWindowToken = null;
                 mMediaFrame = null;
+                onWindowTokenCleared();
             }
             if (mMediaViewContainer != null) {
                 // Removes the media view from the view hierarchy in advance so that it can be
@@ -2516,8 +2863,14 @@ public abstract class TvInteractiveAppService extends Service {
                             (ITvInteractiveAppSessionCallback) args.arg2;
                     String iAppServiceId = (String) args.arg3;
                     int type = (int) args.arg4;
+                    int subtype = (int) args.arg5;
                     args.recycle();
-                    Session sessionImpl = onCreateSession(iAppServiceId, type);
+                    Session sessionImpl = null;
+                    if (subtype == TvInteractiveAppServiceInfo.INTERACTIVE_APP_SUBTYPE_NONE) {
+                        sessionImpl = onCreateSession(iAppServiceId, type);
+                    } else {
+                        sessionImpl = onCreateSession(iAppServiceId, type, subtype);
+                    }
                     if (sessionImpl == null) {
                         try {
                             // Failed to create a session.

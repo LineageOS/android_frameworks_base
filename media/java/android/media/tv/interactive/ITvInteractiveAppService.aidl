@@ -31,7 +31,7 @@ oneway interface ITvInteractiveAppService {
     void registerCallback(in ITvInteractiveAppServiceCallback callback);
     void unregisterCallback(in ITvInteractiveAppServiceCallback callback);
     void createSession(in InputChannel channel, in ITvInteractiveAppSessionCallback callback,
-            in String iAppServiceId, int type);
+            in String iAppServiceId, int type, int subtype);
     void registerAppLinkInfo(in AppLinkInfo info);
     void unregisterAppLinkInfo(in AppLinkInfo info);
     void sendAppLinkCommand(in Bundle command);

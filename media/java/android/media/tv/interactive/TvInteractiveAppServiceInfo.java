@@ -73,6 +73,40 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
     /** Other interactive app type */
     public static final int INTERACTIVE_APP_TYPE_OTHER = 0x80000000;
 
+    /**
+     * TODO: include subtype in parseServiceMetadata
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = { "INTERACTIVE_APP_SUBTYPE_" }, value = {
+            INTERACTIVE_APP_SUBTYPE_NONE,
+            INTERACTIVE_APP_SUBTYPE_HBBTV_COMMON,
+            INTERACTIVE_APP_SUBTYPE_HBBTV_OPAPP,
+            INTERACTIVE_APP_SUBTYPE_HBBTV_BI_ONLY
+    })
+    public @interface InteractiveAppSubtype {}
+
+    /**
+     * No interactive app subtype specified.
+     * @hide
+     */
+    public static final int INTERACTIVE_APP_SUBTYPE_NONE = 0;
+    /**
+     * HbbTV interactive app subtype: common
+     * @hide
+     */
+    public static final int INTERACTIVE_APP_SUBTYPE_HBBTV_COMMON = 1;
+    /**
+     * HbbTV interactive app subtype: Operator Application (OpApp)
+     * @hide
+     */
+    public static final int INTERACTIVE_APP_SUBTYPE_HBBTV_OPAPP = 2;
+    /**
+     * HbbTV interactive app subtype: broadcast-independent (BI) only
+     * @hide
+     */
+    public static final int INTERACTIVE_APP_SUBTYPE_HBBTV_BI_ONLY = 3;
+
     private final ResolveInfo mService;
     private final String mId;
     private int mTypes;

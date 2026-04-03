@@ -497,19 +497,40 @@ public class TvInteractiveAppView extends ViewGroup {
      *
      * @param iAppServiceId the interactive app service ID, which can be found in
      *                      {@link TvInteractiveAppServiceInfo#getId()}.
+     * @param type The type of the TV interactive app.
      *
      * @see android.media.tv.interactive.TvInteractiveAppManager#getTvInteractiveAppServiceList()
      */
     public void prepareInteractiveApp(
             @NonNull String iAppServiceId,
             @TvInteractiveAppServiceInfo.InteractiveAppType int type) {
+        prepareInteractiveApp(iAppServiceId, type,
+                TvInteractiveAppServiceInfo.INTERACTIVE_APP_SUBTYPE_NONE);
+    }
+
+    /**
+     * Prepares the interactive application runtime environment of corresponding
+     * {@link TvInteractiveAppService} with a designated subtype.
+     *
+     * @param iAppServiceId the interactive app service ID, which can be found in
+     *                      {@link TvInteractiveAppServiceInfo#getId()}.
+     * @param type The type of the TV interactive app.
+     * @param subtype The subtype of the TV interactive app.
+     * @see android.media.tv.interactive.TvInteractiveAppManager#getTvInteractiveAppServiceList()
+     * @hide
+     */
+    public void prepareInteractiveApp(
+            @NonNull String iAppServiceId,
+            @TvInteractiveAppServiceInfo.InteractiveAppType int type,
+            @TvInteractiveAppServiceInfo.InteractiveAppSubtype int subtype) {
         // TODO: document and handle the cases that this method is called multiple times.
         if (DEBUG) {
             Log.d(TAG, "prepareInteractiveApp");
         }
-        mSessionCallback = new MySessionCallback(iAppServiceId, type);
+        mSessionCallback = new MySessionCallback(iAppServiceId, type, subtype);
         if (mTvInteractiveAppManager != null) {
-            mTvInteractiveAppManager.createSession(iAppServiceId, type, mSessionCallback, mHandler);
+            mTvInteractiveAppManager.createSession(
+                    iAppServiceId, type, subtype, mSessionCallback, mHandler);
         }
     }
 
@@ -1064,6 +1085,87 @@ public class TvInteractiveAppView extends ViewGroup {
         }
     }
 
+    /**
+     * Notifies Interactive APP session when focus is changed.
+     *
+     * @param focusLost Whether or not the focus is lost.
+     * @hide
+     */
+    public void notifyInteractiveAppFocusChanged(boolean focusLost) {
+        if (DEBUG) {
+            Log.d(TAG, "notifyInteractiveAppFocusChanged focusLost=" + focusLost);
+        }
+        if (mSession != null) {
+            mSession.notifyInteractiveAppFocusChanged(focusLost);
+        }
+    }
+
+    /**
+     * Sends the parental control approval result.
+     *
+     * @param requestId The ID to identify the request.
+     * @param granted {@code true} if the parental control approval is granted.
+     * @hide
+     */
+    public void sendParentalControlApprovalResult(int requestId, boolean granted) {
+        if (DEBUG) {
+            Log.d(TAG, "sendParentalControlApprovalResult (requestId=" + requestId
+                    + ", granted=" + granted + ")");
+        }
+        if (mSession != null) {
+            mSession.sendParentalControlApprovalResult(requestId, granted);
+        }
+    }
+
+    /**
+     * Sends the parental control PIN verification result.
+     *
+     * @param requestId The ID to identify the request.
+     * @param result the PIN verification result.
+     * @hide
+     */
+    public void sendVerifyParentalControlPinResult(int requestId,
+            @TvInteractiveAppManager.PinVerificationResult int result) {
+        if (DEBUG) {
+            Log.d(TAG, "sendVerifyParentalControlPinResult (requestId=" + requestId
+                    + ", result=" + result + ")");
+        }
+        if (mSession != null) {
+            mSession.sendVerifyParentalControlPinResult(requestId, result);
+        }
+    }
+
+    /**
+     * Sends the parental control PIN length.
+     *
+     * @param length the PIN length.
+     * @hide
+     */
+    public void sendParentalControlPinLength(int length) {
+        if (DEBUG) {
+            Log.d(TAG, "sendParentalControlPinLength (length=" + length + ")");
+        }
+        if (mSession != null) {
+            mSession.sendParentalControlPinLength(length);
+        }
+    }
+
+    /**
+     * Sends the parental control PIN set result.
+     *
+     * @param result the PIN verification result.
+     * @hide
+     */
+    public void sendSetParentalControlPinResult(
+            @TvInteractiveAppManager.PinVerificationResult int result) {
+        if (DEBUG) {
+            Log.d(TAG, "sendSetParentalControlPinResult (result=" + result + ")");
+        }
+        if (mSession != null) {
+            mSession.sendSetParentalControlPinResult(result);
+        }
+    }
+
     private void resetInternal() {
         mSessionCallback = null;
         if (mSession != null) {
@@ -1232,6 +1334,65 @@ public class TvInteractiveAppView extends ViewGroup {
                 @NonNull String iAppServiceId,
                 @NonNull @TvInteractiveAppService.TimeShiftCommandType String cmdType,
                 @NonNull Bundle parameters) {
+        }
+
+        /**
+         * This is called when the parental control approval is requested.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param requestId The ID to identify the request.
+         * @param challengeUser {@code true} if the user should be challenged for parental control
+         *                      approval.
+         * @param keyValues The key-value pairs of the parental control approval.
+         * @hide
+         */
+        public void onRequestParentalControlApproval(
+                @NonNull String iAppServiceId,
+                int requestId,
+                boolean challengeUser,
+                @NonNull Bundle keyValues) {
+        }
+
+        /**
+         * This is called when the parental control approval is canceled.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @hide
+         */
+        public void onCancelParentalControlApproval(@NonNull String iAppServiceId) {
+        }
+
+        /**
+         * This is called when the parental control PIN is requested to be verified.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param requestId The ID to identify the request.
+         * @param pcPin The parental control PIN.
+         * @hide
+         */
+        public void onVerifyParentalControlPinRequest(@NonNull String iAppServiceId, int requestId,
+                @NonNull String pcPin) {
+        }
+
+        /**
+         * This is called when the parental control PIN length is requested.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @hide
+         */
+        public void onParentalControlPinLengthRequest(@NonNull String iAppServiceId) {
+        }
+
+        /**
+         * This is called when the parental control PIN is requested to be set.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param oldPcPin The old parental control PIN.
+         * @param newPcPin The new parental control PIN.
+         * @hide
+         */
+        public void onSetParentalControlPin(@NonNull String iAppServiceId, @NonNull String oldPcPin,
+                @NonNull String newPcPin) {
         }
 
         /**
@@ -1568,6 +1729,43 @@ public class TvInteractiveAppView extends ViewGroup {
         public void onSendWebServiceClientList(@NonNull String iAppServiceId,
                 @NonNull List<WebServiceClientInfo> list) {
         }
+
+        /**
+         * This is called when {@link TvInteractiveAppService.Session#notifyStreamingTracksChanged}
+         * is called.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param tracks the current streaming tracks.
+         * @hide
+         */
+        public void onStreamingTracksChanged(@NonNull String iAppServiceId,
+                @NonNull List<TvTrackInfo> tracks) {
+        }
+
+        /**
+         * This is called when {@link TvInteractiveAppService.Session#notifyStreamingTracksSelected}
+         * is called.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param tracks the current streaming tracks.
+         * @hide
+         */
+        public void onStreamingTracksSelected(@NonNull String iAppServiceId,
+                @NonNull List<TvTrackInfo> tracks) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#sendInteractiveAppStreamingPlaybackStatus}
+         * is called.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param status the current streaming playback status.
+         * @hide
+         */
+        public void onStreamingPlaybackStatusChanged(@NonNull String iAppServiceId,
+                @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
+        }
     }
 
     /**
@@ -1590,10 +1788,12 @@ public class TvInteractiveAppView extends ViewGroup {
     private class MySessionCallback extends SessionCallback {
         final String mIAppServiceId;
         int mType;
+        int mSubtype;
 
-        MySessionCallback(String iAppServiceId, int type) {
+        MySessionCallback(String iAppServiceId, int type, int subtype) {
             mIAppServiceId = iAppServiceId;
             mType = type;
+            mSubtype = subtype;
         }
 
         @Override
@@ -1708,6 +1908,122 @@ public class TvInteractiveAppView extends ViewGroup {
                             if (mCallback != null) {
                                 mCallback.onTimeShiftCommandRequest(
                                         mIAppServiceId, cmdType, parameters);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onRequestParentalControlApproval(
+                Session session, int requestId, boolean challengeUser, Bundle keyValues) {
+            if (DEBUG) {
+                Log.d(TAG, "onRequestParentalControlApproval (requestId=" + requestId
+                        + ", challengeUser=" + challengeUser + ")");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onRequestParentalControlApproval - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onRequestParentalControlApproval(
+                                        mIAppServiceId, requestId, challengeUser, keyValues);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onCancelParentalControlApproval(Session session) {
+            if (DEBUG) {
+                Log.d(TAG, "onCancelParentalControlApproval");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onCancelParentalControlApproval - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onCancelParentalControlApproval(mIAppServiceId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onVerifyParentalControlPinRequest(Session session, int requestId,
+                String pcPin) {
+            if (DEBUG) {
+                Log.d(TAG, "onVerifyParentalControlPinRequest (requestId=" + requestId + ")");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onVerifyParentalControlPinRequest - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onVerifyParentalControlPinRequest(
+                                        mIAppServiceId, requestId, pcPin);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onParentalControlPinLengthRequest(Session session) {
+            if (DEBUG) {
+                Log.d(TAG, "onParentalControlPinLengthRequest");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onParentalControlPinLengthRequest - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onParentalControlPinLengthRequest(mIAppServiceId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onSetParentalControlPin(Session session, String oldPcPin, String newPcPin) {
+            if (DEBUG) {
+                Log.d(TAG, "onSetParentalControlPin");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onSetParentalControlPin - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onSetParentalControlPin(
+                                        mIAppServiceId, oldPcPin, newPcPin);
                             }
                         }
                     });
@@ -2163,6 +2479,75 @@ public class TvInteractiveAppView extends ViewGroup {
             }
             if (mCallback != null) {
                 mCallback.onSendWebServiceClientList(mIAppServiceId, list);
+            }
+        }
+
+        @Override
+        public void onStreamingTracksChanged(Session session,
+                @NonNull List<TvTrackInfo> tracks) {
+            if (DEBUG) {
+                Log.d(TAG, "onStreamingTracksChanged");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onStreamingTracksChanged - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onStreamingTracksChanged(mIAppServiceId, tracks);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onStreamingTracksSelected(Session session,
+                @NonNull List<TvTrackInfo> tracks) {
+            if (DEBUG) {
+                Log.d(TAG, "onStreamingTracksSelected");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onStreamingTracksSelected - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onStreamingTracksSelected(mIAppServiceId, tracks);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onStreamingPlaybackStatusChanged(Session session,
+                @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
+            if (DEBUG) {
+                Log.d(TAG, "onStreamingPlaybackStatusChanged");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onStreamingPlaybackStatusChanged - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onStreamingPlaybackStatusChanged(mIAppServiceId, status);
+                            }
+                        }
+                    });
+                }
             }
         }
     }

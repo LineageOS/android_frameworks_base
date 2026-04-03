@@ -21,6 +21,7 @@ import android.media.tv.AdBuffer;
 import android.media.tv.AdRequest;
 import android.media.tv.BroadcastInfoRequest;
 import android.media.tv.TvRecordingInfo;
+import android.media.tv.TvTrackInfo;
 import android.media.tv.interactive.WebServiceClientInfo;
 import android.media.tv.interactive.TvInteractiveAppInfo;
 import android.net.Uri;
@@ -71,4 +72,13 @@ oneway interface ITvInteractiveAppClient {
     void onRequestCertificate(in String host, int port, int seq);
     void onAdRequest(in AdRequest request, int Seq);
     void onSendWebServiceClientList(in List<WebServiceClientInfo> clients, int seq);
+    void onStreamingTracksChanged(in List<TvTrackInfo> tracks, int seq);
+    void onStreamingTracksSelected(in List<TvTrackInfo> tracks, int seq);
+    void onStreamingPlaybackStatusChanged(int status, int seq);
+    void onRequestParentalControlApproval(int requestId, boolean challengeUser, in Bundle keyValues,
+            int seq);
+    void onCancelParentalControlApproval(int seq);
+    void onRequestVerifyParentalControlPin(int requestId, in String pcPin, int seq);
+    void onRequestParentalControlPinLength(int seq);
+    void onSetParentalControlPin(in String oldPcPin, in String newPcPin, int seq);
 }

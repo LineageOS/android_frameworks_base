@@ -75,6 +75,7 @@ oneway interface ITvInteractiveAppSession {
     void notifySignalStrength(int strength);
     void notifyRecordingStarted(in String recordingId, in String requestId);
     void notifyRecordingStopped(in String recordingId);
+    void notifyInteractiveAppFocusChanged(boolean focusLost);
     void notifyTvMessage(int type, in Bundle data);
     void setSurface(in Surface surface);
     void dispatchSurfaceChanged(int format, int width, int height);
@@ -82,6 +83,10 @@ oneway interface ITvInteractiveAppSession {
     void notifyAdResponse(in AdResponse response);
     void notifyAdBufferConsumed(in AdBuffer buffer);
     void sendSelectedTrackInfo(in List<TvTrackInfo> tracks);
+    void sendParentalControlApprovalResult(int requestId, boolean granted);
+    void sendVerifyParentalControlPinResult(int requestId, int result);
+    void sendParentalControlPinLength(int length);
+    void sendSetParentalControlPinResult(int result);
 
     void createMediaView(in IBinder windowToken, in Rect frame);
     void relayoutMediaView(in Rect frame);
