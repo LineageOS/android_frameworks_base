@@ -1344,6 +1344,63 @@ public final class DisplayPowerControllerTest {
     }
 
     @Test
+    public void testLightSensorChangedBeforeSetupAutoBrightness() throws Exception {
+        // Initialize mPowerState
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        clearInvocations(mHolder.injector);
+
+        // Now simulate a display change with a different light sensor
+        Sensor newLightSensor = createSensor(Sensor.TYPE_LIGHT, Sensor.STRING_TYPE_LIGHT,
+                "new_light_sensor_name", 10000);
+        when(mSensorManagerMock.getSensorList(eq(Sensor.TYPE_ALL)))
+                .thenReturn(List.of(mProxSensor, newLightSensor));
+
+        DisplayDeviceConfig configMock = mock(DisplayDeviceConfig.class);
+        setUpDisplay(DISPLAY_ID, "new_unique_id", mHolder.display, mock(DisplayDevice.class),
+                configMock, /* isEnabled= */ true);
+        when(configMock.getAmbientLightSensor()).thenReturn(
+                createSensorData(Sensor.STRING_TYPE_LIGHT, "new_light_sensor_name"));
+
+        mHolder.dpc.onDisplayChanged(mHolder.hbmMetadata, Layout.NO_LEAD_DISPLAY);
+        advanceTime(1); // Process the display change
+
+        // Verify getAutomaticBrightnessController was called with the new light sensor
+        verify(mHolder.injector).getAutomaticBrightnessController(
+                any(AutomaticBrightnessController.Callbacks.class),
+                any(Looper.class),
+                eq(mSensorManagerMock),
+                /* lightSensor= */ eq(newLightSensor),
+                /* brightnessMappingStrategyMap= */ any(SparseArray.class),
+                /* lightSensorWarmUpTime= */ anyInt(),
+                /* brightnessMin= */ anyFloat(),
+                /* brightnessMax= */ anyFloat(),
+                /* dozeScaleFactor */ anyFloat(),
+                /* lightSensorRate= */ anyInt(),
+                /* initialLightSensorRate= */ anyInt(),
+                /* brighteningLightDebounceConfig */ anyLong(),
+                /* darkeningLightDebounceConfig */ anyLong(),
+                /* brighteningLightDebounceConfigIdle= */ anyLong(),
+                /* darkeningLightDebounceConfigIdle= */ anyLong(),
+                /* resetAmbientLuxAfterWarmUpConfig= */ anyBoolean(),
+                any(HysteresisLevels.class),
+                any(HysteresisLevels.class),
+                any(HysteresisLevels.class),
+                any(HysteresisLevels.class),
+                eq(mContext),
+                any(BrightnessRangeController.class),
+                any(BrightnessClamperController.class),
+                /* ambientLightHorizonShort= */ anyInt(),
+                /* ambientLightHorizonLong= */ anyInt(),
+                anyFloat(),
+                anyFloat(),
+                any(DisplayManagerFlags.class)
+        );
+    }
+
+    @Test
     public void testShortTermModelPersistsWhenDisplayDeviceChanges() {
         float lux = 2000;
         float nits = 500;
