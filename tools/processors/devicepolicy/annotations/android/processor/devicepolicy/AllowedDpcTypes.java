@@ -19,18 +19,13 @@ package android.processor.devicepolicy;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * Describes the DPC types that are allowed to set this policy.
- */
+/** Describes the DPC types that are allowed to set this policy. */
 @Retention(RetentionPolicy.SOURCE)
 public @interface AllowedDpcTypes {
-    /**
-     * Value used indicate that DPCs of the given type are allowed to set the policy.
-     */
+    /** Value used indicate that DPCs of the given type are allowed to set the policy. */
     public static final int ALLOWED = 1;
-    /**
-     * Value used indicate that DPCs of the given type are not allowed to set the policy.
-     */
+
+    /** Value used indicate that DPCs of the given type are not allowed to set the policy. */
     public static final int DISALLOWED = 2;
 
     /**
