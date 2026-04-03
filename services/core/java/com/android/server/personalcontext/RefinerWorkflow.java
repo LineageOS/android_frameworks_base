@@ -213,12 +213,10 @@ public final class RefinerWorkflow {
     /** Marks a collection of hints as seen by a refiner. */
     private void markHintsAsSeen(Refiner refiner, Collection<ContextHint> hints) {
         if (refiner != null && hints != null && !hints.isEmpty()) {
-            synchronized (mSeenHintIds) {
-                final Set<UUID> seenIds = mSeenHintIds.get(refiner);
-                if (seenIds != null) {
-                    for (ContextHint hint : hints) {
-                        seenIds.add(hint.getHintId());
-                    }
+            final Set<UUID> seenIds = mSeenHintIds.get(refiner);
+            if (seenIds != null) {
+                for (ContextHint hint : hints) {
+                    seenIds.add(hint.getHintId());
                 }
             }
         }
@@ -300,10 +298,8 @@ public final class RefinerWorkflow {
         }
 
         // Add all of the interesting hints' IDs to the set of IDs this refiner has seen.
-        synchronized (mSeenHintIds) {
-            for (PublishedContextHint hint : interestedHints) {
-                seenIds.add(hint.getContextHint().getHintId());
-            }
+        for (PublishedContextHint hint : interestedHints) {
+            seenIds.add(hint.getContextHint().getHintId());
         }
 
         // Report this batch to the listener.
