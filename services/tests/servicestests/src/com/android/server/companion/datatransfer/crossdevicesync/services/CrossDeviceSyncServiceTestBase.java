@@ -77,6 +77,8 @@ public abstract class CrossDeviceSyncServiceTestBase extends TestBase {
                         mFakeStorage,
                         mFakeFrameworkStatsLogProxy,
                         mTimestampProvider,
+                        mDelayedExecutor,
+                        mFakeClock,
                         this::useRealSharedDataStoreImpl,
                         this::useRealSharedDataStoreHandleImpl);
 

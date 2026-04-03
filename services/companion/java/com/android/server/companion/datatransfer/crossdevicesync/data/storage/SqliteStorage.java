@@ -26,6 +26,7 @@ import android.util.Log;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.util.FunctionalUtils.ThrowingConsumer;
+import com.android.internal.util.FunctionalUtils.ThrowingFunction;
 import com.android.server.companion.datatransfer.crossdevicesync.common.Utils;
 
 import com.google.android.submerge.StorageInterface.StorageException;
@@ -35,11 +36,15 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Implementation of {@link IStorage} using SQLite. */
 public class SqliteStorage implements IStorage {
     private static final String TAG = "SqliteStorage";
+    private static final int THREAD_IDLE_TIMEOUT_SECONDS = 5;
     private static final int DATABASE_VERSION = 1;
 
     private static final String TABLE_NAME = "Document";
@@ -52,6 +57,7 @@ public class SqliteStorage implements IStorage {
 
     private final Context mContext;
     private final String mName;
+    private final AtomicInteger mOpenCount = new AtomicInteger(0);
 
     @Nullable private DatabaseHelper mDbHelper;
     @Nullable private SQLiteDatabase mDatabase;
@@ -65,12 +71,21 @@ public class SqliteStorage implements IStorage {
     @Override
     public void open() {
         requireIoThread();
+        if (mOpenCount.getAndIncrement() > 0) {
+            // Already open.
+            return;
+        }
         if (mDatabase != null) {
             return;
         }
         mDbHelper = new DatabaseHelper(mContext, mName);
         mDatabase = mDbHelper.getWritableDatabase();
         Log.i(TAG, "Database \"" + mName + "\" is open!");
+    }
+
+    @Override
+    public boolean isOpen() {
+        return mOpenCount.get() > 0;
     }
 
     @Override
@@ -144,21 +159,32 @@ public class SqliteStorage implements IStorage {
     }
 
     @Override
-    public void transact(ThrowingConsumer<IStorage> transactionApplier) throws StorageException {
+    public <T> T transactAndReturn(ThrowingFunction<IStorage, T> transactionApplier)
+            throws StorageException {
         requireIoThread();
         if (mDatabase == null) {
             throw new StorageException();
         }
         mDatabase.beginTransaction();
         try {
-            transactionApplier.acceptOrThrow(this);
+            T res = transactionApplier.applyOrThrow(this);
             mDatabase.setTransactionSuccessful();
+            return res;
         } catch (Exception e) {
             Log.e(TAG, "Failed database transaction!", e);
             throw new StorageException();
         } finally {
             mDatabase.endTransaction();
         }
+    }
+
+    @Override
+    public void transact(ThrowingConsumer<IStorage> transactionApplier) throws StorageException {
+        transactAndReturn(
+                storage -> {
+                    transactionApplier.acceptOrThrow(storage);
+                    return null;
+                });
     }
 
     @Override
@@ -210,16 +236,27 @@ public class SqliteStorage implements IStorage {
         if (mDbHelper == null) {
             return;
         }
+        if (mOpenCount.decrementAndGet() > 0) {
+            return;
+        }
+        forceClose();
+    }
+
+    private void forceClose() {
+        if (mDbHelper == null) {
+            return;
+        }
         mDbHelper.close();
         mDatabase = null;
         mDbHelper = null;
+        mOpenCount.set(0);
         Log.i(TAG, "Database \"" + mName + "\" is closed!");
     }
 
     @Override
     public boolean deleteDatabase() {
         requireIoThread();
-        close();
+        forceClose();
         if (mContext.deleteDatabase(mName)) {
             Log.i(TAG, "deleteDatabase: database \"" + mName + "\" is deleted!");
             return true;
@@ -235,6 +272,7 @@ public class SqliteStorage implements IStorage {
         }
         return AndroidFuture.supplyAsync(
                 () -> {
+                    IS_IO_THREAD.set(true);
                     try {
                         return task.call();
                     } catch (Exception e) {
@@ -258,9 +296,15 @@ public class SqliteStorage implements IStorage {
         }
         synchronized (this) {
             if (mIoThreadExecutorService == null) {
-                ExecutorService executor = Executors.newSingleThreadExecutor();
-                executor.execute(() -> IS_IO_THREAD.set(true));
-                mIoThreadExecutorService = executor;
+                ThreadPoolExecutor threadPoolExecutor =
+                        new ThreadPoolExecutor(
+                                /* corePoolSize= */ 1,
+                                /* maximumPoolSize= */ 1,
+                                THREAD_IDLE_TIMEOUT_SECONDS,
+                                TimeUnit.SECONDS,
+                                new LinkedBlockingQueue<>());
+                threadPoolExecutor.allowCoreThreadTimeOut(true);
+                mIoThreadExecutorService = threadPoolExecutor;
             }
         }
         return mIoThreadExecutorService;

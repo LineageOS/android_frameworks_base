@@ -19,6 +19,7 @@ import android.annotation.Nullable;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.util.FunctionalUtils.ThrowingConsumer;
+import com.android.internal.util.FunctionalUtils.ThrowingFunction;
 import com.android.internal.util.FunctionalUtils.ThrowingRunnable;
 
 import com.google.android.submerge.StorageInterface.StorageException;
@@ -33,6 +34,9 @@ public interface IStorage {
 
     /** Open the storage. */
     void open();
+
+    /** Check if the storage is open. */
+    boolean isOpen();
 
     /** Get the serialized document. */
     byte[] getDocument(String docId) throws StorageException;
@@ -60,6 +64,14 @@ public interface IStorage {
      * Open a database transaction and apply the given transaction applier within the transaction.
      */
     void transact(ThrowingConsumer<IStorage> transactionApplier) throws Exception;
+
+    /**
+     * Open a database transaction and apply the given transaction applier within the transaction.
+     *
+     * @param <T> the type of the transaction result
+     */
+    @Nullable
+    <T> T transactAndReturn(ThrowingFunction<IStorage, T> transactionApplier) throws Exception;
 
     /** Get all document ids from this storage. */
     List<String> getAllDocumentIds() throws StorageException;

@@ -40,15 +40,16 @@ public class StorageNamespaceDecoratorTest {
     private static final String NAMESPACE = "namespace";
     private static final String ANOTHER_NAMESPACE = "another_namespace";
 
+    private FakeStorage mDelegate;
     private StorageNamespaceDecorator mStorage;
     private StorageNamespaceDecorator mAnotherStorage;
 
     @Before
     public void setUp() {
-        FakeStorage delegate = new FakeStorage();
-        mStorage = new StorageNamespaceDecorator(NAMESPACE, delegate);
+        mDelegate = new FakeStorage();
+        mStorage = new StorageNamespaceDecorator(NAMESPACE, mDelegate);
         mStorage.open();
-        mAnotherStorage = new StorageNamespaceDecorator(ANOTHER_NAMESPACE, delegate);
+        mAnotherStorage = new StorageNamespaceDecorator(ANOTHER_NAMESPACE, mDelegate);
         mAnotherStorage.open();
     }
 
@@ -257,5 +258,30 @@ public class StorageNamespaceDecoratorTest {
 
         assertThat(Arrays.equals(doc, mStorage.getDocument(id))).isTrue();
         assertThat(Arrays.equals(doc, mAnotherStorage.getDocument(id))).isTrue();
+    }
+
+    @Test
+    public void testDuplicateOpen_onlyOneOpen() {
+        mStorage.open();
+        mStorage.open();
+        mAnotherStorage.open();
+        mAnotherStorage.open();
+
+        // We have 2 decorators so the open count should be 2.
+        assertThat(mDelegate.getOpenCount()).isEqualTo(2);
+    }
+
+    @Test
+    public void testDuplicateClose_onlyOneClose() {
+        mStorage.close();
+        mStorage.close();
+
+        // We have 2 decorators, one is closed so the open count should be 1.
+        assertThat(mDelegate.getOpenCount()).isEqualTo(1);
+
+        mAnotherStorage.close();
+        mAnotherStorage.close();
+
+        assertThat(mDelegate.getOpenCount()).isEqualTo(0);
     }
 }

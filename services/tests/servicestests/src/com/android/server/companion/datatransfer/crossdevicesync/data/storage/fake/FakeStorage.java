@@ -19,6 +19,7 @@ import android.annotation.Nullable;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.util.FunctionalUtils.ThrowingConsumer;
+import com.android.internal.util.FunctionalUtils.ThrowingFunction;
 import com.android.server.companion.datatransfer.crossdevicesync.common.Utils;
 import com.android.server.companion.datatransfer.crossdevicesync.common.fake.SynchronousExecutorService;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
@@ -42,7 +43,7 @@ public class FakeStorage implements IStorage {
     private final Map<String, byte[]> mMetadata = new HashMap<>();
     private final Map<String, byte[]> mSchema = new HashMap<>();
     private final ExecutorService mExecutorService = new SynchronousExecutorService();
-    private boolean mOpen;
+    private int mOpenCount;
     private RuntimeException mException;
 
     public FakeStorage() {}
@@ -50,14 +51,14 @@ public class FakeStorage implements IStorage {
     @Override
     public void open() {
         maybeThrowException();
-        mOpen = true;
+        mOpenCount++;
     }
 
     @Nullable
     @Override
     public byte[] getDocument(String docId) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         return mDocuments.get(docId);
@@ -72,7 +73,7 @@ public class FakeStorage implements IStorage {
     @Override
     public void persistDocument(String docId, byte[] document) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         mDocuments.put(docId, document);
@@ -81,7 +82,7 @@ public class FakeStorage implements IStorage {
     @Override
     public byte[] getDocumentSchema(String docId) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         return mSchema.get(docId);
@@ -90,7 +91,7 @@ public class FakeStorage implements IStorage {
     @Override
     public void persistDocumentSchema(String docId, byte[] documentSchema) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         mSchema.put(docId, documentSchema);
@@ -100,7 +101,7 @@ public class FakeStorage implements IStorage {
     @Nullable
     public byte[] getMetadata(String docId) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         return mMetadata.get(docId);
@@ -109,7 +110,7 @@ public class FakeStorage implements IStorage {
     @Override
     public void persistMetadata(String docId, byte[] metadata) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         mMetadata.put(docId, metadata);
@@ -118,16 +119,27 @@ public class FakeStorage implements IStorage {
     @Override
     public void transact(ThrowingConsumer<IStorage> transactionApplier) throws Exception {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         transactionApplier.acceptOrThrow(this);
     }
 
     @Override
+    @Nullable
+    public <T> T transactAndReturn(ThrowingFunction<IStorage, T> transactionApplier)
+            throws Exception {
+        maybeThrowException();
+        if (!isOpen()) {
+            throw new StorageException();
+        }
+        return transactionApplier.applyOrThrow(this);
+    }
+
+    @Override
     public List<String> getAllDocumentIds() throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         Set<String> ids = new HashSet<>();
@@ -140,7 +152,7 @@ public class FakeStorage implements IStorage {
     @Override
     public void deleteDocuments(List<String> docIds) throws StorageException {
         maybeThrowException();
-        if (!mOpen) {
+        if (!isOpen()) {
             throw new StorageException();
         }
         for (String docId : docIds) {
@@ -153,7 +165,7 @@ public class FakeStorage implements IStorage {
     @Override
     public void close() {
         maybeThrowException();
-        mOpen = false;
+        mOpenCount--;
     }
 
     @Override
@@ -185,7 +197,7 @@ public class FakeStorage implements IStorage {
     @Override
     public boolean deleteDatabase() {
         maybeThrowException();
-        close();
+        mOpenCount = 0;
         boolean hasData = !mDocuments.isEmpty() || !mMetadata.isEmpty() || !mSchema.isEmpty();
         mDocuments.clear();
         mMetadata.clear();
@@ -205,7 +217,12 @@ public class FakeStorage implements IStorage {
         }
     }
 
+    @Override
     public boolean isOpen() {
-        return mOpen;
+        return mOpenCount > 0;
+    }
+
+    public int getOpenCount() {
+        return mOpenCount;
     }
 }

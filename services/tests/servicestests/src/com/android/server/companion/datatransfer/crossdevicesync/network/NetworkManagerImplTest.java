@@ -1379,7 +1379,7 @@ public class NetworkManagerImplTest extends CrossDeviceSyncServiceTestBase {
         setupDevice(/* id= */ 1, /* present= */ true, /* nearby= */ true);
         Network network =
                 mNetworkManagerImpl.createNetworkForUser(
-                        /* userId= */ 10, "test", INCLUDE_ALL_DEVICES);
+                        /* userId= */ 999, "test", INCLUDE_ALL_DEVICES);
         // Send a sticky message to an out-of-network device with mismatched user id.
         long msgId =
                 network.unicastMessage(

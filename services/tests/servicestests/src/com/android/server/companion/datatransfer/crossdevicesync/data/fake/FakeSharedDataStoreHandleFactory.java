@@ -20,6 +20,8 @@ import android.annotation.NonNull;
 
 import androidx.annotation.Nullable;
 
+import com.android.server.companion.datatransfer.crossdevicesync.common.Clock;
+import com.android.server.companion.datatransfer.crossdevicesync.common.DelayedExecutor;
 import com.android.server.companion.datatransfer.crossdevicesync.common.FrameworkStatsLogProxy;
 import com.android.server.companion.datatransfer.crossdevicesync.data.DefaultSharedDataStoreHandle;
 import com.android.server.companion.datatransfer.crossdevicesync.data.DeviceNodeIdProvider;
@@ -44,6 +46,9 @@ public class FakeSharedDataStoreHandleFactory implements SharedDataStoreHandle.F
     private final FrameworkStatsLogProxy mFrameworkStatsLogProxy;
     private final TimestampProvider mTimestampProvider;
 
+    private final DelayedExecutor mDelayedExecutor;
+    private final Clock mClock;
+
     private final Supplier<Boolean> mUseRealSharedDataStoreImpl;
     private final Supplier<Boolean> mUseRealSharedDataStoreHandleImpl;
 
@@ -54,12 +59,16 @@ public class FakeSharedDataStoreHandleFactory implements SharedDataStoreHandle.F
             IStorage globalStorage,
             FrameworkStatsLogProxy frameworkStatsLogProxy,
             TimestampProvider timestampProvider,
+            DelayedExecutor delayedExecutor,
+            Clock clock,
             Supplier<Boolean> useRealSharedDataStoreImpl,
             Supplier<Boolean> useRealSharedDataStoreHandleImpl) {
         mDeviceNodeIdProvider = deviceNodeIdProvider;
         mGlobalStorage = globalStorage;
         mFrameworkStatsLogProxy = frameworkStatsLogProxy;
         mTimestampProvider = timestampProvider;
+        mDelayedExecutor = delayedExecutor;
+        mClock = clock;
         mUseRealSharedDataStoreImpl = useRealSharedDataStoreImpl;
         mUseRealSharedDataStoreHandleImpl = useRealSharedDataStoreHandleImpl;
     }
@@ -127,7 +136,9 @@ public class FakeSharedDataStoreHandleFactory implements SharedDataStoreHandle.F
                     mConverter,
                     mSchemaProvider,
                     new SubmergeSchemaUpgradeHelper<>(mGlobalStorage, mConverter, mName),
-                    mHandle);
+                    mHandle,
+                    mDelayedExecutor,
+                    mClock);
         }
 
         /** Creates a {@link FakeSharedDataStore}. */

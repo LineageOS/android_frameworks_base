@@ -20,6 +20,7 @@ import android.util.Log;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.util.FunctionalUtils.ThrowingConsumer;
+import com.android.internal.util.FunctionalUtils.ThrowingFunction;
 import com.android.server.companion.datatransfer.crossdevicesync.common.Utils;
 
 import com.google.android.submerge.StorageInterface.StorageException;
@@ -53,6 +54,11 @@ public class StorageNamespaceDecorator implements IStorage {
         if (!mOpen.getAndSet(true)) {
             mDelegate.open();
         }
+    }
+
+    @Override
+    public boolean isOpen() {
+        return mOpen.get();
     }
 
     @Override
@@ -96,6 +102,14 @@ public class StorageNamespaceDecorator implements IStorage {
     public void transact(ThrowingConsumer<IStorage> transactionApplier) throws Exception {
         requireOpen();
         mDelegate.transact(unused -> transactionApplier.acceptOrThrow(this));
+    }
+
+    @Override
+    @Nullable
+    public <T> T transactAndReturn(ThrowingFunction<IStorage, T> transactionApplier)
+            throws Exception {
+        requireOpen();
+        return mDelegate.transactAndReturn(unused -> transactionApplier.applyOrThrow(this));
     }
 
     @Override
@@ -153,8 +167,10 @@ public class StorageNamespaceDecorator implements IStorage {
 
     @Override
     public void close() {
-        // Do not close the delegated storage which may be used by other features.
-        mOpen.set(false);
+        if (mOpen.getAndSet(false)) {
+            // Ensure open() and close() are balanced.
+            mDelegate.close();
+        }
     }
 
     private void requireOpen() throws StorageException {

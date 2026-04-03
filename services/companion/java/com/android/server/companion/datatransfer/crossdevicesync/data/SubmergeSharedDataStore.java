@@ -27,15 +27,19 @@ import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.Trace;
 import android.util.Log;
+import android.util.Pair;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.infra.AndroidFuture;
+import com.android.server.companion.datatransfer.crossdevicesync.common.Clock;
 import com.android.server.companion.datatransfer.crossdevicesync.common.DebugConfig;
+import com.android.server.companion.datatransfer.crossdevicesync.common.DelayedExecutor;
 import com.android.server.companion.datatransfer.crossdevicesync.common.FrameworkStatsLogProxy;
 import com.android.server.companion.datatransfer.crossdevicesync.data.model.DocumentMetadata;
 import com.android.server.companion.datatransfer.crossdevicesync.data.model.DocumentMetadata.RecordMetadata;
 import com.android.server.companion.datatransfer.crossdevicesync.data.model.NetworkMessage;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
+import com.android.server.companion.datatransfer.crossdevicesync.data.storage.StorageLazyTransactionHelper;
 import com.android.server.companion.datatransfer.crossdevicesync.network.NetworkManager.Network;
 import com.android.server.companion.datatransfer.crossdevicesync.network.NetworkManager.NetworkListener;
 
@@ -85,7 +89,7 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
     private final Object mLock;
     private final String mName;
     private final DeviceNodeIdProvider mDeviceNodeIdProvider;
-    private final IStorage mStorage;
+    private final StorageLazyTransactionHelper mStorageHelper;
     private final FrameworkStatsLogProxy mFrameworkStatsLogProxy;
     private final TimestampProvider mTimestampProvider;
     private final Converter<T> mConverter;
@@ -93,20 +97,6 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
     private final SubmergeSchemaUpgradeHelper<T> mSchemaUpgradeHelper;
     private final SharedDataStoreHandle<T> mHandle;
     private final NetworkInterface mNetworkInterface = this::broadcastUpdateMessage;
-    private final StorageInterface mDocumentStorageInterface =
-            new StorageInterface() {
-                @Override
-                public void onNewUpdate(String docId, byte[] serializedDoc)
-                        throws StorageException {
-                    mStorage.persistDocument(docId, serializedDoc);
-                }
-
-                @Nullable
-                @Override
-                public byte[] readFromStorage(String docId) throws StorageException {
-                    return mStorage.getDocument(docId);
-                }
-            };
 
     @GuardedBy("mLock")
     private final Map<String, Long> mDocBroadcastMessageIds = new HashMap<>();
@@ -147,11 +137,13 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
             Converter<T> converter,
             SchemaProvider<T> schemaProvider,
             SubmergeSchemaUpgradeHelper<T> schemaUpgradeHelper,
-            SharedDataStoreHandle<T> handle) {
+            SharedDataStoreHandle<T> handle,
+            DelayedExecutor delayedExecutor,
+            Clock clock) {
         mName = name;
         mLock = lock;
         mDeviceNodeIdProvider = deviceNodeIdProvider;
-        mStorage = storage;
+        mStorageHelper = new StorageLazyTransactionHelper(storage, delayedExecutor, clock);
         mFrameworkStatsLogProxy = frameworkStatsLogProxy;
         mTimestampProvider = timestampProvider;
         mConverter = converter;
@@ -185,7 +177,7 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
                 mNetwork = network;
                 mNodeId = mDeviceNodeIdProvider.getOrCreateNodeIdForDataStore(mName);
                 // Init the storage and upgrade the data store asynchronously.
-                AndroidFuture<Boolean> doInitFuture = mStorage.submitToIoThread(this::doInit);
+                AndroidFuture<Boolean> doInitFuture = mStorageHelper.submitToIoThread(this::doInit);
                 mInitFuture =
                         handleFailureAsync(
                                 doInitFuture,
@@ -205,9 +197,8 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
         try {
             synchronized (mLock) {
                 requireStateLocked(STATE_UPGRADING);
-                mNetwork.registerListener(mStorage.getIoThreadExecutor(), this);
+                mNetwork.registerListener(mStorageHelper.getIoThreadExecutor(), this);
             }
-            mStorage.open();
             upgrade();
             return true;
         } finally {
@@ -247,12 +238,15 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
             // Create a new submerge data store with timestamp == 0 so that changes made
             // during data migration are less likely to override concurrent change from
             // remote devices.
-            try (DataStore<T> documentDataStore =
-                            openDocumentDataStore(nodeId, /* timestampProvider= */ () -> 0);
-                    SubmergeDocument<T> document = openDocument(nodeId, documentDataStore, docId)) {
-                // Apply changes in transaction so that database can rollback in case upgrade fails.
-                mStorage.transact(
-                        unused -> {
+            mStorageHelper.transact(
+                    storage -> {
+                        try (DataStore<T> documentDataStore =
+                                        openDocumentDataStore(
+                                                storage, nodeId, /* timestampProvider= */ () -> 0);
+                                SubmergeDocument<T> document =
+                                        openDocument(nodeId, documentDataStore, docId)) {
+                            // Apply changes in transaction so that database can rollback in case
+                            // upgrade fails.
                             // Step 1: upgrade schema data store, and retrieve an update message.
                             byte[] schemaUpdateBytes =
                                     mSchemaUpgradeHelper.upgradeDocumentSchema(schema);
@@ -286,17 +280,18 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
 
                             // Step 6: commit the document.
                             Log.i(TAG, "Committing document " + getDebugDocIdentityString(docId));
-                            persistDocument(documentDataStore, document);
-                        });
-                Log.i(
-                        TAG,
-                        "Successfully upgraded schema version from "
-                                + previousVersion
-                                + " to "
-                                + schema.getVersion()
-                                + " for "
-                                + getDebugDocIdentityString(docId));
-            }
+                            persistDocument(storage, documentDataStore, document);
+
+                            Log.i(
+                                    TAG,
+                                    "Successfully upgraded schema version from "
+                                            + previousVersion
+                                            + " to "
+                                            + schema.getVersion()
+                                            + " for "
+                                            + getDebugDocIdentityString(docId));
+                        }
+                    });
         }
         String myNodeId;
         synchronized (mLock) {
@@ -308,7 +303,8 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
         broadcastAllVersions(myNodeId);
     }
 
-    private void persistDocument(DataStore<T> submergeDataStore, SubmergeDocument<T> document)
+    private void persistDocument(
+            IStorage storage, DataStore<T> submergeDataStore, SubmergeDocument<T> document)
             throws Exception {
         List<RecordMetadata> allMetadata = document.getAllRecordMetaData();
         int schemaVersion = document.getSchemaVersion();
@@ -316,17 +312,30 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
         try (VersionVector version = submergeDataStore.getDocumentVersion(document.getDocId())) {
             DocumentMetadata metadata =
                     new DocumentMetadata(schemaVersion, allMetadata, version.toByteArray());
-            mStorage.persistMetadata(document.getDocId(), metadata.toByteArray());
+            storage.persistMetadata(document.getDocId(), metadata.toByteArray());
         }
     }
 
     /** Open the submerge document data store. */
     @MustBeClosed
-    private DataStore<T> openDocumentDataStore(String nodeId, TimestampProvider timestampProvider) {
+    private DataStore<T> openDocumentDataStore(
+            IStorage storage, String nodeId, TimestampProvider timestampProvider) {
         return new DataStore<>(
                 nodeId,
                 mNetworkInterface,
-                mDocumentStorageInterface,
+                new StorageInterface() {
+                    @Override
+                    public void onNewUpdate(String docId, byte[] serializedDoc)
+                            throws StorageException {
+                        storage.persistDocument(docId, serializedDoc);
+                    }
+
+                    @Nullable
+                    @Override
+                    public byte[] readFromStorage(String docId) throws StorageException {
+                        return storage.getDocument(docId);
+                    }
+                },
                 timestampProvider,
                 mConverter);
     }
@@ -389,7 +398,7 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
                 if (DEBUG) {
                     Log.d(TAG, "Starting a transaction on " + getDebugDocIdentityString(docId));
                 }
-                return mStorage.submitToIoThread(() -> doTransact(docId, applier));
+                return mStorageHelper.submitToIoThread(() -> doTransact(docId, applier));
             } catch (IllegalStateException e) {
                 return failedAndroidFuture(e);
             }
@@ -413,29 +422,45 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
             requireStateLocked(STATE_OPEN);
             nodeId = requireNonNull(mNodeId);
         }
-        try (DataStore<T> submergeDataStore = openDocumentDataStore(nodeId, mTimestampProvider);
-                SubmergeDocument<T> document = openDocument(nodeId, submergeDataStore, docId)) {
-            U result = applier.transact(document);
-            mSchemaProvider.validateDocument(document);
-            // Update metadata and submerge data in a single transaction so that the database can
-            // rollback partial update upon failure.
-            mStorage.transact(unused -> persistDocument(submergeDataStore, document));
-            if (DEBUG) {
-                Log.d(TAG, "Transaction committed for " + getDebugDocIdentityString(docId));
-            }
-            return result;
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to commit transaction for " + getDebugDocIdentityString(docId), e);
-            throw e;
-        }
+        return mStorageHelper.transactAndReturn(
+                storage -> {
+                    try (DataStore<T> submergeDataStore =
+                                    openDocumentDataStore(storage, nodeId, mTimestampProvider);
+                            SubmergeDocument<T> document =
+                                    openDocument(nodeId, submergeDataStore, docId)) {
+                        U res = applier.transact(document);
+                        mSchemaProvider.validateDocument(document);
+                        // Update metadata and submerge data in a single transaction so that the
+                        // database can
+                        // rollback partial update upon failure.
+                        persistDocument(storage, submergeDataStore, document);
+                        if (DEBUG) {
+                            Log.d(
+                                    TAG,
+                                    "Transaction committed for "
+                                            + getDebugDocIdentityString(docId));
+                        }
+                        return res;
+                    }
+                });
     }
 
     private DocumentMetadata loadDocMetadata(String docId) throws IOException {
-        byte[] metadataBytes = mStorage.getMetadata(docId);
-        if (metadataBytes == null) {
-            return new DocumentMetadata(0, new ArrayList<>(), new byte[0]);
+        try {
+            return mStorageHelper.transactAndReturn(
+                    storage -> {
+                        byte[] metadataBytes = storage.getMetadata(docId);
+                        if (metadataBytes == null) {
+                            return new DocumentMetadata(0, new ArrayList<>(), new byte[0]);
+                        } else {
+                            return DocumentMetadata.parseFrom(metadataBytes);
+                        }
+                    });
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException(e);
         }
-        return DocumentMetadata.parseFrom(metadataBytes);
     }
 
     /** Called on IO thread when a network message is received. */
@@ -527,19 +552,37 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
         }
         if (networkMessage.docVersion().length > 0) {
             Log.i(TAG, "Received version vector for " + getDebugDocIdentityString(docId));
-            try (DataStore<T> submergeDataStore =
-                            openDocumentDataStore(myNodeId, mTimestampProvider);
-                    VersionVector otherVersion =
-                            VersionVector.fromByteArray(networkMessage.docVersion());
-                    VersionVector myVersion = submergeDataStore.getDocumentVersion(docId)) {
-                if (isPartiallyOlder(otherVersion, myVersion)) {
-                    responseUpdate = submergeDataStore.calculateDelta(docId, otherVersion);
-                }
-                if (responseVersionVector == null
-                        && isPartiallyOlder(myVersion, otherVersion)
-                        && !broadcastedVersion) {
-                    responseVersionVector = myVersion.toByteArray();
-                }
+            try {
+                final boolean finalBroadcastedVersion = broadcastedVersion;
+                final boolean finalHasResponseVersion = responseVersionVector != null;
+                Pair<byte[], byte[]> responses =
+                        mStorageHelper.transactAndReturn(
+                                storage -> {
+                                    byte[] update = null;
+                                    byte[] versionVector = null;
+                                    try (DataStore<T> submergeDataStore =
+                                                    openDocumentDataStore(
+                                                            storage, myNodeId, mTimestampProvider);
+                                            VersionVector otherVersion =
+                                                    VersionVector.fromByteArray(
+                                                            networkMessage.docVersion());
+                                            VersionVector myVersion =
+                                                    submergeDataStore.getDocumentVersion(docId)) {
+                                        if (isPartiallyOlder(otherVersion, myVersion)) {
+                                            update =
+                                                    submergeDataStore.calculateDelta(
+                                                            docId, otherVersion);
+                                        }
+                                        if (!finalHasResponseVersion
+                                                && isPartiallyOlder(myVersion, otherVersion)
+                                                && !finalBroadcastedVersion) {
+                                            versionVector = myVersion.toByteArray();
+                                        }
+                                    }
+                                    return new Pair<>(update, versionVector);
+                                });
+                responseUpdate = responses.first;
+                responseVersionVector = responses.second;
             } catch (Exception e) {
                 Log.e(TAG, "onNetworkUpdate: failed to calculate delta for " + docId, e);
             }
@@ -686,9 +729,9 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
             mNodeId = null;
             // Close data store sequentially after all pending operations complete.
             mCloseFuture =
-                    mStorage.submitToIoThread(
+                    mStorageHelper.submitToIoThread(
                             () -> {
-                                mStorage.close();
+                                mStorageHelper.close();
                                 mHandle.unlock(this);
                                 return true;
                             });
