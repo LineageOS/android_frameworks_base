@@ -16,6 +16,8 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
 import org.junit.After
 import org.junit.Before
@@ -32,8 +34,13 @@ constructor(
 
     @Before
     fun setup() {
-        testApp.launchViaIntent(wmHelper)
-        testApp.exitDesktopModeToFullScreenIfNeeded(wmHelper, device)
+        testApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
     }
 
     @Test

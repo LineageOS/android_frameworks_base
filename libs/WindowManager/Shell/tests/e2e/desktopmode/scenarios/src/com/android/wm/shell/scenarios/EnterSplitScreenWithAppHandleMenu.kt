@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
 import android.tools.device.apphelpers.CalculatorAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -52,10 +54,15 @@ abstract class EnterSplitScreenWithAppHandleMenu(val rotation: Rotation = Rotati
 
     @Test
     open fun enterSplitScreenFromAppHandle() {
-        testApp.launchViaIntent(wmHelper)
         // Split-screen from desktop mode is covered by another test case, this test case focus
         // on entering from fullscreen on both desktop-first and touch-first
-        testApp.exitDesktopModeToFullScreenIfNeeded(wmHelper, device)
+        testApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
         testApp.enterSplitScreenFromAppHandleMenu(wmHelper, device)
         // Open allApps via keyboard shortcut
         keyEventHelper.press(KEYCODE_META_RIGHT)
