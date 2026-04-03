@@ -918,7 +918,7 @@ public final class InputMethodInfo implements Parcelable {
      * {@link android.R.styleable#InputMethod_languageSettingsActivity} is not defined, tries to
      * fall back to the IME general settings activity. If
      * {@link android.R.styleable#InputMethod_settingsActivity} is also not defined,
-     * returns {code null}.
+     * returns {@code null}.
      *
      * <p>To launch IME language settings, use this method to get the {@link Intent} to launch
      * the IME language settings activity.</p>
