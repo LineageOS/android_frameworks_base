@@ -19,6 +19,7 @@ package com.android.systemui.communal.domain.interactor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.communal.posturing.data.model.DeviceAngle
 import com.android.systemui.communal.posturing.domain.interactor.posturingInteractor
 import com.android.systemui.communal.posturing.shared.model.PosturedState
 import com.android.systemui.kosmos.Kosmos
@@ -51,7 +52,9 @@ class UprightChargingInteractorTest : SysuiTestCase() {
             val isTriggered by collectLastValue(kosmos.underTest.isTriggered)
 
             batteryController.fake._isPluggedIn = true
-            posturingInteractor.setValueForDebug(PosturedState.NotPostured(false, false))
+            posturingInteractor.setValueForDebug(
+                PosturedState.NotPostured(false, false, DeviceAngle.UNKNOWN)
+            )
             assertThat(isTriggered).isFalse()
         }
 
@@ -61,7 +64,7 @@ class UprightChargingInteractorTest : SysuiTestCase() {
             val isTriggered by collectLastValue(kosmos.underTest.isTriggered)
 
             batteryController.fake._isPluggedIn = false
-            posturingInteractor.setValueForDebug(PosturedState.Postured)
+            posturingInteractor.setValueForDebug(PosturedState.Postured(DeviceAngle.UNKNOWN))
             assertThat(isTriggered).isFalse()
         }
 
@@ -71,7 +74,7 @@ class UprightChargingInteractorTest : SysuiTestCase() {
             val isTriggered by collectLastValue(kosmos.underTest.isTriggered)
 
             batteryController.fake._isPluggedIn = true
-            posturingInteractor.setValueForDebug(PosturedState.Postured)
+            posturingInteractor.setValueForDebug(PosturedState.Postured(DeviceAngle.UNKNOWN))
             assertThat(isTriggered).isTrue()
         }
 
@@ -81,13 +84,15 @@ class UprightChargingInteractorTest : SysuiTestCase() {
             val isTriggered by collectLastValue(kosmos.underTest.isTriggered)
 
             batteryController.fake._isPluggedIn = true
-            posturingInteractor.setValueForDebug(PosturedState.Postured)
+            posturingInteractor.setValueForDebug(PosturedState.Postured(DeviceAngle.UNKNOWN))
             assertThat(isTriggered).isTrue()
 
-            posturingInteractor.setValueForDebug(PosturedState.NotPostured(false, false))
+            posturingInteractor.setValueForDebug(
+                PosturedState.NotPostured(false, false, DeviceAngle.UNKNOWN)
+            )
             assertThat(isTriggered).isFalse()
 
-            posturingInteractor.setValueForDebug(PosturedState.Postured)
+            posturingInteractor.setValueForDebug(PosturedState.Postured(DeviceAngle.UNKNOWN))
             assertThat(isTriggered).isTrue()
 
             batteryController.fake._isPluggedIn = false

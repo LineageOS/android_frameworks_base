@@ -23,6 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.logging.fake
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.communal.posturing.data.model.DeviceAngle
 import com.android.systemui.communal.posturing.data.model.PositionState
 import com.android.systemui.communal.posturing.data.repository.fake
 import com.android.systemui.communal.posturing.data.repository.posturingRepository
@@ -99,6 +100,26 @@ class DevicePosturingListenerTest : SysuiTestCase() {
     }
 
     @Test
+    fun testDevicePostured_unknownAnglePassesNegativeOne() =
+        kosmos.runTest {
+            underTest.start()
+
+            // Emit a state with an unknown angle
+            val unbucketedState =
+                PositionState(
+                    stationary = ConfidenceLevel.Positive(1f),
+                    postured = ConfidenceLevel.Positive(1f),
+                    angle = DeviceAngle.UNKNOWN,
+                )
+
+            posturingRepository.fake.emitPositionState(unbucketedState)
+            advanceTimeBySlidingWindowAndRun()
+
+            // Verify the IPC call receives the -1 fallback
+            verify(dreamManager).setDevicePostured(true, -1)
+        }
+
+    @Test
     fun testDevicePostured_logsEventAndSetsDreamManager() =
         kosmos.runTest {
             underTest.start()
@@ -106,7 +127,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
             posturingRepository.fake.emitPositionState(POSTURED)
             advanceTimeBySlidingWindowAndRun()
 
-            verify(dreamManager).setDevicePostured(true)
+            verify(dreamManager).setDevicePostured(true, POSTURED_ANGLE)
             assertThat(uiEventLogger.fake.numLogs()).isEqualTo(1)
             assertThat(uiEventLogger.fake.eventId(0))
                 .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_POSTURED.id)
@@ -122,7 +143,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
             // Start as postured.
             posturingRepository.fake.emitPositionState(POSTURED)
             advanceTimeBySlidingWindowAndRun()
-            verify(dreamManager).setDevicePostured(true)
+            verify(dreamManager).setDevicePostured(true, POSTURED_ANGLE)
             assertThat(uiEventLogger.fake.numLogs()).isEqualTo(1)
             assertThat(uiEventLogger.fake.eventId(0))
                 .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_POSTURED.id)
@@ -131,8 +152,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
             // Become not postured.
             posturingRepository.fake.emitPositionState(NOT_POSTURED)
             advanceTimeByBatchingDuration()
-
-            verify(dreamManager).setDevicePostured(false)
+            verify(dreamManager).setDevicePostured(false, NOT_POSTURED_ANGLE)
             // Log for unpostured.
             assertThat(uiEventLogger.fake.numLogs()).isEqualTo(2)
             assertThat(uiEventLogger.fake.eventId(1))
@@ -148,7 +168,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
             posturingRepository.fake.emitPositionState(POSTURED)
             advanceTimeBySlidingWindowAndRun()
 
-            verify(dreamManager, never()).setDevicePostured(true)
+            verify(dreamManager, never()).setDevicePostured(true, POSTURED_ANGLE)
             assertThat(uiEventLogger.fake.numLogs()).isEqualTo(0)
         }
 
@@ -205,7 +225,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
             )
 
             val postured by collectLastValue(posturingInteractor.postured)
-            assertThat(postured).isTrue()
+            assertThat(postured?.isPostured).isTrue()
         }
 
     @Test
@@ -225,7 +245,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
             )
 
             val postured by collectLastValue(posturingInteractor.postured)
-            assertThat(postured).isFalse()
+            assertThat(postured?.isPostured).isFalse()
         }
 
     @Test
@@ -246,15 +266,24 @@ class DevicePosturingListenerTest : SysuiTestCase() {
 
             // When postured state is cleared, postured should be false
             val postured by collectLastValue(posturingInteractor.postured)
-            assertThat(postured).isFalse()
+            assertThat(postured?.isPostured).isFalse()
         }
 
     private companion object {
+        const val POSTURED_ANGLE = 45
+        const val NOT_POSTURED_ANGLE = 0
+
         val POSTURED =
             PositionState(
                 stationary = ConfidenceLevel.Positive(1f),
                 postured = ConfidenceLevel.Positive(1f),
+                angle = DeviceAngle(POSTURED_ANGLE),
             )
-        val NOT_POSTURED = PositionState(stationary = ConfidenceLevel.Negative(1f))
+        val NOT_POSTURED =
+            PositionState(
+                stationary = ConfidenceLevel.Negative(1f),
+                postured = ConfidenceLevel.Negative(1f),
+                angle = DeviceAngle(NOT_POSTURED_ANGLE),
+            )
     }
 }

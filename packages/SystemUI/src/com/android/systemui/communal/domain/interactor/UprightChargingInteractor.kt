@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** An interactor that provides a signal for the "upright and charging" trigger state. */
 interface UprightChargingInteractor {
@@ -34,18 +35,14 @@ interface UprightChargingInteractor {
 @SysUISingleton
 class UprightChargingInteractorImpl
 @Inject
-constructor(
-    batteryRepository: BatteryRepository,
-    posturingInteractor: PosturingInteractor,
-) : UprightChargingInteractor {
+constructor(batteryRepository: BatteryRepository, posturingInteractor: PosturingInteractor) :
+    UprightChargingInteractor {
     override val isTriggered: Flow<Boolean> =
-        batteryRepository.isPluggedIn
-            .distinctUntilChanged()
-            .flatMapLatest { isPluggedIn ->
-                if (isPluggedIn) {
-                    posturingInteractor.postured
-                } else {
-                    flowOf(false)
-                }
+        batteryRepository.isPluggedIn.distinctUntilChanged().flatMapLatest { isPluggedIn ->
+            if (isPluggedIn) {
+                posturingInteractor.postured.map { it.isPostured }.distinctUntilChanged()
+            } else {
+                flowOf(false)
             }
+        }
 }

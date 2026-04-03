@@ -183,6 +183,7 @@ public final class DreamManagerService extends SystemService {
     private boolean mIsCharging;
     private boolean mIsWirelessCharging;
     private boolean mIsPostured;
+    private int mDeviceAngleDegrees = DreamUiEventLogger.INVALID_ANGLE;
 
     // A temporary dream component that, when present, takes precedence over user configured dream
     // component.
@@ -391,9 +392,8 @@ public final class DreamManagerService extends SystemService {
         mUserManager = mContext.getSystemService(UserManager.class);
         mDozeWakeLock = mPowerManager.newWakeLock(PowerManager.DOZE_WAKE_LOCK, DOZE_WAKE_LOCK_TAG);
         mDozeConfig = injector.getDozeConfig();
-        mUiEventLogger = new UiEventLoggerImpl();
-        mDreamUiEventLogger = new DreamUiEventLoggerImpl(
-                mContext.getResources().getStringArray(R.array.config_loggable_dream_prefixes));
+        mUiEventLogger = injector.getUiEventLogger();
+        mDreamUiEventLogger = injector.getDreamUiEventLogger();
         mAmbientDisplayComponent =
                 ComponentName.unflattenFromString(mDozeConfig.ambientDisplayComponent());
         mDreamsOnlyEnabledForDockUser =
@@ -1060,10 +1060,11 @@ public final class DreamManagerService extends SystemService {
     }
 
     @VisibleForTesting
-    void setDevicePosturedInternal(boolean isPostured) {
-        Slog.d(TAG, "Device postured: " + isPostured);
+    void setDevicePosturedInternal(boolean isPostured, int deviceAngle) {
+        Slog.d(TAG, "Device postured: " + isPostured + ", angle: " + deviceAngle);
         synchronized (mLock) {
             mIsPostured = isPostured;
+            mDeviceAngleDegrees = isPostured ? deviceAngle : DreamUiEventLogger.INVALID_ANGLE;
             mHandler.post(() -> mPowerManagerInternal.setDevicePostured(isPostured));
         }
     }
@@ -1242,7 +1243,6 @@ public final class DreamManagerService extends SystemService {
         return resolver != null ? resolver.getDozeComponent(mForceAmbientDisplayEnabled) : null;
     }
 
-
     @GuardedBy("mLock")
     private void startDreamLocked(final ComponentName name,
             final boolean isPreviewMode, final boolean canDoze, final int userId,
@@ -1268,8 +1268,10 @@ public final class DreamManagerService extends SystemService {
         if (!mCurrentDream.name.equals(mAmbientDisplayComponent)) {
             // TODO(b/213906448): Remove when metrics based on new atom are fully rolled out.
             mUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_START);
-            mDreamUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_START,
-                    mCurrentDream.name.flattenToString());
+            mDreamUiEventLogger.log(
+                    DreamUiEventLogger.DreamUiEventEnum.DREAM_START,
+                    mCurrentDream.name.flattenToString(),
+                    mDeviceAngleDegrees);
         }
 
         PowerManager.WakeLock wakeLock = mPowerManager
@@ -1310,8 +1312,10 @@ public final class DreamManagerService extends SystemService {
         if (!mCurrentDream.name.equals(mAmbientDisplayComponent)) {
             // TODO(b/213906448): Remove when metrics based on new atom are fully rolled out.
             mUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP);
-            mDreamUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP,
-                    mCurrentDream.name.flattenToString());
+            mDreamUiEventLogger.log(
+                    DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP,
+                    mCurrentDream.name.flattenToString(),
+                    DreamUiEventLogger.INVALID_ANGLE);
         }
         if (mCurrentDream.isDozing) {
             mPowerManager.wakeUp(
@@ -1388,6 +1392,10 @@ public final class DreamManagerService extends SystemService {
                 DreamRepository dreamRepository);
 
         @UserIdInt int getCurrentUser();
+
+        DreamUiEventLogger getDreamUiEventLogger();
+
+        UiEventLogger getUiEventLogger();
     }
 
     private static final class DefaultInjector implements Injector {
@@ -1439,6 +1447,17 @@ public final class DreamManagerService extends SystemService {
         @Override
         public @UserIdInt int getCurrentUser() {
             return ActivityManager.getCurrentUser();
+        }
+
+        @Override
+        public DreamUiEventLogger getDreamUiEventLogger() {
+            return new DreamUiEventLoggerImpl(
+                    mContext.getResources().getStringArray(R.array.config_loggable_dream_prefixes));
+        }
+
+        @Override
+        public UiEventLogger getUiEventLogger() {
+            return new UiEventLoggerImpl();
         }
     }
 
@@ -1841,12 +1860,12 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void setDevicePostured(boolean isPostured) {
+        public void setDevicePostured(boolean isPostured, int deviceAngle) {
             checkPermission(android.Manifest.permission.WRITE_DREAM_STATE);
 
             final long ident = Binder.clearCallingIdentity();
             try {
-                setDevicePosturedInternal(isPostured);
+                setDevicePosturedInternal(isPostured, deviceAngle);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }

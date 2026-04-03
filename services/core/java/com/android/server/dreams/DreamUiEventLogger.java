@@ -52,11 +52,20 @@ public interface DreamUiEventLogger {
         }
     }
 
+    /** Sentinel value used when the device angle is unknown or the feature is disabled. */
+    int INVALID_ANGLE = -1;
+
     /**
      * Log a simple event with dream component name, with no package information. Does nothing if
      * event.getId() <= 0.
+     *
      * @param event an enum implementing UiEventEnum interface.
      * @param dreamComponentName the component name of the dream in use.
+     * @param deviceAngle The device angle in degrees [0-360]. Use {@link #INVALID_ANGLE} if the
+     *     angle is unknown or the feature is disabled.
      */
-    void log(@NonNull UiEventLogger.UiEventEnum event, @NonNull String dreamComponentName);
+    void log(
+            @NonNull UiEventLogger.UiEventEnum event,
+            @NonNull String dreamComponentName,
+            int deviceAngle);
 }

@@ -63,7 +63,7 @@ interface IDreamManager {
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)")
     oneway void setDreamIsObscured(in boolean isObscured);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)")
-    oneway void setDevicePostured(in boolean isPostured);
+    oneway void setDevicePostured(in boolean isPostured, in int deviceAngle);
     oneway void startDozingOneway(in IBinder token, int screenState, int reason,
             float screenBrightness, boolean useNormalBrightnessForDoze);
     oneway void finishSelfOneway(in IBinder token, boolean immediate);

@@ -23,8 +23,10 @@ import com.android.app.tracing.coroutines.launchInTraced
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.CoreStartable
+import com.android.systemui.communal.posturing.data.model.DeviceAngle
 import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractor
 import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractor.Companion.SLIDING_WINDOW_DURATION
+import com.android.systemui.communal.posturing.domain.model.PosturingResult
 import com.android.systemui.communal.posturing.shared.model.PosturedState
 import com.android.systemui.communal.shared.log.CommunalUiEvent
 import com.android.systemui.dagger.SysUISingleton
@@ -46,7 +48,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -87,23 +89,21 @@ constructor(
             dreamSettingsInteractor.whenToDream.map { it == WhenToDream.WHILE_POSTURED },
         )
 
-    private val postured =
-        preconditions.flatMapLatestConflated { shouldListen ->
-            if (shouldListen) {
-                posturingInteractor.postured
-            } else {
-                flowOf(false)
-            }
+    private val postured = preconditions.flatMapLatestConflated { shouldListen ->
+        if (shouldListen) {
+            posturingInteractor.postured
+        } else {
+            flowOf(PosturingResult(false, DeviceAngle.UNKNOWN))
         }
+    }
 
-    private val mayBePosturedSoon =
-        preconditions.flatMapLatestConflated { shouldListen ->
-            if (shouldListen) {
-                allOf(posturingInteractor.mayBePostured, powerInteractor.isAwake)
-            } else {
-                flowOf(false)
-            }
+    private val mayBePosturedSoon = preconditions.flatMapLatestConflated { shouldListen ->
+        if (shouldListen) {
+            allOf(posturingInteractor.mayBePostured, powerInteractor.isAwake)
+        } else {
+            flowOf(false)
         }
+    }
 
     @SuppressLint("MissingPermission")
     override fun start() {
@@ -117,12 +117,14 @@ constructor(
             .launchInTraced("$TAG#collectIsDevicePluggedIn", bgScope)
 
         postured
-            .distinctUntilChanged()
-            .onEach { postured -> dreamManager.setDevicePostured(postured) }
-            .dropWhile { !it }
-            .onEach { postured ->
+            .distinctUntilChangedBy { it.isPostured }
+            .onEach { result ->
+                dreamManager.setDevicePostured(result.isPostured, result.angle.degrees)
+            }
+            .dropWhile { !it.isPostured }
+            .onEach { result ->
                 val event =
-                    if (postured) {
+                    if (result.isPostured) {
                         CommunalUiEvent.COMMUNAL_DEVICE_POSTURED
                     } else {
                         CommunalUiEvent.COMMUNAL_DEVICE_UNPOSTURED
@@ -142,7 +144,7 @@ constructor(
                     }
                 }
                 .dropWhile { !it }
-                .distinctUntilChanged()
+                .distinctUntilChangedBy { it }
                 .collect { mayBePosturedSoon ->
                     if (mayBePosturedSoon) {
                         wakeLock.acquire(TAG)
@@ -166,9 +168,13 @@ constructor(
 
             val state =
                 when (arg.lowercase()) {
-                    "true" -> PosturedState.Postured
+                    "true" -> PosturedState.Postured(DeviceAngle.UNKNOWN)
                     "false" ->
-                        PosturedState.NotPostured(isStationary = false, inOrientation = false)
+                        PosturedState.NotPostured(
+                            isStationary = false,
+                            inOrientation = false,
+                            angle = DeviceAngle.UNKNOWN,
+                        )
 
                     "clear" -> PosturedState.Unknown
                     else -> {
