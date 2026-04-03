@@ -159,7 +159,7 @@ enum class ReceiverMessageType : decltype(Message::what) {
 class NativeInputEventReceiver final : public LooperCallback, public MessageHandler {
 public:
     NativeInputEventReceiver(JNIEnv* env, jobject receiverWeak,
-                             const std::shared_ptr<InputChannel>& inputChannel,
+                             std::unique_ptr<InputChannel> inputChannel,
                              const sp<MessageQueue>& messageQueue);
 
     status_t initialize();
@@ -227,11 +227,11 @@ private:
     void handleMessage(const Message& message) override;
 };
 
-NativeInputEventReceiver::NativeInputEventReceiver(
-        JNIEnv* env, jobject receiverWeak, const std::shared_ptr<InputChannel>& inputChannel,
-        const sp<MessageQueue>& messageQueue)
+NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiverWeak,
+                                                   std::unique_ptr<InputChannel> inputChannel,
+                                                   const sp<MessageQueue>& messageQueue)
       : mReceiverWeakGlobal(env->NewGlobalRef(receiverWeak)),
-        mInputConsumer(std::make_unique<InputConsumer>(inputChannel)),
+        mInputConsumer(std::make_unique<InputConsumer>(std::move(inputChannel))),
         mMessageQueue(messageQueue),
         mBatchedInputEventPending(false),
         mName(mInputConsumer->getChannel()->getName()),
