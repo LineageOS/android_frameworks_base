@@ -508,6 +508,36 @@ public class PersonalContextManagerServiceTest {
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testRegisterInsightSurfaceClient_permissionsDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
+
+        doAnswer(
+                        invocation -> {
+                            final @AccessController.Access int flags = invocation.getArgument(1);
+
+                            final int expectedFlags =
+                                    AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                                            | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                                            | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
+                                            | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION;
+                            final boolean flagsInAccessChecks =
+                                    (flags & expectedFlags) == expectedFlags;
+                            // If flags are in the access checks, return false to represent
+                            // permission denial.
+                            return !flagsInAccessChecks;
+                        })
+                .when(mAccessController)
+                .isAnyPackageForUidAllowed(anyInt(), anyInt());
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mBinderService.registerInsightSurfaceClient(
+                                mock(InsightSurfaceClientInfo.class), USER_ID_1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    public void testRegisterInsightSurfaceClient_hostPermissionDenied_throwsSecurityException() {
+        mService.onUserStarting(mUser1);
         doThrow(new SecurityException()).when(mAccessController).enforcePermissions(anyInt(),
                 anyInt(), eq(AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION));
 
