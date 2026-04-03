@@ -919,9 +919,7 @@ constructor(
             val hideOverlays =
                 if (instantlySnapScenes) {
                     HideOverlayCommand.HideNone
-                    // TODO(b/495429533): Refactor to remove usage of legacy
-                    // isKeyguardShowing flow.
-                } else if (isDream && keyguardInteractor.isKeyguardShowing.value) {
+                } else if (isDream && !isDeviceEntered) {
                     HideOverlayCommand.HideNone
                 } else {
                     HideOverlayCommand.HideAll
