@@ -6199,6 +6199,10 @@
   <java-symbol type="bool" name="config_viewBasedRotaryEncoderHapticsEnabled" />
   <java-symbol type="bool" name="config_viewTouchScreenHapticScrollFeedbackEnabled" />
 
+  <!-- Rotary Navigation -->
+  <java-symbol type="bool" name="config_rotaryNavigationEnabled" />
+  <java-symbol type="dimen" name="config_rotaryNavigationThreshold" />
+
   <java-symbol type="bool" name="config_quickSettingsShowMediaPlayer" />
 
   <!-- Android MediaRouter framework configs. -->
