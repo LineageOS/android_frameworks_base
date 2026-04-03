@@ -139,3 +139,10 @@ flag {
   bug: "414381398"
   is_fixed_read_only: true
 }
+
+flag {
+  name: "camera_compat_single_front_camera_treatment"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Whether compat treatments need to be done for devices with single front cameras."
+  bug: "490021436"
+}
