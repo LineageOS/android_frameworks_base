@@ -70,7 +70,6 @@ import static android.provider.Settings.Global.DEVELOPMENT_FORCE_RTL;
 import static android.provider.Settings.Global.HIDE_ERROR_DIALOGS;
 import static android.provider.Settings.System.DEFAULT_DEVICE_FONT_SCALE;
 import static android.provider.Settings.System.FONT_SCALE;
-import static android.service.dreams.Flags.dreamsQueryApplicationInfo;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
@@ -1656,17 +1655,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
     private IAppTask startDreamActivityInternal(
             @NonNull Intent intent, int callingUid, int callingPid) {
-        // Legacy path: Relies on cached ApplicationInfo (which may be out of date)
-        if (!dreamsQueryApplicationInfo()) {
-            synchronized (mGlobalLock) {
-                final WindowProcessController process = getDreamProcessControllerLocked(callingPid);
-                if (process == null) {
-                    return null;
-                }
-                return startDreamActivityLocked(
-                        intent, callingUid, callingPid, process, process.mInfo);
-            }
-        }
 
         final WindowProcessController process;
         synchronized (mGlobalLock) {
