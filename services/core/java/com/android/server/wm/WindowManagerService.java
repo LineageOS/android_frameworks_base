@@ -736,6 +736,8 @@ public class WindowManagerService extends IWindowManager.Stub
     @NonNull
     final RootWindowContainer mRoot;
 
+    final FocusNavigator mFocusNavigator;
+
     final BLASTSyncEngine mSyncEngine;
 
     boolean mIsPc;
@@ -1404,6 +1406,7 @@ public class WindowManagerService extends IWindowManager.Stub
         mPolicy = policy;
         mAnimator = new WindowAnimator(this);
         mRoot = new RootWindowContainer(this);
+        mFocusNavigator = new FocusNavigator();
         mAppCompatCameraPolicy = new AppCompatCameraPolicy(this);
 
         final ContentResolver resolver = context.getContentResolver();

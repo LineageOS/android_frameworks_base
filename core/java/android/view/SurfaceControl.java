@@ -366,6 +366,8 @@ public final class SurfaceControl implements Parcelable {
     private static native StalledTransactionInfo nativeGetStalledTransactionInfo(int pid);
     private static native void nativeSetDesiredPresentTimeNanos(long transactionObj,
                                                                 long desiredPresentTimeNanos);
+    private static native void nativeSetFocusGroup(long transactionObj, long nativeObject,
+            int focusGroup);
     private static native void nativeNotifyShutdown();
     private static native void nativeSetLuts(long transactionObj, long nativeObject,
             float[] buffers, int[] slots, int[] dimensions, int[] sizes, int[] samplingKeys);
@@ -6001,6 +6003,20 @@ public final class SurfaceControl implements Parcelable {
                 return this;
             }
             nativeSetDesiredPresentTimeNanos(mNativeObject, desiredPresentTimeNanos);
+            return this;
+        }
+
+        /**
+         * Sets the focus group ID for a given SurfaceControl.
+         *
+         * TODO(b/515579379): Provide more information about focusGroup, consider adding an
+         *     annotation to differentiate FocusGroup from other int parameters.
+         */
+        @Hide
+        @NonNull
+        public Transaction setFocusGroup(@NonNull SurfaceControl sc, int focusGroup) {
+            checkPreconditions(sc);
+            nativeSetFocusGroup(mNativeObject, sc.mNativeObject, focusGroup);
             return this;
         }
 
