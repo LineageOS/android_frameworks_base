@@ -13592,13 +13592,23 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
             }
             if (!brief) {
+                if (memUsageStats.totalMappedBitmapCount > 0) {
+                    if (!opts.isCompact) {
+                        pw.println("Global Shared Bitmaps:");
+                        pw.print("  Mapped: ");
+                        pw.print(memUsageStats.totalMappedBitmapCount);
+                        pw.print(" bitmaps, ");
+                        pw.println(stringifyKBSize(memUsageStats.totalMappedBitmapSize));
+                        if (!SystemProperties.getBoolean(
+                                "debug.hwui.bitmap_ashmem_long_name", false)) {
+                            pw.println(
+                                    "  (Enable debug.hwui.bitmap_ashmem_long_name to count unique "
+                                            + "bitmap allocations)");
+                        }
+                        pw.println();
+                    }
+                }
                 if (!opts.isCompact) {
-                    pw.println("Global Mapped Bitmaps:");
-                    pw.print("  Mapped: "); pw.print(memUsageStats.totalMappedBitmapCount);
-                    pw.print(" bitmaps, ");
-                    pw.println(stringifyKBSize(memUsageStats.totalMappedBitmapSize));
-                    pw.println();
-
                     pw.print("Total RAM: "); pw.print(stringifyKBSize(memInfo.getTotalSizeKb()));
                     pw.print(" (status ");
                     mAppProfiler.dumpLastMemoryLevelLocked(pw);
