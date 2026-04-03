@@ -21,7 +21,7 @@
     android:orientation="vertical"
     android:paddingLeft="?android:attr/dialogPreferredPadding"
     android:paddingRight="?android:attr/dialogPreferredPadding">
-  <com.android.systemui.util.view.MultiUserEditText
+  <EditText
       android:id="@+id/controls_pin_input"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
