@@ -226,7 +226,6 @@ public final class Bitmap implements Parcelable {
         }
 
         mNativePtr = nativeBitmap;
-        mSourceId = nativeGetSourceId(mNativePtr);
         registerNativeAllocation(fromMalloc);
 
         synchronized (Bitmap.class) {
@@ -2607,13 +2606,15 @@ public final class Bitmap implements Parcelable {
                  * @return a new bitmap created from the data in the parcel
                  */
                 public Bitmap createFromParcel(Parcel p) {
-                    Bitmap bm = nativeCreateFromParcel(p);
+                    long sourceId = p.readLong();
+                    Bitmap bm = nativeCreateFromParcel(p, sourceId);
                     if (bm == null) {
                         throw new RuntimeException("Failed to unparcel Bitmap");
                     }
                     if (p.readBoolean()) {
                         bm.setGainmap(p.readTypedObject(Gainmap.CREATOR));
                     }
+                    bm.mSourceId = sourceId;
                     return bm;
                 }
                 public Bitmap[] newArray(int size) {
@@ -2640,6 +2641,8 @@ public final class Bitmap implements Parcelable {
     public void writeToParcel(@NonNull Parcel p, int flags) {
         checkRecycled("Can't parcel a recycled bitmap");
         noteHardwareBitmapSlowCall();
+
+        p.writeLong(mId);
         if (!nativeWriteToParcel(mNativePtr, mDensity, p)) {
             throw new RuntimeException("native writeToParcel failed");
         }
@@ -2812,7 +2815,7 @@ public final class Bitmap implements Parcelable {
     private static native void nativeCopyPixelsFromBuffer(long nativeBitmap, Buffer src);
     private static native int nativeGenerationId(long nativeBitmap);
 
-    private static native Bitmap nativeCreateFromParcel(Parcel p);
+    private static native Bitmap nativeCreateFromParcel(Parcel p, long sourceId);
     // returns true on success
     private static native boolean nativeWriteToParcel(long nativeBitmap,
                                                       int density,
@@ -2847,8 +2850,6 @@ public final class Bitmap implements Parcelable {
 
     private static native Gainmap nativeExtractGainmap(long nativePtr);
     private static native void nativeSetGainmap(long bitmapPtr, long gainmapPtr);
-    private static native long nativeGetSourceId(long nativePtr);
-    private static native void nativeSetSourceId(long nativePtr, long sourceId);
 
     // ---------------- @CriticalNative -------------------
 

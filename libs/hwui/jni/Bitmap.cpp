@@ -852,7 +852,7 @@ static bool validateImageInfo(const SkImageInfo& info, int32_t rowBytes) {
     return SkBitmap().setInfo(info, rowBytes);
 }
 
-static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
+static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel, jlong sourceId) {
 #ifdef __linux__ // Only Linux support parcel
     if (parcel == NULL) {
         jniThrowNullPointerException(env, "parcel cannot be null");
@@ -880,7 +880,6 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
     const int32_t height = p.readInt32();
     const int32_t rowBytes = p.readInt32();
     const int32_t density = p.readInt32();
-    const int64_t sourceId = p.readInt64();
     const int64_t parcel_id = p.readInt64();
 
     if (sourceId != UNDEFINED_BITMAP_ID) {
@@ -962,7 +961,6 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
         return nullptr;
     }
 
-    nativeBitmap->setSourceId(sourceId);
     traceSliceEnd();
     return createBitmap(env, nativeBitmap.release(), getPremulBitmapCreateFlags(isMutable), nullptr,
                         nullptr, density);
@@ -1024,7 +1022,6 @@ static jboolean Bitmap_writeToParcel(JNIEnv* env, jobject, jlong bitmapHandle, j
     p.writeInt32(bitmap.height());
     p.writeInt32(bitmap.rowBytes());
     p.writeInt32(density);
-    p.writeInt64(id);
     const uint64_t parcel_id = getParcelId();
     p.writeInt64(parcel_id);
 
@@ -1394,18 +1391,6 @@ static void Bitmap_setGainmap(JNIEnv*, jobject, jlong bitmapHandle, jlong gainma
     bitmapHolder->bitmap().setGainmap(sp<uirenderer::Gainmap>::fromExisting(gainmap));
 }
 
-static jlong Bitmap_getSourceId(JNIEnv*, jobject, jlong bitmapHandle) {
-    LocalScopedBitmap bitmapHolder(bitmapHandle);
-    return bitmapHolder.valid() ? bitmapHolder->bitmap().getSourceId() : UNDEFINED_BITMAP_ID;
-}
-
-static void Bitmap_setSourceId(JNIEnv*, jobject, jlong bitmapHandle, jlong sourceId) {
-    LocalScopedBitmap bitmapHolder(bitmapHandle);
-    if (bitmapHolder.valid()) {
-        bitmapHolder->bitmap().setSourceId(sourceId);
-    }
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 
 static const JNINativeMethod gBitmapMethods[] = {
@@ -1431,7 +1416,7 @@ static const JNINativeMethod gBitmapMethods[] = {
         {"nativeSetPremultiplied", "(JZ)V", (void*)Bitmap_setPremultiplied},
         {"nativeHasMipMap", "(J)Z", (void*)Bitmap_hasMipMap},
         {"nativeSetHasMipMap", "(JZ)V", (void*)Bitmap_setHasMipMap},
-        {"nativeCreateFromParcel", "(Landroid/os/Parcel;)Landroid/graphics/Bitmap;",
+        {"nativeCreateFromParcel", "(Landroid/os/Parcel;J)Landroid/graphics/Bitmap;",
          (void*)Bitmap_createFromParcel},
         {"nativeWriteToParcel", "(JILandroid/os/Parcel;)Z", (void*)Bitmap_writeToParcel},
         {"nativeExtractAlpha", "(JJ[I)Landroid/graphics/Bitmap;", (void*)Bitmap_extractAlpha},
@@ -1461,8 +1446,6 @@ static const JNINativeMethod gBitmapMethods[] = {
         {"nativeSetImmutable", "(J)V", (void*)Bitmap_setImmutable},
         {"nativeExtractGainmap", "(J)Landroid/graphics/Gainmap;", (void*)Bitmap_extractGainmap},
         {"nativeSetGainmap", "(JJ)V", (void*)Bitmap_setGainmap},
-        {"nativeGetSourceId", "(J)J", (void*)Bitmap_getSourceId},
-        {"nativeSetSourceId", "(JJ)V", (void*)Bitmap_setSourceId},
 
         // ------------ @CriticalNative ----------------
         {"nativeIsImmutable", "(J)Z", (void*)Bitmap_isImmutable},
