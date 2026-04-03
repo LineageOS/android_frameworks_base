@@ -21,9 +21,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -247,11 +248,12 @@ sealed class BatteryViewModel(
 
     companion object {
         /**
-         * Status bar battery height, based on a 26.5x13 base canvas. Defined in [sp] so that the
-         * icon properly scales when the font size changes (consistent with other status bar icons)
+         * Status bar battery height. This value scales with the user's system font size preference
+         * because it's defined in 'sp' units in the dimens.xml.
          */
-        fun getStatusBarBatteryHeight(context: Context): TextUnit {
-            return (13 * getScaleFactor(context)).sp
+        @Composable
+        fun getStatusBarBatteryHeight(): Dp {
+            return dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
         }
 
         /**
@@ -260,13 +262,11 @@ sealed class BatteryViewModel(
          */
         @OptIn(ExperimentalMaterial3ExpressiveApi::class) // Required for bodyMediumEmphasized style
         @Composable
-        fun getStatusBarBatteryTextStyle(context: Context): TextStyle {
+        fun getStatusBarBatteryTextStyle(): TextStyle {
+            val scaleFactor =
+                LocalContext.current.resources.getFloat(R.dimen.status_bar_icon_scale_factor)
             val baseStyle = MaterialTheme.typography.bodyMediumEmphasized
-            return baseStyle.copy(fontSize = baseStyle.fontSize * getScaleFactor(context))
-        }
-
-        private fun getScaleFactor(context: Context): Float {
-            return context.resources.getFloat(R.dimen.status_bar_icon_scale_factor)
+            return baseStyle.copy(fontSize = baseStyle.fontSize * scaleFactor)
         }
 
         /** Resource id used to identify battery composable view in SysUI tests */
