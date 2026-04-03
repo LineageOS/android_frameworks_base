@@ -331,57 +331,83 @@ fun DefaultEditTileGrid(
         CompositionLocalProvider(
             LocalOverscrollFactory provides rememberOffsetOverscrollEffectFactory()
         ) {
-            AutoScrollGrid(listState, scrollState, innerPadding)
-
-            LaunchedEffect(listState.dragType) {
-                // Only scroll to the top when adding a new tile, not when reordering existing ones
-                if (listState.dragInProgress && listState.dragType == DragType.Add) {
-                    scrollState.animateScrollTo(0)
-                }
-            }
-
             NavBarInsetScrollZone {
-                EditModeScrollableColumn(
-                    listState = listState,
-                    selectionState = selectionState,
-                    innerPadding = innerPadding,
-                    scrollState = scrollState,
-                    onEditAction = onEditAction,
-                ) {
-                    Spacer(Modifier.height(16.dp))
-
-                    CurrentTilesGrid(
-                        listState = listState,
-                        selectionState = selectionState,
-                        onEditAction = onEditAction,
-                    )
-
-                    // Only show available tiles when a drag or placement isn't in progress, OR the
-                    // drag is within the current tiles grid
-                    AnimatedAvailableTilesGrid(
+                val editTab: @Composable ColumnScope.() -> Unit = {
+                    EditTab(
                         allTiles = allTiles,
                         listState = listState,
                         selectionState = selectionState,
                         onEditAction = onEditAction,
-                        canLayoutTile = true,
-                        showAvailableTiles =
-                            !(listState.dragInProgress || selectionState.placementEnabled) ||
-                                listState.dragType == DragType.Move,
+                        innerPadding = innerPadding,
+                        scrollState = scrollState,
                     )
                 }
+
+                EditModeScrollableColumn(
+                    listState = listState,
+                    selectionState = selectionState,
+                    innerPadding = innerPadding,
+                    includeBottomWindowInsets = true,
+                    scrollState = scrollState,
+                    onEditAction = onEditAction,
+                    content = editTab,
+                )
             }
         }
     }
 }
 
 @Composable
+private fun ColumnScope.EditTab(
+    allTiles: List<EditTileViewModel>,
+    listState: EditTileListState,
+    innerPadding: PaddingValues,
+    scrollState: ScrollState,
+    selectionState: MutableSelectionState,
+    onEditAction: (EditAction) -> Unit,
+) {
+    AutoScrollGrid(listState, scrollState, innerPadding)
+
+    LaunchedEffect(listState.dragType) {
+        // Only scroll to the top when adding a new tile, not when reordering existing
+        // ones
+        if (listState.dragInProgress && listState.dragType == DragType.Add) {
+            scrollState.animateScrollTo(0)
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
+
+    CurrentTilesGrid(
+        listState = listState,
+        selectionState = selectionState,
+        onEditAction = onEditAction,
+    )
+
+    // Only show available tiles when a drag or placement isn't in progress, OR the
+    // drag is within the current tiles grid
+    AnimatedAvailableTilesGrid(
+        allTiles = allTiles,
+        listState = listState,
+        selectionState = selectionState,
+        onEditAction = onEditAction,
+        canLayoutTile = true,
+        showAvailableTiles =
+            !(listState.dragInProgress || selectionState.placementEnabled) ||
+                listState.dragType == DragType.Move,
+    )
+}
+
+@Composable
 private fun EditModeScrollableColumn(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
-    innerPadding: PaddingValues,
     scrollState: ScrollState,
     onEditAction: (EditAction) -> Unit,
     modifier: Modifier = Modifier,
+    innerPadding: PaddingValues? = null,
+    clipViewport: Boolean = false,
+    includeBottomWindowInsets: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -389,10 +415,15 @@ private fun EditModeScrollableColumn(
         modifier =
             modifier
                 .fillMaxSize()
-                // Apply top padding before the scroll so the scrollable doesn't show under
-                // the top bar
-                .padding(top = innerPadding.calculateTopPadding())
+                .thenIf(innerPadding != null) {
+                    // Apply top padding before the scroll so the scrollable doesn't show under
+                    // the top bar
+                    Modifier.padding(top = innerPadding!!.calculateTopPadding())
+                }
                 .clipScrollableContainer(Orientation.Vertical)
+                .thenIf(clipViewport) {
+                    Modifier.clip(RoundedCornerShape(GridBackgroundCornerRadius))
+                }
                 .verticalScroll(scrollState)
                 .dragAndDropRemoveZone(listState) { spec, removalEnabled ->
                     if (removalEnabled) {
@@ -407,7 +438,9 @@ private fun EditModeScrollableColumn(
     ) {
         content()
 
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+        if (includeBottomWindowInsets) {
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+        }
     }
 }
 
@@ -703,14 +736,7 @@ private fun AnimatedAvailableTilesGrid(
     Box(
         Modifier.fillMaxWidth().requiredHeightIn(AvailableTilesGridMinHeight).animateContentSize()
     ) {
-
-        // Using the fully qualified name here as a workaround for AnimatedVisibility not being
-        // available from a Box
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showAvailableTiles,
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
+        AnimatedVisibility(visible = showAvailableTiles, enter = fadeIn(), exit = fadeOut()) {
             // Hide available tiles when dragging
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
