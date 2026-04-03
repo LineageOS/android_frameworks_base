@@ -24,15 +24,21 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.widget.lockPatternUtils
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
+import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.model.contains
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
+import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.phone.BiometricUnlockController
@@ -95,8 +101,8 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
     @Test
     fun keyguardDisabledByLockPatternUtils_updates_onSwitchToUserWithNoLockscreen() =
         kosmos.runTest {
-            kosmos.fakeUserRepository.setUserInfos(listOf(systemUser, primaryUser))
-            kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
+            fakeUserRepository.setUserInfos(listOf(systemUser, primaryUser))
+            fakeUserRepository.setSelectedUserInfo(primaryUser)
 
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
@@ -110,7 +116,7 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
 
             // Now switch to a user that has lockscreen disabled as if by Settings -> None security
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
-            kosmos.fakeUserRepository.setSelectedUserInfo(systemUser)
+            fakeUserRepository.setSelectedUserInfo(systemUser)
 
             runCurrent()
             assertThat(isKeyguardEnabled).isFalse()
@@ -119,9 +125,9 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
     @Test
     fun keyguardDisabledByLockPatternUtils_updates_onSwitchToUserWithLockscreen() =
         kosmos.runTest {
-            kosmos.fakeUserRepository.setUserInfos(listOf(systemUser, primaryUser))
+            fakeUserRepository.setUserInfos(listOf(systemUser, primaryUser))
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
-            kosmos.fakeUserRepository.setSelectedUserInfo(systemUser)
+            fakeUserRepository.setSelectedUserInfo(systemUser)
 
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
@@ -135,7 +141,7 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
 
             // Now switch to a user that has lockscreen enabled
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
-            kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
+            fakeUserRepository.setSelectedUserInfo(primaryUser)
 
             runCurrent()
             assertThat(isKeyguardEnabled).isTrue()
@@ -169,6 +175,78 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
 
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
             assertThat(underTest.isKeyguardEnabledRightNow()).isFalse()
+        }
+
+    @Test
+    fun showKeyguardWhenReenabled_isTrue_whenAsleepAndKeyguardDisabledWithSecureUser() =
+        kosmos.runTest {
+            val showKeyguardWhenReenabled by collectValues(underTest.showKeyguardWhenReenabled)
+            assertThat(showKeyguardWhenReenabled).isEmpty()
+
+            // GIVEN authentication method is secure
+            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+            // GIVEN a device that is unlocked and in Gone scene
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Gone), unlockDevice = true)
+
+            // GIVEN keyguard is disabled, the initial value will become true
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+            assertThat(showKeyguardWhenReenabled.size).isEqualTo(1)
+            assertThat(showKeyguardWhenReenabled[0]).isTrue()
+
+            // WHEN the device goes to sleep, another true value needs to be emitted
+            kosmos.powerInteractor.setAsleepForTest()
+
+            // THEN we should show the keyguard when it's re-enabled
+            assertThat(showKeyguardWhenReenabled.size).isEqualTo(2)
+            assertThat(showKeyguardWhenReenabled[1]).isTrue()
+        }
+
+    @Test
+    fun showKeyguardWhenReenabled_doesNotEmit_whenAsleepAndKeyguardEnabled() =
+        kosmos.runTest {
+            val showKeyguardWhenReenabled by collectLastValue(underTest.showKeyguardWhenReenabled)
+            assertThat(showKeyguardWhenReenabled).isNull()
+
+            // GIVEN keyguard is enabled
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+
+            // GIVEN authentication method is secure
+            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+
+            // GIVEN a device that is unlocked and in Gone scene
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Gone), unlockDevice = true)
+
+            // WHEN the device goes to sleep
+            powerInteractor.setAsleepForTest()
+
+            // THEN sleeping should not have any impact on keyguard enabled state
+            assertThat(showKeyguardWhenReenabled).isNull()
+        }
+
+    @Test
+    fun showKeyguardWhenReenabled_doesNotEmit_whenAsleepAndKeyguardDisabledWithInsecureUser() =
+        kosmos.runTest {
+            // GIVEN authentication method is insecure
+            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+
+            // GIVEN a device that is unlocked and in Gone scene
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Gone), unlockDevice = true)
+
+            val showKeyguardWhenReenabled by collectValues(underTest.showKeyguardWhenReenabled)
+            // Insecure auth should send false to clear any prior value
+            assertThat(showKeyguardWhenReenabled[0]).isFalse()
+
+            // GIVEN keyguard is disabled, another coroutine will set the value to true
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+
+            assertThat(showKeyguardWhenReenabled.size).isEqualTo(2)
+            assertThat(showKeyguardWhenReenabled[1]).isTrue()
+
+            // WHEN the device goes to sleep
+            powerInteractor.setAsleepForTest()
+
+            // THEN sleeping should not have any impact on keyguard enabled state
+            assertThat(showKeyguardWhenReenabled.size).isEqualTo(2)
         }
 
     companion object {
