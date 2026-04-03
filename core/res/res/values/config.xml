@@ -8019,7 +8019,7 @@
     <bool name="config_supportNativeSerialService">false</bool>
 
     <!-- Whether Airplane Mode sync is supported by this device. -->
-    <bool name="config_supportAirplaneModeSync">false</bool>
+    <bool name="config_supportAirplaneModeSync">true</bool>
 
     <!-- Enable wallpaper local color extraction by default -->
     <bool name="config_enableWallpaperLocalColorExtraction">true</bool>
