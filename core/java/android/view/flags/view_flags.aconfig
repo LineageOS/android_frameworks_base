@@ -231,3 +231,10 @@ flag {
     bug: "497070036"
     is_exported: true
 }
+
+flag {
+  name: "enable_global_keyboard_window_navigation"
+  namespace: "accessibility"
+  description: "Enables Meta + Back keyboard shortcuts to cycle focus between windows."
+  bug: "498702058"
+}
