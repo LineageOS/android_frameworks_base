@@ -26,9 +26,7 @@ import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.flow.flowName
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.Scale
-import com.android.systemui.Flags.bouncerUiRevamp
 import com.android.systemui.Flags.glanceableHubV2
-import com.android.systemui.Flags.notificationShadeBlur
 import com.android.systemui.biometrics.Utils.getInsetsOf
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.common.shared.model.NotificationContainerBounds
@@ -840,10 +838,14 @@ constructor(
     }
 
     val blurRadius =
-        if (SceneContainerFlag.isEnabled && bouncerUiRevamp() && notificationShadeBlur()) {
-            windowRootViewBlurInteractor.isBlurCurrentlySupported
-                .flatMapLatest { isBlurSupported ->
-                    if (isBlurSupported) {
+        if (SceneContainerFlag.isEnabled) {
+            combine(
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                    shadeInteractor.isAnyFullyExpanded,
+                    ::Pair,
+                )
+                .flatMapLatest { (isBlurSupported, anyShadeFullyExpanded) ->
+                    if (isBlurSupported && anyShadeFullyExpanded) {
                         bouncerInteractor.bouncerExpansion.map { it * blurConfig.maxBlurRadiusPx }
                     } else {
                         flowOf(0f)
