@@ -2286,4 +2286,26 @@ public class WindowStateTests extends WindowTestsBase {
         virtualDisplay.getDisplayInfo().ownerUid = getTestSession().mUid + 1;
         assertThat(window.mSession.canCreateSystemApplicationOverlay(window)).isFalse();
     }
+
+    @Test
+    public void testSetInitialSurfaceControlProperties_statusBar_setsCompositionFilterFlag() {
+        doReturn(mTransaction).when(mTransaction).setCompositionFilterFlag(any(), anyInt());
+
+        final WindowState statusBar = spy(newWindowBuilder("statusBar",
+                WindowManager.LayoutParams.TYPE_STATUS_BAR).build());
+
+        verify(mTransaction).setCompositionFilterFlag(eq(statusBar.mSurfaceControl),
+                eq(android.window.ScreenCapture.ScreenCaptureParams.FLAG_STATUS_BAR));
+    }
+
+    @Test
+    public void testSetInitialSurfaceControlProperties_ime_setsCompositionFilterFlag() {
+        doReturn(mTransaction).when(mTransaction).setCompositionFilterFlag(any(), anyInt());
+
+        final WindowState ime = spy(newWindowBuilder("ime",
+                WindowManager.LayoutParams.TYPE_INPUT_METHOD).build());
+
+        verify(mTransaction).setCompositionFilterFlag(eq(ime.mSurfaceControl),
+                eq(android.window.ScreenCapture.ScreenCaptureParams.FLAG_IME));
+    }
 }
