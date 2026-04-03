@@ -321,8 +321,15 @@ public final class JobServiceContext implements ServiceConnection {
             doJobFinished(this, jobId, reschedule);
         }
 
+        // TODO(b/500373677): Deprecate and remove synchronous abandoned job handling once
+        // rollout is complete.
         @Override
         public void handleAbandonedJob(int jobId) {
+            doHandleAbandonedJob(this, jobId);
+        }
+
+        @Override
+        public void handleAbandonedJobAsync(int jobId) {
             doHandleAbandonedJob(this, jobId);
         }
 
