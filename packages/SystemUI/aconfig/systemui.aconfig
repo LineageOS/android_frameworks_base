@@ -1416,6 +1416,13 @@ flag {
 }
 
 flag {
+    name: "qs_toolbar_tweaks"
+    namespace: "systemui"
+    description: "Shortens text timeout and adds a tooltip for security section of the qs toolbar"
+    bug: "474428379"
+}
+
+flag {
     name: "qs_wifi_config"
     namespace: "systemui"
     description: "Obsolete, use qs_wifi_multiuser instead"
