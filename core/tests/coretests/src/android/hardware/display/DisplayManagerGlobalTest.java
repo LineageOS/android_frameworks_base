@@ -664,7 +664,6 @@ public class DisplayManagerGlobalTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_NULL_DISPLAY_INFO_CACHE)
     public void getDisplayInfo_cachesNullResultsFromService() throws Exception {
         int testDisplayId = 123;
 

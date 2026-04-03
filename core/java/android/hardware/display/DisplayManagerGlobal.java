@@ -237,7 +237,7 @@ public final class DisplayManagerGlobal {
                             .maxEntries(8)
                             .api(CACHE_KEY_DISPLAY_INFO_API)
                             .isolateUids(false)
-                            .cacheNulls(Flags.enableNullDisplayInfoCache()),
+                            .cacheNulls(true),
                     CACHE_KEY_DISPLAY_INFO_API, null) {
 
                 @Override
