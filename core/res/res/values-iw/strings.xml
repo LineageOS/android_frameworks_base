@@ -1091,6 +1091,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"כדאי לנסות שוב"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"כדאי לנסות שוב"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"צריך ללחוץ כדי לפתוח את הנעילה"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"‏כדי לפתוח את הנעילה צריך ללחוץ על Enter."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"צריך ללחוץ על מקש כלשהו כדי לפתוח את הנעילה"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"צריך לבטל את הנעילה כדי שכל התכונות והנתונים יהיו זמינים"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"חרגת ממספר הניסיונות המרבי לפתיחה ע\"י זיהוי הפנים"</string>
@@ -2705,15 +2706,19 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"אפשר ללחוץ כאן כדי לקבל טיפים לפתיחה נוחה יותר של המכשיר"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"ללא הבהוב"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"כדי לכבות את הטלוויזיה, צריך ללחוץ לחיצה ארוכה על כפתור ההפעלה"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"התראות על משאבי מערכת"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"שימוש יתר במשאבים"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> הושבתה בגלל שימוש מופרז במשאבים. אפשר להפעיל אותה מחדש בתפריט \"אפליקציות\" ב\"הגדרות\"."</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"בוצע עדכון על ידי ההורה"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> הוסרה בינתיים"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> זמינה עכשיו"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"‏הפעלת Cast למכשירים אחרים"</string>
     <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
     <skip />
-    <!-- no translation found for brightness_unable_adjust_msg (739363986705194491) -->
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"אי אפשר לשנות את הבהירות כי היא נקבעת על ידי האפליקציה העליונה"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
     <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"מצב טיסה"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"מצב הטיסה יסתנכרן עכשיו בין הטלפון לשעון.\n\nאפשר לנהל את ההעדפות של סנכרון המצבים בהגדרות של השעון והטלפון."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"לניהול ההגדרות"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"סנכרון של מצב \"נא לא להפריע\""</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"נא לא להפריע"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"בוצע סנכרון ממכשיר בקרבת מקום"</string>
 </resources>

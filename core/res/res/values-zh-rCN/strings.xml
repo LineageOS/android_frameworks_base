@@ -1090,6 +1090,8 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"重试"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"重试"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"点击即可解锁"</string>
+    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
+    <skip />
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"按任意键即可解锁"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"解锁即可使用所有功能和数据"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"已超过“人脸解锁”尝试次数上限"</string>
@@ -2704,15 +2706,19 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"点按即可查看提升解锁体验的小贴士"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"不闪烁"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"长按电源按钮即可将电视关机"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"系统资源提醒"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"资源过度使用"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"应用“<xliff:g id="APP_NAME">%1$s</xliff:g>”因资源使用量过大而被停用。您可以在“设置”中的“应用”菜单中重新启用它。"</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"家长进行的更新"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”现已移除"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”现已可用"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"投放到其他设备"</string>
     <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
     <skip />
-    <!-- no translation found for brightness_unable_adjust_msg (739363986705194491) -->
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"亮度无法调整，因为它正在被顶层应用控制"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
     <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"飞行模式"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"飞行模式现在会在手机和手表之间同步。\n\n您可以在手表和手机的设置中管理模式同步偏好设置。"</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"管理设置"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"同步“勿扰设置”"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"勿扰"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已同步附近设备的勿扰设置"</string>
 </resources>

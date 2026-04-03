@@ -1095,6 +1095,8 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Réessayer"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Réessayer"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Cliquez pour le déverrouiller"</string>
+    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
+    <skip />
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Appuyez sur une touche pour le déverrouiller"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Déverr. toutes les fonctionnalités et données"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Nombre maximal atteint de tentatives de déverrouillage par reconnaissance faciale"</string>
@@ -2709,15 +2711,19 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Touchez l\'écran pour consulter des conseils afin d\'améliorer votre expérience de déverrouillage"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Ne pas faire clignoter"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Maintenez le doigt sur l\'interrupteur pour éteindre le téléviseur"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"Alertes relatives aux ressources système"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"Utilisation excessive des ressources"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"L\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> a été désactivée à cause de l\'utilisation excessive des ressources. Vous pouvez la réactiver à partir du menu Applis dans les paramètres."</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Mise à jour de la part de ton parent"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> a été retirée pour l\'instant"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> est maintenant accessible"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Diffuser vers autres appareils"</string>
     <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
     <skip />
-    <!-- no translation found for brightness_unable_adjust_msg (739363986705194491) -->
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Impossible de régler la luminosité, car elle est contrôlée par l\'appli principale"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
     <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mode Avion"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Le mode Avion se synchronisera désormais entre votre téléphone et votre montre.\n\nGérez les préférences de synchronisation des modes dans les paramètres de votre montre et de votre téléphone."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Gérer les paramètres"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisation des paramètres Ne pas déranger"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne pas déranger"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronisé à partir de votre appareil à proximité"</string>
 </resources>

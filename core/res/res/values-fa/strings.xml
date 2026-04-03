@@ -1090,6 +1090,8 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"دوباره امتحان کنید"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"دوباره امتحان کنید"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"برای باز کردن قفل، کلیک کنید"</string>
+    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
+    <skip />
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"برای باز کردن قفل، کلیدی را فشار دهید"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"باز کردن قفل تمام قابلیت‌ها و داده‌ها"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"دفعات تلاش برای «قفل‌گشایی با چهره» از حداکثر مجاز بیشتر شد"</string>
@@ -2704,15 +2706,19 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"برای بازبینی نکات مربوط به بهبود تجربه قفل‌گشایی، تک‌ضرب بزنید"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"چشمک نزدن"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"«دکمه روشن/خاموش» را طولانی فشار دهید تا تلویزیون خاموش شود"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"هشدار منابع سیستم"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"مصرف بیش از حد منابع"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"برنامه «<xliff:g id="APP_NAME">%1$s</xliff:g>» به‌دلیل استفاده بیش‌ازحد از منابع غیرفعال شد. می‌توانید آن را از منو «برنامه‌ها» در «تنظیمات» دوباره فعال کنید."</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"به‌روزرسانی ازطرف ولی شما"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> فعلاً برداشته شده است"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> اکنون دردسترس است"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"پخش محتوا برای دیگران"</string>
     <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
     <skip />
-    <!-- no translation found for brightness_unable_adjust_msg (739363986705194491) -->
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"نمی‌توان روشنایی را تنظیم کرد زیرا برنامه بالایی آن را کنترل می‌کند"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
     <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"حالت هواپیما"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"«حالت هواپیما» اکنون بین تلفن و ساعتتان همگام‌سازی خواهد شد.\n\nاولویت‌های همگام‌سازی حالت را در تنظیمات ساعت و تلفن مدیریت کنید."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"مدیریت «تنظیمات»"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"همگام‌سازی «مزاحم نشوید»"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"مزاحم نشوید"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"از دستگاه اطراف همگام‌سازی شد"</string>
 </resources>

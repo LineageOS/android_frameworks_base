@@ -1090,6 +1090,8 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"फेरि प्रयास गर्नुहोस्"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"फेरि प्रयास गर्नुहोस्"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"अनलक गर्न क्लिक गर्नुहोस्"</string>
+    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
+    <skip />
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"अनलक गर्न कुनै की थिच्नुहोस्"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"सबै सुविधा र डेटा एक्सेस गर्न अनलक गर्नुहोस्"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"फेस अनलक प्रयोग गरी अनलक गर्ने प्रयास अत्यधिक धेरै भयो"</string>
@@ -2704,9 +2706,6 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"डिभाइस अनलक गर्ने सुविधाको गुणस्तरमा सुधार ल्याउने तरिकासम्बन्धी सुझावहरू हेर्न ट्याप गर्नुहोस्"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"पिलिक पिलिक गर्ने सुविधा अफ गर्नुहोस्"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"टिभी अफ गर्न पावर बटन केही बेरसम्म थिच्नुहोस्"</string>
-    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"सिस्टमको स्रोतसम्बन्धी अलर्टहरू"</string>
-    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"स्रोतको अत्यधिक प्रयोग"</string>
-    <string name="tv_watchdog_notification_content" msgid="8330578168178291921">"<xliff:g id="APP_NAME">%1$s</xliff:g> एपले अत्यन्तै धेरै स्रोतहरू प्रयोग गरेका कारण यसलाई अफ गरिएको छ। तपाईं सेटिङमा रहेको एपहरूको मेनुमा गई यसलाई फेरि अन गर्न सक्नुहुन्छ।"</string>
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"तपाईंका अभिभावकले गर्नुभएको अपडेट"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"अहिलेलाई <xliff:g id="APP_NAME">%1$s</xliff:g> हटाइएको छ"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> अब उपलब्ध भएको छ"</string>
@@ -2714,4 +2713,12 @@
     <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
     <skip />
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"सिरानको एपले चमक नियन्त्रण गरिरहेकाले चमक मिलाउन मिल्दैन"</string>
+    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
+    <skip />
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"हवाइजहाज मोड"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"हवाइजहाज मोड अब तपाईंको फोन र स्मार्ट वाचमा सिंक हुने छ।\n\nआफ्नो स्मार्ट वाच र फोनका सेटिङमा गई मोड सिंक गर्ने प्राथमिकताहरू व्यवस्थापन गर्नुहोस्।"</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"सेटिङ व्यवस्थापन गर्नुहोस्"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do Not Disturb सिंक गर्ने सुविधा"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do Not Disturb"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"तपाईंको नजिकैको डिभाइसबाट सिंक गरिएको"</string>
 </resources>
