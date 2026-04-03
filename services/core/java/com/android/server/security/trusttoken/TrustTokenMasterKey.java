@@ -107,7 +107,6 @@ final class TrustTokenMasterKey {
         var certificates =
                 new ArrayList<Certificate>(1 + attestationEntry.getCertificateChain().length);
         certificates.addAll(Arrays.asList(attestationEntry.getCertificateChain()));
-        certificates.add(attestationEntry.getCertificate());
         return new TrustTokenMasterKey(
                 helper,
                 encryptionEntry.getSecretKey(),

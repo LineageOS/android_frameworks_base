@@ -116,8 +116,7 @@ public final class TrustTokenMasterKeyTest {
         // TODO(b/468195017): Change to Ed25519 once the issue with loading Ed25519 keys is
         // resolved.
         var verifier = Signature.getInstance("SHA256WithECDSA");
-        verifier.initVerify(
-                attestation.getCertificates().get(attestation.getCertificates().size() - 1));
+        verifier.initVerify(attestation.getCertificates().get(0));
         verifier.update(attestation.getBatchHash());
         assertThat(verifier.verify(attestation.getSignature())).isTrue();
     }
