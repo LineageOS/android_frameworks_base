@@ -21,7 +21,6 @@ import static android.app.Notification.Action.SEMANTIC_ACTION_MARK_CONVERSATION_
 import static android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_EXPANDED;
 import static android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
 
-import static com.android.systemui.Flags.notificationRowTransparency;
 import static com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE;
 import static com.android.systemui.statusbar.notification.NotificationUtils.logKey;
 import static com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_HEADSUP;
@@ -959,9 +958,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         } else if (isAboveShelf() != wasAboveShelf) {
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
         }
-        if (notificationRowTransparency()) {
-            updateBackgroundTint();
-        }
+        updateBackgroundTint();
     }
 
     /**
@@ -1043,9 +1040,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void markHeadsUpSeen() {
         super.markHeadsUpSeen();
         mMustStayOnScreen = false;
-        if (notificationRowTransparency()) {
-            updateBackgroundTint();
-        }
+        updateBackgroundTint();
     }
 
     /**
@@ -1312,9 +1307,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             setUserExpanded(true);
         }
 
-        if (notificationRowTransparency()) {
-            updateBackgroundTint();
-        }
+        updateBackgroundTint();
         setChronometerRunning(mLastChronometerRunning);
         if (isAboveShelf() != wasAboveShelf) {
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
@@ -1684,23 +1677,21 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     protected void setBackgroundTintColor(int color) {
-        if (notificationRowTransparency()) {
-            boolean isColorized = false;
-            if (mEntryAdapter != null) {
-                isColorized = mEntryAdapter.isColorized();
-            }
-            boolean isTransparent = usesTransparentBackground();
-            if (isColorized) {
-                // For colorized notifications, use a color that matches the tint color at 90% alpha
-                // when the row is transparent.
-                color = ColorUtils.setAlphaComponent(
-                        color, (int) (0xFF * (isTransparent ? 0.9f : 1)));
-            } else {
-                // For non-colorized notifications, use the semi-transparent normal color token
-                // when the row is transparent, and the opaque color token otherwise.
-                if (!isTransparent && mBgTint == NO_COLOR) {
-                    color = mOpaqueColor;
-                }
+        boolean isColorized = false;
+        if (mEntryAdapter != null) {
+            isColorized = mEntryAdapter.isColorized();
+        }
+        boolean isTransparent = usesTransparentBackground();
+        if (isColorized) {
+            // For colorized notifications, use a color that matches the tint color at 90% alpha
+            // when the row is transparent.
+            color = ColorUtils.setAlphaComponent(
+                    color, (int) (0xFF * (isTransparent ? 0.9f : 1)));
+        } else {
+            // For non-colorized notifications, use the semi-transparent normal color token
+            // when the row is transparent, and the opaque color token otherwise.
+            if (!isTransparent && mBgTint == NO_COLOR) {
+                color = mOpaqueColor;
             }
         }
         super.setBackgroundTintColor(color);
@@ -1869,9 +1860,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (isAboveShelf() != wasAboveShelf) {
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
         }
-        if (notificationRowTransparency()) {
-            updateBackgroundTint();
-        }
+        updateBackgroundTint();
     }
 
     public void setHeadsUpAnimatingAwayListener(Consumer<Boolean> listener) {
@@ -3982,9 +3971,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                     mChildrenContainer.getAttachedChildren();
             for (int i = 0; i < notificationChildren.size(); i++) {
                 ExpandableNotificationRow child = notificationChildren.get(i);
-                if (notificationRowTransparency()) {
-                    child.updateBackgroundTint();
-                }
+                child.updateBackgroundTint();
                 child.updateBackgroundForGroupState();
             }
         }

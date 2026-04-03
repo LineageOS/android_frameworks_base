@@ -1176,13 +1176,6 @@ flag {
 }
 
 flag {
-    name: "notification_row_transparency"
-    namespace: "systemui"
-    description: "Enables transparency on the Notification Shade."
-    bug: "392187268"
-}
-
-flag {
     name: "notification_shade_blur"
     namespace: "systemui"
     description: "Enables the new blur effect on the Notification Shade."

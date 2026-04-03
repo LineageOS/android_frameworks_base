@@ -105,38 +105,6 @@ class ActivatableNotificationViewTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_NOTIFICATION_ROW_TRANSPARENCY,
-        Flags.FLAG_LOCKSCREEN_BLUR_FOR_NOTIFICATIONS
-    )
-    fun testBackgroundBehaviors() {
-        mView = TestActivatableNotificationView(mContext, useRealNotificationBackgroundView = true)
-
-        // Color starts with the normal color
-        mView.updateBackgroundColors()
-        assertThat(mView.currentBackgroundTint).isEqualTo(mNormalColor)
-
-        // Setting a tint changes the background to that color specifically
-        mView.setTintColor(Color.BLUE)
-        assertThat(mView.currentBackgroundTint).isEqualTo(Color.BLUE)
-
-        // Setting an override tint blends with the previous tint
-        mView.setOverrideTintColor(Color.RED, 0.5f)
-        assertThat(mView.currentBackgroundTint)
-            .isEqualTo(NotificationUtils.interpolateColors(Color.BLUE, Color.RED, 0.5f))
-
-        // Updating the background colors resets tints, as those won't match the latest theme
-        mView.updateBackgroundColors()
-        assertThat(mView.currentBackgroundTint).isEqualTo(mNormalColor)
-
-        // Verify that the blur background is not present.
-        mView.setIsBlurSupported(true)
-        mView.setOnKeyguard(true)
-        assertThat(mView.hasBlur()).isFalse()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATION_ROW_TRANSPARENCY)
     @DisableFlags(Flags.FLAG_LOCKSCREEN_BLUR_FOR_NOTIFICATIONS)
     fun testBackgroundBehaviorsWithTransparency() {
         mView = TestActivatableNotificationView(mContext, useRealNotificationBackgroundView = true)
@@ -170,10 +138,7 @@ class ActivatableNotificationViewTest : SysuiTestCase() {
 
     @Test
     @Ignore("TODO(b/469142819) - Determine how to get robolectric looper work with this")
-    @EnableFlags(
-        Flags.FLAG_NOTIFICATION_ROW_TRANSPARENCY,
-        Flags.FLAG_LOCKSCREEN_BLUR_FOR_NOTIFICATIONS
-    )
+    @EnableFlags(Flags.FLAG_LOCKSCREEN_BLUR_FOR_NOTIFICATIONS)
     fun testBackgroundBehaviorsWithBlur() {
         mView = TestActivatableNotificationView(context, useRealNotificationBackgroundView = true)
 

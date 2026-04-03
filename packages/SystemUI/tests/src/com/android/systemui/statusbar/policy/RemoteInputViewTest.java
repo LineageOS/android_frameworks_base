@@ -374,7 +374,6 @@ public class RemoteInputViewTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_NOTIFICATION_ROW_TRANSPARENCY)
     public void testFocusAnimation() throws Exception {
         NotificationEntry entry = mKosmos.buildNotificationEntry(NotificationEntryBuilder::done);
         ExpandableNotificationRow row = mKosmos.createRow(entry);
@@ -401,14 +400,8 @@ public class RemoteInputViewTest extends SysuiTestCase {
         // fast forward to end of animation
         mAnimatorTestRule.advanceTimeBy(1);
 
-        if (Flags.notificationRowTransparency()) {
-            // With transparent rows, fadeOutView should be hidden after the animation.
-            assertEquals(0f, fadeOutView.getAlpha());
-        } else {
-            // assert that fadeOutView's alpha is reset to 1f after the animation (hidden behind
-            // RemoteInputView)
-            assertEquals(1f, fadeOutView.getAlpha());
-        }
+        // With transparent rows, fadeOutView should be hidden after the animation.
+        assertEquals(0f, fadeOutView.getAlpha());
         assertFalse(view.isAnimatingAppearance());
         assertEquals(View.VISIBLE, view.getVisibility());
         assertEquals(1f, view.getAlpha());
