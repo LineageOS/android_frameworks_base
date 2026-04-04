@@ -65,7 +65,7 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val logger: BlurLogger,
     private val deviceEntryInteractor: DeviceEntryInteractor,
-) : HydratedActivatable(false) {
+) : HydratedActivatable(true) {
 
     private val ignoredSceneChanges: Set<SceneKey> = setOf(Scenes.Shade, Scenes.QuickSettings)
     private val ignoredOverlayChanges: Set<OverlayKey> =
@@ -96,6 +96,13 @@ constructor(
     }
 
     fun requestWindowBackgroundBlur(transitionState: TransitionState, transitionProgress: Float) {
+        enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, transitionProgress) }
+    }
+
+    private fun applyWindowBackgroundBlur(
+        transitionState: TransitionState,
+        transitionProgress: Float,
+    ) {
         val blurRadius =
             when (transitionState) {
                 is TransitionState.Idle -> transitionState.toBlurRadius()
