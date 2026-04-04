@@ -80,6 +80,8 @@ public class ServiceLifecycleImportanceTest extends BaseServiceTest {
     @Before
     public void setUp() throws Exception {
         super.setUp();
+        // Ensure services started from a different package pass calling uid checks
+        setupCallingUid(TEST_APP2_NAME);
     }
 
     @After
