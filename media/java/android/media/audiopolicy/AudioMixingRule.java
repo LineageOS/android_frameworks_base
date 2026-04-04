@@ -57,11 +57,13 @@ public class AudioMixingRule implements Parcelable {
 
     private AudioMixingRule(int mixType, Collection<AudioMixMatchCriterion> criteria,
                             boolean allowPrivilegedMediaPlaybackCapture,
-                            boolean voiceCommunicationCaptureAllowed) {
+                            boolean voiceCommunicationCaptureAllowed,
+                            boolean isBatchCapture) {
         mCriteria = new ArrayList<>(criteria);
         mTargetMixType = mixType;
         mAllowPrivilegedPlaybackCapture = allowPrivilegedMediaPlaybackCapture;
         mVoiceCommunicationCaptureAllowed = voiceCommunicationCaptureAllowed;
+        mIsBatchCapture = isBatchCapture;
     }
 
     /**
@@ -131,6 +133,8 @@ public class AudioMixingRule implements Parcelable {
      */
     public static final int RULE_EXCLUDE_AUDIO_SESSION_ID =
             RULE_EXCLUSION_MASK | RULE_MATCH_AUDIO_SESSION_ID;
+
+    private static final String BATCH_CAPTURE = "BATCH_CAPTURE";
 
     /** @hide */
     public static final class AudioMixMatchCriterion implements Parcelable {
@@ -318,6 +322,8 @@ public class AudioMixingRule implements Parcelable {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private boolean mVoiceCommunicationCaptureAllowed = false;
 
+    private boolean mIsBatchCapture = false;
+
     /** @hide */
     public boolean allowPrivilegedMediaPlaybackCapture() {
         return mAllowPrivilegedPlaybackCapture;
@@ -362,16 +368,18 @@ public class AudioMixingRule implements Parcelable {
                 && Objects.equals(mCriteria, that.mCriteria)
                 && (this.mAllowPrivilegedPlaybackCapture == that.mAllowPrivilegedPlaybackCapture)
                 && (this.mVoiceCommunicationCaptureAllowed
-                    == that.mVoiceCommunicationCaptureAllowed);
+                    == that.mVoiceCommunicationCaptureAllowed)
+                && (this.mIsBatchCapture == that.mIsBatchCapture);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(
-            mTargetMixType,
-            mCriteria,
-            mAllowPrivilegedPlaybackCapture,
-            mVoiceCommunicationCaptureAllowed);
+                mTargetMixType,
+                mCriteria,
+                mAllowPrivilegedPlaybackCapture,
+                mVoiceCommunicationCaptureAllowed,
+                mIsBatchCapture);
     }
 
     private static boolean isValidSystemApiRule(int rule) {
@@ -452,6 +460,7 @@ public class AudioMixingRule implements Parcelable {
         private boolean mAllowPrivilegedMediaPlaybackCapture = false;
         // This value should be set internally according to a permission check
         private boolean mVoiceCommunicationCaptureAllowed = false;
+        private boolean mIsBatchCapture = false;
 
         /**
          * Constructs a new Builder with no rules.
@@ -475,6 +484,7 @@ public class AudioMixingRule implements Parcelable {
             if (!isValidAttributesSystemApiRule(rule)) {
                 throw new IllegalArgumentException("Illegal rule value " + rule);
             }
+            mIsBatchCapture = mIsBatchCapture || attrToMatch.getTags().contains(BATCH_CAPTURE);
             return checkAddRuleObjInternal(rule, attrToMatch);
         }
 
@@ -636,6 +646,19 @@ public class AudioMixingRule implements Parcelable {
         }
 
         /**
+         * Set if the caller of the rule is using batch capture, which indicates the caller
+         * will only read the playback data periodically. In the batch capture mode, the caller
+         * doesn't care about the data continuity.
+         *
+         * @param batchCapture true if the caller of the is using batch capture.
+         * @return the same Builder instance.
+         */
+        private @NonNull Builder setBatchCapture(boolean batchCapture) {
+            mIsBatchCapture = batchCapture;
+            return this;
+        }
+
+        /**
          * Add or exclude a rule for the selection of which streams are mixed together.
          * Does error checking on the parameters.
          * @param rule
@@ -732,7 +755,7 @@ public class AudioMixingRule implements Parcelable {
                     mTargetMixType == AudioMix.MIX_TYPE_INVALID
                             ? AudioMix.MIX_TYPE_PLAYERS : mTargetMixType,
                     mCriteria, mAllowPrivilegedMediaPlaybackCapture,
-                    mVoiceCommunicationCaptureAllowed);
+                    mVoiceCommunicationCaptureAllowed, mIsBatchCapture);
         }
     }
 
@@ -754,6 +777,8 @@ public class AudioMixingRule implements Parcelable {
         for (AudioMixingRule.AudioMixMatchCriterion criterion : mCriteria) {
             criterion.writeToParcel(dest, flags);
         }
+        // Write if it is batch capture
+        dest.writeBoolean(mIsBatchCapture);
     }
 
     public static final @NonNull Parcelable.Creator<AudioMixingRule> CREATOR =
@@ -775,6 +800,7 @@ public class AudioMixingRule implements Parcelable {
                 ruleBuilder.addRuleInternal(
                         AudioMixMatchCriterion.CREATOR.createFromParcel(source));
             }
+            ruleBuilder.setBatchCapture(source.readBoolean());
             return ruleBuilder.build();
         }
 
