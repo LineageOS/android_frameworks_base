@@ -1207,6 +1207,11 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         // All apps should be considered as occluding when computing TrustedPresentation Thresholds.
         getPendingTransaction().setCanOccludePresentation(mSurfaceControl,
                 canOccludePresentation());
+
+        final int filterFlag = getCompositionFilterFlag();
+        if (filterFlag != 0) {
+            getPendingTransaction().setCompositionFilterFlag(mSurfaceControl, filterFlag);
+        }
     }
 
 
@@ -3449,6 +3454,21 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             if (mSyncState != SYNC_STATE_NONE) {
                 getSyncTransaction().reparent(surface, mSurfaceControl);
             }
+        }
+    }
+
+    /**
+     * Maps the window type (e.g. TYPE_STATUS_BAR, TYPE_INPUT_METHOD) to the corresponding
+     * composition filter flag.
+     */
+    private int getCompositionFilterFlag() {
+        switch (mAttrs.type) {
+            case TYPE_STATUS_BAR:
+                return android.window.ScreenCapture.ScreenCaptureParams.FLAG_STATUS_BAR;
+            case TYPE_INPUT_METHOD:
+                return android.window.ScreenCapture.ScreenCaptureParams.FLAG_IME;
+            default:
+                return 0;
         }
     }
 
