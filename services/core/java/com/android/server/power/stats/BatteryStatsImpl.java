@@ -15705,8 +15705,8 @@ public class BatteryStatsImpl extends BatteryStats {
 
     @GuardedBy("this")
     @Override
-    public void dump(Context context, PrintWriter pw, int flags, int reqUid, long histStart,
-            BatteryStatsDumpHelper dumpHelper, long monotonicClockStartTime) {
+    public void dump(Context context, PrintWriter pw, int flags, int reqUid,
+        long monotonicClockStartTime, BatteryStatsDumpHelper dumpHelper) {
         if (DEBUG) {
             pw.println("mOnBatteryTimeBase:");
             mOnBatteryTimeBase.dump(pw, "  ");
@@ -15778,7 +15778,7 @@ public class BatteryStatsImpl extends BatteryStats {
             pr.println("*** Camera timer:");
             mCameraOnTimer.logState(pr, "  ");
         }
-        super.dump(context, pw, flags, reqUid, histStart, dumpHelper, monotonicClockStartTime);
+        super.dump(context, pw, flags, reqUid, monotonicClockStartTime, dumpHelper);
 
         synchronized (this) {
             pw.print("Per process state tracking available: ");
