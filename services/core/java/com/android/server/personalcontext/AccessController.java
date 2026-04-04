@@ -32,8 +32,10 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.service.personalcontext.Flags;
+import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.R;
@@ -345,9 +347,7 @@ public class AccessController {
      * @return {@code true} if the service has the specified access, {@code false} otherwise
      */
     public boolean isServiceAllowed(ServiceInfo serviceInfo, @Access int accessFlags) {
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Log.d(TAG, "Checking service " + serviceInfo);
-        }
+        logDebug("Checking service " + serviceInfo);
 
         boolean result = true;
 
@@ -529,6 +529,9 @@ public class AccessController {
      */
     public void enforcePermissions(int pid, int uid, @Access int accessFlags) {
         if (uid == Process.SYSTEM_UID) {
+            logDebug(
+                    TextUtils.formatSimple(
+                            "enforcePermissions, skipping flags: %s for system uid", accessFlags));
             return;
         }
 
@@ -610,17 +613,14 @@ public class AccessController {
             String packageName,
             String description,
             @AccessResult int result) {
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Log.d(
-                    TAG,
-                    String.format(
-                            "%s check: %s for %s",
-                            description,
-                            result == RESULT_ALLOWED
-                                    ? "allowed"
-                                    : result == RESULT_DENIED ? "denied" : "bypassed",
-                            packageName));
-        }
+        logDebug(
+                TextUtils.formatSimple(
+                        "%s check: %s for %s",
+                        description,
+                        result == RESULT_ALLOWED
+                                ? "allowed"
+                                : result == RESULT_DENIED ? "denied" : "bypassed",
+                        packageName));
 
         if (mEventListener != null) {
             mEventListener.onAccessChecked(
@@ -631,5 +631,11 @@ public class AccessController {
         }
 
         return result != RESULT_DENIED;
+    }
+
+    private static void logDebug(String msg) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, msg);
+        }
     }
 }
