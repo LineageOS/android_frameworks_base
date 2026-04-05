@@ -21,7 +21,6 @@ import static android.content.ContentResolver.SCHEME_ANDROID_RESOURCE;
 import static android.content.ContentResolver.SCHEME_CONTENT;
 import static android.content.ContentResolver.SCHEME_FILE;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -876,6 +875,7 @@ public class ClipData implements Parcelable {
         mItems = new ArrayList<>();
         mItems.add(item);
         mClipDescription.setIsStyledText(isStyledText());
+        mClipDescription.setContainsContentUri(containsContentUri());
     }
 
     /**
@@ -893,6 +893,7 @@ public class ClipData implements Parcelable {
         mItems = new ArrayList<>();
         mItems.add(item);
         mClipDescription.setIsStyledText(isStyledText());
+        mClipDescription.setContainsContentUri(containsContentUri());
     }
 
     /**
@@ -1100,6 +1101,7 @@ public class ClipData implements Parcelable {
         if (mItems.size() == 1) {
             mClipDescription.setIsStyledText(isStyledText());
         }
+        mClipDescription.setContainsContentUri(containsContentUri());
     }
 
     /**
@@ -1253,6 +1255,16 @@ public class ClipData implements Parcelable {
         if (text instanceof Spanned) {
             Spanned spanned = (Spanned) text;
             if (TextUtils.hasStyleSpan(spanned)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsContentUri() {
+        for (int i = 0; i < mItems.size(); ++i) {
+            final Uri uri = mItems.get(i).getUri();
+            if (uri != null && SCHEME_CONTENT.equals(uri.getScheme())) {
                 return true;
             }
         }

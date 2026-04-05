@@ -203,6 +203,7 @@ public class ClipDescription implements Parcelable {
     private boolean mIsStyledText;
     private final ArrayMap<String, Float> mEntityConfidence = new ArrayMap<>();
     private int mClassificationStatus = CLASSIFICATION_NOT_COMPLETE;
+    private boolean mContainsContentUri;
 
     /**
      * Create a new clip.
@@ -483,6 +484,26 @@ public class ClipDescription implements Parcelable {
         mClassificationStatus = CLASSIFICATION_COMPLETE;
     }
 
+    /**
+     * Returns true if the associated {@link ClipData} contains a {@link android.net.Uri} with the
+     * {@link android.content.ContentResolver#SCHEME_CONTENT} scheme. Returns false if it does not,
+     * or if there is no associated clip data.
+     * @hide
+     */
+    public boolean containsContentUri() {
+        return mContainsContentUri;
+    }
+
+    /**
+     * Sets whether the associated {@link ClipData} contains a {@link android.net.Uri} with the
+     * {@link android.content.ContentResolver#SCHEME_CONTENT} scheme. This should be called when
+     * this description is associated with clip data or when an item is added to the associated clip
+     * data.
+     */
+    void setContainsContentUri(boolean containsContentUri) {
+        mContainsContentUri = containsContentUri;
+    }
+
     @Override
     public String toString() {
         StringBuilder b = new StringBuilder(128);
@@ -590,6 +611,7 @@ public class ClipDescription implements Parcelable {
         dest.writeBoolean(mIsStyledText);
         dest.writeInt(mClassificationStatus);
         dest.writeBundle(confidencesToBundle());
+        dest.writeBoolean(mContainsContentUri);
     }
 
     private Bundle confidencesToBundle() {
@@ -615,6 +637,7 @@ public class ClipDescription implements Parcelable {
         mIsStyledText = in.readBoolean();
         mClassificationStatus = in.readInt();
         readBundleToConfidences(in.readBundle());
+        mContainsContentUri = in.readBoolean();
     }
 
     public static final @android.annotation.NonNull Parcelable.Creator<ClipDescription> CREATOR =
