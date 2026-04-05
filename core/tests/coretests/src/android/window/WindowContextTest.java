@@ -65,9 +65,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.PollingCheck;
 import android.view.Display;
 import android.view.IWindowManager;
@@ -87,7 +85,6 @@ import com.android.frameworks.coretests.R;
 import com.android.internal.jank.Cuj;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.util.GcUtils;
-import com.android.window.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
@@ -116,8 +113,6 @@ public class WindowContextTest {
     public ActivityTestRule<EmptyActivity> mActivityRule =
             new ActivityTestRule<>(EmptyActivity.class, false /* initialTouchMode */,
                     false /* launchActivity */);
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final Instrumentation mInstrumentation = InstrumentationRegistry.getInstrumentation();
     private final WindowContext mWindowContext = createWindowContext();
@@ -209,7 +204,6 @@ public class WindowContextTest {
         });
     }
 
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     @Test
     public void testCreateWindowContext_applicationTheme() {
         final WindowContext windowContext = createWindowContext();

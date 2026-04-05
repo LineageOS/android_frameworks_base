@@ -98,10 +98,8 @@ public class WindowContext extends ContextWrapper implements WindowProvider,
         mController = new WindowContextController(requireNonNull(token));
 
         Reference.reachabilityFence(this);
-        if (android.view.accessibility.Flags.forceInvertColor()) {
-            // Use the theme of the application as the default theme for this window context.
-            base.setTheme(getApplicationInfo().theme);
-        }
+        // Use the theme of the application as the default theme for this window context.
+        base.setTheme(getApplicationInfo().theme);
     }
 
     /**
