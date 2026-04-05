@@ -95,7 +95,6 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.service.dreams.DreamManagerInternal;
@@ -1591,7 +1590,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertState_nightModeFalse_returnsOff() throws RemoteException {
         int testUserId = 9;
         switchUser(testUserId);
@@ -1603,7 +1601,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertState_nightModeTrueAndForceInvertOff_returnsOff()
             throws RemoteException {
         int testUserId = 9;
@@ -1621,7 +1618,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertState_nightModeTrueAndForceInvertOn_returnsDark() throws Exception {
         int testUserId = 9;
         switchUser(testUserId);
@@ -1638,7 +1634,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertOverrideState_bogusPackageName_throwsException() throws Exception {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
                 .thenReturn(TestInjector.DEFAULT_CALLING_UID + 1);
@@ -1648,7 +1643,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertOverrideState_noOverrides_returnsAllowed() throws Exception {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
                 .thenReturn(TestInjector.DEFAULT_CALLING_UID);
@@ -1660,7 +1654,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertOverrideState_packageInDisableList_returnsDisable() throws Exception {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
                 .thenReturn(TestInjector.DEFAULT_CALLING_UID);
@@ -1677,7 +1670,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertOverrideState_addPackageInDisableList_returnsDisable()
             throws Exception {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
@@ -1699,7 +1691,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertOverrideState_packageInEnableList_returnsEnable() throws Exception {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
                 .thenReturn(TestInjector.DEFAULT_CALLING_UID);
@@ -1716,7 +1707,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void getForceInvertOverrideState_packageInBlockList_returnsDisable() throws Exception {
         int testUserId = 9;
         switchUser(testUserId);
@@ -1736,7 +1726,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     public void nightModeFalse_batterySaverOn_forceInvertTypeDark() throws RemoteException {
         int testUserId = 9;
         switchUser(testUserId);
