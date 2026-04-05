@@ -1410,11 +1410,12 @@ jweak JTuner::getObject() {
 }
 
 JTuner::~JTuner() {
-    if (mFeClient != nullptr) {
-        mFeClient->close();
-    }
+    // Close Demux first to implicitly detach
     if (mDemuxClient != nullptr) {
         mDemuxClient->close();
+    }
+    if (mFeClient != nullptr) {
+        mFeClient->close();
     }
     JNIEnv *env = AndroidRuntime::getJNIEnv();
 
@@ -1989,19 +1990,20 @@ Result JTuner::openDemux(jlong handle) {
 jint JTuner::close() {
     Result res = Result::SUCCESS;
 
-    if (mFeClient != nullptr) {
-        res = mFeClient->close();
-        if (res != Result::SUCCESS) {
-            return (jint)res;
-        }
-        mFeClient = nullptr;
-    }
+    // Close Demux first to implicitly detach
     if (mDemuxClient != nullptr) {
         res = mDemuxClient->close();
         if (res != Result::SUCCESS) {
             return (jint)res;
         }
         mDemuxClient = nullptr;
+    }
+    if (mFeClient != nullptr) {
+        res = mFeClient->close();
+        if (res != Result::SUCCESS) {
+            return (jint)res;
+        }
+        mFeClient = nullptr;
     }
 
     mSharedFeId = (int)Constant::INVALID_FRONTEND_ID;
@@ -2991,6 +2993,9 @@ jint JTuner::closeFrontend() {
     Result r = Result::SUCCESS;
 
     if (mFeClient != nullptr) {
+        if (mDemuxClient != nullptr) {
+            mDemuxClient->setFrontendDataSource(nullptr);
+        }
         r = mFeClient->close();
     }
     if (r == Result::SUCCESS) {
