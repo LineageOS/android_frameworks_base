@@ -16,6 +16,7 @@
 
 package com.android.server.companion.datatransfer.crossdevicesync.services;
 
+import com.android.server.companion.datatransfer.crossdevicesync.common.DelayedExecutor;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
 import com.android.server.companion.datatransfer.crossdevicesync.feature.FeatureManager;
 import com.android.server.companion.datatransfer.crossdevicesync.metadata.MetadataPublisher;
@@ -44,4 +45,7 @@ public interface CrossDeviceSyncServiceInjector {
 
     /** Returns the map of {@link FeatureManager}s that implement specific sync features. */
     Map<String, Supplier<FeatureManager>> getFeatureManagers();
+
+    /** Returns the {@link DelayedExecutor}. */
+    DelayedExecutor getDelayedExecutor();
 }

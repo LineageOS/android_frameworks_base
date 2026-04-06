@@ -23,6 +23,9 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.util.FunctionalUtils.ThrowingRunnable;
+import com.android.server.companion.datatransfer.crossdevicesync.common.DelayedExecutor;
+import com.android.server.companion.datatransfer.crossdevicesync.common.fake.ClockBasedExecutor;
+import com.android.server.companion.datatransfer.crossdevicesync.common.fake.FakeClock;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
 import com.android.server.companion.datatransfer.crossdevicesync.feature.FeatureManager;
 import com.android.server.companion.datatransfer.crossdevicesync.metadata.MetadataPublisher;
@@ -44,6 +47,7 @@ public final class CrossDeviceSyncServiceImplTest {
     private final NotificationHelper mNotificationHelper = mock(NotificationHelper.class);
     private final IStorage mStorage = mock(IStorage.class);
     private final FeatureManager mFeatureManager = mock(FeatureManager.class);
+    private final FakeClock mFakeClock = new FakeClock();
     private final CrossDeviceSyncServiceInjector mInjector =
             new CrossDeviceSyncServiceInjector() {
                 @Override
@@ -76,13 +80,18 @@ public final class CrossDeviceSyncServiceImplTest {
                     return Map.of(
                             mFeatureManager.getClass().getSimpleName(), () -> mFeatureManager);
                 }
+
+                @Override
+                public DelayedExecutor getDelayedExecutor() {
+                    return new ClockBasedExecutor(mFakeClock);
+                }
             };
 
     @Test
     public void testFeatureManagerLifeCycle() {
         CrossDeviceSyncServiceImpl service =
-                new CrossDeviceSyncServiceImpl(ApplicationProvider.getApplicationContext(),
-                        mInjector);
+                new CrossDeviceSyncServiceImpl(
+                        ApplicationProvider.getApplicationContext(), mInjector);
         InOrder inOrder =
                 inOrder(
                         mNetworkManager,
@@ -93,6 +102,9 @@ public final class CrossDeviceSyncServiceImplTest {
 
         // Service created.
         service.onCreate();
+
+        // Make sure it's initialized
+        mFakeClock.advanceTime(CrossDeviceSyncServiceImpl.INIT_DELAY_MS);
 
         inOrder.verify(mNetworkManager).init();
         inOrder.verify(mMetadataPublisher).init();
