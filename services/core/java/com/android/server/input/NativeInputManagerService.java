@@ -345,6 +345,11 @@ interface NativeInputManagerService {
     boolean setKernelWakeEnabled(int deviceId, boolean enabled);
 
     /**
+     * Returns the kernel wakeup event count for the given device.
+     */
+    long getKernelWakeupEventCount(int deviceId);
+
+    /**
      * Set whether the accessibility pointer motion filter is enabled.
      * <p>
      * Once enabled, {@link InputManagerService#filterPointerMotion} is called for evety motion
@@ -703,6 +708,9 @@ interface NativeInputManagerService {
 
         @Override
         public native boolean setKernelWakeEnabled(int deviceId, boolean enabled);
+
+        @Override
+        public native long getKernelWakeupEventCount(int deviceId);
 
         @Override
         public native void setAccessibilityPointerMotionFilterEnabled(boolean enabled);
