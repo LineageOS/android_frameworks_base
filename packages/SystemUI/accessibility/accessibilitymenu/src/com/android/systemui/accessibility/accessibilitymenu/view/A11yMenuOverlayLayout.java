@@ -55,7 +55,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.UiContext;
 
-import com.android.systemui.Flags;
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
 import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
@@ -407,13 +406,11 @@ public class A11yMenuOverlayLayout {
 
         @Override
         public boolean dispatchKeyEvent(KeyEvent event) {
-            if (Flags.accessibilityMenuInputsForHiding()) {
-                boolean keyCodeMatches = event.getKeyCode() == KeyEvent.KEYCODE_BACK
-                        || event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE;
+            boolean keyCodeMatches = event.getKeyCode() == KeyEvent.KEYCODE_BACK
+                    || event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE;
 
-                if (keyCodeMatches && event.getAction() == KeyEvent.ACTION_UP) {
-                    return hideMenu();
-                }
+            if (keyCodeMatches && event.getAction() == KeyEvent.ACTION_UP) {
+                return hideMenu();
             }
             return super.dispatchKeyEvent(event);
         }
