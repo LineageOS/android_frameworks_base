@@ -694,15 +694,15 @@ public final class BinderProxy implements IBinder {
     /**
      * This map is to hold strong reference to the frozen state callbacks.
      *
-     * <p>The callbacks are only weakly referenced by JNI so the strong references here are needed
-     * to keep the callbacks around until the proxy is GC'ed.
+     * The callbacks are only weakly referenced by JNI so the strong references here are needed to
+     * keep the callbacks around until the proxy is GC'ed.
      *
-     * <p>The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The
-     * value is the wrapped callback created in {@link #addFrozenStateChangeCallback} to dispatch
-     * the calls on the desired executor.
+     * The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The value
+     * is the wrapped callback created in {@link #addFrozenStateChangeCallback} to dispatch the
+     * calls on the desired executor.
      */
-    private final Map<FrozenStateChangeCallback, FrozenStateChangeCallback>
-            mFrozenStateChangeCallbacks = Collections.synchronizedMap(new HashMap<>());
+    private Map<FrozenStateChangeCallback, FrozenStateChangeCallback> mFrozenStateChangeCallbacks =
+            Collections.synchronizedMap(new HashMap<>());
 
     /**
      * This map is to hold strong reference to the executors of frozen state callbacks.
@@ -710,7 +710,7 @@ public final class BinderProxy implements IBinder {
      * The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The value
      * is the associated executor.
      */
-    private final Map<FrozenStateChangeCallback, Executor> mFrozenStateChangeCallbackExecutors =
+    private Map<FrozenStateChangeCallback, Executor> mFrozenStateChangeCallbackExecutors =
             Collections.synchronizedMap(new HashMap<>());
 
     /**
@@ -719,25 +719,21 @@ public final class BinderProxy implements IBinder {
     public void addFrozenStateChangeCallback(Executor executor, FrozenStateChangeCallback callback)
             throws RemoteException {
         if (sUseExecutorForFrozenStateChangeCallback) {
-            synchronized (mFrozenStateChangeCallbackExecutors) {
-                if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
-                    return;
-                }
+            if (mFrozenStateChangeCallbackExecutors.put(callback, executor) != null) {
+                return;
+            }
+            try {
                 addFrozenStateChangeCallbackNative(callback);
-                mFrozenStateChangeCallbackExecutors.put(callback, executor);
+            } catch (Throwable e) {
+                mFrozenStateChangeCallbackExecutors.remove(callback);
+                throw e;
             }
             return;
         }
-
-        synchronized (mFrozenStateChangeCallbacks) {
-            if (mFrozenStateChangeCallbacks.containsKey(callback)) {
-                return;
-            }
-            FrozenStateChangeCallback wrappedCallback = (who, state) ->
-                    executor.execute(() -> callback.onFrozenStateChanged(who, state));
-            addFrozenStateChangeCallbackNative(wrappedCallback);
-            mFrozenStateChangeCallbacks.put(callback, wrappedCallback);
-        }
+        FrozenStateChangeCallback wrappedCallback = (who, state) ->
+                executor.execute(() -> callback.onFrozenStateChanged(who, state));
+        addFrozenStateChangeCallbackNative(wrappedCallback);
+        mFrozenStateChangeCallbacks.put(callback, wrappedCallback);
     }
 
     /**
