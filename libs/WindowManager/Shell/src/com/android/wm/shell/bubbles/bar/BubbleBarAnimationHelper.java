@@ -716,12 +716,10 @@ public class BubbleBarAnimationHelper {
             snapshot.release();
             bbev.setSurfaceZOrderedOnTop(false);
             bbev.setAnimating(false);
-            if (Flags.bbevSquareCornersFix()) {
-                try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
-                    t.setWindowCrop(tvSf, taskView.getWidth(), taskView.getHeight());
-                    t.setCornerRadius(tvSf, bbev.getCornerRadius());
-                    t.apply();
-                }
+            try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+                t.setWindowCrop(tvSf, taskView.getWidth(), taskView.getHeight());
+                t.setCornerRadius(tvSf, bbev.getCornerRadius());
+                t.apply();
             }
             if (endRunnable != null) {
                 endRunnable.run();
