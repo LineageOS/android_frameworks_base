@@ -1273,6 +1273,7 @@ package android.app {
 
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Condition implements android.os.Parcelable {
     method @NonNull public static android.app.NotificationRule.Condition createLocationCondition(double, double, float);
+    method @NonNull public static android.app.NotificationRule.Condition createOneTimeCondition(@NonNull java.time.LocalDateTime, @NonNull java.time.LocalDateTime);
     method @NonNull public static android.app.NotificationRule.Condition createTimeCondition(@NonNull java.util.List<Integer>, @IntRange(from=0, to=23) int, @IntRange(from=0, to=59) int, @IntRange(from=0, to=23) int, @IntRange(from=0, to=59) int);
     method public int describeContents();
     method public int getConditionType();
@@ -1281,11 +1282,14 @@ package android.app {
     method public int getEndMinute();
     method public double getLatitude();
     method public double getLongitude();
+    method @Nullable public java.time.LocalDateTime getOneTimeEnd();
+    method @Nullable public java.time.LocalDateTime getOneTimeStart();
     method public float getRadiusMeters();
     method public int getStartHour();
     method public int getStartMinute();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field public static final int CONDITION_TYPE_LOCATION = 1; // 0x1
+    field public static final int CONDITION_TYPE_ONE_TIME = 3; // 0x3
     field public static final int CONDITION_TYPE_TIME = 2; // 0x2
     field public static final int CONDITION_TYPE_UNKNOWN = 0; // 0x0
     field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.Condition> CREATOR;

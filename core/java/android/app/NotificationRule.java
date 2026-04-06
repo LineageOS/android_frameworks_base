@@ -45,6 +45,8 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -78,7 +80,7 @@ public final class NotificationRule implements Parcelable {
     /**
      * Reserved rule id for the notification assistant owned rule that highlights urgent
      * notifications
-\     */
+     */
     public static final int RESERVED_ID_IMPORTANT_NOTIFICATIONS = 204;
 
     // tags and attributes for persistence
@@ -109,6 +111,7 @@ public final class NotificationRule implements Parcelable {
     private static final String CONDITION_TAG = "condition";
     private static final String LOCATION_TAG = "location";
     private static final String TIME_TAG = "time";
+    private static final String ONE_TIME_TAG = "onetime";
     private static final String CONDITION_TYPE_ATTR = "conditionType";
     private static final String LATITUDE_ATTR = "latitude";
     private static final String LONGITUDE_ATTR = "longitude";
@@ -118,6 +121,8 @@ public final class NotificationRule implements Parcelable {
     private static final String START_MINUTE_ATTR = "startMinute";
     private static final String END_HOUR_ATTR = "endHour";
     private static final String END_MINUTE_ATTR = "endMinute";
+    private static final String START_TIME_ATTR = "startTime";
+    private static final String END_TIME_ATTR = "endTime";
 
     private static final String FILTERS_TAG = "filters";
     private static final String FILTER_TAG = "filter";
@@ -281,7 +286,10 @@ public final class NotificationRule implements Parcelable {
                     action = Action.readXml(parser, forRestore, context);
                 }
                 if (CONDITION_TAG.equals(tag)) {
-                    conditions.add(Condition.readXml(parser));
+                    Condition condition = Condition.readXml(parser);
+                    if (condition != null) {
+                        conditions.add(condition);
+                    }
                 }
                 if (FILTER_TAG.equals(tag)) {
                     Filter filter = Filter.readXml(parser);
@@ -510,7 +518,8 @@ public final class NotificationRule implements Parcelable {
     public static final class Condition implements Parcelable {
         /** @hide */
         @IntDef(prefix = {"CONDITION_TYPE_"}, value = {
-                CONDITION_TYPE_UNKNOWN, CONDITION_TYPE_LOCATION, CONDITION_TYPE_TIME
+                CONDITION_TYPE_UNKNOWN, CONDITION_TYPE_LOCATION, CONDITION_TYPE_TIME,
+                CONDITION_TYPE_ONE_TIME,
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface ConditionType {}
@@ -527,6 +536,10 @@ public final class NotificationRule implements Parcelable {
          * The rule should be active on specific days at a specific time.
          */
         public static final int CONDITION_TYPE_TIME = 2;
+        /*
+         * The rule should be active during one specific, non-recurring period of time.
+         */
+        public static final int CONDITION_TYPE_ONE_TIME = 3;
 
         private @ConditionType int mConditionType = CONDITION_TYPE_UNKNOWN;
 
@@ -541,6 +554,10 @@ public final class NotificationRule implements Parcelable {
         private int mStartMinute;
         private int mEndHour;
         private int mEndMinute;
+
+        // for one-off occurrences
+        private LocalDateTime mOneTimeStart;
+        private LocalDateTime mOneTimeEnd;
 
         private Condition(@NonNull List<Integer> days, int startHour, int startMinute,
                 int endHour, int endMinute) {
@@ -559,6 +576,27 @@ public final class NotificationRule implements Parcelable {
             mRadiusMeters = radiusMeters;
         }
 
+        private Condition(LocalDateTime startTime, LocalDateTime endTime) {
+            mConditionType = CONDITION_TYPE_ONE_TIME;
+            mOneTimeStart = startTime;
+            mOneTimeEnd = endTime;
+        }
+
+        /**
+         * Creates a {@link #CONDITION_TYPE_TIME} condition indicating that a rule should be active
+         * during a specific time period on a recurring set of days.
+         *
+         * @param days a list of days when this rule should be active. See
+         *             {@link java.util.Calendar#DAY_OF_WEEK}.
+         * @param startHour the start hour from which this rule should be active. See
+         *                  {@link java.util.Calendar#HOUR_OF_DAY}.
+         * @param startMinute the start minute from which this rule should be active. See
+         *                    {@link java.util.Calendar#MINUTE}.
+         * @param endHour the end hour after which this rule should become inactive. See
+         *                {@link java.util.Calendar#HOUR_OF_DAY}.
+         * @param endMinute the end minute after which this rule should become inactive. See
+         *                  {@link java.util.Calendar#MINUTE}.
+         */
         public static @NonNull Condition createTimeCondition(@NonNull List<Integer> days,
                 @IntRange(from = 0, to = 23) int startHour,
                 @IntRange(from = 0 , to = 59) int startMinute,
@@ -567,9 +605,29 @@ public final class NotificationRule implements Parcelable {
             return new Condition(days, startHour, startMinute, endHour, endMinute);
         }
 
+        /**
+         * Creates a {@link #CONDITION_TYPE_LOCATION} condition indicating that a rule should be
+         * active when located inside the specified geofence circle.
+         *
+         * @param latitude the latitude of the center of the geofence circle.
+         * @param longitude the longitude of the center of the geofence circle.
+         * @param radiusMeters the radius of the geofence circle.
+         */
         public static @NonNull Condition createLocationCondition(double latitude, double longitude,
                 float radiusMeters) {
             return new Condition(latitude, longitude, radiusMeters);
+        }
+
+        /**
+         * Creates a {@link #CONDITION_TYPE_ONE_TIME} condition indicating that a rule should be
+         * active for one non-recurring time period between the provided start and end times.
+         *
+         * @param start the {@link LocalDateTime} when this rule should become active.
+         * @param end the {@link LocalDateTime} after which this rule should become inactive.
+         */
+        public static @NonNull Condition createOneTimeCondition(@NonNull LocalDateTime start,
+                @NonNull LocalDateTime end) {
+            return new Condition(start, end);
         }
 
         /**
@@ -607,6 +665,22 @@ public final class NotificationRule implements Parcelable {
                         endMinutes = parser.getAttributeInt(null, END_MINUTE_ATTR, 0);
                     } else if (DAY_TAG.equals(tag) && conditionType == CONDITION_TYPE_TIME) {
                         days.add(parser.getAttributeInt(null, VALUE_ATTR, 0));
+                    } else if (ONE_TIME_TAG.equals(tag)
+                            && conditionType == CONDITION_TYPE_ONE_TIME) {
+                        String startTimeString = parser.getAttributeValue(null, START_TIME_ATTR);
+                        String endTimeString = parser.getAttributeValue(null, END_TIME_ATTR);
+                        if (TextUtils.isEmpty(startTimeString) || TextUtils.isEmpty(
+                                endTimeString)) {
+                            return null;
+                        }
+
+                        try {
+                            return Condition.createOneTimeCondition(
+                                    LocalDateTime.parse(startTimeString),
+                                    LocalDateTime.parse(endTimeString));
+                        } catch (DateTimeParseException e) {
+                            return null;
+                        }
                     }
                 }
                 type = parser.next();
@@ -645,6 +719,12 @@ public final class NotificationRule implements Parcelable {
                         out.endTag(null, DAY_TAG);
                     }
                     out.endTag(null, TIME_TAG);
+                    break;
+                case Condition.CONDITION_TYPE_ONE_TIME:
+                    out.startTag(null, ONE_TIME_TAG);
+                    out.attribute(null, START_TIME_ATTR, getOneTimeStart().toString());
+                    out.attribute(null, END_TIME_ATTR, getOneTimeEnd().toString());
+                    out.endTag(null, ONE_TIME_TAG);
                     break;
                 default:
                     break;
@@ -723,6 +803,22 @@ public final class NotificationRule implements Parcelable {
             return mEndMinute;
         }
 
+        /**
+         * If this is a {@link #CONDITION_TYPE_ONE_TIME} condition, returns the time at which this
+         * rule should begin to be active.
+         */
+        public @Nullable LocalDateTime getOneTimeStart() {
+            return mOneTimeStart;
+        }
+
+        /**
+         * If this is a {@link #CONDITION_TYPE_ONE_TIME} condition, returns the time at which this
+         * rule should become inactive.
+         */
+        public @Nullable LocalDateTime getOneTimeEnd() {
+            return mOneTimeEnd;
+        }
+
         @Override
         public int describeContents() {
             return 0;
@@ -737,13 +833,15 @@ public final class NotificationRule implements Parcelable {
                     == 0 && Float.compare(mRadiusMeters, condition.mRadiusMeters) == 0
                     && mStartHour == condition.mStartHour && mStartMinute == condition.mStartMinute
                     && mEndHour == condition.mEndHour && mEndMinute == condition.mEndMinute
-                    && Objects.equals(mDays, condition.mDays);
+                    && Objects.equals(mDays, condition.mDays)
+                    && Objects.equals(mOneTimeStart, condition.mOneTimeStart)
+                    && Objects.equals(mOneTimeEnd, condition.mOneTimeEnd);
         }
 
         @Override
         public int hashCode() {
             return Objects.hash(mConditionType, mLatitude, mLongitude, mRadiusMeters, mDays,
-                    mStartHour, mStartMinute, mEndHour, mEndMinute);
+                    mStartHour, mStartMinute, mEndHour, mEndMinute, mOneTimeStart, mOneTimeEnd);
         }
 
         @Override
@@ -758,6 +856,8 @@ public final class NotificationRule implements Parcelable {
                     ", mStartMinute=" + mStartMinute +
                     ", mEndHour=" + mEndHour +
                     ", mEndMinute=" + mEndMinute +
+                    ", mOneTimeStart=" + mOneTimeStart +
+                    ", mOneTimeEnd=" + mOneTimeEnd +
                     '}';
         }
 
@@ -771,6 +871,22 @@ public final class NotificationRule implements Parcelable {
             mStartMinute = in.readInt();
             mEndHour = in.readInt();
             mEndMinute = in.readInt();
+            mOneTimeStart = null;
+            if (in.readByte() != 0) {
+                try {
+                    mOneTimeStart = LocalDateTime.parse(in.readString());
+                } catch (DateTimeParseException e) {
+                    // ignore; leave mOneTimeStart as null (set above)
+                }
+            }
+            mOneTimeEnd = null;
+            if (in.readByte() != 0) {
+                try {
+                    mOneTimeEnd = LocalDateTime.parse(in.readString());
+                } catch (DateTimeParseException e) {
+                    // ignore; leave mOneTimeEnd as null (set above)
+                }
+            }
         }
 
         public void writeToParcel(@NonNull Parcel dest, int flags) {
@@ -783,6 +899,18 @@ public final class NotificationRule implements Parcelable {
             dest.writeInt(mStartMinute);
             dest.writeInt(mEndHour);
             dest.writeInt(mEndMinute);
+            if (mOneTimeStart != null) {
+                dest.writeByte((byte) 1);
+                dest.writeString(mOneTimeStart.toString());
+            } else {
+                dest.writeByte((byte) 0);
+            }
+            if (mOneTimeEnd != null) {
+                dest.writeByte((byte) 1);
+                dest.writeString(mOneTimeEnd.toString());
+            } else {
+                dest.writeByte((byte) 0);
+            }
         }
 
         @NonNull

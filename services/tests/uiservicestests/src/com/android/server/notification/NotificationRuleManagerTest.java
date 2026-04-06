@@ -94,6 +94,8 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.StringReader;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -192,6 +194,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         double latitude = 5.0;
         double longitude = 20.0;
         float radius = 10f;
+        LocalDateTime oneTimeStart = LocalDateTime.now();
+        LocalDateTime oneTimeEnd = oneTimeStart.plusHours(2);
 
         return new NotificationRule.Builder(id,
                 new NotificationRule.Action.Builder(primaryAction)
@@ -205,7 +209,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                         NotificationRule.Condition.createTimeCondition(
                                 days, startHour, startMinute, endHour, endMinute),
                         NotificationRule.Condition.createLocationCondition(
-                                latitude, longitude, radius))
+                                latitude, longitude, radius),
+                        NotificationRule.Condition.createOneTimeCondition(oneTimeStart, oneTimeEnd))
                 )
                 .setFilters(List.of(new NotificationRule.Filter.Builder()
                         .setCategories(categories)
@@ -662,6 +667,36 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         assertThat(underTest.getNotificationRules(mUserSecondary.id))
                 .containsExactly(rule1User2, rule2User2, rule3User2).inOrder();
         assertThat(underTest.getNotificationRules(mUser.id)).isEmpty();
+    }
+
+    @Test
+    public void readWriteXml_invalidOneTimeCondition() throws Exception {
+        // we can't write this invalid input to XML directly from a Condition object, therefore
+        // defining malformed input directly by string
+        final String inputXml = "<notification-rules version=\"1\">\n"
+                + "<rules>\n"
+                + "<rule user=\"" + mUser.id + "\" id=\"100\" "
+                + "enabled=\"true\" canBeDisabled=\"true\">\n"
+                + "<action primaryAction=\"3\" />\n"  // PRIMARY_ACTION_LOW
+                + "<condition>\n"
+                + "<onetime startTime=\"abcd\" endTime=\"efgh\" />\n"   // invalid
+                + "</condition>\n"
+                + "</rule>\n"
+                + "</rules>\n"
+                + "</notification-rules>";
+        StringReader reader = new StringReader(inputXml);
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        parser.setInput(reader);
+        parser.nextTag();
+        underTest.readXml(parser, /* forRestore=*/ false, USER_ALL, null);
+
+        // expected outcome: invalid condition was dropped but other attributes remain
+        NotificationRule expected = new NotificationRule.Builder(100,
+                new NotificationRule.Action(PRIMARY_ACTION_LOW))
+                .setEnabled(true)
+                .build();
+
+        assertThat(underTest.getNotificationRules(mUser.id)).containsExactly(expected);
     }
 
     @Test
