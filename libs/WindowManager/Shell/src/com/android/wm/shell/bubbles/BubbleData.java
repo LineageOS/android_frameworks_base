@@ -40,7 +40,6 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.Bubbles.DismissReason;
 import com.android.wm.shell.bubbles.appinfo.BubbleAppInfoProvider;
@@ -551,7 +550,7 @@ public class BubbleData {
     }
 
     Bubble getOrCreateBubble(TaskInfo taskInfo) {
-        UserHandle user = UserHandle.of(mCurrentUserId);
+        UserHandle user = UserHandle.of(taskInfo.userId);
         String bubbleKey = Bubble.getAppBubbleKeyForTask(taskInfo);
         Bubble bubbleToReturn = findAndRemoveBubbleFromOverflow(bubbleKey);
         if (bubbleToReturn == null) {
