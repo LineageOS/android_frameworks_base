@@ -78,6 +78,7 @@ import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
+import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.LargeScreenStatusBarViewModel
 import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.quickactions.ui.compose.QuickActionChipsContainer
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
@@ -102,44 +103,47 @@ object DesktopStatusBar {
 @Composable
 fun DesktopStatusBar(
     viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
     clockViewModelFactory: ClockViewModel.Factory,
     statusBarIconController: StatusBarIconController,
     iconManagerFactory: TintedIconManager.Factory,
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     modifier: Modifier = Modifier,
 ) {
-    // TODO(433589833): Update padding values to match UX specs.
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            // TODO(b/478352392): Move this padding to clickable Row below (after applying the
-            // clickable modifier), so it's included in the click target. Ref: b/494287030.
-            modifier
-                .fillMaxSize()
-                .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
-                // Handle hover events using pointerInput
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            when (event.type) {
-                                PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true)
-                                PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false)
+    if (largeScreenViewModel.isVisible) {
+        // TODO(433589833): Update padding values to match UX specs.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                // TODO(b/478352392): Move this padding to clickable Row below (after applying the
+                // clickable modifier), so it's included in the click target. Ref: b/494287030.
+                modifier
+                    .fillMaxSize()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                    // Handle hover events using pointerInput
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                when (event.type) {
+                                    PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true)
+                                    PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false)
+                                }
                             }
                         }
-                    }
-                },
-    ) {
-        StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
+                    },
+        ) {
+            StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
 
-        Spacer(modifier = Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked))
+            Spacer(modifier = Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked))
 
-        EndSide(
-            viewModel = viewModel,
-            statusBarIconController = statusBarIconController,
-            iconManagerFactory = iconManagerFactory,
-            iconViewStore = iconViewStore,
-        )
+            EndSide(
+                viewModel = viewModel,
+                statusBarIconController = statusBarIconController,
+                iconManagerFactory = iconManagerFactory,
+                iconViewStore = iconViewStore,
+            )
+        }
     }
 }
 

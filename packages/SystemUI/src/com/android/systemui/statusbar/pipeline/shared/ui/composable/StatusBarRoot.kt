@@ -118,6 +118,7 @@ import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarVie
 import com.android.systemui.statusbar.pipeline.shared.ui.view.SystemStatusIconsLayoutHelper
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel.HomeStatusBarViewModelFactory
+import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.LargeScreenStatusBarViewModel
 import com.android.systemui.statusbar.policy.Clock
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
@@ -146,6 +147,7 @@ constructor(
     @DisplayAware private val darkIconDispatcher: DarkIconDispatcher,
     @DisplayAware private val homeStatusBarViewBinder: HomeStatusBarViewBinder,
     @DisplayAware private val homeStatusBarViewModelFactory: HomeStatusBarViewModelFactory,
+    private val largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
     @DisplayAware private val headlineViewModelFactory: HeadlineViewModel.Factory,
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     private val shadeWindowRootView: WindowRootView,
@@ -159,6 +161,7 @@ constructor(
                         parent = root,
                         shadeWindowRootView = shadeWindowRootView,
                         statusBarViewModelFactory = homeStatusBarViewModelFactory,
+                        largeScreenStatusBarViewModelFactory = largeScreenStatusBarViewModelFactory,
                         statusBarViewBinder = homeStatusBarViewBinder,
                         notificationIconsBinder = notificationIconsBinder,
                         iconViewStoreFactory = iconViewStoreFactory,
@@ -198,6 +201,7 @@ fun StatusBarRoot(
     parent: ViewGroup,
     shadeWindowRootView: WindowRootView,
     statusBarViewModelFactory: HomeStatusBarViewModelFactory,
+    largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
     statusBarViewBinder: HomeStatusBarViewBinder,
     notificationIconsBinder: NotificationIconContainerStatusBarViewBinder,
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
@@ -216,6 +220,10 @@ fun StatusBarRoot(
     val displayId = parent.context.displayId
     val statusBarViewModel =
         rememberViewModel("HomeStatusBar") { statusBarViewModelFactory.create() }
+    val largeScreenStatusBarViewModel =
+        rememberViewModel("LargeScreenStatusBar") {
+            largeScreenStatusBarViewModelFactory.create(displayId)
+        }
     val iconViewStore: NotificationIconContainerViewBinder.IconViewStore =
         rememberViewModel("HomeStatusBar.IconViewStore[$displayId]") {
             iconViewStoreFactory.create(displayId)
@@ -238,6 +246,7 @@ fun StatusBarRoot(
     if (StatusBarForDesktop.isEnabled && statusBarViewModel.useDesktopStatusBar) {
         DesktopStatusBar(
             viewModel = statusBarViewModel,
+            largeScreenViewModel = largeScreenStatusBarViewModel,
             clockViewModelFactory = clockViewModelFactory,
             statusBarIconController = iconController,
             iconManagerFactory = tintedIconManagerFactory,
