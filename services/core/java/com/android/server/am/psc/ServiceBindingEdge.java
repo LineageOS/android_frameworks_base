@@ -35,10 +35,11 @@ import java.util.Objects;
 class ServiceBindingEdge extends GraphEdge {
     private final @NonNull ConnectionRecordInternal mConn;
     /**
-     * Source node of this edge. The node represents the client process and remains unchanged
-     * during the lifetime of this edge.
+     * Source node of this edge. The node represents the client process. It is computed lazily upon
+     * the first request and remains unchanged during the lifetime of this edge. This field should
+     * always be accessed via {@link #getSource()} to ensure it's properly initialized.
      */
-    private final @NonNull ProcessNode mSource;
+    private ProcessNode mSource;
     /**
      * Target node of this edge. The node represents the service host process. When
      * {@link ServiceRecordInternal#setHostProcess} is called, the host process record can change
@@ -52,23 +53,6 @@ class ServiceBindingEdge extends GraphEdge {
 
     ServiceBindingEdge(@NonNull ConnectionRecordInternal conn) {
         mConn = Objects.requireNonNull(conn);
-
-        // Compute the source node and save it to mSource.
-        // All the attributes used for the computation are final, so the source node is immutable
-        // during the lifetime of this edge.
-        final ServiceRecordInternal service = mConn.getService();
-        final ProcessRecordInternal attributedClient = mConn.getAttributedClient();
-        final ProcessRecordInternal client;
-        // LINT.IfChange(getServiceClient)
-        if (service.isSdkSandbox && attributedClient != null) {
-            client = attributedClient;
-        } else {
-            client = mConn.getClient();
-        }
-        // LINT.ThenChange(OomAdjusterImpl.java:forEachClientConnectionLSP)
-
-        // The client must be non-null.
-        mSource = client.getProcessNode();
     }
 
     final boolean isSandboxAttributedConnection() {
@@ -97,6 +81,27 @@ class ServiceBindingEdge extends GraphEdge {
     @Override
     @NonNull
     ProcessNode getSource() {
+        if (mSource == null) {
+            // Compute the source node and save it to mSource.
+            // All the attributes used for the computation are final, so the source node is
+            // immutable during the lifetime of this edge.
+            // Note: This method is not thread-safe. However, since the ProcessNode computation only
+            // relies on final attributes, multiple concurrent calls when mSource is null will
+            // result in the same ProcessNode being computed and set. Thus, thread-unsafe lazy
+            // initialization is acceptable here.
+            final ServiceRecordInternal service = mConn.getService();
+            final ProcessRecordInternal attributedClient = mConn.getAttributedClient();
+            final ProcessRecordInternal client;
+            // LINT.IfChange(getServiceClient)
+            if (service.isSdkSandbox && attributedClient != null) {
+                client = attributedClient;
+            } else {
+                client = mConn.getClient();
+            }
+            // LINT.ThenChange(OomAdjusterImpl.java:forEachClientConnectionLSP)
+
+            mSource = Objects.requireNonNull(client.getProcessNode());
+        }
         return mSource;
     }
 
