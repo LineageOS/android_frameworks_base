@@ -37,6 +37,7 @@ class FullscreenDisconnectHandler(
     fun onDisplayDisconnect(
         disconnectedDisplayId: Int,
         reparentDisplay: Int,
+        focusedTaskId: Int,
     ): WindowContainerTransaction {
         val wct = WindowContainerTransaction()
         val taskDisplayArea =
@@ -56,7 +57,11 @@ class FullscreenDisconnectHandler(
                 task.userId,
                 task.isFocused,
             )
-            wct.reparent(task.token, taskDisplayArea.token, /* onTop= */ false)
+            wct.reparent(
+                task.token,
+                taskDisplayArea.token,
+                /* onTop= */ task.taskId == focusedTaskId,
+            )
         }
         return wct
     }

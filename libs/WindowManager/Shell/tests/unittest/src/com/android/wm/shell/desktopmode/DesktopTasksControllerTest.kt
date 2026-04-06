@@ -513,6 +513,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 pinnedLayerController = Optional.of(pinnedLayerController),
                 pipDisplayDisconnectHandler = Optional.of(pipDisconnectHandler),
                 displayController = displayController,
+                focusTransitionObserver = focusTransitionObserver,
             )
 
         shellInit.init()
@@ -8908,7 +8909,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 defaultDisplayTask.taskId
             }
         whenever(focusTransitionObserver.globallyFocusedTaskId).thenReturn(focusedTaskId)
-        whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
+        whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
         var preserveRequested = false
         controller.preserveDisplayRequestHandler = PreserveDisplayRequestHandler {
