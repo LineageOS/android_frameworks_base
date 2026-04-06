@@ -177,7 +177,7 @@ IRenderPipeline::DrawResult SkiaIpcPipeline::draw(
     layerUpdateQueue->clear();
 
     canvas->setRecordingMode(IPCRecordingCanvas::MODE_MAIN);
-    renderFrameImpl(dirty, renderNodes, opaque, contentDrawBounds, canvas, SkMatrix::I());
+    renderFrameImpl(dirty, renderNodes, true, contentDrawBounds, canvas, SkMatrix::I());
 
     mOoprClient->flushCanvasRegistrations(canvas);
 
