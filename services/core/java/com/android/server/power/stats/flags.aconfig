@@ -52,3 +52,10 @@ flag {
     description: "Prevents overwriting power attribution data when a child UID's power consumption is attributed to its parent UID."
     bug: "473977284"
 }
+
+flag {
+    name: "measure_energy_consumed_results"
+    namespace: "backstage_power"
+    description: "Measures results derived from EnergyConsumed API for anomalies."
+    bug: "492385734"
+}
