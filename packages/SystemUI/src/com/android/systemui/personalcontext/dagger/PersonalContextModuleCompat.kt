@@ -17,11 +17,13 @@
 package com.android.systemui.personalcontext.dagger
 
 import com.android.personalcontext.ace.visualizer.compat.CardInsightCompat
+import com.android.personalcontext.ace.visualizer.compat.ClientActionInsightCompat
 import com.android.personalcontext.ace.visualizer.compat.ClientSignalCompat
 import com.android.personalcontext.ace.visualizer.compat.EmbeddedScrollCompat
 import com.android.personalcontext.ace.visualizer.compat.EmptyRenderCompat
 import com.android.personalcontext.ace.visualizer.compat.FlexFontCompat
-import com.android.personalcontext.ace.visualizer.compat.InsightEventReporterCompat
+import com.android.personalcontext.ace.visualizer.compat.InsightEventReporterFactoryCompat
+import com.android.personalcontext.ace.visualizer.compat.InsightGridCompat
 import com.android.personalcontext.ace.visualizer.compat.PrototypeTransformCompat
 import dagger.Module
 import dagger.Provides
@@ -51,8 +53,8 @@ interface PersonalContextModuleCompat {
         }
 
         @Provides
-        fun provideInsightEventReporterCompat(): InsightEventReporterCompat {
-            return object : InsightEventReporterCompat {}
+        fun provideInsightEventReporterFactoryCompat(): InsightEventReporterFactoryCompat {
+            return object : InsightEventReporterFactoryCompat {}
         }
 
         @Provides
@@ -63,6 +65,16 @@ interface PersonalContextModuleCompat {
         @Provides
         fun provideClientSignalCompat(): ClientSignalCompat {
             return object : ClientSignalCompat {}
+        }
+
+        @Provides
+        fun provideInsightGridCompat(): InsightGridCompat {
+            return object : InsightGridCompat {}
+        }
+
+        @Provides
+        fun provideClientActionInsightCompat(): ClientActionInsightCompat {
+            return object : ClientActionInsightCompat {}
         }
     }
 }
