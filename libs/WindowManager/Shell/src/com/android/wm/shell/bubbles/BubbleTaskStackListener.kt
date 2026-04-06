@@ -24,6 +24,7 @@ import com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleToFullscreen
 import com.android.wm.shell.bubbles.util.DefaultBubblePolicyHelper
 import com.android.wm.shell.common.TaskStackListenerCallback
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES_NOISY
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 
 /**
@@ -56,14 +57,15 @@ class BubbleTaskStackListener(
         )
         bubbleData.getBubbleInStackWithTaskId(taskId)?.let { bubble ->
             when {
-                task.isBubbleToFullscreen() -> {
-                    DefaultBubblePolicyHelper.moveExistingTaskOutOfBubble(
-                        bubbleHelper,
-                        bubble,
-                        task,
-                    )
-                    if (bubbleData.isExpanded) bubbleData.isExpanded = false
-                }
+                task.isBubbleToFullscreen() ->
+                    if (!BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+                        DefaultBubblePolicyHelper.moveExistingTaskOutOfBubble(
+                            bubbleHelper,
+                            bubble,
+                            task,
+                        )
+                        if (bubbleData.isExpanded) bubbleData.isExpanded = false
+                    }
                 // skip task restarts to other multi-tasking mode
                 task.isBubbleMovedToAnotherRootTask(bubbleHelper) -> return
                 !task.isAppBubbleMovingToFront() -> selectAndExpandInStackBubble(bubble, task)
@@ -72,6 +74,7 @@ class BubbleTaskStackListener(
     }
 
     override fun onTaskMovedToFront(task: ActivityManager.RunningTaskInfo) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) return
         val taskId = task.taskId
         bubbleData.getBubbleInStackWithTaskId(taskId)?.let { bubble ->
             if (bubble.currentTransition != null) {

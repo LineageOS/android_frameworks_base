@@ -20,6 +20,9 @@ import android.os.IBinder
 import android.util.Log
 import android.view.SurfaceControl
 import android.window.TransitionInfo
+import com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleMovedToAnotherRootTask
+import com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleToFullscreen
+import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.ITransitionPlanner
 import com.android.wm.shell.transition.Transitions
@@ -42,7 +45,35 @@ class BubbleTransitionsPlanner(
     }
 
     private fun detachTasksLeavingBubbleMode(fullInfo: TransitionInfo, plan: AnimationPlan) {
-        // TODO: b/483106468
+        fullInfo.changes.forEach { change ->
+            val taskInfo = change.taskInfo ?: return@forEach // no task info, ignore
+            val taskId = taskInfo.taskId
+            val bubble =
+                bubbleTransitions.mBubbleData.getBubbleInStackWithTaskId(taskId)
+                    ?: return@forEach // Not a bubbled task, ignore
+
+            val isLeavingBubbleMode =
+                taskInfo.isBubbleToFullscreen() ||
+                    taskInfo.isBubbleMovedToAnotherRootTask(bubbleTransitions.mBubbleHelper)
+            if (isLeavingBubbleMode) {
+                BubbleLog.d(
+                    "BubbleTransitionsPlanner.detachTasksLeavingBubbleMode(), taskId %d" +
+                        "leaving bubbles",
+                    taskId,
+                )
+                // Get the current visual bounds of the bubble before the TaskView is destroyed
+                val taskView = bubble.taskView
+                val isLeavingCurrentlyExpandedBubble =
+                    bubbleTransitions.mBubbleData.isExpanded &&
+                        bubbleTransitions.mBubbleData.selectedBubble?.taskId == taskId
+                if (isLeavingCurrentlyExpandedBubble) {
+                    // TODO(b/483106468) handle case when the bubbled task is visible e.g.
+                    // ConvertFromBubble
+                }
+                // Notify the controller so it cleans up the BubbleData and destroys the TaskView
+                taskView?.controller?.notifyTaskRemovalStarted(taskInfo)
+            }
+        }
     }
 
     private fun planTransitionAnimations(
