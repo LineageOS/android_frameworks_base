@@ -88,7 +88,7 @@ class StatusBarPopupChipsViewModelTest : SysuiTestCase() {
                 assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
             assertThat(mediaChip.isPopupShown).isFalse()
 
-            mediaChip.togglePopup.invoke(context, RectF())
+            mediaChip.togglePopup.invoke(RectF())
             val updatedChip =
                 assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
             assertThat(updatedChip.isPopupShown).isTrue()
@@ -105,7 +105,7 @@ class StatusBarPopupChipsViewModelTest : SysuiTestCase() {
                 assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
             assertThat(mediaChip.isPopupShown).isFalse()
 
-            mediaChip.togglePopup.invoke(context, RectF())
+            mediaChip.togglePopup.invoke(RectF())
 
             val shownChip =
                 assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
@@ -135,7 +135,7 @@ class StatusBarPopupChipsViewModelTest : SysuiTestCase() {
             var mediaChip =
                 assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
 
-            mediaChip.togglePopup.invoke(context, RectF())
+            mediaChip.togglePopup.invoke(RectF())
 
             var shownChip =
                 assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())

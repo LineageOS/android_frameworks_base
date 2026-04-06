@@ -91,7 +91,7 @@ sealed class QuickActionChipModel {
         /** Determines the colors used for the chip. Defaults to system themed colors. */
         val colors: ChipColors = ChipColors.SystemTheme,
         val isPopupShown: Boolean = false,
-        val togglePopup: (Context, RectF) -> Unit = { _, _ -> },
+        val togglePopup: (RectF) -> Unit = { _ -> },
         val contentDescription: ContentDescription? = null,
         val popupViewModelFactory: StatusBarPopupViewModel.Factory? = null,
     ) : QuickActionChipModel() {
