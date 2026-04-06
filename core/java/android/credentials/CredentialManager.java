@@ -599,8 +599,6 @@ public final class CredentialManager {
      *
      * @param request the request data
      * @throws UnsupportedOperationException if the feature has not been enabled.
-     * @throws com.android.server.credentials.NonCredentialProviderCallerException if the
-     *     calling package name is not also listed as a Credential Provider.
      * @throws IllegalArgumentException if the calling Credential Provider can not handle
      *     one or more of the Credential Types that are sent for registration.
      */
