@@ -331,16 +331,6 @@ flag {
 }
 
 flag {
-    name: "fix_flicker_when_app_bubble_from_overflow"
-    namespace: "multitasking"
-    description: "Fixes a flicker issue that happens when promoting an app bubble from overflow"
-    bug: "472080053"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_bubble_bar_not_collapsed_if_animating_bubble"
     namespace: "multitasking"
     description: "Fixes bubble bar collapse failure when setExpandedFromSysui() is called while a bubble is animating."

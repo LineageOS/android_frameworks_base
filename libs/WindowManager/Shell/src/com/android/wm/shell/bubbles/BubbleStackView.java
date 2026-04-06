@@ -3982,7 +3982,7 @@ public class BubbleStackView extends FrameLayout
                             && BubbleOverflow.KEY.equals(previouslySelected.getKey());
             // if the overflow bubble was previously selected, keep the expanded view container
             // visible to avoid flickers
-            if (!wasOverflowPreviouslySelected || !Flags.fixFlickerWhenAppBubbleFromOverflow()) {
+            if (!wasOverflowPreviouslySelected) {
                 mExpandedViewContainer.setVisibility(View.INVISIBLE);
                 mExpandedViewContainer.setAlpha(0f);
             }
