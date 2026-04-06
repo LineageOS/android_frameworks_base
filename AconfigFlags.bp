@@ -130,6 +130,7 @@ aconfig_declarations_group {
         "com.android.server.contextualsearch.flags-java",
         "com.android.server.flags.services-aconfig-java",
         "com.android.server.lights.feature.flags-java",
+        "com.android.server.storage.flags-aconfig-java",
         "com.android.server.voiceinteraction.flags-java",
         "com.android.text.flags-aconfig-java",
         "com.android.webapp.flags-aconfig-exported-java",
@@ -1596,6 +1597,20 @@ aconfig_declarations {
 java_aconfig_library {
     name: "com.android.server.flags.services-aconfig-java",
     aconfig_declarations: "com.android.server.flags.services-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+}
+
+// Storage Server Flags
+aconfig_declarations {
+    name: "com.android.server.storage.flags-aconfig",
+    package: "com.android.server.storage.flags",
+    container: "system",
+    srcs: ["services/core/java/com/android/server/storage/*.aconfig"],
+}
+
+java_aconfig_library {
+    name: "com.android.server.storage.flags-aconfig-java",
+    aconfig_declarations: "com.android.server.storage.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
