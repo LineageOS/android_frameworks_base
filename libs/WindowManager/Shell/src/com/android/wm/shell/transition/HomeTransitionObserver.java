@@ -24,6 +24,7 @@ import static android.view.WindowManager.TRANSIT_WAKE;
 import static android.window.TransitionInfo.FLAG_BACK_GESTURE_ANIMATED;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 
+import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP;
 import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_CONVERT_TO_BUBBLE;
 import static com.android.wm.shell.transition.Transitions.TransitionObserver;
@@ -139,6 +140,13 @@ public class HomeTransitionObserver implements TransitionObserver,
             // Store the value and apply with a next transition or when cancelling the
             // desktop-drag transition.
             storePendingStartDragTransition(transition);
+            return;
+        }
+
+        if (info.getType() == TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
+                && mPendingStartDragTransition != null) {
+            // If pending transition was set for desktop mode drag to desktop start, delay launcher
+            // UI visibility update until the start drag transition completes.
             return;
         }
 
