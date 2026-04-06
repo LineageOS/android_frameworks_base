@@ -23,6 +23,7 @@ import android.hardware.display.DisplayManager
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.platform.test.rule.ScreenRecordRule
+import android.platform.uiautomatorhelpers.DeviceHelpers
 import android.platform.uiautomatorhelpers.DeviceHelpers.waitForObj
 import android.platform.uiautomatorhelpers.DurationUtils.platformAdjust
 import android.tools.NavBar
@@ -31,9 +32,12 @@ import android.tools.device.apphelpers.SettingsHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
+import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
@@ -42,6 +46,7 @@ import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.wm.shell.Utils
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import java.time.Duration
+import kotlin.test.assertNotNull
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -126,6 +131,30 @@ abstract class SettingsConnectedDisplayTestBase(
             .click()
     }
 
+    /** Finds an object with the given selector, and scroll down if necessary. */
+    fun scrollAndFind(selector: BySelector): UiObject2 {
+        val maxScrolls = 10
+        val obj =
+            (0 until maxScrolls).firstNotNullOfOrNull {
+                DeviceHelpers.waitForNullableObj(selector)
+                    ?: run {
+                        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_DOWN)
+                        null
+                    }
+            }
+        return assertNotNull(obj, "Failed to find object $selector after $maxScrolls scrolls")
+    }
+
+    /**
+     * Clicks an object with a small offset ([CLICK_OFFSET_PX]) to ensure it hits the intended
+     * element without hitting Settings floating toolbar display selection (which could be on top of
+     * another preference's center position).
+     */
+    fun UiObject2.clickWithOffset() {
+        val bounds = this.visibleBounds
+        device.click(bounds.left + CLICK_OFFSET_PX, bounds.top + CLICK_OFFSET_PX)
+    }
+
     private fun openExternalDisplayPageFromConnectedDevicesPage() {
         waitForObj(By.text(CONNECTED_DEVICES_TEXT), UIAUTOMATOR_TIMEOUT) {
                 "Can't find 'Connected devices' setting"
@@ -161,6 +190,7 @@ abstract class SettingsConnectedDisplayTestBase(
 
     companion object {
         const val BUILTIN_DISPLAY_NAME = "Built-in display"
+        const val CLICK_OFFSET_PX = 5
         const val CONFIG_SHOW_TOP_LEVEL_DEVICE = "config_show_top_level_device_category"
         const val CONNECTED_DEVICES_TEXT = "Connected devices"
         const val EXTERNAL_DISPLAY_TEXT = "External displays"
