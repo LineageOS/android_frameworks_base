@@ -331,28 +331,43 @@ public final class DesktopModeBoundsCalculator {
     }
 
     private static Rect applyCascadingIfNeeded(@NonNull Size desiredSize,
-            @NonNull Rect stableBounds, @NonNull ActivityOptions options, @NonNull Task task,
+            @NonNull Rect stableBounds, @Nullable ActivityOptions options, @NonNull Task task,
             boolean shouldRespectOptionPosition, @NonNull Consumer<String> logger) {
+        final Rect optionBounds = options != null ? options.getLaunchBounds() : null;
         final Rect desizedSizeBounds = centerInScreen(desiredSize, stableBounds);
-        if (!shouldRespectOptionPosition) {
-            return desizedSizeBounds;
-        }
-
-        final Rect optionBounds = options.getLaunchBounds();
         if (!Flags.enableSteppedCascading()) {
+            if (!shouldRespectOptionPosition) {
+                return desizedSizeBounds;
+            }
             return respectShellCascading(desiredSize, stableBounds, optionBounds);
         }
 
-        final boolean isSizeAdjusted = optionBounds.width() != desiredSize.getWidth()
-                || optionBounds.height() != desiredSize.getHeight();
-        if (!isSizeAdjusted) {
-            return optionBounds;
+        final boolean isSizeAdjusted = optionBounds != null
+                && (optionBounds.width() != desiredSize.getWidth()
+                || optionBounds.height() != desiredSize.getHeight());
+        final DisplayContent display = task.getDisplayContent();
+        final Task topLeafTask = display != null ? display.getTask(Task::isLeafTask) : null;
+        if (!isSizeAdjusted && !isTopActivityResolverOrDelegate(topLeafTask)) {
+            // Shell is responsible for cascading this task.
+            Rect ret = optionBounds != null ? optionBounds : desizedSizeBounds;
+            return ret;
         }
 
+        if (shouldRespectOptionPosition && optionBounds != null && !isSizeAdjusted) {
+            // Shell already applied cascading and we should respect it.
+            desizedSizeBounds.offsetTo(optionBounds.left, optionBounds.top);
+        }
+
+        cascadeWindowStepped(task, desizedSizeBounds, stableBounds);
+        logger.accept("stepped-cascade=" + desizedSizeBounds);
+        return desizedSizeBounds;
+    }
+
+    static void cascadeWindowStepped(@NonNull Task task, @NonNull Rect desiredBoundsToCascade,
+            @NonNull Rect stableBounds) {
         final Task deskTask = task.getRootTask();
         if (deskTask == null) {
-            logger.accept("unexpected-null-root-task");
-            return desizedSizeBounds;
+            return;
         }
 
         final List<Rect> prevTaskBounds = new ArrayList<>();
@@ -361,10 +376,8 @@ public final class DesktopModeBoundsCalculator {
                 prevTaskBounds.add(leaf.getBounds());
             }
         }, /* traverseTopToBottom */ true);
-        DesktopModeLaunchBoundsUtils.cascadeWindowStepped(stableBounds, desizedSizeBounds,
+        DesktopModeLaunchBoundsUtils.cascadeWindowStepped(stableBounds, desiredBoundsToCascade,
                 prevTaskBounds, task.mWmService.mContext.getResources());
-        logger.accept("stepped-cascade=" + desizedSizeBounds);
-        return desizedSizeBounds;
     }
 
     /**
@@ -416,5 +429,13 @@ public final class DesktopModeBoundsCalculator {
         }
         // Bounds not cascaded to any corner, default to center position.
         return DesktopModeLaunchBoundsUtils.centerInScreen(desiredSize, stableBounds);
+    }
+
+    private static boolean isTopActivityResolverOrDelegate(@Nullable Task task) {
+        if (task == null) {
+            return false;
+        }
+        final ActivityRecord topActivity = task.getTopNonFinishingActivity();
+        return topActivity != null && topActivity.isResolverOrDelegateActivity();
     }
 }

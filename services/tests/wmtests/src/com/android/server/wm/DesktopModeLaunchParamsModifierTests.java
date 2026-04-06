@@ -127,6 +127,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
     public PackageManager mPackageManager = mock(PackageManager.class);
+    private DesktopModeCompatPolicy mDesktopModeCompatPolicy;
     private static final ComponentName LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST = new ComponentName(
             "com.allowlist.package", "");
 
@@ -140,15 +141,14 @@ public class DesktopModeLaunchParamsModifierTests extends
         mResult.reset();
 
         final Context spyContext = spy(mContext);
-        final DesktopModeCompatPolicy desktopModeCompatPolicy =
-                spy(new DesktopModeCompatPolicy(spyContext));
+        mDesktopModeCompatPolicy = spy(new DesktopModeCompatPolicy(spyContext));
         mTarget = spy(new DesktopModeLaunchParamsModifier(spyContext, mSupervisor,
-                desktopModeCompatPolicy));
+                mDesktopModeCompatPolicy));
         doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any());
         doReturn(mPackageManager).when(spyContext).getPackageManager();
-        doReturn(HOME_ACTIVITIES.getPackageName()).when(desktopModeCompatPolicy)
+        doReturn(HOME_ACTIVITIES.getPackageName()).when(mDesktopModeCompatPolicy)
                 .getDefaultHomePackage(anyInt());
-        doReturn(true).when(desktopModeCompatPolicy)
+        doReturn(true).when(mDesktopModeCompatPolicy)
                 .isPackageLaunchInFullscreen(eq(LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST));
     }
 
@@ -2784,5 +2784,64 @@ public class DesktopModeLaunchParamsModifierTests extends
                 anyString(),
                 eq(PackageManager.GET_PERMISSIONS),
                 anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE, Flags.FLAG_ENABLE_STEPPED_CASCADING})
+    public void testOptionsBoundsSet_steppedCascading_resolverOnTop() {
+        setupDesktopModeLaunchParamsModifier();
+        doReturn(true).when(mTarget).isDesktopModeSupportedOnDisplay(any());
+        doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any());
+
+        final TestDisplayContent display = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+
+        // Create a root task that will contain both existing and launching tasks
+        final Task rootTask = createDesktopRootTask(display);
+
+        // Create an existing task that matches the centered bounds
+        final int modifiedWidth =
+                (int) (LANDSCAPE_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
+        final int modifiedHeight =
+                (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
+        final Rect centeredBounds = centerInScreen(
+                new Size(modifiedWidth, modifiedHeight), LANDSCAPE_DISPLAY_BOUNDS);
+
+        final Task existingTask = createChildTask(rootTask, WINDOWING_MODE_FREEFORM);
+        existingTask.setBounds(centeredBounds);
+        existingTask.getTopMostActivity().setVisibleRequested(true);
+        existingTask.getTopMostActivity().setVisible(true);
+
+        // New task to be launched
+        final Task launchingTask = createChildTask(rootTask, WINDOWING_MODE_FREEFORM);
+
+        // Setup the resolver activity on top
+        final Task resolverTask = createChildTask(rootTask, WINDOWING_MODE_FULLSCREEN);
+        final ActivityRecord resolverActivity = resolverTask.getTopMostActivity();
+        spyOn(resolverActivity);
+        doReturn(true).when(resolverActivity).isResolverOrDelegateActivity();
+        spyOn(display);
+        doReturn(resolverTask).when(display).getTask(any());
+
+        // ActivityOptions without flexible launch size adjustment. The launch bounds match
+        // the desired size so isSizeAdjusted is false.
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setFlexibleLaunchSize(true);
+        options.setLaunchBounds(centeredBounds);
+        options.setLaunchWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder()
+                .setTask(launchingTask)
+                .setActivity(launchingTask.getTopMostActivity())
+                .setOptions(options)
+                .calculate());
+
+        // The result should be cascaded from existingTask.getBounds()
+        final int offset = mContext.getResources().getDimensionPixelSize(
+                com.android.internal.R.dimen.desktop_mode_cascading_offset);
+        final Rect expectedBounds = new Rect(centeredBounds);
+        expectedBounds.offset(offset, offset);
+
+        assertEquals(expectedBounds, mResult.mBounds);
     }
 }
