@@ -80,6 +80,7 @@ import android.testing.TestableResources;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.internal.logging.UiEventLogger;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.input.InputManagerInternal;
@@ -139,6 +140,8 @@ public class DreamManagerServiceTest {
     private AmbientDisplayConfiguration mDozeConfigMock;
     @Mock
     private DreamComponentsResolver mDreamComponentsResolver;
+    @Mock private DreamUiEventLogger mDreamUiEventLogger;
+    @Mock private UiEventLogger mUiEventLoggerMock;
 
     @Rule
     public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
@@ -218,7 +221,9 @@ public class DreamManagerServiceTest {
                         mDreamControllerMock,
                         mDozeConfigMock,
                         mDreamComponentsResolver,
-                        mCurrentUser.getIdentifier()));
+                        mCurrentUser.getIdentifier(),
+                        mDreamUiEventLogger,
+                        mUiEventLoggerMock));
     }
 
     /**
@@ -420,7 +425,7 @@ public class DreamManagerServiceTest {
         assertThat(service.dreamConditionActiveInternal()).isFalse();
 
         // Device is postured.
-        service.setDevicePosturedInternal(true);
+        service.setDevicePosturedInternal(true, -1);
 
         // Dream condition is active.
         assertThat(service.dreamConditionActiveInternal()).isTrue();
@@ -1200,17 +1205,26 @@ public class DreamManagerServiceTest {
         private final AmbientDisplayConfiguration mDozeConfig;
         private final DreamComponentsResolver mDreamComponentsResolver;
         private final int mCurrentUser;
+        private final DreamUiEventLogger mDreamUiEventLogger;
+        private final UiEventLogger mUiEventLogger;
 
-        TestInjector(Context context, Handler handler, DreamController dreamController,
+        TestInjector(
+                Context context,
+                Handler handler,
+                DreamController dreamController,
                 AmbientDisplayConfiguration dozeConfig,
                 DreamComponentsResolver dreamComponentsResolver,
-                @UserIdInt int currentUser) {
+                @UserIdInt int currentUser,
+                DreamUiEventLogger dreamUiEventLogger,
+                UiEventLogger uiEventLogger) {
             mContext = context;
             mHandler = handler;
             mDreamController = dreamController;
             mDozeConfig = dozeConfig;
             mDreamComponentsResolver = dreamComponentsResolver;
             mCurrentUser = currentUser;
+            mDreamUiEventLogger = dreamUiEventLogger;
+            mUiEventLogger = uiEventLogger;
         }
 
         @Override
@@ -1248,5 +1262,145 @@ public class DreamManagerServiceTest {
         public int getCurrentUser() {
             return mCurrentUser;
         }
+
+        @Override
+        public DreamUiEventLogger getDreamUiEventLogger() {
+            return mDreamUiEventLogger;
+        }
+
+        @Override
+        public UiEventLogger getUiEventLogger() {
+            return mUiEventLogger;
+        }
+    }
+
+    @Test
+    public void testStartDream_reportsAngle() {
+        // Enable dreaming while postured.
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED,
+                1,
+                UserHandle.USER_CURRENT);
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
+                1,
+                UserHandle.USER_CURRENT);
+
+        // Set up preconditions.
+        when(mUserManagerMock.isUserUnlocked(anyInt())).thenReturn(true);
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        // Initialize service.
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        // Device is postured with an angle.
+        final int angle = 45;
+        service.setDevicePosturedInternal(true, angle);
+
+        // Start dream.
+        service.startDreamInternal(false, "testing");
+        mTestLooper.dispatchAll();
+
+        // Verify angle is reported.
+        verify(mDreamUiEventLogger)
+                .log(
+                        eq(DreamUiEventLogger.DreamUiEventEnum.DREAM_START),
+                        eq(dream.flattenToString()),
+                        eq(angle));
+    }
+
+    @Test
+    public void testStopDream_reportsAngle() {
+        // Enable dreaming while postured.
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED,
+                1,
+                UserHandle.USER_CURRENT);
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
+                1,
+                UserHandle.USER_CURRENT);
+
+        // Set up preconditions.
+        when(mUserManagerMock.isUserUnlocked(anyInt())).thenReturn(true);
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        // Initialize service.
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        // Device is postured with an angle.
+        final int angle = 45;
+        service.setDevicePosturedInternal(true, angle);
+
+        // Start dream.
+        startDream(service);
+
+        // Stop dream.
+        service.stopDreamInternal(true, "testing");
+        mTestLooper.dispatchAll();
+
+        // Verify angle is reported on stop.
+        verify(mDreamUiEventLogger)
+                .log(
+                        eq(DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP),
+                        eq(dream.flattenToString()),
+                        eq(DreamUiEventLogger.INVALID_ANGLE));
+    }
+
+    @Test
+    public void testStartDream_reportsInvalidAngleWhenNotPostured() {
+        // Enable dreaming while postured AND while charging.
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED,
+                1,
+                UserHandle.USER_CURRENT);
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
+                1,
+                UserHandle.USER_CURRENT);
+        Settings.Secure.putIntForUser(
+                mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP,
+                1,
+                UserHandle.USER_CURRENT);
+
+        // Set up preconditions.
+        when(mUserManagerMock.isUserUnlocked(anyInt())).thenReturn(true);
+        when(mBatteryManagerInternal.isPowered(anyInt())).thenReturn(true);
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        // Initialize service.
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // 1. Device is postured with an angle.
+        service.setDevicePosturedInternal(true, 45);
+
+        // 2. Device is moved to a non-postured state.
+        service.setDevicePosturedInternal(false, 10);
+
+        // 3. Start dream (e.g., due to charging).
+        service.startDreamInternal(false, "testing");
+        mTestLooper.dispatchAll();
+
+        // Verify INVALID_ANGLE (-1) is reported, NOT the stale angle (45) or the new non-postured
+        // angle (10).
+        verify(mDreamUiEventLogger)
+                .log(
+                        eq(DreamUiEventLogger.DreamUiEventEnum.DREAM_START),
+                        eq(dream.flattenToString()),
+                        eq(DreamUiEventLogger.INVALID_ANGLE));
     }
 }

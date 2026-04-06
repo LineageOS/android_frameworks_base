@@ -258,14 +258,15 @@ public class DreamManager {
     }
 
     /**
-     * Notifies dream manager of device postured state, which may affect dream enablement.
+     * Notifies dream manager of device postured state and device angle, which may affect dream
+     * enablement.
      *
      * @hide
      */
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
-    public void setDevicePostured(boolean isPostured) {
+    public void setDevicePostured(boolean isPostured, int deviceAngle) {
         try {
-            mService.setDevicePostured(isPostured);
+            mService.setDevicePostured(isPostured, deviceAngle);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

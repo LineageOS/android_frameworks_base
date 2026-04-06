@@ -21,6 +21,7 @@ import android.hardware.SensorEvent
 import android.util.MathUtils
 import com.android.app.tracing.TraceStateLogger
 import com.android.app.tracing.coroutines.TrackTracer
+import com.android.systemui.communal.posturing.data.model.DeviceAngle
 import com.android.systemui.communal.posturing.data.model.PositionState
 import com.android.systemui.communal.posturing.shared.model.ConfidenceLevel
 import com.android.systemui.log.LogBuffer
@@ -159,7 +160,8 @@ constructor(
                     ConfidenceLevel.Negative(1.0f)
                 }
 
-            val positionState = PositionState(stationaryConfidence, posturedConfidence)
+            val angle = DeviceAngle(calculateTiltAngle(avg.z))
+            val positionState = PositionState(stationaryConfidence, posturedConfidence, angle)
 
             val logInfo = PositionStateLogInfo(positionState, orientation)
             if (logInfo.isRelativelyDifferentFrom(prevLogInfo)) {
@@ -169,7 +171,7 @@ constructor(
 
                 logger.d({
                     "stationary=$str1 postured=$str2 orientation=${OrientationState.entries[int1]} " +
-                        "numSamples=$int2 $str3"
+                        "angle=$int3 numSamples=$int2 $str3"
                 }) {
                     str1 = logInfo.positionState.stationary.toLogString()
                     str2 = logInfo.positionState.postured.toLogString()
@@ -177,6 +179,7 @@ constructor(
                     str3 = "avg=$avg variance=$variance"
                     int1 = logInfo.orientation.ordinal
                     int2 = samples.size
+                    int3 = positionState.angle.degrees
                 }
             }
             prevLogInfo = logInfo
@@ -288,6 +291,12 @@ constructor(
             }
         }
 
+    private fun calculateTiltAngle(zAcceleration: Float): Int {
+        val normalizedZ = (zAcceleration / GRAVITY).toDouble().coerceIn(-1.0, 1.0)
+        val angleRadians = Math.acos(normalizedZ)
+        return Math.toDegrees(angleRadians).toInt()
+    }
+
     // Computes the orientation of the device based on the average acceleration vector.
     private fun computeOrientation(avg: AccelVector): OrientationState {
         val absX = abs(avg.x)
@@ -350,6 +359,9 @@ constructor(
 
         /** Tolerance for gravity values when judging flatness. */
         private const val GRAVITY_HW_TOLERANCE = 0.1f
+
+        /** Minimum change in angle (degrees) required to log a new entry. */
+        const val ANGLE_CHANGE_LOG_THRESHOLD = 5
     }
 }
 
@@ -534,7 +546,15 @@ private enum class OrientationState {
 /** Returns true if the state has changed enough to warrant logging a new entry. */
 private fun PositionState.isRelativelyDifferentFrom(other: PositionState): Boolean {
     return stationary.isRelativelyDifferentFrom(other.stationary) ||
-        postured.isRelativelyDifferentFrom(other.postured)
+        postured.isRelativelyDifferentFrom(other.postured) ||
+        angle.isRelativelyDifferentFrom(other.angle)
+}
+
+/** Returns true if the angle has changed enough to warrant logging a new entry. */
+private fun DeviceAngle.isRelativelyDifferentFrom(other: DeviceAngle): Boolean {
+    if (this.isValid != other.isValid) return true
+    if (!this.isValid) return false
+    return abs(this.degrees - other.degrees) >= PostureDetectionAlgorithm.ANGLE_CHANGE_LOG_THRESHOLD
 }
 
 /** Returns true if the confidence level is meaningfully different from [other]. */

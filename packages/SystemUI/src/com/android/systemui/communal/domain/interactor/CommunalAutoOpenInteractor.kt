@@ -33,6 +33,7 @@ import javax.inject.Inject
 import javax.inject.Named
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -64,6 +65,8 @@ constructor(
                         isDevicePluggedIn.flatMapLatestConflated { isCharging ->
                             if (isCharging) {
                                 posturingInteractor.postured
+                                    .map { it.isPostured }
+                                    .distinctUntilChanged()
                             } else {
                                 flowOf(false)
                             }
