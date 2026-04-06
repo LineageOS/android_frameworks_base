@@ -1558,14 +1558,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             // is shared across users.
             if (mSecurityPolicy.isCallerInteractingAcrossUsers(userId)) {
                 global = true;
-                if (!isProxyedClient || Flags.trackProxyedClientsInA11yUserState()) {
-                    mGlobalClients.register(callback, client);
-                }
+                mGlobalClients.register(callback, client);
             } else {
                 global = false;
-                if (!isProxyedClient || Flags.trackProxyedClientsInA11yUserState()) {
-                    userState.mUserClients.register(callback, client);
-                }
+                userState.mUserClients.register(callback, client);
             }
             if (DEBUG) {
                 if (isProxyedClient) {
