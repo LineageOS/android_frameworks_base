@@ -103,10 +103,11 @@ constructor(
             if (isMigration) {
                 keyedTokens.remove(oldKey)?.let { removed -> keyedTokens.put(key, removed) }
             }
-            if (data.token != null) {
-                keyedTokens.get(key)?.let { tokens -> tokens.add(TokenId(data.token)) }
+            val token = data.token
+            if (token != null) {
+                keyedTokens.get(key)?.let { tokens -> tokens.add(TokenId(token)) }
                     ?: run {
-                        val tokens = mutableSetOf(TokenId(data.token))
+                        val tokens = mutableSetOf(TokenId(token))
                         keyedTokens.put(key, tokens)
                     }
             }

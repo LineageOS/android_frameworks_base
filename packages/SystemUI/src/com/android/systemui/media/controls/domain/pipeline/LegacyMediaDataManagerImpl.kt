@@ -528,7 +528,7 @@ class LegacyMediaDataManagerImpl(
                 val actions =
                     createActionsFromState(
                         mediaData.packageName,
-                        mediaControllerFactory.create(mediaData.token),
+                        mediaControllerFactory.create(token),
                         UserHandle(mediaData.userId),
                     )
                 if (DEBUG) Log.d(TAG, "State updated outside of notification")

@@ -306,12 +306,10 @@ fun getNotificationActions(
                 Runnable {
                     when {
                         actionIntent.isActivity ->
-                            activityStarter.startPendingIntentDismissingKeyguard(
-                                action.actionIntent
-                            )
+                            activityStarter.startPendingIntentDismissingKeyguard(actionIntent)
                         action.isAuthenticationRequired ->
                             activityStarter.dismissKeyguardThenExecute(
-                                { sendPendingIntent(action.actionIntent) },
+                                { sendPendingIntent(actionIntent) },
                                 {},
                                 true,
                             )

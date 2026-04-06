@@ -383,7 +383,7 @@ class MediaDataProcessor(
                     val actions =
                         createActionsFromState(
                             it.packageName,
-                            mediaControllerFactory.create(it.token),
+                            mediaControllerFactory.create(token),
                             UserHandle(it.userId),
                         )
 

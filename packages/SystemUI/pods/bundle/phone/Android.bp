@@ -61,6 +61,7 @@ java_library {
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.log-api",
         "com.android.systemui.log.table-api",
+        "com.android.systemui.media.controls_api",
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.content.ui_api",
         "com.android.systemui.notifications.content_api",

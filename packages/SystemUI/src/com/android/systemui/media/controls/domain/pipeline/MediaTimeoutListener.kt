@@ -203,12 +203,7 @@ constructor(
             sessionToken = data.token
             destroyed = false
             mediaController?.unregisterCallback(this)
-            mediaController =
-                if (data.token != null) {
-                    mediaControllerFactory.create(data.token)
-                } else {
-                    null
-                }
+            mediaController = data.token?.let { mediaControllerFactory.create(it) }
             mediaController?.registerCallback(this)
             // Let's register the cancellations, but not dispatch events now.
             // Timeouts didn't happen yet and reentrant events are troublesome.
