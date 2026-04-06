@@ -1004,13 +1004,11 @@ public class AccessibilityNodeInfo implements Parcelable {
     /**
      * This node is not checked.
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public static final int CHECKED_STATE_FALSE = 0;
 
     /**
      * This node is checked.
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public static final int CHECKED_STATE_TRUE = 1;
 
     /**
@@ -1018,7 +1016,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * when a checkbox owns a number of sub-options and they have
      * different states, then the main checkbox is in a partially-checked state.
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public static final int CHECKED_STATE_PARTIAL = 2;
 
     // Boolean attributes.
@@ -1211,9 +1208,7 @@ public class AccessibilityNodeInfo implements Parcelable {
     private IBinder mLeashedParent;
     private long mLeashedParentNodeId = UNDEFINED_NODE_ID;
 
-    // TODO(b/369951517) Initialize mChecked explicitly with
-    // the CHECKED_FALSE state when flagging is removed.
-    private int mChecked;
+    private int mChecked = CHECKED_STATE_FALSE;
 
     /**
      * Creates a new {@link AccessibilityNodeInfo}.
@@ -2585,7 +2580,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @return True if the node is checked.
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     @Deprecated
     public boolean isChecked() {
         return getBooleanProperty(BOOLEAN_PROPERTY_CHECKED);
@@ -2606,13 +2600,10 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @throws IllegalStateException If called from an AccessibilityService.
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     @Deprecated
     public void setChecked(boolean checked) {
         setBooleanProperty(BOOLEAN_PROPERTY_CHECKED, checked);
-        if (Flags.triStateChecked()) {
-            mChecked = checked ? CHECKED_STATE_TRUE : CHECKED_STATE_FALSE;
-        }
+        mChecked = checked ? CHECKED_STATE_TRUE : CHECKED_STATE_FALSE;
     }
 
     /**
@@ -2630,7 +2621,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *          <li>{@link #CHECKED_STATE_PARTIAL}
      *          </ul>
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public @CheckedState int getChecked() {
         return mChecked;
     }
@@ -2659,7 +2649,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @throws IllegalArgumentException if checked is not one of {@link #CHECKED_STATE_FALSE},
      *          {@link #CHECKED_STATE_TRUE}, or {@link #CHECKED_STATE_PARTIAL}.
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public void setChecked(@CheckedState int checked) {
         enforceNotSealed();
         switch (checked) {

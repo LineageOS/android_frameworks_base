@@ -799,7 +799,6 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * @see AccessibilityNodeInfo#getChecked()
      * @see AccessibilityNodeInfo#setChecked(int)
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public static final int CONTENT_CHANGE_TYPE_CHECKED = 1 << 13;
 
     /**
@@ -1311,12 +1310,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
                 return "CONTENT_CHANGE_TYPE_CONTENT_INVALID";
             case CONTENT_CHANGE_TYPE_ERROR: return "CONTENT_CHANGE_TYPE_ERROR";
             case CONTENT_CHANGE_TYPE_ENABLED: return "CONTENT_CHANGE_TYPE_ENABLED";
+            case CONTENT_CHANGE_TYPE_CHECKED: return "CONTENT_CHANGE_TYPE_CHECKED";
             default: {
-                if (Flags.triStateChecked()) {
-                    if (type == CONTENT_CHANGE_TYPE_CHECKED) {
-                        return "CONTENT_CHANGE_TYPE_CHECKED";
-                    }
-                }
                 if (Flags.a11yExpansionStateApi()) {
                     if (type == CONTENT_CHANGE_TYPE_EXPANDED) {
                         return "CONTENT_CHANGE_TYPE_EXPANDED";
