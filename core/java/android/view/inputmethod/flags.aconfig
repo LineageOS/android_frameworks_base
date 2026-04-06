@@ -227,6 +227,16 @@ flag {
 }
 
 flag {
+  name: "parsing_ime_config_changes_from_xml_bugfix"
+  namespace: "input_method"
+  description: "Fixes XML parsing of the android:configChanges attribute declared by the IME"
+  bug: "500982238"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "prevent_ime_startup_bypassed_apps"
     namespace: "tv_os"
     description: "Feature flag for adding config_preventImeStartupBypassedApps"
