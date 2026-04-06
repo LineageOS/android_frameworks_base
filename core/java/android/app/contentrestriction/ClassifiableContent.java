@@ -52,6 +52,11 @@ public final class ClassifiableContent implements Parcelable {
      */
     private final @Nullable ParcelFileDescriptor mData;
 
+    /**
+     * The package name of the app that requested the classification.
+     */
+    private @Nullable String mOriginatingPackageName;
+
     private ClassifiableContent(LocusId locusId, String mimeType, @Nullable Uri uri,
             @Nullable ParcelFileDescriptor data) {
         mLocusId = locusId;
@@ -70,6 +75,7 @@ public final class ClassifiableContent implements Parcelable {
         mLocusId = in.readTypedObject(LocusId.CREATOR);
         mUri = in.readTypedObject(Uri.CREATOR);
         mData = in.readTypedObject(ParcelFileDescriptor.CREATOR);
+        mOriginatingPackageName = in.readString8();
     }
 
     /**
@@ -113,6 +119,26 @@ public final class ClassifiableContent implements Parcelable {
         return mData;
     }
 
+    /**
+     * Returns the package name of the app that requested the classification.
+     *
+     * @return the originating package name, or {@code null} if the originating package is unknown
+     *     or not provided
+     */
+    @Nullable
+    public String getOriginatingPackageName() {
+        return mOriginatingPackageName;
+    }
+
+    /**
+     * Sets the package name of the app that requested the classification.
+     *
+     * @hide
+     */
+    public void setOriginatingPackageName(@Nullable String originatingPackageName) {
+        mOriginatingPackageName = originatingPackageName;
+    }
+
     @NonNull
     public static final Creator<ClassifiableContent> CREATOR = new Creator<ClassifiableContent>() {
         @Override
@@ -137,6 +163,7 @@ public final class ClassifiableContent implements Parcelable {
         parcel.writeTypedObject(mLocusId, flags);
         parcel.writeTypedObject(mUri, flags);
         parcel.writeTypedObject(mData, flags);
+        parcel.writeString8(mOriginatingPackageName);
     }
 
     /**

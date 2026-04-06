@@ -9811,6 +9811,7 @@ package android.app.contentrestriction {
     method @Nullable public android.os.ParcelFileDescriptor getData();
     method @NonNull public android.content.LocusId getId();
     method @NonNull public String getMimeType();
+    method @Nullable public String getOriginatingPackageName();
     method @Nullable public android.net.Uri getUri();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.contentrestriction.ClassifiableContent> CREATOR;

@@ -71,7 +71,10 @@ class ContentRestrictionServiceTest {
 
     private var userId: Int = 0
     private var callingUid: Int = 0
+    private val callingPackageName = "com.test.app"
 
+    @Mock private lateinit var mockContext: Context
+    @Mock private lateinit var mockPackageManager: android.content.pm.PackageManager
     @Mock private lateinit var mockAppBindingService: AppBindingService
     @Mock private lateinit var mockRoleManager: RoleManager
     @Mock private lateinit var mockUserManagerInternal: UserManagerInternal
@@ -99,7 +102,13 @@ class ContentRestrictionServiceTest {
         LocalServices.addService(AppBindingService::class.java, mockAppBindingService)
         LocalServices.addService(UserManagerInternal::class.java, mockUserManagerInternal)
 
-        service = ContentRestrictionService(context, mockAppBindingService, mockRoleManager, mockUserManagerInternal)
+        whenever(mockContext.packageManager).thenReturn(mockPackageManager)
+        whenever(mockPackageManager.getNameForUid(anyInt())).thenReturn(callingPackageName)
+        whenever(mockContext.userId).thenReturn(userId)
+        whenever(mockContext.resources).thenReturn(context.resources)
+        whenever(mockContext.mainExecutor).thenReturn(context.mainExecutor)
+
+        service = ContentRestrictionService(mockContext, mockAppBindingService, mockRoleManager, mockUserManagerInternal)
 
         LocalServices.addService(ContentRestrictionManagerInternal::class.java, service.mInternal)
 
@@ -176,7 +185,7 @@ class ContentRestrictionServiceTest {
 
         val capturedContent = receivedContent.get()
         assertNotNull(capturedContent)
-        assertSame(content, capturedContent)
+        assertEquals(callingPackageName, capturedContent.originatingPackageName)
     }
 
     @Test
