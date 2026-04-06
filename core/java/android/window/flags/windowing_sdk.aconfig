@@ -243,6 +243,16 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "log_task_trampolines"
+    description: "Adding log when task trampolines happen"
+    bug: "487857417"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "activity_start_interceptor_speedbumps"
     is_exported: true
     description: "Feature flag for Activity Start Interceptor Speedbumps"
