@@ -328,6 +328,13 @@ flag {
   is_exported: true
 }
 
+flag {
+  name: "enable_incoming_call_light_colors"
+  namespace: "notifications"
+  description: "Enables using custom light colors for incoming call notifications"
+  bug: "480207922"
+}
+
 # End: exported flags that cannot be removed
 
 
