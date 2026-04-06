@@ -1412,7 +1412,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
         val actualFlags = testEvaluatePermissionStateForApkInApex(
             oldFlags,
             isInstalledPackageProduct = true,
-            allowlistStateForProductApp = false,
+            allowlistStateForProductApp = null,
             allowlistStateForApkInApex = true,
         )
 
@@ -1443,6 +1443,27 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
                     " permission that's allowlisted in the /product partition, the actual" +
                     " permission flags $actualFlags should match the expected flags" +
                     " $expectedNewFlags"
+            )
+            .that(actualFlags)
+            .isEqualTo(expectedNewFlags)
+    }
+
+    @Test
+    fun testEvaluatePermissionState_apkInSystemExtApex_privilegedPermissionAllowlistedForApex_isGranted() {
+        val oldFlags = 0
+
+        val actualFlags = testEvaluatePermissionStateForApkInApex(
+            oldFlags,
+            isInstalledPackageSystemExt = true,
+            allowlistStateForSystemExtApp = null,
+            allowlistStateForApkInApex = true,
+        )
+
+        val expectedNewFlags = PermissionFlags.PROTECTION_GRANTED
+        assertWithMessage(
+                "After $action is called for an APK-in-APEX package that requests a privileged" +
+                    " permission that's allowlisted in the APEX, the actual permission flags " +
+                    " $actualFlags should match the expected flags $expectedNewFlags"
             )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
