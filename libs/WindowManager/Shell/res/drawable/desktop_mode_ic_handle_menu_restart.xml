@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
   ~ Copyright (C) 2025 The Android Open Source Project
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,12 +16,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="20dp"
     android:height="20dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:tint="?attr/colorControlNormal"
+    android:viewportHeight="960"
+    android:viewportWidth="960">
     <path
-        android:fillColor="#1C1C14"
-        android:pathData="M6,13c0,-1.65 0.67,-3.15 1.76,-4.24L6.34,7.34C4.9,8.79 4,10.79 4,13c0,4.08 3.05,7.44 7,7.93v-2.02C8.17,18.43 6,15.97 6,13z"/>
-    <path
-        android:fillColor="#1C1C14"
-        android:pathData="M20,13c0,-4.42 -3.58,-8 -8,-8c-0.06,0 -0.12,0.01 -0.18,0.01v0l1.09,-1.09L11.5,2.5L8,6l3.5,3.5l1.41,-1.41l-1.08,-1.08C11.89,7.01 11.95,7 12,7c3.31,0 6,2.69 6,6c0,2.97 -2.17,5.43 -5,5.91v2.02C16.95,20.44 20,17.08 20,13z"/>
+        android:fillColor="@android:color/black"
+        android:pathData="M401,805Q308,780 250,705Q192,630 192,534Q192,483 207,435.5Q222,388 254,350Q264,339 279,339.5Q294,340 305,351Q315,361 315,375.5Q315,390 306,401Q284,430 274,464.5Q264,499 264,535Q264,606 306.5,661.5Q349,717 417,737Q429,741 436.5,750Q444,759 444,771Q444,788 431,799Q418,810 401,805ZM558,806Q542,811 529,799.5Q516,788 516,771Q516,759 524,750Q532,741 543,737Q612,716 654,658.5Q696,601 696,529Q696,439 632.5,376.5Q569,314 478,314L475,314L491,330Q502,341 501,355Q500,369 489,380Q478,391 463.5,391Q449,391 439,380L362,304Q357,299 354.5,291.5Q352,284 352,276Q352,269 355,262.5Q358,256 363,251L441,173Q452,162 466,162Q480,162 491,173Q502,184 501.5,198.5Q501,213 491,224L475,242L478,242Q599,242 683.5,325.5Q768,409 768,529Q768,626 710,703Q652,780 558,806Z" />
 </vector>

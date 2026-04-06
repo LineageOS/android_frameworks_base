@@ -13,7 +13,13 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960" android:tint="?attr/colorControlNormal">
-    <path android:fillColor="@android:color/black" android:pathData="M160,880Q127,880 103.5,856.5Q80,833 80,800L80,440Q80,407 103.5,383.5Q127,360 160,360L240,360L240,160Q240,127 263.5,103.5Q287,80 320,80L800,80Q833,80 856.5,103.5Q880,127 880,160L880,520Q880,553 856.5,576.5Q833,600 800,600L720,600L720,800Q720,833 696.5,856.5Q673,880 640,880L160,880ZM160,800L640,800Q640,800 640,800Q640,800 640,800L640,520L160,520L160,800Q160,800 160,800Q160,800 160,800ZM720,520L800,520Q800,520 800,520Q800,520 800,520L800,240L320,240L320,360L640,360Q673,360 696.5,383.5Q720,407 720,440L720,520Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:tint="?attr/colorControlNormal"
+    android:viewportHeight="960"
+    android:viewportWidth="960">
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M168,864Q138.3,864 117.15,842.85Q96,821.7 96,792L96,456Q96,426.3 117.15,405.15Q138.3,384 168,384L240,384L240,168Q240,138.3 261.15,117.15Q282.3,96 312,96L792,96Q821.7,96 842.85,117.15Q864,138.3 864,168L864,504Q864,533.7 842.85,554.85Q821.7,576 792,576L720,576L720,792Q720,821.7 698.85,842.85Q677.7,864 648,864L168,864ZM168,792L648,792Q648,792 648,792Q648,792 648,792L648,528L168,528L168,792Q168,792 168,792Q168,792 168,792ZM720,504L792,504Q792,504 792,504Q792,504 792,504L792,240L312,240L312,384L648,384Q677.7,384 698.85,405.15Q720,426.3 720,456L720,504Z" />
 </vector>
