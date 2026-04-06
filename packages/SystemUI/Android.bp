@@ -488,6 +488,7 @@ android_library {
     static_libs: [
         "//frameworks/libs/systemui:compilelib",
         "com.android.systemui.bundle.phone_api",
+        "com.android.systemui.media.remedia_api",
         "SystemUI-res",
         "WifiTrackerLib",
         "WindowManager-Shell",
