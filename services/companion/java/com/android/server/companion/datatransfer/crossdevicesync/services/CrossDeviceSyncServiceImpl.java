@@ -23,6 +23,7 @@ import android.os.ResultReceiver;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
 import com.android.server.companion.datatransfer.crossdevicesync.feature.FeatureManager;
 import com.android.server.companion.datatransfer.crossdevicesync.metadata.MetadataPublisher;
@@ -34,12 +35,17 @@ import java.io.PrintWriter;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
 import java.util.function.Supplier;
 
 /** The main service hosting cross device sync features. */
 public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
     private static final String TAG = "CrossDeviceSyncService";
+
+    /**
+     * Add a delay before initializing the service to avoid competing with the system services for
+     * resources at boot time.
+     */
+    @VisibleForTesting static final long INIT_DELAY_MS = 5000;
 
     private final Context mContext;
 
@@ -53,8 +59,7 @@ public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
     private CrossDeviceSyncServiceShellCommand mCrossDeviceSyncServiceShellCommand;
     private Map<String, Supplier<FeatureManager>> mFeatureManagerSuppliers;
     private final Set<FeatureManager> mFeatureManagers = new HashSet<>();
-
-    @Nullable private CountDownLatch mDestroyLatch;
+    private boolean mDestroyed;
 
     public CrossDeviceSyncServiceImpl(Context context) {
         this(context, null);
@@ -65,7 +70,9 @@ public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
         mInjector = injector;
     }
 
-    private void initialize() {
+    @Override
+    public void onCreate() {
+        Log.i(TAG, "onCreate()");
         mInjector =
                 mInjector != null ? mInjector : new CrossDeviceSyncServiceInjectorImpl(mContext);
         mNetworkManager = mInjector.getNetworkManager();
@@ -74,12 +81,14 @@ public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
         mGlobalStorage = mInjector.getGlobalStorage();
         mCrossDeviceSyncServiceShellCommand = mInjector.getSyncServiceShellCommand();
         mFeatureManagerSuppliers = mInjector.getFeatureManagers();
+        mInjector.getDelayedExecutor().executeDelayed(this::initialize, INIT_DELAY_MS);
     }
 
-    @Override
-    public void onCreate() {
-        Log.i(TAG, "onCreate()");
-        initialize();
+    private void initialize() {
+        if (mDestroyed) {
+            return;
+        }
+        Log.i(TAG, "initialize()");
         mNetworkManager.init();
         mMetadataPublisher.init();
         mNotificationHelper.init();
@@ -98,6 +107,7 @@ public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
     @Override
     public void onDestroy() {
         Log.i(TAG, "onDestroy()");
+        mDestroyed = true;
         mFeatureManagers.forEach(FeatureManager::destroy);
         mFeatureManagers.clear();
         mNotificationHelper.destroy();
@@ -105,10 +115,6 @@ public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
         mNetworkManager.destroy();
         mGlobalStorage.runInIoThread(mGlobalStorage::close);
         mGlobalStorage.shutdownIoThread();
-        if (mDestroyLatch != null) {
-            mDestroyLatch.countDown();
-            mDestroyLatch = null;
-        }
     }
 
     @Override
@@ -130,6 +136,7 @@ public class CrossDeviceSyncServiceImpl implements CrossDeviceSyncService {
         IndentingPrintWriter pw = new IndentingPrintWriter(writer, "  ");
         pw.println("SyncService state:");
         pw.increaseIndent();
+        pw.println("mDestroyed=" + mDestroyed);
         mNetworkManager.dump(pw);
         mMetadataPublisher.dump(pw);
         mFeatureManagers.forEach(f -> f.dump(pw));

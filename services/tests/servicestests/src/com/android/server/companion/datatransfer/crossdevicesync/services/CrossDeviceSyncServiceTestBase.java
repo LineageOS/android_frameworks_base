@@ -18,14 +18,9 @@ package com.android.server.companion.datatransfer.crossdevicesync.services;
 import com.android.server.companion.datatransfer.crossdevicesync.TestBase;
 import com.android.server.companion.datatransfer.crossdevicesync.data.StringConverter;
 import com.android.server.companion.datatransfer.crossdevicesync.data.fake.FakeSharedDataStoreHandleFactory;
-import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
-import com.android.server.companion.datatransfer.crossdevicesync.feature.FeatureManager;
 import com.android.server.companion.datatransfer.crossdevicesync.feature.airplanemode.AirplaneModeSyncManager;
 import com.android.server.companion.datatransfer.crossdevicesync.feature.mode.ContextualModeSyncController;
-import com.android.server.companion.datatransfer.crossdevicesync.feature.mode.ContextualModeSyncManager;
-import com.android.server.companion.datatransfer.crossdevicesync.metadata.MetadataPublisher;
 import com.android.server.companion.datatransfer.crossdevicesync.metadata.MetadataPublisherImpl;
-import com.android.server.companion.datatransfer.crossdevicesync.network.NetworkManager;
 import com.android.server.companion.datatransfer.crossdevicesync.network.NetworkManagerImpl;
 import com.android.server.companion.datatransfer.crossdevicesync.network.advertiser.AdvertiserImpl;
 import com.android.server.companion.datatransfer.crossdevicesync.network.companion.CompanionActionControllerImpl;
@@ -33,11 +28,7 @@ import com.android.server.companion.datatransfer.crossdevicesync.network.fake.Fa
 import com.android.server.companion.datatransfer.crossdevicesync.network.messenger.MessengerImpl;
 import com.android.server.companion.datatransfer.crossdevicesync.network.scanner.ScannerImpl;
 import com.android.server.companion.datatransfer.crossdevicesync.notification.NotificationConfig;
-import com.android.server.companion.datatransfer.crossdevicesync.notification.NotificationHelper;
 import com.android.server.companion.datatransfer.crossdevicesync.notification.NotificationHelperImpl;
-
-import java.util.Map;
-import java.util.function.Supplier;
 
 /** Base class for tests. */
 public abstract class CrossDeviceSyncServiceTestBase extends TestBase {
@@ -162,47 +153,5 @@ public abstract class CrossDeviceSyncServiceTestBase extends TestBase {
 
     public FakeNetworkManager getNetworkManager() {
         return mFakeNetworkManager;
-    }
-
-    public class TestCrossDeviceSyncServiceInjector implements CrossDeviceSyncServiceInjector {
-        @Override
-        public NetworkManager getNetworkManager() {
-            return mFakeNetworkManager;
-        }
-
-        @Override
-        public MetadataPublisher getMetadataPublisher() {
-            return mFakeMetadataPublisher;
-        }
-
-        @Override
-        public NotificationHelper getNotificationHelper() {
-            return mFakeNotificationHelper;
-        }
-
-        @Override
-        public IStorage getGlobalStorage() {
-            return mFakeStorage;
-        }
-
-        @Override
-        public CrossDeviceSyncServiceShellCommand getSyncServiceShellCommand() {
-            return mCrossDeviceSyncServiceShellCommand;
-        }
-
-        @Override
-        public Map<String, Supplier<FeatureManager>> getFeatureManagers() {
-            return Map.of(
-                    AirplaneModeSyncManager.class.getSimpleName(),
-                    () -> mAirplaneModeSyncManager,
-                    ContextualModeSyncManager.class.getSimpleName(),
-                    () ->
-                            new ContextualModeSyncManager(
-                                    mContextualModeSyncControllerFactory,
-                                    mFakeUserHelper,
-                                    mFakeContextualModeManager,
-                                    mMainExecutor,
-                                    mFakeMetadataPublisher));
-        }
     }
 }

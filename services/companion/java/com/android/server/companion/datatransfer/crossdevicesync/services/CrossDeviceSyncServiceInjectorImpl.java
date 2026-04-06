@@ -85,6 +85,7 @@ public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServic
     private final NotificationHelper mNotificationHelper;
     private final CrossDeviceSyncServiceShellCommand mCrossDeviceSyncServiceShellCommand;
     private final Map<String, Supplier<FeatureManager>> mFeatureManagers;
+    private final DelayedExecutor mDelayedExecutor;
 
     public CrossDeviceSyncServiceInjectorImpl(Context context) {
         Executor mainExecutor = context.getMainExecutor();
@@ -107,8 +108,7 @@ public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServic
         mGlobalStorage = new SqliteStorage(context, GLOBAL_DATABASE_NAME);
         StringConverter stringConverter = new StringConverter();
 
-        DelayedExecutor mainDelayedExecutor =
-                new HandlerDelayedExecutorImpl(new Handler(Looper.getMainLooper()));
+        mDelayedExecutor = new HandlerDelayedExecutorImpl(new Handler(Looper.getMainLooper()));
 
         SharedDataStoreHandle.Factory sharedDataStoreHandleFactory =
                 new SharedDataStoreHandleFactory(
@@ -116,7 +116,7 @@ public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServic
                         mGlobalStorage,
                         frameworkStatsLogProxy,
                         timestampProvider,
-                        mainDelayedExecutor,
+                        mDelayedExecutor,
                         clock);
 
         Object networkLock = new Object();
@@ -125,16 +125,12 @@ public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServic
 
         CompanionActionController companionActionController =
                 new CompanionActionControllerImpl(
-                        networkLock,
-                        context,
-                        companionDeviceManagerProxy,
-                        mainDelayedExecutor,
-                        clock);
+                        networkLock, context, companionDeviceManagerProxy, mDelayedExecutor, clock);
         Messenger messenger =
                 new MessengerImpl(
                         networkLock,
                         companionDeviceManagerProxy,
-                        mainDelayedExecutor,
+                        mDelayedExecutor,
                         clock,
                         companionActionController);
         Advertiser advertiser =
@@ -242,5 +238,10 @@ public class CrossDeviceSyncServiceInjectorImpl implements CrossDeviceSyncServic
     @Override
     public Map<String, Supplier<FeatureManager>> getFeatureManagers() {
         return mFeatureManagers;
+    }
+
+    @Override
+    public DelayedExecutor getDelayedExecutor() {
+        return mDelayedExecutor;
     }
 }
