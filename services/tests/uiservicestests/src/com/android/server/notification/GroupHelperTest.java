@@ -228,7 +228,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     private String getExpectedAutogroupKey(final NotificationRecord record) {
-        return GroupHelper.getFullAggregateGroupKey(record);
+        return mGroupHelper.getFullAggregateGroupKey(record);
     }
 
     @Test
@@ -2179,12 +2179,12 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-        assertThat(GroupHelper.getSection(notification)).isNotNull();
+        assertThat(mGroupHelper.getSection(notification)).isNotNull();
         mGroupHelper.onNotificationPosted(notification, false);
 
         // Update notification to invalid section
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification)).isNull();
+        assertThat(mGroupHelper.getSection(notification)).isNull();
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notification, false);
         assertThat(needsAutogrouping).isFalse();
 
@@ -2216,7 +2216,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             when(notification.getSbn()).thenReturn(sbn);
             when(sbn.getNotification()).thenReturn(n);
             when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-            assertThat(GroupHelper.getSection(notification)).isNotNull();
+            assertThat(mGroupHelper.getSection(notification)).isNotNull();
             mGroupHelper.onNotificationPosted(notification, false);
             notificationList.add(notification);
         }
@@ -2233,7 +2233,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final NotificationRecord notifToInvalidate = notificationList.get(0);
         when(notifToInvalidate.getNotification().isStyle(Notification.CallStyle.class)).thenReturn(
                 true);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNull();
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNull();
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, true);
         assertThat(needsAutogrouping).isFalse();
 
@@ -2258,7 +2258,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             when(notification.getSbn()).thenReturn(sbn);
             when(sbn.getNotification()).thenReturn(n);
             when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-            assertThat(GroupHelper.getSection(notification)).isNotNull();
+            assertThat(mGroupHelper.getSection(notification)).isNotNull();
             mGroupHelper.onNotificationPosted(notification, false);
             notificationList.add(notification);
         }
@@ -2275,7 +2275,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final NotificationRecord notifToInvalidate = notificationList.get(0);
         when(notifToInvalidate.getNotification().isStyle(Notification.CallStyle.class)).thenReturn(
                 true);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNull();
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNull();
         notificationList.remove(notifToInvalidate);
         mGroupHelper.onNotificationRemoved(notifToInvalidate, notificationList, false);
 
@@ -2303,7 +2303,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             when(n.getGroup()).thenReturn(groupName);
             when(sbn.getNotification()).thenReturn(n);
             when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-            assertThat(GroupHelper.getSection(notification)).isNotNull();
+            assertThat(mGroupHelper.getSection(notification)).isNotNull();
             notificationList.add(notification);
             mGroupHelper.onNotificationPostedWithDelay(notification, notificationList,
                     summaryByGroup);
@@ -2321,7 +2321,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final NotificationRecord notifToInvalidate = notificationList.get(0);
         when(notifToInvalidate.getNotification().isStyle(Notification.CallStyle.class)).thenReturn(
                 true);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNull();
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNull();
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, true);
         assertThat(needsAutogrouping).isFalse();
 
@@ -2370,11 +2370,11 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Update a notification to a different channel that moves it to a different section
         Mockito.reset(mCallback);
         final NotificationRecord notifToInvalidate = notificationList.get(0);
-        final NotificationSectioner initialSection = GroupHelper.getSection(notifToInvalidate);
+        final NotificationSectioner initialSection = mGroupHelper.getSection(notifToInvalidate);
         final NotificationChannel updatedChannel = new NotificationChannel("TEST_CHANNEL_ID2",
                 "TEST_CHANNEL_ID2", IMPORTANCE_LOW);
         notifToInvalidate.updateSystemNotificationChannel(updatedChannel);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, false);
         assertThat(needsAutogrouping).isTrue();
 
@@ -2416,11 +2416,11 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Update a notification to a different channel that moves it to a different section
         Mockito.reset(mCallback);
         final NotificationRecord notifToInvalidate = notificationList.get(0);
-        final NotificationSectioner initialSection = GroupHelper.getSection(notifToInvalidate);
+        final NotificationSectioner initialSection = mGroupHelper.getSection(notifToInvalidate);
         final NotificationChannel updatedChannel = new NotificationChannel("TEST_CHANNEL_ID2",
                 "TEST_CHANNEL_ID2", IMPORTANCE_LOW);
         notifToInvalidate.updateSystemNotificationChannel(updatedChannel);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, false);
 
         mGroupHelper.onNotificationPostedWithDelay(notifToInvalidate, notificationList,
@@ -3519,7 +3519,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")) {
                 assertThat(record.getSbn().getOverrideGroupKey()).isNull();
-                assertThat(GroupHelper.getSection(record).mName).isEqualTo("AlertingSection");
+                assertThat(mGroupHelper.getSection(record).mName).isEqualTo("AlertingSection");
             }
         }
     }
@@ -4042,7 +4042,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         NotificationRecord triggerNotification = getNotificationRecord(pkg, triggerId,
                 String.valueOf(triggerId), UserHandle.SYSTEM);
         notificationList.add(triggerNotification);
-        final NotificationSectioner triggerSection = GroupHelper.getSection(triggerNotification);
+        final NotificationSectioner triggerSection = mGroupHelper.getSection(triggerNotification);
         final FullyQualifiedGroupKey triggerFullAggregateGroupKey = new FullyQualifiedGroupKey(
                 triggerNotification.getUserId(), triggerNotification.getSbn().getPackageName(),
                 triggerSection);
@@ -4099,7 +4099,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         triggerNotification = spy(triggerNotification);
         when(triggerNotification.isConversation()).thenReturn(true);
         notificationList.add(triggerNotification);
-        final NotificationSectioner triggerSection = GroupHelper.getSection(triggerNotification);
+        final NotificationSectioner triggerSection = mGroupHelper.getSection(triggerNotification);
         final FullyQualifiedGroupKey triggerFullAggregateGroupKey = new FullyQualifiedGroupKey(
                 triggerNotification.getUserId(), triggerNotification.getSbn().getPackageName(),
                 triggerSection);
@@ -4147,7 +4147,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         NotificationRecord notification_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, IMPORTANCE_LOW));
         when(notification_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_conversation)).isNull();
+        assertThat(mGroupHelper.getSection(notification_conversation)).isNull();
 
         NotificationRecord notification_call = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4158,7 +4158,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_call.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_call)).isNull();
+        assertThat(mGroupHelper.getSection(notification_call)).isNull();
 
         NotificationRecord notification_colorFg = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4171,7 +4171,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(n.isForegroundService()).thenReturn(true);
         when(n.isColorized()).thenReturn(true);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-        assertThat(GroupHelper.getSection(notification_colorFg)).isNull();
+        assertThat(mGroupHelper.getSection(notification_colorFg)).isNull();
 
         NotificationRecord notification_media = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4182,19 +4182,19 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_media.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isMediaNotification()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_media)).isNull();
+        assertThat(mGroupHelper.getSection(notification_media)).isNull();
     }
 
     @Test
     public void testGroupSectioners_withClassificationSections() {
         final NotificationRecord notification_alerting = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_DEFAULT);
-        assertThat(GroupHelper.getSection(notification_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationRecord notification_silent = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW);
-        assertThat(GroupHelper.getSection(notification_silent).mName).isEqualTo("SilentSection");
+        assertThat(mGroupHelper.getSection(notification_silent).mName).isEqualTo("SilentSection");
 
         // Check that special categories are grouped in their own sections
         final NotificationChannel promoChannel = new NotificationChannel(
@@ -4202,14 +4202,14 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_LOW);
         final NotificationRecord notification_promotion = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, promoChannel);
-        assertThat(GroupHelper.getSection(notification_promotion).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_promotion).mName).isEqualTo(
                 "PromotionsSection");
 
         final NotificationChannel newsChannel = new NotificationChannel(NotificationChannel.NEWS_ID,
                 NotificationChannel.NEWS_ID, IMPORTANCE_LOW);
         final NotificationRecord notification_news = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, newsChannel);
-        assertThat(GroupHelper.getSection(notification_news).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_news).mName).isEqualTo(
                 "NewsSection");
 
         final NotificationChannel socialChannel = new NotificationChannel(
@@ -4217,14 +4217,14 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_LOW);
         final NotificationRecord notification_social = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, socialChannel);
-        assertThat(GroupHelper.getSection(notification_social).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_social).mName).isEqualTo(
                 "SocialSection");
 
         final NotificationChannel recsChannel = new NotificationChannel(NotificationChannel.RECS_ID,
                 NotificationChannel.RECS_ID, IMPORTANCE_LOW);
         final NotificationRecord notification_recs = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, recsChannel);
-        assertThat(GroupHelper.getSection(notification_recs).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_recs).mName).isEqualTo(
                 "RecsSection");
 
         // Check that bundle categories with importance > IMPORTANCE_LOW are grouped into Alerting
@@ -4233,14 +4233,14 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_DEFAULT);
         final NotificationRecord notification_promotion_alerting = getNotificationRecord(mPkg, 0,
                 "", mUser, "", false, promoChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_promotion_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_promotion_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationChannel newsChannelAlerting = new NotificationChannel(
                 NotificationChannel.NEWS_ID, NotificationChannel.NEWS_ID, IMPORTANCE_DEFAULT);
         final NotificationRecord notification_news_alerting = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, newsChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_news_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_news_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationChannel socialChannelAlerting = new NotificationChannel(
@@ -4248,39 +4248,39 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_DEFAULT);
         final NotificationRecord notification_social_alerting = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, socialChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_social_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_social_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationChannel recsChannelAlerting = new NotificationChannel(
                 NotificationChannel.RECS_ID, NotificationChannel.RECS_ID, IMPORTANCE_DEFAULT);
         final NotificationRecord notification_recs_alerting = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, recsChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_recs_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_recs_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         // Allow bundled conversations to be grouped
         final NotificationRecord notification_promo_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, promoChannel));
         when(notification_promo_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_promo_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_promo_conversation).mName).isEqualTo(
                 "PromotionsSection");
 
         final NotificationRecord notification_news_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, newsChannel));
         when(notification_news_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_news_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_news_conversation).mName).isEqualTo(
                 "NewsSection");
 
         final NotificationRecord notification_social_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, socialChannel));
         when(notification_social_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_social_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_social_conversation).mName).isEqualTo(
                 "SocialSection");
 
         final NotificationRecord notification_recs_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, recsChannel));
         when(notification_recs_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_recs_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_recs_conversation).mName).isEqualTo(
                 "RecsSection");
     }
 
@@ -4297,7 +4297,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_call.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_call)).isNull();
+        assertThat(mGroupHelper.getSection(notification_call)).isNull();
 
         NotificationRecord notification_colorFg = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4310,7 +4310,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(n.isForegroundService()).thenReturn(true);
         when(n.isColorized()).thenReturn(true);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-        assertThat(GroupHelper.getSection(notification_colorFg)).isNull();
+        assertThat(mGroupHelper.getSection(notification_colorFg)).isNull();
 
         NotificationRecord notification_media = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4321,7 +4321,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_media.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isMediaNotification()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_media)).isNull();
+        assertThat(mGroupHelper.getSection(notification_media)).isNull();
     }
 
     @Test
@@ -4332,23 +4332,23 @@ public class GroupHelperTest extends UiServiceTestCase {
                 mUser, "", false, IMPORTANCE_LOW);
         notification_conversation_silent = spy(notification_conversation_silent);
         when(notification_conversation_silent.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_conversation_silent).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_conversation_silent).mName).isEqualTo(
                 "PeopleSection");
 
-        NotificationRecord notification_conversation_alerting = getNotificationRecord(mPkg, 0, "",
+        NotificationRecord notification_conversation_alerting = getNotificationRecord(mPkg, 1, "",
                 mUser, "", false, IMPORTANCE_DEFAULT);
         notification_conversation_alerting = spy(notification_conversation_alerting);
         when(notification_conversation_alerting.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_conversation_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_conversation_alerting).mName).isEqualTo(
                 "PeopleSection");
 
         // Check that there is a section for priority conversations
-        NotificationRecord notification_conversation_prio = getNotificationRecord(mPkg, 0, "",
+        NotificationRecord notification_conversation_prio = getNotificationRecord(mPkg, 2, "",
                 mUser, "", false, IMPORTANCE_DEFAULT);
         notification_conversation_prio = spy(notification_conversation_prio);
         when(notification_conversation_prio.isConversation()).thenReturn(true);
         notification_conversation_prio.getChannel().setImportantConversation(true);
-        assertThat(GroupHelper.getSection(notification_conversation_prio).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_conversation_prio).mName).isEqualTo(
                 "PeopleSection(priority)");
     }
 

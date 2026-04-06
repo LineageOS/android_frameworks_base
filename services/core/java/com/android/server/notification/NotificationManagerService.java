@@ -8411,7 +8411,7 @@ public class NotificationManagerService extends SystemService {
 
     @GuardedBy("mNotificationLock")
     private boolean hasAutoGroupSummaryLocked(NotificationRecord record) {
-        final String autbundledGroupKey = GroupHelper.getFullAggregateGroupKey(record);
+        final String autbundledGroupKey = mGroupHelper.getFullAggregateGroupKey(record);
 
 
         ArrayMap<String, String> summaries = mAutobundledSummaries.get(record.getUserId());
@@ -11041,7 +11041,7 @@ public class NotificationManagerService extends SystemService {
                                 || old.hasAdjustment(KEY_GROUP_KEY)) {
                             synchronized (mNotificationLock) {
                                 final String autogroupName
-                                        = GroupHelper.getFullAggregateGroupKey(r);
+                                        = mGroupHelper.getFullAggregateGroupKey(r);
                                 boolean willBeAutogrouped =
                                         mGroupHelper.onNotificationPosted(r,
                                             hasAutoGroupSummaryLocked(r));
