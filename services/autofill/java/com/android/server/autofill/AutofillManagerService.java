@@ -417,13 +417,8 @@ public final class AutofillManagerService
         if (phase == PHASE_BOOT_COMPLETED) {
             // Loading the masterseed involves file I/O using the IoThread, hence doing it after
             // boot completed to avoid regressing boot time.
-            if (Flags.stringRebuildPersistentMasterseed()) {
-                Slog.d(TAG, "Loading master seed from the storage");
-                IoThread.getExecutor().execute(this::loadNoiseInjectionMasterSeed);
-            } else {
-                Slog.d(TAG, "Persistent masterseed flag is OFF, generating new seed");
-                mNoiseInjectionMasterSeed.set(UUID.randomUUID().toString());
-            }
+            Slog.d(TAG, "Loading master seed from the storage");
+            IoThread.getExecutor().execute(this::loadNoiseInjectionMasterSeed);
         }
     }
 

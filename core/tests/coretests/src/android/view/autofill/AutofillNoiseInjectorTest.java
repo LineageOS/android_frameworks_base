@@ -227,7 +227,6 @@ public class AutofillNoiseInjectorTest {
     }
 
     @Test
-    @EnableFlags(android.service.autofill.Flags.FLAG_STRING_REBUILD_PERSISTENT_MASTERSEED)
     public void testInjectNoise_differentUserIdDifferentResult() {
         when(mMockViewNode.getText()).thenReturn("SameText");
         AutofillNoiseInjector injector1 =
