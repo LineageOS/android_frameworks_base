@@ -133,7 +133,9 @@ constructor(
      */
     fun onKeyguardServiceShowDismissibleKeyguard() {
         backgroundScope.launch {
-            showNowEvents.emit(ShowWhileAwakeReason.FOLDED_WITH_SWIPE_UP_TO_CONTINUE)
+            if (keyguardEnabledInteractor.get().isKeyguardEnabled.value) {
+                showNowEvents.emit(ShowWhileAwakeReason.FOLDED_WITH_SWIPE_UP_TO_CONTINUE)
+            }
         }
     }
 

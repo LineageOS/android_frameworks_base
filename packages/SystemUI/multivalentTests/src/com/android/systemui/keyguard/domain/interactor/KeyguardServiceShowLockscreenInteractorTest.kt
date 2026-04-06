@@ -79,10 +79,24 @@ class KeyguardServiceShowLockscreenInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val values by collectValues(underTest.showNowEvents)
 
+            fakeKeyguardRepository.setKeyguardEnabled(true)
+            runCurrent()
             underTest.onKeyguardServiceShowDismissibleKeyguard()
 
             assertThat(values)
                 .containsExactly(ShowWhileAwakeReason.FOLDED_WITH_SWIPE_UP_TO_CONTINUE)
+        }
+
+    @Test
+    fun onKeyguardServiceShowDismissibleKeyguard_keyguardDisabled_doesNotEmitFoldedWithSwipeUp() =
+        kosmos.runTest {
+            val values by collectValues(underTest.showNowEvents)
+
+            fakeKeyguardRepository.setKeyguardEnabled(false)
+            runCurrent()
+            underTest.onKeyguardServiceShowDismissibleKeyguard()
+
+            assertThat(values).isEmpty()
         }
 
     @Test
