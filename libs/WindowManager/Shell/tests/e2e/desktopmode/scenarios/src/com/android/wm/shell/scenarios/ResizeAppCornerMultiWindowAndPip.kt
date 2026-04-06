@@ -22,9 +22,7 @@ import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
-import com.android.server.wm.flicker.helpers.ImeAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
-import com.android.server.wm.flicker.helpers.NewTasksAppHelper
 import com.android.server.wm.flicker.helpers.PipAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import org.junit.After
@@ -46,8 +44,6 @@ constructor(
     private val testApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
     private val pipApp = PipAppHelper(instrumentation)
     private val mailApp = DesktopModeAppHelper(MailAppHelper(instrumentation))
-    private val newTasksApp = DesktopModeAppHelper(NewTasksAppHelper(instrumentation))
-    private val imeApp = DesktopModeAppHelper(ImeAppHelper(instrumentation))
 
     @Before
     fun setup() {
@@ -55,21 +51,19 @@ constructor(
         // Set string extra to ensure the app is on PiP mode at launch
         pipApp.launchViaIntentAndWaitForPip(wmHelper, stringExtras = mapOf("enter_pip" to "true"))
         mailApp.launchViaIntent(wmHelper)
-        newTasksApp.launchViaIntent(wmHelper)
-        imeApp.launchViaIntent(wmHelper)
     }
 
     @Test
     open fun resizeAppWithCornerResize() {
-        val initialBounds = wmHelper.getWindowRegion(imeApp).bounds
-        imeApp.cornerResize(
+        val initialBounds = wmHelper.getWindowRegion(mailApp).bounds
+        mailApp.cornerResize(
             wmHelper,
             device,
             DesktopModeAppHelper.Corners.RIGHT_TOP,
             horizontalChange,
             verticalChange,
         )
-        val finalBounds = wmHelper.getWindowRegion(imeApp).bounds
+        val finalBounds = wmHelper.getWindowRegion(mailApp).bounds
         assertWindowExpandedFromTopRight(initialBounds, finalBounds)
     }
 
@@ -78,7 +72,5 @@ constructor(
         testApp.exit(wmHelper)
         pipApp.exit(wmHelper)
         mailApp.exit(wmHelper)
-        newTasksApp.exit(wmHelper)
-        imeApp.exit(wmHelper)
     }
 }
