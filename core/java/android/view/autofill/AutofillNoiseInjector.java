@@ -72,12 +72,7 @@ public final class AutofillNoiseInjector {
         // Determine mRetainedBitMask based on the masterSeed hash
         Random random;
         try {
-            long seedHash;
-            if (Flags.stringRebuildPersistentMasterseed()) {
-                seedHash = hashString(masterSeed + "|" + userId);
-            } else {
-                seedHash = hashString(masterSeed);
-            }
+            long seedHash = hashString(masterSeed + "|" + userId);
             random = new Random(seedHash);
         } catch (NoSuchAlgorithmException e) {
             // If we can't get a legitimate hash, then we should not retain any bit.
@@ -110,32 +105,18 @@ public final class AutofillNoiseInjector {
             throws NoSuchAlgorithmException {
         // The virtual Id is also needed here because different virtual views may have the same view
         // id.
-        String combined;
-        if (Flags.stringRebuildPersistentMasterseed()) {
-            combined =
-                    masterSeed
-                            + "|"
-                            + userId
-                            + "|"
-                            + packageName
-                            + "|"
-                            + className
-                            + "|"
-                            + autofillId.getViewId()
-                            + "|"
-                            + autofillId.getAutofillVirtualId();
-        } else {
-            combined =
-                    masterSeed
-                            + "|"
-                            + packageName
-                            + "|"
-                            + className
-                            + "|"
-                            + autofillId.getViewId()
-                            + "|"
-                            + autofillId.getAutofillVirtualId();
-        }
+        String combined =
+                masterSeed
+                        + "|"
+                        + userId
+                        + "|"
+                        + packageName
+                        + "|"
+                        + className
+                        + "|"
+                        + autofillId.getViewId()
+                        + "|"
+                        + autofillId.getAutofillVirtualId();
         return hashString(combined);
     }
 
