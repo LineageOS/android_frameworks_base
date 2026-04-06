@@ -569,7 +569,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESPECT_SYSTEM_DEFAULT_MIN_SIZE)
     fun testTinyAppRequestedMinSize_changeBoundsInDesktopModeLessThanMin_respectSystemDefault() {
         // Set app-requested min size to a very small value.
         initializeTaskInfo(taskMinWidth = 1, taskMinHeight = 1)
