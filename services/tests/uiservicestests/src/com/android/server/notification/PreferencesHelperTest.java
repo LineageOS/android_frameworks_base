@@ -18,6 +18,7 @@ package com.android.server.notification;
 import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.MODE_DEFAULT;
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.VISIBILITY_PRIVATE;
 import static android.app.Notification.VISIBILITY_SECRET;
 import static android.app.NotificationChannel.ALLOW_BUBBLE_ON;
@@ -128,6 +129,7 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.permission.PermissionManager;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -252,7 +254,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(Flags.FLAG_BACKUP_RESTORE_LOGGING);
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
     }
 
     public PreferencesHelperTest(FlagsParameterization flags) {
@@ -448,7 +450,11 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertEquals(expected.getConversationId(), actual.getConversationId());
         assertEquals(expected.isDemoted(), actual.isDemoted());
         assertEquals(false, actual.isBundleChannel());
-        assertEquals(expected.getEmoji(), actual.getEmoji());
+        if (actual.isBundleChannel()) {
+            assertEquals(expected.getEmoji(), actual.getEmoji());
+        } else {
+            assertThat(expected.getEmoji()).isNull();
+        }
     }
 
     private void compareChannelsParentChild(NotificationChannel parent,
@@ -630,14 +636,12 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         channel2.setLightColor(Color.BLUE);
         channel2.setConversationId("id1", "conversation");
         channel2.setDemoted(true);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
-            channel2.setEmoji("\uD83D\uDC80");
-        }
 
         NotificationChannel dynamicBundle =
                 new NotificationChannel("dynamic", "dynamic", IMPORTANCE_LOW);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             dynamicBundle.setIsBundleChannel(true);
+            dynamicBundle.setEmoji("\uD83D\uDC80");
             assertTrue(mHelper.createNotificationChannel(PKG_P, UID_P, dynamicBundle, false, false,
                     1000, true));
         }
@@ -683,11 +687,13 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(mXmlHelper.getNotificationChannel(PKG_N_MR1, UID_N_MR1, updateNews.getId(),
                 false).getImportance()).isEqualTo(IMPORTANCE_LOW);
 
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             assertThat(mXmlHelper.getNotificationChannel(PKG_P, UID_P, dynamicBundle.getId(),
                     false).getImportance()).isEqualTo(IMPORTANCE_LOW);
             assertThat(mXmlHelper.getNotificationChannel(PKG_P, UID_P, dynamicBundle.getId(),
                     false).isBundleChannel()).isTrue();
+            assertThat(mXmlHelper.getNotificationChannel(PKG_P, UID_P, dynamicBundle.getId(),
+                    false).getEmoji()).isEqualTo(dynamicBundle.getEmoji());
 
             assertThat(mXmlHelper.getNotificationChannel(PKG_N_MR1, UID_N_MR1, updateNews.getId(),
                     false).isBundleChannel()).isTrue();
@@ -6519,7 +6525,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(1);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6528,7 +6534,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(2);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6537,7 +6543,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(3);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6546,7 +6552,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(actual.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(mHelper.getNotificationChannels(PKG_O, UID_O, true, true).getList().size())
                 .isEqualTo(4);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             assertThat(actual.isBundleChannel()).isTrue();
         }
 
@@ -6908,6 +6914,35 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.deleteNotificationChannelGroup(PKG_O, UID_O, "1");
         assertThat(mHelper.hasChannelCacheBeenInvalidated()).isTrue();
         assertThat(mHelper.hasGroupCacheBeenInvalidated()).isTrue();
+    }
+
+    @Test
+    public void capImportance_fromApp_onCreate() {
+        NotificationChannel channel = new NotificationChannel("id", "name", IMPORTANCE_MAX);
+        mHelper.createNotificationChannel(PKG_O, UID_O, channel, true, false,
+                UID_O, false);
+
+        assertThat(mHelper.getNotificationChannel(PKG_O, UID_O, channel.getId(), false)
+                .getImportance()).isEqualTo(
+                        nmContextualDisplayLaunch() ? IMPORTANCE_HIGH : IMPORTANCE_MAX);
+    }
+
+    @Test
+    public void capImportance_fromApp_onXmlRead() throws Exception {
+        final String xml = "<ranking version=\"1\">\n"
+                + "<package name=\"" + PKG_O + "\" uid=\"" + UID_O + "\" >\n"
+                + "<channel id=\"id\" name=\"hi\" importance=\"5\"/>"
+                + "</package>"
+                + "</ranking>";
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        parser.setInput(new BufferedInputStream(new ByteArrayInputStream(xml.getBytes())),
+                null);
+        parser.nextTag();
+        mHelper.readXml(parser, false, UserHandle.USER_ALL, null);
+
+        assertThat(mHelper.getNotificationChannel(PKG_O, UID_O, "id", false)
+                .getImportance()).isEqualTo(
+                nmContextualDisplayLaunch() ? IMPORTANCE_HIGH : IMPORTANCE_MAX);
     }
 
     private static String dumpToString(PreferencesHelper helper) {

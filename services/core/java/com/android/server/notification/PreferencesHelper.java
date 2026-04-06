@@ -17,6 +17,7 @@
 package com.android.server.notification;
 
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationChannel.DEFAULT_CHANNEL_ID;
 import static android.app.NotificationChannel.PLACEHOLDER_CONVERSATION_ID;
 import static android.app.NotificationChannel.USER_LOCKED_IMPORTANCE;
@@ -26,6 +27,7 @@ import static android.app.NotificationLoggingConstants.ERROR_XML_PARSING;
 import static android.app.NotificationManager.BUBBLE_PREFERENCE_ALL;
 import static android.app.NotificationManager.BUBBLE_PREFERENCE_NONE;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
+import static android.app.NotificationManager.IMPORTANCE_HIGH;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
 import static android.app.NotificationManager.IMPORTANCE_MAX;
 import static android.app.NotificationManager.IMPORTANCE_NONE;
@@ -475,6 +477,10 @@ public class PreferencesHelper implements RankingConfig {
             String channelName = parser.getAttributeValue(null, ATT_NAME);
             int channelImportance = parser.getAttributeInt(
                     null, ATT_IMPORTANCE, DEFAULT_IMPORTANCE);
+            if (nmContextualDisplayLaunch()) {
+                // apps cannot highlight their own notifications
+                channelImportance = Math.min(IMPORTANCE_HIGH, channelImportance);
+            }
             if (!TextUtils.isEmpty(id) && !TextUtils.isEmpty(channelName)) {
                 NotificationChannel channel = new NotificationChannel(
                         id, channelName, channelImportance);
@@ -699,7 +705,7 @@ public class PreferencesHelper implements RankingConfig {
     private @NonNull NotificationChannel addReservedChannelLocked(PackagePreferences p,
             String channelId, String label, String emoji) {
         NotificationChannel channel = new NotificationChannel(channelId, label, IMPORTANCE_LOW);
-        if (android.app.Flags.nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch()) {
             channel.setIsBundleChannel(true);
             channel.setEmoji(emoji);
         }
@@ -1194,6 +1200,11 @@ public class PreferencesHelper implements RankingConfig {
                 }
                 clearLockedFieldsLocked(channel);
 
+                if (nmContextualDisplayLaunch()) {
+                    // apps cannot highlight their own notifications
+                    channel.setImportance(Math.min(IMPORTANCE_HIGH, channel.getImportance()));
+                }
+
                 // Verify that the app has permission to read the sound Uri
                 // Only check for new channels, as regular apps can only set sound
                 // before creating. See: {@link NotificationChannel#setSound}
@@ -1280,7 +1291,7 @@ public class PreferencesHelper implements RankingConfig {
             //only settable on creation
             updatedChannel.setIsBundleChannel(channel.isBundleChannel());
 
-            if (android.app.Flags.nmContextualDisplayLaunch()) {
+            if (nmContextualDisplayLaunch()) {
                 // Only the OS/user can update bundle channel settings
                 if (!fromSystemOrSystemUi && channel.isBundleChannel()) {
                     return;
