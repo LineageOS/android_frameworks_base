@@ -31,6 +31,7 @@ import com.google.android.msdl.domain.InteractionProperties
 import com.google.common.truth.Truth.assertThat
 import kotlin.math.max
 import kotlin.test.assertEquals
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -45,7 +46,10 @@ class SliderHapticFeedbackProviderTest : SysuiTestCase() {
 
     private var config = SliderHapticFeedbackConfig()
 
-    private val dragVelocityProvider = SliderDragVelocityProvider { config.maxVelocityToScale }
+    private var velocity: Float? = null
+    private val dragVelocityProvider = SliderDragVelocityProvider {
+        velocity ?: config.maxVelocityToScale
+    }
 
     private val lowTickDuration = 12 // Mocked duration of a low tick
     private val dragTextureThresholdMillis =
@@ -62,7 +66,7 @@ class SliderHapticFeedbackProviderTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-
+        velocity = null
         vibratorHelper.primitiveDurations[VibrationEffect.Composition.PRIMITIVE_LOW_TICK] =
             lowTickDuration
         sliderHapticFeedbackProvider =
@@ -78,6 +82,63 @@ class SliderHapticFeedbackProviderTest : SysuiTestCase() {
                 sliderHapticFeedbackProvider.scaleOnEdgeCollision(config.maxVelocityToScale),
                 pipeliningAttributes,
             )
+    }
+
+    @Test
+    fun playHapticAtProgress__forDiscreteSlider_onInvalidScale_doesNotVibrate() =
+        testScope.runTest {
+            config = SliderHapticFeedbackConfig(sliderStepSize = 0.2f)
+            sliderHapticFeedbackProvider =
+                SliderHapticFeedbackProvider(
+                    vibratorHelper,
+                    msdlPlayer,
+                    dragVelocityProvider,
+                    config,
+                    kosmos.fakeSystemClock,
+                )
+            val progress = Float.NaN
+
+            // GIVEN system running for 1s
+            kosmos.fakeSystemClock.advanceTime(1000)
+
+            // WHEN called to play haptics
+            sliderHapticFeedbackProvider.onProgress(progress)
+
+            // THEN no haptics are played
+            assertThat(msdlPlayer.tokensPlayed.size).isEqualTo(0)
+        }
+
+    @Test
+    fun playHapticAtProgress__foContinuousSlider_onInvalidScale_doesNotVibrate() =
+        testScope.runTest {
+            val progress = Float.NaN
+
+            // GIVEN system running for 1s
+            kosmos.fakeSystemClock.advanceTime(1000)
+
+            // WHEN called to play haptics
+            sliderHapticFeedbackProvider.onProgress(progress)
+
+            // THEN no haptics are played
+            assertThat(msdlPlayer.tokensPlayed.size).isEqualTo(0)
+        }
+
+    @Test
+    fun playHapticAtLowerBookend_onInvalidScale_doesNotVibrate() = testScope.runTest {
+        velocity = Float.NaN
+
+        sliderHapticFeedbackProvider.onLowerBookend()
+
+        assertThat(msdlPlayer.tokensPlayed.size).isEqualTo(0)
+    }
+
+    @Test
+    fun playHapticAtUpperBookend_onInvalidScale_doesNotVibrate() = testScope.runTest {
+        velocity = Float.NaN
+
+        sliderHapticFeedbackProvider.onUpperBookend()
+
+        assertThat(msdlPlayer.tokensPlayed.size).isEqualTo(0)
     }
 
     @Test
