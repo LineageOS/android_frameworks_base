@@ -36,6 +36,7 @@ import static android.os.UserManager.DISALLOW_SMS;
 import static android.os.UserManager.DISALLOW_USER_SWITCH;
 import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
+import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS;
 import static android.security.authenticationpolicy.AuthenticationPolicyManager.ERROR_ALREADY_ENABLED;
 import static android.security.authenticationpolicy.AuthenticationPolicyManager.ERROR_INSUFFICIENT_BIOMETRICS;
 import static android.security.authenticationpolicy.AuthenticationPolicyManager.ERROR_NOT_AUTHORIZED;
@@ -87,6 +88,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -624,7 +626,8 @@ public class SecureLockDeviceServiceTest {
     }
 
     @Test
-    public void getSecureLockDeviceAvailability_whenSceneContainerEnabled() throws RemoteException {
+    @DisableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    public void getSecureLockDeviceAvailability_whenSceneContainerEnabledAndSldNotCompatibleWithFlexiglass() throws RemoteException {
         setupBiometricState(
                 true, /* deviceHasStrongBiometricSensor */
                 true, /* primaryUserHasStrongBiometricEnrollment */
@@ -639,6 +642,26 @@ public class SecureLockDeviceServiceTest {
 
         assertThat(secureLockDeviceAvailability).isEqualTo(ERROR_UNSUPPORTED);
         assertThat(enableSecureLockDeviceRequestStatus).isEqualTo(ERROR_UNSUPPORTED);
+    }
+
+    @Test
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    public void getSecureLockDeviceAvailability_whenSceneContainerEnabledAndSldCompatibleWithFlexiglass()
+            throws RemoteException {
+        setupBiometricState(
+                true, /* deviceHasStrongBiometricSensor */
+                true, /* primaryUserHasStrongBiometricEnrollment */
+                false, /* otherUserHasStrongBiometricEnrollment */
+                true /* primaryUserHasEnabledBiometricsOnKeyguard */,
+                false /* otherUserHasEnabledBiometricsOnKeyguard */
+        );
+        enableSceneContainer();
+        int secureLockDeviceAvailability =
+                mSecureLockDeviceService.getSecureLockDeviceAvailability(mUser);
+        int enableSecureLockDeviceRequestStatus = enableSecureLockDevice(mUser);
+
+        assertThat(secureLockDeviceAvailability).isEqualTo(SUCCESS);
+        assertThat(enableSecureLockDeviceRequestStatus).isEqualTo(SUCCESS);
     }
 
     @Test

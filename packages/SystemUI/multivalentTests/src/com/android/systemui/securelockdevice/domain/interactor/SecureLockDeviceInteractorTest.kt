@@ -19,6 +19,7 @@ package com.android.systemui.securelockdevice.domain.interactor
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_POWER_BUTTON
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import android.security.authenticationpolicy.authenticationPolicyManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -32,15 +33,17 @@ import com.android.systemui.biometrics.shared.model.BiometricModality
 import com.android.systemui.biometrics.shared.model.toFaceSensorInfo
 import com.android.systemui.biometrics.shared.model.toFingerprintSensorInfo
 import com.android.systemui.biometrics.ui.viewmodel.PromptAuthState
-import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,8 +61,7 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
     @JvmField @Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
 
     private val kosmos = testKosmos()
-    private val testScope = kosmos.testScope
-    private val underTest = kosmos.secureLockDeviceInteractor
+    private val underTest by lazy { kosmos.secureLockDeviceInteractor }
 
     @Before
     fun setup() {
@@ -69,7 +71,7 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
 
     @Test
     fun secureLockDeviceStateUpdates_acrossAuthenticationProgress() =
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             val isSecureLockDeviceEnabled by collectLastValue(underTest.isSecureLockDeviceEnabled)
             val requiresPrimaryAuthForSecureLockDevice by
                 collectLastValue(underTest.requiresPrimaryAuthForSecureLockDevice)
@@ -77,21 +79,21 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
                 collectLastValue(underTest.requiresStrongBiometricAuthForSecureLockDevice)
             runCurrent()
 
-            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
             runCurrent()
 
             assertThat(isSecureLockDeviceEnabled).isEqualTo(true)
             assertThat(requiresPrimaryAuthForSecureLockDevice).isEqualTo(true)
             assertThat(requiresStrongBiometricAuthForSecureLockDevice).isEqualTo(false)
 
-            kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
+            fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
             runCurrent()
 
             assertThat(isSecureLockDeviceEnabled).isEqualTo(true)
             assertThat(requiresPrimaryAuthForSecureLockDevice).isEqualTo(false)
             assertThat(requiresStrongBiometricAuthForSecureLockDevice).isEqualTo(true)
 
-            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceDisabled()
+            fakeSecureLockDeviceRepository.onSecureLockDeviceDisabled()
             runCurrent()
 
             assertThat(isSecureLockDeviceEnabled).isEqualTo(false)
@@ -100,8 +102,30 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun updatesModalitiesFromInteractor_strongFp() {
-        testScope.runTest {
+    @EnableSceneContainer
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    fun onSceneChangedToGone_whenSecureLockDeviceEnabled_disablesSecureLockDevice() =
+        kosmos.runTest {
+            underTest.start()
+            val isSecureLockDeviceEnabled by collectLastValue(underTest.isSecureLockDeviceEnabled)
+            fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
+
+            assertThat(isSecureLockDeviceEnabled).isTrue()
+
+            fakeSceneDataSource.changeScene(Scenes.Gone)
+            runCurrent()
+
+            verify(authenticationPolicyManager)
+                .disableSecureLockDevice(
+                    eq(kosmos.selectedUserInteractor.getSelectedUserId()),
+                    any(),
+                )
+        }
+
+    @Test
+    fun updatesModalitiesFromInteractor_strongFp() =
+        kosmos.runTest {
             val modalities by collectLastValue(underTest.enrolledStrongBiometricModalities)
             val fpSensorInfo =
                 fingerprintSensorPropertiesInternal(sensorType = TYPE_POWER_BUTTON)
@@ -109,32 +133,30 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
                     .toFingerprintSensorInfo()
             assertThat(modalities).isEqualTo(BiometricModalities())
 
-            kosmos.biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
+            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+            fakeFingerprintPropertyRepository.supportsSideFps()
             runCurrent()
 
             assertThat(modalities).isEqualTo(BiometricModalities(fpSensorInfo, null))
         }
-    }
 
     @Test
-    fun updatesModalitiesFromInteractor_strongFace() {
-        testScope.runTest {
+    fun updatesModalitiesFromInteractor_strongFace() =
+        kosmos.runTest {
             val modalities by collectLastValue(underTest.enrolledStrongBiometricModalities)
             val faceSensorInfo = faceSensorPropertiesInternal().first().toFaceSensorInfo()
             assertThat(modalities).isEqualTo(BiometricModalities())
 
-            kosmos.biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            kosmos.fakeFacePropertyRepository.setSensorInfo(faceSensorInfo)
+            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            fakeFacePropertyRepository.setSensorInfo(faceSensorInfo)
             runCurrent()
 
             assertThat(modalities).isEqualTo(BiometricModalities(null, faceSensorInfo))
         }
-    }
 
     @Test
-    fun updatesModalitiesFromInteractor_strongCoex() {
-        testScope.runTest {
+    fun updatesModalitiesFromInteractor_strongCoex() =
+        kosmos.runTest {
             val modalities by collectLastValue(underTest.enrolledStrongBiometricModalities)
             val fpSensorInfo =
                 fingerprintSensorPropertiesInternal(sensorType = TYPE_POWER_BUTTON)
@@ -143,35 +165,33 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
             val faceSensorInfo = faceSensorPropertiesInternal().first().toFaceSensorInfo()
             assertThat(modalities).isEqualTo(BiometricModalities())
 
-            kosmos.biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            kosmos.biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
-            kosmos.fakeFacePropertyRepository.setSensorInfo(faceSensorInfo)
+            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            fakeFingerprintPropertyRepository.supportsSideFps()
+            fakeFacePropertyRepository.setSensorInfo(faceSensorInfo)
             runCurrent()
 
             assertThat(modalities).isEqualTo(BiometricModalities(fpSensorInfo, faceSensorInfo))
         }
-    }
 
     @Test
-    fun updatesSuppressBouncerMessageUpdatesFromRepository() {
-        testScope.runTest {
+    fun updatesSuppressBouncerMessageUpdatesFromRepository() =
+        kosmos.runTest {
             val suppressBouncerMessageUpdates by
                 collectLastValue(underTest.suppressBouncerMessageUpdates)
 
-            kosmos.fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = true
+            fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = true
             runCurrent()
             assertThat(suppressBouncerMessageUpdates).isTrue()
 
-            kosmos.fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = false
+            fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = false
             runCurrent()
             assertThat(suppressBouncerMessageUpdates).isFalse()
         }
-    }
 
     @Test
-    fun showsConfirmButtonOnPendingFaceAuth_hidesOnBiometricAuthHidden() {
-        testScope.runTest {
+    fun showsConfirmButtonOnPendingFaceAuth_hidesOnBiometricAuthHidden() =
+        kosmos.runTest {
             val showingConfirmButton by collectLastValue(underTest.showConfirmBiometricAuthButton)
 
             underTest.onBiometricAuthRequested()
@@ -192,11 +212,10 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
             runCurrent()
             assertThat(showingConfirmButton).isFalse()
         }
-    }
 
     @Test
-    fun showsTryAgainWhenRetryAvailable() {
-        testScope.runTest {
+    fun showsTryAgainWhenRetryAvailable() =
+        kosmos.runTest {
             val showingTryAgainButton by collectLastValue(underTest.showTryAgainButton)
 
             underTest.onBiometricAuthRequested()
@@ -212,18 +231,15 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
 
             assertThat(showingTryAgainButton).isFalse()
         }
-    }
 
     @Test
-    fun stopsListeningForBiometricAuth_whileConfirmButtonIsShown() {
-        testScope.runTest {
+    fun stopsListeningForBiometricAuth_whileConfirmButtonIsShown() =
+        kosmos.runTest {
             val shouldListenForBiometricAuth by
                 collectLastValue(underTest.shouldListenForBiometricAuth)
             val showingConfirmButton by collectLastValue(underTest.showConfirmBiometricAuthButton)
 
-            kosmos.fakeSecureLockDeviceRepository.setRequiresStrongBiometricAuthForSecureLockDevice(
-                true
-            )
+            fakeSecureLockDeviceRepository.setRequiresStrongBiometricAuthForSecureLockDevice(true)
             underTest.onBiometricAuthRequested()
             runCurrent()
             assertThat(shouldListenForBiometricAuth).isTrue()
@@ -239,11 +255,10 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
             assertThat(showingConfirmButton).isTrue()
             assertThat(shouldListenForBiometricAuth).isFalse()
         }
-    }
 
     @Test
     fun onBiometricAuthRequested_resetsStateAndShowsBiometricAuthUi() =
-        testScope.runTest {
+        kosmos.runTest {
             val isBiometricAuthVisible by collectLastValue(underTest.isBiometricAuthVisible)
             val showConfirmBiometricAuthButton by
                 collectLastValue(underTest.showConfirmBiometricAuthButton)
@@ -264,7 +279,7 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
 
     @Test
     fun onBiometricAuthUiHiddenWithoutAuthenticationComplete_resetsUIState() =
-        testScope.runTest {
+        kosmos.runTest {
             val isBiometricAuthVisible by collectLastValue(underTest.isBiometricAuthVisible)
             val showConfirmBiometricAuthButton by
                 collectLastValue(underTest.showConfirmBiometricAuthButton)
@@ -303,7 +318,7 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
 
     @Test
     fun onGoneTransitionFinished_resetsUIState() =
-        testScope.runTest {
+        kosmos.runTest {
             val isBiometricAuthVisible by collectLastValue(underTest.isBiometricAuthVisible)
             val isFullyUnlockedAndReadyToDismiss by
                 collectLastValue(underTest.isFullyUnlockedAndReadyToDismiss)

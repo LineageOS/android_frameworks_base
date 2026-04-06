@@ -21,6 +21,7 @@ import static android.hardware.biometrics.BiometricManager.Authenticators.BIOMET
 import static android.hardware.biometrics.BiometricManager.TYPE_FACE;
 import static android.hardware.biometrics.BiometricManager.TYPE_FINGERPRINT;
 import static android.security.Flags.secureLockDevice;
+import static android.security.Flags.secureLockDeviceFlexiglass;
 import static android.security.Flags.secureLockdown;
 import static android.security.authenticationpolicy.AuthenticationPolicyManager.ERROR_ALREADY_ENABLED;
 import static android.security.authenticationpolicy.AuthenticationPolicyManager.ERROR_INSUFFICIENT_BIOMETRICS;
@@ -459,7 +460,11 @@ public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
     @Override
     @GetSecureLockDeviceAvailabilityRequestStatus
     public int getSecureLockDeviceAvailability(UserHandle user) {
-        if (!secureLockDevice() || isSceneContainerFlagEnabled()) {
+        if (!secureLockDevice()) {
+            return ERROR_UNSUPPORTED;
+        }
+
+        if (isSceneContainerFlagEnabled() && !secureLockDeviceFlexiglass()) {
             return ERROR_UNSUPPORTED;
         }
 
