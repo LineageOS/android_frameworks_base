@@ -54,7 +54,9 @@ import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.logging.BubbleLogger;
 import com.android.wm.shell.bubbles.util.BubblePolicyHelper;
 import com.android.wm.shell.bubbles.util.DefaultBubblePolicyHelper;
+import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.HasWMComponent;
+import com.android.wm.shell.dagger.WMComponent;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.ContextUtils;
@@ -218,7 +220,10 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         super.onFinishInflate();
         Context context = getContext();
         if (context instanceof HasWMComponent) {
-            ((HasWMComponent) context).getWMComponent().inject(this);
+            BaseWMComponent component = ((HasWMComponent) context).getBaseWMComponent();
+            if (component instanceof WMComponent wmComponent) {
+                wmComponent.inject(this);
+            }
         }
         setElevation(getResources().getDimensionPixelSize(R.dimen.bubble_elevation));
         mCaptionHeight = context.getResources().getDimensionPixelSize(

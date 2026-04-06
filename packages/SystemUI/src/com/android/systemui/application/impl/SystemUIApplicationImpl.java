@@ -56,8 +56,8 @@ import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.phone.ConfigurationForwarder;
 import com.android.systemui.util.NotificationChannels;
+import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.HasWMComponent;
-import com.android.wm.shell.dagger.WMComponent;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayDeque;
@@ -546,7 +546,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
 
     @NonNull
     @Override
-    public WMComponent getWMComponent() {
-        return mInitializer.getWMComponent();
+    public BaseWMComponent getBaseWMComponent() {
+        return mInitializer.getBaseWMComponent();
     }
 }
