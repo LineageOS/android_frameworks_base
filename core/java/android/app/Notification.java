@@ -3742,7 +3742,8 @@ public class Notification implements Parcelable
                 && hasPromotableStyle()
                 && !isGroupSummary()
                 && !containsCustomViews()
-                && !isColorizedRequested();
+                && !isColorizedRequested()
+                && !isBridged();
     }
 
     /**
@@ -4906,6 +4907,14 @@ public class Notification implements Parcelable
      */
     public void removeBridgedNotificationMetadata() {
         mBridgedNotificationMetadata = null;
+    }
+
+    /**
+     * Returns whether this is a bridged notification.
+     * @hide
+     */
+    public boolean isBridged() {
+        return Flags.bridgedNotifications() && mBridgedNotificationMetadata != null;
     }
 
     /**
