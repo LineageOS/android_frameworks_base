@@ -18,7 +18,6 @@ package android.os;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -38,10 +37,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
@@ -151,130 +147,6 @@ public class BinderProxyTest {
             assertTrue(extension.pingBinder());
         } finally {
             mContext.unbindService(connection);
-        }
-    }
-
-    @Test
-    @MediumTest
-    public void testDuplicateFrozenStateChangeCallbackRegistration() throws Exception {
-        if (!BinderProxy.isFrozenStateChangeCallbackSupported()) {
-            return;
-        }
-
-        final CountDownLatch bindLatch = new CountDownLatch(1);
-        ServiceConnection connection =
-                new ServiceConnection() {
-                    @Override
-                    public void onServiceConnected(ComponentName name, IBinder service) {
-                        mRemoteBinder = service;
-                        bindLatch.countDown();
-                    }
-
-                    @Override
-                    public void onServiceDisconnected(ComponentName name) {}
-                };
-        try {
-            mContext.bindService(
-                    new Intent(mContext, BinderProxyService.class),
-                    connection,
-                    Context.BIND_AUTO_CREATE);
-            if (!bindLatch.await(1000, TimeUnit.MILLISECONDS)) {
-                fail(
-                        "Timed out while binding service: "
-                                + BinderProxyService.class.getSimpleName());
-            }
-            assertTrue(mRemoteBinder instanceof BinderProxy);
-            assertNotNull(mRemoteBinder);
-
-            IBinder.FrozenStateChangeCallback callback = (who, state) -> {};
-
-            // Register the same callback many times.
-            // If de-duplication is working, this should NOT overflow the JNI weak reference table
-            // (limit 51200).
-            int iterations = 60000;
-            for (int i = 0; i < iterations; i++) {
-                mRemoteBinder.addFrozenStateChangeCallback(Runnable::run, callback);
-            }
-
-            // Now remove it once.
-            mRemoteBinder.removeFrozenStateChangeCallback(callback);
-
-            // Try removing again, it should throw IllegalArgumentException as per current
-            // BinderProxy implementation
-            assertThrows(IllegalArgumentException.class,
-                    () -> mRemoteBinder.removeFrozenStateChangeCallback(callback));
-        } finally {
-            mContext.unbindService(connection);
-        }
-    }
-
-    @Test
-    @MediumTest
-    public void testDuplicateFrozenStateChangeCallbackRegistrationConcurrent() throws Exception {
-        if (!BinderProxy.isFrozenStateChangeCallbackSupported()) {
-            return;
-        }
-
-        final CountDownLatch bindLatch = new CountDownLatch(1);
-        ServiceConnection connection =
-                new ServiceConnection() {
-                    @Override
-                    public void onServiceConnected(ComponentName name, IBinder service) {
-                        mRemoteBinder = service;
-                        bindLatch.countDown();
-                    }
-
-                    @Override
-                    public void onServiceDisconnected(ComponentName name) {}
-                };
-
-        int threadCount = 10;
-        int iterationsPerThread = 1000;
-        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
-
-        try {
-            mContext.bindService(
-                    new Intent(mContext, BinderProxyService.class),
-                    connection,
-                    Context.BIND_AUTO_CREATE);
-            if (!bindLatch.await(1000, TimeUnit.MILLISECONDS)) {
-                fail(
-                        "Timed out while binding service: "
-                                + BinderProxyService.class.getSimpleName());
-            }
-
-            IBinder.FrozenStateChangeCallback callback = (who, state) -> {
-            };
-
-            CountDownLatch startLatch = new CountDownLatch(1);
-            CompletableFuture<?>[] futures = new CompletableFuture<?>[threadCount];
-
-            for (int i = 0; i < threadCount; i++) {
-                futures[i] = CompletableFuture.runAsync(() -> {
-                    try {
-                        startLatch.await();
-                        for (int j = 0; j < iterationsPerThread; j++) {
-                            mRemoteBinder.addFrozenStateChangeCallback(Runnable::run, callback);
-                        }
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                }, executor);
-            }
-
-            startLatch.countDown();
-            CompletableFuture.allOf(futures).get(30, TimeUnit.SECONDS);
-
-            // Unregister once, should succeed
-            assertTrue(mRemoteBinder.removeFrozenStateChangeCallback(callback));
-
-            // Unregister again, should fail
-            assertThrows(IllegalArgumentException.class,
-                    () -> mRemoteBinder.removeFrozenStateChangeCallback(callback));
-        } finally {
-            executor.shutdown();
-            mContext.unbindService(connection);
-            mRemoteBinder = null;
         }
     }
 }

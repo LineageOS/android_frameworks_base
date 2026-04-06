@@ -1826,6 +1826,11 @@ static jboolean android_os_BinderProxy_removeFrozenStateChangeCallback(JNIEnv* e
 
         if (err == NO_ERROR || err == DEAD_OBJECT) {
             res = JNI_TRUE;
+        } else {
+            jniThrowException(env, "java/util/NoSuchElementException",
+                              base::StringPrintf("Frozen state change callback does not exist (%s)",
+                                                 statusToString(err).c_str())
+                                      .c_str());
         }
     }
 
