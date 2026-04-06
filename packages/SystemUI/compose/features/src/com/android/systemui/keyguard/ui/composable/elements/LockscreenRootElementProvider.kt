@@ -194,6 +194,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     isUdfpsSupported: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // LINT.IfChange
     Layout(
         content = {
             LockscreenElement(StatusBar)
@@ -203,6 +204,8 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             LockscreenElement(Region.Lower)
             LockscreenElement(SettingsMenu)
         },
+        // LINT.ThenChange(/frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/scene/ui/composable/transitions/FromLockscreenToCommunalTransition.kt)
+
         // Hide the lock screen elements when an overlay is shown above.
         modifier =
             modifier.thenIf(contentScope.isIdleWithOverlay()) {
