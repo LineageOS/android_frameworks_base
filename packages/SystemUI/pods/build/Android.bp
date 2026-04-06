@@ -95,6 +95,7 @@ java_defaults {
         "mockito-kotlin-nodeps",
         "mockito-target-extended-minus-junit4",
         "platform-test-annotations",
+        "testables",
         "truth",
     ],
     visibility: ["//visibility:public"],
