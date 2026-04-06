@@ -73,9 +73,9 @@ public interface DragPositioningCallback {
      * @param displayId the ID of the display where the pointer is currently located
      * @param x x coordinate in window decoration coordinate system of the new pointer location
      * @param y y coordinate in window decoration coordinate system of the new pointer location
-     * @return the updated task bounds
+     * @return the updated task bounds and whether the task is violating size constraints
      */
-    Rect onDragPositioningMove(int displayId, float x, float y);
+    OnDragPositioningResult onDragPositioningMove(int displayId, float x, float y);
 
     /**
      * Called when a drag-resize or drag-move stops.
@@ -86,4 +86,29 @@ public interface DragPositioningCallback {
      * @return the final bounds for the dragged task
      */
     Rect onDragPositioningEnd(int displayId, float x, float y);
+
+    /**
+     * The result of a drag-positioning move.
+     */
+    class OnDragPositioningResult {
+        public final Rect repositionTaskBounds = new Rect();
+        public boolean violatingSizeConstraints = false;
+
+        public OnDragPositioningResult() {}
+
+        public OnDragPositioningResult(Rect repositionTaskBounds) {
+            this.repositionTaskBounds.set(repositionTaskBounds);
+        }
+
+        public OnDragPositioningResult(Rect repositionTaskBounds,
+                boolean violatingSizeConstraints) {
+            this.repositionTaskBounds.set(repositionTaskBounds);
+            this.violatingSizeConstraints = violatingSizeConstraints;
+        }
+
+        public void set(Rect repositionTaskBounds, boolean violatingSizeConstraints) {
+            this.repositionTaskBounds.set(repositionTaskBounds);
+            this.violatingSizeConstraints = violatingSizeConstraints;
+        }
+    }
 }
