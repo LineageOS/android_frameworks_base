@@ -18989,6 +18989,8 @@ package android.graphics {
   }
 
   public abstract static class ImageDecoder.Source {
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public boolean isTrusted();
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public void setTrusted(boolean);
   }
 
   public class ImageFormat {

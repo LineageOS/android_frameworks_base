@@ -251,6 +251,62 @@ public final class ImageDecoder implements AutoCloseable {
 
         int getDensity() { return Bitmap.DENSITY_NONE; }
 
+        private boolean mIsTrusted = false;
+        private boolean mIsTrustedImmutable = false;
+
+        /**
+         *  Specify whether this Source is trusted, allows bypassing the ImageDecoder sandbox.
+         *
+         *  <p>When {@link ImageDecoder#setSandboxEnabled setSandboxEnabled} is used, and a Source
+         *  is marked as trusted, ImageDecoder will bypass the sandbox for this Source. This can be
+         *  used to improve performance for images that the application has already verified are
+         *  safe to decode.</p>
+         *
+         *  <p>If the sandbox is disabled, marking a Source as trusted has no effect. All decodes
+         *  will gracefully bypass the sandbox, no errors will be thrown.</p>
+         *
+         *  <p>By default, assets bundled with the app are treated as trusted while all other
+         *  assests are treated as untrusted.</p>
+         *
+         *  <p>Once a {@link ImageDecoder#decodeBitmap decodeBitmap} or
+         *  {@link ImageDecoder#decodeDrawable decodeDrawable} call has been made on this Source,
+         *  the trusted status becomes immutable and subsequent calls to this method will throw an
+         *  {@link IllegalStateException}.</p>
+         *
+         *  @param trusted whether to trust this Source and bypass the sandbox while decoding.
+         *  @throws IllegalStateException if {@code decodeBitmap} or {@code decodeDrawable} has
+         *  already been called on this Source.
+         */
+        @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+        public void setTrusted(boolean trusted) {
+            synchronized (this) {
+                if (mIsTrustedImmutable) {
+                    throw new IllegalStateException(
+                            "Cannot setTrusted() after decodeBitmap or "
+                            + "decodeDrawable has been called!");
+                }
+                mIsTrusted = trusted;
+            }
+        }
+
+        /**
+         *  Return whether this Source is trusted, which will bypass the sandbox for this Source.
+         *
+         *  @see #setTrusted
+         */
+        @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+        public boolean isTrusted() {
+            synchronized (this) {
+                return mIsTrusted;
+            }
+        }
+
+        final void setTrustedImmutable() {
+            synchronized (this) {
+                mIsTrustedImmutable = true;
+            }
+        }
+
         final int computeDstDensity() {
             Resources res = getResources();
             if (res == null) {
@@ -333,7 +389,7 @@ public final class ImageDecoder implements AutoCloseable {
 
         @Override
         public ImageDecoder createImageDecoder(boolean preferAnimation) throws IOException {
-            if (isSandboxEnabled()) {
+            if (shouldSandbox(this)) {
                 ParcelFileDescriptor pfd = copyToSharedMemory(mData, mOffset, mLength, this);
                 return createFromParcelFileDescriptor(pfd, 0, mLength, preferAnimation, this, true);
             }
@@ -357,7 +413,7 @@ public final class ImageDecoder implements AutoCloseable {
 
         @Override
         public ImageDecoder createImageDecoder(boolean preferAnimation) throws IOException {
-            if (isSandboxEnabled()) {
+            if (shouldSandbox(this)) {
                 ParcelFileDescriptor pfd = copyToSharedMemory(mBuffer, this);
                 return createFromParcelFileDescriptor(pfd, 0, mLength, preferAnimation, this, true);
             }
@@ -434,7 +490,7 @@ public final class ImageDecoder implements AutoCloseable {
     @NonNull
     private static ImageDecoder createFromFile(@NonNull File file,
             boolean preferAnimation, @NonNull Source source) throws IOException {
-        if (isSandboxEnabled()) {
+        if (shouldSandbox(source)) {
             ParcelFileDescriptor pfd = ParcelFileDescriptor.open(file,
                     ParcelFileDescriptor.MODE_READ_ONLY);
             try {
@@ -474,7 +530,7 @@ public final class ImageDecoder implements AutoCloseable {
         ParcelFileDescriptor pfd = null;
         byte[] storage = null;
         try {
-            if (isSandboxEnabled()) {
+            if (shouldSandbox(source)) {
                 pfd = copyToSharedMemory(is, source);
                 decoder = createFromParcelFileDescriptor(pfd, 0, pfd.getStatSize(), preferAnimation,
                                                          source, true);
@@ -514,7 +570,7 @@ public final class ImageDecoder implements AutoCloseable {
 
         ImageDecoder decoder = null;
         try {
-            if (isSandboxEnabled()) {
+            if (shouldSandbox(source)) {
                 decoder = createRemoteImageDecoder(pfd, offset, length, preferAnimation, source);
             } else {
                 decoder = nCreate(fd, length, preferAnimation, source);
@@ -545,7 +601,7 @@ public final class ImageDecoder implements AutoCloseable {
             long offset = assetFd.getStartOffset();
             long length = assetFd.getDeclaredLength();
             Os.lseek(fd, offset, SEEK_SET);
-            if (isSandboxEnabled()) {
+            if (shouldSandbox(source)) {
                 decoder = createFromParcelFileDescriptor(assetFd.getParcelFileDescriptor(), offset,
                                                          length, preferAnimation, source, false);
             } else {
@@ -625,6 +681,7 @@ public final class ImageDecoder implements AutoCloseable {
             } else {
                 mDensity = Bitmap.DENSITY_NONE;
             }
+            setTrusted(true);
         }
 
         private AssetInputStream mAssetInputStream;
@@ -714,6 +771,7 @@ public final class ImageDecoder implements AutoCloseable {
             mResources = res;
             mResId = resId;
             mResDensity = Bitmap.DENSITY_NONE;
+            setTrusted(true);
         }
 
         final Resources mResources;
@@ -734,7 +792,7 @@ public final class ImageDecoder implements AutoCloseable {
         @Override
         public ImageDecoder createImageDecoder(boolean preferAnimation) throws IOException {
             TypedValue value = new TypedValue();
-            if (shouldSandbox()) {
+            if (shouldSandbox(this)) {
                 try {
                     mResources.getValue(mResId, value, true);
                     synchronized (mLock) {
@@ -790,7 +848,7 @@ public final class ImageDecoder implements AutoCloseable {
     private static ImageDecoder createFromAsset(AssetInputStream ais,
             boolean preferAnimation, Source source) throws IOException {
 
-        if (isSandboxEnabled()) {
+        if (shouldSandbox(source)) {
             return createFromStream(ais, true, preferAnimation, source);
         }
 
@@ -814,6 +872,7 @@ public final class ImageDecoder implements AutoCloseable {
         AssetSource(@NonNull AssetManager assets, @NonNull String fileName) {
             mAssets = assets;
             mFileName = fileName;
+            setTrusted(true);
         }
 
         private final AssetManager mAssets;
@@ -821,7 +880,7 @@ public final class ImageDecoder implements AutoCloseable {
 
         @Override
         public ImageDecoder createImageDecoder(boolean preferAnimation) throws IOException {
-            if (isSandboxEnabled()) {
+            if (shouldSandbox(this)) {
                 try {
                     // openFd throws exception if asset is compressed
                     AssetFileDescriptor afd = mAssets.openFd(mFileName);
@@ -2425,6 +2484,7 @@ public final class ImageDecoder implements AutoCloseable {
     private static Drawable decodeDrawableImpl(@NonNull Source src,
             @Nullable OnHeaderDecodedListener listener) throws IOException {
         Trace.traceBegin(Trace.TRACE_TAG_RESOURCES, "ImageDecoder#decodeDrawable");
+        src.setTrustedImmutable();
         try (ImageDecoder decoder = src.createImageDecoder(true /*preferAnimation*/)) {
             decoder.mSource = src;
             decoder.callHeaderDecoded(listener, src);
@@ -2537,6 +2597,7 @@ public final class ImageDecoder implements AutoCloseable {
     private static Bitmap decodeBitmapImpl(@NonNull Source src,
             @Nullable OnHeaderDecodedListener listener) throws IOException {
         Trace.traceBegin(Trace.TRACE_TAG_RESOURCES, "ImageDecoder#decodeBitmap");
+        src.setTrustedImmutable();
         try (ImageDecoder decoder = src.createImageDecoder(false /*preferAnimation*/)) {
             decoder.mSource = src;
             decoder.callHeaderDecoded(listener, src);
@@ -2711,6 +2772,9 @@ public final class ImageDecoder implements AutoCloseable {
      * only prevent future decode requests from routing to the sandbox. Re-enabling the sandbox
      * will resume routing to the sandbox.
      *
+     * Note: trusted assets bypass the sandboxing even when sandboxing is enabled, see
+     * {@link #setTrusted} for more details.
+     *
      * @throws IOException if the sandbox service could not be enabled when requested.
      */
     @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
@@ -2791,6 +2855,16 @@ public final class ImageDecoder implements AutoCloseable {
      */
     @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
     public static boolean isSandboxEnabled() {
+        synchronized (sSandboxLock) {
+            return sSandboxEnabled;
+        }
+    }
+
+    private static boolean shouldSandbox(@Nullable Source source) throws IOException {
+        if (source != null && source.isTrusted()) {
+            return false;
+        }
+
         synchronized (sSandboxLock) {
             return sSandboxEnabled;
         }
