@@ -331,9 +331,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     @MainThread
     public void registerActivationChangedListener(
             MagnificationActivationChangedListener listener) {
-        if (com.android.systemui.Flags.floatingMenuMagnificationStatus()) {
-            mEnabledListeners.add(listener);
-        }
+        mEnabledListeners.add(listener);
     }
 
     /**
@@ -347,9 +345,6 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     }
 
     private void notifyEnabledListeners(int displayId) {
-        if (!com.android.systemui.Flags.floatingMenuMagnificationStatus()) {
-            return;
-        }
         for (MagnificationActivationChangedListener listener : mEnabledListeners) {
             listener.onActivationChanged(displayId);
         }

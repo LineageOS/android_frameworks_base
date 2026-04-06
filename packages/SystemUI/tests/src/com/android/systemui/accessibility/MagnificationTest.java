@@ -45,8 +45,6 @@ import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.view.Display;
 import android.view.IWindowManager;
@@ -60,7 +58,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.systemui.Flags;
 import com.android.systemui.LauncherProxyService;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.model.SysUiState;
@@ -457,7 +454,6 @@ public class MagnificationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
     public void onFullscreenMagnification_notifiesListener() {
         mInstrumentation.runOnMainSync(() -> {
             mMagnification.registerActivationChangedListener(mEnabledListener);
@@ -469,19 +465,6 @@ public class MagnificationTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
-    public void onFullscreenMagnification_flagOff_doesNotNotifyListener() {
-        mInstrumentation.runOnMainSync(() -> {
-            mMagnification.registerActivationChangedListener(mEnabledListener);
-            mMagnification.onFullscreenMagnificationActivationChanged(mContext.getDisplayId(),
-                    true);
-        });
-
-        verify(mEnabledListener, never()).onActivationChanged(mContext.getDisplayId());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
     public void onWindowMagnification_notifiesListener() {
         mInstrumentation.runOnMainSync(() -> {
             mMagnification.registerActivationChangedListener(mEnabledListener);
@@ -490,18 +473,6 @@ public class MagnificationTest extends SysuiTestCase {
         });
 
         verify(mEnabledListener).onActivationChanged(mContext.getDisplayId());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
-    public void onWindowMagnification_flagOff_doesNotnotifyListener() {
-        mInstrumentation.runOnMainSync(() -> {
-            mMagnification.registerActivationChangedListener(mEnabledListener);
-            mMagnification.enableWindowMagnification(mContext.getDisplayId(),
-                    SCALE, CENTER_X, CENTER_Y, OFFSET_X, OFFSET_Y, mAnimationCallback);
-        });
-
-        verify(mEnabledListener, never()).onActivationChanged(mContext.getDisplayId());
     }
 
     private static class FakeSupplier<T> extends DisplayIdIndexSupplier<T> {

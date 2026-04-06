@@ -27,7 +27,6 @@ import static org.mockito.Mockito.when;
 import android.content.ComponentName;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.view.LayoutInflater;
@@ -38,7 +37,6 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.accessibility.dialog.AccessibilityTarget;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager.ConnectionStatus;
-import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.accessibility.Magnification;
 import com.android.systemui.accessibility.floatingmenu.AccessibilityTargetAdapter.ViewHolder;
@@ -199,20 +197,6 @@ public class AccessibilityTargetAdapterTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
-    public void magnificationActivated_flagOff_magnificationTargetStateDescriptionUnchanged() {
-        when(mAccessibilityTarget.getId())
-                .thenReturn(MAGNIFICATION_CONTROLLER_NAME);
-        when(mMagnification.isAnyMagnificationActivated(
-                mContext.getDisplayId())).thenReturn(true);
-
-        mAdapter.onBindViewHolder(mViewHolder, 0);
-
-        assertThat(mViewHolder.itemView.getStateDescription()).isNull();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
     public void magnificationActivated_magnificationTargetMatchesStateDescription() {
         when(mAccessibilityTarget.getId())
                 .thenReturn(MAGNIFICATION_CONTROLLER_NAME);
@@ -227,7 +211,6 @@ public class AccessibilityTargetAdapterTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS)
     public void magnificationDeactivated_magnificationTargetMatchesStateDescription() {
         when(mAccessibilityTarget.getId())
                 .thenReturn(MAGNIFICATION_CONTROLLER_NAME);

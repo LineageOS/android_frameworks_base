@@ -39,7 +39,6 @@ import com.android.internal.accessibility.common.ShortcutConstants.Accessibility
 import com.android.internal.accessibility.dialog.AccessibilityTarget;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager.ConnectionStatus;
-import com.android.systemui.Flags;
 import com.android.systemui.accessibility.Magnification;
 import com.android.systemui.accessibility.floatingmenu.AccessibilityTargetAdapter.ViewHolder;
 import com.android.systemui.accessibility.hearingaid.HearingDeviceStatusDrawableInfo;
@@ -105,9 +104,7 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
     }
 
     void show() {
-        if (Flags.floatingMenuMagnificationStatus()) {
-            mMagnification.registerActivationChangedListener(mMagnificationEnabledListener);
-        }
+        mMagnification.registerActivationChangedListener(mMagnificationEnabledListener);
     }
 
     void hide() {
@@ -165,8 +162,7 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
         });
         holder.itemView.setContentDescription(target.getLabel());
 
-        if (Flags.floatingMenuMagnificationStatus()
-                && MAGNIFICATION_CONTROLLER_NAME.equals(target.getId())) {
+        if (MAGNIFICATION_CONTROLLER_NAME.equals(target.getId())) {
             final int statusResId =
                     mMagnification.isAnyMagnificationActivated(mContext.getDisplayId())
                             ? com.android.internal.R.string
