@@ -3403,9 +3403,10 @@ public class MediaQualityService extends SystemService {
         String[] arr = mPictureProfileAdjListener.splitNameAndStatus(pictureProfileName);
         String profileName = arr[0];
         String profileStatus = arr[1];
-        return profileName.equals(PictureProfile.NAME_DEFAULT)
-                && (MediaQualityUtils.isValidStreamStatus(profileStatus)
-                || profileStatus.isEmpty());
+        boolean isBaseStatus = profileStatus.isEmpty()
+                || profileStatus.equals(PictureProfile.STATUS_SDR);
+
+        return profileName.equals(PictureProfile.NAME_DEFAULT) && isBaseStatus;
     }
 
     private boolean hasGlobalPictureQualityServicePermission(int uid, int pid) {
