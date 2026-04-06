@@ -73,7 +73,9 @@ import com.android.server.LocalServices;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -169,6 +171,7 @@ class VirtualInputDeviceController {
                     InputDeviceDescriptor.TYPE_KEYBOARD, deviceName, vendorId,
                     productId, deviceToken, displayId, phys, viewBehaviorConfig,
                     () -> mNativeWrapper.openUinputKeyboard(deviceName, vendorId, productId, phys));
+            device.addCleanupTask(() -> mService.removeKeyboardLayoutAssociation(phys));
             return new VirtualKeyboardDevice(device);
         } catch (DeviceCreationException e) {
             mService.removeKeyboardLayoutAssociation(phys);
@@ -272,31 +275,10 @@ class VirtualInputDeviceController {
 
     void unregisterInputDevice(@NonNull IBinder token) {
         synchronized (mLock) {
-            final InputDeviceDescriptor inputDeviceDescriptor = mInputDeviceDescriptors.remove(
-                    token);
-            if (inputDeviceDescriptor == null) {
-                Slog.w(TAG, "Could not unregister input device for given token.");
-            } else {
-                Binder.withCleanCallingIdentity(
-                        () -> closeInputDeviceDescriptorLocked(token, inputDeviceDescriptor));
+            var inputDeviceDescriptor = mInputDeviceDescriptors.get(token);
+            if (inputDeviceDescriptor != null) {
+                Binder.withCleanCallingIdentity(inputDeviceDescriptor::close);
             }
-        }
-    }
-
-    @GuardedBy("mLock")
-    private void closeInputDeviceDescriptorLocked(IBinder token,
-            InputDeviceDescriptor inputDeviceDescriptor) {
-        token.unlinkToDeath(inputDeviceDescriptor.getDeathRecipient(), /* flags= */ 0);
-        mNativeWrapper.closeUinput(inputDeviceDescriptor.getNativePointerLocked());
-        String phys = inputDeviceDescriptor.getPhys();
-        mService.removeUniqueIdAssociationByPort(phys);
-        if (disableSettingsForVirtualDevices()) {
-            mService.removeVirtualDevice(phys);
-        }
-        mService.unsetConfigurationOverride(phys);
-
-        if (inputDeviceDescriptor.getType() == InputDeviceDescriptor.TYPE_KEYBOARD) {
-            mService.removeKeyboardLayoutAssociation(phys);
         }
     }
 
@@ -499,6 +481,11 @@ class VirtualInputDeviceController {
         }
     }
 
+    private interface CleanupTask extends AutoCloseable {
+        @Override
+        void close();
+    }
+
     private static final class InputDeviceDescriptor {
 
         static final int TYPE_KEYBOARD = 1;
@@ -525,13 +512,11 @@ class VirtualInputDeviceController {
 
         private static final AtomicLong sNextCreationOrderNumber = new AtomicLong(1);
 
-        private final VirtualInputDeviceController mController;
 
         // Pointer to the native input device object.
         @GuardedBy("mReadWriteLock")
         private long mPtr;
         private final ReadWriteLock mReadWriteLock = new ReentrantReadWriteLock(true);
-        private final IBinder.DeathRecipient mDeathRecipient;
         private final @Type int mType;
         private final int mDisplayId;
         private final String mPhys;
@@ -545,19 +530,19 @@ class VirtualInputDeviceController {
         private final long mCreationOrderNumber;
         // Token from the creator of this device.
         private final IBinder mToken;
+        // The stack of commands to run to clean up when this device is closed.
+        private final List<CleanupTask> mCleanupStack;
 
-        InputDeviceDescriptor(VirtualInputDeviceController controller, long ptr,
-                IBinder.DeathRecipient deathRecipient, @Type int type, int displayId, String phys,
-                String name, int inputDeviceId, IBinder token) {
-            mController = controller;
+        InputDeviceDescriptor(long ptr, @Type int type, int displayId, String phys, String name,
+                int inputDeviceId, IBinder token, List<CleanupTask> cleanupStack) {
             mPtr = ptr;
-            mDeathRecipient = deathRecipient;
             mType = type;
             mDisplayId = displayId;
             mPhys = phys;
             mName = name;
             mInputDeviceId = inputDeviceId;
             mToken = token;
+            mCleanupStack = cleanupStack;
             mCreationOrderNumber = sNextCreationOrderNumber.getAndIncrement();
         }
 
@@ -569,14 +554,6 @@ class VirtualInputDeviceController {
             return mType;
         }
 
-        boolean isMouse() {
-            return mType == TYPE_MOUSE;
-        }
-
-        IBinder.DeathRecipient getDeathRecipient() {
-            return mDeathRecipient;
-        }
-
         long getCreationOrderNumber() {
             return mCreationOrderNumber;
         }
@@ -585,16 +562,24 @@ class VirtualInputDeviceController {
             return mPhys;
         }
 
+        void addCleanupTask(CleanupTask item) {
+            mCleanupStack.add(item);
+        }
+
         void close() {
             mReadWriteLock.writeLock().lock();
             try {
                 if (isClosedLocked()) {
                     return;
                 }
-                mController.unregisterInputDevice(mToken);
                 mPtr = 0;
             } finally {
                 mReadWriteLock.writeLock().unlock();
+            }
+
+            // Run cleanup stack in reverse order
+            for (int i = mCleanupStack.size() - 1; i >= 0; i--) {
+                mCleanupStack.get(i).close();
             }
         }
 
@@ -628,7 +613,10 @@ class VirtualInputDeviceController {
                     + " name=" + mName
                     + " associatedDisplayId=" + mDisplayId
                     + " type=" + mType
-                    + " phys=" + mPhys + ")";
+                    + " phys=" + mPhys
+                    + " inputDeviceId=" + mInputDeviceId
+                    + " token=" + mToken
+                    + ")";
         }
     }
 
@@ -778,39 +766,44 @@ class VirtualInputDeviceController {
 
         final long ptr;
         final BinderDeathRecipient binderDeathRecipient;
-
         final int inputDeviceId;
 
-        if (displayId == Display.INVALID_DISPLAY) {
-            if (!hasAnyPermission("createDeviceInternal",
-                    Manifest.permission.INJECT_KEY_EVENTS, Manifest.permission.INJECT_EVENTS)) {
-                throw new SecurityException(
-                        "Creating a virtual keyboard without a display ID requires the caller  "
-                                + "to have the INJECT_KEY_EVENTS or INJECT_EVENTS permission.");
-            }
-        } else {
-            setUniqueIdAssociation(displayId, phys);
-        }
+        List<CleanupTask> cleanupStack = new ArrayList<>();
 
-        final String deviceType = type == InputDeviceDescriptor.TYPE_NAVIGATION_TOUCHPAD
-                ? NAVIGATION_TOUCHPAD_DEVICE_TYPE : null;
-        setDeviceConfiguration(phys, deviceType, viewBehaviorConfig);
-
-        if (disableSettingsForVirtualDevices()) {
-            mService.addVirtualDevice(phys);
-        }
-        try (WaitForDevice waiter = new WaitForDevice(phys, deviceName, vendorId, productId,
-                displayId)) {
-            ptr = deviceOpener.get();
-            // See INVALID_PTR in libs/input/VirtualInputDevice.cpp.
-            if (ptr == 0) {
-                throw new DeviceCreationException(
-                        "A native error occurred when creating virtual input device: "
-                                + deviceName);
+        try {
+            if (displayId == Display.INVALID_DISPLAY) {
+                if (!hasAnyPermission("createDeviceInternal",
+                        Manifest.permission.INJECT_KEY_EVENTS, Manifest.permission.INJECT_EVENTS)) {
+                    throw new SecurityException(
+                            "Creating a virtual keyboard without a display ID requires the caller  "
+                                    + "to have the INJECT_KEY_EVENTS or INJECT_EVENTS permission.");
+                }
+            } else {
+                setUniqueIdAssociation(displayId, phys);
+                cleanupStack.add(() -> mService.removeUniqueIdAssociationByPort(phys));
             }
-            // The pointer to the native input device is valid from here, so ensure that all
-            // failures close the device after this point.
-            try {
+
+            final String deviceType = type == InputDeviceDescriptor.TYPE_NAVIGATION_TOUCHPAD
+                    ? NAVIGATION_TOUCHPAD_DEVICE_TYPE : null;
+            setDeviceConfiguration(phys, deviceType, viewBehaviorConfig);
+            cleanupStack.add(() -> mService.unsetConfigurationOverride(phys));
+
+            if (disableSettingsForVirtualDevices()) {
+                mService.addVirtualDevice(phys);
+                cleanupStack.add(() -> mService.removeVirtualDevice(phys));
+            }
+
+            try (WaitForDevice waiter = new WaitForDevice(phys, deviceName, vendorId, productId,
+                    displayId)) {
+                ptr = deviceOpener.get();
+                // See INVALID_PTR in libs/input/VirtualInputDevice.cpp.
+                if (ptr == 0) {
+                    throw new DeviceCreationException(
+                            "A native error occurred when creating virtual input device: "
+                                    + deviceName);
+                }
+                cleanupStack.add(() -> mNativeWrapper.closeUinput(ptr));
+
                 inputDeviceId = waiter.waitForDeviceCreation();
 
                 binderDeathRecipient = new BinderDeathRecipient(deviceToken);
@@ -820,29 +813,38 @@ class VirtualInputDeviceController {
                     throw new DeviceCreationException(
                             "Client died before virtual input device could be created.", e);
                 }
-            } catch (DeviceCreationException e) {
-                mNativeWrapper.closeUinput(ptr);
-                throw e;
+                cleanupStack.add(() -> deviceToken.unlinkToDeath(binderDeathRecipient, 0));
             }
 
-            InputDeviceDescriptor device = new InputDeviceDescriptor(this, ptr,
-                binderDeathRecipient, type, displayId, phys, deviceName, inputDeviceId,
-                deviceToken);
+            InputDeviceDescriptor device = new InputDeviceDescriptor(ptr, type, displayId, phys,
+                    deviceName, inputDeviceId, deviceToken, cleanupStack);
             synchronized (mLock) {
                 if (mInputDeviceDescriptors.containsKey(deviceToken)) {
                     throw new DeviceCreationException("Cannot create new virtual input device "
-                        + "with an existing token.");
+                            + "with an existing token.");
                 }
                 mInputDeviceDescriptors.put(deviceToken, device);
             }
+            cleanupStack.add(() -> {
+                synchronized (mLock) {
+                    if (mInputDeviceDescriptors.remove(deviceToken) == null) {
+                        throw new IllegalStateException(
+                                "Failed to remove virtual input device with token: " + deviceToken);
+                    }
+                }
+            });
+
             return device;
-        } catch (DeviceCreationException e) {
-            mService.removeUniqueIdAssociationByPort(phys);
-            mService.unsetConfigurationOverride(phys);
-            if (disableSettingsForVirtualDevices()) {
-                mService.removeVirtualDevice(phys);
+        } catch (Exception e) {
+            // Run cleanup stack in reverse order
+            for (int i = cleanupStack.size() - 1; i >= 0; i--) {
+                cleanupStack.get(i).close();
             }
-            throw e;
+            if (e instanceof DeviceCreationException) {
+                throw (DeviceCreationException) e;
+            } else {
+                throw new DeviceCreationException("Failed to create device", e);
+            }
         }
     }
 
@@ -880,7 +882,7 @@ class VirtualInputDeviceController {
         @EnforcePermission(Manifest.permission.INJECT_EVENTS)
         public void close() {
             close_enforcePermission();
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @Override
@@ -961,7 +963,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
@@ -994,7 +996,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
@@ -1032,7 +1034,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
@@ -1065,7 +1067,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
@@ -1103,7 +1105,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
@@ -1175,7 +1177,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
@@ -1207,7 +1209,7 @@ class VirtualInputDeviceController {
         @RequiresNoPermission
         @Override
         public void close() {
-            mDevice.close();
+            Binder.withCleanCallingIdentity(mDevice::close);
         }
 
         @RequiresNoPermission
