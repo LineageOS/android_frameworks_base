@@ -24,6 +24,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.applicationContext
 import android.content.mockContentResolver
+import android.os.UserManager
+import android.os.userManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,4 +42,6 @@ class FakePerUserServicesRepository(kosmos: Kosmos) : PerUserServicesRepository 
         mutableStateOf(kosmos.notificationManager)
 
     override var peopleManager: IPeopleManager? by mutableStateOf(kosmos.mockIPeopleManager)
+
+    override val userManager: UserManager? by mutableStateOf(kosmos.userManager)
 }

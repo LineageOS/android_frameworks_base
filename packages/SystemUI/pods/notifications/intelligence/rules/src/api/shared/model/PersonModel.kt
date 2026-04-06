@@ -46,7 +46,7 @@ sealed interface PersonModel {
         /** The main icon representing this conversation partner. */
         val avatarIcon: Icon,
         /** Information about the app this conversation is in. */
-        val app: AppModel,
+        val app: AppModel?,
     ) : PersonModel
 }
 

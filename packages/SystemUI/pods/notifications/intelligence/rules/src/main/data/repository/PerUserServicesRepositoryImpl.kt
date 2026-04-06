@@ -21,6 +21,7 @@ import android.app.people.IPeopleManager
 import android.content.ContentResolver
 import android.content.Context
 import android.os.ServiceManager
+import android.os.UserManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,6 +44,7 @@ constructor(
     private val userRepository: UserRepository,
     startingNotificationManager: NotificationManager,
     startingPeopleManager: IPeopleManager?,
+    startingUserManager: UserManager,
 ) : PerUserServicesRepository, CoreStartable {
 
     override var currentUserContext by mutableStateOf(applicationContext)
@@ -56,6 +58,9 @@ constructor(
         private set
 
     override var peopleManager by mutableStateOf(startingPeopleManager)
+        private set
+
+    override var userManager by mutableStateOf<UserManager?>(startingUserManager)
         private set
 
     override fun start() {
@@ -78,6 +83,7 @@ constructor(
                     IPeopleManager.Stub.asInterface(
                         ServiceManager.getService(Context.PEOPLE_SERVICE)
                     )
+                userManager = userContext.getSystemService(UserManager::class.java)
             }
         }
     }

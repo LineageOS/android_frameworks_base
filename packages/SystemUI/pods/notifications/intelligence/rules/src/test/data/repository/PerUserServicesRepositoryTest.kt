@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.applicationContext
 import android.content.pm.UserInfo
 import android.os.UserHandle
+import android.os.userManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,6 +56,7 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
                 fakeUserRepository,
                 startingNotificationManager = notificationManager,
                 startingPeopleManager = mockIPeopleManager,
+                startingUserManager = userManager,
             )
         }
 
@@ -66,6 +68,7 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
 
             val startingNotificationManager = notificationManager
             val startingPeopleManager = mockIPeopleManager
+            val startingUserManager = userManager
 
             val newUserMockContext = mock<Context>()
             val newUserMockContentResolver = mock<ContentResolver>()
@@ -81,6 +84,7 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
             assertThat(underTest.contentResolver).isEqualTo(newUserMockContentResolver)
             assertThat(underTest.notificationManager).isNotEqualTo(startingNotificationManager)
             assertThat(underTest.peopleManager).isNotEqualTo(startingPeopleManager)
+            assertThat(underTest.userManager).isNotEqualTo(startingUserManager)
         }
 
     @Test
@@ -93,6 +97,7 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
             assertThat(underTest.contentResolver).isEqualTo(applicationContext.contentResolver)
             assertThat(underTest.notificationManager).isEqualTo(notificationManager)
             assertThat(underTest.peopleManager).isEqualTo(mockIPeopleManager)
+            assertThat(underTest.userManager).isEqualTo(userManager)
 
             fakeUserRepository.selectedUser.value =
                 SelectedUserModel(
@@ -105,5 +110,6 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
             assertThat(underTest.contentResolver).isEqualTo(applicationContext.contentResolver)
             assertThat(underTest.notificationManager).isEqualTo(notificationManager)
             assertThat(underTest.peopleManager).isEqualTo(mockIPeopleManager)
+            assertThat(underTest.userManager).isEqualTo(userManager)
         }
 }

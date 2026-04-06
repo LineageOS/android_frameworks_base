@@ -17,10 +17,10 @@
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
 import android.content.Context
-import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 
 /** Interactor for information about installed apps. */
-public interface InstalledAppsInteractor {
+interface InstalledAppsInteractor {
     /** Fetches all apps installed on the device. */
-    public suspend fun fetchInstalledApps(context: Context): List<AppModel>
+    suspend fun fetchInstalledApps(context: Context): InstalledAppsModel
 }

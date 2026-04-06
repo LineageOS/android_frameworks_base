@@ -2777,6 +2777,11 @@
     <!-- Subtitle explaining that a particular person is a contact. -->
     <string name="notification_rules_contact" translatable="false">Contact</string>
 
+    <!-- Label for a tab showing items from the user's personal profile. -->
+    <string name="notification_rules_personal_profile" translatable="false">Personal</string>
+    <!-- Label for a tab showing items from the user's work profile. -->
+    <string name="notification_rules_work_profile" translatable="false">Work</string>
+
     <!-- Default title for a bundle that will group multiple notifications together. -->
     <string name="notification_rules_default_bundle_title" translatable="false">Notification Organizer</string>
 

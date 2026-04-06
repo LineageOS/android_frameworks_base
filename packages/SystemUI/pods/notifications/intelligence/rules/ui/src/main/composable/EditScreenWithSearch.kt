@@ -16,13 +16,23 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -39,11 +49,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastForEachIndexed
 import com.android.systemui.res.R
 import kotlinx.coroutines.launch
+
+/** Represents search results that should be shown in a tab with the given [title]. */
+data class SearchResultsPage<T>(@StringRes val title: Int, val results: List<T>)
 
 /**
  * A generic composable supporting an edit screen for a particular type [T]. The screen shows the
@@ -63,8 +78,8 @@ fun <T> EditScreenWithSearch(
     initialSelection: List<T>,
     onSelectionSaved: (List<T>) -> Unit,
     onDismissRequest: () -> Unit,
-    allSearchResults: List<T>? = null,
-    fetchSearchResults: suspend (query: String) -> List<T>?,
+    allSearchResults: List<SearchResultsPage<T>>? = null,
+    fetchSearchResults: suspend (query: String) -> List<SearchResultsPage<T>>?,
     sortKey: (T) -> String,
     uniqueId: (T) -> Any,
     icon: @Composable (T) -> Unit,
@@ -75,10 +90,14 @@ fun <T> EditScreenWithSearch(
 
     val searchBarState = rememberSearchBarState()
     val textFieldState = rememberTextFieldState()
-    val searchResults: List<T>? by
-        // allSearchResults might change from null to non-null when results are loaded, so
+    val searchResults: List<SearchResultsPage<T>>? by
+        // `allSearchResults` might change from null to non-null when results are loaded, so
         // `searchResults` should be re-calculated when that value changes.
-        produceState<List<T>?>(emptyList(), textFieldState.text, allSearchResults) {
+        produceState<List<SearchResultsPage<T>>?>(
+            emptyList(),
+            textFieldState.text,
+            allSearchResults,
+        ) {
             value = fetchSearchResults(textFieldState.text.toString())
         }
     val inputField =
@@ -114,15 +133,18 @@ fun <T> EditScreenWithSearch(
             Box {
                 val currentSearchResults = searchResults
                 if (currentSearchResults != null) {
-                    SearchResults(
-                        searchResults = currentSearchResults,
-                        selectionHandler = selectionHandler,
-                        currentSelection = currentSelection,
-                        uniqueId = uniqueId,
-                        icon = icon,
-                        itemTitle = itemTitle,
-                        itemSubtitle = itemSubtitle,
-                    )
+                    if (currentSearchResults.isNotEmpty()) {
+                        SearchResults(
+                            searchResults = currentSearchResults,
+                            selectionHandler = selectionHandler,
+                            currentSelection = currentSelection,
+                            uniqueId = uniqueId,
+                            icon = icon,
+                            itemTitle = itemTitle,
+                            itemSubtitle = itemSubtitle,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                    }
                 } else {
                     LoadingIcon(Modifier.fillMaxSize())
                 }
@@ -140,12 +162,135 @@ fun <T> EditScreenWithSearch(
     }
 }
 
+@Composable
+private fun <T> SearchResults(
+    searchResults: List<SearchResultsPage<T>>,
+    selectionHandler: SelectionHandler<T>,
+    currentSelection: List<T>,
+    uniqueId: (T) -> Any,
+    icon: @Composable (T) -> Unit,
+    itemTitle: (T) -> String,
+    itemSubtitle: (@Composable (T) -> String)?,
+    modifier: Modifier = Modifier,
+) {
+    check(searchResults.isNotEmpty())
+    if (searchResults.size == 1) {
+        SinglePageSearchResults(
+            searchResults[0].results,
+            selectionHandler,
+            currentSelection,
+            uniqueId,
+            icon,
+            itemTitle,
+            itemSubtitle,
+            modifier = modifier,
+        )
+    } else {
+        MultiPageSearchResults(
+            searchResults,
+            selectionHandler,
+            currentSelection,
+            uniqueId,
+            icon,
+            itemTitle,
+            itemSubtitle,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun <T> MultiPageSearchResults(
+    searchResults: List<SearchResultsPage<T>>,
+    selectionHandler: SelectionHandler<T>,
+    currentSelection: List<T>,
+    uniqueId: (T) -> Any,
+    icon: @Composable (T) -> Unit,
+    itemTitle: (T) -> String,
+    itemSubtitle: (@Composable (T) -> String)?,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(pageCount = { searchResults.size })
+
+    Column(modifier = modifier) {
+        SearchResultsHeaderButtons(
+            searchResults = searchResults,
+            onClick = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            isSelected = { index -> pagerState.currentPage == index },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+
+        HorizontalPager(state = pagerState) { page ->
+            SinglePageSearchResults(
+                searchResults[page].results,
+                selectionHandler,
+                currentSelection,
+                uniqueId,
+                icon,
+                itemTitle,
+                itemSubtitle,
+            )
+        }
+    }
+}
+
+/** Renders buttons to toggle between the different search result pages. */
+@Composable
+private fun <T> SearchResultsHeaderButtons(
+    searchResults: List<SearchResultsPage<T>>,
+    onClick: (index: Int) -> Unit,
+    isSelected: (index: Int) -> Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        searchResults.fastForEachIndexed { i, searchResultHeader ->
+            SearchResultHeaderButton(
+                onClick = { onClick(i) },
+                textResource = searchResultHeader.title,
+                isSelected = isSelected(i),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SearchResultHeaderButton(
+    onClick: () -> Unit,
+    @StringRes textResource: Int,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .height(40.dp)
+            .weight(1f)
+            .clip(MaterialTheme.shapes.small)
+            .background(
+                color =
+                    if (isSelected) {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    }
+            )
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            stringResource(textResource),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+}
+
 /**
  * Renders the current search results with affordances to add or remove items from the selection.
  */
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun <T> SearchResults(
+private fun <T> SinglePageSearchResults(
     searchResults: List<T>,
     selectionHandler: SelectionHandler<T>,
     currentSelection: List<T>,
@@ -153,11 +298,12 @@ private fun <T> SearchResults(
     icon: @Composable (T) -> Unit,
     itemTitle: (T) -> String,
     itemSubtitle: (@Composable (T) -> String)?,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         // fillMaxSize ensures that the FloatingSaveButton is always at the bottom.
-        modifier = Modifier.fillMaxSize().padding(top = 8.dp),
+        modifier = modifier.fillMaxSize().padding(top = 8.dp),
     ) {
         item(key = "Search results") {
             Text(

@@ -18,12 +18,15 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.content.Context
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 
 /** A repository to fetch installed app information for notification rules. */
 interface InstalledAppsRepository {
-    /** Returns the app associated with the given [uid], or null if it couldn't be found. */
-    suspend fun lookupApp(uid: Int, context: Context): AppModel?
+    /**
+     * Returns all apps associated with the given [uid], or an empty list if no apps could be found.
+     */
+    suspend fun lookupApp(uid: Int, context: Context): List<AppModel>
 
     /** Fetches all apps installed on the device for the current user. */
-    suspend fun fetchInstalledApps(context: Context): List<AppModel>
+    suspend fun fetchInstalledApps(context: Context): InstalledAppsModel
 }
