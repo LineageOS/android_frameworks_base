@@ -1533,7 +1533,12 @@ class AppIdPermissionPolicy : SchemePolicy() {
                     permissionName,
                 )
             packageState.isSystemExt ->
-                permissionAllowlist.getSystemExtSignatureAppAllowlistState(
+                apexModuleName?.let {
+                    permissionAllowlist.getApexSignatureAppAllowlistState(
+                        packageName,
+                        permissionName,
+                    )
+                } ?: permissionAllowlist.getSystemExtSignatureAppAllowlistState(
                     packageName,
                     permissionName,
                 )
@@ -1645,8 +1650,7 @@ class AppIdPermissionPolicy : SchemePolicy() {
             }
         val apexModuleName = packageState.apexModuleName
         return if (
-            apexModuleName != null &&
-                !(packageState.isVendor || packageState.isOdm || packageState.isSystemExt)
+            apexModuleName != null && !(packageState.isVendor || packageState.isOdm)
         ) {
             if (nonApexAllowlistState != null) {
                 // TODO(andreionea): Remove check as soon as all apk-in-apex
