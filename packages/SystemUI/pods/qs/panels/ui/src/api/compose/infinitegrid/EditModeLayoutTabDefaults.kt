@@ -74,7 +74,7 @@ object EditModeLayoutTabDefaults {
                     .padding(16.dp),
         ) {
             // TODO(b/485262315): Use resource
-            Text("Media")
+            Text("Media", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Spacer(Modifier.weight(1f))
 

@@ -19,6 +19,6 @@ package com.android.systemui.qs.panels.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 
-val Kosmos.editModeTabViewModelImpl: EditModeLayoutTabViewModelImpl by Fixture {
+val Kosmos.editModeLayoutTabViewModelImpl: EditModeLayoutTabViewModelImpl by Fixture {
     EditModeLayoutTabViewModelImpl()
 }

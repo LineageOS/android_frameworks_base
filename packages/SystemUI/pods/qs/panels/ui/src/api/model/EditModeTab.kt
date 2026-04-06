@@ -19,8 +19,8 @@ package com.android.systemui.qs.panels.ui.model
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.android.systemui.common.ui.icons.Dashboard
 import com.android.systemui.common.ui.icons.Edit
-import com.android.systemui.common.ui.icons.TileMedium
 import com.android.systemui.res.R
 
 /** Represents a tab from Quick Settings edit mode. */
@@ -35,27 +35,27 @@ sealed interface EditModeTab {
     /** Text to display on top of the edit page. */
     @get:StringRes val headerResId: Int
 
-    /** Whether tiles can be removed and added. */
-    val isTilesEditingAllowed: Boolean
+    /** Whether the top bar remove action is allowed on this tab. */
+    val isRemovalAllowed: Boolean
 
-    /** Whether tiles can be resized and reordered. */
-    val isTilesLayoutAllowed: Boolean
+    /** Whether the top bar undo action is allowed on this tab. */
+    val isUndoAllowed: Boolean
 
     /** A tab where tiles can be removed/added/resized. */
     data object EditingTab : EditModeTab {
         override val titleIcon: ImageVector = Edit
         override val titleResId: Int = R.string.qs_edit_edit_tab
-        override val headerResId: Int = R.string.tap_to_remove_tiles
-        override val isTilesEditingAllowed: Boolean = true
-        override val isTilesLayoutAllowed: Boolean = false
+        override val headerResId: Int = R.string.select_to_rearrange_tiles
+        override val isRemovalAllowed: Boolean = true
+        override val isUndoAllowed: Boolean = true
     }
 
     /** A tab where the QS shade components can be reordered. */
     data object LayoutTab : EditModeTab {
-        override val titleIcon: ImageVector = TileMedium
+        override val titleIcon: ImageVector = Dashboard
         override val titleResId: Int = R.string.qs_edit_layout_tab
-        override val headerResId: Int = R.string.resize_and_reorder_tiles
-        override val isTilesEditingAllowed: Boolean = false
-        override val isTilesLayoutAllowed: Boolean = true
+        override val headerResId: Int = R.string.drag_to_reorder
+        override val isRemovalAllowed: Boolean = false
+        override val isUndoAllowed: Boolean = false
     }
 }

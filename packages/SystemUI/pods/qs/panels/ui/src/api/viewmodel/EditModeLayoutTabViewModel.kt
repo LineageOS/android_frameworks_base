@@ -55,7 +55,7 @@ interface EditModeLayoutTabViewModel {
         /** [QsShadeComponent] being dragged. */
         val component: QsShadeComponent,
 
-        /** Vertical offset in pixels of the drag relative to the layout composable. */
+        /** Vertical offset in pixels of the drag in the root composable. */
         val offset: Int,
 
         /**

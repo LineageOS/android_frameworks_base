@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +42,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
@@ -107,7 +112,6 @@ class EditModeLayoutTabImpl @Inject constructor() : EditModeLayoutTab {
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 private fun EditLayoutTabImpl(
     viewmodel: EditModeLayoutTabViewModel,
@@ -117,49 +121,64 @@ private fun EditLayoutTabImpl(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    var columnOffsetInRoot by remember { mutableIntStateOf(0) }
 
-    DragEventListener(listState, viewmodel)
+    DragEventListener(listState, viewmodel) { columnOffsetInRoot }
 
-    Box {
-        LazyColumn(
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = modifier.fillMaxSize(),
-        ) {
-            items(items = viewmodel.components, key = { it }) { component ->
-                val isDragged by remember {
-                    derivedStateOf { viewmodel.dragState?.component == component }
+    val components = viewmodel.components
+    LazyColumn(
+        state = listState,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier =
+            modifier.fillMaxSize().onLayoutRectChanged { columnOffsetInRoot = it.positionInRoot.y },
+    ) {
+        items(count = components.size, key = { index -> components[index] }) { index ->
+            val component = components[index]
+            val isDragged by remember {
+                derivedStateOf { viewmodel.dragState?.component == component }
+            }
+            val contentAlpha by animateFloatAsState(if (isDragged) 0f else 1f)
+
+            // Only show resizing handle when idle
+            val showHandle by remember { derivedStateOf { viewmodel.dragState == null } }
+
+            val itemInfo by remember {
+                derivedStateOf {
+                    listState.layoutInfo.visibleItemsInfo.find { it.key == component }
                 }
-                val contentAlpha by animateFloatAsState(if (isDragged) 0f else 1f)
+            }
 
-                // Only show resizing handle when idle
-                val showHandle by remember { derivedStateOf { viewmodel.dragState == null } }
-
-                val itemInfo by remember {
-                    derivedStateOf {
-                        listState.layoutInfo.visibleItemsInfo.find { it.key == component }
+            DraggableContainer(
+                showBorder = !isDragged,
+                showHandle = showHandle,
+                isDraggingEnabled = true,
+                onDragStart = {
+                    itemInfo?.let {
+                        viewmodel.onDragStart(component, it.offset + columnOffsetInRoot)
                     }
-                }
-
-                DraggableContainer(
-                    showBorder = !isDragged,
-                    showHandle = showHandle,
-                    isDraggingEnabled = true,
-                    onDragStart = { itemInfo?.let { viewmodel.onDragStart(component, it.offset) } },
-                    onDrag = { dragAmount ->
-                        itemInfo?.let {
-                            viewmodel.onDrag(
-                                dragAmount = dragAmount.y.roundToInt(),
-                                idleOffset = it.offset,
+                },
+                onDrag = { dragAmount ->
+                    itemInfo?.let {
+                        viewmodel.onDrag(
+                            dragAmount = dragAmount.y.roundToInt(),
+                            idleOffset = it.offset + columnOffsetInRoot,
+                        )
+                    }
+                },
+                onDragEnd = { viewmodel.onDragEnd() },
+                modifier =
+                    Modifier.animateItem().qsShadeComponentsTag(component).semantics {
+                        collectionItemInfo =
+                            CollectionItemInfo(
+                                rowIndex = index,
+                                rowSpan = 1,
+                                columnIndex = 0,
+                                columnSpan = 1,
                             )
-                        }
                     },
-                    onDragEnd = { viewmodel.onDragEnd() },
-                    modifier = Modifier.animateItem(),
-                ) {
-                    Box(Modifier.graphicsLayer { alpha = contentAlpha }) {
-                        Component(component, brightness, tilesGrid, media)
-                    }
+            ) {
+                Box(Modifier.graphicsLayer { alpha = contentAlpha }) {
+                    Component(component, brightness, tilesGrid, media)
                 }
             }
         }
@@ -177,6 +196,7 @@ private fun DragShadowImpl(
     val drag = updateTransition(viewmodel.dragState)
     val alpha by drag.animateFloat { if (it != null) 1f else 0f }
     val animatedOffset by drag.componentVerticalOffset()
+    var offsetInRoot by remember { mutableIntStateOf(0) }
 
     (drag.currentState ?: drag.targetState)?.let { dragState ->
         DraggableContainer(
@@ -184,12 +204,14 @@ private fun DragShadowImpl(
             showHandle = true,
             backgroundAlpha = DraggedContainerBackgroundAlpha,
             modifier =
-                modifier.graphicsLayer {
-                    val offsetInRoot = animatedOffset.toFloat()
+                modifier
+                    .onLayoutRectChanged { offsetInRoot = it.positionInRoot.y }
+                    .graphicsLayer {
+                        val relativeOffset = animatedOffset - offsetInRoot
 
-                    translationY = offsetInRoot
-                    this.alpha = alpha
-                },
+                        translationY = relativeOffset.toFloat()
+                        this.alpha = alpha
+                    },
         ) {
             Component(dragState.component, brightness, tilesGrid, media)
         }
@@ -198,23 +220,29 @@ private fun DragShadowImpl(
 
 @Composable
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun DragEventListener(listState: LazyListState, viewmodel: EditModeLayoutTabViewModel) {
+private fun DragEventListener(
+    listState: LazyListState,
+    viewmodel: EditModeLayoutTabViewModel,
+    listOffsetInRoot: () -> Int,
+) {
     LaunchedEffectWithLifecycle(listState, viewmodel) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo }
             .flatMapLatest { itemInfos ->
                 snapshotFlow { viewmodel.dragState }
                     .filterNotNull()
                     .map { dragState ->
+                        val relativeOffset = dragState.offset - listOffsetInRoot()
+
                         // Find the height of the dragged component and use the center of it as a
                         // threshold to trigger a move
                         val draggedComponentHeight =
                             itemInfos.find { it.key == dragState.component }?.size ?: 0
-                        val offset = dragState.offset + draggedComponentHeight / 2
+                        val targetOffset = relativeOffset + draggedComponentHeight / 2
 
                         val target =
                             itemInfos.firstOrNull {
                                 // Find first item that includes the offset
-                                offset >= it.offset && offset < it.offset + it.size
+                                targetOffset >= it.offset && targetOffset < it.offset + it.size
                             }
 
                         // Returns the pair of source to target components

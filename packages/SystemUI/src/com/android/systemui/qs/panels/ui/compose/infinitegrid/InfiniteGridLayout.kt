@@ -207,6 +207,9 @@ constructor(
             snapshotViewModel = snapshotViewModel,
             onStopEditing = onStopEditing,
             topBarActions = actions,
+            layoutTabViewModel = viewModel.editModeLayoutTabViewModel,
+            layoutTabComposer = viewModel.editModeLayoutTabComposer,
+            editModeTabsComposer = viewModel.editModeTabsComposer,
         ) { action ->
             // Opening the dialog doesn't require a snapshot
             if (action != EditAction.ResetGrid) {

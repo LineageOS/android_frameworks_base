@@ -43,6 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTabs.EditModeTabsColors
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeTabsViewModel
@@ -89,6 +93,10 @@ fun EditModeTabs(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier.fillMaxHeight()
+                        .semantics {
+                            role = Role.Tab
+                            selected = isSelected.currentState
+                        }
                         .clickable { viewModel.selectTab(index) }
                         .padding(horizontal = 5.dp)
                         .drawBehind {

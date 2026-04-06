@@ -3116,11 +3116,8 @@
     <!-- Label for header of customize QS to indicate that tiles can be selected to be edited [CHAR LIMIT=60] -->
     <string name="select_to_rearrange_tiles">Select tiles to rearrange and resize</string>
 
-    <!-- Label for header of customize QS to indicate that tiles can be tapped to be removed [CHAR LIMIT=60] -->
-    <string name="tap_to_remove_tiles">Tap to remove tiles</string>
-
-    <!-- Label for header of customize QS to indicate that tiles can be resized and reordered [CHAR LIMIT=60] -->
-    <string name="resize_and_reorder_tiles">Resize and reorder layout</string>
+    <!-- Label for header of customize QS to indicate that components can be reordered [CHAR LIMIT=60] -->
+    <string name="drag_to_reorder">Drag to reorder layout</string>
 
     <!-- Label for tab of customize QS used to add and remove tiles [CHAR LIMIT=60] -->
     <string name="qs_edit_edit_tab">Edit</string>
