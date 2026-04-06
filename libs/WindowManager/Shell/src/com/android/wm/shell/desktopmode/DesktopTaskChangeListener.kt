@@ -20,7 +20,6 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityTaskManager
 import android.graphics.Rect
 import android.os.RemoteException
-import android.window.DesktopExperienceFlags
 import android.window.DesktopModeFlags
 import androidx.annotation.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
@@ -176,23 +175,25 @@ class DesktopTaskChangeListener(
     // of race conditions and possible duplications with [onTaskClosing].
     @VisibleForTesting
     fun onNonTransitionTaskClosing(taskInfo: RunningTaskInfo) {
-        logD(
-            "onNonTransitionTaskClosing for taskId=%d, displayId=%d",
-            taskInfo.taskId,
-            taskInfo.displayId,
-        )
+        if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            logD(
+                "onNonTransitionTaskClosing for taskId=%d, displayId=%d",
+                taskInfo.taskId,
+                taskInfo.displayId,
+            )
 
-        // Removing an invisible task is an invisible->invisible change, so no shell transition runs
-        // for this, and DesktopRepository misses cleaning up task data, which could lead to
-        // DesktopTasksController incorrectly trying to restore the tasks when the desk is
-        // reactivated next time. See b/361419732.
-        val repository: DesktopRepository = desktopUserRepositories.getProfile(taskInfo.userId)
-        if (
-            repository.getDeskIdForTask(taskInfo.taskId) != null &&
-                !repository.isVisibleTask(taskInfo.taskId)
-        ) {
-            repository.removeClosingTask(taskInfo.taskId)
-            repository.removeTask(taskInfo.taskId)
+            // Removing an invisible task is an invisible->invisible change, so no shell transition
+            // runs for this, and DesktopRepository misses cleaning up task data, which could lead
+            // to DesktopTasksController incorrectly trying to restore the tasks when the desk is
+            // reactivated next time. See b/361419732.
+            val repository: DesktopRepository = desktopUserRepositories.getProfile(taskInfo.userId)
+            if (
+                repository.getDeskIdForTask(taskInfo.taskId) != null &&
+                    !repository.isVisibleTask(taskInfo.taskId)
+            ) {
+                repository.removeClosingTask(taskInfo.taskId)
+                repository.removeTask(taskInfo.taskId)
+            }
         }
     }
 
