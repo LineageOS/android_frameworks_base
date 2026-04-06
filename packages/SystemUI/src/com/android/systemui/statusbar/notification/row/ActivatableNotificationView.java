@@ -489,6 +489,10 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             mCurrentAppearInterpolator = Interpolators.LINEAR;
         }
 
+        // For cycling out, we want the HUN to be clipped from the top.
+        ClipSide notificationClipSide =
+                NotificationHeadsUpCycling.isEnabled() ? clipSide : ClipSide.BOTTOM;
+
         mAppearAnimator = ValueAnimator.ofFloat(mAppearAnimationFraction,
                 targetValue);
         mAppearAnimator.setInterpolator(
@@ -497,13 +501,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                 (long) (duration * Math.abs(mAppearAnimationFraction - targetValue)));
         mAppearAnimator.addUpdateListener(animation -> {
             mAppearAnimationFraction = (float) animation.getAnimatedValue();
+            updateAppearRect(notificationClipSide, getWidth(), getActualHeight());
             updateAppearAnimationAlpha();
-            if (NotificationHeadsUpCycling.isEnabled()) {
-                // For cycling out, we want the HUN to be clipped from the top.
-                updateAppearRect(clipSide, getWidth(), getActualHeight());
-            } else {
-                updateAppearRect(clipSide.BOTTOM, getWidth(), getActualHeight());
-            }
             invalidate();
         });
         if (animationListener != null) {
@@ -511,11 +510,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         }
         // we need to apply the initial state already to avoid drawn frames in the wrong state
         updateAppearAnimationAlpha();
-        if (NotificationHeadsUpCycling.isEnabled()) {
-            updateAppearRect(clipSide, getWidth(), getActualHeight());
-        } else {
-            updateAppearRect(clipSide.BOTTOM, getWidth(), getActualHeight());
-        }
+        updateAppearRect(notificationClipSide, getWidth(), getActualHeight());
         mAppearAnimator.addListener(new AnimatorListenerAdapter() {
             private boolean mRunWithoutInterruptions;
 
@@ -543,7 +538,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                 if (onStartedRunnable != null) {
                     onStartedRunnable.run();
                 }
-                onAppearAnimationStarted(isAppearing);
+                onAppearAnimationStarted(isAppearing, notificationClipSide);
                 mRunWithoutInterruptions = true;
                 Configuration.Builder builder = Configuration.Builder
                         .withView(getCujType(isAppearing), ActivatableNotificationView.this);
@@ -594,8 +589,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         }
     }
 
-    protected void onAppearAnimationStarted(boolean isAppear) {
-    }
+    protected void onAppearAnimationStarted(boolean isAppear, ClipSide clipSide) {}
 
     protected void onAppearAnimationSkipped(boolean isAppear) {
     }
