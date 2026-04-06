@@ -92,5 +92,5 @@ fun AppIcon(
 
 /** Returns the subset of [allApps] that match [query]. */
 private fun getSearchResults(allApps: List<AppModel>?, query: String): List<AppModel>? {
-    return allApps?.filter { it.label.contains(query, ignoreCase = true) }
+    return allApps?.filter { it.label.contains(query, ignoreCase = true) }?.sortedBy { it.label }
 }

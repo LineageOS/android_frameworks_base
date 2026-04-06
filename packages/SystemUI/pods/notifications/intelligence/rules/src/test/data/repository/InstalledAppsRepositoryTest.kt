@@ -23,6 +23,8 @@ import android.content.pm.UserInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.apps.data.repository.FakeUserVisibleAppsRepository.Companion.toLauncherActivityInfo
+import com.android.systemui.apps.data.repository.fakeUserVisibleAppsRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
@@ -106,12 +108,15 @@ class InstalledAppsRepositoryTest : SysuiTestCase() {
                     this.packageName = "app.3"
                 }
 
-            whenever(
-                    packageManager.getInstalledApplicationsAsUser(any<Int>(), eq(SELECTED_USER_ID))
+            fakeUserVisibleAppsRepository.appsByUserId.value =
+                mapOf(
+                    SELECTED_USER_ID to
+                        listOf(
+                            appInfo1.toLauncherActivityInfo(),
+                            appInfo2.toLauncherActivityInfo(),
+                        ),
+                    OTHER_USER_ID to listOf(appForOtherUser.toLauncherActivityInfo()),
                 )
-                .thenReturn(listOf(appInfo1, appInfo2))
-            whenever(packageManager.getInstalledApplicationsAsUser(any<Int>(), eq(OTHER_USER_ID)))
-                .thenReturn(listOf(appForOtherUser))
 
             val result = underTest.fetchInstalledApps(applicationContext)
 

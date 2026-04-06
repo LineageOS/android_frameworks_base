@@ -25,7 +25,11 @@ object InstalledAppHelper {
     /**
      * Transforms the app with the given [packageName] for the given [userId] into an [AppModel].
      */
-    suspend fun fetchAppModel(packageName: String, userId: Int, packageManager: PackageManager): AppModel {
+    suspend fun fetchAppModel(
+        packageName: String,
+        userId: Int,
+        packageManager: PackageManager,
+    ): AppModel {
         return packageManager
             .getApplicationInfoAsUser(packageName, 0, userId)
             .toAppModel(packageManager)

@@ -16,11 +16,19 @@
 
 package com.android.systemui.apps.data.repository
 
+import android.annotation.WorkerThread
 import android.content.pm.LauncherActivityInfo
+import android.os.UserHandle
 import kotlinx.coroutines.flow.Flow
 
 /** A repository for fetching apps that are visible to the user. */
 interface UserVisibleAppsRepository {
     /** A flow emitting which apps are currently visible to the user. */
     val userVisibleApps: Flow<List<LauncherActivityInfo>>
+
+    /**
+     * Fetches which apps are currently visible to the provided user. Should be invoked on a
+     * background thread because it could make a binder call.
+     */
+    @WorkerThread fun retrieveUserVisibleApps(userHandle: UserHandle): List<LauncherActivityInfo>
 }

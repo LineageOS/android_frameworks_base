@@ -18,6 +18,7 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.content.Context
 import android.content.packageManager
+import com.android.systemui.apps.data.repository.fakeUserVisibleAppsRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
@@ -30,6 +31,7 @@ val Kosmos.realInstalledAppsRepository by
             testDispatcher,
             packageManager,
             fakeUserRepository,
+            fakeUserVisibleAppsRepository,
             notificationRulesLogBuffer,
         )
     }

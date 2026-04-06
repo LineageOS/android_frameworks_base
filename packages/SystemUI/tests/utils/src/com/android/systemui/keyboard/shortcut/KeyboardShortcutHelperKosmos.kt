@@ -22,13 +22,10 @@ import android.content.Context
 import android.content.applicationContext
 import android.content.res.mainResources
 import android.hardware.input.fakeInputManager
-import android.os.fakeExecutorHandler
 import android.view.Display
 import android.view.windowManager
-import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
-import com.android.systemui.apps.data.repository.UserVisibleAppsRepositoryImpl
+import com.android.systemui.apps.data.repository.realUserVisibleAppsRepository
 import com.android.systemui.broadcast.broadcastDispatcher
-import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.keyboard.shortcut.data.repository.AppLaunchDataRepository
 import com.android.systemui.keyboard.shortcut.data.repository.AppsShortcutCategoryRepository
 import com.android.systemui.keyboard.shortcut.data.repository.CustomInputGesturesRepository
@@ -212,7 +209,7 @@ val Kosmos.shortcutHelperStateInteractor by
 var Kosmos.appsShortcutCategoryRepository: ShortcutCategoriesRepository by
     Kosmos.Fixture {
         AppsShortcutCategoryRepository(
-            userVisibleAppsRepository,
+            realUserVisibleAppsRepository,
             applicationContext,
             shortcutHelperStateRepository,
         )
@@ -291,16 +288,6 @@ val Kosmos.shortcutCustomizationViewModelFactory by
 val Kosmos.fakeLauncherApps by Kosmos.Fixture { FakeLauncherApps() }
 
 val Kosmos.desktopState by Kosmos.Fixture { FakeDesktopState() }
-
-val Kosmos.userVisibleAppsRepository: UserVisibleAppsRepository by
-    Kosmos.Fixture {
-        UserVisibleAppsRepositoryImpl(
-            userTracker,
-            fakeExecutor,
-            fakeExecutorHandler,
-            fakeLauncherApps.launcherApps,
-        )
-    }
 
 val Kosmos.fakeDefaultShortcutCategoriesRepository by
     Kosmos.Fixture { FakeShortcutCategoriesRepository(shortcutHelperStateRepository) }

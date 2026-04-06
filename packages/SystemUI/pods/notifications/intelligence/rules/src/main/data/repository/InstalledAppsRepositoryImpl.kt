@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.UserHandle
+import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
@@ -40,6 +41,7 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val packageManager: PackageManager,
     private val userRepository: UserRepository,
+    private val userVisibleAppsRepository: UserVisibleAppsRepository,
     @NotificationRulesLog logBuffer: LogBuffer,
 ) : InstalledAppsRepository {
     private val logger = Logger(logBuffer, "InstalledAppsRepository")
@@ -62,8 +64,8 @@ constructor(
     override suspend fun fetchInstalledApps(context: Context): List<AppModel> {
         return withContext(backgroundDispatcher) {
             val currentUser = userRepository.selectedUser.value.userInfo
-            packageManager.getInstalledApplicationsAsUser(0, currentUser.id).map {
-                it.toAppModel(packageManager)
+            userVisibleAppsRepository.retrieveUserVisibleApps(currentUser.userHandle).map {
+                it.applicationInfo.toAppModel(packageManager)
             }
         }
     }

@@ -24,12 +24,6 @@ interface InstalledAppsRepository {
     /** Returns the app associated with the given [uid], or null if it couldn't be found. */
     suspend fun lookupApp(uid: Int, context: Context): AppModel?
 
-    /**
-     * Fetches all apps installed on the device.
-     *
-     * TODO: b/478225883 - Ensure provided package manager is for the current user by having
-     *   [InstalledAppsInteractor] passing in the user-specific package manager from
-     *   [SelectedUserInteractor].
-     */
+    /** Fetches all apps installed on the device for the current user. */
     suspend fun fetchInstalledApps(context: Context): List<AppModel>
 }
