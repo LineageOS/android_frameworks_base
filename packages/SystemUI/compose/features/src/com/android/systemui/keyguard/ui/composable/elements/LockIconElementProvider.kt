@@ -110,7 +110,7 @@ constructor(
         val (disposable, setDisposable) = remember { mutableStateOf<DisposableHandle?>(null) }
 
         LaunchedEffect(Unit) {
-            snapshotFlow { LockIconElement().key.currentAlpha() }
+            snapshotFlow { LockscreenElementKeys.LockIcon.currentAlpha() }
                 .filterNotNull()
                 .collect { alpha -> deviceEntryIconViewModel.get().currentAlpha.value = alpha }
         }
