@@ -121,16 +121,6 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
                 R.layout.accessibility_floating_menu_item, parent,
                 /* attachToRoot= */ false);
 
-        if (!com.android.systemui.Flags.floatingMenuUniformPadding()) {
-            if (itemType == ItemType.FIRST_ITEM) {
-                return new TopViewHolder(root);
-            }
-
-            if (itemType == ItemType.LAST_ITEM) {
-                return new BottomViewHolder(root);
-            }
-        }
-
         return new ViewHolder(root);
     }
 
@@ -153,7 +143,7 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
         holder.mRightBadgeView.setBackground(null);
         holder.mLeftBadgeView.setBackground(null);
         holder.updateIconSize(mIconWidthHeight);
-        holder.updateItemPadding(mItemPadding, getItemCount());
+        holder.updateItemPadding(mItemPadding);
         holder.itemView.setOnClickListener(view -> {
             if (target instanceof MoreOptionsTarget) {
                 if (mMoreOptionsClickListener != null) {
@@ -350,34 +340,7 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
             mLeftBadgeView.setLayoutParams(leftLayoutParams);
         }
 
-        void updateItemPadding(int padding, int size) {
-            if (com.android.systemui.Flags.floatingMenuUniformPadding()) {
-                itemView.setPaddingRelative(padding, padding, padding, padding);
-            } else {
-                itemView.setPaddingRelative(padding, padding, padding, 0);
-            }
-        }
-    }
-
-    static class TopViewHolder extends ViewHolder {
-        TopViewHolder(View itemView) {
-            super(itemView);
-        }
-
-        @Override
-        void updateItemPadding(int padding, int size) {
-            final int paddingBottom = size <= 1 ? padding : 0;
-            itemView.setPaddingRelative(padding, padding, padding, paddingBottom);
-        }
-    }
-
-    static class BottomViewHolder extends ViewHolder {
-        BottomViewHolder(View itemView) {
-            super(itemView);
-        }
-
-        @Override
-        void updateItemPadding(int padding, int size) {
+        void updateItemPadding(int padding) {
             itemView.setPaddingRelative(padding, padding, padding, padding);
         }
     }
