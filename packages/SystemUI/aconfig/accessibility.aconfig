@@ -78,16 +78,6 @@ flag {
 }
 
 flag {
-    name: "floating_menu_uniform_padding"
-    namespace: "accessibility"
-    description: "Normalizes padding across all FAB buttons to ensure a minimum touch target size"
-    bug: "474236415"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "hearing_device_status_notification"
     namespace: "accessibility"
     description: "Display a notification to show the status of a hearing device when it's connected"

@@ -367,12 +367,6 @@ public class MenuViewAppearance {
     }
 
     private int calculateActualMenuHeight() {
-        if (Flags.floatingMenuUniformPadding()) {
-            return (getMenuPadding() * 2 + getMenuIconSize()) * mTargetFeaturesSize;
-        }
-
-        final int menuPadding = getMenuPadding();
-
-        return (menuPadding + getMenuIconSize()) * mTargetFeaturesSize + menuPadding;
+        return (getMenuPadding() * 2 + getMenuIconSize()) * mTargetFeaturesSize;
     }
 }
