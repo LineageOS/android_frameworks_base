@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -83,7 +84,8 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
                             else -> throw IllegalArgumentException("Unknown TargetsViewModel type")
                         }
                     ),
-                modifier = Modifier.padding(horizontal = 4.dp).fillMaxWidth(),
+                modifier =
+                    Modifier.padding(horizontal = 4.dp).fillMaxWidth().semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
