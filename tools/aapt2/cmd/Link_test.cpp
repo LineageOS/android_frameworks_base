@@ -143,6 +143,34 @@ TEST_F(LinkTest, NoCompressAssets) {
   EXPECT_TRUE(file->WasCompressed());
 }
 
+TEST_F(LinkTest, MultipleAndDuplicateAssetDirs) {
+  StdErrDiagnostics diag;
+  std::string content(500, 'a');
+  WriteFile(GetTestPath("assets1/test1.txt"), content);
+  WriteFile(GetTestPath("assets2/test2.txt"), content);
+
+  const std::string out_apk = GetTestPath("out.apk");
+  std::vector<std::string> link_args = {
+      "--manifest", GetDefaultManifest(),
+      "-o", out_apk,
+      "-A", GetTestPath("assets1"),
+      "-A", GetTestPath("assets1"), // Duplicate directory
+      "-A", GetTestPath("assets2")
+  };
+
+  // Verifies that passing duplicate asset directories does not cause failures
+  // and distinct directories are correctly merged.
+  ASSERT_TRUE(Link(link_args, &diag));
+
+  std::unique_ptr<LoadedApk> apk = LoadedApk::LoadApkFromPath(out_apk, &diag);
+  ASSERT_THAT(apk, Ne(nullptr));
+  io::IFileCollection* zip = apk->GetFileCollection();
+  ASSERT_THAT(zip, Ne(nullptr));
+
+  EXPECT_THAT(zip->FindFile("assets/test1.txt"), Ne(nullptr));
+  EXPECT_THAT(zip->FindFile("assets/test2.txt"), Ne(nullptr));
+}
+
 TEST_F(LinkTest, NoCompressResources) {
   StdErrDiagnostics diag;
   std::string content(500, 'a');
