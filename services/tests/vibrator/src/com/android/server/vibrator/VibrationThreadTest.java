@@ -1041,7 +1041,7 @@ public class VibrationThreadTest {
                 .compose();
 
         HalVibration vibration = startThreadAndDispatcher(combined);
-        waitForCompletion();
+        waitForCompletion(TEST_TIMEOUT_MILLIS + VibrationStepConductor.CALLBACKS_EXTRA_TIMEOUT * 2);
 
         verifyCallbacksTriggered(vibration, Status.FINISHED);
 
@@ -1096,7 +1096,7 @@ public class VibrationThreadTest {
                 .compose();
 
         startThreadAndDispatcher(combined);
-        waitForCompletion();
+        waitForCompletion(TEST_TIMEOUT_MILLIS + VibrationStepConductor.CALLBACKS_EXTRA_TIMEOUT * 2);
 
         // 1. CLICK is played (PerformPrebakedVibratorStep).
         // 2. Waveform is played.
@@ -1159,6 +1159,41 @@ public class VibrationThreadTest {
                 new PrebakedSegment(EFFECT_CLICK, false, VibrationEffect.EFFECT_STRENGTH_MEDIUM));
         assertThat(segments.get(1)).isEqualTo(
                 new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
+    }
+
+    @Test
+    public void vibrate_singleVibratorPredefinedFollowedByWaveform_waitsForCallback() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL, IVibrator.CAP_ON_CALLBACK);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+        // 100ms latency for the completion callback.
+        vibratorHelper.setCompletionCallbackLatency(100);
+
+        VibrationEffect combined =
+                VibrationEffect.startComposition()
+                        .addEffect(VibrationEffect.get(EFFECT_CLICK))
+                        .addEffect(
+                                VibrationEffect.createWaveform(
+                                        new long[] {50}, new int[] {100}, -1))
+                        .compose();
+
+        long startTime = SystemClock.elapsedRealtime();
+        startThreadAndDispatcher(combined);
+        waitForCompletion();
+        long duration = SystemClock.elapsedRealtime() - startTime;
+
+        // The duration should be at least:
+        // click (20ms default) + callback latency (100ms) + waveform (50ms) = 170ms
+        assertThat(duration).isAtLeast(170);
+
+        List<VibrationEffectSegment> segments = vibratorHelper.getEffectSegments();
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0))
+                .isEqualTo(
+                        new PrebakedSegment(
+                                EFFECT_CLICK, false, VibrationEffect.EFFECT_STRENGTH_MEDIUM));
+        assertThat(segments.get(1))
+                .isEqualTo(new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 50));
     }
 
     @Test
