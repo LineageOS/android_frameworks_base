@@ -27,6 +27,7 @@ public final class CategoryKey {
     public static final String CATEGORY_NETWORK = "com.android.settings.category.ia.wireless";
     public static final String CATEGORY_MOBILE_NETWORK =
             "com.android.settings.category.ia.mobile_network";
+    public static final String CATEGORY_BLUETOOTH = "com.android.settings.category.ia.bluetooth";
     public static final String CATEGORY_CONNECT = "com.android.settings.category.ia.connect";
     public static final String CATEGORY_DEVICE = "com.android.settings.category.ia.device";
     public static final String CATEGORY_APPS = "com.android.settings.category.ia.apps";
