@@ -62,7 +62,7 @@ public final class BinderProxy implements IBinder {
 
     private static volatile Binder.ProxyTransactListener sTransactListener = null;
 
-    private final boolean sUseExecutorForFrozenStateChangeCallback =
+    private static final boolean sUseExecutorForFrozenStateChangeCallback =
             Flags.binderProxyUseExecutorMap();
 
     private static class BinderProxyMapSizeException extends AssertionError {
@@ -694,64 +694,93 @@ public final class BinderProxy implements IBinder {
     /**
      * This map is to hold strong reference to the frozen state callbacks.
      *
-     * The callbacks are only weakly referenced by JNI so the strong references here are needed to
-     * keep the callbacks around until the proxy is GC'ed.
+     * <p>The callbacks are only weakly referenced by JNI so the strong references here are needed
+     * to keep the callbacks around until the proxy is GC'ed.
      *
-     * The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The value
-     * is the wrapped callback created in {@link #addFrozenStateChangeCallback} to dispatch the
-     * calls on the desired executor.
+     * <p>The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The
+     * value is the wrapped callback created in {@link #addFrozenStateChangeCallback} to dispatch
+     * the calls on the desired executor.
      */
-    private Map<FrozenStateChangeCallback, FrozenStateChangeCallback> mFrozenStateChangeCallbacks =
-            Collections.synchronizedMap(new HashMap<>());
+    @GuardedBy("mFrozenStateChangeCallbacks")
+    private final Map<FrozenStateChangeCallback, FrozenStateChangeCallback>
+            mFrozenStateChangeCallbacks = new HashMap<>();
 
     /**
      * This map is to hold strong reference to the executors of frozen state callbacks.
      *
-     * The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The value
-     * is the associated executor.
+     * <p>The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The
+     * value is the associated executor.
      */
-    private Map<FrozenStateChangeCallback, Executor> mFrozenStateChangeCallbackExecutors =
-            Collections.synchronizedMap(new HashMap<>());
+    @GuardedBy("mFrozenStateChangeCallbacks")
+    private final Map<FrozenStateChangeCallback, Executor> mFrozenStateChangeCallbackExecutors =
+            new HashMap<>();
 
     /**
      * See {@link IBinder#addFrozenStateChangeCallback(FrozenStateChangeCallback)}
+     *
+     * <p>Note: This method is thread-safe for different callback instances. However, calling
+     * {@link #addFrozenStateChangeCallback} and {@link #removeFrozenStateChangeCallback}
+     * concurrently for the same callback instance is not supported and may result in
+     * inconsistent state where the callback is partially registered.
      */
     public void addFrozenStateChangeCallback(Executor executor, FrozenStateChangeCallback callback)
             throws RemoteException {
-        if (sUseExecutorForFrozenStateChangeCallback) {
-            if (mFrozenStateChangeCallbackExecutors.put(callback, executor) != null) {
-                return;
+        FrozenStateChangeCallback nativeCallback = null;
+        synchronized (mFrozenStateChangeCallbacks) {
+            if (sUseExecutorForFrozenStateChangeCallback) {
+                if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
+                    return;
+                }
+                mFrozenStateChangeCallbackExecutors.put(callback, executor);
+                nativeCallback = callback;
+            } else {
+                if (mFrozenStateChangeCallbacks.containsKey(callback)) {
+                    return;
+                }
+                FrozenStateChangeCallback wrappedCallback = (who, state) ->
+                        executor.execute(() -> callback.onFrozenStateChanged(who, state));
+                mFrozenStateChangeCallbacks.put(callback, wrappedCallback);
+                nativeCallback = wrappedCallback;
             }
-            try {
-                addFrozenStateChangeCallbackNative(callback);
-            } catch (Throwable e) {
-                mFrozenStateChangeCallbackExecutors.remove(callback);
-                throw e;
-            }
-            return;
         }
-        FrozenStateChangeCallback wrappedCallback = (who, state) ->
-                executor.execute(() -> callback.onFrozenStateChanged(who, state));
-        addFrozenStateChangeCallbackNative(wrappedCallback);
-        mFrozenStateChangeCallbacks.put(callback, wrappedCallback);
+
+        try {
+            addFrozenStateChangeCallbackNative(nativeCallback);
+        } catch (Throwable e) {
+            synchronized (mFrozenStateChangeCallbacks) {
+                mFrozenStateChangeCallbackExecutors.remove(callback);
+                mFrozenStateChangeCallbacks.remove(callback);
+            }
+            throw e;
+        }
     }
 
     /**
      * See {@link IBinder#removeFrozenStateChangeCallback}
+     *
+     * <p>Note: This method is thread-safe for different callback instances. However, calling
+     * {@link #addFrozenStateChangeCallback} and {@link #removeFrozenStateChangeCallback}
+     * concurrently for the same callback instance is not supported and may result in
+     * inconsistent state where the callback is partially registered.
      */
     public boolean removeFrozenStateChangeCallback(FrozenStateChangeCallback callback)
             throws IllegalArgumentException {
-        if (sUseExecutorForFrozenStateChangeCallback) {
-            if (mFrozenStateChangeCallbackExecutors.remove(callback) == null) {
+        FrozenStateChangeCallback nativeCallback = null;
+        synchronized (mFrozenStateChangeCallbacks) {
+            if (sUseExecutorForFrozenStateChangeCallback) {
+                if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
+                    nativeCallback = callback;
+                    mFrozenStateChangeCallbackExecutors.remove(callback);
+                }
+            } else {
+                nativeCallback = mFrozenStateChangeCallbacks.remove(callback);
+            }
+            if (nativeCallback == null) {
                 throw new IllegalArgumentException("callback not found");
             }
-            return removeFrozenStateChangeCallbackNative(callback);
         }
-        FrozenStateChangeCallback wrappedCallback = mFrozenStateChangeCallbacks.remove(callback);
-        if (wrappedCallback == null) {
-            throw new IllegalArgumentException("callback not found");
-        }
-        return removeFrozenStateChangeCallbackNative(wrappedCallback);
+
+        return removeFrozenStateChangeCallbackNative(nativeCallback);
     }
 
     public static boolean isFrozenStateChangeCallbackSupported() {
@@ -857,9 +886,12 @@ public final class BinderProxy implements IBinder {
     private static void invokeFrozenStateChangeCallback(
             FrozenStateChangeCallback callback, IBinder binderProxy, int stateIndex) {
         if (binderProxy instanceof BinderProxy
-                && ((BinderProxy) binderProxy).sUseExecutorForFrozenStateChangeCallback) {
+                && sUseExecutorForFrozenStateChangeCallback) {
             final BinderProxy bp = (BinderProxy) binderProxy;
-            final Executor executor = bp.mFrozenStateChangeCallbackExecutors.get(callback);
+            final Executor executor;
+            synchronized (bp.mFrozenStateChangeCallbacks) {
+                executor = bp.mFrozenStateChangeCallbackExecutors.get(callback);
+            }
             if (executor != null) {
                 try {
                     executor.execute(() -> callback.onFrozenStateChanged(binderProxy, stateIndex));
