@@ -166,12 +166,12 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     fun testWarmUpDefaultDesk_createRequestInProgress_noDeskCreated() = runTest {
         val deskRoot =
             TaskAppearedInfo(
-                createFreeformTask(displayId = DEFAULT_DISPLAY, userId = PRIMARY_USER_ID)
-                    .apply { parentTaskId = -1 },
+                createFreeformTask(displayId = DEFAULT_DISPLAY, userId = PRIMARY_USER_ID).apply {
+                    parentTaskId = -1
+                },
                 SurfaceControl(),
             )
-        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer)))
-            .thenReturn(deskRoot)
+        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer))).thenReturn(deskRoot)
         organizer.createDesk(displayId = DEFAULT_DISPLAY, userId = PRIMARY_USER_ID) {}
 
         warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
@@ -255,12 +255,12 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         val displayId = DEFAULT_DISPLAY
         val deskRoot =
             TaskAppearedInfo(
-                createFreeformTask(displayId = displayId, userId = PRIMARY_USER_ID)
-                    .apply { parentTaskId = -1 },
+                createFreeformTask(displayId = displayId, userId = PRIMARY_USER_ID).apply {
+                    parentTaskId = -1
+                },
                 SurfaceControl(),
             )
-        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer)))
-            .thenReturn(deskRoot)
+        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer))).thenReturn(deskRoot)
         organizer.warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = displayId)
 
         organizer.createDesk(userId = PRIMARY_USER_ID, displayId = displayId) {}
@@ -272,15 +272,9 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     @Test
     fun testCreateDesk_warmUpInProgress_appliesCallback() = runTest {
         val deskRoot =
-            TaskAppearedInfo(
-                createFreeformTask().apply { parentTaskId = -1 },
-                SurfaceControl(),
-            )
+            TaskAppearedInfo(createFreeformTask().apply { parentTaskId = -1 }, SurfaceControl())
         val minimizationRoot =
-            TaskAppearedInfo(
-                createFreeformTask().apply { parentTaskId = -1 },
-                SurfaceControl(),
-            )
+            TaskAppearedInfo(createFreeformTask().apply { parentTaskId = -1 }, SurfaceControl())
         whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer)))
             .thenReturn(deskRoot, minimizationRoot)
         var callbackApplied = false
@@ -300,18 +294,19 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         val displayId = DEFAULT_DISPLAY
         val root1 =
             TaskAppearedInfo(
-                createFreeformTask(displayId = displayId, userId = PRIMARY_USER_ID)
-                    .apply { parentTaskId = -1 },
+                createFreeformTask(displayId = displayId, userId = PRIMARY_USER_ID).apply {
+                    parentTaskId = -1
+                },
                 SurfaceControl(),
             )
         val root2 =
             TaskAppearedInfo(
-                createFreeformTask(displayId = displayId, userId = PRIMARY_USER_ID)
-                    .apply { parentTaskId = -1 },
+                createFreeformTask(displayId = displayId, userId = PRIMARY_USER_ID).apply {
+                    parentTaskId = -1
+                },
                 SurfaceControl(),
             )
-        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer)))
-            .thenReturn(root1, root2)
+        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer))).thenReturn(root1, root2)
         organizer.warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = displayId)
 
         organizer.createDesk(userId = PRIMARY_USER_ID, displayId = displayId) {}
@@ -561,19 +556,21 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         val deskRootTokenBinder = desk.deskRoot.taskInfo.token.asBinder()
         val hops = wct.hierarchyOps
 
-        val hasReorderToTop = hops.any {
-            it.type == HierarchyOp.HIERARCHY_OP_TYPE_REORDER &&
-            it.toTop &&
-            it.container == deskRootTokenBinder
-        }
+        val hasReorderToTop =
+            hops.any {
+                it.type == HierarchyOp.HIERARCHY_OP_TYPE_REORDER &&
+                    it.toTop &&
+                    it.container == deskRootTokenBinder
+            }
         assertWithMessage("Expected REORDER op to top for container, but got: $hops")
             .that(hasReorderToTop)
             .isTrue()
 
-        val hasSetLaunchRoot = hops.any {
-            it.type == HierarchyOp.HIERARCHY_OP_TYPE_SET_LAUNCH_ROOT &&
-            it.container == deskRootTokenBinder
-        }
+        val hasSetLaunchRoot =
+            hops.any {
+                it.type == HierarchyOp.HIERARCHY_OP_TYPE_SET_LAUNCH_ROOT &&
+                    it.container == deskRootTokenBinder
+            }
         assertWithMessage("Expected SET_LAUNCH_ROOT op for container, but got: $hops")
             .that(hasSetLaunchRoot)
             .isTrue()
@@ -785,8 +782,8 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         val desk = createDeskSuspending()
         val notInDesk = createFreeformTask().apply { parentTaskId = -1 }
         val inDeskExpanded = createFreeformTask().apply { parentTaskId = desk.deskRoot.deskId }
-        val inDeskMinimized = createFreeformTask()
-            .apply { parentTaskId = desk.minimizationRoot.rootId }
+        val inDeskMinimized =
+            createFreeformTask().apply { parentTaskId = desk.minimizationRoot.rootId }
 
         organizer.onTaskAppeared(notInDesk, SurfaceControl())
         organizer.onTaskAppeared(inDeskExpanded, SurfaceControl())
@@ -1449,13 +1446,9 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         displayId: Int = DEFAULT_DISPLAY,
     ) {
         val freeformRootTask =
-            createFreeformTask(userId = userId, displayId = displayId).apply {
-                parentTaskId = -1
-            }
+            createFreeformTask(userId = userId, displayId = displayId).apply { parentTaskId = -1 }
         val minimizationRootTask =
-            createFreeformTask(userId = userId, displayId = displayId).apply {
-                parentTaskId = -1
-            }
+            createFreeformTask(userId = userId, displayId = displayId).apply { parentTaskId = -1 }
         Mockito.reset(mockShellTaskOrganizer)
         whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer)))
             .thenAnswer { invocation ->
