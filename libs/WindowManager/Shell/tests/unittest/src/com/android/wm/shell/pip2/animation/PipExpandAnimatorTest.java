@@ -46,6 +46,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -69,11 +70,14 @@ public class PipExpandAnimatorTest {
 
     @Mock private PipSurfaceTransactionHelper.SurfaceControlTransactionFactory mMockFactory;
 
-    @Mock private SurfaceControl.Transaction mMockTransaction;
+    @Mock(answer = Answers.RETURNS_SELF)
+    private SurfaceControl.Transaction mMockTransaction;
 
-    @Mock private SurfaceControl.Transaction mMockStartTransaction;
+    @Mock(answer = Answers.RETURNS_SELF)
+    private SurfaceControl.Transaction mMockStartTransaction;
 
-    @Mock private SurfaceControl.Transaction mMockFinishTransaction;
+    @Mock(answer = Answers.RETURNS_SELF)
+    private SurfaceControl.Transaction mMockFinishTransaction;
 
     @Mock private Runnable mMockStartCallback;
 
@@ -191,12 +195,9 @@ public class PipExpandAnimatorTest {
             mPipExpandAnimator.setCurrentFraction(0f);
         });
 
-        verify(mPipSurfaceTransactionHelper).scaleAndCrop(
-                eq(mMockTransaction),
-                eq(mTestLeash),
-                eq(mSourceRectHint),
-                eq(mBaseBounds),
-                eq(mStartBounds), any(), anyBoolean(), eq(0.0f));
+        verify(mMockTransaction).setScale(eq(mTestLeash), eq(0.5f), eq(0.5f));
+        verify(mMockTransaction).setPosition(eq(mTestLeash), eq(500f), eq(1000f));
+        verify(mMockTransaction).setCrop(eq(mTestLeash), any());
     }
 
     @Test
@@ -223,12 +224,9 @@ public class PipExpandAnimatorTest {
             mPipExpandAnimator.setCurrentFraction(0f);
         });
 
-        verify(mPipSurfaceTransactionHelper).scaleAndCrop(
-                eq(mMockTransaction),
-                eq(mTestLeash),
-                eq(pseudoSourceRectHint),
-                eq(mBaseBounds),
-                eq(mStartBounds), any(), anyBoolean(), eq(0.0f));
+        verify(mMockTransaction).setScale(eq(mTestLeash), eq(0.5f), eq(0.5f));
+        verify(mMockTransaction).setPosition(eq(mTestLeash), eq(500f), eq(1000f));
+        verify(mMockTransaction).setCrop(eq(mTestLeash), any());
     }
 
     @Test
@@ -279,12 +277,10 @@ public class PipExpandAnimatorTest {
             mPipExpandAnimator.end();
         });
 
-        verify(mPipSurfaceTransactionHelper, atLeastOnce()).scaleAndCrop(
-                eq(mMockTransaction),
-                eq(mTestLeash),
-                any(),
-                eq(mBaseBounds),
-                eq(mEndBounds), any(), anyBoolean(), eq(1.0f));
+        verify(mMockFinishTransaction).setScale(eq(mTestLeash), eq(1.0f), eq(1.0f));
+        verify(mMockFinishTransaction).setPosition(eq(mTestLeash), eq((float) mEndBounds.left),
+                eq((float) mEndBounds.top));
+        verify(mMockFinishTransaction).setCrop(eq(mTestLeash), any());
 
         verify(mPipSurfaceTransactionHelper, atLeastOnce())
                 .round(eq(mMockTransaction), eq(mTestLeash), eq(true));
@@ -292,7 +288,6 @@ public class PipExpandAnimatorTest {
                 .shadow(eq(mMockTransaction), eq(mTestLeash), eq(false));
         verify(mPipSurfaceTransactionHelper, atLeastOnce())
                 .round(eq(mMockFinishTransaction), eq(mTestLeash), eq(false));
-
     }
 
     @Test
@@ -318,12 +313,10 @@ public class PipExpandAnimatorTest {
         });
 
 
-        verify(mPipSurfaceTransactionHelper, atLeastOnce()).scaleAndCrop(
-                eq(mMockTransaction),
-                eq(mTestLeash),
-                any(),
-                eq(mBaseBounds),
-                eq(mEndBounds), any(), anyBoolean(), eq(1.0f));
+        verify(mMockFinishTransaction).setScale(eq(mTestLeash), eq(1.0f), eq(1.0f));
+        verify(mMockFinishTransaction).setPosition(eq(mTestLeash), eq((float) mEndBounds.left),
+                eq((float) mEndBounds.top));
+        verify(mMockFinishTransaction).setCrop(eq(mTestLeash), any());
 
         verify(mPipSurfaceTransactionHelper, atLeastOnce())
                 .round(eq(mMockTransaction), eq(mTestLeash), eq(true));

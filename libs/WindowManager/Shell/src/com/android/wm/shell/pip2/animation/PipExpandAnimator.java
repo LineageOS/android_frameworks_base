@@ -58,6 +58,10 @@ public class PipExpandAnimator extends PipAnimator {
     // Bounds updated by the evaluator as animator is running.
     private final Rect mAnimatedRect = new Rect();
 
+    private float mInitialScale;
+    private float mInitialPosX;
+    private float mInitialPosY;
+
     private PipSurfaceTransactionHelper.SurfaceControlTransactionFactory
             mSurfaceControlTransactionFactory;
     private final RectEvaluator mRectEvaluator;
@@ -147,6 +151,11 @@ public class PipExpandAnimator extends PipAnimator {
                 mBaseBounds.bottom - mSourceRectHint.bottom
         );
 
+        mInitialScale = (float) mStartBounds.width() / mSourceRectHint.width();
+        mInitialPosX =
+                mStartBounds.left - (mSourceRectHint.left - mBaseBounds.left) * mInitialScale;
+        mInitialPosY = mStartBounds.top - (mSourceRectHint.top - mBaseBounds.top) * mInitialScale;
+
         mSurfaceControlTransactionFactory =
                 new PipSurfaceTransactionHelper.VsyncSurfaceControlTransactionFactory();
 
@@ -164,8 +173,15 @@ public class PipExpandAnimator extends PipAnimator {
     private void onExpandAnimationUpdate(SurfaceControl.Transaction tx, float fraction) {
         Rect insets = getInsets(fraction);
         if (mRotation == Surface.ROTATION_0) {
-            mPipSurfaceTransactionHelper.scaleAndCrop(tx, mLeash, mSourceRectHint, mBaseBounds,
-                    mAnimatedRect, insets, false /* isInPipDirection */, fraction);
+            float scale = mInitialScale + (1.0f - mInitialScale) * fraction;
+            float posX = mInitialPosX + (mEndBounds.left - mInitialPosX) * fraction;
+            float posY = mInitialPosY + (mEndBounds.top - mInitialPosY) * fraction;
+
+            mAnimatedRect.set(mBaseBounds);
+            mAnimatedRect.inset(insets);
+            tx.setScale(mLeash, scale, scale)
+                    .setPosition(mLeash, posX, posY)
+                    .setCrop(mLeash, mAnimatedRect);
         } else {
             // Fixed rotation case.
             Rect start = mStartBounds;
