@@ -1750,6 +1750,19 @@ public class TelephonyManager {
     public static final String ACTION_2G_DISABLED_BY_CARRIER =
             "android.telephony.action.2G_DISABLED_BY_CARRIER";
 
+    /**
+     * Broadcast intent sent to indicate 2g has enabled for emergency calling.
+     *
+     * <p class="note">This is a protected intent that can only be sent by the system.
+     *
+     * @hide
+     */
+    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+    @BroadcastBehavior(explicitOnly = true)
+    public static final String ACTION_2G_ENABLED_FOR_EMERGENCY_CALLING =
+            "android.telephony.action.2G_ENABLED_FOR_EMERGENCY_CALLING";
+
+
     /** @hide */
     @IntDef({
             EXTRA_DEFAULT_SUBSCRIPTION_SELECT_TYPE_NONE,

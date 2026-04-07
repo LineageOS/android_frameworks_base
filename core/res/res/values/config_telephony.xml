@@ -636,4 +636,10 @@
     <!-- Whether the device handles STK SET UP CALL command is processed by the Telephony framework -->
     <bool name="config_stk_set_up_call_by_telephony">false</bool>
     <java-symbol type="bool" name="config_stk_set_up_call_by_telephony" />
+    <!-- Telephony config for enabling 2G networks during emergency calls in a list of countries.
+        The possible values are "IN" -->
+    <string-array name="config_enable_2g_for_emergency_call_countries" translatable="false">
+        <item>in</item>
+    </string-array>
+    <java-symbol type="array" name="config_enable_2g_for_emergency_call_countries" />
 </resources>
