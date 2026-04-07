@@ -633,18 +633,18 @@ public final class Call {
          * When set for a call, indicates that this {@code Call} can be transferred to another
          * number.
          * Call supports the confirmed and unconfirmed call transfer feature.
-         *
-         * @hide
+         * See 3GPP TS 24.629 for more details.
          */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_UNHIDE_CAPABILITY_TRANSFER)
         public static final int CAPABILITY_TRANSFER = 0x04000000;
 
         /**
          * When set for a call, indicates that this {@code Call} can be transferred to another
          * ongoing call.
          * Call supports the consultative call transfer feature.
-         *
-         * @hide
+         * See 3GPP TS 24.629 for more details.
          */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_UNHIDE_CAPABILITY_TRANSFER)
         public static final int CAPABILITY_TRANSFER_CONSULTATIVE = 0x08000000;
 
         /**
