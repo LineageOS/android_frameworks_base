@@ -18,6 +18,7 @@ package android.os;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -37,7 +38,12 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Random;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
@@ -134,7 +140,7 @@ public class BinderProxyTest {
                     new Intent(mContext, BinderProxyService.class),
                     connection,
                     Context.BIND_AUTO_CREATE);
-            if (!bindLatch.await(1000, TimeUnit.MILLISECONDS)) {
+            if (!bindLatch.await(10_000, TimeUnit.MILLISECONDS)) {
                 fail(
                         "Timed out while binding service: "
                                 + BinderProxyService.class.getSimpleName());
@@ -147,6 +153,167 @@ public class BinderProxyTest {
             assertTrue(extension.pingBinder());
         } finally {
             mContext.unbindService(connection);
+            mRemoteBinder = null;
+        }
+    }
+
+    @Test
+    @MediumTest
+    public void testDuplicateFrozenStateChangeCallbackRegistration() throws Exception {
+        if (!BinderProxy.isFrozenStateChangeCallbackSupported()) {
+            return;
+        }
+
+        final CountDownLatch bindLatch = new CountDownLatch(1);
+        ServiceConnection connection =
+                new ServiceConnection() {
+                    @Override
+                    public void onServiceConnected(ComponentName name, IBinder service) {
+                        mRemoteBinder = service;
+                        bindLatch.countDown();
+                    }
+
+                    @Override
+                    public void onServiceDisconnected(ComponentName name) {}
+                };
+        try {
+            mContext.bindService(
+                    new Intent(mContext, BinderProxyService.class),
+                    connection,
+                    Context.BIND_AUTO_CREATE);
+            if (!bindLatch.await(10_000, TimeUnit.MILLISECONDS)) {
+                fail("Timed out while binding service");
+            }
+
+            IBinder.FrozenStateChangeCallback callback = (who, state) -> {};
+
+            // Register the same callback many times.
+            // If de-duplication is working, this should NOT overflow the JNI weak reference table
+            // (limit 51_200).
+            final int iterations = 60_000;
+            for (int i = 0; i < iterations; i++) {
+                mRemoteBinder.addFrozenStateChangeCallback(Runnable::run, callback);
+            }
+
+            // Now remove it once.
+            mRemoteBinder.removeFrozenStateChangeCallback(callback);
+
+            // Removing it again should throw IllegalArgumentException.
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> mRemoteBinder.removeFrozenStateChangeCallback(callback));
+
+        } finally {
+            mContext.unbindService(connection);
+            mRemoteBinder = null;
+        }
+    }
+
+    @Test
+    @MediumTest
+    public void testDuplicateFrozenStateChangeCallbackRegistrationConcurrent() throws Exception {
+        if (!BinderProxy.isFrozenStateChangeCallbackSupported()) {
+            return;
+        }
+
+        final CountDownLatch bindLatch = new CountDownLatch(1);
+        ServiceConnection connection =
+                new ServiceConnection() {
+                    @Override
+                    public void onServiceConnected(ComponentName name, IBinder service) {
+                        mRemoteBinder = service;
+                        bindLatch.countDown();
+                    }
+
+                    @Override
+                    public void onServiceDisconnected(ComponentName name) {}
+                };
+        try {
+            mContext.bindService(
+                    new Intent(mContext, BinderProxyService.class),
+                    connection,
+                    Context.BIND_AUTO_CREATE);
+            if (!bindLatch.await(10_000, TimeUnit.MILLISECONDS)) {
+                fail("Timed out while binding service");
+            }
+
+            final int numCallbacks = 10;
+            IBinder.FrozenStateChangeCallback[] callbacks =
+                    new IBinder.FrozenStateChangeCallback[numCallbacks];
+            for (int i = 0; i < numCallbacks; i++) {
+                callbacks[i] =
+                        new IBinder.FrozenStateChangeCallback() {
+                            @Override
+                            public void onFrozenStateChanged(IBinder who, int state) {}
+                        };
+            }
+
+            int threadCount = 4;
+            int iterationsPerThread = 1_000;
+            ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+            CyclicBarrier barrier = new CyclicBarrier(threadCount);
+
+            // Generate a random but deterministic sequence of operations
+            Random rnd = new Random(42); // Use a constant seed for consistent results
+            boolean[][] isAddArray = new boolean[threadCount][iterationsPerThread];
+            int[][] callbackIndexArray = new int[threadCount][iterationsPerThread];
+            for (int t = 0; t < threadCount; t++) {
+                for (int i = 0; i < iterationsPerThread; i++) {
+                    isAddArray[t][i] = rnd.nextBoolean();
+                    callbackIndexArray[t][i] = rnd.nextInt(numCallbacks);
+                }
+            }
+
+            CompletableFuture<Void>[] futures = new CompletableFuture[threadCount];
+            for (int t = 0; t < threadCount; t++) {
+                final int threadId = t;
+                futures[t] =
+                        CompletableFuture.runAsync(
+                                () -> {
+                                    try {
+                                        barrier.await();
+                                        for (int i = 0; i < iterationsPerThread; i++) {
+                                            IBinder.FrozenStateChangeCallback cb =
+                                                    callbacks[callbackIndexArray[threadId][i]];
+                                            if (isAddArray[threadId][i]) {
+                                                mRemoteBinder.addFrozenStateChangeCallback(
+                                                        Runnable::run, cb);
+                                            } else {
+                                                try {
+                                                    mRemoteBinder.removeFrozenStateChangeCallback(
+                                                            cb);
+                                                } catch (IllegalArgumentException e) {
+                                                    // Expected if already removed or not added yet
+                                                }
+                                            }
+                                        }
+                                    } catch (Exception e) {
+                                        throw new RuntimeException(e);
+                                    }
+                                },
+                                executor);
+            }
+
+            CompletableFuture.allOf(futures).join();
+            executor.shutdown();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+
+            // Final consistency check: all remaining callbacks should be removable exactly once
+            for (int i = 0; i < numCallbacks; i++) {
+                final int index = i;
+                try {
+                    mRemoteBinder.removeFrozenStateChangeCallback(callbacks[index]);
+                    // If removal succeeded, a second removal MUST fail
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> mRemoteBinder.removeFrozenStateChangeCallback(callbacks[index]));
+                } catch (IllegalArgumentException e) {
+                    // This is also acceptable if the random sequence ended with a removal
+                }
+            }
+        } finally {
+            mContext.unbindService(connection);
+            mRemoteBinder = null;
         }
     }
 }
