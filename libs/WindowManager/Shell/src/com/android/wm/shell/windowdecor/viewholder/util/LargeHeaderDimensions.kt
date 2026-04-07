@@ -21,9 +21,7 @@ import android.graphics.Rect
 import com.android.wm.shell.R
 import com.android.wm.shell.windowdecor.common.DrawableInsets
 
-/**
- * The dimensions of the Header in its larger form, adapted to the minimum a11y requirements.
- */
+/** The dimensions of the Header in its larger form, adapted to the minimum a11y requirements. */
 class LargeHeaderDimensions
 private constructor(
     private val resources: Resources,
