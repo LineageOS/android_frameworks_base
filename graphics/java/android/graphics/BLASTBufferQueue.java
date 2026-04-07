@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.NonNull;
+import android.gui.ITransactionHangCallback;
 import android.os.IBinder;
 import android.view.Surface;
 import android.view.SurfaceControl;
@@ -48,18 +49,13 @@ public final class BLASTBufferQueue {
     private static native SurfaceControl.Transaction nativeGatherPendingTransactions(long ptr,
             long frameNumber);
     private static native void nativeSetTransactionHangCallback(long ptr,
-            TransactionHangCallback callback);
+            ITransactionHangCallback callback);
     private static native void nativeSetApplyToken(long ptr, IBinder applyToken);
     private static native void nativeSetWaitForBufferReleaseCallback(long ptr,
             WaitForBufferReleaseCallback callback);
 
     private static native void nativeSetCornerRadiiCallback(
             long ptr, CornerRadiiCallback callback);
-
-    public interface TransactionHangCallback {
-        void onTransactionHang(String reason);
-    }
-
 
     public interface WaitForBufferReleaseCallback {
         /**
@@ -224,7 +220,7 @@ public final class BLASTBufferQueue {
         return nativeGatherPendingTransactions(mNativeObject, frameNumber);
     }
 
-    public void setTransactionHangCallback(TransactionHangCallback hangCallback) {
+    public void setTransactionHangCallback(ITransactionHangCallback hangCallback) {
         nativeSetTransactionHangCallback(mNativeObject, hangCallback);
     }
 

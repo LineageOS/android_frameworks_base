@@ -22,6 +22,26 @@ package {
 }
 
 cc_test_library {
+    name: "libblastBufferQueueTest_jni",
+    srcs: [
+        "BLASTBufferQueueTestJni.cpp",
+    ],
+    shared_libs: [
+        "libandroid",
+        "libbase",
+        "libbinder",
+        "libgui",
+        "liblog",
+        "libnativehelper",
+        "libui",
+        "libutils",
+    ],
+    header_libs: ["jni_headers"],
+    stl: "libc++_static",
+    gtest: false,
+}
+
+cc_test_library {
     name: "libpowermanagertest_jni",
     srcs: [
         "NativePowerManagerTest.cpp",

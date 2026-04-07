@@ -16,6 +16,7 @@
 
 #define LOG_TAG "BLASTBufferQueue"
 
+#include <android/gui/ITransactionHangCallback.h>
 #include <android_runtime/AndroidRuntime.h>
 #include <android_runtime/android_view_Surface.h>
 #include <android_util_Binder.h>
@@ -53,41 +54,6 @@ static JNIEnv* getenv(JavaVM* vm) {
     }
     return env;
 }
-
-struct {
-    jmethodID onTransactionHang;
-} gTransactionHangCallback;
-
-class TransactionHangCallbackWrapper : public LightRefBase<TransactionHangCallbackWrapper> {
-public:
-    explicit TransactionHangCallbackWrapper(JNIEnv* env, jobject jobject) {
-        env->GetJavaVM(&mVm);
-        mTransactionHangObject = env->NewGlobalRef(jobject);
-        LOG_ALWAYS_FATAL_IF(!mTransactionHangObject, "Failed to make global ref");
-    }
-
-    ~TransactionHangCallbackWrapper() {
-        if (mTransactionHangObject != nullptr) {
-            getenv(mVm)->DeleteGlobalRef(mTransactionHangObject);
-            mTransactionHangObject = nullptr;
-        }
-    }
-
-    void onTransactionHang(const std::string& reason) {
-        if (!mTransactionHangObject) {
-            return;
-        }
-        JNIEnv* env = getenv(mVm);
-        ScopedLocalRef<jstring> jReason(env, env->NewStringUTF(reason.c_str()));
-        getenv(mVm)->CallVoidMethod(mTransactionHangObject,
-                                    gTransactionHangCallback.onTransactionHang, jReason.get());
-        DieIfException(env, "Uncaught exception in TransactionHangCallback.");
-    }
-
-private:
-    JavaVM* mVm;
-    jobject mTransactionHangObject;
-};
 
 struct {
     jmethodID onWaitForBufferRelease;
@@ -278,9 +244,11 @@ static void nativeSetTransactionHangCallback(JNIEnv* env, jclass clazz, jlong pt
     if (transactionHangCallback == nullptr) {
         queue->setTransactionHangCallback(nullptr);
     } else {
-        auto wrapper = sp<TransactionHangCallbackWrapper>::make(env, transactionHangCallback);
-        queue->setTransactionHangCallback(
-                [wrapper](const std::string& reason) { wrapper->onTransactionHang(reason); });
+        sp<IBinder> binder = ibinderForJavaObject(env, transactionHangCallback);
+        if (binder != nullptr) {
+            auto callback = interface_cast<gui::ITransactionHangCallback>(binder);
+            queue->setTransactionHangCallback(callback);
+        }
     }
 }
 
@@ -341,7 +309,7 @@ static const JNINativeMethod gMethods[] = {
         {"nativeIsSameSurfaceControl", "(JJ)Z", (void*)nativeIsSameSurfaceControl},
         {"nativeGatherPendingTransactions", "(JJ)Landroid/view/SurfaceControl$Transaction;", (void*)nativeGatherPendingTransactions},
         {"nativeSetTransactionHangCallback",
-         "(JLandroid/graphics/BLASTBufferQueue$TransactionHangCallback;)V",
+         "(JLandroid/gui/ITransactionHangCallback;)V",
          (void*)nativeSetTransactionHangCallback},
         {"nativeSetApplyToken", "(JLandroid/os/IBinder;)V", (void*)nativeSetApplyToken},
         {"nativeSetWaitForBufferReleaseCallback",
@@ -366,11 +334,6 @@ int register_android_graphics_BLASTBufferQueue(JNIEnv* env) {
     jclass consumer = FindClassOrDie(env, "java/util/function/Consumer");
     gTransactionConsumer.accept =
             GetMethodIDOrDie(env, consumer, "accept", "(Ljava/lang/Object;)V");
-    jclass transactionHangClass =
-            FindClassOrDie(env, "android/graphics/BLASTBufferQueue$TransactionHangCallback");
-    gTransactionHangCallback.onTransactionHang =
-            GetMethodIDOrDie(env, transactionHangClass, "onTransactionHang",
-                             "(Ljava/lang/String;)V");
     jclass waitForBufferReleaseClass =
             FindClassOrDie(env, "android/graphics/BLASTBufferQueue$WaitForBufferReleaseCallback");
     gWaitForBufferReleaseCallback.onWaitForBufferRelease =

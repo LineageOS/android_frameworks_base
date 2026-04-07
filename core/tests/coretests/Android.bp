@@ -124,6 +124,7 @@ android_test {
     ],
     jni_libs: [
         "libAppOpsTest_jni",
+        "libblastBufferQueueTest_jni",
         "libpowermanagertest_jni",
         "libviewRootImplTest_jni",
         "libworksourceparceltest_jni",
@@ -297,6 +298,7 @@ android_ravenwood_test {
     ],
     exclude_srcs: [
         "src/android/content/res/FontScaleConverterActivityTest.java",
+        "src/android/graphics/BLASTBufferQueueTest.java",
         "src/android/graphics/GraphicsPerformanceTests.java",
         "src/android/graphics/drawable/StateListDrawableTest.java",
     ],
