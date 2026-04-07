@@ -32,7 +32,6 @@ import static android.media.AudioSystem.isBluetoothScoOutDevice;
 import static android.media.audio.Flags.blePeripheralDevices;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
-import static com.android.media.audio.Flags.stereoSpatializationBinauralTransaural;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -668,15 +667,10 @@ public class AudioDeviceInventory {
         mBluetoothDualModeEnabled = SystemProperties.getBoolean(
                 "persist.bluetooth.enable_dual_mode_audio", false);
 
-        if (stereoSpatializationBinauralTransaural()) {
-            mStereoBinauralEnabled = SystemProperties.getBoolean(
-                    "ro.audio.stereo_spatialization_binaural_enabled", false);
-            mStereoTransauralEnabled = SystemProperties.getBoolean(
-                    "ro.audio.stereo_spatialization_transaural_enabled", false);
-        } else {
-            mStereoBinauralEnabled = false;
-            mStereoTransauralEnabled = false;
-        }
+        mStereoBinauralEnabled = SystemProperties.getBoolean(
+                "ro.audio.stereo_spatialization_binaural_enabled", false);
+        mStereoTransauralEnabled = SystemProperties.getBoolean(
+                "ro.audio.stereo_spatialization_transaural_enabled", false);
     }
     /*package*/ void setDeviceBroker(@NonNull AudioDeviceBroker broker) {
         mDeviceBroker = broker;
@@ -3393,27 +3387,22 @@ public class AudioDeviceInventory {
             deviceCatalogSize = mDeviceInventory.size();
 
             StringBuilder settingsBuilder;
-            if (stereoSpatializationBinauralTransaural()) {
-                settingsBuilder = new StringBuilder(
-                        deviceCatalogSize * AdiDeviceState.getPeristedMaxSize()
-                        + SETTING_STEREO_BINAURAL_ENABLED.length() + 1
-                        + SETTING_STEREO_TRANSAURAL_ENABLED.length() + 1);
+            settingsBuilder = new StringBuilder(
+                    deviceCatalogSize * AdiDeviceState.getPeristedMaxSize()
+                    + SETTING_STEREO_BINAURAL_ENABLED.length() + 1
+                    + SETTING_STEREO_TRANSAURAL_ENABLED.length() + 1);
 
-                // The check must have happened already when setDeviceSettings() was initially
-                // called by onInitAdiDeviceStates(), so mark the setting strings as checked.
-                // If the property is disabled, the settings are not marked as checked so that the
-                // verification can happen next time the property is found true.
-                if (mStereoBinauralEnabled) {
-                    settingsBuilder.append(
-                            SETTING_STEREO_BINAURAL_ENABLED + SETTING_DEVICE_SEPARATOR_CHAR);
-                }
-                if (mStereoTransauralEnabled) {
-                    settingsBuilder.append(
-                            SETTING_STEREO_TRANSAURAL_ENABLED + SETTING_DEVICE_SEPARATOR_CHAR);
-                }
-            } else {
-                settingsBuilder = new StringBuilder(
-                        deviceCatalogSize * AdiDeviceState.getPeristedMaxSize());
+            // The check must have happened already when setDeviceSettings() was initially
+            // called by onInitAdiDeviceStates(), so mark the setting strings as checked.
+            // If the property is disabled, the settings are not marked as checked so that the
+            // verification can happen next time the property is found true.
+            if (mStereoBinauralEnabled) {
+                settingsBuilder.append(
+                        SETTING_STEREO_BINAURAL_ENABLED + SETTING_DEVICE_SEPARATOR_CHAR);
+            }
+            if (mStereoTransauralEnabled) {
+                settingsBuilder.append(
+                        SETTING_STEREO_TRANSAURAL_ENABLED + SETTING_DEVICE_SEPARATOR_CHAR);
             }
 
             Iterator<AdiDeviceState> iterator = mDeviceInventory.values().iterator();
@@ -3444,15 +3433,11 @@ public class AudioDeviceInventory {
             // SETTING_STEREO_TRANSAURAL_ENABLED are always at the beginning of the persisted string
 
             if (SETTING_STEREO_BINAURAL_ENABLED.equals(setting)) {
-                if (stereoSpatializationBinauralTransaural()) {
-                    binauralEnabledPersisted = true;
-                }
+                binauralEnabledPersisted = true;
                 continue;
             }
             if (SETTING_STEREO_TRANSAURAL_ENABLED.equals(setting)) {
-                if (stereoSpatializationBinauralTransaural()) {
-                    transauralEnabledPersisted = true;
-                }
+                transauralEnabledPersisted = true;
                 continue;
             }
 
@@ -3461,12 +3446,10 @@ public class AudioDeviceInventory {
             // type is not canonical, it will be ignored in {@link SpatializerHelper}.
             if (devState != null
                     && devState.getInternalDeviceType() != AudioSystem.DEVICE_OUT_BLE_BROADCAST) {
-                if (stereoSpatializationBinauralTransaural()) {
-                    if (!binauralEnabledPersisted && mStereoBinauralEnabled) {
-                        devState.setSAEnabled(binauralEnabledDefault);
-                    } else if (!transauralEnabledPersisted && mStereoTransauralEnabled) {
-                        devState.setSAEnabled(transauralEnabledDefault);
-                    }
+                if (!binauralEnabledPersisted && mStereoBinauralEnabled) {
+                    devState.setSAEnabled(binauralEnabledDefault);
+                } else if (!transauralEnabledPersisted && mStereoTransauralEnabled) {
+                    devState.setSAEnabled(transauralEnabledDefault);
                 }
 
                 addOrUpdateDeviceSAStateInInventory(devState, false /*syncInventory*/);

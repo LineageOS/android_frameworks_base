@@ -92,7 +92,6 @@ import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.Flags.ringMyCar;
 import static com.android.media.audio.Flags.ringerModeAffectsAlarm;
-import static com.android.media.audio.Flags.stereoSpatializationBinauralTransaural;
 import static com.android.media.audio.Flags.streamAssistantNotAliasedToMusic;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_HARDENING_REPORTED__API_TYPE__AUDIO_HARDENING_API_TYPE_PLAYBACK;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_VOLUME;
@@ -5889,8 +5888,6 @@ public class AudioService extends IAudioService.Stub
                 + registerVolumeCallbackApiHardening());
         pw.println("\tandroid.media.audiopolicy.Flags.multi_zone_audio:"
                 + multiZoneAudio());
-        pw.println("\tcom.android.media.audio.Flags.stereoSpatializationBinauralTransaural:"
-                + stereoSpatializationBinauralTransaural());
         pw.println("\tandroid.media.audio.Flags.bleHearingAidDevice:"
                 + bleHearingAidDevice());
         pw.println("\tandroid.media.audio.Flags.blePeripheralDevices:"
