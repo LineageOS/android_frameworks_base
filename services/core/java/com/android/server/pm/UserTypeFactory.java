@@ -393,7 +393,8 @@ public final class UserTypeFactory {
                 .setName(USER_TYPE_FULL_SECONDARY)
                 .setBaseType(FLAG_FULL)
                 .setMaxAllowed(getDefaultMaxAllowedForSwitchableTypes())
-                .setDefaultRestrictions(getDefaultSecondaryUserRestrictions());
+                .setDefaultRestrictions(getDefaultSecondaryUserRestrictions())
+                .setIsSubjectToSwitchableUserMax(true);
     }
 
     /**
@@ -410,7 +411,8 @@ public final class UserTypeFactory {
                 .setDefaultUserInfoPropertyFlags(flags)
                 .setEnabled(getMaxSwitchableUsers() > 1 ? 1 : 0)
                 .setMaxAllowed(1)
-                .setDefaultRestrictions(getDefaultGuestUserRestrictions());
+                .setDefaultRestrictions(getDefaultGuestUserRestrictions())
+                .setIsSubjectToSwitchableUserMax(false);
     }
 
     /**
@@ -422,7 +424,8 @@ public final class UserTypeFactory {
                 .setBaseType(FLAG_FULL)
                 .setDefaultUserInfoPropertyFlags(FLAG_DEMO)
                 .setMaxAllowed(3)
-                .setDefaultRestrictions(null);
+                .setDefaultRestrictions(null)
+                .setIsSubjectToSwitchableUserMax(false);
     }
 
     /**
@@ -439,7 +442,8 @@ public final class UserTypeFactory {
                 .setMaxAllowed(getDefaultMaxAllowedForSwitchableTypes())
                 .setProfileParentRequired(false) // they have a "parent", but not a profile parent
                 // NB: UserManagerService.createRestrictedProfile() applies hardcoded restrictions.
-                .setDefaultRestrictions(null);
+                .setDefaultRestrictions(null)
+                .setIsSubjectToSwitchableUserMax(true);
     }
 
     /**
@@ -451,7 +455,8 @@ public final class UserTypeFactory {
                 .setBaseType(FLAG_SYSTEM | FLAG_FULL)
                 .setDefaultUserInfoPropertyFlags(FLAG_PRIMARY | FLAG_ADMIN | FLAG_MAIN)
                 .setMaxAllowed(1)
-                .setDefaultRestrictions(getDefaultSystemUserRestrictions());
+                .setDefaultRestrictions(getDefaultSystemUserRestrictions())
+                .setIsSubjectToSwitchableUserMax(true);
     }
 
     /**

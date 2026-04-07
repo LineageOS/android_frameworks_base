@@ -24,6 +24,11 @@ import static android.content.pm.UserInfo.FLAG_MANAGED_PROFILE;
 import static android.content.pm.UserInfo.FLAG_PROFILE;
 import static android.content.pm.UserInfo.FLAG_RESTRICTED;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
+import static android.os.UserManager.USER_TYPE_FULL_DEMO;
+import static android.os.UserManager.USER_TYPE_FULL_GUEST;
+import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
+import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
+import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
 import static android.os.UserManager.USER_TYPE_SYSTEM_HEADLESS;
 
 import static org.junit.Assert.assertNotNull;
@@ -365,6 +370,8 @@ public class UserManagerServiceUserTypeTest {
         expect.withMessage("hasBadge()").that(type.hasBadge()).isFalse();
         expect.withMessage("getActivitiesAllowlist()")
                 .that(type.getActivitiesAllowlist()).isEqualTo(Resources.ID_NULL);
+        expect.withMessage("isSubjectToSwitchableUserMax()")
+                .that(type.isSubjectToSwitchableUserMax()).isFalse();
     }
 
     @Test
@@ -400,6 +407,27 @@ public class UserManagerServiceUserTypeTest {
                         .setIconBadge(1)
                         .setBadgeColors(2)
                         .createUserTypeDetails());
+    }
+
+    @Test
+    public void testIsSubjectToSwitchableUserMax() {
+        ArrayMap<String, UserTypeDetails> userTypes = UserTypeFactory.getUserTypes();
+
+        expect.withMessage("GUEST")
+                .that(userTypes.get(USER_TYPE_FULL_GUEST).isSubjectToSwitchableUserMax())
+                .isFalse();
+        expect.withMessage("DEMO")
+                .that(userTypes.get(USER_TYPE_FULL_DEMO).isSubjectToSwitchableUserMax())
+                .isFalse();
+        expect.withMessage("SECONDARY")
+                .that(userTypes.get(USER_TYPE_FULL_SECONDARY).isSubjectToSwitchableUserMax())
+                .isTrue();
+        expect.withMessage("SYSTEM")
+                .that(userTypes.get(USER_TYPE_FULL_SYSTEM).isSubjectToSwitchableUserMax())
+                .isTrue();
+        expect.withMessage("RESTRICTED")
+                .that(userTypes.get(USER_TYPE_FULL_RESTRICTED).isSubjectToSwitchableUserMax())
+                .isTrue();
     }
 
     @Test
