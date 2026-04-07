@@ -17,7 +17,6 @@ package com.android.systemui.statusbar.notification.collection
 
 import com.android.systemui.statusbar.notification.collection.ListAttachState.Companion.create
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection
-import com.android.systemui.statusbar.notification.stack.PriorityBucket
 import com.android.systemui.util.ListenerSet
 
 /** Class to represent a notification, group, or bundle in the pipeline. */

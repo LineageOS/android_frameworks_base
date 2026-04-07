@@ -20,8 +20,10 @@ import android.app.Notification.GROUP_ALERT_SUMMARY
 import android.util.ArrayMap
 import android.util.ArraySet
 import com.android.internal.annotations.VisibleForTesting
+import com.android.systemui.Flags.extendHunsPinnedByUser
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.notifications.stack.shared.BUCKET_HEADS_UP
 import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
@@ -55,10 +57,8 @@ import com.android.systemui.statusbar.notification.logKey
 import com.android.systemui.statusbar.notification.row.NotificationActionClickManager
 import com.android.systemui.statusbar.notification.shared.GroupHunAnimationFix
 import com.android.systemui.statusbar.notification.shared.LaunchNewFsiOnUpdate
-import com.android.systemui.statusbar.notification.stack.BUCKET_HEADS_UP
 import com.android.systemui.util.concurrency.DelayableExecutor
 import com.android.systemui.util.time.SystemClock
-import com.android.systemui.Flags.extendHunsPinnedByUser
 import java.util.function.Consumer
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -107,8 +107,7 @@ constructor(
     private val mPostedEntries = LinkedHashMap<String, PostedEntry>()
 
     // notifs we've extended the lifetime for with cancellation callbacks
-    @VisibleForTesting
-    val mNotifsExtendingLifetime = ArrayMap<NotificationEntry, Runnable?>()
+    @VisibleForTesting val mNotifsExtendingLifetime = ArrayMap<NotificationEntry, Runnable?>()
 
     private fun checkForMismatchedEntry(location: String, entry: NotificationEntry) {
         if (mHeadsUpManager.hasMismatchedEntry(entry)) {

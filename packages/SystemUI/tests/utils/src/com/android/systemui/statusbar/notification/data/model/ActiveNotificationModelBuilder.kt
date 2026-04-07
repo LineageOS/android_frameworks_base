@@ -19,12 +19,12 @@ package com.android.systemui.statusbar.notification.data.model
 import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import com.android.internal.logging.InstanceId
+import com.android.systemui.notifications.stack.shared.BUCKET_UNKNOWN
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
 import com.android.systemui.statusbar.notification.shared.CallType
 import com.android.systemui.statusbar.notification.shared.NotifStyle
-import com.android.systemui.statusbar.notification.stack.BUCKET_UNKNOWN
 
 /** Simple ActiveNotificationModel builder for use in tests. */
 fun activeNotificationModel(

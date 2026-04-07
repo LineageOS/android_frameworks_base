@@ -23,6 +23,14 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
+import com.android.systemui.notifications.stack.shared.BUCKET_FOREGROUND_SERVICE
+import com.android.systemui.notifications.stack.shared.BUCKET_HEADS_UP
+import com.android.systemui.notifications.stack.shared.BUCKET_HIGHLIGHTS
+import com.android.systemui.notifications.stack.shared.BUCKET_MEDIA_CONTROLS
+import com.android.systemui.notifications.stack.shared.BUCKET_PEOPLE
+import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
+import com.android.systemui.notifications.stack.shared.PriorityBucket
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.SourceType
@@ -210,7 +218,8 @@ internal constructor(
                     when (childrenInBucket.size) {
                         0 -> SectionBounds.None // Should not happen with groupBy
                         1 -> SectionBounds.One(childrenInBucket.first())
-                        else -> SectionBounds.Many(childrenInBucket.first(), childrenInBucket.last())
+                        else ->
+                            SectionBounds.Many(childrenInBucket.first(), childrenInBucket.last())
                     }
                 }
 

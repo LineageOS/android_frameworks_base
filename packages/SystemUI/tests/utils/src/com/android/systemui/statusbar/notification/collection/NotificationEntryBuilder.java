@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.collection;
 
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_UNKNOWN;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_UNKNOWN;
 
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -32,10 +32,10 @@ import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 
 import com.android.internal.logging.InstanceId;
+import com.android.systemui.notifications.stack.shared.PriorityBucket;
 import com.android.systemui.statusbar.RankingBuilder;
 import com.android.systemui.statusbar.SbnBuilder;
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection;
-import com.android.systemui.statusbar.notification.stack.PriorityBucket;
 import com.android.systemui.util.time.FakeSystemClock;
 
 import kotlin.Unit;

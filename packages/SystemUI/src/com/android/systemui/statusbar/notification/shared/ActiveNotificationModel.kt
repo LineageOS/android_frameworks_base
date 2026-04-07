@@ -18,9 +18,9 @@ package com.android.systemui.statusbar.notification.shared
 import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import com.android.internal.logging.InstanceId
+import com.android.systemui.notifications.stack.shared.PriorityBucket
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
-import com.android.systemui.statusbar.notification.stack.PriorityBucket
 
 /**
  * Model for a top-level "entry" in the notification list, either an
@@ -126,12 +126,16 @@ data class ActiveNotificationGroupModel(
 enum class CallType {
     /** This notification isn't a call-type notification. */
     None,
+
     /** See [android.app.Notification.CallStyle.CALL_TYPE_INCOMING]. */
     Incoming,
+
     /** See [android.app.Notification.CallStyle.CALL_TYPE_ONGOING]. */
     Ongoing,
+
     /** See [android.app.Notification.CallStyle.CALL_TYPE_SCREENING]. */
     Screening,
+
     /** See [android.app.Notification.CallStyle.CALL_TYPE_UNKNOWN]. */
     Unknown,
 }

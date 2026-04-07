@@ -17,11 +17,11 @@
 package com.android.systemui.statusbar.notification.row.data.repository
 
 import com.android.internal.R
+import com.android.systemui.notifications.stack.shared.BUCKET_DYNAMIC_BUNDLE
+import com.android.systemui.notifications.stack.shared.BUCKET_RECS
 import com.android.systemui.statusbar.notification.collection.BundleIcon
 import com.android.systemui.statusbar.notification.collection.BundleSpec
 import com.android.systemui.statusbar.notification.collection.BundleTitle
-import com.android.systemui.statusbar.notification.stack.BUCKET_DYNAMIC_BUNDLE
-import com.android.systemui.statusbar.notification.stack.BUCKET_RECS
 
 val TEST_BUNDLE_SPEC =
     BundleSpec(
