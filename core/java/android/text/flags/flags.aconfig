@@ -296,3 +296,13 @@ flag {
   description: "Improve font fallback scoring by considering a character's default emoji or text presentation when explicit style requests are missing."
   bug: "489551478"
 }
+
+flag {
+  name: "lazy_font_loading"
+  namespace: "text"
+  description: "Lazy load font data from file when it is needed."
+  bug: "466421081"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

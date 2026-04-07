@@ -140,9 +140,9 @@ static jlong Font_Builder_clone(JNIEnv* env, jobject clazz, jlong fontPtr, jlong
     sk_sp<SkTypeface> newTypeface = minikinSkia->GetSkTypeface()->makeClone(args);
 
     std::shared_ptr<minikin::MinikinFont> newMinikinFont = std::make_shared<MinikinFontSkia>(
-            std::move(newTypeface), minikinSkia->GetSourceId(), minikinSkia->GetFontData(),
-            minikinSkia->GetFontSize(), minikinSkia->getFilePath(), minikinSkia->GetFontIndex(),
-            minikin::VariationSettings(builder->axes, false));
+            minikinSkia->GetSourceId(), minikinSkia->getFilePath(), ttcIndex,
+            minikin::VariationSettings(builder->axes, false), std::move(newTypeface),
+            minikinSkia->RefSkData());
     std::shared_ptr<minikin::Font> newFont = minikin::Font::Builder(newMinikinFont)
               .setWeight(weight)
               .setSlant(static_cast<minikin::FontStyle::Slant>(italic))
