@@ -1976,4 +1976,11 @@ flag {
     }
 }
 
+flag {
+    name: "wireless_connected_displays"
+    namespace: "systemui"
+    description: "Feature to use wireless displays as desktop mode extensions."
+    bug: "481985012"
+}
+
 # go/keep-sorted end
