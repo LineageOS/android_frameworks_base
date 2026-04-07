@@ -31,7 +31,6 @@ import android.content.theming.ThemeSettings;
 import android.graphics.Color;
 import android.os.FabricatedOverlayInternalEntry;
 import android.os.RemoteException;
-import android.os.ServiceManager;
 import android.util.TypedValue;
 
 import java.util.HashMap;
@@ -63,13 +62,8 @@ public class ThemeManager {
     /**
      * @hide
      */
-    public ThemeManager() {
-        try {
-            mService = IThemeManager.Stub.asInterface(
-                    ServiceManager.getServiceOrThrow(Context.THEME_SERVICE));
-        } catch (ServiceManager.ServiceNotFoundException e) {
-            throw new RuntimeException(e);
-        }
+    public ThemeManager(IThemeManager service) {
+        mService = service;
     }
 
     /**
