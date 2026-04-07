@@ -22,6 +22,7 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.IBinder
 import android.os.UserHandle
+import com.android.app.tracing.TraceUtils.trace
 import com.android.internal.infra.ServiceConnector
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -127,16 +128,21 @@ constructor(
                 ) {
                     mOptionalBubbles.ifPresentOrElse(
                         { bubbles ->
-                            if (
-                                bubbleExpandBehavior ==
-                                    NoteTaskBubbleExpandBehavior.KEEP_IF_EXPANDED &&
-                                    bubbles.isBubbleExpanded(
-                                        Bubble.getNoteBubbleKeyForApp(intent.`package`, userHandle)
-                                    )
-                            ) {
-                                return@ifPresentOrElse
+                            trace("NoteTaskBubblesService#showOrHideNoteBubble") {
+                                if (
+                                    bubbleExpandBehavior ==
+                                        NoteTaskBubbleExpandBehavior.KEEP_IF_EXPANDED &&
+                                        bubbles.isBubbleExpanded(
+                                            Bubble.getNoteBubbleKeyForApp(
+                                                intent.`package`,
+                                                userHandle,
+                                            )
+                                        )
+                                ) {
+                                    return@trace
+                                }
+                                bubbles.showOrHideNoteBubble(intent, userHandle, icon)
                             }
-                            bubbles.showOrHideNoteBubble(intent, userHandle, icon)
                         },
                         {
                             debugLog {
