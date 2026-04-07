@@ -97,10 +97,15 @@ fun NotificationRuleEdit(
         remember(ruleDisplay.textChunks, textStyles) {
             buildInlineContentMap(
                 ruleDisplay.textChunks,
-                appIcon = { AppIcon(it) },
+                appIcon = { AppIcon(it, viewModel::loadAppIcon) },
                 personIcon = {
                     val iconSizeDp = with(LocalDensity.current) { textSize.toDp() }
-                    PersonIcon(it, iconSizeDp, viewModel::loadContactBitmapFromUri)
+                    PersonIcon(
+                        it,
+                        iconSizeDp,
+                        viewModel::loadContactBitmapFromUri,
+                        viewModel::loadAppIcon,
+                    )
                 },
                 textSize = textSize,
             )

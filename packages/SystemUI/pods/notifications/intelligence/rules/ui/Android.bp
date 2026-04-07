@@ -51,6 +51,7 @@ android_library {
         "androidx.compose.material_material-icons-core",
         "androidx.compose.runtime_runtime",
         "com.android.systemui.lifecycle_api",
+        "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.intelligence.rules.ui_api",
         "com.android.systemui.notifications.intelligence.rules_api",
         // go/keep-sorted end

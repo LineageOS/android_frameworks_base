@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
-import android.content.ContentResolver
 import android.net.Uri
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -26,17 +25,11 @@ val Kosmos.fakeContactsRepository by Kosmos.Fixture { FakeContactsRepository() }
 class FakeContactsRepository : ContactsRepository {
     var contacts = emptyList<PersonModel.Contact>()
 
-    override suspend fun lookupContact(
-        lookupUri: Uri,
-        contentResolver: ContentResolver,
-    ): PersonModel.Contact? {
+    override suspend fun lookupContact(lookupUri: Uri): PersonModel.Contact? {
         return contacts.find { it.lookupUri == lookupUri }
     }
 
-    override suspend fun fetchContacts(
-        searchQuery: String,
-        contentResolver: ContentResolver,
-    ): List<PersonModel.Contact> {
+    override suspend fun fetchContacts(searchQuery: String): List<PersonModel.Contact> {
         return contacts
     }
 }

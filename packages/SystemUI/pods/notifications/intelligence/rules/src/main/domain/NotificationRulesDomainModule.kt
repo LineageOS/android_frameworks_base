@@ -16,6 +16,7 @@
 
 package com.android.systemui.notifications.intelligence.rules.domain
 
+import com.android.systemui.CoreStartable
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ContactsInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ContactsInteractorImpl
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ConversationPartnersInteractor
@@ -26,6 +27,8 @@ import com.android.systemui.notifications.intelligence.rules.domain.interactor.N
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.NotificationRulesInteractorImpl
 import dagger.Binds
 import dagger.Module
+import dagger.multibindings.ClassKey
+import dagger.multibindings.IntoMap
 
 @Module
 interface NotificationRulesDomainModule {
@@ -45,4 +48,9 @@ interface NotificationRulesDomainModule {
     public fun bindRulesInteractor(
         impl: NotificationRulesInteractorImpl
     ): NotificationRulesInteractor
+
+    @Binds
+    @IntoMap
+    @ClassKey(NotificationRulesInteractorImpl::class)
+    public fun bindInteractorAsCoreStartable(impl: NotificationRulesInteractorImpl): CoreStartable
 }

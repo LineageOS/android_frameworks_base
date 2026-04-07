@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
-import android.content.ContentResolver
 import android.database.Cursor
 import android.net.Uri
 import android.provider.ContactsContract
@@ -35,26 +34,27 @@ import kotlinx.coroutines.withContext
 class ContactsRepositoryImpl
 @Inject
 constructor(
+    private val perUserServicesRepository: PerUserServicesRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @NotificationRulesLog logBuffer: LogBuffer,
 ) : ContactsRepository {
     private val logger = Logger(logBuffer, "ContactsRepository")
 
-    override suspend fun lookupContact(
-        lookupUri: Uri,
-        contentResolver: ContentResolver,
-    ): PersonModel.Contact? {
+    override suspend fun lookupContact(lookupUri: Uri): PersonModel.Contact? {
         return withContext(backgroundDispatcher) {
             try {
-                contentResolver.query(lookupUri, CONTACT_LOOKUP_PROJECTION, null, null, null).use {
-                    cursor ->
-                    if (cursor != null && cursor.moveToNext()) {
-                        getContactFromCursor(cursor)
-                    } else {
-                        logger.e({ "Unable to find contact $str1" }) { str1 = lookupUri.toString() }
-                        null
+                perUserServicesRepository.contentResolver
+                    .query(lookupUri, CONTACT_LOOKUP_PROJECTION, null, null, null)
+                    .use { cursor ->
+                        if (cursor != null && cursor.moveToNext()) {
+                            getContactFromCursor(cursor)
+                        } else {
+                            logger.e({ "Unable to find contact $str1" }) {
+                                str1 = lookupUri.toString()
+                            }
+                            null
+                        }
                     }
-                }
             } catch (e: Throwable) {
                 logger.e({ "Error while finding contact $str1" }, e) { str1 = lookupUri.toString() }
                 null
@@ -62,10 +62,7 @@ constructor(
         }
     }
 
-    override suspend fun fetchContacts(
-        searchQuery: String,
-        contentResolver: ContentResolver,
-    ): List<PersonModel.Contact> {
+    override suspend fun fetchContacts(searchQuery: String): List<PersonModel.Contact> {
         return withContext(backgroundDispatcher) {
             val selection = "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} LIKE ?"
             val selectionArgs = arrayOf("%$searchQuery%")
@@ -73,7 +70,7 @@ constructor(
             val foundContacts = mutableListOf<PersonModel.Contact>()
             // TODO: b/478225883 - Handle work contacts, similar to ValidateNotificationPeople.
             try {
-                contentResolver
+                perUserServicesRepository.contentResolver
                     .query(
                         ContactsContract.Contacts.CONTENT_URI,
                         CONTACT_LOOKUP_PROJECTION,

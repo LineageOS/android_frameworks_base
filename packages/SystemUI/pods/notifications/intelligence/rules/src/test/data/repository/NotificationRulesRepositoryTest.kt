@@ -17,6 +17,7 @@
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.annotation.FlaggedApi
+import android.app.NotificationManager
 import android.app.NotificationRule
 import android.app.NotificationRule.Action.PRIMARY_ACTION_BLOCK
 import android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE
@@ -25,7 +26,6 @@ import android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT_AND_ALERT
 import android.app.NotificationRule.Action.PRIMARY_ACTION_LOW
 import android.app.notificationManager
 import android.graphics.drawable.Icon
-import android.graphics.drawable.ShapeDrawable
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
@@ -58,6 +58,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -99,8 +100,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(result).isInstanceOf(ResponseModel.Success::class.java)
             assertThat((result as ResponseModel.Success<DraftRuleModel>).draftRule)
                 .isInstanceOf(DraftRuleModel.New::class.java)
-            assertThat((result as ResponseModel.Success<DraftRuleModel>).draftRule.action)
-                .isEqualTo(ActionModel.Block)
+            assertThat(result.draftRule.action).isEqualTo(ActionModel.Block)
         }
 
     @Test
@@ -560,6 +560,33 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchCurrentRules_invokedTwice_hasOnlySecondSetOfRules() =
+        kosmos.runTest {
+            putRulesIntoNotificationManager(listOf(createRule(id = 12), createRule(id = 34)))
+            underTest.fetchCurrentRules()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(2)
+            assertThat(result[0].id).isEqualTo(12)
+            assertThat(result[1].id).isEqualTo(34)
+
+            // WHEN the rules have changed (like due to a user switch)
+            putRulesIntoNotificationManager(
+                listOf(createRule(id = 56), createRule(id = 78), createRule(id = 90))
+            )
+            // AND the repository re-fetches them
+            underTest.fetchCurrentRules()
+            val newResult = underTest.rules
+
+            // THEN the repository only has the new rules
+            assertThat(newResult).hasSize(3)
+            assertThat(newResult[0].id).isEqualTo(56)
+            assertThat(newResult[1].id).isEqualTo(78)
+            assertThat(newResult[2].id).isEqualTo(90)
+        }
+
+    @Test
     @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun saveRule_flagDisabled_logsWtf() =
         kosmos.runTest {
@@ -843,6 +870,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun saveRule_newRules_addedToFront_withIncreasingIds() =
         kosmos.runTest {
+            underTest.start()
+
             testScope.launch {
                 underTest.saveRule(
                     DraftRuleModel.New(ActionModel.HighlightAndAlert, filter = DraftFilterModel())
@@ -1062,6 +1091,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         kosmos.runTest {
             whenever(notificationManager.addNotificationRule(any(), any())).thenReturn(null)
 
+            underTest.start()
+
             val draftRule =
                 DraftRuleModel.New(
                     action = ActionModel.Silence,
@@ -1171,6 +1202,201 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(underTest.rules[1].id).isEqualTo(101)
         }
 
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchCurrentRules_usesCurrentNotificationManager() =
+        kosmos.runTest {
+            val oldNotificationManager = notificationManager
+            putRulesIntoCustomNotificationManager(
+                oldNotificationManager,
+                listOf(createRule(id = 100)),
+            )
+
+            underTest.fetchCurrentRules()
+
+            assertThat(underTest.rules).hasSize(1)
+            assertThat(underTest.rules[0].id).isEqualTo(100)
+
+            val newNotificationManager = mock<NotificationManager>()
+            fakePerUserServicesRepository.notificationManager = newNotificationManager
+            putRulesIntoCustomNotificationManager(
+                newNotificationManager,
+                listOf(createRule(102), createRule(103)),
+            )
+
+            underTest.fetchCurrentRules()
+
+            assertThat(underTest.rules).hasSize(2)
+            assertThat(underTest.rules[0].id).isEqualTo(102)
+            assertThat(underTest.rules[1].id).isEqualTo(103)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun notificationManagerChanges_rulesRefetched() =
+        kosmos.runTest {
+            val oldNotificationManager = notificationManager
+            putRulesIntoCustomNotificationManager(
+                oldNotificationManager,
+                listOf(createRule(id = 100)),
+            )
+            underTest.start()
+            assertThat(underTest.rules).hasSize(1)
+            assertThat(underTest.rules[0].id).isEqualTo(100)
+
+            // WHEN PerUserServicesRepository gets a new NotificationManager
+            val newNotificationManager = mock<NotificationManager>()
+            putRulesIntoCustomNotificationManager(
+                newNotificationManager,
+                listOf(createRule(102), createRule(103)),
+            )
+            fakePerUserServicesRepository.notificationManager = newNotificationManager
+
+            // THEN the rules in the repository are re-fetched
+            assertThat(underTest.rules).hasSize(2)
+            assertThat(underTest.rules[0].id).isEqualTo(102)
+            assertThat(underTest.rules[1].id).isEqualTo(103)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun notificationManagerChanges_deletesAreThroughNewManager() =
+        kosmos.runTest {
+            val oldNotificationManager = notificationManager
+            putRulesIntoCustomNotificationManager(
+                oldNotificationManager,
+                listOf(createRule(id = 100)),
+            )
+            underTest.start()
+
+            // WHEN PerUserServicesRepository gets a new NotificationManager
+            val newNotificationManager = mock<NotificationManager>()
+            putRulesIntoCustomNotificationManager(
+                newNotificationManager,
+                listOf(createRule(102), createRule(103)),
+            )
+            fakePerUserServicesRepository.notificationManager = newNotificationManager
+            assertThat(underTest.rules).hasSize(2)
+            assertThat(underTest.rules[0].id).isEqualTo(102)
+            assertThat(underTest.rules[1].id).isEqualTo(103)
+
+            // THEN deletes are through the new manager
+            whenever(oldNotificationManager.removeNotificationRule(102)).thenReturn(false)
+            whenever(newNotificationManager.removeNotificationRule(102)).thenReturn(true)
+
+            underTest.deleteRule(102)
+
+            assertThat(underTest.rules).hasSize(1)
+            assertThat(underTest.rules[0].id).isEqualTo(103)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun notificationManagerChanges_updatesAreThroughNewManager() =
+        kosmos.runTest {
+            val oldNotificationManager = notificationManager
+            putRulesIntoCustomNotificationManager(
+                oldNotificationManager,
+                listOf(createRule(id = 100)),
+            )
+            underTest.start()
+
+            // WHEN PerUserServicesRepository gets a new NotificationManager
+            val newNotificationManager = mock<NotificationManager>()
+            putRulesIntoCustomNotificationManager(
+                newNotificationManager,
+                listOf(createRule(102), createRule(103)),
+            )
+            fakePerUserServicesRepository.notificationManager = newNotificationManager
+            assertThat(underTest.rules).hasSize(2)
+            assertThat(underTest.rules[0].id).isEqualTo(102)
+            assertThat(underTest.rules[0].action).isEqualTo(ActionModel.Highlight)
+            assertThat(underTest.rules[1].id).isEqualTo(103)
+
+            // THEN updates are through the new manager
+            whenever(oldNotificationManager.updateNotificationRule(any())).thenReturn(null)
+            whenever(newNotificationManager.updateNotificationRule(any())).thenAnswer { invocation
+                ->
+                invocation.arguments[0]
+            }
+
+            val updatedRuleDraft =
+                DraftRuleModel.PreExisting(
+                    id = 102,
+                    action = ActionModel.Block,
+                    filter = DraftFilterModel(),
+                )
+
+            testScope.launch { underTest.saveRule(updatedRuleDraft) }
+
+            val expectedRule =
+                NotificationRule.Builder(
+                        102,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .build()
+            verify(newNotificationManager).updateNotificationRule(expectedRule)
+
+            assertThat(underTest.rules).hasSize(2)
+            assertThat(underTest.rules[0].id).isEqualTo(102)
+            assertThat(underTest.rules[0].action).isEqualTo(ActionModel.Block)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun notificationManagerChanges_addsAreThroughNewManager_andFirstAvailableIdResets() =
+        kosmos.runTest {
+            putRulesIntoNotificationManager(
+                listOf(createRule(id = 100), createRule(id = 101), createRule(id = 103))
+            )
+            underTest.start()
+            val draftRule =
+                DraftRuleModel.New(action = ActionModel.Silence, filter = DraftFilterModel())
+            testScope.launch { underTest.saveRule(draftRule) }
+
+            // First user: 102 is the first available ID
+            val expectedRule =
+                NotificationRule.Builder(
+                        102,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_LOW).build(),
+                    )
+                    .build()
+            verify(notificationManager).addNotificationRule(expectedRule, 0)
+            assertThat(underTest.rules).hasSize(4)
+            assertThat(underTest.rules[0].id).isEqualTo(102)
+
+            // WHEN PerUserServicesRepository gets a new NotificationManager
+            val newNotificationManager = mock<NotificationManager>()
+            putRulesIntoCustomNotificationManager(newNotificationManager, listOf(createRule(101)))
+            whenever(newNotificationManager.addNotificationRule(any(), any())).thenAnswer {
+                invocation ->
+                invocation.arguments[0]
+            }
+            fakePerUserServicesRepository.notificationManager = newNotificationManager
+            assertThat(underTest.rules).hasSize(1)
+            assertThat(underTest.rules[0].id).isEqualTo(101)
+
+            // THEN for second user: 100 is the first available ID
+            val secondUserDraftRule =
+                DraftRuleModel.New(
+                    action = ActionModel.HighlightAndAlert,
+                    filter = DraftFilterModel(),
+                )
+            testScope.launch { underTest.saveRule(secondUserDraftRule) }
+
+            val expectedSecondRule =
+                NotificationRule.Builder(
+                        100,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT_AND_ALERT).build(),
+                    )
+                    .build()
+            verify(newNotificationManager).addNotificationRule(expectedSecondRule, 0)
+
+            assertThat(underTest.rules).hasSize(2)
+            assertThat(underTest.rules[0].id).isEqualTo(100)
+            assertThat(underTest.rules[1].id).isEqualTo(101)
+        }
+
     private fun createRule(
         id: Int = FAKE_ID,
         action: NotificationRule.Action =
@@ -1180,6 +1406,13 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     }
 
     private fun Kosmos.putRulesIntoNotificationManager(rules: List<NotificationRule>) {
+        whenever(notificationManager.notificationRules).thenReturn(rules)
+    }
+
+    private fun putRulesIntoCustomNotificationManager(
+        notificationManager: NotificationManager,
+        rules: List<NotificationRule>,
+    ) {
         whenever(notificationManager.notificationRules).thenReturn(rules)
     }
 
@@ -1202,12 +1435,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
         private const val FAKE_APP_UID = 13
         private val FAKE_APP =
-            AppModel(
-                uid = FAKE_APP_UID,
-                label = "app label",
-                icon = ShapeDrawable(),
-                packageName = "app.name",
-            )
+            AppModel(uid = FAKE_APP_UID, label = "app label", packageName = "app.name")
 
         private const val FAKE_CONVERSATION_ID_1 = "5ab"
         private const val FAKE_CONVERSATION_ID_2 = "6cd"
@@ -1219,14 +1447,14 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                 id = FAKE_CONVERSATION_ID_1,
                 displayLabel = "Conversation #1",
                 avatarIcon = FAKE_CONVERSATION_ICON_1,
-                appBadgeIcon = null,
+                app = FAKE_APP,
             )
         private val FAKE_CONVERSATION_PARTNER_2 =
             PersonModel.ConversationPartner(
                 id = FAKE_CONVERSATION_ID_2,
                 displayLabel = "Conversation #2",
                 avatarIcon = FAKE_CONVERSATION_ICON_2,
-                appBadgeIcon = null,
+                app = FAKE_APP,
             )
     }
 }

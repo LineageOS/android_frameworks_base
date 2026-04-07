@@ -16,26 +16,33 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 
-import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.UserHandle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ContactsInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.NotificationRulesInteractor
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class NotificationRulesScreenViewModelImpl
 @AssistedInject
@@ -43,7 +50,9 @@ constructor(
     @Assisted override val backStack: List<RulesScreenViewState>,
     private val interactor: NotificationRulesInteractor,
     private val contactsInteractor: ContactsInteractor,
+    private val appIconProvider: AppIconProvider,
     @Application private val applicationScope: CoroutineScope,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     @NotificationRulesLog logBuffer: LogBuffer,
 ) : NotificationRulesScreenViewModel, HydratedActivatable() {
     private val logger = Logger(logBuffer, "ScreenViewModel")
@@ -62,12 +71,8 @@ constructor(
         return buildReadOnlyRuleText(rule, resources, logger)
     }
 
-    override suspend fun loadContactBitmapFromUri(
-        uri: Uri,
-        userContext: Context,
-        sizePx: Int,
-    ): Bitmap? {
-        return contactsInteractor.loadBitmapFromUri(uri, userContext, sizePx)
+    override suspend fun loadContactBitmapFromUri(uri: Uri, sizePx: Int): Bitmap? {
+        return contactsInteractor.loadBitmapFromUri(uri, sizePx)
     }
 
     override fun deleteRule(ruleId: Int) {
@@ -80,6 +85,23 @@ constructor(
                 } else {
                     ruleId
                 }
+        }
+    }
+
+    override suspend fun loadAppIcon(app: AppModel): Drawable? {
+        return withContext(backgroundDispatcher) {
+            try {
+                appIconProvider.getOrFetchAppIcon(
+                    app.packageName,
+                    UserHandle.of(UserHandle.getUserId(app.uid)),
+                    instanceKey = "notificationRule:screen",
+                )
+            } catch (_: PackageManager.NameNotFoundException) {
+                logger.w({ "Unable to fetch app icon for package $str1" }) {
+                    str1 = app.packageName
+                }
+                null
+            }
         }
     }
 

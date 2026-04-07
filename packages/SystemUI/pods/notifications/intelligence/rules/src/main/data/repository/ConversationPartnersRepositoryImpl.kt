@@ -17,15 +17,13 @@
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.app.people.ConversationChannel
-import android.app.people.IPeopleManager
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.notifications.content.icon.AppIconProvider
+import com.android.systemui.notifications.intelligence.rules.data.repository.InstalledAppHelper.fetchAppModel
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -40,10 +38,10 @@ class ConversationPartnersRepositoryImpl
 @Inject
 constructor(
     private val launcherApps: LauncherApps,
+    private val packageManager: PackageManager,
+    private val perUserServicesRepository: PerUserServicesRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
-    private val appIconProvider: AppIconProvider,
     private val userRepository: UserRepository,
-    private val peopleManager: IPeopleManager?,
     @NotificationRulesLog logBuffer: LogBuffer,
 ) : ConversationPartnersRepository {
     private val logger = Logger(logBuffer, "ConversationsRepo")
@@ -58,13 +56,16 @@ constructor(
         if (!NmContextualDisplayLaunch.isEnabled) {
             return emptyList()
         }
-        if (peopleManager == null) {
+
+        val currentPeopleManager = perUserServicesRepository.peopleManager
+        if (currentPeopleManager == null) {
             logger.e({ "IPeopleManager is null, cannot fetch recent conversations" }) {}
             return emptyList()
         }
         return withContext(backgroundDispatcher) {
+            val currentUser = userRepository.selectedUser.value.userInfo
             val recentConversations: List<ConversationChannel> =
-                peopleManager.recentConversations.getList() as List<ConversationChannel>
+                currentPeopleManager.recentConversations.getList() as List<ConversationChannel>
 
             recentConversations
                 .map { it.shortcutInfo }
@@ -74,22 +75,14 @@ constructor(
                         id = it.id,
                         displayLabel = it.label.toString(),
                         avatarIcon = icon,
-                        appBadgeIcon = fetchAppBadgeIcon(it.`package`),
+                        app =
+                            fetchAppModel(
+                                packageName = it.`package`,
+                                userId = currentUser.id,
+                                packageManager = packageManager,
+                            ),
                     )
                 }
-        }
-    }
-
-    private fun fetchAppBadgeIcon(packageName: String): Drawable? {
-        return try {
-            appIconProvider.getOrFetchAppIcon(
-                packageName,
-                userRepository.selectedUser.value.userInfo.userHandle,
-                instanceKey = "rule:conversation",
-            )
-        } catch (_: PackageManager.NameNotFoundException) {
-            logger.w({ "Could not fetch app icon for package=$str1" }) { str1 = packageName }
-            null
         }
     }
 }

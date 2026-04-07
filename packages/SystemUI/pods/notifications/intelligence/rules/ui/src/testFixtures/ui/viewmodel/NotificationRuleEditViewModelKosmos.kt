@@ -19,6 +19,7 @@ package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.notifications.content.icon.mockAppIconProvider
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.conversationPartnersInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.fakeContactsInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.fakeInstalledAppsInteractor
@@ -40,6 +41,7 @@ val Kosmos.notificationRuleEditViewModelFactory by
                     fakeContactsInteractor,
                     conversationPartnersInteractor,
                     fakeInstalledAppsInteractor,
+                    mockAppIconProvider,
                     backgroundDispatcher = testDispatcher,
                     applicationCoroutineScope,
                     notificationRulesLogBuffer,

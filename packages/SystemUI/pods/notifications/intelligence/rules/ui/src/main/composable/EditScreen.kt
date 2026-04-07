@@ -18,13 +18,14 @@ package com.android.systemui.notifications.intelligence.rules.ui.composable
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,7 +74,9 @@ fun interface SelectionHandler<T> {
  * @param sortKey a function used to sort items as they're added to the list.
  * @param uniqueId a function that should return a unique identifier for an item.
  * @param icon a composable rendering an icon for a particular item.
- * @param text a function that should return the main text for a particular item.
+ * @param itemTitle a function that should return the main text for a particular item.
+ * @param itemSubtitle an optional function that should return the secondary text for a particular
+ *   item.
  * @param inputSlot a text box of some sort that will let users search for new items to add.
  * @param additionalContentSlot an optional composable that will also be included underneath the
  *   [inputSlot] and above the list of currently selected items.
@@ -88,7 +91,8 @@ fun <T> EditScreen(
     sortKey: (T) -> String,
     uniqueId: (T) -> Any,
     icon: (@Composable (T) -> Unit)?,
-    text: (T) -> String,
+    itemTitle: (T) -> String,
+    itemSubtitle: (@Composable (T) -> String)?,
     inputSlot: @Composable (selectionHandler: SelectionHandler<T>) -> Unit,
     additionalContentSlot:
         @Composable
@@ -126,7 +130,8 @@ fun <T> EditScreen(
                     onClearSelection = { currentSelection.clear() },
                     uniqueId = uniqueId,
                     icon = icon,
-                    text = text,
+                    itemTitle = itemTitle,
+                    itemSubtitle = itemSubtitle,
                 )
             } else {
                 NoSelection()
@@ -150,7 +155,8 @@ private fun <T> SelectedItems(
     onClearSelection: () -> Unit,
     uniqueId: (T) -> Any,
     icon: (@Composable (T) -> Unit)?,
-    text: (T) -> String,
+    itemTitle: (T) -> String,
+    itemSubtitle: (@Composable (T) -> String)?,
 ) {
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item(key = "Selected header") {
@@ -178,7 +184,8 @@ private fun <T> SelectedItems(
                 isSelected = true,
                 selectionHandler = selectionHandler,
                 icon = icon,
-                text = text,
+                title = itemTitle,
+                subtitle = itemSubtitle,
             )
         }
     }
@@ -195,7 +202,8 @@ fun <T> Item(
     isSelected: Boolean,
     selectionHandler: SelectionHandler<T>,
     icon: (@Composable (T) -> Unit)?,
-    text: (T) -> String,
+    title: (T) -> String,
+    subtitle: (@Composable (T) -> String)?,
 ) {
     Row(
         modifier =
@@ -209,14 +217,30 @@ fun <T> Item(
     ) {
         icon?.let { Box(Modifier.size(EditScreenDimens.iconSize)) { icon(model) } }
 
-        Text(
-            text = text(model),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.height(24.dp).fillMaxWidth(0.8f).padding(horizontal = 8.dp),
-        )
+        Column(
+            verticalArrangement = Arrangement.Center,
+            modifier =
+                Modifier.defaultMinSize(minHeight = 24.dp)
+                    .fillMaxWidth(0.8f)
+                    .padding(horizontal = 8.dp),
+        ) {
+            Text(
+                text = title(model),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            subtitle?.let {
+                Text(
+                    text = it(model),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
 
         val buttonIconModifier = Modifier.size(18.dp)
         val onClick = { selectionHandler.onSelectionToggled(model, !isSelected) }

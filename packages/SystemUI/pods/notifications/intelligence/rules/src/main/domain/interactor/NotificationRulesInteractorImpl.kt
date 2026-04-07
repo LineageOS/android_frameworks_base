@@ -16,23 +16,60 @@
 
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
+import android.os.UserHandle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRulesRepository
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ResponseModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
+import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 @SysUISingleton
 class NotificationRulesInteractorImpl
 @Inject
-constructor(private val repository: NotificationRulesRepository) : NotificationRulesInteractor {
+constructor(
+    private val repository: NotificationRulesRepository,
+    private val userLockedInteractor: UserLockedInteractor,
+    @Background private val backgroundScope: CoroutineScope,
+) : NotificationRulesInteractor, CoreStartable {
     override val customRules: List<RuleModel>
         get() = repository.rules.filter { !it.isSystemRule }
 
     override val bundleRules: List<RuleModel>
         get() = customRules.filter { it.action is ActionModel.Bundle }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun start() {
+        if (!NmContextualDisplayLaunch.isEnabled) {
+            return
+        }
+
+        backgroundScope.launch {
+            // Some information (like contact information) is only available after first unlock, so
+            // the repository must fetch the rules once unlock happens.
+            // Using UserHandle.CURRENT also ensures that we re-fetch the rules each time the user
+            // changes.
+            userLockedInteractor
+                .isUserUnlocked(UserHandle.CURRENT)
+                .distinctUntilChanged()
+                .collect { isUserUnlocked ->
+                    if (isUserUnlocked) {
+                        repository.fetchCurrentRules()
+                    }
+                }
+        }
+    }
 
     override suspend fun createDraftRuleFromFreeformText(
         action: ActionModel,

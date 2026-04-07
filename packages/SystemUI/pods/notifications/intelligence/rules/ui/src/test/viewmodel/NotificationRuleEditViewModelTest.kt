@@ -24,8 +24,8 @@ import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.notifications.content.icon.mockAppIconProvider
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftFilterModel
@@ -39,14 +39,15 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class NotificationRuleEditViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
-
-    val Kosmos.underTest by Kosmos.Fixture { notificationRuleEditViewModelFactory }
 
     @Test
     fun buildRuleText_onlyAction() =
@@ -128,7 +129,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                     id = "skitty",
                     displayLabel = "Conversation with Skitty",
                     avatarIcon = Icon.createWithBitmap(createBitmap(10, 10)),
-                    appBadgeIcon = null,
+                    app = APP_POST_CAT,
                 )
             val underTest =
                 notificationRuleEditViewModelFactory.create(
@@ -212,12 +213,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
             var lastEnteredEditField: RulesScreenViewState.EditField? = null
 
             val app =
-                AppModel(
-                    packageName = "fake.app.messaging.cat",
-                    label = "Chat the Cat",
-                    icon = mock<Drawable>(),
-                    uid = 1000,
-                )
+                AppModel(packageName = "fake.app.messaging.cat", label = "Chat the Cat", uid = 1000)
             val underTest =
                 notificationRuleEditViewModelFactory.create(
                     DraftRuleModel.PreExisting(
@@ -304,7 +300,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                     id = "persian",
                     displayLabel = "Conversation with Persian",
                     avatarIcon = Icon.createWithBitmap(createBitmap(10, 10)),
-                    appBadgeIcon = null,
+                    app = APP_CHAT_CAT,
                 )
 
             val underTest =
@@ -392,12 +388,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
     fun buildRuleText_threeApps() =
         kosmos.runTest {
             val app =
-                AppModel(
-                    packageName = "fake.app.crossword",
-                    label = "Puzzle the Cat",
-                    icon = mock<Drawable>(),
-                    uid = 2000,
-                )
+                AppModel(packageName = "fake.app.crossword", label = "Puzzle the Cat", uid = 2000)
             val underTest =
                 notificationRuleEditViewModelFactory.create(
                     DraftRuleModel.New(
@@ -555,12 +546,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                     photoUri = "mom-photo".toUri(),
                 )
             val app =
-                AppModel(
-                    packageName = "fake.app.crossword",
-                    label = "Puzzle the Cat",
-                    icon = mock<Drawable>(),
-                    uid = 2000,
-                )
+                AppModel(packageName = "fake.app.crossword", label = "Puzzle the Cat", uid = 2000)
             val underTest =
                 notificationRuleEditViewModelFactory.create(
                     DraftRuleModel.New(
@@ -752,7 +738,45 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
             assertThat(onExitInvoked).isTrue()
         }
 
+    @Test
+    fun loadAppIcon_usesAppIconProvider() =
+        kosmos.runTest {
+            val drawable = mock<Drawable>()
+            whenever(
+                    mockAppIconProvider.getOrFetchAppIcon(
+                        eq(APP_CHAT_CAT.packageName),
+                        any(),
+                        any<String>(),
+                    )
+                )
+                .thenReturn(drawable)
+
+            val underTest =
+                notificationRuleEditViewModelFactory.create(
+                    DraftRuleModel.PreExisting(
+                        id = 10,
+                        action = ActionModel.Highlight,
+                        filter =
+                            DraftFilterModel(
+                                people = null,
+                                includedApps =
+                                    RuleValue.Specified(IncludedAppsModel(listOf(APP_CHAT_CAT))),
+                            ),
+                    ),
+                    onNavigateToCurrentRulesScreen = {},
+                )
+
+            val result = underTest.loadAppIcon(APP_CHAT_CAT)
+
+            assertThat(result).isEqualTo(drawable)
+        }
+
     companion object {
+        private val APP_CHAT_CAT =
+            AppModel(packageName = "fake.app.messaging.cat", label = "Chat the Cat", uid = 1000)
+        private val APP_POST_CAT =
+            AppModel(packageName = "fake.app.social", label = "Post the Cat", uid = 1001)
+
         private val CONTACT_CAT =
             PersonModel.Contact(
                 lookupUri = "cat-uri".toUri(),
@@ -765,22 +789,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                 id = "skitty",
                 displayLabel = "Conversation with Skitty",
                 avatarIcon = Icon.createWithBitmap(createBitmap(1, 1)),
-                appBadgeIcon = null,
-            )
-
-        private val APP_CHAT_CAT =
-            AppModel(
-                packageName = "fake.app.messaging.cat",
-                label = "Chat the Cat",
-                icon = mock<Drawable>(),
-                uid = 1000,
-            )
-        private val APP_POST_CAT =
-            AppModel(
-                packageName = "fake.app.social",
-                label = "Post the Cat",
-                icon = mock<Drawable>(),
-                uid = 1001,
+                app = APP_POST_CAT,
             )
     }
 }

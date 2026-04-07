@@ -25,8 +25,11 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.RuleMo
  * A repository storing a user's current notification rules and methods for updating those rules.
  */
 interface NotificationRulesRepository {
-    /** A list of the user's current rules. */
+    /** The list of the current user's rules. */
     val rules: List<RuleModel>
+
+    /** Requests the repository to re-fetch the current set of rules for the current user. */
+    fun fetchCurrentRules()
 
     /** Creates a draft rule based on the freeform text inputted by the user. */
     suspend fun createDraftRuleFromFreeformText(

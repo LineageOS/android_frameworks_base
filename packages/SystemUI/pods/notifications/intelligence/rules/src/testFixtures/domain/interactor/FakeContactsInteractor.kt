@@ -16,22 +16,17 @@
 
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
-import android.content.ContentResolver
-import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.core.graphics.createBitmap
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 
 class FakeContactsInteractor : ContactsInteractor {
-    override suspend fun fetchContacts(
-        searchQuery: String,
-        contentResolver: ContentResolver,
-    ): List<PersonModel.Contact> {
+    override suspend fun fetchContacts(searchQuery: String): List<PersonModel.Contact> {
         return emptyList()
     }
 
-    override suspend fun loadBitmapFromUri(uri: Uri, userContext: Context, sizePx: Int): Bitmap {
+    override suspend fun loadBitmapFromUri(uri: Uri, sizePx: Int): Bitmap {
         return createBitmap(sizePx, sizePx)
     }
 }

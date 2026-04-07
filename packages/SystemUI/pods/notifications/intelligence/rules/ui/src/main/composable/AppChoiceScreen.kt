@@ -16,6 +16,8 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -59,15 +61,30 @@ fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissReq
         fetchSearchResults = { query -> getSearchResults(allApps, query) },
         sortKey = { it.label },
         uniqueId = { it.uniqueId },
-        icon = { AppIcon(it) },
-        text = { it.label },
+        icon = { AppIcon(it, viewModel::loadAppIcon) },
+        itemTitle = { it.label },
+        itemSubtitle = null,
     )
 }
 
 @Composable
-fun AppIcon(appModel: AppModel, modifier: Modifier = Modifier) {
+fun AppIcon(
+    appModel: AppModel,
+    loadAppIcon: suspend (AppModel) -> Drawable?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val icon by
+        produceState<Drawable?>(initialValue = null, appModel) { value = loadAppIcon(appModel) }
     Image(
-        rememberDrawablePainter(appModel.icon),
+        if (icon != null) {
+            rememberDrawablePainter(icon!!)
+        } else {
+            rememberDrawablePainter(
+                Icon.createWithResource(context, android.R.drawable.sym_def_app_icon)
+                    .loadDrawable(context)
+            )
+        },
         contentDescription = null,
         modifier = modifier.clip(CircleShape),
     )

@@ -28,6 +28,8 @@ import com.android.systemui.notifications.intelligence.rules.data.repository.Ins
 import com.android.systemui.notifications.intelligence.rules.data.repository.InstalledAppsRepositoryImpl
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRulesRepository
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRulesRepositoryImpl
+import com.android.systemui.notifications.intelligence.rules.data.repository.PerUserServicesRepository
+import com.android.systemui.notifications.intelligence.rules.data.repository.PerUserServicesRepositoryImpl
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
 import dagger.Binds
 import dagger.Module
@@ -50,6 +52,11 @@ interface NotificationRulesDataModule {
     ): InstalledAppsRepository
 
     @Binds
+    fun bindPerUserServicesRepository(
+        impl: PerUserServicesRepositoryImpl
+    ): PerUserServicesRepository
+
+    @Binds
     public fun bindRulesRepository(
         impl: NotificationRulesRepositoryImpl
     ): NotificationRulesRepository
@@ -58,6 +65,13 @@ interface NotificationRulesDataModule {
     @IntoMap
     @ClassKey(NotificationRulesRepositoryImpl::class)
     public fun bindRepoAsCoreStartable(impl: NotificationRulesRepositoryImpl): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(PerUserServicesRepositoryImpl::class)
+    public fun bindPerUserServicesRepositoryImplAsCoreStartable(
+        impl: PerUserServicesRepositoryImpl
+    ): CoreStartable
 
     companion object {
         @Provides

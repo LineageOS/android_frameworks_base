@@ -17,28 +17,15 @@
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
 import android.annotation.Px
-import android.content.ContentResolver
-import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 
 /** Interactor for everything related to contacts. */
 interface ContactsInteractor {
-    /**
-     * Fetches all contacts whose name matches [searchQuery].
-     *
-     * @param contentResolver the content resolver for the current user.
-     */
-    suspend fun fetchContacts(
-        searchQuery: String,
-        contentResolver: ContentResolver,
-    ): List<PersonModel.Contact>
+    /** Fetches all contacts whose name matches [searchQuery]. */
+    suspend fun fetchContacts(searchQuery: String): List<PersonModel.Contact>
 
-    /**
-     * Loads the photo thumbnail for a contact from the given [uri].
-     *
-     * @param userContext a context specific to the user that owns the notification rule.
-     */
-    suspend fun loadBitmapFromUri(uri: Uri, userContext: Context, @Px sizePx: Int): Bitmap?
+    /** Loads the photo thumbnail for a contact from the given [uri]. */
+    suspend fun loadBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap?
 }

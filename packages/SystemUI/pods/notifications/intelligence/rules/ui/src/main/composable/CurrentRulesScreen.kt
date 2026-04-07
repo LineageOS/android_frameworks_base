@@ -108,10 +108,15 @@ private fun CurrentRule(
         remember(ruleDisplay.textChunks, textStyles) {
             buildInlineContentMap(
                 ruleDisplay.textChunks,
-                appIcon = { AppIcon(it) },
+                appIcon = { AppIcon(it, screenViewModel::loadAppIcon) },
                 personIcon = {
                     val iconSizeDp = with(LocalDensity.current) { textSize.toDp() }
-                    PersonIcon(it, iconSizeDp, screenViewModel::loadContactBitmapFromUri)
+                    PersonIcon(
+                        it,
+                        iconSizeDp,
+                        screenViewModel::loadContactBitmapFromUri,
+                        screenViewModel::loadAppIcon,
+                    )
                 },
                 textSize = textSize,
             )

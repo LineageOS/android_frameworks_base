@@ -16,20 +16,20 @@
 
 package com.android.systemui.notifications.intelligence.rules.shared.model
 
-import android.graphics.drawable.Drawable
-
 /** Represents an app installed on the device. */
-public data class AppModel(
+data class AppModel(
+    /** The UID for this app. */
     val uid: Int,
+    /** The user-facing display label for the app. */
     val label: String,
-    val icon: Drawable,
+    /** The app's package name. */
     val packageName: String,
 ) {
     val uniqueId: String = "$uid-$packageName"
 }
 
 /** Represents a set of apps that are included as part of a notification rule filter. */
-public data class IncludedAppsModel(val apps: List<AppModel>) {
+data class IncludedAppsModel(val apps: List<AppModel>) {
     init {
         require(apps.isNotEmpty()) { "Apps list cannot be empty" }
     }

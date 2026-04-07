@@ -23,7 +23,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.RuleMo
 
 /** An interactor for a user's current notification rules and methods for updating those rules. */
 interface NotificationRulesInteractor {
-    /** The list of custom rules created by the user. */
+    /** The list of custom rules created by the current user. */
     val customRules: List<RuleModel>
 
     /**

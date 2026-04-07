@@ -48,7 +48,13 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     private val Kosmos.underTest by
-        Kosmos.Fixture { ContactsRepositoryImpl(kosmos.testDispatcher, notificationRulesLogBuffer) }
+        Kosmos.Fixture {
+            ContactsRepositoryImpl(
+                fakePerUserServicesRepository,
+                testDispatcher,
+                notificationRulesLogBuffer,
+            )
+        }
 
     @Test
     fun lookupContact_nullCursor_returnsNull() =
@@ -56,7 +62,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
             whenever(mockContentResolver.query(any(), any(), any(), any(), eq(null)))
                 .thenReturn(null)
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNull()
         }
@@ -68,7 +74,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 .whenever(mockContentResolver)
                 .query(any(), any(), any(), any(), eq(null))
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNull()
         }
@@ -84,7 +90,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 cursor = cursor,
             )
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNull()
             verify(cursor).close()
@@ -104,7 +110,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 cursor = cursor,
             )
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNull()
             verify(cursor).close()
@@ -123,7 +129,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 cursor = cursor,
             )
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNull()
             verify(cursor).close()
@@ -142,7 +148,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 cursor = cursor,
             )
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNull()
             verify(cursor).close()
@@ -169,7 +175,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 cursor = cursor,
             )
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNotNull()
             assertThat(result!!.name).isEqualTo("name")
@@ -193,7 +199,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 cursor = cursor,
             )
 
-            val result = underTest.lookupContact(LOOKUP_URI, mockContentResolver)
+            val result = underTest.lookupContact(LOOKUP_URI)
 
             assertThat(result).isNotNull()
             assertThat(result!!.name).isEqualTo("Sys UI")
@@ -206,7 +212,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
             whenever(mockContentResolver.query(any(), any(), any(), any(), eq(null)))
                 .thenReturn(null)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).isEmpty()
         }
@@ -218,7 +224,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 .whenever(mockContentResolver)
                 .query(any(), any(), any(), any(), eq(null))
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).isEmpty()
         }
@@ -230,7 +236,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
             whenever(cursor.moveToNext()).thenReturn(false)
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).isEmpty()
             verify(cursor).close()
@@ -246,7 +252,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 )
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).isEmpty()
             verify(cursor).close()
@@ -261,7 +267,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 )
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).isEmpty()
             verify(cursor).close()
@@ -276,7 +282,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 )
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).isEmpty()
             verify(cursor).close()
@@ -299,7 +305,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 )
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).hasSize(1)
             verify(cursor).close()
@@ -314,7 +320,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 )
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).hasSize(1)
             assertThat(result.first().name).isEqualTo("Sys UI")
@@ -335,7 +341,7 @@ class ContactsRepositoryImplTest : SysuiTestCase() {
                 )
             setUpCursorForFetchAll(mockContentResolver = mockContentResolver, cursor = cursor)
 
-            val result = underTest.fetchContacts(searchQuery = "s", mockContentResolver)
+            val result = underTest.fetchContacts(searchQuery = "s")
 
             assertThat(result).hasSize(2)
             assertThat(result.map { it.name }).containsExactly("Sys UI", "Frameworks Base")
