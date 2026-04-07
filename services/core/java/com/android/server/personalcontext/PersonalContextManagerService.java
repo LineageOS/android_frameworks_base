@@ -618,7 +618,9 @@ public class PersonalContextManagerService extends SystemService {
                 userId,
                 callingUid,
                 AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST);
+                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                        | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
+                        | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION);
 
         userState.embeddedInsightRenderer.registerInsightSurfaceClient(clientInfo);
     }
@@ -648,12 +650,6 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkUidAccess(
-                userState,
-                userId,
-                callingUid,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST);
-
         final RenderToken renderToken =
                 userState.embeddedInsightRenderer.getRenderTokenForClient(clientInfo);
         if (renderToken == null) {
@@ -661,6 +657,7 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
+        // Permissions/allowlists to publish hints are checked when starting the workflow.
         startRefinerWorkflow(userId, callingUid, hints, Set.of(renderToken), emptySet());
     }
 
