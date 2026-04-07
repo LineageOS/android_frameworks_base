@@ -24,6 +24,7 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_FOREGROUND_SERVICE;
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
 import static android.app.Notification.EXTRA_MESSAGING_PERSON;
@@ -638,7 +639,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
         return FlagsParameterization.allCombinationsOf(
-                android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
+                FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
     }
 
     public NotificationManagerServiceTest(FlagsParameterization flags) {
@@ -3290,7 +3291,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     public void testUngroupingAggregateSummary_missingFromAutobundledSummaries() throws Exception {
         final String aggregateGroupName = "Aggregate_Test";
         NotificationRecord summary =
-                generateNotificationRecord(mTestNotificationChannel, 0, aggregateGroupName, false);
+                generateNotificationRecord(mTestNotificationChannel, 0, aggregateGroupName, true);
         mService.addNotification(summary);
         final String fullAggregateGroupKey = summary.getGroupKey();
 
@@ -7810,7 +7811,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testLoadPolicyXml_skipsProfileUsersWithFlagOn() throws Exception {
         final String policyXml = "<notification-policy version=\"1\">"
                 + "<ranking></ranking>"
@@ -7835,7 +7836,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testLoadPolicyXml_registersAllUsersWithFlagOff() throws Exception {
         final String policyXml = "<notification-policy version=\"1\">"
                 + "<ranking></ranking>"
@@ -7860,7 +7861,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyRestore_containsPolicyAndRules() throws Exception {
         NotificationRuleManager ruleManager = mock(NotificationRuleManager.class);
         mService.setNotificationRuleManager(ruleManager);
@@ -7892,7 +7893,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyRestore_containsPolicyAndRules_flagOff() throws Exception {
         NotificationRuleManager ruleManager = mock(NotificationRuleManager.class);
         mService.setNotificationRuleManager(ruleManager);
@@ -8510,7 +8511,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyAdjustmentMultiUser_notAllowed() throws Exception {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
                 mZeroManagedProfile.id);
@@ -8536,7 +8537,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyAdjustmentToProfileOfUser_allowedWithFlagOn() throws Exception {
         // notification record is for managed profile, which will then be adjusted from the parent
         // user's assistant
@@ -8632,7 +8633,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyEnqueuedAdjustmentFromAssistant_crossUser() throws Exception {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
                 mZeroManagedProfile.id);
@@ -8660,7 +8661,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testApplyEnqueuedAdjustmentFromAssistant_crossUser_allowedWhenFlagOn()
             throws Exception {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel,
@@ -13869,7 +13870,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testIsVisibleToListener_assistant_differentUser() {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         assertThat(mService.isVisibleToListener(r.getSbn(), 0, mAssistantManagedProfileInfo))
@@ -19327,7 +19328,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
     public void testDisableEnableBundleAdjustmentByPkg_classifiesEnqueuedNotifications()
             throws Exception {
         mBinderService.setAssistantClassificationTypeState(TYPE_NEWS, true);
@@ -19787,6 +19788,205 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(mPreferencesHelper).updateReservedChannels(enabledUserIds.capture(),
                 eq(List.of(TYPE_SOCIAL_MEDIA, TYPE_NEWS)), eq(true));
         assertThat(enabledUserIds.getValue()).containsExactly(current.id, profile2.id);
+    }
+
+    @Test
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testUnDynamicBundleNotification_ungrouped_restoresOriginalChannel()
+            throws Exception {
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule rule = createBundleRule(101, true);
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+
+        // Post a single notification
+        final boolean hasOriginalSummary = false;
+        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        mService.addNotification(r);
+
+        // Classify notification into the rules bundle
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "", r.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // Check that the NotificationRecord channel is updated
+        assertThat(r.getChannel().getId()).isEqualTo(NotificationChannel.getChannelIdForBundleType(
+                rule.getId()));
+        // Check that the Notification mChannelId is not updated
+        assertThat(r.getNotification().getChannelId()).isEqualTo(TEST_CHANNEL_ID);
+
+        // rule no longer applies
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, new ArrayList<>());
+        adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "",
+                r.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // Check that the original channel was restored
+        assertThat(r.getChannel().getId()).isEqualTo(TEST_CHANNEL_ID);
+        assertThat(r.hadGroupSummaryWhenUnclassified()).isEqualTo(hasOriginalSummary);
+    }
+
+    @Test
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testUnDynamicBundleNotification_grouped_restoresOriginalChannel() throws Exception {
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule rule = createBundleRule(101, true);
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+
+        // Post grouped notifications
+        final String originalGroupName = "originalGroup";
+        final int summaryId = 0;
+        NotificationRecord r1 = generateNotificationRecord(mTestNotificationChannel,
+                summaryId + 1, originalGroupName, false);
+        mService.addNotification(r1);
+        final NotificationRecord r2 = generateNotificationRecord(mTestNotificationChannel,
+                summaryId + 2, originalGroupName, false);
+        mService.addNotification(r2);
+        final NotificationRecord summary = generateNotificationRecord(mTestNotificationChannel,
+                summaryId, originalGroupName, true);
+        mService.addNotification(summary);
+        final String originalGroupKey = summary.getGroupKey();
+        assertThat(mService.mSummaryByGroupKey).containsEntry(originalGroupKey, summary);
+
+        // Classify a child notification into the rule bundle
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(r1.getSbn().getPackageName(), r1.getKey(), signals,
+                "", r1.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+        // moved to a new summary
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        r1 = mService.getNotificationRecord(r1.getKey());
+        assertThat(r1.getChannel().isBundleChannel()).isTrue();
+        assertThat(r1.getSbn().getOverrideGroupKey()).isNotEmpty();
+
+        // remove rule match
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, new ArrayList<>());
+        adjustment = new Adjustment(r1.getSbn().getPackageName(), r1.getKey(), signals, "",
+                r1.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // Check that the original channel was restored
+        r1 = mService.getNotificationRecord(r1.getKey());
+        assertThat(r1.getChannel().getId()).isEqualTo(TEST_CHANNEL_ID);
+        assertThat(r1.getGroupKey()).isEqualTo(originalGroupKey);
+    }
+
+    @Test
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testUnDynamicBundleNotification_groupedSummaryCanceled_restoresOriginalChannel()
+            throws Exception {
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule rule = createBundleRule(101, true);
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+
+        // Post grouped notifications
+        final String originalGroupName = "originalGroup";
+        final int summaryId = 0;
+        final NotificationRecord r1 = generateNotificationRecord(mTestNotificationChannel,
+                summaryId + 1, originalGroupName, false);
+        mService.addNotification(r1);
+        final NotificationRecord r2 = generateNotificationRecord(mTestNotificationChannel,
+                summaryId + 2, originalGroupName, false);
+        mService.addNotification(r2);
+        final NotificationRecord summary = generateNotificationRecord(mTestNotificationChannel,
+                summaryId, originalGroupName, true);
+        mService.addNotification(summary);
+        final String originalGroupKey = summary.getGroupKey();
+        assertThat(mService.mSummaryByGroupKey).containsEntry(originalGroupKey, summary);
+
+        // Classify a child notification into the rule bundle
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(r1.getSbn().getPackageName(), r1.getKey(), signals,
+                "", r1.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        assertThat(r1.getChannel().isBundleChannel()).isTrue();
+        assertThat(r1.getSbn().getOverrideGroupKey()).isNotEmpty();
+
+        // Cancel original summary
+        mService.mSummaryByGroupKey.remove(summary.getGroupKey());
+
+        // unclassify
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, new ArrayList<>());
+        adjustment = new Adjustment(
+                r1.getSbn().getPackageName(), r1.getKey(), signals, "",
+                r1.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // Check that the original channel was restored
+        assertThat(r1.getChannel().getId()).isEqualTo(TEST_CHANNEL_ID);
+        assertThat(r1.getSbn().getOverrideGroupKey()).isNull();
+    }
+
+    @Test
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testReDynamicRuleBundleNotification_restoresBundleChannel() throws Exception {
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule rule = createBundleRule(101, true);
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+
+        // Post a single notification
+        final NotificationRecord r = generateNotificationRecord(mSilentChannel);
+        mService.addNotification(r);
+
+        // Classify notification into the rule bundle
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "", r.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // bundle section summary
+        waitForPost();
+
+        // Check that the NotificationRecord channel is updated
+        assertThat(r.getChannel().isBundleChannel()).isTrue();
+        assertThat(r.getSbn().getOverrideGroupKey()).isNotEmpty();
+
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, new ArrayList<>());
+        adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "",
+                r.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // Check that the original channel was restored
+        assertThat(r.hadGroupSummaryWhenUnclassified()).isFalse(); // we didn't add a group summary
+        assertThat(r.getChannel().getId()).isEqualTo(mSilentChannel.getId());
+        assertThat(r.getSbn().getOverrideGroupKey()).isNull();
+
+        // Rebundle the notification
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        adjustment = new Adjustment(
+                r.getSbn().getPackageName(), r.getKey(), signals, "",
+                r.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // Check that the bundle channel was restored
+        assertThat(r.getChannel().isBundleChannel()).isTrue();
+        assertThat(r.getSbn().getOverrideGroupKey()).isNotEmpty();
     }
 
     @Test
@@ -20440,7 +20640,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void enableNotificationAssistantsOnProfileAdded() throws Exception {
         final Intent intent = new Intent(Intent.ACTION_USER_ADDED);
         intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
@@ -20457,7 +20657,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void onUserUnlocked_fullUser_rebindAssistants() {
         final Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
         intent.putExtra(Intent.EXTRA_USER_HANDLE, mZero.id);
@@ -20466,7 +20666,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void onUserUnlocked_profileUser_doesNotRebindAssistants() {
         final Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
         intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
@@ -20475,7 +20675,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void getNotificationRules() throws Exception {
         NotificationRule first = NotificationRuleManagerTest.createFullRule(101, "first", true);
         NotificationRule second = NotificationRuleManagerTest.createFullRule(102, "second", false);
@@ -20491,7 +20691,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testAddAndUpdateNotificationRules() throws Exception {
         NotificationRule orig = new NotificationRule.Builder(101,
                 new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT)).setEnabled(true).build();
@@ -20521,7 +20721,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testRemoveNotificationRule() throws Exception {
         NotificationRule rule = new NotificationRule.Builder(101,
                 new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT)).setEnabled(true).build();
@@ -20541,7 +20741,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void addNotificationRule_notifiesAssistants() throws Exception {
         NotificationRule rule = new NotificationRule.Builder(123,
                 new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT)).build();
@@ -20551,7 +20751,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void updateNotificationRule_notifiesAssistants() throws Exception {
         // First add a rule to be able to modify it
         NotificationRule rule = new NotificationRule.Builder(123,
@@ -20567,7 +20767,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void updateNotificationRule_doesNotNotifyOnInvalidUpdate() throws Exception {
         // Try to update a rule that doesn't exist
         NotificationRule invalid = new NotificationRule.Builder(135,
@@ -20578,7 +20778,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void removeNotificationRule_notifiesAssistants() throws Exception {
         // Add rule to be able to remove it
         NotificationRule rule = new NotificationRule.Builder(123,
@@ -20592,7 +20792,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void removeNotificationRule_doesNotNotifyOnInvalidInput() throws Exception {
         // Try to update a rule that doesn't exist
         NotificationRule rule = new NotificationRule.Builder(123,
@@ -20805,7 +21005,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testRemoveRuleUpdatesNotification() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addNotification(r);
@@ -20826,16 +21026,59 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
         waitForIdle();
-        assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
+        NotificationRecord current = mService.getNotificationRecord(r.getKey());
+        assertThat(current.getImportance()).isEqualTo(IMPORTANCE_MAX);
+        assertThat(current.getSbn().getOverrideGroupKey()).contains("Highlight");
 
         mBinderService.removeNotificationRule(mUserId, 101);
         waitForIdle();
-        assertThat(r.getImportance()).isEqualTo(IMPORTANCE_LOW);
-        assertThat(r.getChannel().isBundleChannel()).isTrue();
+        current = mService.getNotificationRecord(r.getKey());
+        assertThat(current.getImportance()).isEqualTo(IMPORTANCE_LOW);
+        assertThat(current.getChannel().isBundleChannel()).isTrue();
+        assertThat(current.getSbn().getOverrideGroupKey()).contains("Rule");
+        assertThat(current.getSbn().getOverrideGroupKey()).contains("102");
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testRemoveRuleUpdatesNotification_grouped() throws Exception {
+        NotificationRecord rSummary =
+                generateNotificationRecord(mTestNotificationChannel, 0, "group", true);
+        mService.addNotification(rSummary);
+        NotificationRecord r =
+                generateNotificationRecord(mTestNotificationChannel, 1, "group", false);
+        mService.addNotification(r);
+
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule rule = createBundleRule(102, true);
+        mBinderService.addNotificationRule(mUserId, rule, 1);
+
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(r.getSbn().getPackageName(), r.getKey(), signals,
+                "", r.getUser().getIdentifier());
+
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+        NotificationRecord current = mService.getNotificationRecord(r.getKey());
+        assertThat(current.getImportance()).isEqualTo(IMPORTANCE_LOW);
+        assertThat(current.getChannel().isBundleChannel()).isTrue();
+        assertThat(current.getSbn().getOverrideGroupKey()).contains("Rule");
+
+        assertThat(mService.getNotificationRecord(rSummary.getKey())).isNull();
+
+        mBinderService.removeNotificationRule(mUserId, 102);
+        waitForIdle();
+        waitForPost();
+        current = mService.getNotificationRecord(r.getKey());
+        assertThat(current.getImportance()).isEqualTo(IMPORTANCE_DEFAULT);
+        assertThat(current.getChannel().isBundleChannel()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testRuleNoLongerAppliesToNotification() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addNotification(r);
@@ -21128,7 +21371,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testBlockRule() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addEnqueuedNotification(r);

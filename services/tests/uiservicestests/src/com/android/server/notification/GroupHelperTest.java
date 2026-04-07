@@ -33,6 +33,8 @@ import static android.app.Notification.VISIBILITY_PUBLIC;
 import static android.app.Notification.VISIBILITY_SECRET;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
+import static android.app.NotificationManager.IMPORTANCE_MAX;
+import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT;
 import static android.service.notification.Flags.FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION;
 import static android.service.notification.NotificationListenerService.REASON_APP_CANCEL;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT;
@@ -64,6 +66,7 @@ import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.Notification.BridgedNotificationMetadata;
 import android.app.NotificationChannel;
+import android.app.NotificationRule;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -4656,5 +4659,233 @@ public class GroupHelperTest extends UiServiceTestCase {
                 assertThat(record.getGroupKey()).isEqualTo(expectedGroupKey_social);
             }
         }
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void highlightedNotification_isInAlwaysGroupSection() {
+        NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
+                IMPORTANCE_DEFAULT);
+        // normally would use the updaterule method, but using a shortcut to avoid running
+        // the extractors
+        record.setSystemImportance(IMPORTANCE_MAX);
+
+        assertThat(mGroupHelper.isInAlwaysGroupSection(record)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void addDynamicBundleRule() {
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+
+        NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
+                IMPORTANCE_DEFAULT);
+        NotificationChannel bundleChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule.getId()),
+                "sad stuff",
+                IMPORTANCE_LOW);
+        bundleChannel.setIsBundleChannel(true);
+        // normally would use the updaterule channel method, but using a shortcut to avoid running
+        // the extractors
+        record.updateSystemNotificationChannel(bundleChannel);
+
+        assertThat(mGroupHelper.isInAlwaysGroupSection(record)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void addRemoveDynamicBundleRule_multiUser() {
+        // two rules with the same id but in multiple users
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+        NotificationRule rule2 = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId + 1, rule2);
+
+        // now remove the rule for user mUser + 1
+        mGroupHelper.onNotificationRuleRemoved(mUserId + 1, rule2.getId());
+
+        // records associated with mUser are still grouped
+        NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
+                IMPORTANCE_DEFAULT);
+        NotificationChannel bundleChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule.getId()),
+                "sad stuff",
+                IMPORTANCE_LOW);
+        bundleChannel.setIsBundleChannel(true);
+        // normally would use the updaterule channel method, but using a shortcut to avoid running
+        // the extractors
+        record.updateSystemNotificationChannel(bundleChannel);
+
+        assertThat(mGroupHelper.isInAlwaysGroupSection(record)).isTrue();
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testMoveSections_notificationDynamicallyBundled() {
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+
+        NotificationRule rule2 = new NotificationRule.Builder(102,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE0A")
+                        .setDynamicBundleName("happy stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule2);
+
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final String pkg = "package";
+        final int summaryId = 0;
+        final int numChildNotif = 2 * AUTOGROUP_BUNDLES_AT_COUNT;
+
+        // Create an app-provided group: summary + child notifications
+        final NotificationChannel channel1 = new NotificationChannel("TEST_CHANNEL_ID1",
+                "TEST_CHANNEL_ID1", IMPORTANCE_DEFAULT);
+        NotificationRecord summary = getNotificationRecord(pkg, summaryId,
+                String.valueOf(summaryId), UserHandle.SYSTEM, "testGrp " + summaryId,
+                true, channel1);
+        notificationList.add(summary);
+        final String originalAppGroupKey = summary.getGroupKey();
+        for (int i = 0; i < numChildNotif; i++) {
+            NotificationRecord child = getNotificationRecord(pkg, i + 42, String.valueOf(i + 42),
+                    UserHandle.SYSTEM, "testGrp " + summaryId, false, channel1);
+            notificationList.add(child);
+        }
+
+        // Bundle child notifications
+        final NotificationChannel sadChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule.getId()),
+                "sad stuff",
+                IMPORTANCE_LOW);
+        sadChannel.setIsBundleChannel(true);
+        final String expectedGroupKeySad= GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "Rule:" + rule.getId() + "User:" + mUserId,
+                UserHandle.SYSTEM.getIdentifier());
+        final NotificationAttributes expectedSummaryAttrSad = new NotificationAttributes(
+                BASE_FLAGS, mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
+                sadChannel.getId());
+        final NotificationChannel happyChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule2.getId()),
+                "happy stuff", IMPORTANCE_LOW);
+        happyChannel.setIsBundleChannel(true);
+        final String expectedGroupKeyHappy = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "Rule:" + rule2.getId() + "User:" + mUserId,
+                UserHandle.SYSTEM.getIdentifier());
+        final NotificationAttributes expectedSummaryAttrHappy = new NotificationAttributes(
+                BASE_FLAGS, mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
+                happyChannel.getId());
+
+
+        for (NotificationRecord record: notificationList) {
+            if (record.getNotification().isGroupChild()
+                    && record.getSbn().getId() % 2 == 0) {
+                // shortcut so we don't have to run extractors
+                record.updateSystemNotificationChannel(sadChannel);
+                mGroupHelper.onChannelUpdated(record);
+            }
+            if (record.getNotification().isGroupChild()
+                    && record.getSbn().getId() % 2 != 0) {
+                // shortcut so we don't have to run extractors
+                record.updateSystemNotificationChannel(happyChannel);
+                mGroupHelper.onChannelUpdated(record);
+            }
+        }
+
+        // Check that 2 autogroup summaries were created for the news & social sections
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(expectedGroupKeySad), anyInt(), eq(expectedSummaryAttrSad));
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(expectedGroupKeyHappy), anyInt(), eq(expectedSummaryAttrHappy));
+        // Check that half of the child notifications were grouped in each new section
+        verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
+                eq(expectedGroupKeySad), eq(true));
+        verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
+                eq(expectedGroupKeyHappy), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
+        verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
+                any());
+        verify(mCallback, times(numChildNotif)).removeAppProvidedSummaryOnClassification(
+                anyString(), eq(originalAppGroupKey));
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testMoveSections_notificationHighlighted() {
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT)
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+
+
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final String pkg = "package";
+        final int summaryId = 0;
+        final int numChildNotif = 2 * AUTOGROUP_BUNDLES_AT_COUNT;
+
+        // Create an app-provided group: summary + child notifications
+        final NotificationChannel channel1 = new NotificationChannel("TEST_CHANNEL_ID1",
+                "TEST_CHANNEL_ID1", IMPORTANCE_DEFAULT);
+        NotificationRecord summary = getNotificationRecord(pkg, summaryId,
+                String.valueOf(summaryId), UserHandle.SYSTEM, "testGrp " + summaryId,
+                true, channel1);
+        notificationList.add(summary);
+        final String originalAppGroupKey = summary.getGroupKey();
+        for (int i = 0; i < numChildNotif; i++) {
+            NotificationRecord child = getNotificationRecord(pkg, i + 42, String.valueOf(i + 42),
+                    UserHandle.SYSTEM, "testGrp " + summaryId, false, channel1);
+            notificationList.add(child);
+        }
+
+        for (NotificationRecord record: notificationList) {
+            if (record.getNotification().isGroupChild()) {
+                record.setRuleImportance(IMPORTANCE_MAX, rule.getId());
+                record.calculateImportance();
+                mGroupHelper.onChannelUpdated(record);
+            }
+        }
+
+        final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "HighlightsSection", UserHandle.SYSTEM.getIdentifier());
+        final NotificationAttributes expectedSummaryAttr = new NotificationAttributes(
+                BASE_FLAGS, mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
+                channel1.getId());
+
+        // Check that 1 autogroup summary was created for the highlight section
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(expectedGroupKey), anyInt(), eq(expectedSummaryAttr));
+        // Check that the child notifications were grouped in the highlights section
+        verify(mCallback, times(numChildNotif)).addAutoGroup(anyString(),
+                eq(expectedGroupKey), eq(true));
+
+        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
+        // the first notification that moves creates the summary, the second triggers an update
+        verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(), anyString(),
+                any());
+        verify(mCallback, times(numChildNotif)).removeAppProvidedSummaryOnClassification(
+                anyString(), eq(originalAppGroupKey));
     }
 }
