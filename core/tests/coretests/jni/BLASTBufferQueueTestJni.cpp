@@ -21,11 +21,32 @@
 #include <gui/BLASTBufferQueue.h>
 #include <gui/SurfaceComposerClient.h>
 #include <nativehelper/JNIHelp.h>
+#include <private/gui/ComposerService.h>
 
 namespace android {
 
 class BLASTBufferQueueTestHelper {
 public:
+    static sp<SurfaceControl> getSurfaceControl(const sp<BLASTBufferQueue>& bbq) {
+        std::lock_guard lock(bbq->mMutex);
+        return bbq->mSurfaceControl;
+    }
+
+    static bool getUpdateDestinationFrame(const sp<BLASTBufferQueue>& bbq) {
+        std::lock_guard lock(bbq->mMutex);
+        return bbq->mUpdateDestinationFrame;
+    }
+
+    static bool hasTransactionReadyCallback(const sp<BLASTBufferQueue>& bbq) {
+        std::lock_guard lock(bbq->mMutex);
+        return bbq->mTransactionReadyCallback != nullptr;
+    }
+
+    static bool transactionIsStaged(const sp<BLASTBufferQueue>& bbq) {
+        std::lock_guard lock(bbq->mMutex);
+        return !bbq->mPendingTransactions.empty();
+    }
+
     static void triggerTransactionHangCallback(const sp<BLASTBufferQueue>& bbq,
                                                const std::string& reason) {
         if (bbq->mTransactionHangCallback) {
@@ -40,39 +61,164 @@ public:
             bbq->mTransactionReadyCallback->onTransactionReady(t);
         }
     }
+
+    static bool verifyMergedTransactionAlpha(const sp<BLASTBufferQueue>& bbq,
+                                             const sp<SurfaceControl>& sc, float expectedAlpha) {
+        std::lock_guard lock(bbq->mMutex);
+        if (bbq->mPendingTransactions.empty()) {
+            ALOGE("verifyMergedTransactionAlpha: mPendingTransactions is empty");
+            return false;
+        }
+
+        const auto& pendingTransactionTuple = bbq->mPendingTransactions.back();
+        const auto& pendingTransaction = std::get<1>(pendingTransactionTuple);
+        const auto& composerStates = pendingTransaction.mState.mComposerStates;
+        for (const auto& composerState : composerStates) {
+            if (composerState.state.surface == sc->getHandle()) {
+                if ((composerState.state.what & layer_state_t::eAlphaChanged) &&
+                    std::abs(composerState.state.color.a - expectedAlpha) < 0.001f) {
+                    return true;
+                } else {
+                    ALOGE("verifyMergedTransactionAlpha: Alpha not matched. Expected: %f, Actual: "
+                          "%f, What: %s",
+                          expectedAlpha, (float)composerState.state.color.a,
+                          composerState.state.what.to_string().c_str());
+                    return false;
+                }
+            }
+        }
+
+        ALOGE("verifyMergedTransactionAlpha: SurfaceControl not found in transaction states");
+        return false;
+    }
 };
 
-static void nativeTriggerTransactionHangCallback(JNIEnv* env, jclass, jlong ptr, jstring reason) {
+static jlong nativeGetBBQSurfaceControl(JNIEnv* /* env */, jclass, jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeGetBBQSurfaceControl: bbqPtr is null");
+        return 0;
+    }
+
     sp<BLASTBufferQueue> bbq =
-            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
+    return reinterpret_cast<jlong>(BLASTBufferQueueTestHelper::getSurfaceControl(bbq).get());
+}
+
+static jboolean nativeGetUpdateDestinationFrame(JNIEnv* /* env */, jclass, jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeGetUpdateDestinationFrame: bbqPtr is null");
+        return false;
+    }
+
+    sp<BLASTBufferQueue> bbq =
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
+    return BLASTBufferQueueTestHelper::getUpdateDestinationFrame(bbq);
+}
+
+static jboolean nativeHasTransactionReadyCallback(JNIEnv* /* env */, jclass, jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeHasTransactionReadyCallback: bbqPtr is null");
+        return false;
+    }
+
+    sp<BLASTBufferQueue> bbq =
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
+    return BLASTBufferQueueTestHelper::hasTransactionReadyCallback(bbq);
+}
+
+static jboolean nativeIsBBQSurfaceControl(JNIEnv* /* env */, jclass, jlong bbqPtr, jlong scPtr) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeIsBBQSurfaceControl: bbqPtr is null");
+        return false;
+    }
+    if (scPtr == 0) {
+        ALOGE("nativeIsBBQSurfaceControl: scPtr is null");
+        return false;
+    }
+
+    sp<BLASTBufferQueue> bbq =
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
+    SurfaceControl* sc = reinterpret_cast<SurfaceControl*>(scPtr);
+    return sc == BLASTBufferQueueTestHelper::getSurfaceControl(bbq).get();
+}
+
+static jboolean nativeTransactionIsStaged(JNIEnv* /* env */, jclass /* clazz */, jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeTransactionIsStaged: bbqPtr is null");
+        return false;
+    }
+
+    sp<BLASTBufferQueue> bbq = reinterpret_cast<BLASTBufferQueue*>(bbqPtr);
+    return BLASTBufferQueueTestHelper::transactionIsStaged(bbq);
+}
+
+static jboolean nativeTransactionsAreEqual(JNIEnv* /* env */, jclass, jlong t1Ptr, jlong t2Ptr) {
+    class TestTransaction : public SurfaceComposerClient::Transaction {
+    public:
+        bool isSame(const SurfaceComposerClient::Transaction& other) {
+            return mState == reinterpret_cast<const TestTransaction&>(other).mState;
+        }
+    };
+
+    if (t1Ptr == 0) {
+        ALOGE("nativeTransactionsAreEqual: t1Ptr is null");
+        return false;
+    }
+    if (t2Ptr == 0) {
+        ALOGE("nativeTransactionsAreEqual: t2Ptr is null");
+        return false;
+    }
+
+    TestTransaction* t1 = reinterpret_cast<TestTransaction*>(t1Ptr);
+    SurfaceComposerClient::Transaction* t2 =
+            reinterpret_cast<SurfaceComposerClient::Transaction*>(t2Ptr);
+
+    return t1->isSame(*t2);
+}
+
+static void nativeTriggerTransactionHangCallback(JNIEnv* env, jclass, jlong bbqPtr,
+                                                 jstring reason) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeTriggerTransactionHangCallback: bbqPtr is null");
+        return;
+    }
+
+    sp<BLASTBufferQueue> bbq =
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
 
     const char* reasonCStr = env->GetStringUTFChars(reason, nullptr);
     BLASTBufferQueueTestHelper::triggerTransactionHangCallback(bbq, reasonCStr);
     env->ReleaseStringUTFChars(reason, reasonCStr);
 }
 
-static void nativeTriggerTransactionReadyCallback(JNIEnv*, jclass, jlong ptr,
+static void nativeTriggerTransactionReadyCallback(JNIEnv* /* env */, jclass, jlong bbqPtr,
                                                   jlong transactionPtr) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeTriggerTransactionReadyCallback: bbqPtr is null");
+        return;
+    }
+
     sp<BLASTBufferQueue> bbq =
-            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
     SurfaceComposerClient::Transaction* t =
             reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionPtr);
     BLASTBufferQueueTestHelper::triggerTransactionReadyCallback(bbq, *t);
 }
 
-class TestTransaction : public SurfaceComposerClient::Transaction {
-public:
-    bool isSame(const SurfaceComposerClient::Transaction& other) {
-        return mState == reinterpret_cast<const TestTransaction&>(other).mState;
+static jboolean nativeVerifyMergedTransactionAlpha(JNIEnv* /*env*/, jclass /*clazz*/, jlong bbqPtr,
+                                                   jlong scPtr, jfloat expectedAlpha) {
+    if (bbqPtr == 0) {
+        ALOGE("nativeVerifyMergedTransactionAlpha: bbqPtr is null");
+        return false;
     }
-};
+    if (scPtr == 0) {
+        ALOGE("nativeVerifyMergedTransactionAlpha: scPtr is null");
+        return false;
+    }
 
-static jboolean nativeTransactionsAreEqual(JNIEnv*, jclass, jlong t1Ptr, jlong t2Ptr) {
-    if (t1Ptr == 0 || t2Ptr == 0) return false;
-    TestTransaction* t1 = reinterpret_cast<TestTransaction*>(t1Ptr);
-    SurfaceComposerClient::Transaction* t2 =
-            reinterpret_cast<SurfaceComposerClient::Transaction*>(t2Ptr);
-    return t1->isSame(*t2);
+    sp<BLASTBufferQueue> bbq = reinterpret_cast<BLASTBufferQueue*>(bbqPtr);
+    sp<SurfaceControl> sc = reinterpret_cast<SurfaceControl*>(scPtr);
+    return BLASTBufferQueueTestHelper::verifyMergedTransactionAlpha(bbq, sc, expectedAlpha);
 }
 
 extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
@@ -83,11 +229,18 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
     }
 
     const JNINativeMethod methodTable[] = {
+            {"nativeGetBBQSurfaceControl", "(J)J", (void*)nativeGetBBQSurfaceControl},
+            {"nativeGetUpdateDestinationFrame", "(J)Z", (void*)nativeGetUpdateDestinationFrame},
+            {"nativeHasTransactionReadyCallback", "(J)Z", (void*)nativeHasTransactionReadyCallback},
+            {"nativeIsBBQSurfaceControl", "(JJ)Z", (void*)nativeIsBBQSurfaceControl},
+            {"nativeTransactionIsStaged", "(J)Z", (void*)nativeTransactionIsStaged},
+            {"nativeTransactionsAreEqual", "(JJ)Z", (void*)nativeTransactionsAreEqual},
             {"nativeTriggerTransactionHangCallback", "(JLjava/lang/String;)V",
              (void*)nativeTriggerTransactionHangCallback},
             {"nativeTriggerTransactionReadyCallback", "(JJ)V",
              (void*)nativeTriggerTransactionReadyCallback},
-            {"nativeTransactionsAreEqual", "(JJ)Z", (void*)nativeTransactionsAreEqual},
+            {"nativeVerifyMergedTransactionAlpha", "(JJF)Z",
+             (void*)nativeVerifyMergedTransactionAlpha},
     };
 
     jniRegisterNativeMethods(env, "android/graphics/BLASTBufferQueueTest", methodTable,
