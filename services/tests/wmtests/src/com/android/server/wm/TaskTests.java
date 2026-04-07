@@ -2254,6 +2254,38 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    public void testUpdateTopOpaqueBackgroundColorWhenActivityBecomesTransparent() {
+        final Task task = createTask(mDisplayContent);
+        final ActivityRecord activity = createActivityRecord(task);
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription();
+        td.setBackgroundColor(Color.BLUE);
+        activity.setTaskDescription(td);
+
+        assertEquals(Color.BLUE, task.getTaskDescription().getTopOpaqueBackgroundColor());
+
+        activity.setOccludesParent(false);
+
+        assertEquals(0, task.getTaskDescription().getTopOpaqueBackgroundColor());
+    }
+
+    @Test
+    public void testUpdateTopOpaqueBackgroundColorWhenActivityBecomesOpaque() {
+        final Task task = createTask(mDisplayContent);
+        final ActivityRecord activity = createActivityRecord(task);
+        activity.setOccludesParent(false);
+
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription();
+        td.setBackgroundColor(Color.BLUE);
+        activity.setTaskDescription(td);
+
+        assertEquals(0, task.getTaskDescription().getTopOpaqueBackgroundColor());
+
+        activity.setOccludesParent(true);
+
+        assertEquals(Color.BLUE, task.getTaskDescription().getTopOpaqueBackgroundColor());
+    }
+
+    @Test
     public void testUpdateTopOpaqueSystemBarsAppearanceWhenActivityBecomesTransparent() {
         final Task task = createTask(mDisplayContent);
         final ActivityRecord activity = createActivityRecord(task);

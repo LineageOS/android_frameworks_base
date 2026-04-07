@@ -1921,6 +1921,7 @@ public class ActivityManager {
         private String mIconFilename;
         private int mColorPrimary;
         private int mColorBackground;
+        private int mTopOpaqueColorBackground;
         private int mColorBackgroundFloating;
         private int mStatusBarColor;
         private int mNavigationBarColor;
@@ -2066,7 +2067,7 @@ public class ActivityManager {
             @NonNull
             public TaskDescription build() {
                 return new TaskDescription(mLabel, mIcon, mBadge, mPrimaryColor, mBackgroundColor,
-                        mStatusBarColor, mNavigationBarColor, 0, 0, false, false,
+                        0, mStatusBarColor, mNavigationBarColor, 0, 0, false, false,
                         RESIZE_MODE_RESIZEABLE, -1, -1, 0);
             }
         }
@@ -2085,7 +2086,7 @@ public class ActivityManager {
         @Deprecated
         public TaskDescription(String label, @DrawableRes int iconRes, int colorPrimary) {
             this(label, Icon.createWithResource(ActivityThread.currentPackageName(), iconRes),
-                    null, colorPrimary, 0, 0, 0, 0, 0,
+                    null, colorPrimary, 0, 0, 0, 0, 0, 0,
                     false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
             if ((colorPrimary != 0) && (Color.alpha(colorPrimary) != 255)) {
                 throw new RuntimeException("A TaskDescription's primary color should be opaque");
@@ -2104,7 +2105,7 @@ public class ActivityManager {
         @Deprecated
         public TaskDescription(String label, @DrawableRes int iconRes) {
             this(label, Icon.createWithResource(ActivityThread.currentPackageName(), iconRes),
-                    null, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+                    null, 0, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
         }
 
         /**
@@ -2116,8 +2117,8 @@ public class ActivityManager {
          */
         @Deprecated
         public TaskDescription(String label) {
-            this(label, null, null, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1,
-                    0);
+            this(label, null, null, 0, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE,
+                    -1, -1, 0);
         }
 
         /**
@@ -2127,8 +2128,8 @@ public class ActivityManager {
          */
         @Deprecated
         public TaskDescription() {
-            this(null, null, null, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1,
-                    0);
+            this(null, null, null, 0, 0,  0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE,
+                    -1, -1, 0);
         }
 
         /**
@@ -2144,7 +2145,7 @@ public class ActivityManager {
         @Deprecated
         public TaskDescription(String label, Bitmap icon, int colorPrimary) {
             this(label, icon != null ? Icon.createWithBitmap(icon) : null, null, colorPrimary, 0, 0,
-                    0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+                    0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
             if ((colorPrimary != 0) && (Color.alpha(colorPrimary) != 255)) {
                 throw new RuntimeException("A TaskDescription's primary color should be opaque");
             }
@@ -2161,13 +2162,13 @@ public class ActivityManager {
         @Deprecated
         public TaskDescription(String label, Bitmap icon) {
             this(label, icon != null ? Icon.createWithBitmap(icon) : null, null, 0, 0, 0, 0, 0, 0,
-                    false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+                    0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
         }
 
         /** @hide */
         public TaskDescription(@Nullable String label, @Nullable Icon icon,
-                @Nullable Icon badge, int colorPrimary, int colorBackground,
-                int statusBarColor, int navigationBarColor,
+                @Nullable Icon badge, int colorPrimary, @ColorInt int colorBackground,
+                @ColorInt int topOpaqueColorBackground, int statusBarColor, int navigationBarColor,
                 @Appearance int systemBarsAppearance,
                 @Appearance int topOpaqueSystemBarsAppearance,
                 boolean ensureStatusBarContrastWhenTransparent,
@@ -2178,6 +2179,7 @@ public class ActivityManager {
             mBadge = badge;
             mColorPrimary = colorPrimary;
             mColorBackground = colorBackground;
+            mTopOpaqueColorBackground = topOpaqueColorBackground;
             mStatusBarColor = statusBarColor;
             mNavigationBarColor = navigationBarColor;
             mSystemBarsAppearance = systemBarsAppearance;
@@ -2209,6 +2211,7 @@ public class ActivityManager {
             mIconFilename = other.mIconFilename;
             mColorPrimary = other.mColorPrimary;
             mColorBackground = other.mColorBackground;
+            mTopOpaqueColorBackground = other.mTopOpaqueColorBackground;
             mStatusBarColor = other.mStatusBarColor;
             mNavigationBarColor = other.mNavigationBarColor;
             mSystemBarsAppearance = other.mSystemBarsAppearance;
@@ -2236,6 +2239,9 @@ public class ActivityManager {
 
             if (other.mColorBackground != 0) {
                 mColorBackground = other.mColorBackground;
+            }
+            if (other.mTopOpaqueColorBackground != 0) {
+                mTopOpaqueColorBackground = other.mTopOpaqueColorBackground;
             }
             if (other.mStatusBarColor != 0) {
                 mStatusBarColor = other.mStatusBarColor;
@@ -2507,6 +2513,15 @@ public class ActivityManager {
         }
 
         /**
+         * @return the color override on the theme's background color from the top visible activity.
+         * @hide
+         */
+        @ColorInt
+        public int getTopOpaqueBackgroundColor() {
+            return mTopOpaqueColorBackground;
+        }
+
+        /**
          * @return The background color floating.
          * @hide
          */
@@ -2551,6 +2566,13 @@ public class ActivityManager {
         @Appearance
         public int getTopOpaqueSystemBarsAppearance() {
             return mTopOpaqueSystemBarsAppearance;
+        }
+
+        /**
+         * @hide
+         */
+        public void setTopOpaqueBackgroundColor(@ColorInt int backgroundColor) {
+            mTopOpaqueColorBackground = backgroundColor;
         }
 
         /**
@@ -2698,6 +2720,7 @@ public class ActivityManager {
             dest.writeTypedObject(mBadge, flags);
             dest.writeInt(mColorPrimary);
             dest.writeInt(mColorBackground);
+            dest.writeInt(mTopOpaqueColorBackground);
             dest.writeInt(mStatusBarColor);
             dest.writeInt(mNavigationBarColor);
             dest.writeInt(mSystemBarsAppearance);
@@ -2724,6 +2747,7 @@ public class ActivityManager {
             mBadge = source.readTypedObject(Icon.CREATOR);
             mColorPrimary = source.readInt();
             mColorBackground = source.readInt();
+            mTopOpaqueColorBackground = source.readInt();
             mStatusBarColor = source.readInt();
             mNavigationBarColor = source.readInt();
             mSystemBarsAppearance = source.readInt();
@@ -2753,6 +2777,7 @@ public class ActivityManager {
                     + " Badge: " + mBadge
                     + " IconFilename: " + mIconFilename
                     + " colorPrimary: " + mColorPrimary + " colorBackground: " + mColorBackground
+                    + " topOpaqueColorBackground: " + mTopOpaqueColorBackground
                     + " statusBarColor: " + mStatusBarColor
                     + (mEnsureStatusBarContrastWhenTransparent ? " (contrast when transparent)"
                             : "") + " navigationBarColor: " + mNavigationBarColor
@@ -2760,7 +2785,7 @@ public class ActivityManager {
                             ? " (contrast when transparent)" : "")
                     + " resizeMode: " + ActivityInfo.resizeModeToString(mResizeMode)
                     + " minWidth: " + mMinWidth + " minHeight: " + mMinHeight
-                    + " colorBackgrounFloating: " + mColorBackgroundFloating
+                    + " colorBackgroundFloating: " + mColorBackgroundFloating
                     + " systemBarsAppearance: " + mSystemBarsAppearance
                     + " topOpaqueSystemBarsAppearance: " + mTopOpaqueSystemBarsAppearance;
         }
@@ -2782,6 +2807,7 @@ public class ActivityManager {
             }
             result = result * 31 + mColorPrimary;
             result = result * 31 + mColorBackground;
+            result = result * 31 + mTopOpaqueColorBackground;
             result = result * 31 + mColorBackgroundFloating;
             result = result * 31 + mStatusBarColor;
             result = result * 31 + mNavigationBarColor;
@@ -2808,6 +2834,7 @@ public class ActivityManager {
                     && mBadge == other.mBadge
                     && mColorPrimary == other.mColorPrimary
                     && mColorBackground == other.mColorBackground
+                    && mTopOpaqueColorBackground == other.mTopOpaqueColorBackground
                     && mStatusBarColor == other.mStatusBarColor
                     && mNavigationBarColor == other.mNavigationBarColor
                     && mSystemBarsAppearance == other.mSystemBarsAppearance

@@ -2155,6 +2155,9 @@ class Task extends TaskFragment {
             if (td.getBackgroundColor() == 0) {
                 td.setBackgroundColor(atd.getBackgroundColor());
             }
+            if (td.getTopOpaqueBackgroundColor() == 0 && r.fillsParent()) {
+                td.setTopOpaqueBackgroundColor(atd.getBackgroundColor());
+            }
             if (td.getStatusBarColor() == 0) {
                 td.setStatusBarColor(atd.getStatusBarColor());
                 td.setEnsureStatusBarContrastWhenTransparent(
