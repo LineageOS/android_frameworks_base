@@ -62,7 +62,8 @@ public class TvPipSystemAction extends TvPipAction {
         return changed;
     }
 
-    void populateButton(@NonNull TvWindowMenuActionButton button, Handler mainHandler) {
+    @Override
+    public void populateButton(@NonNull TvWindowMenuActionButton button, Handler mainHandler) {
         button.setTextAndDescription(mTitleResource);
         button.setImageResource(mIconResource);
         button.setEnabled(true);

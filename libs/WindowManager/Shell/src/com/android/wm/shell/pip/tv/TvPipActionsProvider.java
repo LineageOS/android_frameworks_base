@@ -213,7 +213,7 @@ public class TvPipActionsProvider implements TvPipAction.SystemActionsHandler {
         initActions();
     }
 
-    List<TvPipAction> getActionsList() {
+    public List<TvPipAction> getActionsList() {
         return mActionsList;
     }
 
@@ -222,7 +222,10 @@ public class TvPipActionsProvider implements TvPipAction.SystemActionsHandler {
         return mActionsList.get(CLOSE_ACTION_INDEX);
     }
 
-    void addListener(Listener listener) {
+    /**
+     * Adds a listener for actions changes.
+     */
+    public void addListener(Listener listener) {
         if (!mListeners.contains(listener)) {
             mListeners.add(listener);
         }
@@ -231,7 +234,7 @@ public class TvPipActionsProvider implements TvPipAction.SystemActionsHandler {
     /**
      * Returns the index of the first action of the given action type or -1 if none can be found.
      */
-    int getFirstIndexOfAction(@TvPipAction.ActionType int actionType) {
+    public int getFirstIndexOfAction(@TvPipAction.ActionType int actionType) {
         for (int i = 0; i < mActionsList.size(); i++) {
             if (mActionsList.get(i).getActionType() == actionType) {
                 return i;
@@ -244,7 +247,7 @@ public class TvPipActionsProvider implements TvPipAction.SystemActionsHandler {
      * Allow components to listen to updates to the actions list, including where they happen so
      * that changes can be animated.
      */
-    interface Listener {
+    public interface Listener {
         /**
          * Notifies the listener how many actions were added/removed or updated.
          *

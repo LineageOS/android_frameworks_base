@@ -27,7 +27,6 @@ import android.content.IntentFilter;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Handler;
-import android.view.Gravity;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
@@ -43,7 +42,6 @@ import com.android.wm.shell.R;
 import com.android.wm.shell.common.SystemWindows;
 import com.android.wm.shell.common.pip.PipMenuController;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
-import com.android.wm.shell.shared.pip.PipFlags;
 
 import java.util.List;
 
@@ -134,7 +132,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
      * @throws IllegalStateException if the delegate has already been set.
      * @throws IllegalArgumentException if the delegate is null.
      */
-    public void setDelegate(Delegate delegate) {
+    void setDelegate(Delegate delegate) {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: setDelegate(), delegate=%s", TAG, delegate);
         if (mDelegate != null) {
@@ -153,7 +151,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
      *
      * @param tvPipActionsProvider The provider that supplies actions to be displayed in the menu.
      */
-    public void setTvPipActionsProvider(TvPipActionsProvider tvPipActionsProvider) {
+    void setTvPipActionsProvider(TvPipActionsProvider tvPipActionsProvider) {
         mTvPipActionsProvider = tvPipActionsProvider;
     }
 
@@ -161,7 +159,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
      * Reloads the menu UI. This is typically called when a configuration change, such as a
      * density or font scale change, requires the menu views to be recreated.
      */
-    public void reloadMenu() {
+    void reloadMenu() {
         if (mLeash == null) {
             return;
         }
@@ -265,7 +263,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
      * @param enterTransition {@code true} if the finished transition was for entering PiP,
      *                        {@code false} otherwise.
      */
-    public void onPipTransitionFinished(boolean enterTransition) {
+    void onPipTransitionFinished(boolean enterTransition) {
         // There is a race between when this is called and when the last frame of the pip transition
         // is drawn. To ensure that view updates are applied only when the animation has fully drawn
         // and the menu view has been fully remeasured and relaid out, we add a small delay here by
@@ -284,7 +282,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     /**
      * Shows the PiP menu in "move" mode, allowing the user to reposition the PiP window.
      */
-    public void showMovementMenu() {
+    void showMovementMenu() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: showMovementMenu()", TAG);
         requestMenuMode(MODE_MOVE_MENU);
@@ -302,7 +300,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
      *
      * @param targetBounds The destination bounds of the PiP window.
      */
-    public void onPipTransitionToTargetBoundsStarted(Rect targetBounds) {
+    void onPipTransitionToTargetBoundsStarted(Rect targetBounds) {
         if (mPipMenuView != null) {
             mPipMenuView.onPipTransitionToTargetBoundsStarted(targetBounds);
         }
@@ -311,7 +309,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     /**
      * Updates the menu's visual state to reflect the new gravity of the PiP window.
      */
-    public void updateGravity(int gravity) {
+    void updateGravity(int gravity) {
         mPipMenuView.setPipGravity(gravity);
     }
 
@@ -322,31 +320,11 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     /**
      * Closes the PiP menu and returns it to a non-interactive state.
      */
-    public void closeMenu() {
+    void closeMenu() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: closeMenu()", TAG);
         requestMenuMode(MODE_NO_MENU);
         mMainHandler.removeCallbacks(mClosePipMenuRunnable);
-    }
-
-    /**
-     * Promotes the PiP menu to the top of the window stack.
-     * This is used to ensure the menu is visible during the exit transition, preventing it from
-     * being obscured by the snapshot applied by the window manager.
-     */
-    public void promoteMenuToTop() {
-        if (!isMenuAttached()) {
-            return;
-        }
-        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                "%s: promoteMenuToTop()", TAG);
-        final SurfaceControl frontSurface = getSurfaceControl(mPipMenuView);
-        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-
-        if (frontSurface != null) {
-            t.setLayer(frontSurface, Integer.MAX_VALUE);
-        }
-        t.apply();
     }
 
     @Override
@@ -518,7 +496,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     // Beginning of convenience methods for {@link TvPipMenuMode}
 
     @VisibleForTesting
-    public boolean isMenuOpen() {
+    boolean isMenuOpen() {
         return isMenuOpen(mCurrentMenuMode);
     }
 
@@ -527,7 +505,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     }
 
     @VisibleForTesting
-    public boolean isInMoveMode() {
+    boolean isInMoveMode() {
         return mCurrentMenuMode == MODE_MOVE_MENU;
     }
 
@@ -649,21 +627,6 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         mDelegate.closeEduText();
     }
 
-    /**
-     * Forces a menu bounds update specifically for PiP2 when the PiP window is anchored to the top.
-     * This compensates for cases where the transition framework doesn't trigger a
-     * resize because the content bounds remain static while the decoration/drawer changes.
-     */
-    @Override
-    public void onCloseEduTextMenuBoundsChange() {
-        if (PipFlags.isPip2ExperimentEnabled()) {
-            int gravity = mTvPipBoundsState.getTvPipGravity();
-            if ((gravity & Gravity.TOP) == Gravity.TOP) {
-                updateMenuBounds(mTvPipBoundsState.getBounds());
-            }
-        }
-    }
-
     @Override
     public void onExitCurrentMenuMode() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
@@ -690,7 +653,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         }
     }
 
-    public interface Delegate {
+    interface Delegate {
         void movePip(int keycode);
 
         void onInMoveModeChanged();
