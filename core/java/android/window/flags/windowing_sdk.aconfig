@@ -256,5 +256,5 @@ flag {
     name: "activity_start_interceptor_speedbumps"
     is_exported: true
     description: "Feature flag for Activity Start Interceptor Speedbumps"
-    bug: "492347206"
+    bug: "490962910"
 }
