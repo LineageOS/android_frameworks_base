@@ -204,7 +204,10 @@ class LayoutMenu(
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     sizeToggleDirection = getSizeToggleDirection(),
                     immersiveConfig =
-                        if (showImmersiveOption) {
+                        if (
+                            !com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()
+                            && showImmersiveOption
+                        ) {
                             LayoutMenuView.ImmersiveConfig.Visible(
                                 getImmersiveToggleDirection(isTaskInImmersiveMode)
                             )

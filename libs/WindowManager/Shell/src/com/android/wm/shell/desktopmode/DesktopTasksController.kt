@@ -241,7 +241,7 @@ class DesktopTasksController(
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
     private val toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler,
     private val dragToDesktopTransitionHandler: DragToDesktopTransitionHandler,
-    private val desktopImmersiveController: DesktopImmersiveController,
+    private val desktopImmersiveController: Optional<DesktopImmersiveController>,
     private val desktopFullscreenRequestHandler: DesktopFullscreenRequestHandler,
     private val userRepositories: DesktopUserRepositories,
     desktopRepositoryInitializer: DesktopRepositoryInitializer,
@@ -454,7 +454,9 @@ class DesktopTasksController(
         enterDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         exitDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         dragToDesktopTransitionHandler.onTaskResizeAnimationListener = listener
-        desktopImmersiveController.onTaskResizeAnimationListener = listener
+        if (!Flags.disableDesktopWindowingFullImmersive()) {
+            desktopImmersiveController.ifPresent { it.onTaskResizeAnimationListener = listener }
+        }
         desktopFullscreenRequestHandler.onTaskResizeAnimationListener = listener
     }
 
@@ -1599,12 +1601,17 @@ class DesktopTasksController(
                 enterReason = transitionSource.getEnterReason(),
             )
         val exitResult =
-            desktopImmersiveController.exitImmersiveIfApplicable(
-                wct = wct,
-                displayId = DEFAULT_DISPLAY,
-                excludeTaskId = taskId,
-                reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-            )
+            if (!Flags.disableDesktopWindowingFullImmersive()
+                    && desktopImmersiveController.isPresent) {
+                desktopImmersiveController.get().exitImmersiveIfApplicable(
+                    wct = wct,
+                    displayId = DEFAULT_DISPLAY,
+                    excludeTaskId = taskId,
+                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                )
+            } else {
+                null
+            }
         val initialBounds = getInitialBounds(displayLayout, task, deskId)
         wct.startTask(
             taskId,
@@ -1649,7 +1656,7 @@ class DesktopTasksController(
             )
         }
         runOnTransitStart?.invoke(transition)
-        exitResult.asExit()?.runOnTransitionStart?.invoke(transition)
+        exitResult?.asExit()?.runOnTransitionStart?.invoke(transition)
         return true
     }
 
@@ -1674,12 +1681,17 @@ class DesktopTasksController(
         )
         exitSplitIfApplicable(wct, task)
         val exitResult =
-            desktopImmersiveController.exitImmersiveIfApplicable(
-                wct = wct,
-                displayId = displayId,
-                excludeTaskId = task.taskId,
-                reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-            )
+            if (!Flags.disableDesktopWindowingFullImmersive()
+                && desktopImmersiveController.isPresent) {
+                desktopImmersiveController.get().exitImmersiveIfApplicable(
+                    wct = wct,
+                    displayId = displayId,
+                    excludeTaskId = task.taskId,
+                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                )
+            } else {
+                null
+            }
 
         val runOnTransitStart =
             addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
@@ -1705,7 +1717,7 @@ class DesktopTasksController(
             )
         }
         runOnTransitStart?.invoke(transition)
-        exitResult.asExit()?.runOnTransitionStart?.invoke(transition)
+        exitResult?.asExit()?.runOnTransitionStart?.invoke(transition)
         return true
     }
 
@@ -1779,12 +1791,17 @@ class DesktopTasksController(
                 transitionSource = DesktopModeTransitionSource.TASK_DRAG,
             )
         val exitResult =
-            desktopImmersiveController.exitImmersiveIfApplicable(
-                wct = wct,
-                displayId = taskInfo.displayId,
-                excludeTaskId = null,
-                reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-            )
+            if (!Flags.disableDesktopWindowingFullImmersive()
+                && desktopImmersiveController.isPresent) {
+                desktopImmersiveController.get().exitImmersiveIfApplicable(
+                    wct = wct,
+                    displayId = taskInfo.displayId,
+                    excludeTaskId = null,
+                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                )
+            } else {
+                null
+            }
         val transition = dragToDesktopTransitionHandler.finishDragToDesktopTransition(wct)
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
@@ -1794,7 +1811,7 @@ class DesktopTasksController(
         }
         if (transition != null) {
             runOnTransitStart?.invoke(transition)
-            exitResult.asExit()?.runOnTransitionStart?.invoke(transition)
+            exitResult?.asExit()?.runOnTransitionStart?.invoke(transition)
         } else {
             latencyTracker.onActionCancel(LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG)
         }
@@ -1875,14 +1892,21 @@ class DesktopTasksController(
         desktopScrimController.updateDesktopScrimIfNeeded(displayId, userId, taskId)
 
         val immersiveRunnable =
-            desktopImmersiveController
-                .exitImmersiveIfApplicable(
-                    wct = wct,
-                    taskInfo = taskInfo,
-                    reason = DesktopImmersiveController.ExitReason.CLOSED,
-                )
-                .asExit()
-                ?.runOnTransitionStart
+            if (
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                    desktopImmersiveController.isPresent
+            ) {
+                desktopImmersiveController.get()
+                    .exitImmersiveIfApplicable(
+                        wct = wct,
+                        taskInfo = taskInfo,
+                        reason = DesktopImmersiveController.ExitReason.CLOSED,
+                    )
+                    .asExit()
+                    ?.runOnTransitionStart
+            } else {
+                null
+            }
         return { transitionToken ->
             immersiveRunnable?.invoke(transitionToken)
             desktopExitRunnable?.invoke(transitionToken)
@@ -1979,11 +2003,18 @@ class DesktopTasksController(
                 )
             // Notify immersive handler as it might need to exit immersive state.
             val exitResult =
-                desktopImmersiveController.exitImmersiveIfApplicable(
-                    wct = wct,
-                    taskInfo = taskInfo,
-                    reason = DesktopImmersiveController.ExitReason.MINIMIZED,
-                )
+                if (
+                    !Flags.disableDesktopWindowingFullImmersive() &&
+                        desktopImmersiveController.isPresent
+                ) {
+                    desktopImmersiveController.get().exitImmersiveIfApplicable(
+                        wct = wct,
+                        taskInfo = taskInfo,
+                        reason = DesktopImmersiveController.ExitReason.MINIMIZED,
+                    )
+                } else {
+                    null
+                }
             desksOrganizer.minimizeTask(
                 wct = wct,
                 deskId = checkNotNull(deskId) { "Expected non-null deskId" },
@@ -1999,7 +2030,7 @@ class DesktopTasksController(
                     minimizeReason = minimizeReason,
                 )
             }
-            exitResult.asExit()?.runOnTransitionStart?.invoke(transition)
+            exitResult?.asExit()?.runOnTransitionStart?.invoke(transition)
             desktopExitRunnable?.invoke(transition)
         }
         desktopScrimController.updateDesktopScrimIfNeeded(displayId, userId, taskId)
@@ -2481,12 +2512,19 @@ class DesktopTasksController(
         // TODO: b/397619806 - Consolidate sharable logic with [handleFreeformTaskLaunch].
         var launchTransaction = wct
         val exitImmersiveResult =
-            desktopImmersiveController.exitImmersiveIfApplicable(
-                wct = launchTransaction,
-                displayId = displayId,
-                excludeTaskId = launchingTaskId,
-                reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-            )
+            if (
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                    desktopImmersiveController.isPresent
+            ) {
+                desktopImmersiveController.get().exitImmersiveIfApplicable(
+                    wct = launchTransaction,
+                    displayId = displayId,
+                    excludeTaskId = launchingTaskId,
+                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                )
+            } else {
+                null
+            }
         var activationRunOnTransitStart: RunOnTransitStart? = null
         val shouldActivateDesk = deskId != null && !repository.isDeskActive(deskId)
         if (shouldActivateDesk) {
@@ -2554,7 +2592,7 @@ class DesktopTasksController(
                     wct = launchTransaction,
                     taskId = launchingTaskId,
                     closingTopTransparentTaskId = closingTopTransparentTaskId,
-                    exitingImmersiveTask = exitImmersiveResult.asExit()?.exitingTask,
+                    exitingImmersiveTask = exitImmersiveResult?.asExit()?.exitingTask,
                     dragEvent = dragEvent,
                 )
             } else {
@@ -2599,7 +2637,7 @@ class DesktopTasksController(
             addPendingUnminimizeTransition(t, displayId, launchingTaskId, unminimizeReason)
         }
         activationRunOnTransitStart?.invoke(t)
-        exitImmersiveResult.asExit()?.runOnTransitionStart?.invoke(t)
+        exitImmersiveResult?.asExit()?.runOnTransitionStart?.invoke(t)
         return t
     }
 
@@ -3939,7 +3977,13 @@ class DesktopTasksController(
     /** Whether the given [change] in the [transition] is a known desktop change. */
     fun isDesktopChange(transition: IBinder, change: Change): Boolean {
         // Only the immersive controller is currently involved in mixed transitions.
-        return desktopImmersiveController.isImmersiveChange(transition, change)
+        return if (
+            !Flags.disableDesktopWindowingFullImmersive() && desktopImmersiveController.isPresent
+        ) {
+            desktopImmersiveController.get().isImmersiveChange(transition, change)
+        } else {
+            false
+        }
     }
 
     /**
@@ -3982,10 +4026,16 @@ class DesktopTasksController(
         finishTransaction: Transaction,
         finishCallback: TransitionFinishCallback,
     ) {
-        if (!desktopImmersiveController.isImmersiveChange(transition, change)) {
+        if (
+            Flags.disableDesktopWindowingFullImmersive() ||
+                !desktopImmersiveController.isPresent ||
+                !desktopImmersiveController.get().isImmersiveChange(transition, change)
+        ) {
             throw IllegalStateException("Only immersive changes support desktop mixed transitions")
         }
-        desktopImmersiveController.animateResizeChange(
+        desktopImmersiveController
+            .get()
+            .animateResizeChange(
             change,
             startTransaction,
             finishTransaction,
@@ -4608,12 +4658,17 @@ class DesktopTasksController(
                     UnminimizeReason.TASK_LAUNCH,
                 )
             }
-            desktopImmersiveController.exitImmersiveIfApplicable(
-                transition = transition,
-                wct = wct,
-                displayId = targetDisplayId,
-                reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-            )
+            if (
+                !Flags.disableDesktopWindowingFullImmersive()
+                && desktopImmersiveController.isPresent
+            ) {
+                desktopImmersiveController.get().exitImmersiveIfApplicable(
+                    transition = transition,
+                    wct = wct,
+                    displayId = targetDisplayId,
+                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                )
+            }
             val closingTopTransparentTaskId =
                 closeTopTransparentFullscreenTask(
                     wct,
@@ -4709,12 +4764,17 @@ class DesktopTasksController(
                         }
                     }
                 runOnTransitStart?.invoke(transition)
-                desktopImmersiveController.exitImmersiveIfApplicable(
-                    transition,
-                    wct,
-                    task.displayId,
-                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                )
+                if (
+                    !Flags.disableDesktopWindowingFullImmersive() &&
+                        desktopImmersiveController.isPresent
+                ) {
+                    desktopImmersiveController.get().exitImmersiveIfApplicable(
+                        transition,
+                        wct,
+                        task.displayId,
+                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                    )
+                }
             }
         } else if (repository.isActiveTask(task.taskId)) {
             // If a freeform task receives a request for a fullscreen launch, apply the same
@@ -6770,6 +6830,9 @@ class DesktopTasksController(
 
     /** Called when a task's info changes. */
     fun onTaskInfoChanged(taskInfo: RunningTaskInfo) {
+        if (Flags.disableDesktopWindowingFullImmersive()) {
+            return
+        }
         val repository = userRepositories.getProfile(taskInfo.userId)
         val inImmersive = repository.isTaskInFullImmersiveState(taskInfo.taskId)
         val requestingImmersive = taskInfo.requestingImmersive
@@ -6784,10 +6847,8 @@ class DesktopTasksController(
                 taskInfo.taskId,
             )
             // Exit immersive if the app is no longer requesting it.
-            desktopImmersiveController.moveTaskToNonImmersive(
-                taskInfo,
-                DesktopImmersiveController.ExitReason.APP_NOT_IMMERSIVE,
-            )
+            val reason = DesktopImmersiveController.ExitReason.APP_NOT_IMMERSIVE
+            desktopImmersiveController.ifPresent { it.moveTaskToNonImmersive(taskInfo, reason) }
         }
     }
 

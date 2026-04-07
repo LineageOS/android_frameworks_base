@@ -126,6 +126,16 @@ flag {
 }
 
 flag {
+    name: "disable_desktop_windowing_full_immersive"
+    namespace: "lse_desktop_experience"
+    description: "Disables the full-immersive windowing feature in WMShell."
+    bug: "467422220"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "disable_display_force_freeform_on_pc"
     namespace: "lse_desktop_experience"
     description: "Prevents a display from being forced to freeform solely due to it being on PC."

@@ -58,7 +58,7 @@ class DesktopMixedTransitionHandler(
     private val desktopUserRepositories: DesktopUserRepositories,
     private val freeformTaskTransitionHandler: FreeformTaskTransitionHandler,
     private val closeDesktopTaskTransitionHandler: CloseDesktopTaskTransitionHandler,
-    private val desktopImmersiveController: DesktopImmersiveController,
+    private val desktopImmersiveController: Optional<DesktopImmersiveController>,
     private val desktopFullscreenRequestHandler: DesktopFullscreenRequestHandler,
     private val desktopMinimizationTransitionHandler: DesktopMinimizationTransitionHandler,
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
@@ -386,11 +386,13 @@ class DesktopMixedTransitionHandler(
                 )
             }
         }
-        if (immersiveExitChange != null) {
+        if (immersiveExitChange != null
+            && !Flags.disableDesktopWindowingFullImmersive()
+            && desktopImmersiveController.isPresent) {
             subAnimationCount = 2 + topTransparentAnimationCount
             // Animate the immersive exit change separately.
             info.changes.remove(immersiveExitChange)
-            desktopImmersiveController.animateResizeChange(
+            desktopImmersiveController.get().animateResizeChange(
                 immersiveExitChange,
                 startTransaction,
                 finishTransaction,

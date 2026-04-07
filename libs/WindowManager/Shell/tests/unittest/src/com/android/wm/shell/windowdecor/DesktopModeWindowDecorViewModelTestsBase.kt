@@ -267,7 +267,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockSyncQueue,
                 mockTransitions,
                 Optional.of(mockDesktopTasksController),
-                mockDesktopImmersiveController,
+                Optional.of(mockDesktopImmersiveController),
                 mockGenericLinksParser,
                 mockAppToWebRepository,
                 mockAssistContentRequester,

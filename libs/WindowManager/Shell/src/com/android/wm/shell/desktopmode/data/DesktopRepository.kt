@@ -912,6 +912,7 @@ class DesktopRepository(
      *   an explicit desk id instead of using this function and defaulting to the active one.
      */
     fun setTaskInFullImmersiveState(displayId: Int, taskId: Int, immersive: Boolean) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return
         val activeDesk = desktopData.getActiveDesk(displayId) ?: return
         setTaskInFullImmersiveStateInDesk(
             deskId = activeDesk.deskId,
@@ -922,6 +923,7 @@ class DesktopRepository(
 
     /** Sets whether the given task is the full-immersive task in the given desk. */
     fun setTaskInFullImmersiveStateInDesk(deskId: Int, taskId: Int, immersive: Boolean) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return
         val desk = desktopData.getDesk(deskId) ?: return
         if (immersive) {
             desk.fullImmersiveTaskId = taskId
@@ -934,6 +936,7 @@ class DesktopRepository(
 
     /* Whether the task is in full-immersive state. */
     fun isTaskInFullImmersiveState(taskId: Int): Boolean {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return false
         return desksSequence().any { taskId == it.fullImmersiveTaskId }
     }
 
@@ -943,7 +946,8 @@ class DesktopRepository(
      * TODO: b/389960283 - add explicit [deskId] argument.
      */
     fun getTaskInFullImmersiveState(displayId: Int): Int? =
-        desktopData.getActiveDesk(displayId)?.fullImmersiveTaskId
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) null
+        else desktopData.getActiveDesk(displayId)?.fullImmersiveTaskId
 
     /** Sets the top transparent fullscreen task data for a given desk. */
     fun setTopTransparentFullscreenTaskData(deskId: Int, task: ActivityManager.RunningTaskInfo) {
@@ -1223,11 +1227,14 @@ class DesktopRepository(
 
     /** Removes and returns the bounds saved before entering immersive with the given task. */
     fun removeBoundsBeforeFullImmersive(taskId: Int): Rect? =
-        boundsBeforeFullImmersiveByTaskId.removeReturnOld(taskId)
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) null
+        else boundsBeforeFullImmersiveByTaskId.removeReturnOld(taskId)
 
     /** Saves the bounds of the given task before entering immersive. */
-    fun saveBoundsBeforeFullImmersive(taskId: Int, bounds: Rect) =
+    fun saveBoundsBeforeFullImmersive(taskId: Int, bounds: Rect) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return
         boundsBeforeFullImmersiveByTaskId.set(taskId, Rect(bounds))
+    }
 
     /** Returns the current state of the desktop, formatted for usage by remote clients. */
     fun getDeskDisplayStateForRemote(): Array<DisplayDeskState> =
