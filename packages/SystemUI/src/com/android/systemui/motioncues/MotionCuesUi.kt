@@ -76,6 +76,7 @@ class MotionCuesUi(
 
     @GuardedBy("lock")
     private val motionCues = mutableListOf<MotionCue>()
+    @Volatile
     var isStarted: Boolean = false
         private set
     private var overlayView: OverlayView? = null
@@ -344,9 +345,12 @@ class MotionCuesUi(
     override fun onConfigChanged(newConfig: Configuration?) {
         if (newConfig == null) return
 
-        if (lastConfiguration.orientation != newConfig.orientation ||
-            lastConfiguration.screenLayout != newConfig.screenLayout
-        ) {
+        val orientationChanged = newConfig.orientation != Configuration.ORIENTATION_UNDEFINED &&
+                lastConfiguration.orientation != newConfig.orientation
+        val screenLayoutChanged = newConfig.screenLayout != Configuration.SCREENLAYOUT_UNDEFINED &&
+                lastConfiguration.screenLayout != newConfig.screenLayout
+
+        if (orientationChanged || screenLayoutChanged) {
             if (isStarted) {
                 Log.i(TAG, "Recreating overlay due to orientation/layout change.")
                 stopDrawingAndRemoveView()
