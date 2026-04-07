@@ -1268,9 +1268,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
             removedRoleHolders.removeAll(allSupervisionRoleHolders);
             data.supervisionRoleHolders.clear();
             data.supervisionRoleHolders.addAll(allSupervisionRoleHolders);
-            if (Flags.verifySupervisionRoleHoldersBeforeDestroyingEscrowToken()) {
-                data.escrowTokenRequired = !supervisionRoleHolders.isEmpty();
-            }
+            data.escrowTokenRequired = !supervisionRoleHolders.isEmpty();
             mSupervisionSettings.saveUserData();
             return removedRoleHolders;
         }
@@ -1509,9 +1507,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
         @Override
         public boolean isEscrowTokenRequired(@UserIdInt int userId) {
-            if (!Flags.verifySupervisionRoleHoldersBeforeDestroyingEscrowToken()) {
-                return false;
-            }
             synchronized (getLockObject()) {
                 return getUserDataLocked(userId).escrowTokenRequired;
             }

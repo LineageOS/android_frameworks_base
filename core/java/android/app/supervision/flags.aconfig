@@ -181,17 +181,6 @@ flag {
 }
 
 flag {
-    name: "verify_supervision_role_holders_before_destroying_escrow_token"
-    is_exported: false
-    namespace: "supervision"
-    description: "Verifies supervision role holders before destroying escrow token"
-    bug: "444713915"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_timeout_in_dispatch_app_service_event"
     namespace: "supervision"
     description: "Enables timeout parameter in dispatchAppServiceEvent"

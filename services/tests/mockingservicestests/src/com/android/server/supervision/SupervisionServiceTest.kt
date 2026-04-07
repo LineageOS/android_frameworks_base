@@ -634,7 +634,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_VERIFY_SUPERVISION_ROLE_HOLDERS_BEFORE_DESTROYING_ESCROW_TOKEN)
     fun isEscrowTokenRequired() {
         setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
         assertThat(service.mInternal.isEscrowTokenRequired(USER_ID)).isFalse()
