@@ -16,8 +16,8 @@
 
 package com.android.server.devicepolicy
 
-import android.app.admin.DevicePolicyManager
 import android.app.admin.BooleanPolicyValue
+import android.app.admin.DevicePolicyManager
 import android.app.admin.IntegerPolicyValue
 import android.app.admin.ListOfStringPolicyValue
 import android.app.admin.NoArgsPolicyKey
@@ -594,21 +594,37 @@ class DevicePolicyEngineTest {
     fun persistentPolicyStorage_shouldPersistGenericPolicy() {
         val someUserId = 100
         val policyValue = BooleanPolicyValue(true)
-        val policyDefinition =
-            PolicyDefinition.PACKAGE_UNINSTALL_BLOCKED("my.package.name")
+        val policyDefinition = PolicyDefinition.PACKAGE_UNINSTALL_BLOCKED("my.package.name")
         ensurePolicyIsSetLocally(policyDefinition, policyValue, someUserId)
 
         resetDevicePolicyEngine()
 
-        val resolvedPolicy =
-            devicePolicyEngine.getResolvedPolicy(
-                policyDefinition,
-                someUserId,
-            )
+        val resolvedPolicy = devicePolicyEngine.getResolvedPolicy(policyDefinition, someUserId)
 
         assertThat(resolvedPolicy).isEqualTo(policyValue.value)
     }
 
+    @Test
+    fun isGenericDefinition_withDefaultMap_shouldReturnTrueForGenericPolicy() {
+        val policyDefinitionMap = PolicyDefinitionMap()
+        assertThat(
+                policyDefinitionMap.isGenericDefinition(
+                    PolicyDefinition.GENERIC_PACKAGE_UNINSTALL_BLOCKED
+                )
+            )
+            .isTrue()
+    }
+
+    @Test
+    fun isGenericDefinition_withDefaultMap_shouldReturnFalseForNonGenericPolicy() {
+        val policyDefinitionMap = PolicyDefinitionMap()
+        assertThat(
+                policyDefinitionMap.isGenericDefinition(
+                    PolicyDefinition.PACKAGE_UNINSTALL_BLOCKED("my.package.name")
+                )
+            )
+            .isFalse()
+    }
 
     @Test
     fun setOrRemoveLocalPolicy_withValue_setsPolicy() {
