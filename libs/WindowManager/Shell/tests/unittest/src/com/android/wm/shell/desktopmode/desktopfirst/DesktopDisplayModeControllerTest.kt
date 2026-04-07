@@ -332,7 +332,6 @@ class DesktopDisplayModeControllerTest(
     @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_LAPTOP_STATE_BUGFIX,
     )
     fun lidClosed_overridesNoPeripherals() {
         val callbackCaptor =

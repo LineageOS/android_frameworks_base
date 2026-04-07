@@ -318,16 +318,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_first_laptop_state_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables a bugfix to make desktop-first triggered by laptop state."
-    bug: "451954795"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_first_multiple_launch_root_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes an issue where multiple launch roots are detected for desktop-first tasks."
