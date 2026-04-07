@@ -36,6 +36,7 @@ import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
@@ -1082,7 +1083,10 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry)
 
         // WHEN cleanup is triggered with the specific reordering reason
-        avalancheController.onCleanup.accept(headsUpEntry, HeadsUpManagerImpl.REASON_REORDER_ALLOWED)
+        avalancheController.onCleanup.accept(
+            headsUpEntry,
+            HeadsUpManagerImpl.REASON_REORDER_ALLOWED,
+        )
 
         // THEN it is NOT removed (to prevent ArrayIndexOutOfBoundsException during iteration)
         assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entry)
@@ -1135,7 +1139,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         underTest.removeNotification(
             entryA.key,
             /* releaseImmediately= */ true,
-            "test remove notification"
+            "test remove notification",
         )
 
         // THEN the dropped entry (C) is automatically cleared

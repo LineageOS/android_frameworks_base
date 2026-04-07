@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.headsup
 import android.graphics.Region
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import dagger.Binds

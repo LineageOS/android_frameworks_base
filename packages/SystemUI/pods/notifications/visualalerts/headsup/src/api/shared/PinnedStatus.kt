@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.headsup
+package com.android.systemui.notifications.visualalerts.headsup.shared
 
 /**
  * A status representing whether and how a notification is pinned.
@@ -25,11 +25,13 @@ package com.android.systemui.statusbar.notification.headsup
 enum class PinnedStatus(val isPinned: Boolean) {
     /** This notification is not pinned. */
     NotPinned(isPinned = false),
+
     /**
      * This notification is pinned by the system - likely because when the notification was added or
      * updated, it required pinning.
      */
     PinnedBySystem(isPinned = true),
+
     /**
      * This notification is pinned because the user did an explicit action to pin it (like tapping
      * the notification chip in the status bar).

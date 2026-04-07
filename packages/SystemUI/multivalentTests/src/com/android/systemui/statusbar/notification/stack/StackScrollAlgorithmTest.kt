@@ -17,6 +17,7 @@ import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.FeatureFlagsClassic
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.notifications.ui.YSpace
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator
@@ -25,7 +26,6 @@ import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.notification.RoundableState
 import com.android.systemui.statusbar.notification.collection.EntryAdapter
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.statusbar.notification.data.repository.HeadsUpRepository
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeView
 import com.android.systemui.statusbar.notification.footer.ui.view.FooterView
 import com.android.systemui.statusbar.notification.footer.ui.view.FooterView.FooterViewState
@@ -87,7 +87,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
             context,
             dumpManager,
             kosmos.stackScrollAlgorithmSectionProvider,
-            /* bypassController */ { false },
+            /* bypassController */
+            { false },
             mStatusBarKeyguardViewManager,
             largeScreenShadeInterpolator,
             headsUpRepository,
@@ -709,7 +710,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         // When
         stackScrollAlgorithm.updateZTranslationForHunInStack(
             /* scrollingContentTop = */ contentTop,
-            /* scrollingContentTopPadding */ contentTopPadding,
+            /* scrollingContentTopPadding */
+            contentTopPadding,
             /* baseZ = */ 0f,
             /* viewState = */ viewState,
         )
@@ -733,7 +735,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         // When
         stackScrollAlgorithm.updateZTranslationForHunInStack(
             /* scrollingContentTop = */ contentTop,
-            /* scrollingContentTopPadding */ contentTopPadding,
+            /* scrollingContentTopPadding */
+            contentTopPadding,
             /* baseZ = */ 0f,
             /* viewState = */ viewState,
         )
@@ -760,7 +763,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         // When
         stackScrollAlgorithm.updateZTranslationForHunInStack(
             /* scrollingContentTop = */ contentTop,
-            /* scrollingContentTopPadding */ contentTopPadding,
+            /* scrollingContentTopPadding */
+            contentTopPadding,
             /* baseZ = */ 0f,
             /* viewState = */ viewState,
         )
@@ -2264,8 +2268,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.addView(notif1)
         hostView.addView(notif2)
 
-        val gap = testableResources.resources
-            .getDimensionPixelSize(R.dimen.notification_divider_height)
+        val gap =
+            testableResources.resources.getDimensionPixelSize(R.dimen.notification_divider_height)
 
         val shelfHeight = 50
         whenever(notificationShelf.intrinsicHeight).thenReturn(shelfHeight)

@@ -69,6 +69,7 @@ java_library {
         "com.android.systemui.notifications.shared_api",
         "com.android.systemui.notifications.stack.shared_api",
         "com.android.systemui.notifications.visualalerts.briefs.shared_api",
+        "com.android.systemui.notifications.visualalerts.headsup_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.retail.data-api",
         "com.android.systemui.retail.domain-api",

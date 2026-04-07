@@ -37,6 +37,8 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.scene.data.repository.sceneContainerRepository
@@ -48,10 +50,8 @@ import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.data.repository.fakeRemoteInputRepository
-import com.android.systemui.statusbar.notification.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
-import com.android.systemui.statusbar.notification.headsup.PinnedStatus
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmos
@@ -913,7 +913,10 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
 
     private fun Kosmos.collectFooterViewVisibility() =
         collectLastValue(
-            if (SceneContainerFlag.isEnabled) underTest.shouldShowFooterView
-            else underTest.shouldIncludeFooterView
+            if (SceneContainerFlag.isEnabled) {
+                underTest.shouldShowFooterView
+            } else {
+                underTest.shouldIncludeFooterView
+            }
         )
 }

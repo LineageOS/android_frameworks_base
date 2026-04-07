@@ -24,6 +24,7 @@ import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerImpl.HeadsUpEntry
 import com.android.systemui.statusbar.notification.shared.AvalancheReplaceHunWhenCritical
 import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
@@ -422,7 +423,6 @@ constructor(
         }
         if (AvalancheReplaceHunWhenCritical.isEnabled) {
             return when (val nextPriority = entry.getNextHunPriority(nextEntry)) {
-
                 // When next is critical, replace immediately
                 is NextHunPriority.ReplaceImmediately -> {
                     RemainingDuration.HideImmediately.also {
@@ -632,9 +632,7 @@ constructor(
             "\n"
     }
 
-    /**
-     * Returns the state string for logging, only if it has changed since the last call.
-     */
+    /** Returns the state string for logging, only if it has changed since the last call. */
     private fun getStateStr(): String {
         val currentStr = calculateStateStr()
         if (currentStr == lastStateStr) {
