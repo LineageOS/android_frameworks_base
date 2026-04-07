@@ -26,23 +26,32 @@ import android.view.Choreographer
 import android.view.SurfaceControl
 import android.view.animation.Interpolator
 import android.window.TransitionInfo
-import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationBounds.END
-import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationBounds.START
+import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming
+import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming.END
+import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming.START
 
 /** Creates animations that can be applied to windows/surfaces. */
 object WindowAnimator {
 
-    /** Parameters defining a window bounds animation. */
+    /**
+     * Parameters defining a window bounds animation.
+     *
+     * The animation has two reference points:
+     * <li> the stable window position (the window position before or after the animation), and
+     * <li> a target position to animate to/from (only used in the animation itself).
+     */
     data class BoundsAnimationParams(
         val durationMs: Long,
-        val startOffsetYDp: Float = 0f,
-        val endOffsetYDp: Float = 0f,
-        val startScale: Float = 1f,
-        val endScale: Float = 1f,
+        /** Y-axis offset for the target position (not the stable window position). */
+        val targetOffsetYDp: Float = 0f,
+        /** Scale for the target position (not the stable window position). */
+        val targetScale: Float = 1f,
         val interpolator: Interpolator,
-        val animBounds: AnimationBounds = END,
+        /** The timing at which the window should assume its stable position. */
+        val windowPositionTiming: AnimationTiming = END,
     ) {
-        enum class AnimationBounds {
+        /** Refers to a certain time in the animation. */
+        enum class AnimationTiming {
             START,
             END,
         }
@@ -62,21 +71,9 @@ object WindowAnimator {
         change: TransitionInfo.Change,
         transaction: SurfaceControl.Transaction,
     ): ValueAnimator {
-        val bounds =
-            when (boundsAnimDef.animBounds) {
-                START -> change.startAbsBounds
-                END -> change.endAbsBounds
-            }
-        val startPos =
-            getPosition(
-                displayMetrics,
-                bounds,
-                boundsAnimDef.startScale,
-                boundsAnimDef.startOffsetYDp,
-            )
+        val startPos = getPositionForTiming(displayMetrics, boundsAnimDef, change, START)
+        val endPos = getPositionForTiming(displayMetrics, boundsAnimDef, change, END)
         val leash = change.leash
-        val endPos =
-            getPosition(displayMetrics, bounds, boundsAnimDef.endScale, boundsAnimDef.endOffsetYDp)
         return ValueAnimator.ofObject(PointFEvaluator(), startPos, endPos).apply {
             duration = boundsAnimDef.durationMs
             interpolator = boundsAnimDef.interpolator
@@ -84,8 +81,8 @@ object WindowAnimator {
                 val animPos = animation.animatedValue as PointF
                 val animScale =
                     interpolate(
-                        boundsAnimDef.startScale,
-                        boundsAnimDef.endScale,
+                        getScaleForTiming(boundsAnimDef, START),
+                        getScaleForTiming(boundsAnimDef, END),
                         animation.animatedFraction,
                     )
                 transaction
@@ -100,6 +97,27 @@ object WindowAnimator {
     private fun interpolate(startVal: Float, endVal: Float, fraction: Float): Float {
         require(fraction in 0.0f..1.0f)
         return startVal + (endVal - startVal) * fraction
+    }
+
+    /** Returns the scale to use for the animation at the given time. */
+    private fun getScaleForTiming(boundsAnimDef: BoundsAnimationParams, timing: AnimationTiming) =
+        if (boundsAnimDef.windowPositionTiming == timing) 1f else boundsAnimDef.targetScale
+
+    private fun getPositionForTiming(
+        displayMetrics: DisplayMetrics,
+        boundsAnimDef: BoundsAnimationParams,
+        change: TransitionInfo.Change,
+        timing: AnimationTiming,
+    ): PointF {
+        val bounds =
+            when (boundsAnimDef.windowPositionTiming) {
+                START -> change.startAbsBounds
+                END -> change.endAbsBounds
+            }
+        val offsetYDp =
+            if (boundsAnimDef.windowPositionTiming == timing) 0f else boundsAnimDef.targetOffsetYDp
+        val scale = getScaleForTiming(boundsAnimDef, timing)
+        return getPosition(displayMetrics, bounds, scale, offsetYDp)
     }
 
     private fun getPosition(

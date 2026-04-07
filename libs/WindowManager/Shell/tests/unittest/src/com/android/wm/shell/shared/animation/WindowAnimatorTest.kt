@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement.runOnUiThread
 import com.android.app.animation.Interpolators
+import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -82,6 +83,7 @@ class WindowAnimatorTest {
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 100L,
                 interpolator = Interpolators.STANDARD_ACCELERATE,
+                windowPositionTiming = AnimationTiming.END,
             )
 
         val valueAnimator =
@@ -100,59 +102,63 @@ class WindowAnimatorTest {
     }
 
     @Test
-    fun createBoundsAnimator_startScaleAndOffset_correctPosAndScale() = runOnUiThread {
-        val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
-        whenever(change.endAbsBounds).thenReturn(bounds)
-        val boundsAnimParams =
-            WindowAnimator.BoundsAnimationParams(
-                durationMs = 100L,
-                startOffsetYDp = 10f,
-                startScale = 0.5f,
-                interpolator = Interpolators.STANDARD_ACCELERATE,
-            )
+    fun createBoundsAnimator_windowPositionAtEnd_targetScaleAndOffset_appliesToStart() =
+        runOnUiThread {
+            val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+            whenever(change.endAbsBounds).thenReturn(bounds)
+            val boundsAnimParams =
+                WindowAnimator.BoundsAnimationParams(
+                    durationMs = 100L,
+                    targetOffsetYDp = 10f,
+                    targetScale = 0.5f,
+                    interpolator = Interpolators.STANDARD_ACCELERATE,
+                    windowPositionTiming = AnimationTiming.END,
+                )
 
-        val valueAnimator =
-            WindowAnimator.createBoundsAnimator(
-                displayMetrics,
-                boundsAnimParams,
-                change,
-                transaction,
-            )
-        valueAnimator.start()
+            val valueAnimator =
+                WindowAnimator.createBoundsAnimator(
+                    displayMetrics,
+                    boundsAnimParams,
+                    change,
+                    transaction,
+                )
+            valueAnimator.start()
 
-        assertTransactionParams(
-            expectedPosition = PointF(150f, 260f),
-            expectedScale = PointF(0.5f, 0.5f),
-        )
-    }
+            assertTransactionParams(
+                expectedPosition = PointF(150f, 260f),
+                expectedScale = PointF(0.5f, 0.5f),
+            )
+        }
 
     @Test
-    fun createBoundsAnimator_endScaleAndOffset_correctPosAndScale() = runOnUiThread {
-        val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
-        whenever(change.endAbsBounds).thenReturn(bounds)
-        val boundsAnimParams =
-            WindowAnimator.BoundsAnimationParams(
-                durationMs = 100L,
-                endOffsetYDp = 10f,
-                endScale = 0.5f,
-                interpolator = Interpolators.STANDARD_ACCELERATE,
-            )
+    fun createBoundsAnimator_windowPositionAtStart_targetScaleAndOffset_appliesToEnd() =
+        runOnUiThread {
+            val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+            whenever(change.startAbsBounds).thenReturn(bounds)
+            val boundsAnimParams =
+                WindowAnimator.BoundsAnimationParams(
+                    durationMs = 100L,
+                    targetOffsetYDp = 10f,
+                    targetScale = 0.5f,
+                    interpolator = Interpolators.STANDARD_ACCELERATE,
+                    windowPositionTiming = AnimationTiming.START,
+                )
 
-        val valueAnimator =
-            WindowAnimator.createBoundsAnimator(
-                displayMetrics,
-                boundsAnimParams,
-                change,
-                transaction,
-            )
-        valueAnimator.start()
-        valueAnimator.end()
+            val valueAnimator =
+                WindowAnimator.createBoundsAnimator(
+                    displayMetrics,
+                    boundsAnimParams,
+                    change,
+                    transaction,
+                )
+            valueAnimator.start()
+            valueAnimator.end()
 
-        assertTransactionParams(
-            expectedPosition = PointF(150f, 260f),
-            expectedScale = PointF(0.5f, 0.5f),
-        )
-    }
+            assertTransactionParams(
+                expectedPosition = PointF(150f, 260f),
+                expectedScale = PointF(0.5f, 0.5f),
+            )
+        }
 
     @Test
     fun createBoundsAnimator_middleOfAnimation_correctPosAndScale() = runOnUiThread {
@@ -161,10 +167,10 @@ class WindowAnimatorTest {
         val boundsAnimParams =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 100L,
-                endOffsetYDp = 10f,
-                startScale = 0.5f,
-                endScale = 0.9f,
+                targetOffsetYDp = 10f,
+                targetScale = 0.9f,
                 interpolator = Interpolators.LINEAR,
+                windowPositionTiming = AnimationTiming.END,
             )
 
         val valueAnimator =
@@ -177,10 +183,11 @@ class WindowAnimatorTest {
         valueAnimator.currentPlayTime = 50
 
         assertTransactionParams(
-            // We should have a window of size 140x140, which we centre by placing at pos 130, 230.
+            // We should have a window of size 190x190, which we centre by placing at pos 105, 205:
+            // x = 200 - 190/2, y = 300 - 190/2.
             // Then add 10*0.5 as y-offset
-            expectedPosition = PointF(130f, 235f),
-            expectedScale = PointF(0.7f, 0.7f),
+            expectedPosition = PointF(105f, 210f),
+            expectedScale = PointF(0.95f, 0.95f),
         )
     }
 
