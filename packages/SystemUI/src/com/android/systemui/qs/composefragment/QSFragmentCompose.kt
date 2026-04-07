@@ -835,16 +835,6 @@ constructor(
                         )
                         val BrightnessSlider =
                             @Composable {
-                                // Collapse per-frame transition state changes into a boolean
-                                // toggle to avoid recomposing the gesture exclusion modifier
-                                // on every animation frame.
-                                val isGestureExclusionEnabled by remember {
-                                    derivedStateOf {
-                                        layoutState.transitionState is TransitionState.Idle &&
-                                            viewModel.isNotTransitioning
-                                    }
-                                }
-
                                 Box(
                                     Modifier.systemGestureExclusionInShade(
                                         enabled = {
@@ -856,7 +846,8 @@ constructor(
                                              * rectangle on every frame. Instead, only apply the
                                              * modifier when this is settled.
                                              */
-                                            isGestureExclusionEnabled
+                                            layoutState.transitionState is TransitionState.Idle &&
+                                                viewModel.isNotTransitioning
                                         }
                                     )
                                 ) {
