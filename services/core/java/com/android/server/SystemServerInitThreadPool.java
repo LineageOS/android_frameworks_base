@@ -49,6 +49,7 @@ import java.util.concurrent.TimeUnit;
  *
  * @hide
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass
 public final class SystemServerInitThreadPool implements Dumpable {
     private static final String TAG = SystemServerInitThreadPool.class.getSimpleName();
     private static final int SHUTDOWN_TIMEOUT_MILLIS = 20000;
@@ -89,10 +90,16 @@ public final class SystemServerInitThreadPool implements Dumpable {
      *
      * @throws IllegalStateException if it hasn't been started or has been shut down already.
      */
+    @android.ravenwood.annotation.RavenwoodReplace(reason = "Thread pool not configured")
     public static @NonNull Future<?> submit(@NonNull Runnable runnable,
             @NonNull String description) {
         Objects.requireNonNull(description, "description cannot be null");
         return getInstance().submitTask(Executors.callable(runnable), description);
+    }
+
+    private static @NonNull Future<?> submit$ravenwood(@NonNull Runnable runnable,
+            @NonNull String description) {
+        return submit(Executors.callable(runnable), description);
     }
 
     /**
@@ -100,10 +107,23 @@ public final class SystemServerInitThreadPool implements Dumpable {
      *
      * @throws IllegalStateException if it hasn't been started or has been shut down already.
      */
+    @android.ravenwood.annotation.RavenwoodReplace(reason = "Thread pool not configured")
     public static <T> @NonNull Future<T> submit(@NonNull Callable<T> callable,
             @NonNull String description) {
         Objects.requireNonNull(description, "description cannot be null");
         return getInstance().submitTask(callable, description);
+    }
+
+    private static <T> @NonNull Future<T> submit$ravenwood(@NonNull Callable<T> callable,
+             @NonNull String description) {
+        CompletableFuture f = new CompletableFuture();
+        try {
+            f.complete(callable.call());
+        } catch (Exception e) {
+            Slog.e(TAG, "Failure in " + description + ": " + e, e);
+        }
+        return f;
+
     }
 
     private <T> @NonNull Future<T> submitTask(@NonNull Callable<T> callable,
