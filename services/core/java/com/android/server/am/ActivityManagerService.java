@@ -11649,8 +11649,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             } else if ("oom".equals(cmd) || "o".equals(cmd)) {
-                synchronized (mGlobalLock) {
-                    mProcessList.dumpOomLocked(fd, pw, false, args, opti, true, dumpPackage, true);
+                ipw.increaseIndent();
+                try {
+                    synchronized (mGlobalLock) {
+                        mProcessList.dumpOomLocked(ipw, false, dumpPackage);
+                    }
+                } finally {
+                    ipw.decreaseIndent();
                 }
             } else if ("lmk".equals(cmd)) {
                 synchronized (mGlobalLock) {
