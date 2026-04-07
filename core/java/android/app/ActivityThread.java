@@ -4670,10 +4670,8 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     private ContextImpl createBaseContextForActivity(ActivityClientRecord r) {
-        final int displayId = com.android.window.flags.Flags.useKnownDisplayIdForBaseContext()
-                ? r.mDisplayId : ActivityClient.getInstance().getDisplayId(r.token);
         ContextImpl appContext = ContextImpl.createActivityContext(
-                this, r.packageInfo, r.activityInfo, r.token, displayId, r.overrideConfig);
+                this, r.packageInfo, r.activityInfo, r.token, r.mDisplayId, r.overrideConfig);
 
         final DisplayManagerGlobal dm = DisplayManagerGlobal.getInstance();
         // For debugging purposes, if the activity's package name contains the value of
@@ -4717,15 +4715,13 @@ public final class ActivityThread extends ClientTransactionHandler
             return null;
         }
 
-        final int displayId = com.android.window.flags.Flags.useKnownDisplayIdForBaseContext()
-                ? r.mDisplayId : ActivityClient.getInstance().getDisplayId(r.token);
         final LoadedApk sdkApk = getPackageInfo(
                 contextInfo.getSdkApplicationInfo(),
                 r.packageInfo.getCompatibilityInfo(),
                 contextInfo.getContextFlags());
 
         final ContextImpl activityContext = ContextImpl.createActivityContext(
-                this, sdkApk, r.activityInfo, r.token, displayId, r.overrideConfig);
+                this, sdkApk, r.activityInfo, r.token, r.mDisplayId, r.overrideConfig);
 
         // Set sandbox app's context as the application context for sdk context
         activityContext.mPackageInfo.makeApplicationInner(
