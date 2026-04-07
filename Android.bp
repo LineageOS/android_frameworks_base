@@ -135,6 +135,7 @@ filegroup {
         ":libbinder_aidl",
         ":libcamera_client_aidl",
         ":libcamera_client_framework_aidl",
+        ":libgui_aidl_exports",
         ":libupdate_engine_aidl",
         ":libupdate_engine_stable-V2-java-source",
         ":logd_aidl",

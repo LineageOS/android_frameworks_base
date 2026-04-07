@@ -310,7 +310,7 @@ cc_defaults_for_libandroid_runtime {
                 "libbinderthreadstateutils",
                 "libdmabufinfo",
                 "libgenfslabelsversion.ffi",
-                "libgui_window_info_static",
+                "libgui_aidl_static",
                 "libnativehelper_lazy",
                 "libseccomp_policy",
                 "libgrallocusage",

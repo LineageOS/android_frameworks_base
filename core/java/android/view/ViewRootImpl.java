@@ -194,6 +194,7 @@ import android.graphics.Region;
 import android.graphics.RenderNode;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.gui.ITransactionHangCallback;
 import android.hardware.SyncFence;
 import android.hardware.display.DisplayManager.DisplayListener;
 import android.hardware.display.DisplayManagerGlobal;
@@ -1304,8 +1305,8 @@ public final class ViewRootImpl implements ViewParent,
             mTmpFrames, mPendingMergedConfiguration, mTempInsets, new InsetsSourceControl.Array());
 
     private static volatile boolean sAnrReported = false;
-    static BLASTBufferQueue.TransactionHangCallback sTransactionHangCallback =
-        new BLASTBufferQueue.TransactionHangCallback() {
+    static ITransactionHangCallback sTransactionHangCallback =
+        new ITransactionHangCallback.Stub() {
             @Override
             public void onTransactionHang(String reason) {
                 if (sAnrReported) {
