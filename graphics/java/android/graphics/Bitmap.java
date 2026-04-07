@@ -946,6 +946,12 @@ public final class Bitmap implements Parcelable {
         }
         src.checkRecycled("Can't copy a recycled bitmap");
 
+        boolean isHardware = src.getConfig() == Config.HARDWARE;
+        if (isHardware) {
+            src.noteHardwareBitmapSlowCall();
+            src = nativeCopyPreserveInternalConfig(src.mNativePtr);
+        }
+
         Matrix m = new Matrix();
         final int width = src.getWidth();
         final int height = src.getHeight();
