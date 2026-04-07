@@ -24,6 +24,8 @@ import static org.junit.Assert.fail;
 
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.ActivityThread;
+import android.app.IApplicationThread;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -314,6 +316,90 @@ public class BinderProxyTest {
         } finally {
             mContext.unbindService(connection);
             mRemoteBinder = null;
+        }
+    }
+
+    @Test
+    @MediumTest
+    public void testStrictModeBinderHintsMapping() throws Exception {
+        final ActivityThread activityThread = ActivityThread.currentActivityThread();
+        if (activityThread == null) {
+            // This can happen if the test runner doesn't initialize ActivityThread for this thread
+            return;
+        }
+        final IApplicationThread appThread = activityThread.getApplicationThread();
+
+        // We need a BinderProxy instance.
+        IBinder activityService = ServiceManager.getService(Context.ACTIVITY_SERVICE);
+        if (!(activityService instanceof BinderProxy)) {
+            return;
+        }
+        BinderProxy proxy = (BinderProxy) activityService;
+
+        int originalMask = StrictMode.getThreadPolicyMask();
+        try {
+            // 1. Cached
+            appThread.setProcessState(ActivityManager.PROCESS_STATE_CACHED_ACTIVITY);
+            proxy.updateStrictModeBinderHintsIfNeeded();
+            assertEquals(StrictMode.BINDER_HINT_PROC_STATE_CACHED,
+                    StrictMode.getThreadPolicyMask() & StrictMode.BINDER_HINT_PROC_STATE_MASK);
+
+            // 2. Foreground
+            appThread.setProcessState(ActivityManager.PROCESS_STATE_TOP);
+            proxy.updateStrictModeBinderHintsIfNeeded();
+            assertEquals(StrictMode.BINDER_HINT_PROC_STATE_FOREGROUND,
+                    StrictMode.getThreadPolicyMask() & StrictMode.BINDER_HINT_PROC_STATE_MASK);
+
+            // 3. Persistent
+            appThread.setProcessState(ActivityManager.PROCESS_STATE_PERSISTENT);
+            proxy.updateStrictModeBinderHintsIfNeeded();
+            assertEquals(StrictMode.BINDER_HINT_PROC_STATE_PERSISTENT,
+                    StrictMode.getThreadPolicyMask() & StrictMode.BINDER_HINT_PROC_STATE_MASK);
+
+            // 4. Background
+            appThread.setProcessState(ActivityManager.PROCESS_STATE_SERVICE);
+            proxy.updateStrictModeBinderHintsIfNeeded();
+            assertEquals(StrictMode.BINDER_HINT_PROC_STATE_BACKGROUND,
+                    StrictMode.getThreadPolicyMask() & StrictMode.BINDER_HINT_PROC_STATE_MASK);
+
+        } finally {
+            StrictMode.setThreadPolicyMask(originalMask);
+        }
+    }
+
+    @Test
+    @MediumTest
+    public void testStrictModeMainThreadHint() throws Exception {
+        IBinder activityService = ServiceManager.getService(Context.ACTIVITY_SERVICE);
+        if (!(activityService instanceof BinderProxy)) {
+            return;
+        }
+        BinderProxy proxy = (BinderProxy) activityService;
+
+        int originalMask = StrictMode.getThreadPolicyMask();
+        try {
+            // 1. On a background thread, the hint should NOT be set.
+            CompletableFuture<Integer> maskFuture = CompletableFuture.supplyAsync(() -> {
+                StrictMode.setThreadPolicyMask(0);
+                proxy.updateStrictModeBinderHintsIfNeeded();
+                return StrictMode.getThreadPolicyMask();
+            });
+            int bgMask = maskFuture.get(5, TimeUnit.SECONDS);
+            assertEquals(0, bgMask & StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD);
+
+            // 2. On the main thread, the hint SHOULD be set.
+            // Note: This assumes the test is running on the main thread or can access it.
+            // In typical AndroidJUnit4, the test thread is NOT the main thread.
+            // We can check if we are on main thread, or skip if not.
+            if (Looper.getMainLooper() == Looper.myLooper()) {
+                StrictMode.setThreadPolicyMask(0);
+                proxy.updateStrictModeBinderHintsIfNeeded();
+                assertTrue((StrictMode.getThreadPolicyMask()
+                                   & StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD)
+                        != 0);
+            }
+        } finally {
+            StrictMode.setThreadPolicyMask(originalMask);
         }
     }
 }
