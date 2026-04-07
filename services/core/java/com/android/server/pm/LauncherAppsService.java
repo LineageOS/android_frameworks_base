@@ -2989,36 +2989,56 @@ public class LauncherAppsService extends SystemService {
             }
 
             @Override
-            public void onChange(boolean selfChange, Uri uri) {
-                super.onChange(selfChange, uri);
+            public void onChange(boolean selfChange, Uri uri, int userId) {
+                super.onChange(selfChange, uri, userId);
                 if (uri.equals(
                         Settings.Secure.getUriFor(Settings.Secure.HIDE_PRIVATESPACE_ENTRY_POINT))) {
 
                     // This setting key only apply to private profile at the moment
-                    UserHandle privateProfile = getPrivateProfile();
-                    if (privateProfile.getIdentifier() == UserHandle.USER_NULL) {
+                    final List<UserHandle> privateProfiles = new ArrayList<>();
+                    if (android.multiuser.Flags.privateProfilesForAll()) {
+                        for (UserInfo u : mUserManagerInternal.getUserInfos()) {
+                            if (u.isPrivateProfile()
+                                    && mUserManagerInternal.getProfileParentId(u.id) == userId) {
+                                privateProfiles.add(UserHandle.of(u.id));
+                            }
+                        }
+                    } else {
+                        UserHandle privateProfile = getPrivateProfile();
+                        if (privateProfile.getIdentifier() != UserHandle.USER_NULL) {
+                            privateProfiles.add(privateProfile);
+                        }
+                    }
+
+                    if (privateProfiles.isEmpty()) {
                         return;
                     }
                     final int n = mListeners.beginBroadcast();
                     try {
-                        for (int i = 0; i < n; i++) {
-                            final IOnAppsChangedListener listener = mListeners.getBroadcastItem(i);
+                        for (int bi = 0; bi < n; bi++) {
+                            final IOnAppsChangedListener listener = mListeners.getBroadcastItem(bi);
                             final BroadcastCookie cookie =
-                                    (BroadcastCookie) mListeners.getBroadcastCookie(i);
-                            if (!isEnabledProfileOf(cookie, privateProfile,
-                                    "onSecureSettingsChange")) {
-                                Log.d(TAG, "onSecureSettingsChange: Skipping - profile not enabled"
-                                        + " or not accessible for package=" + cookie.packageName
-                                        + ", packageUid=" + cookie.callingUid);
-                                continue;
-                            }
-                            try {
-                                Log.d(TAG, "onUserConfigChanged: triggering onUserConfigChanged");
-                                listener.onUserConfigChanged(
-                                        mUserManagerInternal.getLauncherUserInfo(
-                                                privateProfile.getIdentifier()));
-                            } catch (RemoteException re) {
-                                Slog.d(TAG, "onUserConfigChanged: Callback failed ", re);
+                                    (BroadcastCookie) mListeners.getBroadcastCookie(bi);
+                            for (int pi = 0; pi < privateProfiles.size(); pi++) {
+                                final UserHandle privateProfile = privateProfiles.get(pi);
+                                if (!isEnabledProfileOf(cookie, privateProfile,
+                                        "onSecureSettingsChange")) {
+                                    Log.d(TAG, "onSecureSettingsChange: Skipping - "
+                                            + "profile " + privateProfile
+                                            + " not enabled or not accessible for package="
+                                            + cookie.packageName + ", packageUid="
+                                            + cookie.callingUid);
+                                    continue;
+                                }
+                                try {
+                                    Log.d(TAG, "onUserConfigChanged: triggering "
+                                            + "onUserConfigChanged");
+                                    listener.onUserConfigChanged(
+                                            mUserManagerInternal.getLauncherUserInfo(
+                                                    privateProfile.getIdentifier()));
+                                } catch (RemoteException re) {
+                                    Slog.d(TAG, "onUserConfigChanged: Callback failed ", re);
+                                }
                             }
                         }
 
@@ -3029,18 +3049,26 @@ public class LauncherAppsService extends SystemService {
             }
 
             public void register() {
-                UserHandle privateProfile = getPrivateProfile();
-                int parentUserId;
-                if (privateProfile.getIdentifier() == UserHandle.USER_NULL) {
-                    // No private space available, register the observer for the current user
-                    parentUserId = mContext.getUserId();
+                if (android.multiuser.Flags.privateProfilesForAll()) {
+                    mContext.getContentResolver().registerContentObserver(
+                            Settings.Secure.getUriFor(
+                                    Settings.Secure.HIDE_PRIVATESPACE_ENTRY_POINT),
+                            true, this, UserHandle.USER_ALL);
                 } else {
-                    parentUserId = mUserManagerInternal.getProfileParentId(
-                            privateProfile.getIdentifier());
+                    UserHandle privateProfile = getPrivateProfile();
+                    int parentUserId;
+                    if (privateProfile.getIdentifier() == UserHandle.USER_NULL) {
+                        // No private space available, register the observer for the current user
+                        parentUserId = mContext.getUserId();
+                    } else {
+                        parentUserId = mUserManagerInternal.getProfileParentId(
+                                privateProfile.getIdentifier());
+                    }
+                    mContext.getContentResolver().registerContentObserver(
+                            Settings.Secure.getUriFor(
+                                    Settings.Secure.HIDE_PRIVATESPACE_ENTRY_POINT),
+                                    true, this, parentUserId);
                 }
-                mContext.getContentResolver().registerContentObserver(
-                        Settings.Secure.getUriFor(Settings.Secure.HIDE_PRIVATESPACE_ENTRY_POINT),
-                        true, this, parentUserId);
             }
 
             public void unregister() {
@@ -3048,6 +3076,11 @@ public class LauncherAppsService extends SystemService {
             }
 
             private UserHandle getPrivateProfile() {
+                // Delete this entire method when the flag is cleaned up.
+                if (android.multiuser.Flags.privateProfilesForAll()) {
+                    throw new UnsupportedOperationException(
+                            "This method does not exist with flag private_profiles_for_all");
+                }
                 UserInfo[] userInfos = mUserManagerInternal.getUserInfos();
                 for (UserInfo u : userInfos) {
                     if (u.isPrivateProfile()) {
