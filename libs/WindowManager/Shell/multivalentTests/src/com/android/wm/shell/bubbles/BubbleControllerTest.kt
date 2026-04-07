@@ -61,7 +61,6 @@ import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
-import com.android.wm.shell.Flags.FLAG_UPDATE_BUBBLE_BOUNDS_DURING_ROTATION
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -1101,7 +1100,6 @@ class BubbleControllerTest {
         assertThat(bubbleStateListener.lastUpdate!!.bubbleRootTaskId).isEqualTo(123)
     }
 
-    @EnableFlags(FLAG_UPDATE_BUBBLE_BOUNDS_DURING_ROTATION)
     @Test
     fun onDisplayChanging_rotating_stackExpanded_updatesTaskBounds() {
         val displayChangingListenerCaptor = argumentCaptor<OnDisplayChangingListener>()
@@ -1136,7 +1134,6 @@ class BubbleControllerTest {
         verify(wct).setBounds(eq(bubble.taskView.taskInfo!!.token), any())
     }
 
-    @EnableFlags(FLAG_UPDATE_BUBBLE_BOUNDS_DURING_ROTATION)
     @Test
     fun onDisplayChanging_resizing_stackExpanded_doesNotUpdateTaskBounds() {
         val displayChangingListenerCaptor = argumentCaptor<OnDisplayChangingListener>()
