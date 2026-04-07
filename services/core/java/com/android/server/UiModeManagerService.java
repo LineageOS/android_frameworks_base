@@ -1545,8 +1545,7 @@ final class UiModeManagerService extends SystemService {
     @GuardedBy("mLock")
     @ForceInvertType
     private int getForceInvertStateLocked(int userId) {
-        int resolvedUserId = com.android.server.accessibility.Flags.fixEdtMultiuserManagement()
-                ? resolveUserId(userId) : userId;
+        int resolvedUserId = resolveUserId(userId);
         if (mForceInvertStates.indexOfKey(resolvedUserId) < 0 && mSystemReady) {
             updateForceInvertStateLocked(userId);
         }
@@ -1559,8 +1558,7 @@ final class UiModeManagerService extends SystemService {
      */
     @GuardedBy("mLock")
     private boolean updateForceInvertStateLocked(int userId) {
-        int resolvedUserId = com.android.server.accessibility.Flags.fixEdtMultiuserManagement()
-                ? resolveUserId(userId) : userId;
+        int resolvedUserId = resolveUserId(userId);
         int forceInvertState = getForceInvertStateInternal(resolvedUserId);
         if (mForceInvertStates.get(resolvedUserId, Integer.MIN_VALUE) != forceInvertState) {
             mForceInvertStates.put(resolvedUserId, forceInvertState);
