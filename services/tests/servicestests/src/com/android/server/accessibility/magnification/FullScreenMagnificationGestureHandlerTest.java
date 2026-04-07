@@ -587,32 +587,12 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REDUCE_INTERACTIVE_DELAY_WITH_MAGNIFICATION)
     public void testDisablingTripleTap_whenActivated_removesInputLag() {
         mMgh = newInstance(/* detectSingleFingerTripleTap= */ false,
                 /* detectShortcutTrigger= */ true);
         goFromStateIdleTo(STATE_ACTIVATED);
         allowEventDelegation();
         tap();
-        verify(mMgh.getNext(), times(2)).onMotionEvent(any(), any(), anyInt());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REDUCE_INTERACTIVE_DELAY_WITH_MAGNIFICATION)
-    public void testDisablingTripleTap_whenActivated_flagDisabled_hasInputLag() {
-        mMgh = newInstance(/* detectSingleFingerTripleTap= */ false,
-                /* detectShortcutTrigger= */ true);
-        goFromStateIdleTo(STATE_ACTIVATED);
-        allowEventDelegation();
-        tap();
-
-        // verify that the event is NOT delegated immediately
-        verify(mMgh.getNext(), never()).onMotionEvent(any(), any(), anyInt());
-
-        // wait for the tap timeout
-        fastForward(MagnificationGestureMatcher.getMagnificationMultiTapTimeout(mContext));
-
-        // verify that the event IS delegated after the timeout
         verify(mMgh.getNext(), times(2)).onMotionEvent(any(), any(), anyInt());
     }
 
