@@ -630,7 +630,7 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
             }
             PccAccessList.getInstance().maybeNotePccAccessForEndpoint(mUid, sink);
 
-            if (Flags.fmcqShareDataFlowMessageFix() && msg != null) {
+            if (msg != null) {
                 // The incoming message is forced to be reliable since we utilize the transaction
                 // callback to notify the client when the message has been delivered and the sink
                 // has been registered.
@@ -667,51 +667,15 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
                         }
                     };
 
-            if (Flags.fmcqShareDataFlowMessageFix()) {
-                ContextHubTransactionManager.SessionMessageSender registerDataFlowOffloadSinkCb =
-                        (int sessionIdCopy, Message message) -> {
-                            params.sessionId = sessionIdCopy;
-                            params.msg = message;
-                            getHubInterface().registerDataFlowOffloadSink(params, halCallback);
-                        };
-                if (transactionCallback == null) {
-                    try {
-                        registerDataFlowOffloadSinkCb.sendMessage(sessionId, halMessage);
-                    } catch (RemoteException e) {
-                        throw e.rethrowFromSystemServer();
-                    } catch (IllegalArgumentException
-                            | SecurityException
-                            | UnsupportedOperationException e) {
-                        Log.e(TAG, "HAL exception in registerDataFlowOffloadSink", e);
-                        throw e;
-                    }
-                } else {
-                    synchronized (mOpenSessionLock) {
-                        Session session = mSessionMap.get(sessionId);
-                        if (session == null) {
-                            throw new IllegalArgumentException(
-                                    "registerDataFlowOffloadSink for invalid session id="
-                                            + sessionId);
-                        }
-                        if (!session.isActive()) {
-                            throw new SecurityException(
-                                    "registerDataFlowOffloadSink called on inactive session (id= "
-                                            + sessionId
-                                            + ")");
-                        }
-
-                        sendReliableSessionMessageLocked(
-                                halMessage,
-                                transactionCallback,
-                                session,
-                                sessionId,
-                                "registerDataFlowOffloadSink",
-                                registerDataFlowOffloadSinkCb);
-                    }
-                }
-            } else {
+            ContextHubTransactionManager.SessionMessageSender registerDataFlowOffloadSinkCb =
+                    (int sessionIdCopy, Message message) -> {
+                        params.sessionId = sessionIdCopy;
+                        params.msg = message;
+                        getHubInterface().registerDataFlowOffloadSink(params, halCallback);
+                    };
+            if (transactionCallback == null) {
                 try {
-                    getHubInterface().registerDataFlowOffloadSink(params, halCallback);
+                    registerDataFlowOffloadSinkCb.sendMessage(sessionId, halMessage);
                 } catch (RemoteException e) {
                     throw e.rethrowFromSystemServer();
                 } catch (IllegalArgumentException
@@ -719,6 +683,29 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
                         | UnsupportedOperationException e) {
                     Log.e(TAG, "HAL exception in registerDataFlowOffloadSink", e);
                     throw e;
+                }
+            } else {
+                synchronized (mOpenSessionLock) {
+                    Session session = mSessionMap.get(sessionId);
+                    if (session == null) {
+                        throw new IllegalArgumentException(
+                                "registerDataFlowOffloadSink for invalid session id="
+                                        + sessionId);
+                    }
+                    if (!session.isActive()) {
+                        throw new SecurityException(
+                                "registerDataFlowOffloadSink called on inactive session (id= "
+                                        + sessionId
+                                        + ")");
+                    }
+
+                    sendReliableSessionMessageLocked(
+                            halMessage,
+                            transactionCallback,
+                            session,
+                            sessionId,
+                            "registerDataFlowOffloadSink",
+                            registerDataFlowOffloadSinkCb);
                 }
             }
         }
@@ -960,8 +947,7 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
 
     /* package */ void onDataFlowHostSinkRegistered(
             DataFlowSinkContext context, HubEndpointInfo source, HubMessage msg, int sessionId) {
-        if (Flags.fmcqShareDataFlowMessageFix()
-                && sessionId != SESSION_ID_INVALID
+        if (sessionId != SESSION_ID_INVALID
                 && !hasSessionId(sessionId)) {
             Log.w(
                     TAG,

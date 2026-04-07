@@ -16,7 +16,6 @@
 
 package com.android.server.location.contexthub;
 
-import android.chre.flags.Flags;
 import android.hardware.contexthub.IEndpointCommunication;
 import android.hardware.contexthub.Message;
 import android.hardware.location.ContextHubTransaction;
@@ -452,8 +451,7 @@ import java.util.function.BiConsumer;
             Message message,
             String packageName,
             IContextHubTransactionCallback transactionCallback) {
-        if (Flags.fmcqShareDataFlowMessageFix()
-                && ((message.flags & Message.FLAG_REQUIRES_DELIVERY_STATUS) == 0)) {
+        if ((message.flags & Message.FLAG_REQUIRES_DELIVERY_STATUS) == 0) {
             throw new IllegalArgumentException(
                     "createSessionMessageTransaction called with a non-reliable message.");
         }
