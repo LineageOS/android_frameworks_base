@@ -45,6 +45,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
 import android.graphics.RenderNode;
+import android.gui.IBLASTBufferQueue;
 import android.hardware.input.InputManager;
 import android.media.quality.PictureProfileHandle;
 import android.os.Build;
@@ -336,6 +337,9 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
 
     private SurfaceControl mBlastSurfaceControl;
     private BLASTBufferQueue mBlastBufferQueue;
+    private boolean mUseBlastBufferQueueAidl =
+            com.android.graphics.libgui.flags.Flags.useBlastBufferQueueAidl();
+    private IBLASTBufferQueue mBlastBufferQueueAidl;
 
     private final ConcurrentLinkedQueue<WindowManager.LayoutParams> mEmbeddedWindowParams =
             new ConcurrentLinkedQueue<>();
@@ -1552,9 +1556,22 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 SyncBufferTransactionCallback syncBufferTransactionCallback = null;
                 if (shouldSyncBuffer) {
                     syncBufferTransactionCallback = new SyncBufferTransactionCallback();
-                    mBlastBufferQueue.syncNextTransaction(
-                            false /* acquireSingleBuffer */,
-                            syncBufferTransactionCallback);
+                    if (mUseBlastBufferQueueAidl) {
+                        if (mBlastBufferQueueAidl == null) {
+                            throw new IllegalStateException(
+                                    "mBlastBufferQueueAidl is null when AIDL is enabled");
+                        }
+                        try {
+                            mBlastBufferQueueAidl.syncNextTransaction(
+                                    false /* acquireSingleBuffer */, syncBufferTransactionCallback);
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "Failed to call syncNextTransaction", e);
+                        }
+                    } else {
+                        mBlastBufferQueue.syncNextTransaction(
+                                false /* acquireSingleBuffer */,
+                                syncBufferTransactionCallback);
+                    }
                 }
 
                 final boolean realSizeChanged = performSurfaceTransaction(viewRoot, translator,
@@ -1692,7 +1709,19 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         redrawNeededAsync(callbacks, () -> {
             Transaction t = null;
             if (mBlastBufferQueue != null) {
-                mBlastBufferQueue.stopContinuousSyncTransaction();
+                if (mUseBlastBufferQueueAidl) {
+                    if (mBlastBufferQueueAidl == null) {
+                        throw new IllegalStateException(
+                                "mBlastBufferQueueAidl is null when AIDL is enabled");
+                    }
+                    try {
+                        mBlastBufferQueueAidl.stopContinuousSyncTransaction();
+                    } catch (RemoteException e) {
+                        Log.e(TAG, "Failed to call stopContinuousSyncTransaction", e);
+                    }
+                } else {
+                    mBlastBufferQueue.stopContinuousSyncTransaction();
+                }
                 t = syncBufferTransactionCallback.waitForTransaction();
             }
 
@@ -1789,8 +1818,21 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     private void setBufferSize(Transaction transaction) {
         mBlastSurfaceControl.setTransformHint(mTransformHint);
         if (mBlastBufferQueue != null) {
-            mBlastBufferQueue.update(mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight,
+            if (mUseBlastBufferQueueAidl) {
+                if (mBlastBufferQueueAidl == null) {
+                    throw new IllegalStateException(
+                            "mBlastBufferQueueAidl is null when AIDL is enabled");
+                }
+                try {
+                    mBlastBufferQueueAidl.update(
+                            mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight, mFormat);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to call update", e);
+                }
+            } else {
+                mBlastBufferQueue.update(mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight,
                         mFormat);
+            }
         }
     }
 
@@ -1870,6 +1912,9 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         mBlastBufferQueue = new BLASTBufferQueue(name, false /* updateDestinationFrame */);
         mBlastBufferQueue.update(mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight, mFormat);
         mBlastBufferQueue.setTransactionHangCallback(ViewRootImpl.sTransactionHangCallback);
+        if (mUseBlastBufferQueueAidl) {
+            mBlastBufferQueueAidl = mBlastBufferQueue.getIBlastBufferQueue();
+        }
     }
 
     private void onDrawFinished() {
@@ -2711,14 +2756,27 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @hide
      */
     public void syncNextFrame(Consumer<Transaction> t) {
-        mBlastBufferQueue.syncNextTransaction(
-                true /* acquireSingleBuffer */,
+        final android.gui.ITransactionReadyCallback.Stub callback =
                 new android.gui.ITransactionReadyCallback.Stub() {
                     @Override
                     public void onTransactionReady(Transaction transaction) {
                         t.accept(transaction);
                     }
-                });
+                };
+
+        if (mUseBlastBufferQueueAidl) {
+            if (mBlastBufferQueueAidl == null) {
+                throw new IllegalStateException(
+                        "mBlastBufferQueueAidl is null when AIDL is enabled");
+            }
+            try {
+                mBlastBufferQueueAidl.syncNextTransaction(true /* acquireSingleBuffer */, callback);
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to call syncNextTransaction", e);
+            }
+        } else {
+            mBlastBufferQueue.syncNextTransaction(true /* acquireSingleBuffer */, callback);
+        }
     }
 
     /**
@@ -2744,8 +2802,20 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 throw new IllegalStateException("Surface does not exist!");
             }
 
-            long frameNumber = mBlastBufferQueue.getLastAcquiredFrameNum() + 1;
-            mBlastBufferQueue.mergeWithNextTransaction(transaction, frameNumber);
+            if (mUseBlastBufferQueueAidl) {
+                if (mBlastBufferQueueAidl == null) {
+                    throw new IllegalStateException(
+                            "mBlastBufferQueueAidl is null when AIDL is enabled");
+                }
+                try {
+                    mBlastBufferQueueAidl.mergeWithNextTransaction(transaction);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to call mergeWithNextTransaction", e);
+                }
+            } else {
+                long frameNumber = mBlastBufferQueue.getLastAcquiredFrameNum() + 1;
+                mBlastBufferQueue.mergeWithNextTransaction(transaction, frameNumber);
+            }
         }
     }
 
