@@ -26,14 +26,14 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class MediaDataUtilsTest : SysuiTestCase() {
+class MediaUiUtilsTest : SysuiTestCase() {
 
     @Test
     fun testScaleFactor_zeroInput_returnsZero() {
         val input = APair(0, 0)
         val target = APair(100, 100)
 
-        val scale = MediaDataUtils.getScaleFactor(input, target)
+        val scale = MediaUiUtils.getScaleFactor(input, target)
         assertThat(scale).isEqualTo(0f)
     }
 
@@ -42,7 +42,7 @@ class MediaDataUtilsTest : SysuiTestCase() {
         val input = APair(400, 200)
         val target = APair(100, 100)
 
-        val scale = MediaDataUtils.getScaleFactor(input, target)
+        val scale = MediaUiUtils.getScaleFactor(input, target)
         assertThat(scale).isEqualTo(0.5f)
     }
 
@@ -51,7 +51,7 @@ class MediaDataUtilsTest : SysuiTestCase() {
         val input = APair(200, 400)
         val target = APair(100, 100)
 
-        val scale = MediaDataUtils.getScaleFactor(input, target)
+        val scale = MediaUiUtils.getScaleFactor(input, target)
         assertThat(scale).isEqualTo(0.5f)
     }
 
@@ -60,7 +60,7 @@ class MediaDataUtilsTest : SysuiTestCase() {
         val input = APair(50, 100)
         val target = APair(100, 100)
 
-        val scale = MediaDataUtils.getScaleFactor(input, target)
+        val scale = MediaUiUtils.getScaleFactor(input, target)
         assertThat(scale).isEqualTo(2f)
     }
 
@@ -69,7 +69,7 @@ class MediaDataUtilsTest : SysuiTestCase() {
         val input = APair(100, 50)
         val target = APair(100, 100)
 
-        val scale = MediaDataUtils.getScaleFactor(input, target)
+        val scale = MediaUiUtils.getScaleFactor(input, target)
         assertThat(scale).isEqualTo(2f)
     }
 }

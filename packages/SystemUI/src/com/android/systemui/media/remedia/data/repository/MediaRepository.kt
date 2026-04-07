@@ -41,8 +41,8 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.media.NotificationMediaManager
 import com.android.systemui.media.controls.data.model.MediaSortKeyModel
+import com.android.systemui.media.remedia.data.model.MediaDataUtils
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.media.remedia.data.model.MediaControllerDataModel
@@ -376,8 +376,8 @@ constructor(
                 clickIntent = clickIntent,
                 state =
                     when {
-                        NotificationMediaManager.isPlayingState(state) -> MediaSessionState.Playing
-                        NotificationMediaManager.isConnectingState(state) ->
+                        MediaDataUtils.isPlayingState(state) -> MediaSessionState.Playing
+                        MediaDataUtils.isConnectingState(state) ->
                             MediaSessionState.Buffering
                         else -> MediaSessionState.Paused
                     },
@@ -569,7 +569,7 @@ constructor(
         requireUpdate: Boolean = true,
     ) {
         val controller = activeControllerModels[instanceId]?.controller ?: return
-        val isInMotion = NotificationMediaManager.isPlayingState(playbackState.state)
+        val isInMotion = MediaDataUtils.isPlayingState(playbackState.state)
 
         if (isInMotion) {
             if (positionPollers[instanceId]?.isActive != true) {
@@ -595,7 +595,7 @@ constructor(
 
     private fun PlaybackState.computeActualPosition(mediaDurationMs: Long): Long {
         var currentPosition = position
-        if (NotificationMediaManager.isPlayingState(state)) {
+        if (MediaDataUtils.isPlayingState(state)) {
             val currentTime = systemClock.elapsedRealtime()
             if (lastPositionUpdateTime > 0) {
                 var estimatedPosition =

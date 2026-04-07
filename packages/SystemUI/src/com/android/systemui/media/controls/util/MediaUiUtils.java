@@ -30,7 +30,7 @@ import androidx.media.utils.MediaConstants;
 /**
  * Utility class with common methods for media controls
  */
-public class MediaDataUtils {
+public class MediaUiUtils {
 
     /**
      * Get the application label for a given package
