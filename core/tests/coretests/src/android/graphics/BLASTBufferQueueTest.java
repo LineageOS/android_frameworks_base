@@ -18,10 +18,12 @@ package android.graphics;
 
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
+import android.gui.BLASTBufferQueueState;
 import android.gui.IBLASTBufferQueue;
 import android.gui.ITransactionHangCallback;
 import android.gui.ITransactionReadyCallback;
 import android.os.IBinder;
+import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
@@ -40,6 +42,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -73,6 +76,8 @@ public class BLASTBufferQueueTest {
     private static native boolean nativeHasTransactionReadyCallback(long ptr);
 
     private static native boolean nativeIsBBQSurfaceControl(long bbqPtr, long scPtr);
+
+    private static native boolean nativeIsSameSurface(long scPtr1, long scPtr2);
 
     private static native boolean nativeTransactionIsStaged(long bbqPtr);
 
@@ -166,6 +171,26 @@ public class BLASTBufferQueueTest {
             }
         }
 
+        @Override
+        public BLASTBufferQueueState setRemote(IBLASTBufferQueue bbq)
+                throws RemoteException {
+            if (mType == BLASTBufferQueueType.AIDL) {
+                return mIbbq.setRemote(bbq);
+            } else {
+                Log.w(TAG, "setRemote is not available in JAVA mode");
+                return null;
+            }
+        }
+
+        @Override
+        public void clearRemote(BLASTBufferQueueState state) throws RemoteException {
+            if (mType == BLASTBufferQueueType.AIDL) {
+                mIbbq.clearRemote(state);
+            } else {
+                Log.w(TAG, "clearRemote is not available in JAVA mode");
+            }
+        }
+
         // These methods are not part of the AIDL interface, but are useful for tests
         void setTransactionHangCallback(ITransactionHangCallback callback)
                 throws RemoteException {
@@ -185,8 +210,85 @@ public class BLASTBufferQueueTest {
         }
     }
 
+    // This looks a lot like a mockable version of IBLASTBufferQueue, but Mockito doesn't play
+    // nicely with AIDL interfaces
+    private static class SpyBBQStub extends IBLASTBufferQueue.Stub {
+        boolean updateCalled = false;
+        SurfaceControl lastUpdateSC;
+        int lastUpdateWidth, lastUpdateHeight, lastUpdateFormat;
+
+        @Override
+        public void update(SurfaceControl surfaceControl, int width, int height, int format)
+                throws RemoteException {
+            updateCalled = true;
+            lastUpdateSC = surfaceControl;
+            lastUpdateWidth = width;
+            lastUpdateHeight = height;
+            lastUpdateFormat = format;
+        }
+
+        boolean syncNextTransactionCalled = false;
+        ITransactionReadyCallback lastSyncCallback;
+        boolean lastSyncAcquireSingleBuffer;
+
+        @Override
+        public boolean syncNextTransaction(
+                boolean acquireSingleBuffer, ITransactionReadyCallback callback)
+                throws RemoteException {
+            syncNextTransactionCalled = true;
+            lastSyncCallback = callback;
+            lastSyncAcquireSingleBuffer = acquireSingleBuffer;
+            return true;
+        }
+
+        boolean stopContinuousSyncTransactionCalled = false;
+
+        @Override
+        public void stopContinuousSyncTransaction() throws RemoteException {
+            stopContinuousSyncTransactionCalled = true;
+        }
+
+        boolean mergeWithNextTransactionCalled = false;
+        SurfaceControl.Transaction lastMergeTransaction;
+
+        @Override
+        public void mergeWithNextTransaction(SurfaceControl.Transaction t) throws RemoteException {
+            mergeWithNextTransactionCalled = true;
+
+            // Clone the transaction to prevent issues with inout clearing
+            Parcel p = Parcel.obtain();
+            t.writeToParcel(p, 0);
+            p.setDataPosition(0);
+            lastMergeTransaction = SurfaceControl.Transaction.CREATOR.createFromParcel(p);
+            p.recycle();
+        }
+
+        // These won't be called on the remote BBQ since they are never proxied, but we need to
+        // implement them anyway
+
+        @Override
+        public BLASTBufferQueueState setRemote(IBLASTBufferQueue remoteBBQ) throws RemoteException {
+            return new BLASTBufferQueueState();
+        }
+
+        @Override
+        public void clearRemote(BLASTBufferQueueState state) throws RemoteException {
+        }
+    }
+
     private TestBBQImpl getTestBBQImpl(String name, boolean updateDestinationFrame) {
         return new TestBBQImpl(name, updateDestinationFrame, mType);
+    }
+
+    private BLASTBufferQueueState createBBQState(int format) {
+        BLASTBufferQueueState state = new BLASTBufferQueueState();
+        state.format = format;
+        state.name = "BBQState-" + format;
+        state.size = new android.gui.Size();
+        state.requestedSize = new android.gui.Size();
+        SurfaceControl sc = new SurfaceControl.Builder().setName("BBQState-" + format).build();
+        state.surfaceControl = sc;
+        return state;
     }
 
     private SurfaceControl.Transaction mReceivedTransaction;
@@ -506,5 +608,165 @@ public class BLASTBufferQueueTest {
         surface.release();
         sc.release();
         bbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_setClear() throws RemoteException {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        TestBBQImpl localBbq = getTestBBQImpl("Local", false);
+        TestBBQImpl remoteBbq = getTestBBQImpl("Remote", false);
+
+        BLASTBufferQueueState stateAfterSet = localBbq.setRemote(remoteBbq.mIbbq);
+        assertNotNull(stateAfterSet);
+
+        localBbq.clearRemote(stateAfterSet);
+
+        localBbq.destroy();
+        remoteBbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_returnsCurrentState() throws RemoteException {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        TestBBQImpl localBbq = getTestBBQImpl("Local", false);
+        TestBBQImpl remoteBbq = getTestBBQImpl("Remote", false);
+
+        SurfaceControl sc = new SurfaceControl.Builder().setName("TestSurfaceControl").build();
+        localBbq.update(sc, 100, 100, PixelFormat.RGB_565);
+
+        BLASTBufferQueueState returnedState = localBbq.setRemote(remoteBbq.mIbbq);
+        assertNotNull(returnedState);
+        assertEquals(returnedState.format, PixelFormat.RGB_565);
+
+        localBbq.destroy();
+        remoteBbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_clearRemoteAppliesState() throws RemoteException {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        TestBBQImpl localBbq = getTestBBQImpl("Local", false);
+        TestBBQImpl remoteBbq = getTestBBQImpl("Remote", false);
+
+        SurfaceControl sc = new SurfaceControl.Builder().setName("TestSurfaceControl").build();
+        localBbq.update(sc, 100, 100, PixelFormat.RGBA_8888);
+        localBbq.setRemote(remoteBbq.mIbbq);
+
+        BLASTBufferQueueState state = createBBQState(PixelFormat.RGB_565);
+        localBbq.clearRemote(state);
+
+        // Get the state by setting remote again
+        BLASTBufferQueueState returnedState = localBbq.setRemote(remoteBbq.mIbbq);
+
+        assertNotNull(returnedState);
+        assertEquals(state.name, returnedState.name);
+        assertEquals(state.format, returnedState.format);
+
+        localBbq.destroy();
+        remoteBbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_forwardsSyncNextTransaction() throws Exception {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        BLASTBufferQueue localBbq =
+                new BLASTBufferQueue("testSetRemote_forwardsSyncNextTransaction", false);
+        IBLASTBufferQueue localIbbq = localBbq.getIBlastBufferQueue();
+        assertNotNull(localIbbq);
+
+        SpyBBQStub spyRemote = new SpyBBQStub();
+        localIbbq.setRemote(spyRemote);
+
+        CountDownLatch readyLatch = new CountDownLatch(1);
+        ITransactionReadyCallback readyCallback = new ITransactionReadyCallback.Stub() {
+            @Override
+            public void onTransactionReady(SurfaceControl.Transaction transaction) {
+                readyLatch.countDown();
+            }
+        };
+        localIbbq.syncNextTransaction(true /* acquireSingleBuffer */, readyCallback);
+
+        assertTrue(spyRemote.syncNextTransactionCalled);
+        assertSame(readyCallback, spyRemote.lastSyncCallback);
+        assertTrue(spyRemote.lastSyncAcquireSingleBuffer);
+
+        // Trigger the callback to ensure it's the one we passed
+        spyRemote.lastSyncCallback.onTransactionReady(new SurfaceControl.Transaction());
+        assertTrue(readyLatch.await(1, TimeUnit.SECONDS));
+
+        localBbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_forwardsStopContinuousSyncTransaction() throws RemoteException {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        BLASTBufferQueue localBbq =
+                new BLASTBufferQueue("testSetRemote_forwardsStopContinuousSyncTransaction", false);
+        IBLASTBufferQueue localIbbq = localBbq.getIBlastBufferQueue();
+        assertNotNull(localIbbq);
+
+        SpyBBQStub spyRemote = new SpyBBQStub();
+        localIbbq.setRemote(spyRemote);
+
+        localIbbq.stopContinuousSyncTransaction();
+
+        assertTrue(spyRemote.stopContinuousSyncTransactionCalled);
+
+        localBbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_forwardsMergeWithNextTransaction() throws RemoteException {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        BLASTBufferQueue localBbq =
+                new BLASTBufferQueue("testSetRemote_forwardsMergeWithNextTransaction", false);
+        IBLASTBufferQueue localIbbq = localBbq.getIBlastBufferQueue();
+        assertNotNull(localIbbq);
+
+        SpyBBQStub spyRemote = new SpyBBQStub();
+        localIbbq.setRemote(spyRemote);
+
+        SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
+        localIbbq.mergeWithNextTransaction(transaction);
+
+        long t1NativeObject = transaction.mNativeObject;
+        long t2NativeObject = spyRemote.lastMergeTransaction.mNativeObject;
+
+        assertTrue(spyRemote.mergeWithNextTransactionCalled);
+        assertTrue(nativeTransactionsAreEqual(
+                t1NativeObject,
+                t2NativeObject));
+
+        localBbq.destroy();
+    }
+
+    @Test
+    public void testSetRemote_forwardsUpdate() throws RemoteException {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        BLASTBufferQueue localBbq = new BLASTBufferQueue("testSetRemote_forwardsUpdate", false);
+        IBLASTBufferQueue localIbbq = localBbq.getIBlastBufferQueue();
+        assertNotNull(localIbbq);
+
+        SpyBBQStub spyRemote = new SpyBBQStub();
+        localIbbq.setRemote(spyRemote);
+
+        SurfaceControl sc = new SurfaceControl.Builder().setName("TestForwardSC").build();
+        localIbbq.update(sc, 100, 200, PixelFormat.RGBA_1010102);
+
+        assertTrue(spyRemote.updateCalled);
+        assertTrue(nativeIsSameSurface(sc.mNativeObject, spyRemote.lastUpdateSC.mNativeObject));
+        assertEquals(100, spyRemote.lastUpdateWidth);
+        assertEquals(200, spyRemote.lastUpdateHeight);
+        assertEquals(PixelFormat.RGBA_1010102, spyRemote.lastUpdateFormat);
+
+        sc.release();
+        localBbq.destroy();
     }
 }
