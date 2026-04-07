@@ -92,7 +92,6 @@ import android.os.Process;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.test.FakePermissionEnforcer;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Pair;
 import android.view.Display;
@@ -336,7 +335,6 @@ public class AbstractAccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESET_MOTION_EVENT_SOURCES_ON_DENIED_PERMISSION)
     public void setServiceInfo_deniedObserverPermission_clearsGenericMotionEvents() {
         final AccessibilityServiceInfo serviceInfo = new AccessibilityServiceInfo();
         updateServiceInfo(serviceInfo, 0, 0, A11Y_SERVICE_FLAG, null, 0);
