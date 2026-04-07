@@ -73,6 +73,7 @@ constructor(
     private val EXIT_DOZE_BUTTON_REVEAL_ANIMATION_DURATION_MS = 250L
     private val SCALE_SELECTED_BUTTON = 1.23f
     private val DIM_ALPHA = 0.3f
+    private val DIM_ALPHA_FOR_BLUR = 0.8f
     private val TAG = "KeyguardQuickAffordanceViewBinder"
 
     /**
@@ -171,7 +172,7 @@ constructor(
             val blurDrawable =
                 (view.background as LayerDrawable).getDrawable(0) as BackgroundBlurDrawable
             blurDrawable.setVisible(
-                isBlurSupported && viewModel.isSelected && !viewModel.isActivated,
+                isBlurSupported && !viewModel.isSelected && !viewModel.isActivated,
                 false,
             )
             (view.background as LayerDrawable)
@@ -300,15 +301,39 @@ constructor(
         viewModel: Flow<KeyguardQuickAffordanceViewModel>,
         alphaFlow: Flow<Float>,
     ) {
-        combine(viewModel.map { it.isDimmed }, alphaFlow) { isDimmed, alpha ->
+        if (enableLockscreenBlur()) {
+            combine(
+                viewModel.map { it.isDimmed },
+                alphaFlow,
+                windowRootViewBlurInteractor.isBlurCurrentlySupported,
+            ) { isDimmed, alpha, isBlurSupported ->
+                if (isDimmed) {
+                    if (isBlurSupported) {
+                        DIM_ALPHA_FOR_BLUR
+                    } else {
+                        DIM_ALPHA
+                    }
+                } else {
+                    alpha
+                }
+            }
+                .collect {
+                    if (view.background is LayerDrawable) {
+                        (view.background as LayerDrawable).getDrawable(0).alpha = (it * 255).toInt()
+                    }
+                    view.alpha = it
+                }
+        } else {
+            combine(
+                viewModel.map { it.isDimmed },
+                alphaFlow,
+            ) { isDimmed, alpha ->
                 if (isDimmed) DIM_ALPHA else alpha
             }
-            .collect {
-                if (enableLockscreenBlur() && view.background is LayerDrawable) {
-                    (view.background as LayerDrawable).getDrawable(0).alpha = (it * 255).toInt()
+                .collect {
+                    view.alpha = it
                 }
-                view.alpha = it
-            }
+        }
     }
 
     private fun getBackgroundTintList(
