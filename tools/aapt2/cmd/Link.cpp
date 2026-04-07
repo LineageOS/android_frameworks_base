@@ -1702,7 +1702,13 @@ class Linker {
 
   bool CopyAssetsDirsToApk(IArchiveWriter* writer) {
     std::map<std::string, std::unique_ptr<io::RegularFile>> merged_assets;
+    std::unordered_set<std::string_view> visited_assets_dirs;
     for (const std::string& assets_dir : options_.assets_dirs) {
+      // Avoid expensive processing the same asset dir if it was inadvertently
+      // passed in multiple times.
+      if (!visited_assets_dirs.insert(assets_dir).second) {
+        continue;
+      }
       std::optional<std::vector<std::string>> files =
           file::FindFiles(assets_dir, context_->GetDiagnostics(), nullptr);
       if (!files) {
