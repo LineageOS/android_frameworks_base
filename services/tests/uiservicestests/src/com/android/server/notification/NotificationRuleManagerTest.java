@@ -30,6 +30,7 @@ import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT_AND_ALERT;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_LOW;
 import static android.app.NotificationRule.Filter.CONVERSATION_LEVEL_PRIORITY;
+import static android.app.NotificationRule.Filter.MESSAGE_TYPE_DIRECT;
 import static android.app.NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS;
 import static android.app.NotificationRule.RESERVED_ID_PRIORITY_CONVERSATIONS;
 import static android.app.NotificationRule.RESERVED_ID_PROMOTED;
@@ -194,6 +195,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         double latitude = 5.0;
         double longitude = 20.0;
         float radius = 10f;
+        int messageType = MESSAGE_TYPE_DIRECT;
         LocalDateTime oneTimeStart = LocalDateTime.now();
         LocalDateTime oneTimeEnd = oneTimeStart.plusHours(2);
 
@@ -224,6 +226,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                         .setShortcutIds(shortcutIds)
                         .setStaticBundleTypes(staticBundleTypes)
                         .setUsers(userHandles)
+                        .setMessageType(messageType)
                         .build()))
                 .setCanBeDisabled(false)
                 .setEditIntentAction(editAction)

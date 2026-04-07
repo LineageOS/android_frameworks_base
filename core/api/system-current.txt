@@ -1305,6 +1305,7 @@ package android.app {
     method public int getFlags();
     method @NonNull public java.util.List<Integer> getIncludedPackageUids();
     method @NonNull public java.util.List<String> getKeywords();
+    method public int getMessageType();
     method @NonNull public java.util.List<String> getShortcutIds();
     method @NonNull public java.util.List<Integer> getStaticBundleTypes();
     method @NonNull public java.util.List<android.os.UserHandle> getUsers();
@@ -1315,6 +1316,9 @@ package android.app {
     field public static final int CONVERSATION_LEVEL_ANY = 0; // 0x0
     field public static final int CONVERSATION_LEVEL_PRIORITY = 1; // 0x1
     field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.Filter> CREATOR;
+    field public static final int MESSAGE_TYPE_ANY = 0; // 0x0
+    field public static final int MESSAGE_TYPE_DIRECT = 1; // 0x1
+    field public static final int MESSAGE_TYPE_GROUP = 2; // 0x2
   }
 
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Filter.Builder {
@@ -1329,6 +1333,7 @@ package android.app {
     method @NonNull public android.app.NotificationRule.Filter.Builder setFlags(int);
     method @NonNull public android.app.NotificationRule.Filter.Builder setIncludedPackageUids(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setKeywords(@Nullable java.util.List<String>);
+    method @NonNull public android.app.NotificationRule.Filter.Builder setMessageType(int);
     method @NonNull public android.app.NotificationRule.Filter.Builder setShortcutIds(@Nullable java.util.List<String>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setStaticBundleTypes(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setUsers(@Nullable java.util.List<android.os.UserHandle>);
