@@ -5004,6 +5004,7 @@ class DesktopTasksController(
                 enterReason = transitionSource.getEnterReason(),
             )
         val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
+        wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
         if (Flags.updateDesktopScrimOnMoveTaskToDesk() && taskBounds != null) {
             val repository = userRepositories.getProfile(task.userId)
             desktopScrimController.updateDesktopScrimIfNeeded(
