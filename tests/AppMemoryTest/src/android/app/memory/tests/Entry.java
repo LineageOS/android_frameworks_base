@@ -20,9 +20,7 @@ import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-/**
- * Entries in a heap dump
- */
+/** Entries in a heap dump */
 public class Entry {
 
     // An entry has one method, which is its size on the heap.  The default is zero,
@@ -37,12 +35,14 @@ public class Entry {
     }
 
     // Print self to the output stream.
-    void dump(PrintStream o) { }
+    void dump(PrintStream o) {}
 
     // A Context maps IDs to instances.
     static class Context {
-        private final HashMap<Long, HeapString> mStr = new HashMap<>();;
-        private final HashMap<Long, HeapClass> mClass = new HashMap<>();;
+        private final HashMap<Long, HeapString> mStr = new HashMap<>();
+        ;
+        private final HashMap<Long, HeapClass> mClass = new HashMap<>();
+        ;
 
         void addStr(long id, HeapString e) {
             if (mStr.containsKey(id)) {
@@ -70,23 +70,27 @@ public class Entry {
     static class HeapString extends Entry {
         final long mId;
         final byte[] mValue;
+
         HeapString(Scanner s, Context c) {
             mId = s.id();
             mValue = s.jL();
             c.addStr(mId, this);
         }
 
-        @Override public String toString() {
+        @Override
+        public String toString() {
             return new String(mValue);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.format("String \"%s\"\n", new String(mValue));
         }
     }
 
     static class ArtClock extends Entry {
         final long mTime;
+
         ArtClock(Scanner s, Context c) {
             mTime = s.jJ();
         }
@@ -98,6 +102,7 @@ public class Entry {
         final int mStack;
         final HeapString mName;
         final boolean mIsString;
+
         HeapClass(Scanner s, Context c) {
             mSerial = s.jI();
             mClassId = s.id();
@@ -108,7 +113,8 @@ public class Entry {
             mIsString = mName.toString().equals("java.lang.String");
         }
 
-        @Override public String toString() {
+        @Override
+        public String toString() {
             return mName.toString();
         }
     }
@@ -120,6 +126,7 @@ public class Entry {
         final HeapString mFile;
         final int mSerial;
         final int mLine;
+
         StackFrame(Scanner s, Context c) {
             mId = s.id();
             mMethodId = s.id();
@@ -128,9 +135,9 @@ public class Entry {
             mSerial = s.jI();
             mLine = s.jI();
         }
+
         @Override
-        void dump(PrintStream o) {
-        }
+        void dump(PrintStream o) {}
     }
 
     static class StackTrace extends Entry {
@@ -138,6 +145,7 @@ public class Entry {
         final int mThread;
         final int mCount;
         final long[] mFrames;
+
         StackTrace(Scanner s, Context c) {
             mSerial = s.jI();
             mThread = s.jI();
@@ -146,17 +154,22 @@ public class Entry {
         }
     }
 
-    public record AllocSite(byte indicator, int serial, int stack,
-                     int live_bytes, int live_instances,
-                     int alloc_bytes, int alloc_instances) {
+    public record AllocSite(
+            byte indicator,
+            int serial,
+            int stack,
+            int live_bytes,
+            int live_instances,
+            int alloc_bytes,
+            int alloc_instances) {
         AllocSite(Scanner s) {
             this(s.jB(), s.jI(), s.jI(), s.jI(), s.jI(), s.jI(), s.jI());
         }
+
         @Override
         public String toString() {
-            return String.format("site %d %d %d %d",
-                                 live_bytes, live_instances,
-                                 alloc_bytes, alloc_instances);
+            return String.format(
+                    "site %d %d %d %d", live_bytes, live_instances, alloc_bytes, alloc_instances);
         }
     }
 
@@ -168,6 +181,7 @@ public class Entry {
         final int mAllocBytes;
         final int mAllocInstances;
         final AllocSite[] mSites;
+
         AllocSites(Scanner s, Context c) {
             mFlags = s.jS();
             mCutoffRatio = s.jI();
@@ -180,6 +194,7 @@ public class Entry {
                 mSites[i] = new AllocSite(s);
             }
         }
+
         @Override
         void dump(PrintStream o) {
             o.println("ALLOC SITES");
@@ -196,6 +211,7 @@ public class Entry {
         final long mNameId;
         final long mGroupNameId;
         final long mPgroupNameId;
+
         StartThread(Scanner s, Context c) {
             mThread = s.jI();
             mObjectId = s.id();
@@ -208,6 +224,7 @@ public class Entry {
 
     static class EndThread extends Entry {
         final int mThread;
+
         EndThread(Scanner s, Context c) {
             mThread = s.jI();
         }
@@ -216,6 +233,7 @@ public class Entry {
     static class ControlSettings extends Entry {
         final int mFlags;
         final short mDepth;
+
         ControlSettings(Scanner s, Context c) {
             mFlags = s.jI();
             mDepth = s.jS();
@@ -253,7 +271,7 @@ public class Entry {
             this.mId = id;
         }
 
-        void dump(PrintStream o) { }
+        void dump(PrintStream o) {}
 
         final long size() {
             if (isValidForCounting()) {
@@ -307,19 +325,22 @@ public class Entry {
             super(Root.Unknown, id);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  unknown");
         }
     }
 
     static class JniGlobal extends Alloc {
         final long mReferentId;
+
         JniGlobal(long id, Scanner s, Context c) {
             super(Root.JniGlobal, id);
             mReferentId = s.id();
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  jni global");
         }
     }
@@ -327,13 +348,15 @@ public class Entry {
     static class JniLocal extends Alloc {
         final int mThread;
         final int mFrame;
+
         JniLocal(long id, Scanner s, Context c) {
             super(Root.JniLocal, id);
             mThread = s.jI();
             mFrame = s.jI();
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  jni local");
         }
     }
@@ -341,25 +364,29 @@ public class Entry {
     static class JavaFrame extends Alloc {
         final int mSerial;
         final int mFrame;
+
         JavaFrame(long id, Scanner s, Context c) {
             super(Root.JavaFrame, id);
             mSerial = s.jI();
             mFrame = s.jI();
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  java frame");
         }
     }
 
     static class NativeStack extends Alloc {
         final int mSerial;
+
         NativeStack(long id, Scanner s, Context c) {
             super(Root.NativeStack, id);
             mSerial = s.jI();
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  native stack");
         }
     }
@@ -369,19 +396,22 @@ public class Entry {
             super(Root.StickyClass, id);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  sticky class");
         }
     }
 
     static class ThreadBlock extends Alloc {
         final int mThread;
+
         ThreadBlock(long id, Scanner s, Context c) {
             super(Root.ThreadBlock, id);
             mThread = s.jI();
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  thread block");
         }
     }
@@ -391,7 +421,8 @@ public class Entry {
             super(Root.MonitorUsed, id);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  monitor used");
         }
     }
@@ -399,8 +430,7 @@ public class Entry {
     static class ThreadObject extends AllocWithAllocSite {
         final int mSerial;
 
-        ThreadObject(long id, Scanner s, Context c)
-        {
+        ThreadObject(long id, Scanner s, Context c) {
             // read `serial` and `stack` from the scanner first, in this order
             // (Java guarantees left-to-right argument evaluation)
             this(id, s, c, s.jI(), s.jI());
@@ -411,7 +441,8 @@ public class Entry {
             mSerial = serial;
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  thread object");
         }
     }
@@ -430,13 +461,14 @@ public class Entry {
         final short mNumInstFields;
 
         record Pool(short index, Type type, long val) {}
+
         record Static(long name, Type type, long val) {}
+
         record Instance(long name, Type type) {}
 
         final Pool[] mPool;
         final Static[] mStaticFields;
         final Instance[] mInstanceFields;
-
 
         ClassDump(long id, Scanner s, Context c) {
             super(Root.ClassDump, id);
@@ -468,7 +500,8 @@ public class Entry {
             }
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  class dump");
         }
     }
@@ -477,20 +510,21 @@ public class Entry {
         final HeapClass mClass;
         final int mDataLen;
         final byte[] mData;
+
         Instance(long id, Scanner s, Context c) {
             // read `stack` from the scanner first
             this(id, s, c, s.jI());
         }
 
-        private Instance(long id, Scanner s, Context c, int stack)
-        {
+        private Instance(long id, Scanner s, Context c, int stack) {
             super(Root.Instance, id, stack);
             mClass = c.getClass(s.id());
             mDataLen = s.jI();
             mData = s.jL(mDataLen);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             if (mClass.mIsString) {
                 o.format("  instance %s %s\n", mClass, new String(mData));
             } else {
@@ -498,11 +532,13 @@ public class Entry {
             }
         }
 
-        @Override protected long sizeInternal() {
+        @Override
+        protected long sizeInternal() {
             return mDataLen;
         }
 
-        @Override protected long countInternal() {
+        @Override
+        protected long countInternal() {
             return 1;
         }
     }
@@ -511,6 +547,7 @@ public class Entry {
         final int mCount;
         final long mTypeId;
         final long[] mData;
+
         ObjectArray(long id, Scanner s, Context c) {
             // read `stack` from the scanner first
             this(id, s, c, s.jI());
@@ -523,16 +560,18 @@ public class Entry {
             mData = s.id(mCount);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  object array");
         }
 
-        @Override protected long sizeInternal() {
+        @Override
+        protected long sizeInternal() {
             return (long) mCount * 8;
-
         }
 
-        @Override protected long countInternal() {
+        @Override
+        protected long countInternal() {
             return 1;
         }
     }
@@ -541,6 +580,7 @@ public class Entry {
         final int mCount;
         final Type mTypeId;
         final byte[] mData;
+
         PrimitiveArray(long id, Scanner s, Context c) {
             // read `stack` from the scanner first
             this(id, s, c, s.jI());
@@ -553,15 +593,18 @@ public class Entry {
             mData = s.jL(mCount * mTypeId.size());
         }
 
-        @Override protected long sizeInternal() {
+        @Override
+        protected long sizeInternal() {
             return mData.length;
         }
 
-        @Override protected long countInternal() {
+        @Override
+        protected long countInternal() {
             return 1;
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  primitive array");
         }
     }
@@ -571,7 +614,8 @@ public class Entry {
             super(Root.InternedString, id);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  interned string");
         }
     }
@@ -581,7 +625,8 @@ public class Entry {
             super(Root.Debugger, id);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  debugger");
         }
     }
@@ -591,7 +636,8 @@ public class Entry {
             super(Root.VmInternal, id);
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  vm internal");
         }
     }
@@ -607,7 +653,8 @@ public class Entry {
             this.mHeapName = (heapString != null) ? heapString.toString() : "unknown";
         }
 
-        @Override void dump(PrintStream o) {
+        @Override
+        void dump(PrintStream o) {
             o.println("  dump info for heap: " + mHeapName);
         }
     }
@@ -689,8 +736,8 @@ public class Entry {
                 case (byte) 0xff -> new UnknownAlloc(id, s, c);
 
                 default ->
-                    throw new RuntimeException(
-                        String.format("unknown subtag: 0x%x\n", (byte) subtag));
+                        throw new RuntimeException(
+                                String.format("unknown subtag: 0x%x\n", (byte) subtag));
             };
         }
     }
