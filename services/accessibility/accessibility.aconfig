@@ -106,17 +106,6 @@ flag {
 }
 
 flag {
-    name: "fix_edt_multiuser_management"
-    namespace: "accessibility"
-    description: "Use the main current user id to identify the force invert state."
-    bug: "478227501"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-
-flag {
     name: "fix_full_screen_magnification_event_time_corruption"
     namespace: "accessibility"
     description: "Fixes a bug where Full Screen Magnification corrupts event time during delegation."
