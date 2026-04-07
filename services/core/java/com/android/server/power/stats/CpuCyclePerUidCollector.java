@@ -37,6 +37,12 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
     private static final String TAG = "CpuCyclePerUidCollector";
     public static final int RAPL_POLL_INTERVAL_MS = 1000; // Poll every 1 second
 
+    // The efficiency of the voltage regulator that provides power to the SoC.
+    // RAPL measures energy at the SoC, so we must account for the
+    // (1 - efficiency) percent loss between the battery and the SoC to
+    // accurately attribute battery drain.
+    static final double VOLTAGE_REGULATOR_EFFICIENCY = 0.85;
+
     // The collector runs periodically. We accept a tolerance of 20% on the lower bound
     // (to avoid quantization errors from small deltas) and 50% on the upper bound
     // (to tolerate system load delays while rejecting suspend/resume artifacts).
@@ -205,7 +211,8 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
             final long powerUj = attributedPower[i + 1];
 
             if (powerUj > 0) {
-                long powerUc = uJtoUc(powerUj, averageVoltage);
+                long adjustedPowerUj = (long) (powerUj / VOLTAGE_REGULATOR_EFFICIENCY);
+                long powerUc = uJtoUc(adjustedPowerUj, averageVoltage);
                 totalPowerUc += powerUc;
                 long[] uidStats = mPowerStats.uidStats.get(uid);
                 if (uidStats == null) {
