@@ -26,4 +26,9 @@ interface IImageDecoderService {
      * Simple connectivity check.
      */
     void ping();
+
+    /**
+     * Crash the service for testing recovery.
+     */
+    void crash();
 }

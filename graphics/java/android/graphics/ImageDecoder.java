@@ -2411,6 +2411,24 @@ public final class ImageDecoder implements AutoCloseable {
     }
 
     /**
+     * Intentionally crashes the sandbox service for testing recovery.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+    public static void crashSandbox() throws IOException {
+        IImageDecoderService service = getSandboxServiceOrWait();
+
+        try {
+            service.crash();
+        } catch (RemoteException e) {
+            // expected
+            return;
+        }
+
+        throw new IllegalStateException("Failed to crash sandbox");
+    }
+
+    /**
      * Private method called by JNI.
      */
     @SuppressWarnings("unused")

@@ -44,6 +44,12 @@ public:
         ALOGI("%s", __func__);
         return ndk::ScopedAStatus::ok();
     }
+
+    ndk::ScopedAStatus crash() override {
+        ALOGI("ImageDecoderService::crash - intentional abort for testing");
+        abort();
+        return ndk::ScopedAStatus::ok();
+    }
 };
 
 extern "C" AIBinder* native_service_onBind(ANativeService* /*service*/, uint64_t /*bindToken*/,
