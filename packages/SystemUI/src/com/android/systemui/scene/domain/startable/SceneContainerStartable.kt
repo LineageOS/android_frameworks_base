@@ -725,8 +725,20 @@ constructor(
                     awaitClose { falsingManager.removeFalsingBeliefListener(listener) }
                 }
                 .collect {
-                    val loggingReason = "Falsing detected."
-                    switchToScene(targetSceneKey = Scenes.Lockscreen, loggingReason = loggingReason)
+                    val isOccludedOrDreaming =
+                        if (DriveDreamStateFromOcclusion.isEnabled) {
+                            occlusionInteractor.occlusionState.value != OcclusionStateModel.NONE ||
+                                occlusionInteractor.showWhenLockedActivityInfo.value.isDream()
+                        } else {
+                            occlusionInteractor.isKeyguardOccluded.value ||
+                                keyguardInteractor.isDreaming.value
+                        }
+                    if (!isOccludedOrDreaming) {
+                        switchToScene(
+                            targetSceneKey = Scenes.Lockscreen,
+                            loggingReason = "Falsing detected",
+                        )
+                    }
                 }
         }
     }

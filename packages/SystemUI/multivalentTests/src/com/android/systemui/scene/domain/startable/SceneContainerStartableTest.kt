@@ -2267,6 +2267,47 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         }
 
     @Test
+    fun respondToFalsingDetections_whenOccluded_doesNotSwitchToLockscreen() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            prepareState()
+            underTest.start()
+            runCurrent()
+
+            keyguardOcclusionInteractor.setOccludedFromWm(true)
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Occluded)
+
+            falsingManager.sendFalsingBelief()
+            runCurrent()
+
+            assertThat(currentScene).isEqualTo(Scenes.Occluded)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
+    fun respondToFalsingDetections_whenDreaming_doesNotSwitchToLockscreen() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val dreamTaskInfo =
+                RunningTaskInfo().apply {
+                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM
+                }
+            prepareState()
+            underTest.start()
+            runCurrent()
+
+            keyguardOcclusionInteractor.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+            falsingManager.sendFalsingBelief()
+            runCurrent()
+
+            assertThat(currentScene).isEqualTo(Scenes.Dream)
+        }
+
+    @Test
     fun handleBouncerOverscroll() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
