@@ -252,6 +252,7 @@ class ResizeTaskPositioner(
                 }
         } else {
             taskMover.onMoveEnd(session, displayId, x, y)
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
             dragSession = null
         }
 

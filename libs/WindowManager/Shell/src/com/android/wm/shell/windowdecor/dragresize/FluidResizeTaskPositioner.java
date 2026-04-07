@@ -207,6 +207,7 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
             DragPositioningCallbackUtility.updateTaskBounds(
                     mOnDragPositioningResult.repositionTaskBounds, mTaskBoundsAtDragStart,
                     mRepositionStartPoint, x, y);
+            mInteractionJankMonitor.end(CUJ_DESKTOP_MODE_DRAG_WINDOW);
         }
 
         mTaskBoundsAtDragStart.setEmpty();

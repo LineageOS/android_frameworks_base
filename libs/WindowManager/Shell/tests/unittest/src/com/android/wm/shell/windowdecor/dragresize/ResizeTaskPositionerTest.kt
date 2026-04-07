@@ -260,7 +260,7 @@ class ResizeTaskPositionerTest : ShellTestCase() {
 
         // End
         taskPositioner.onDragPositioningEnd(2, 50f, 50f)
-        verify(mockInteractionJankMonitor, never()).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
 
         verify(mockInteractionJankMonitor, never()).end(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
     }

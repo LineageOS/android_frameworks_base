@@ -73,7 +73,7 @@ class WindowDragTransitionHandler(
             }
         }
 
-        interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
         startTransaction.apply()
         finishCallback.onTransitionFinished(null)
         return true
@@ -94,6 +94,6 @@ class WindowDragTransitionHandler(
         finishTransaction?.let {
             multiDisplayDragMoveIndicatorController.disposeAllIndicators(finishTransaction)
         }
-        interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
     }
 }

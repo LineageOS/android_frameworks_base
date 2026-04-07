@@ -101,6 +101,7 @@ import com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
 import com.android.dx.mockito.inline.extended.ExtendedMockito.never
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
+import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.testing.wm.util.MockToken
@@ -7135,6 +7136,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 },
                 eq(windowDragTransitionHandler),
             )
+        verify(mockInteractionJankMonitor)
+            .begin(
+                eq(mockSurface),
+                any(),
+                eq(mockHandler),
+                eq(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE),
+                eq("drag_release"),
+            )
         assertFalse(needDragIndicatorCleanup)
     }
 
@@ -7168,6 +7177,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
             motionEvent = motionEvent,
         )
 
+        verify(mockInteractionJankMonitor)
+            .begin(
+                eq(mockSurface),
+                any(),
+                eq(mockHandler),
+                eq(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE),
+                eq("drag_release"),
+            )
         verify(desksOrganizer)
             .moveTaskToDesk(any(), eq(SECONDARY_DISPLAY_ID), eq(task), eq(false), eq(true))
     }
