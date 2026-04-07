@@ -164,16 +164,6 @@ flag {
 }
 
 flag {
-    name: "reduce_interactive_delay_with_magnification"
-    namespace: "accessibility"
-    description: "Reduces the delay for single-tap interactions when full-screen magnification is active but the triple-tap shortcut is disabled."
-    bug: "479569749"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "reset_motion_event_sources_on_denied_permission"
     namespace: "accessibility"
     description: "Resets MotionEventSources when the ACCESSIBILITY_MOTION_EVENT_OBSERVING permission is denied to prevent screen freezes."

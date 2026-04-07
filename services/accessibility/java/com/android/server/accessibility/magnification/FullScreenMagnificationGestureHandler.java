@@ -922,9 +922,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                 case ACTION_POINTER_DOWN: {
                     if (isActivated() && event.getPointerCount() == 2) {
                         storePointerDownLocation(mSecondPointerDownLocation, event);
-                        if (Flags.reduceInteractiveDelayWithMagnification()) {
-                            mHandler.removeMessages(MESSAGE_TRANSITION_TO_DELEGATING_STATE);
-                        }
+                        mHandler.removeMessages(MESSAGE_TRANSITION_TO_DELEGATING_STATE);
                         mHandler.sendEmptyMessageDelayed(
                                 MESSAGE_TRANSITION_TO_PANNINGSCALING_STATE,
                                 ViewConfiguration.getTapTimeout());
@@ -1006,8 +1004,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                                     || (distance(mLastDown, mLastUp) >= mSwipeMinDistance))) {
                         transitionToDelegatingStateAndClear();
 
-                    } else if (Flags.reduceInteractiveDelayWithMagnification()
-                            && !mDetectSingleFingerTripleTap) {
+                    } else if (!mDetectSingleFingerTripleTap) {
                         transitionToDelegatingStateAndClear();
                     }
                 }
