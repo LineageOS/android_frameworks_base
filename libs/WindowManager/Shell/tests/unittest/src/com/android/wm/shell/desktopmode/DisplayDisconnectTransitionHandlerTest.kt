@@ -190,7 +190,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-        com.android.window.flags.Flags.FLAG_SYNCED_DISPLAY_MODE_UPDATES
+        com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY
     )
     fun handleRequest_multipleValidReparentDisplays_performsDisconnectForEach() {
         val nonEmptyTransaction = WindowContainerTransaction().apply {
@@ -243,7 +243,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(com.android.window.flags.Flags.FLAG_SYNCED_DISPLAY_MODE_UPDATES)
+    @DisableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
     fun handleRequest_disconnectWithoutDesktopController_addsPendingTransition() {
         // Re-initialize handler without the optional controller for this test.
         disconnectTransitionHandler =
@@ -292,7 +292,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_DISPLAY_MODE_UPDATES)
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
     fun handleRequest_disconnectWithoutDesktopController_doesNotHandleTheAnimation() {
         // Re-initialize handler without the optional controller for this test.
         disconnectTransitionHandler =
@@ -373,7 +373,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
 
     @Test
     @EnableFlags(FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
-    @DisableFlags(com.android.window.flags.Flags.FLAG_SYNCED_DISPLAY_MODE_UPDATES)
+    @DisableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
     fun transitionHandler_NotHandle_doesFallback() {
         val displayChange = createDisplayChange(SECOND_DISPLAY)
         displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY
@@ -396,7 +396,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
 
     @Test
     @EnableFlags(FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-        com.android.window.flags.Flags.FLAG_SYNCED_DISPLAY_MODE_UPDATES)
+        com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
     fun transitionHandler_syncedDisplayModeUpdatesEnabled_doesNotHandleAnimation() {
         val displayChange = createDisplayChange(SECOND_DISPLAY)
         displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY

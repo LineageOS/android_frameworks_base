@@ -1157,7 +1157,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         mDisplayManager = mService.mContext.getSystemService(DisplayManager.class);
         mDisplayManagerInternal = LocalServices.getService(DisplayManagerInternal.class);
 
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             mDisplayUnblocker = new DisplayUnblocker(this);
             mDisplayUpdater = new DisplayUpdater(this, mDisplayUnblocker);
         } else {

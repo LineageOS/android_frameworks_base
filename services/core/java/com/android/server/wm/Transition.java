@@ -730,7 +730,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * @param destinationDisplayId Destination display where the content should be moved to
      */
     void addDisconnectReparentDisplay(int disconnectDisplayId, int destinationDisplayId) {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             mDisconnectDestinationDisplays.put(disconnectDisplayId, destinationDisplayId);
         } else {
             mDisconnectReparentDisplays.add(destinationDisplayId);
@@ -742,7 +742,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * a display that is going to be disconnected or stop hosting tasks
      */
     boolean isDestinationForDisconnectDisplay(int displayId) {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             return mDisconnectDestinationDisplays.indexOfValue(displayId) >= 0;
         } else {
             return mDisconnectReparentDisplays.contains(displayId);
@@ -763,7 +763,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * just becomes unable to host tasks and still kept in WindowManager.
      */
     private boolean isDisplayRemovalChange(@NonNull ChangeInfo displayChange) {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             return displayChange.mExistenceChanged
                     // Check if the display is a source for moving content to another display
                     // to understand if this change is about removal of a DisplayContent.
@@ -779,7 +779,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * @return true if there are display disconnect or display stopping to host tasks changes
      */
     boolean hasDisconnectReparentChanges() {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             return mDisconnectDestinationDisplays.size() > 0;
         } else {
             return !mDisconnectReparentDisplays.isEmpty();
@@ -4022,7 +4022,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                     .removePossibleDisplayInfos(displayId);
                 displayRemoved = true;
             }
-            if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+            if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                 if (dc.getDisplay() != null && isDisconnectDisplaySource(displayId)) {
                     dc.updateContentMode();
                 }

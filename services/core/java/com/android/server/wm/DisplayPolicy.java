@@ -839,7 +839,7 @@ public class DisplayPolicy {
     }
 
     private void onDisplaySwitchFinished() {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             mService.mRoot.mDisplayUnblocker.onDefaultDisplaySwitching(false);
         } else {
             mDisplayContent.mDisplayUpdater.onDisplaySwitching(false);
@@ -2400,7 +2400,7 @@ public class DisplayPolicy {
 
     /** If this is called, expect that there will be an onDisplayChanged about unique id. */
     public void onDisplaySwitchStart() {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             mService.mRoot.mDisplayUnblocker.onDefaultDisplaySwitching(true);
         } else {
             mDisplayContent.mDisplayUpdater.onDisplaySwitching(true);
@@ -2415,7 +2415,7 @@ public class DisplayPolicy {
      * to this display switch from the DisplayManager like onScreenTurningOn or onDisplayChanged.
      */
     public boolean isDisplaySwitching() {
-        if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             return mService.mRoot.mDisplayUnblocker.isDefaultDisplaySwitching();
         } else {
             return mDisplayContent.mDisplayUpdater.isDisplaySwitching();

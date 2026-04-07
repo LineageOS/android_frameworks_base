@@ -58,7 +58,7 @@ import java.util.function.Consumer
  */
 @SmallTest
 @Presubmit
-@EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_DISPLAY_MODE_UPDATES)
+@EnableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
 @RunWith(WindowTestRunner::class)
 class DisplayUpdateTests : WindowTestsBase() {
 

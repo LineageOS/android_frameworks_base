@@ -83,13 +83,6 @@ flag {
 }
 
 flag {
-    name: "synced_display_mode_updates"
-    namespace: "windowing_frontend"
-    description: "Synchronized multi-display mode updates"
-    bug: "448471638"
-}
-
-flag {
   name: "use_client_surface"
   namespace: "windowing_frontend"
   description: "Let regular windows create their own surface"
