@@ -22,7 +22,6 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.transitTypeToString
-import android.window.DesktopExperienceFlags
 import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
@@ -100,7 +99,7 @@ class DesktopBackNavTransitionObserver(
         desktopMixedTransitionHandler.addPendingMixedTransition(
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,
-                taskToMinimize.taskId,
+                listOf(taskToMinimize.taskId),
                 taskToMinimize.isLastTask,
             )
         )

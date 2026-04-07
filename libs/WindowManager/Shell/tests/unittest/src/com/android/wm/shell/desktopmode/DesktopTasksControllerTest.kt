@@ -2913,7 +2913,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val task = desktopTasksLimiter.getUnminimizingTask(transition)
         assertThat(task).isNotNull()
-        assertThat(task?.taskId).isEqualTo(freeformTask.taskId)
+        assertThat(task?.taskIds?.first()).isEqualTo(freeformTask.taskId)
         assertThat(task?.unminimizeReason).isEqualTo(UnminimizeReason.ALT_TAB)
     }
 
@@ -2929,7 +2929,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val task = desktopTasksLimiter.getUnminimizingTask(transition)
         assertThat(task).isNotNull()
-        assertThat(task?.taskId).isEqualTo(freeformTask.taskId)
+        assertThat(task?.taskIds?.first()).isEqualTo(freeformTask.taskId)
         assertThat(task?.unminimizeReason).isEqualTo(UnminimizeReason.TASK_LAUNCH)
     }
 
@@ -4529,7 +4529,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         verify(desksOrganizer).minimizeTask(wct = wct, deskId = deskId, task = task)
         val minimizingTaskId =
-            assertNotNull(desktopTasksLimiter.getMinimizingTask(transition)?.taskId)
+            assertNotNull(desktopTasksLimiter.getMinimizingTask(transition)?.taskIds?.first())
         assertThat(minimizingTaskId).isEqualTo(task.taskId)
     }
 

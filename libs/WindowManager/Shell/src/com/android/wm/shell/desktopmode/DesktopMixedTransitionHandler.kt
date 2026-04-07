@@ -27,7 +27,6 @@ import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_OPEN
 import android.window.DesktopModeFlags
 import android.window.TransitionInfo
-import android.window.TransitionInfo.Change
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import androidx.annotation.VisibleForTesting
@@ -97,18 +96,21 @@ class DesktopMixedTransitionHandler(
             .startTransition(Transitions.TRANSIT_MINIMIZE, wct, /* handler= */ this)
             .also { transition ->
                 pendingMixedTransitions.add(
-                    PendingMixedTransition.Minimize(transition, taskId, isLastTask)
+                    PendingMixedTransition.Minimize(transition, listOf(taskId), isLastTask)
                 )
             }
     }
 
-    /** Starts a task limit minimize transition for [taskId]. */
-    fun startTaskLimitMinimizeTransition(wct: WindowContainerTransaction, taskId: Int): IBinder {
+    /** Starts a task limit minimize transition for [taskIds]. */
+    fun startTaskLimitMinimizeTransition(
+        wct: WindowContainerTransaction,
+        taskIds: List<Int>,
+    ): IBinder {
         return transitions
             .startTransition(TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE, wct, /* handler= */ this)
             .also { transition ->
                 pendingMixedTransitions.add(
-                    PendingMixedTransition.Minimize(transition, taskId, isLastTask = false)
+                    PendingMixedTransition.Minimize(transition, taskIds, isLastTask = false)
                 )
             }
     }
@@ -545,12 +547,15 @@ class DesktopMixedTransitionHandler(
             return false
         }
 
-        val minimizeChange = findTaskChange(info, pending.minimizingTask)
-        if (minimizeChange == null) {
-            logW("Should have minimizing desktop task")
+        val animatingTasks =
+            pending.minimizingTasks.filter { taskId -> findTaskChange(info, taskId) != null }
+
+        if (animatingTasks.isEmpty()) {
+            logW("No minimizing desktop tasks found to animate")
             return false
         }
-        logV("Animating mixed minimize transition task#%d", minimizeChange.taskInfo?.taskId)
+        logV("Animating mixed minimize transition tasks: %s", animatingTasks)
+
         val shouldDispatchAnimation =
             if (Flags.desktopMinimizeLastTaskBugfix()) {
                 // We never exit Desktop mode by minimizing a task
@@ -725,12 +730,12 @@ class DesktopMixedTransitionHandler(
         ) : PendingMixedTransition()
 
         /**
-         * A task is minimizing. This should be used for task going to back and some closing cases
-         * with back navigation.
+         * A list of tasks is minimizing. This should be used for task going to back and some
+         * closing cases with back navigation.
          */
         data class Minimize(
             override val transition: IBinder,
-            val minimizingTask: Int,
+            val minimizingTasks: List<Int>,
             val isLastTask: Boolean,
         ) : PendingMixedTransition()
 
