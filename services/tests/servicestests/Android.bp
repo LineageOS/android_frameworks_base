@@ -42,7 +42,6 @@ android_test {
         "CtsVirtualDeviceCommonLib",
         "ShortcutManagerTestUtils",
         "TestParameterInjector",
-        "a11ychecker",
         "aatf",
         "accessibility_protos_lite",
         "android.credentials.flags-aconfig-java",
