@@ -620,6 +620,9 @@ java_library {
         "framework-non-updatable-unbundled-impl-libs",
         "framework-updatable-stubs-module_libs_api",
     ],
+    exported_static_libs: [
+        "framework-minus-apex",
+    ],
     sdk_version: "core_platform",
     apex_available: ["//apex_available:platform"],
 }
