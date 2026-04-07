@@ -40,6 +40,8 @@ import android.hardware.tv.mediaquality.SoundStyle;
 import android.hardware.tv.mediaquality.StreamStatus;
 import android.hardware.tv.mediaquality.ThreeDMode;
 import android.hardware.tv.mediaquality.VendorParamCapability;
+import android.media.quality.DolbyAudioProcessingCapabilities;
+import android.media.quality.DolbyAudioProcessingSettings;
 import android.media.quality.EqualizerBand;
 import android.media.quality.EqualizerCapabilities;
 import android.media.quality.EqualizerSettings;
@@ -2857,6 +2859,74 @@ public final class MediaQualityUtils {
         }
 
         return halDetail;
+    }
+
+    /**
+     * Converts HAL DolbyAudioProcessingCapabilities to framework DolbyAudioProcessingCapabilities.
+     */
+    public static DolbyAudioProcessingCapabilities
+            convertToFrameworkDolbyAudioProcessingCapabilities(
+                android.hardware.tv.mediaquality.DolbyAudioProcessingCapabilities halCaps) {
+        if (halCaps == null) {
+            return null;
+        }
+
+        DolbyAudioProcessingCapabilities frameworkCaps = new DolbyAudioProcessingCapabilities();
+
+        if (halCaps.supportedSoundModes != null) {
+            frameworkCaps.supportedSoundModes = new int[halCaps.supportedSoundModes.length];
+            for (int i = 0; i < halCaps.supportedSoundModes.length; i++) {
+                frameworkCaps.supportedSoundModes[i] = (int) halCaps.supportedSoundModes[i];
+            }
+        } else {
+            frameworkCaps.supportedSoundModes = new int[0];
+        }
+
+        frameworkCaps.isVolumeLevelerSupported = halCaps.isVolumeLevelerSupported;
+        frameworkCaps.isSurroundVirtualizerSupported = halCaps.isSurroundVirtualizerSupported;
+        frameworkCaps.isAtmosSupported = halCaps.isDolbyAtmosSupported;
+
+        return frameworkCaps;
+    }
+
+    /**
+     * Converts HAL DolbyAudioProcessing to framework DolbyAudioProcessingSettings.
+     */
+    public static DolbyAudioProcessingSettings convertToFrameworkDolbyAudioProcessingSettings(
+            android.hardware.tv.mediaquality.DolbyAudioProcessing halSettings) {
+        if (halSettings == null) {
+            return null;
+        }
+
+        DolbyAudioProcessingSettings settings = new DolbyAudioProcessingSettings();
+        settings.soundMode = halSettings.soundMode;
+        settings.isVolumeLevelerEnabled = halSettings.volumeLeveler;
+        settings.isSurroundVirtualizerEnabled = halSettings.surroundVirtualizer;
+        settings.isAtmosEnabled = halSettings.dolbyAtmos;
+
+        return settings;
+    }
+
+    /**
+     * Converts framework DolbyAudioProcessingSettings to HAL DolbyAudioProcessing.
+     */
+    public static android.hardware.tv.mediaquality.DolbyAudioProcessing
+            convertToHalDolbyAudioProcessing(
+                DolbyAudioProcessingSettings frameworkSettings) {
+        if (frameworkSettings == null) {
+            return null;
+        }
+
+        android.hardware.tv.mediaquality.DolbyAudioProcessing halSettings =
+                new android.hardware.tv.mediaquality.DolbyAudioProcessing();
+
+        halSettings.soundMode = (byte) frameworkSettings.soundMode;
+
+        halSettings.volumeLeveler = frameworkSettings.isVolumeLevelerEnabled;
+        halSettings.surroundVirtualizer = frameworkSettings.isSurroundVirtualizerEnabled;
+        halSettings.dolbyAtmos = frameworkSettings.isAtmosEnabled;
+
+        return halSettings;
     }
 
     /**
