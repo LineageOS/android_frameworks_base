@@ -341,7 +341,7 @@ public class DisplayManagerServiceTest {
                         Handler handler, DisplayAdapter.Listener displayAdapterListener,
                         DisplayManagerFlags flags,
                         DisplayNotificationManager displayNotificationManager,
-                        boolean stableEdidsFlag, ModeRequestManager modeRequestManager) {
+                        ModeRequestManager modeRequestManager) {
                     return new LocalDisplayAdapter(syncRoot, context, handler,
                             displayAdapterListener, flags,
                             mMockedDisplayNotificationManager,
@@ -351,7 +351,7 @@ public class DisplayManagerServiceTest {
                                         getSurfaceControlProxy() {
                                     return mSurfaceControlProxy;
                                 }
-                            }, stableEdidsFlag, modeRequestManager);
+                            }, modeRequestManager);
                 }
 
                 @Override
@@ -398,8 +398,8 @@ public class DisplayManagerServiceTest {
         LocalDisplayAdapter getLocalDisplayAdapter(SyncRoot syncRoot, Context context,
                 Handler handler, DisplayAdapter.Listener displayAdapterListener,
                 DisplayManagerFlags flags,
-                DisplayNotificationManager displayNotificationManager, boolean stableEdidsFlag,
-                                                   ModeRequestManager modeRequestManager) {
+                DisplayNotificationManager displayNotificationManager,
+                ModeRequestManager modeRequestManager) {
             return new LocalDisplayAdapter(
                     syncRoot,
                     context,
@@ -412,7 +412,7 @@ public class DisplayManagerServiceTest {
                         public LocalDisplayAdapter.SurfaceControlProxy getSurfaceControlProxy() {
                             return mSurfaceControlProxy;
                         }
-                    }, false, modeRequestManager);
+                    }, modeRequestManager);
         }
 
         @Override

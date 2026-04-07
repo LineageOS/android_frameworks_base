@@ -106,29 +106,27 @@ final class LocalDisplayAdapter extends DisplayAdapter {
     private boolean mEvenDimmerEnabled = false;
     private ColorDisplayService.ColorDisplayServiceInternal mCdsi;
     private Spline mNitsToEvenDimmerStrength;
-    private final boolean mStableEdidsFlag;
     private final ModeRequestManager mModeRequestManager;
 
     // Called with SyncRoot lock held.
     LocalDisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context,
             Handler handler, Listener listener, DisplayManagerFlags flags,
-            DisplayNotificationManager displayNotificationManager, boolean stableEdidsFlag,
+            DisplayNotificationManager displayNotificationManager,
                         ModeRequestManager modeRequestManager) {
         this(syncRoot, context, handler, listener, flags, displayNotificationManager,
-                new Injector(), stableEdidsFlag, modeRequestManager);
+                new Injector(), modeRequestManager);
     }
 
     @VisibleForTesting
     LocalDisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context, Handler handler,
             Listener listener, DisplayManagerFlags flags,
             DisplayNotificationManager displayNotificationManager,
-            Injector injector, boolean stableEdidsFlag, ModeRequestManager modeRequestManager) {
+            Injector injector, ModeRequestManager modeRequestManager) {
         super(syncRoot, context, handler, listener, TAG, flags);
         mDisplayNotificationManager = displayNotificationManager;
         mInjector = injector;
         mSurfaceControlProxy = mInjector.getSurfaceControlProxy();
         mIsBootDisplayModeSupported = mSurfaceControlProxy.getBootDisplayModeSupport();
-        mStableEdidsFlag = stableEdidsFlag;
         mModeRequestManager = modeRequestManager;
     }
 
@@ -797,7 +795,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                 mInfo.committedState = mCommittedState;
                 mInfo.uniqueId = getUniqueId();
                 final DisplayAddress displayAddress = DisplayAddress.fromPhysicalDisplayId(
-                        mPhysicalDisplayId, mPort, mStableEdidsFlag);
+                        mPhysicalDisplayId, mPort);
                 mInfo.address = displayAddress;
                 mInfo.densityDpi = getLogicalDensity();
                 mInfo.xDpi = mActiveSfDisplayMode.xDpi;
@@ -1440,7 +1438,6 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             pw.println("mEvenDimmerEnabled=" + mEvenDimmerEnabled);
             pw.println("mEvenDimmerStrength=" + mEvenDimmerStrength);
             pw.println("mNitsToEvenDimmerStrength=" + mNitsToEvenDimmerStrength);
-            pw.println("mStableEdidsFlag=" + mStableEdidsFlag);
         }
 
         private int findSfDisplayModeIdLocked(Display.Mode mode, int modeGroup) {

@@ -54,7 +54,7 @@ public class DeviceStateToLayoutMapTest {
 
         Mockito.when(mDisplayIdProducerMock.getId(false)).thenReturn(1);
 
-        setupDeviceStateToLayoutMap(getContent(), /* stableEdidsFlag= */ false);
+        setupDeviceStateToLayoutMap(getContent());
     }
 
     //////////////////
@@ -74,7 +74,8 @@ public class DeviceStateToLayoutMapTest {
         createNonDefaultDisplay(testLayout, 786L, /* enabled= */ false, /* group= */ "group2",
                 /* leadDisplayAddress= */ null);
         createNonDefaultDisplay(testLayout, 1092L, /* enabled= */ true, /* group= */ null,
-                DisplayAddress.fromPhysicalDisplayId(78910L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 78910L, /* port= */ (int) (78910L & 0xFF)));
         testLayout.postProcessLocked();
 
         assertEquals(testLayout, configLayout);
@@ -138,14 +139,18 @@ public class DeviceStateToLayoutMapTest {
         Layout configLayout = mDeviceStateToLayoutMap.get(99);
 
         Layout testLayout = new Layout();
-        testLayout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(345L),
+        testLayout.createDisplayLocked(
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 345L, /* port= */ (int) (345L & 0xFF)),
                 /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
                 mDisplayIdProducerMock,  Layout.Display.POSITION_FRONT,
                 /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ "brightness1",
                 /* refreshRateZoneId= */ "zone1",
                 /* refreshRateThermalThrottlingMapId= */ "rr1",
                 /* powerThrottlingMapId= */ "power1");
-        testLayout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(678L),
+        testLayout.createDisplayLocked(
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 678L, /* port= */(int) (678L & 0xFF)),
                 /* isDefault= */ false, /* isEnabled= */ false, /* displayGroupName= */ "group1",
                 mDisplayIdProducerMock, Layout.Display.POSITION_REAR,
                 /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ "brightness2",
@@ -163,14 +168,19 @@ public class DeviceStateToLayoutMapTest {
         createNonDefaultDisplay(layout, 111L, /* enabled= */ true, /* group= */ null,
                 /* leadDisplayAddress= */ null);
         createNonDefaultDisplay(layout, 222L, /* enabled= */ true, /* group= */ null,
-                DisplayAddress.fromPhysicalDisplayId(111L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 111L, /* port= */ (int) (111L & 0xFF)));
 
         layout.postProcessLocked();
 
         com.android.server.display.layout.Layout.Display display111 =
-                layout.getByAddress(DisplayAddress.fromPhysicalDisplayId(111));
+                layout.getByAddress(
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 111L, /* port= */ (int) (111L & 0xFF)));
         com.android.server.display.layout.Layout.Display display222 =
-                layout.getByAddress(DisplayAddress.fromPhysicalDisplayId(222));
+                layout.getByAddress(
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 222L, /* port= */ (int) (222L & 0xFF)));
         assertEquals(display111.getLeadDisplayId(), layout.NO_LEAD_DISPLAY);
         assertEquals(display222.getLeadDisplayId(), display111.getLogicalDisplayId());
     }
@@ -183,7 +193,10 @@ public class DeviceStateToLayoutMapTest {
         layout.postProcessLocked();
 
         com.android.server.display.layout.Layout.Display display =
-                layout.getByAddress(DisplayAddress.fromPhysicalDisplayId(123456));
+                layout.getByAddress(
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 123456L,
+                                /* port= */ (int) (123456L & 0xFF)));
         assertEquals(display.getLeadDisplayId(), layout.NO_LEAD_DISPLAY);
     }
 
@@ -196,7 +209,9 @@ public class DeviceStateToLayoutMapTest {
         layout.postProcessLocked();
 
         com.android.server.display.layout.Layout.Display display =
-                layout.getByAddress(DisplayAddress.fromPhysicalDisplayId(222));
+                layout.getByAddress(
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 222L, /* port= */ (int) (222L & 0xFF)));
         assertEquals(display.getLeadDisplayId(), layout.NO_LEAD_DISPLAY);
     }
 
@@ -207,13 +222,16 @@ public class DeviceStateToLayoutMapTest {
         assertThrows("Expected Layout to throw IllegalArgumentException when the display points out"
                 + " itself as a lead display",
                 IllegalArgumentException.class,
-                () -> layout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(123L),
-                    /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
-                    mDisplayIdProducerMock,  Layout.Display.POSITION_FRONT,
-                    DisplayAddress.fromPhysicalDisplayId(123L),
-                    /* brightnessThrottlingMapId= */ null, /* refreshRateZoneId= */ null,
-                    /* refreshRateThermalThrottlingMapId= */ null,
-                    /* powerThrottlingMapId= */ null));
+                () -> layout.createDisplayLocked(
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 123L, /* port= */ (int) (123L & 0xFF)),
+                        /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
+                        mDisplayIdProducerMock,  Layout.Display.POSITION_FRONT,
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 123L, /* port= */ (int) (123L & 0xFF)),
+                        /* brightnessThrottlingMapId= */ null, /* refreshRateZoneId= */ null,
+                        /* refreshRateThermalThrottlingMapId= */ null,
+                        /* powerThrottlingMapId= */ null));
     }
 
     @Test
@@ -223,20 +241,24 @@ public class DeviceStateToLayoutMapTest {
         assertThrows("Expected Layout to throw IllegalArgumentException when the default display "
                 + "has a lead display",
                 IllegalArgumentException.class,
-                () -> layout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(123L),
-                    /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
-                    mDisplayIdProducerMock,  Layout.Display.POSITION_FRONT,
-                    DisplayAddress.fromPhysicalDisplayId(987L),
-                    /* brightnessThrottlingMapId= */ null, /* refreshRateZoneId= */ null,
-                    /* refreshRateThermalThrottlingMapId= */ null,
-                    /* powerThrottlingMapId= */ null));
+                () -> layout.createDisplayLocked(
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 123L, /* port= */ (int) (123L & 0xFF)),
+                        /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
+                        mDisplayIdProducerMock,  Layout.Display.POSITION_FRONT,
+                        DisplayAddress.fromPhysicalDisplayId(
+                                /* physicalDisplayId= */ 987L, /* port= */ (int) (987L & 0xFF)),
+                        /* brightnessThrottlingMapId= */ null, /* refreshRateZoneId= */ null,
+                        /* refreshRateThermalThrottlingMapId= */ null,
+                        /* powerThrottlingMapId= */ null));
     }
 
     @Test
     public void testLeadDisplayAddress_notExistingLeadDisplayForNonDefaultDisplay() {
         Layout layout = new Layout();
         createNonDefaultDisplay(layout, 222L, /* enabled= */ true, /* group= */ null,
-                DisplayAddress.fromPhysicalDisplayId(111L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 111L, /* port= */ (int) (111L & 0xFF)));
 
         assertThrows("Expected Layout to throw IllegalArgumentException when a lead display doesn't"
                 + " exist", IllegalArgumentException.class, () -> layout.postProcessLocked());
@@ -248,7 +270,8 @@ public class DeviceStateToLayoutMapTest {
         createNonDefaultDisplay(layout, 111, /* enabled= */ true, /* group= */ "group1",
                 /* leadDisplayAddress= */ null);
         createNonDefaultDisplay(layout, 222L, /* enabled= */ true, /* group= */ "group2",
-                DisplayAddress.fromPhysicalDisplayId(111L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 111L, /* port= */ (int) (111L & 0xFF)));
 
         assertThrows("Expected Layout to throw IllegalArgumentException when pointing to a lead "
                 + "display in the different group",
@@ -259,11 +282,14 @@ public class DeviceStateToLayoutMapTest {
     public void testLeadDisplayAddress_cyclicLeadDisplay() {
         Layout layout = new Layout();
         createNonDefaultDisplay(layout, 111, /* enabled= */ true, /* group= */ null,
-                DisplayAddress.fromPhysicalDisplayId(222L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 222L, /* port= */ (int) (222L & 0xFF)));
         createNonDefaultDisplay(layout, 222L, /* enabled= */ true, /* group= */ null,
-                DisplayAddress.fromPhysicalDisplayId(333L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 333L, /* port= */ (int) (333L & 0xFF)));
         createNonDefaultDisplay(layout, 333L, /* enabled= */ true, /* group= */ null,
-                DisplayAddress.fromPhysicalDisplayId(222L));
+                DisplayAddress.fromPhysicalDisplayId(
+                        /* physicalDisplayId= */ 222L, /* port= */ (int) (222L & 0xFF)));
 
         assertThrows("Expected Layout to throw IllegalArgumentException when pointing to a lead "
                 + "display in the different group",
@@ -271,43 +297,15 @@ public class DeviceStateToLayoutMapTest {
     }
 
     @Test
-    public void testPortInLayout_readLayout() throws Exception {
-        final boolean stableEdidsFlag = false;
-        setupDeviceStateToLayoutMap(getPortOnlyOrAddressOnlyContent(), stableEdidsFlag);
+    public void testPortOrAddressOnlyInLayout_readLayout_stableEdids() throws Exception {
+        setupDeviceStateToLayoutMap(getPortOnlyOrAddressOnlyContent());
 
         Layout configLayout = mDeviceStateToLayoutMap.get(0);
 
         Layout testLayout = new Layout();
-        testLayout.createDisplayLocked(DisplayAddress.fromPortAndModel(123, null),
-                /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
-                mDisplayIdProducerMock,  Layout.Display.POSITION_UNKNOWN,
-                /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
-                /* refreshRateZoneId= */ null,
-                /* refreshRateThermalThrottlingMapId= */ null,
-                /* powerThrottlingMapId= */ null);
-        testLayout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(78910L),
-                /* isDefault= */ false, /* isEnabled= */ false, /* displayGroupName= */ null,
-                mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
-                /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
-                /* refreshRateZoneId= */ null,
-                /* refreshRateThermalThrottlingMapId= */ null,
-                /* powerThrottlingMapId= */ null);
-        testLayout.postProcessLocked();
-
-        assertEquals(testLayout, configLayout);
-    }
-
-    @Test
-    public void testPortOrAddressOnlyInLayout_readLayout_stableEdids() throws Exception {
-        final boolean stableEdidsFlag = true;
-        setupDeviceStateToLayoutMap(getPortOnlyOrAddressOnlyContent(), stableEdidsFlag);
-
-        Layout configLayout = mDeviceStateToLayoutMap.get(0);
-
-        Layout testLayout = new Layout(null, stableEdidsFlag);
         // this should be created from port only
         testLayout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(
-                123, 123, stableEdidsFlag),
+                123, 123),
                 /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
                 mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
                 /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
@@ -317,7 +315,7 @@ public class DeviceStateToLayoutMapTest {
 
         // this should be created from address only
         testLayout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(
-                78910L, 78910 & 0xFF, stableEdidsFlag),
+                78910L, (int) (78910 & 0xFF)),
                 /* isDefault= */ false, /* isEnabled= */ false, /* displayGroupName= */ null,
                 mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
                 /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
@@ -332,15 +330,12 @@ public class DeviceStateToLayoutMapTest {
 
     @Test
     public void testPortAndAddressInLayout_readLayout_stableEdids() throws Exception {
-        final boolean stableEdidsFlag = true;
-
-        setupDeviceStateToLayoutMap(getPortAndAddressContent(), stableEdidsFlag);
+        setupDeviceStateToLayoutMap(getPortAndAddressContent());
         Layout configLayout = mDeviceStateToLayoutMap.get(0);
 
-        Layout testLayout = new Layout(null, stableEdidsFlag);
+        Layout testLayout = new Layout();
         testLayout.createDisplayLocked(
-                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 456, /* port= */ 123,
-                        stableEdidsFlag),
+                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 456, /* port= */ 123),
                 /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
                 mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
                 /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
@@ -348,8 +343,7 @@ public class DeviceStateToLayoutMapTest {
                 /* refreshRateThermalThrottlingMapId= */ null,
                 /* powerThrottlingMapId= */ null);
         testLayout.createDisplayLocked(
-                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 12, /* port= */ 789,
-                        stableEdidsFlag),
+                DisplayAddress.fromPhysicalDisplayId(12, 789),
                 /* isDefault= */ false, /* isEnabled= */ false, /* displayGroupName= */ null,
                 mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
                 /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
@@ -363,16 +357,13 @@ public class DeviceStateToLayoutMapTest {
 
     @Test
     public void testLeadDisplayAddress_portIsCorrect() throws IOException {
-        final boolean stableEdidsFlag = true;
-
-        setupDeviceStateToLayoutMap(getPortAndAddressAndLeadContent(), stableEdidsFlag);
+        setupDeviceStateToLayoutMap(getPortAndAddressAndLeadContent());
         Layout configLayout = mDeviceStateToLayoutMap.get(0);
 
         DisplayAddress leadDisplayAddress =
-                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 456, /* port= */ 123,
-                        stableEdidsFlag);
+                DisplayAddress.fromPhysicalDisplayId(456, 123);
 
-        Layout testLayout = new Layout(null, stableEdidsFlag);
+        Layout testLayout = new Layout();
         testLayout.createDisplayLocked(leadDisplayAddress,
                 /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
                 mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
@@ -381,8 +372,7 @@ public class DeviceStateToLayoutMapTest {
                 /* refreshRateThermalThrottlingMapId= */ null,
                 /* powerThrottlingMapId= */ null);
         testLayout.createDisplayLocked(
-                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 12, /* port= */ 789,
-                        stableEdidsFlag),
+                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 12, /* port= */ 789),
                 /* isDefault= */ false, /* isEnabled= */ false, /* displayGroupName= */ null,
                 mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
                 leadDisplayAddress, /* brightnessThrottlingMapId= */ null,
@@ -422,13 +412,15 @@ public class DeviceStateToLayoutMapTest {
     ////////////////////
 
     private void createDefaultDisplay(Layout layout, long id) {
-        layout.createDefaultDisplayLocked(DisplayAddress.fromPhysicalDisplayId(id),
+        layout.createDefaultDisplayLocked(
+                DisplayAddress.fromPhysicalDisplayId(id, (int) (id & 0xFF)),
                 mDisplayIdProducerMock);
     }
 
     private void createNonDefaultDisplay(Layout layout, long id, boolean enabled, String group,
             DisplayAddress leadDisplayAddress) {
-        layout.createDisplayLocked(DisplayAddress.fromPhysicalDisplayId(id), /* isDefault= */ false,
+        layout.createDisplayLocked(
+                DisplayAddress.fromPhysicalDisplayId(id, (int) (id & 0xFF)), /* isDefault= */ false,
                 enabled, group, mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
                 leadDisplayAddress, /* brightnessThrottlingMapId= */ null,
                 /* refreshRateZoneId= */ null,
@@ -436,12 +428,12 @@ public class DeviceStateToLayoutMapTest {
                 /* powerThrottlingMapId= */ null);
     }
 
-    private void setupDeviceStateToLayoutMap(String content, boolean stableEdidsFlag)
+    private void setupDeviceStateToLayoutMap(String content)
             throws IOException {
         Path tempFile = Files.createTempFile("device_state_layout_map", ".tmp");
         Files.write(tempFile, content.getBytes(StandardCharsets.UTF_8));
         mDeviceStateToLayoutMap = new DeviceStateToLayoutMap(mDisplayIdProducerMock,
-                tempFile.toFile(), stableEdidsFlag);
+                tempFile.toFile());
     }
 
     private String getPortOnlyOrAddressOnlyContent() {

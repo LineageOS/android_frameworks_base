@@ -30,7 +30,6 @@ private const val BITWISE_PORT = 0x12 and 0xFF
 class DisplayAddressTest {
 
     enum class MatchInternalDisplays(
-        val edidsFlag: Boolean,
         val physicalDisplayId1: Long,
         val port1: Int,
         val physicalDisplayId2: Long,
@@ -38,70 +37,32 @@ class DisplayAddressTest {
         val matches: Boolean
     ) {
         STABLE_PHYSICAL_MATCH(
-            true, 123L, 12, 123L, 99, true
+            123L, 12, 123L, 99, true
         ),
         STABLE_PHYSICAL_NO_MATCH(
-            true, 123L, 12, 456L, 12, false
-        ),
-        MODEL_MISMATCH(
-            false,
-            physicalDisplayId1 = (BITWISE_PORT or 0x0100).toLong(),
-            port1 = BITWISE_PORT,
-            physicalDisplayId2 = (BITWISE_PORT or 0x1000).toLong(),
-            port2 = BITWISE_PORT,
-            false
-        ),
-    }
-
-    enum class MatchInternalDisplaysNoPort(
-        val edidsFlag: Boolean,
-        val physicalDisplayId1: Long,
-        val physicalDisplayId2: Long,
-        val matches: Boolean
-    ) {
-        PHYSICAL_MATCH(
-            false, 123L, 123L, true
-        ),
-        PHYSICAL_NO_MATCH(
-            false, 123L, 456L, false
-        ),
-    }
-
-    @Test
-    fun testMatchInternalDisplays_physicalMatch(
-        @TestParameter testCase: MatchInternalDisplaysNoPort
-    ) {
-        val address1 = DisplayAddress.fromPhysicalDisplayId(testCase.physicalDisplayId1)
-        val address2 = DisplayAddress.fromPhysicalDisplayId(testCase.physicalDisplayId2)
-
-        assertEquals(
-            testCase.matches,
-            DisplayAddress.matchInternalDisplays(address1, address2, testCase.edidsFlag)
+            123L, 12, 456L, 12, false
         )
     }
 
-
     @Test
-    fun testMatchInternalDisplays_stableEdidsFlagTrue_stablePhysicalMatch(
+    fun testMatchInternalDisplays_stablePhysicalMatch(
         @TestParameter testCase: MatchInternalDisplays
     ) {
         val address1 = DisplayAddress.fromPhysicalDisplayId(
-            testCase.physicalDisplayId1, testCase.port1, testCase.edidsFlag
+            testCase.physicalDisplayId1, testCase.port1
         )
         val address2 = DisplayAddress.fromPhysicalDisplayId(
-            testCase.physicalDisplayId2, testCase.port2, testCase.edidsFlag
+            testCase.physicalDisplayId2, testCase.port2
         )
 
         assertEquals(
             testCase.matches,
-            DisplayAddress.matchInternalDisplays(address1, address2, testCase.edidsFlag)
+            DisplayAddress.matchInternalDisplays(address1, address2)
         )
     }
 
     @Test
-    fun testMatchInternalDisplays_stableEdidsFlagTrue_typeMismatch() {
-        val stableEdidsFlag = true
-
+    fun testMatchInternalDisplays_typeMismatch() {
         val physicalDisplayId1 = 123L
         // Creates Physical
         val address1 = DisplayAddress.fromPhysicalDisplayId(physicalDisplayId1)
@@ -110,51 +71,25 @@ class DisplayAddressTest {
         val port2 = 2
         // Creates StablePhysical
         val address2 =
-            DisplayAddress.fromPhysicalDisplayId(physicalDisplayId2, port2, stableEdidsFlag)
+            DisplayAddress.fromPhysicalDisplayId(physicalDisplayId2, port2)
 
-        assertFalse(DisplayAddress.matchInternalDisplays(address1, address2, stableEdidsFlag))
+        assertFalse(DisplayAddress.matchInternalDisplays(address1, address2))
     }
 
-    @Test
-    fun testMatchInternalDisplays_stableEdidsFlagFalse_portMatch() {
-        val stableEdidsFlag = false
-
-        // same ports; different addresses.
-        val port1 = (0x12 and 0xFF).toInt()
-        val model1 = null
-        val address1 = DisplayAddress.fromPortAndModel(port1, model1)
-
-        val port2 = (0x12 and 0xFF).toInt()
-        val model2 = null
-        val address2 = DisplayAddress.fromPortAndModel(port2, model2)
-
-        assertTrue(DisplayAddress.matchInternalDisplays(address1, address2, stableEdidsFlag))
-    }
 
     @Test
-    fun testFromPhysicalDisplayId_stableEdidsTrue() {
-        val stableEdidsFlag = true
+    fun testFromPhysicalDisplayId() {
         val physicalDisplayId = 123L
         val port = 12
-        val address = DisplayAddress.fromPhysicalDisplayId(physicalDisplayId, port, stableEdidsFlag)
+        val address = DisplayAddress.fromPhysicalDisplayId(physicalDisplayId, port)
 
         assertTrue(address is DisplayAddress.StablePhysical)
     }
 
     @Test
-    fun testFromPhysicalDisplayId_stableEdidsFalse() {
-        val stableEdidsFlag = false
-        val physicalDisplayId = 123L
-        val port = 12
-        val address = DisplayAddress.fromPhysicalDisplayId(physicalDisplayId, port, stableEdidsFlag)
-
-        assertTrue(address is DisplayAddress.Physical)
-    }
-
-    @Test
     fun testStablePhysical_isParcelable() {
         val originalAddress =
-            DisplayAddress.fromPhysicalDisplayId(123L, 45, true) as DisplayAddress.StablePhysical
+            DisplayAddress.fromPhysicalDisplayId(123L, 45) as DisplayAddress.StablePhysical
 
         val parcel = Parcel.obtain()
         originalAddress.writeToParcel(parcel, 0)

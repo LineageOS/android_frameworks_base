@@ -102,7 +102,7 @@ public class LogicalDisplayTest {
         PropertyInvalidatedCache.disableForTestMode();
 
         mDeviceRepo = new DisplayDeviceRepository(new DisplayManagerService.SyncRoot(),
-                createInMemoryPersistentDataStore(), /* stableEdidsFlag= */ true);
+                createInMemoryPersistentDataStore());
         mDeviceRepo.onDisplayDeviceEvent(mDisplayDevice, DisplayAdapter.DISPLAY_DEVICE_EVENT_ADDED);
         mLogicalDisplay.updateLocked(mDeviceRepo);
     }

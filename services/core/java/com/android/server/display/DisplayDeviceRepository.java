@@ -66,19 +66,16 @@ class DisplayDeviceRepository implements DisplayAdapter.Listener {
     private final SyncRoot mSyncRoot;
 
     private final PersistentDataStoreDelegate mPersistentDataStore;
-    private final boolean mStableEdidsFlag;
 
     /**
      * @param syncRoot            The global lock for DisplayManager related objects.
      * @param persistentDataStore Settings data store from {@link DisplayManagerService}.
-     * @param stableEdidsFlag     Flag for whether stable edids feature is enabled.
      *
      */
     DisplayDeviceRepository(@NonNull SyncRoot syncRoot,
-            @NonNull PersistentDataStoreDelegate persistentDataStore, boolean stableEdidsFlag) {
+            @NonNull PersistentDataStoreDelegate persistentDataStore) {
         mSyncRoot = syncRoot;
         mPersistentDataStore = persistentDataStore;
-        mStableEdidsFlag = stableEdidsFlag;
     }
 
     public void addListener(@NonNull Listener listener) {
@@ -139,7 +136,7 @@ class DisplayDeviceRepository implements DisplayAdapter.Listener {
             final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
 
             if (address.equals(info.address) || DisplayAddress.matchInternalDisplays(address,
-                    info.address, mStableEdidsFlag)) {
+                    info.address)) {
                 return device;
             }
         }
