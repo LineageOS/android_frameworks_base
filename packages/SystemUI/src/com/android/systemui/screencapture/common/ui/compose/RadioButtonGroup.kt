@@ -34,7 +34,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -96,7 +100,10 @@ fun RadioButtonGroup(
     require(items.count { it.isSelected } == 1) { "Only one button item must be selected." }
 
     Row(
-        modifier = modifier,
+        modifier =
+            modifier.semantics {
+                collectionInfo = CollectionInfo(rowCount = 1, columnCount = items.size)
+            },
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         items.fastForEachIndexed { index, item ->
@@ -111,6 +118,7 @@ fun RadioButtonGroup(
                 val radioButton: @Composable () -> Unit = {
                     SelectableRadioButton(
                         item = item,
+                        index = index,
                         colors = colors,
                         shapes = shapes,
                         modifier = item.modifier,
@@ -130,6 +138,7 @@ fun RadioButtonGroup(
 @Composable
 private fun SelectableRadioButton(
     item: RadioButtonGroupItem,
+    index: Int,
     colors: ToggleButtonColors,
     shapes: ToggleButtonShapes,
     modifier: Modifier = Modifier,
@@ -144,6 +153,13 @@ private fun SelectableRadioButton(
         modifier =
             modifier.semantics(mergeDescendants = true) {
                 this.role = Role.RadioButton
+                this.collectionItemInfo =
+                    CollectionItemInfo(
+                        rowIndex = 0,
+                        rowSpan = 1,
+                        columnIndex = index,
+                        columnSpan = 1,
+                    )
                 this.onClick(label = actionLabel, action = null)
                 this.selected = item.isSelected
                 item.contentDescription
