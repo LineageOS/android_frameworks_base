@@ -19,7 +19,6 @@ package com.android.server.display;
 import static android.hardware.devicestate.DeviceState.PROPERTY_EMULATED_ONLY;
 import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY;
 import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY;
-import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED;
 import static android.hardware.devicestate.DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED;
 import static android.hardware.devicestate.DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_CLOSED;
 import static android.hardware.devicestate.DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_OPEN;
@@ -770,7 +769,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     && isInteractive
                     && isBootCompleted
                     && !((!Flags.changeDefaultDisplayLidClosed() || pendingState.hasProperty(
-                    PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED))
+                    PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY))
                     && mFoldSettingProvider.shouldStayAwakeOnFold());
         } else {
             return currentState.getIdentifier()
@@ -1523,7 +1522,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      */
     private boolean shouldStayAwakeOnFold(DeviceState pendingState) {
         return (!Flags.changeDefaultDisplayLidClosed() || pendingState.hasProperty(
-                PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED))
+                PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY))
                 && (mFoldSettingProvider.shouldStayAwakeOnFold()
                 || mFoldSettingProvider.shouldSelectiveStayAwakeOnFold());
     }
