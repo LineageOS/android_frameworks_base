@@ -54,9 +54,6 @@ import java.util.Set;
 /**
  * A thread-safe component of {@link InputManagerService} responsible for managing pre-defined input
  * gestures and custom gestures defined by other system components using Input APIs.
- *
- * TODO(b/365064144): Add implementation to persist data.
- *
  */
 final class InputGestureManager {
     private static final String TAG = "InputGestureManager";
