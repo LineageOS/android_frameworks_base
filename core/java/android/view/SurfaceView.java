@@ -1554,7 +1554,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     syncBufferTransactionCallback = new SyncBufferTransactionCallback();
                     mBlastBufferQueue.syncNextTransaction(
                             false /* acquireSingleBuffer */,
-                            syncBufferTransactionCallback::onTransactionReady);
+                            syncBufferTransactionCallback);
                 }
 
                 final boolean realSizeChanged = performSurfaceTransaction(viewRoot, translator,
@@ -1740,7 +1740,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         }
     }
 
-    private static class SyncBufferTransactionCallback {
+    private static class SyncBufferTransactionCallback
+            extends android.gui.ITransactionReadyCallback.Stub {
         private final CountDownLatch mCountDownLatch = new CountDownLatch(1);
         private Transaction mTransaction;
 
@@ -1752,7 +1753,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             return mTransaction;
         }
 
-        void onTransactionReady(Transaction t) {
+        @Override
+        public void onTransactionReady(Transaction t) {
             mTransaction = t;
             mCountDownLatch.countDown();
         }
@@ -2709,7 +2711,14 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @hide
      */
     public void syncNextFrame(Consumer<Transaction> t) {
-        mBlastBufferQueue.syncNextTransaction(t);
+        mBlastBufferQueue.syncNextTransaction(
+                true /* acquireSingleBuffer */,
+                new android.gui.ITransactionReadyCallback.Stub() {
+                    @Override
+                    public void onTransactionReady(Transaction transaction) {
+                        t.accept(transaction);
+                    }
+                });
     }
 
     /**

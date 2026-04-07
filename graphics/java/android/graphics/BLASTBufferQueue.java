@@ -18,10 +18,13 @@ package android.graphics;
 
 import android.annotation.NonNull;
 import android.gui.ITransactionHangCallback;
+import android.gui.ITransactionReadyCallback;
 import android.os.IBinder;
+import android.os.Parcel;
 import android.view.Surface;
 import android.view.SurfaceControl;
 
+import java.lang.ref.Reference;
 import java.util.function.Consumer;
 
 /**
@@ -36,7 +39,7 @@ public final class BLASTBufferQueue {
     private static native void nativeDestroy(long ptr);
     private static native Surface nativeGetSurface(long ptr, boolean includeSurfaceControlHandle);
     private static native boolean nativeSyncNextTransaction(long ptr,
-            Consumer<SurfaceControl.Transaction> callback, boolean acquireSingleBuffer);
+            ITransactionReadyCallback callback, boolean acquireSingleBuffer);
     private static native void nativeStopContinuousSyncTransaction(long ptr);
     private static native void nativeClearSyncTransaction(long ptr);
     private static native void nativeUpdate(long ptr, long surfaceControl, long width, long height,
@@ -56,6 +59,7 @@ public final class BLASTBufferQueue {
 
     private static native void nativeSetCornerRadiiCallback(
             long ptr, CornerRadiiCallback callback);
+    private static native IBinder nativeGetIBinder(long nativeObject);
 
     public interface WaitForBufferReleaseCallback {
         /**
@@ -104,29 +108,37 @@ public final class BLASTBufferQueue {
 
     /**
      * Send a callback that accepts a transaction to BBQ. BBQ will acquire buffers into the a
-     * transaction it created and will eventually send the transaction into the callback
-     * when it is ready.
+     * transaction it created and will eventually send the transaction into the callback when it is
+     * ready.
+     *
      * @param callback The callback invoked when the buffer has been added to the transaction. The
-     *                 callback will contain the transaction with the buffer.
+     *     callback will contain the transaction with the buffer.
      * @param acquireSingleBuffer If true, only acquire a single buffer when processing frames. The
-     *                            callback will be cleared once a single buffer has been
-     *                            acquired. If false, continue to acquire all buffers into the
-     *                            transaction until stopContinuousSyncTransaction is called.
+     *     callback will be cleared once a single buffer has been acquired. If false, continue to
+     *     acquire all buffers into the transaction until stopContinuousSyncTransaction is called.
      */
-    public boolean syncNextTransaction(boolean acquireSingleBuffer,
-            @NonNull Consumer<SurfaceControl.Transaction> callback) {
+    public boolean syncNextTransaction(
+            boolean acquireSingleBuffer, @NonNull ITransactionReadyCallback callback) {
         return nativeSyncNextTransaction(mNativeObject, callback, acquireSingleBuffer);
     }
 
     /**
      * Send a callback that accepts a transaction to BBQ. BBQ will acquire buffers into the a
-     * transaction it created and will eventually send the transaction into the callback
-     * when it is ready.
+     * transaction it created and will eventually send the transaction into the callback when it is
+     * ready.
+     *
      * @param callback The callback invoked when the buffer has been added to the transaction. The
-     *                 callback will contain the transaction with the buffer.
+     *     callback will contain the transaction with the buffer.
      */
     public boolean syncNextTransaction(@NonNull Consumer<SurfaceControl.Transaction> callback) {
-        return syncNextTransaction(true /* acquireSingleBuffer */, callback);
+        ITransactionReadyCallback transactionReadyCallback =
+                new ITransactionReadyCallback.Stub() {
+                    @Override
+                    public void onTransactionReady(SurfaceControl.Transaction transaction) {
+                        callback.accept(transaction);
+                    }
+                };
+        return syncNextTransaction(true /* acquireSingleBuffer */, transactionReadyCallback);
     }
 
     /**
@@ -240,5 +252,19 @@ public final class BLASTBufferQueue {
      */
     public void setCornerRadiiCallback(CornerRadiiCallback callback) {
         nativeSetCornerRadiiCallback(mNativeObject, callback);
+    }
+
+    public android.gui.IBLASTBufferQueue getIBlastBufferQueue() {
+        try {
+            IBinder binder = nativeGetIBinder(mNativeObject);
+            if (binder == null) {
+                return null;
+            }
+            return android.gui.IBLASTBufferQueue.Stub.asInterface(binder);
+        } finally {
+            // Hold a reference to prevent the finalizer from running before the native method
+            // is complete (see https://errorprone.info/bugpattern/UnsafeFinalization)
+            Reference.reachabilityFence(this);
+        }
     }
 }

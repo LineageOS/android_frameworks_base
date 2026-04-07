@@ -5892,7 +5892,12 @@ public final class SurfaceControl implements Parcelable {
             }
         }
 
-        private void readFromParcel(Parcel in) {
+        /**
+         * This needs to be public for Transaction to be used as a parameter in an AIDL interface
+         *
+         * @hide
+         */
+        public void readFromParcel(Parcel in) {
             mNativeObject = 0;
             if (in.readInt() != 0) {
                 mNativeObject = nativeReadTransactionFromParcel(in);
