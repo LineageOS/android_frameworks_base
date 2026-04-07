@@ -17,6 +17,7 @@
 package com.android.server.devicepolicy
 
 import android.app.admin.DevicePolicyManager
+import android.app.admin.BooleanPolicyValue
 import android.app.admin.IntegerPolicyValue
 import android.app.admin.ListOfStringPolicyValue
 import android.app.admin.NoArgsPolicyKey
@@ -588,6 +589,26 @@ class DevicePolicyEngineTest {
 
         assertThat(resolvedPolicy).isEqualTo(listValue.value)
     }
+
+    @Test
+    fun persistentPolicyStorage_shouldPersistGenericPolicy() {
+        val someUserId = 100
+        val policyValue = BooleanPolicyValue(true)
+        val policyDefinition =
+            PolicyDefinition.PACKAGE_UNINSTALL_BLOCKED("my.package.name")
+        ensurePolicyIsSetLocally(policyDefinition, policyValue, someUserId)
+
+        resetDevicePolicyEngine()
+
+        val resolvedPolicy =
+            devicePolicyEngine.getResolvedPolicy(
+                policyDefinition,
+                someUserId,
+            )
+
+        assertThat(resolvedPolicy).isEqualTo(policyValue.value)
+    }
+
 
     @Test
     fun setOrRemoveLocalPolicy_withValue_setsPolicy() {
