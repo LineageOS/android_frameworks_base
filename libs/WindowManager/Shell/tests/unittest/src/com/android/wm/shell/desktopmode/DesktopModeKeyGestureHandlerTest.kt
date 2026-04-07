@@ -51,6 +51,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -104,6 +105,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     private val shellController = mock<ShellController>()
     private val accessibilityManager = mock<AccessibilityManager>()
     private val keyguardManager = mock<android.app.KeyguardManager>()
+    private val desktopHomeScreenPeekController = mock<DesktopHomeScreenPeekController>()
 
     private lateinit var desktopModeKeyGestureHandler: DesktopModeKeyGestureHandler
     private lateinit var keyGestureEventHandler: KeyGestureEventHandler
@@ -177,6 +179,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 accessibilityManager,
                 shellController,
                 keyguardManager,
+                desktopHomeScreenPeekController,
             )
     }
 
@@ -560,6 +563,34 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 userId = any(),
                 transitionSource = any(),
             )
+    }
+
+    @Test
+    fun keyGestureTogglePeek_peeking_shouldUnpeek() {
+        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopHomeScreenPeekController).unpeek()
+    }
+
+    @Test
+    fun keyGestureTogglePeek_notPeeking_shouldPeek() {
+        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(false)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopHomeScreenPeekController).peek()
     }
 
     private fun setUpDesktopTask(

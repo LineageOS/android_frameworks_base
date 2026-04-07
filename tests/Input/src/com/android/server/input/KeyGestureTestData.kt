@@ -377,6 +377,14 @@ object KeyGestureTestData {
                 0,
                 intArrayOf(KeyGestureEvent.ACTION_GESTURE_COMPLETE),
             ),
+            KeyGestureData(
+                "META + V -> Toggle Peek",
+                intArrayOf(KeyEvent.KEYCODE_META_LEFT, KeyEvent.KEYCODE_V),
+                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK,
+                intArrayOf(KeyEvent.KEYCODE_V),
+                KeyEvent.META_META_ON,
+                intArrayOf(KeyGestureEvent.ACTION_GESTURE_COMPLETE),
+            ),
         )
 
     // All Key gestures that can be captured by the focused window (and should not happen in
@@ -854,10 +862,7 @@ object KeyGestureTestData {
             ),
             KeyGestureData(
                 "SHIFT + LANGUAGE_SWITCH -> Switch Language",
-                intArrayOf(
-                    KeyEvent.KEYCODE_SHIFT_LEFT,
-                    KeyEvent.KEYCODE_LANGUAGE_SWITCH,
-                ),
+                intArrayOf(KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_LANGUAGE_SWITCH),
                 KeyGestureEvent.KEY_GESTURE_TYPE_LANGUAGE_SWITCH,
                 intArrayOf(KeyEvent.KEYCODE_LANGUAGE_SWITCH),
                 KeyEvent.META_SHIFT_ON,
