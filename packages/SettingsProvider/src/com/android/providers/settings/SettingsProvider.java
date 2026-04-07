@@ -2456,7 +2456,7 @@ public class SettingsProvider extends ContentProvider {
         return mSettingsRegistry.getSettingsNamesLocked(settingsType, userId, deviceId);
     }
 
-    private static String getEffectiveValue(Setting setting,
+    private String getEffectiveValue(Setting setting,
             @Nullable ArrayMap<String, String> redactedSettingsMap) {
         if (setting == null || setting.isNull()) {
             return null;
@@ -2471,6 +2471,11 @@ public class SettingsProvider extends ContentProvider {
         }
 
         if (UserHandle.getAppId(Binder.getCallingUid()) < Process.FIRST_APPLICATION_UID) {
+            return setting.getValue();
+        }
+
+        ApplicationInfo ai = getCallingApplicationInfoOrThrow();
+        if (ai.isSystemApp() || ai.isSignedWithPlatformKey()) {
             return setting.getValue();
         }
 
@@ -3109,7 +3114,7 @@ public class SettingsProvider extends ContentProvider {
         throw new IllegalArgumentException("Invalid URI:" + uri);
     }
 
-    private static MatrixCursor packageSettingForQuery(Setting setting, String[] projection,
+    private MatrixCursor packageSettingForQuery(Setting setting, String[] projection,
             ArrayMap<String, String> redactedSettingsMap) {
         if (setting.isNull()) {
             return new MatrixCursor(projection, 0);
