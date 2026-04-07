@@ -121,7 +121,14 @@ constructor(
         interactor.setAccessibilityButtonTargetComponent(targetName)
     }
 
-    fun dismissDialog() {
+    suspend fun dismissDialog() {
+        if (_dialogType.value == DialogType.QUICK_ACCESS && Flags.quickAccessShortcutType()) {
+            coroutineScope {
+                launchTraced {
+                    interactor.disableAllShortcutTargetsForType(UserShortcutType.QUICK_ACCESS)
+                }
+            }
+        }
         _dialogType.value = DialogType.NONE
     }
 

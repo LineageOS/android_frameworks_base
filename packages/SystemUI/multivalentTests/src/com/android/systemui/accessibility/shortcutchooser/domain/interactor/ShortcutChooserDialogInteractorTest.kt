@@ -52,8 +52,10 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
+import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -449,6 +451,43 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
 
             verify(mockRepository)
                 .enableShortcutsForTargets(eq(true), eq(shortcutType), eq(setOf(targetName1)))
+        }
+
+    @Test
+    fun disableAllShortcutTargetsForType_disablesAssignedShortcuts() =
+        kosmos.runTest {
+            val shortcutType = UserShortcutType.QUICK_ACCESS
+            val targetName1 = "com.android.test/TestService1"
+            val targetName2 = "com.android.test/TestService2"
+            val targets =
+                listOf(
+                    createTargetModel(shortcutType, targetName1, isAssigned = true),
+                    createTargetModel(shortcutType, targetName2, isAssigned = true),
+                )
+            whenever(mockRepository.getSelectedAccessibilityTargetsInfo(shortcutType))
+                .thenReturn(targets)
+
+            underTest.disableAllShortcutTargetsForType(shortcutType)
+
+            verify(mockRepository)
+                .enableShortcutsForTargets(
+                    eq(false),
+                    eq(shortcutType),
+                    eq(setOf(targetName1, targetName2)),
+                )
+        }
+
+    @Test
+    fun disableAllShortcutTargetsForType_emptyTargets_doesNothing() =
+        kosmos.runTest {
+            val shortcutType = UserShortcutType.QUICK_ACCESS
+            whenever(mockRepository.getSelectedAccessibilityTargetsInfo(shortcutType))
+                .thenReturn(emptyList())
+
+            underTest.disableAllShortcutTargetsForType(shortcutType)
+
+            verify(mockRepository, never())
+                .enableShortcutsForTargets(anyBoolean(), anyInt(), any())
         }
 
     @Test

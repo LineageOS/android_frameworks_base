@@ -63,6 +63,7 @@ import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.domain.interactor.fakeHeadlessSystemUserMode
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -461,35 +462,49 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
-    fun createDialog_quickAccess_allTrustedShortcutsEnabled() = runTestAndDismiss {
-        val shortcutType = UserShortcutType.QUICK_ACCESS
+    fun createDialog_quickAccess_allTrustedShortcutsEnabled_dismissDialog_disablesAllShortcuts() =
+        runTestAndDismiss {
+            val shortcutType = UserShortcutType.QUICK_ACCESS
 
-        underTest.start()
+            underTest.start()
 
-        assertThat(
-                accessibilityShortcutsRepository
-                    .getSelectedAccessibilityTargetsInfo(shortcutType)
-                    .map { it.targetName }
-                    .toSet()
-            )
-            .isEmpty()
+            assertThat(
+                    accessibilityShortcutsRepository
+                        .getSelectedAccessibilityTargetsInfo(shortcutType)
+                        .map { it.targetName }
+                        .toSet()
+                )
+                .isEmpty()
 
-        sendIntentInMainThreadWaitForIdle(shortcutType)
+            sendIntentInMainThreadWaitForIdle(shortcutType)
 
-        assertThat(
-                accessibilityShortcutsRepository
-                    .getSelectedAccessibilityTargetsInfo(shortcutType)
-                    .map { it.targetName }
-                    .toSet()
-            )
-            .isEqualTo(
-                accessibilityShortcutsRepository
-                    .getAllAccessibilityTargetsInfo(shortcutType)
-                    .map { it.targetName }
-                    .toSet()
-                    .minus(setOf(UNTRUSTED_SERVICE_TARGET_NAME))
-            )
-    }
+            assertCurrentDialog(DialogType.QUICK_ACCESS)
+            assertThat(
+                    accessibilityShortcutsRepository
+                        .getSelectedAccessibilityTargetsInfo(shortcutType)
+                        .map { it.targetName }
+                        .toSet()
+                )
+                .isEqualTo(
+                    accessibilityShortcutsRepository
+                        .getAllAccessibilityTargetsInfo(shortcutType)
+                        .map { it.targetName }
+                        .toSet()
+                        .minus(setOf(UNTRUSTED_SERVICE_TARGET_NAME))
+                )
+
+            composeTestRule.onDoneButton().performScrollAndClick()
+            composeTestRule.waitForIdle()
+
+            assertCurrentDialog(DialogType.NONE)
+            assertThat(
+                    accessibilityShortcutsRepository
+                        .getSelectedAccessibilityTargetsInfo(shortcutType)
+                        .map { it.targetName }
+                        .toSet()
+                )
+                .isEmpty()
+        }
 
     @Test
     @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
@@ -819,7 +834,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
             throw e
         } finally {
             runOnMainThreadAndWaitForIdleSync {
-                viewModel.dismissDialog()
+                runBlocking { viewModel.dismissDialog() }
                 viewModel.dismissWarningDialog()
             }
             composeTestRule.waitForIdle()
