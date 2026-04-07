@@ -266,6 +266,15 @@ static void nativeSetWaitForBufferReleaseCallback(JNIEnv* env, jclass clazz, jlo
     }
 }
 
+static jobject nativeGetIBinder(JNIEnv* env, jclass clazz, jlong ptr) {
+    auto queue = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+    if (queue == nullptr) {
+        return nullptr;
+    }
+    sp<IBinder> binder = IInterface::asBinder(queue);
+    return android::javaObjectForIBinder(env, binder);
+}
+
 static const JNINativeMethod gMethods[] = {
         /* name, signature, funcPtr */
         // clang-format off
@@ -292,6 +301,7 @@ static const JNINativeMethod gMethods[] = {
         {"nativeSetCornerRadiiCallback",
          "(JLandroid/graphics/BLASTBufferQueue$CornerRadiiCallback;)V",
          (void*)nativeSetCornerRadiiCallback},
+        {"nativeGetIBinder", "(J)Landroid/os/IBinder;", (void*)nativeGetIBinder},
         // clang-format on
 };
 

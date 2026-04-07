@@ -24,6 +24,7 @@ import android.os.Parcel;
 import android.view.Surface;
 import android.view.SurfaceControl;
 
+import java.lang.ref.Reference;
 import java.util.function.Consumer;
 
 /**
@@ -58,6 +59,7 @@ public final class BLASTBufferQueue {
 
     private static native void nativeSetCornerRadiiCallback(
             long ptr, CornerRadiiCallback callback);
+    private static native IBinder nativeGetIBinder(long nativeObject);
 
     public interface WaitForBufferReleaseCallback {
         /**
@@ -250,5 +252,19 @@ public final class BLASTBufferQueue {
      */
     public void setCornerRadiiCallback(CornerRadiiCallback callback) {
         nativeSetCornerRadiiCallback(mNativeObject, callback);
+    }
+
+    public android.gui.IBLASTBufferQueue getIBlastBufferQueue() {
+        try {
+            IBinder binder = nativeGetIBinder(mNativeObject);
+            if (binder == null) {
+                return null;
+            }
+            return android.gui.IBLASTBufferQueue.Stub.asInterface(binder);
+        } finally {
+            // Hold a reference to prevent the finalizer from running before the native method
+            // is complete (see https://errorprone.info/bugpattern/UnsafeFinalization)
+            Reference.reachabilityFence(this);
+        }
     }
 }
