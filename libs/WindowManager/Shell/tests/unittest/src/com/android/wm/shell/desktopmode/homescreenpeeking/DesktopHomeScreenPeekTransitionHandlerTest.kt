@@ -22,6 +22,7 @@ import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.ComponentName
 import android.graphics.Rect
+import android.os.Handler
 import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
@@ -33,6 +34,9 @@ import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.ChangeBuilder
 import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
@@ -74,6 +78,8 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     private val transaction = mock<SurfaceControl.Transaction>()
     private val desktopWallpaperActivityTokenProvider =
         mock<DesktopWallpaperActivityTokenProvider>()
+    private val interactionJankMonitor = mock<InteractionJankMonitor>()
+    private val handler = mock<Handler>()
 
     private lateinit var peekTransitionHandler: DesktopHomeScreenPeekTransitionHandler
 
@@ -88,11 +94,14 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
 
         peekTransitionHandler =
             DesktopHomeScreenPeekTransitionHandler(
+                mContext,
                 desktopHomeScreenPeekState,
                 mainExecutor,
                 transitions,
                 transactionSupplier,
                 desktopWallpaperActivityTokenProvider,
+                interactionJankMonitor,
+                handler,
             )
     }
 
@@ -441,6 +450,56 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 eq(storedPeekedBounds.left.toFloat()),
                 eq(storedPeekedBounds.top.toFloat()),
             )
+    }
+
+    @Test
+    fun startAnimation_peek_interactionJankMonitor() {
+        val desktopTaskInfo = createDesktopTask(1)
+        val desktopChange =
+            createChange(desktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(desktopChange).build()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(true, WindowContainerTransaction())
+
+        peekTransitionHandler.startAnimation(
+            transition,
+            info,
+            mockTransaction(),
+            mockTransaction(),
+            mock(),
+        )
+        mainExecutor.flushAll()
+
+        verify(interactionJankMonitor).begin(any())
+        animatorTestRule.advanceTimeBy(TIME_MS)
+        verify(interactionJankMonitor).end(eq(CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK))
+    }
+
+    @Test
+    fun startAnimation_unpeek_interactionJankMonitor() {
+        val desktopTaskInfo = createDesktopTask(1)
+        val desktopChange =
+            createChange(desktopTaskInfo, Rect(50, 0, 150, 100), Rect(0, 0, 100, 100))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(desktopChange).build()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
+
+        peekTransitionHandler.startAnimation(
+            transition,
+            info,
+            mockTransaction(),
+            mockTransaction(),
+            mock(),
+        )
+        mainExecutor.flushAll()
+
+        verify(interactionJankMonitor).begin(any())
+        animatorTestRule.advanceTimeBy(TIME_MS)
+        verify(interactionJankMonitor).end(eq(CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK))
     }
 
     private fun mockTransaction(): SurfaceControl.Transaction {
