@@ -334,7 +334,7 @@ struct R {
 };
 
 template <typename T>
-uint32_t GetCompressionFlags(StringPiece str, T options) {
+uint32_t GetCompressionFlags(StringPiece str, const T& options) {
   if (options.do_not_compress_anything) {
     return 0;
   }
