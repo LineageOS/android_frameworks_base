@@ -376,8 +376,8 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
      * Notifies the system provider of a {@link MediaRoute2ProviderServiceProxy} update.
      *
      * <p>To be overridden so as to generate system media routes for {@link
-     * MediaRoute2ProviderService} routes that {@link MediaRoute2Info#supportsSystemMediaRouting()
-     * support system media routing}).
+     * MediaRoute2ProviderService} routes that {@link
+     * MediaRoute2Info#supportsPrivilegedRoutingTypes() support privileged routing}).
      *
      * @param serviceProxy The proxy of the service that updated its state.
      */
