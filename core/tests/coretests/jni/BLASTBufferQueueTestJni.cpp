@@ -29,17 +29,17 @@ class BLASTBufferQueueTestHelper {
 public:
     static sp<SurfaceControl> getSurfaceControl(const sp<BLASTBufferQueue>& bbq) {
         std::lock_guard lock(bbq->mMutex);
-        return bbq->mSurfaceControl;
+        return bbq->mState.surfaceControl;
     }
 
     static bool getUpdateDestinationFrame(const sp<BLASTBufferQueue>& bbq) {
         std::lock_guard lock(bbq->mMutex);
-        return bbq->mUpdateDestinationFrame;
+        return bbq->mState.updateDestinationFrame;
     }
 
     static bool hasTransactionReadyCallback(const sp<BLASTBufferQueue>& bbq) {
         std::lock_guard lock(bbq->mMutex);
-        return bbq->mTransactionReadyCallback != nullptr;
+        return bbq->mState.transactionReadyCallback != nullptr;
     }
 
     static bool transactionIsStaged(const sp<BLASTBufferQueue>& bbq) {
@@ -49,16 +49,16 @@ public:
 
     static void triggerTransactionHangCallback(const sp<BLASTBufferQueue>& bbq,
                                                const std::string& reason) {
-        if (bbq->mTransactionHangCallback) {
-             bbq->mTransactionHangCallback->onTransactionHang(String16(reason.c_str()));
+        if (bbq->mState.transactionHangCallback) {
+             bbq->mState.transactionHangCallback->onTransactionHang(String16(reason.c_str()));
         }
     }
 
     static void triggerTransactionReadyCallback(const sp<BLASTBufferQueue>& bbq,
                                                 const SurfaceComposerClient::Transaction& t) {
         std::lock_guard lock(bbq->mMutex);
-        if (bbq->mTransactionReadyCallback) {
-            bbq->mTransactionReadyCallback->onTransactionReady(t);
+        if (bbq->mState.transactionReadyCallback) {
+            bbq->mState.transactionReadyCallback->onTransactionReady(t);
         }
     }
 
