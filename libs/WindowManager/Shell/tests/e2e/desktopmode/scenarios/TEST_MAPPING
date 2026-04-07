@@ -651,6 +651,18 @@
       "keywords": [
         "desktop"
       ]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenPeekTest",
+      "keywords": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenUnpeekTest",
+      "keywords": [
+        "desktop"
+      ]
     }
   ]
 }

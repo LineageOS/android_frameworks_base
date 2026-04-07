@@ -907,3 +907,17 @@ test_module_config {
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.ime.AppMovesAboveImeTest"],
 }
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenPeekTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenPeekTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenUnpeekTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenUnpeekTest"],
+}
