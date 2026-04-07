@@ -67,12 +67,10 @@ public class HintInvalidationUnderstander implements Refiner {
 
     @Nullable
     @Override
-    public Set<Set<PublishedContextHint>> getInterestedHintClusters(
+    public Set<PublishedContextHint> getInterestedHintClusters(
             @NonNull Set<PublishedContextHint> allContextHints, @NonNull Set<UUID> seenIDs,
             boolean isFirstRun) {
-        final Set<PublishedContextHint> hints = HINT_FILTER.getInterestedHintClusters(
-                allContextHints, seenIDs);
-        return hints == null || hints.isEmpty() ? null : Set.of(hints);
+        return HINT_FILTER.getInterestedHintClusters(allContextHints, seenIDs);
     }
 
     @Override

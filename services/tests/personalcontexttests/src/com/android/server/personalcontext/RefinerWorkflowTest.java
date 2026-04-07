@@ -24,7 +24,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import static java.util.Collections.emptySet;
@@ -64,26 +63,7 @@ public class RefinerWorkflowTest {
         }).when(INLINE_EXECUTOR).execute(any());
     }
 
-    private static Refiner buildMockSeriesRefiner() {
-        Refiner refiner = mock(Refiner.class);
-
-        doAnswer(invocation -> {
-            final Set<PublishedContextHint> hints = invocation.getArgument(0, Set.class);
-            final Set<UUID> seenIds = invocation.getArgument(1, Set.class);
-            final Set<Set<PublishedContextHint>> result = new HashSet<>();
-            for (PublishedContextHint hint : hints) {
-                if (!seenIds.contains(hint.getContextHint().getHintId())) {
-                    result.add(Set.of(hint));
-                }
-            }
-            return result;
-        })
-                .when(refiner).getInterestedHintClusters(any(), any(), anyBoolean());
-
-        return refiner;
-    }
-
-    private static Refiner buildMockParallelRefiner() {
+    private static Refiner buildMockRefiner() {
         Refiner refiner = mock(Refiner.class);
 
         doAnswer(invocation -> {
@@ -98,7 +78,7 @@ public class RefinerWorkflowTest {
             if (result.isEmpty()) {
                 return emptySet();
             } else {
-                return Set.of(result);
+                return result;
             }
         })
                 .when(refiner).getInterestedHintClusters(any(), any(), anyBoolean());
@@ -139,7 +119,7 @@ public class RefinerWorkflowTest {
         final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
         final RefinerWorkflow.ComponentProvider provider =
                 mock(RefinerWorkflow.ComponentProvider.class);
-        final Refiner refiner = buildMockParallelRefiner();
+        final Refiner refiner = buildMockRefiner();
 
         doReturn(Set.of(refiner)).when(provider).getRefiners();
         doAnswer(invocation -> {
@@ -168,40 +148,6 @@ public class RefinerWorkflowTest {
     }
 
     @Test
-    public void testWorkflowWithSingleRefinerHintsInSeries() throws GeneralSecurityException {
-        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
-        final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
-        final RefinerWorkflow.ComponentProvider provider =
-                mock(RefinerWorkflow.ComponentProvider.class);
-        final Refiner refiner = buildMockSeriesRefiner();
-
-        doReturn(Set.of(refiner)).when(provider).getRefiners();
-        doAnswer(invocation -> {
-            invocation.getArgument(1, Consumer.class).accept(emptySet());
-            return null;
-        })
-                .when(refiner).refine(any(), any(), any());
-
-        RefinerWorkflow.start(
-                provider,
-                Set.of(
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build(),
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build()),
-                /* renderToken= */ emptySet(),
-                key,
-                listener,
-                INLINE_EXECUTOR,
-                mock(RefinerWorkflow.InsightConsumer.class));
-
-        verify(listener).onRefinerWorkflowStarted(anyLong(), any());
-        verify(listener, times(2)).onHintsSentToRefiner(anyLong(), any(), eq(refiner));
-        verify(listener).onRefinerWorkflowFinished(anyLong());
-        verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
-    }
-
-    @Test
     public void testWorkflowWithSeriesRefiners() throws GeneralSecurityException {
         final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
         final BundleHint hint1 = new BundleHint.Builder().build();
@@ -211,8 +157,8 @@ public class RefinerWorkflowTest {
         final RefinerWorkflow.ComponentProvider provider =
                 mock(RefinerWorkflow.ComponentProvider.class);
 
-        final Refiner refiner1 = buildMockParallelRefiner();
-        final Refiner refiner2 = mock(Refiner.class);
+        final Refiner refiner1 = buildMockRefiner();
+        final Refiner refiner2 = buildMockRefiner();
 
         doAnswer(invocation -> {
             final Set<ContextHint> hints = PublishedContextHint.unwrapInto(
@@ -228,17 +174,6 @@ public class RefinerWorkflowTest {
             return null;
         })
                 .when(refiner1).refine(any(), any(), any());
-
-        doAnswer(invocation -> {
-            final Set<PublishedContextHint> hints = invocation.getArgument(0, Set.class);
-            final Set<UUID> seenIds = invocation.getArgument(1, Set.class);
-            if (hints.size() == 2 && seenIds.isEmpty()) {
-                return Set.of(hints);
-            } else {
-                return null;
-            }
-        })
-                .when(refiner2).getInterestedHintClusters(any(), any(), anyBoolean());
 
         doAnswer(invocation -> {
             final Consumer<Set<ContextHint>> callback = invocation.getArgument(1, Consumer.class);
@@ -272,7 +207,7 @@ public class RefinerWorkflowTest {
         final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
         final RefinerWorkflow.ComponentProvider provider =
                 mock(RefinerWorkflow.ComponentProvider.class);
-        final Refiner refiner = buildMockParallelRefiner();
+        final Refiner refiner = buildMockRefiner();
 
         doReturn(Set.of(refiner)).when(provider).getRefiners();
 

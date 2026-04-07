@@ -279,20 +279,26 @@ public final class RefinerWorkflow {
 
         // Ask the refiner's filter for the clusters of hints that the refiner wants as input.
         // If this is null then we skip the refiner.
-        final Set<Set<PublishedContextHint>> interestedHintClusters =
+        final Set<PublishedContextHint> interestedHints =
                 refiner.getInterestedHintClusters(mAllHints, seenIds, isFirstRun);
+
+        // If the refiner isn't interested in any clusters, skip it.
+        if (interestedHints == null || interestedHints.isEmpty()) {
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG,
+                        TextUtils.formatSimple("  Refiner doesn't want any hints: %s", refiner));
+            }
+
+            return;
+        }
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, TextUtils.formatSimple(
-                    "  Refiner wants %s cluster(s) of hints: %s%s",
-                    interestedHintClusters != null ? interestedHintClusters.size() : 0,
-                    refiner,
-                    isFirstRun ? " (First run this flow)" : ""));
-        }
+                    "  Refiner wants %s hints: %s", interestedHints.size(), refiner));
 
-        // If the refiner isn't interested in any clusters, skip it.
-        if (interestedHintClusters == null || interestedHintClusters.isEmpty()) {
-            return;
+            for (PublishedContextHint hint : interestedHints) {
+                Slog.d(TAG, "    Hint: " + hint);
+            }
         }
 
         // Store the set of hint IDs seen by this refiner. This indicates that the refiner has
@@ -303,35 +309,22 @@ public final class RefinerWorkflow {
 
         // Add all of the interesting hints' IDs to the set of IDs this refiner has seen.
         synchronized (mSeenHintIds) {
-            for (Set<PublishedContextHint> hintCluster : interestedHintClusters) {
-                for (PublishedContextHint hint : hintCluster) {
-                    seenIds.add(hint.getContextHint().getHintId());
-                }
+            for (PublishedContextHint hint : interestedHints) {
+                seenIds.add(hint.getContextHint().getHintId());
             }
         }
 
-        // Actually run the refiner on each cluster of hints.
-        for (Set<PublishedContextHint> hintCluster : interestedHintClusters) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, TextUtils.formatSimple(
-                        "    Sending cluster of %s hints", hintCluster.size()));
-                for (PublishedContextHint hint : hintCluster) {
-                    Slog.d(TAG, "      Hint: " + hint);
-                }
-            }
+        // Report this batch to the listener.
+        mEventListener.onHintsSentToRefiner(mFlowId, interestedHints, refiner);
 
-            // Report this batch to the listener.
-            mEventListener.onHintsSentToRefiner(mFlowId, hintCluster, refiner);
+        // Keep track of this callback that we're waiting for.
+        final RefinerCallback callback =
+                new RefinerCallback(mFragileSelf, mFlowId, interestedHints, refiner, mExecutor);
 
-            // Keep track of this callback that we're waiting for.
-            final RefinerCallback callback =
-                    new RefinerCallback(mFragileSelf, mFlowId, hintCluster, refiner, mExecutor);
+        mPendingRefinerCallbacks.add(callback);
 
-            mPendingRefinerCallbacks.add(callback);
-
-            // Finally, actually call the refiner.
-            refiner.refine(hintCluster, callback, mInsightConsumer);
-        }
+        // Finally, actually call the refiner.
+        refiner.refine(interestedHints, callback, mInsightConsumer);
     }
 
     /**
