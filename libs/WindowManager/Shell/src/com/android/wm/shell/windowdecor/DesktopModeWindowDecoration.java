@@ -1695,8 +1695,9 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             final Rect taskBounds = mTaskInfo.configuration.windowConfiguration.getBounds();
             mManageWindowsMenu = new DesktopHeaderManageWindowsMenu(
                     mTaskInfo,
-                    /* x= */ taskBounds.left + mResult.mCaptionX,
-                    /* y= */ taskBounds.top + mResult.mCaptionY + mResult.mCaptionTopPadding,
+                    /* captionX= */ taskBounds.left + mResult.mCaptionX,
+                    /* captionY= */ taskBounds.top + mResult.mCaptionY + mResult.mCaptionTopPadding,
+                    /* captionWidth= */ mResult.mCaptionWidth,
                     mDisplayController,
                     mRootTaskDisplayAreaOrganizer,
                     mContext,

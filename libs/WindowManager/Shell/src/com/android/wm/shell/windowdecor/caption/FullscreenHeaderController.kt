@@ -524,11 +524,12 @@ class FullscreenHeaderController(
         manageWindowsMenu =
             DesktopHeaderManageWindowsMenu(
                 callerTaskInfo = taskInfo,
-                x = taskBounds.left + captionLayoutResult.captionX,
-                y =
+                captionX = taskBounds.left + captionLayoutResult.captionX,
+                captionY =
                     taskBounds.top +
                         captionLayoutResult.captionY +
                         captionLayoutResult.captionTopPadding,
+                captionWidth = captionLayoutResult.captionWidth,
                 displayController = displayController,
                 rootTdaOrganizer = rootTaskDisplayAreaOrganizer,
                 context = decorWindowContext,

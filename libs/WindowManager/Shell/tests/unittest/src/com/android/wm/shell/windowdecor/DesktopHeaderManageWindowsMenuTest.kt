@@ -25,6 +25,7 @@ import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
+import android.view.WindowManager
 import android.window.TaskSnapshot
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn
@@ -63,6 +64,7 @@ import org.mockito.quality.Strictness
 class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
 
     private val mockUserManager = mock<UserManager>()
+    private val mockWindowManager = mock<WindowManager>()
 
     private lateinit var mockitoSession: StaticMockitoSession
     private lateinit var userRepositories: DesktopUserRepositories
@@ -102,6 +104,8 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
             addDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
             setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
         }
+
+        mContext.addMockSystemService(WindowManager::class.java, mockWindowManager)
     }
 
     @After
@@ -145,7 +149,7 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
         try {
             menu = createMenu(task, snapshotList)
         } catch (e: NullPointerException) {
-            fail("Null snapshot should not have thrown null pointer exception")
+            fail("Null snapshot should not have thrown null pointer exception $e")
         }
     }
 
@@ -156,8 +160,9 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
         val menu =
             DesktopHeaderManageWindowsMenu(
                 callerTaskInfo = task,
-                x = 0,
-                y = 0,
+                captionX = 0,
+                captionY = 0,
+                captionWidth = 300,
                 displayController = mock(),
                 rootTdaOrganizer = mock(),
                 context = context,

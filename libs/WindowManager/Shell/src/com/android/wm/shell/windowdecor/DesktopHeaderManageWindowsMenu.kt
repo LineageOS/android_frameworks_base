@@ -18,17 +18,16 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
-import android.graphics.PixelFormat
 import android.graphics.Point
+import android.util.LayoutDirection
 import android.view.SurfaceControl
-import android.view.SurfaceControlViewHost
 import android.view.WindowInsets.Type.systemBars
 import android.view.WindowManager
-import android.view.WindowlessWindowManager
 import android.window.TaskConstants
 import android.window.TaskSnapshot
 import androidx.compose.ui.graphics.toArgb
 import com.android.internal.annotations.VisibleForTesting
+import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -44,8 +43,9 @@ import java.util.function.Supplier
  */
 class DesktopHeaderManageWindowsMenu(
     private val callerTaskInfo: RunningTaskInfo,
-    private val x: Int,
-    private val y: Int,
+    private val captionX: Int,
+    private val captionY: Int,
+    private val captionWidth: Int,
     private val displayController: DisplayController,
     private val rootTdaOrganizer: RootTaskDisplayAreaOrganizer,
     context: Context,
@@ -70,7 +70,21 @@ class DesktopHeaderManageWindowsMenu(
     }
 
     override fun addToContainer(menuView: ManageWindowsView) {
-        val menuPosition = Point(x, y)
+        val marginTop =
+            context.resources.getDimensionPixelSize(
+                R.dimen.desktop_mode_manage_windows_menu_margin_top
+            )
+        val marginStart =
+            context.resources.getDimensionPixelSize(
+                R.dimen.desktop_mode_manage_windows_menu_margin_start
+            )
+        val menuPosition =
+            if (context.resources.configuration.layoutDirection == LayoutDirection.RTL)
+                Point(
+                    captionX + captionWidth - menuView.menuWidth - marginStart,
+                    captionY + marginTop,
+                )
+            else Point(captionX + marginStart, captionY + marginTop)
         val flags =
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
@@ -104,34 +118,20 @@ class DesktopHeaderManageWindowsMenu(
         val builder = surfaceControlBuilderSupplier.get()
         rootTdaOrganizer.attachToDisplayArea(callerTaskInfo.displayId, builder)
         val leash = builder.setName("Manage Windows Menu").setContainerLayer().build()
-        val lp =
-            WindowManager.LayoutParams(
-                menuView.menuWidth,
-                menuView.scrollableMenuHeight,
-                WindowManager.LayoutParams.TYPE_APPLICATION,
-                flags,
-                PixelFormat.TRANSPARENT,
-            )
-        val windowManager =
-            WindowlessWindowManager(
-                callerTaskInfo.configuration,
-                leash,
-                null, // HostInputToken
-            )
-        val viewHost =
-            SurfaceControlViewHost(
-                context,
-                displayController.getDisplay(callerTaskInfo.displayId),
-                windowManager,
-                "MaximizeMenu",
-            )
-        menuView.let { viewHost.setView(it.scrollableMenuView, lp) }
-        val t = surfaceControlTransactionSupplier.get()
-        t.setLayer(leash, TaskConstants.TASK_CHILD_LAYER_FLOATING_MENU)
-            .setPosition(leash, position.x.toFloat(), position.y.toFloat())
-            .show(leash)
-        t.apply()
-        return AdditionalViewHostViewContainer(leash, viewHost, surfaceControlTransactionSupplier)
+        return AdditionalViewHostViewContainer.create(
+            context,
+            leash,
+            TaskConstants.TASK_CHILD_LAYER_FLOATING_MENU,
+            position.x,
+            position.y,
+            menuView.menuWidth,
+            menuView.scrollableMenuHeight,
+            flags,
+            displayController.getDisplay(callerTaskInfo.displayId),
+            menuView.scrollableMenuView,
+            surfaceControlTransactionSupplier,
+            "DesktopHeaderManageWindowsMenu",
+        )
     }
 
     override fun removeFromContainer() {
