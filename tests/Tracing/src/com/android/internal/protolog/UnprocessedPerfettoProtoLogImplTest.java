@@ -26,6 +26,8 @@ import android.tools.io.TraceType;
 import android.tools.traces.io.ResultReader;
 import android.tools.traces.monitors.PerfettoTraceMonitor;
 import android.tracing.perfetto.DataSourceParams;
+import android.tracing.perfetto.InitArguments;
+import android.tracing.perfetto.Producer;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -35,6 +37,7 @@ import com.android.internal.protolog.common.LogLevel;
 import com.google.common.truth.Truth;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -74,6 +77,7 @@ public class UnprocessedPerfettoProtoLogImplTest {
                                 DataSourceParams
                                         .PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_DROP)
                         .build();
+        Producer.init(InitArguments.DEFAULTS);
         sTestDataSource.register(params);
 
         sProtoLog = new UnprocessedPerfettoProtoLogImpl(sTestDataSource,
@@ -91,6 +95,13 @@ public class UnprocessedPerfettoProtoLogImplTest {
     @After
     public void tearDown() {
         ProtoLogImpl.setSingleInstance(null);
+    }
+
+    @AfterClass
+    public static void tearDownClass() {
+        if (sProtoLog != null) {
+            sProtoLog.disable();
+        }
     }
 
     @Test

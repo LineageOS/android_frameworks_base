@@ -31,6 +31,7 @@ import com.android.internal.protolog.common.IProtoLog;
 import com.android.internal.protolog.common.IProtoLogGroup;
 import com.android.internal.protolog.common.LogLevel;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -62,6 +63,16 @@ public class ProtoLogControllerTest {
     public void setUp() {
         mMockProtoLogInstance = new MockProtoLog();
         mController = new TestableProtoLogController(mMockProtoLogInstance);
+    }
+
+    @After
+    public void tearDown() {
+        if (mController != null) {
+            IProtoLog instance = mController.getProtoLogInstance();
+            if (instance instanceof PerfettoProtoLogImpl) {
+                ((PerfettoProtoLogImpl) instance).disable();
+            }
+        }
     }
 
     @Test

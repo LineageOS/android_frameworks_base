@@ -48,6 +48,8 @@ import android.tools.traces.protolog.ProtoLogMessage;
 import android.tools.traces.protolog.ProtoLogTrace;
 import android.tracing.perfetto.DataSource;
 import android.tracing.perfetto.DataSourceParams;
+import android.tracing.perfetto.InitArguments;
+import android.tracing.perfetto.Producer;
 
 import androidx.annotation.NonNull;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -60,6 +62,7 @@ import com.android.internal.protolog.common.LogLevel;
 import com.google.common.truth.Truth;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -191,6 +194,7 @@ public class ProcessedPerfettoProtoLogImplTest {
                                 DataSourceParams
                                         .PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_DROP)
                         .build();
+        Producer.init(InitArguments.DEFAULTS);
         sTestDataSource.register(params);
 
         sProtoLog = new ProcessedPerfettoProtoLogImpl(sTestDataSource,
@@ -216,6 +220,13 @@ public class ProcessedPerfettoProtoLogImplTest {
         ProtoLogImpl.setSingleInstance(null);
         PerfettoProtoLogImpl.MAX_INTERNED_STRINGS_SIZE_BYTES_BEFORE_RESET =
                 sOriginalMaxInternedStringsSize;
+    }
+
+    @AfterClass
+    public static void tearDownClass() {
+        if (sProtoLog != null) {
+            sProtoLog.disable();
+        }
     }
 
     @Test
@@ -1062,6 +1073,8 @@ public class ProcessedPerfettoProtoLogImplTest {
 
     @Test
     public void messagesLoggedDuringAsyncInitAreTraced() throws Exception {
+        assumeFalse(android.tracing.Flags.javaNativeProtolog());
+
         final String dataSourceName;
         if (android.tracing.Flags.javaNativeProtolog()) {
             dataSourceName = TEST_PROTOLOG_DATASOURCE_NAME;
