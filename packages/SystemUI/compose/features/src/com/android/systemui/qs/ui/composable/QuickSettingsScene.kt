@@ -74,6 +74,7 @@ import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -227,7 +228,7 @@ private fun ContentScope.QuickSettingsScene(
     Box(
         modifier
             .fillMaxSize()
-            .blur(with(LocalDensity.current) { animatedBlurRadiusPx.toDp() })
+            .blur { animatedBlurRadiusPx }
             .thenIf(onlyPunchHolesInThisScene) {
                 // Render the scene to an offscreen buffer so that BlendMode.DstOut only clears
                 // this scene (and not the one under it) during a scene transition.
