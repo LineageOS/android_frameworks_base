@@ -37,6 +37,7 @@ import android.window.TransitionInfo.FLAG_IS_WALLPAPER
 import android.window.TransitionInfo.FLAG_SHOW_WALLPAPER
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
@@ -52,6 +53,7 @@ import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskRepositionAnimationListener
+import dagger.Lazy
 
 /**
  * A controller that is responsible for managing [WINDOWING_LAYER_PINNED] layer that has PiP
@@ -63,7 +65,7 @@ import com.android.wm.shell.windowdecor.OnTaskRepositionAnimationListener
 class PinnedLayerController(
     shellInit: ShellInit,
     private val transitions: Transitions,
-    private val desktopState: ShellDesktopState,
+    private val shellDesktopState: ShellDesktopState,
     private val taskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val presentationController: PinnedLayerPresentationController,
@@ -288,7 +290,8 @@ class PinnedLayerController(
         val isPinned = isPinned(task.taskId)
         val isSameDisplay = task.displayId == displayId
         val isDisplayUnavailable = displayAreaInfo == null
-        val isDisplayEligibleTarget = desktopState.isEligibleWindowDropTarget(displayId)
+        val isDisplayEligibleTarget =
+            shellDesktopState.isEligibleWindowDropTarget(displayId, task.taskId)
         logD(
             "moveToDisplay: task=%d, displayId=%d, isPinned=%b, isSameDisplayRequest=%b, " +
                 "isDisplayUnavailable=%b, isDisplayEligibleDropTarget=%b",
@@ -491,7 +494,11 @@ class PinnedLayerController(
                 }
             }
         }
-        checkFullscreenTaskOpenedAndClosePinnedIfNeeded(info)
+
+        if (!Flags.enableInteractivePipFloatOverFullscreenBugfix()) {
+            // without bugfix pinned task is closed when fullscreen task appears
+            checkFullscreenTaskOpenedAndClosePinnedIfNeeded(info)
+        }
     }
 
     /**

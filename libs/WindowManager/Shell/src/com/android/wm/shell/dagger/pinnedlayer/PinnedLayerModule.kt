@@ -40,8 +40,10 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedWindowRepositionAnimationHan
 import com.android.wm.shell.pinnedlayer.phone.PinnedWindowRepositionAnimator
 import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import java.util.Optional
@@ -87,7 +89,7 @@ object PinnedLayerModule {
         transitions: Transitions,
         displayController: DisplayController,
         shellTaskOrganizer: ShellTaskOrganizer,
-        desktopState: ShellDesktopState,
+        shellDesktopState: ShellDesktopState,
         windowDragTransitionHandler: WindowDragTransitionHandler,
         windowRepositionAnimationHandler: PinnedWindowRepositionAnimationHandler,
         windowRepositionAnimator: PinnedWindowRepositionAnimator,
@@ -103,12 +105,12 @@ object PinnedLayerModule {
                     taskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
                     shellTaskOrganizer = shellTaskOrganizer,
                     presentationController =
-                        PinnedLayerPresentationController(context, displayController, desktopState),
+                        PinnedLayerPresentationController(context, displayController, shellDesktopState),
                     windowDragTransitionHandler = windowDragTransitionHandler,
                     windowRepositionAnimationHandler = windowRepositionAnimationHandler,
                     windowRepositionAnimator = windowRepositionAnimator,
                     transactionPool = transactionPool,
-                    desktopState = desktopState,
+                    shellDesktopState = shellDesktopState,
                     multiDisplayDragMoveIndicatorController =
                         multiDisplayDragMoveIndicatorController,
                 )

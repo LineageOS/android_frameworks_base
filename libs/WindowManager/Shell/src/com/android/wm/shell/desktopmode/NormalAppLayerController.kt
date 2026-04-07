@@ -21,6 +21,9 @@ import android.app.TaskInfo
 import android.app.TaskWindowingLayerRequestHandler.REMOTE_CALLBACK_RESULT_KEY
 import android.app.TaskWindowingLayerRequestHandler.RESULT_APPROVED
 import android.app.TaskWindowingLayerRequestHandler.RESULT_FAILED_BAD_STATE
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.os.IRemoteCallback
@@ -28,13 +31,14 @@ import android.os.RemoteException
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
+import com.android.window.flags.Flags
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.NormalAppLayerHandler.Companion.logE
 import com.android.wm.shell.desktopmode.NormalAppLayerHandler.Companion.logV
 import com.android.wm.shell.desktopmode.NormalAppLayerHandler.Companion.logW
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pinnedlayer.phone.isNotPinned
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.LAYER_SWITCH
-import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionObserver
@@ -53,7 +57,8 @@ class NormalAppLayerController(
     private val userRepositories: DesktopUserRepositories?,
     private val desktopTasksController: DesktopTasksController?,
     private val pinnedLayerController: PinnedLayerController,
-    private val desktopState: DesktopState,
+    private val desktopState: ShellDesktopState,
+    private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
 ) : TransitionObserver {
 
     private val activeTransitions = mutableMapOf<IBinder, MutableSet<ActiveTransition>>()
@@ -115,7 +120,7 @@ class NormalAppLayerController(
             val isDesktopModeSupportedOnDevice =
                 desktopTasksController != null && userRepositories != null
             if (isDesktopModeSupportedOnDevice) {
-                moveToDeskIfRequired(transition, taskInfo, wct)
+                moveToDeskOrFullscreenIfRequired(transition, taskInfo, wct)
             } else {
                 logE(
                     "Pinned task=%s only supported on Desktop. " +
@@ -136,10 +141,14 @@ class NormalAppLayerController(
     /**
      * Decorates a [wct] to move a given task to a desk if required.
      *
+     * If there's no active desk on the display and home is not interactive, a fallback to move task
+     * to fullscreen mode is performed. This helps in situations when e.g. a pinned task is floating
+     * over a fullscreen task and activating the desk is more complex and not supported yet.
+     *
      * Expects the device to support desktop mode, where [desktopTasksController] and
      * [userRepositories] are not null.
      */
-    private fun moveToDeskIfRequired(
+    private fun moveToDeskOrFullscreenIfRequired(
         transition: IBinder,
         taskInfo: RunningTaskInfo,
         wct: WindowContainerTransaction,
@@ -157,38 +166,60 @@ class NormalAppLayerController(
             isDesktopWindow,
         )
 
-        val isMovingToDesktop = isDesktopModeSupportedOnDisplay && !isDesktopWindow
-        if (isMovingToDesktop) {
-            val displayId = taskInfo.displayId
-            val deskId = desktopRepository.getActiveDeskId(displayId)
-            if (deskId != null) {
-                logV("Normal layer is an active desk with id=%d", deskId)
-                desktopTasksController!!.moveTaskToDesk(
-                    taskId = taskInfo.taskId,
-                    deskId = deskId,
-                    userId = taskInfo.userId,
-                    wct = wct,
-                    transitionSource = LAYER_SWITCH,
-                    targetTransition = transition,
-                )
-                if (taskInfo.isFocused) {
-                    // If task is focused, we need to propagate the reorder to parents to ensure
-                    // the focus is kept.
-                    wct.reorder(taskInfo.token, /* onTop= */ true, /* includingParents= */ true)
-                }
-            } else {
-                logV(
-                    "Couldn't find an active desk on displayId=%d for the normal layer " +
-                        "request. Trying to move to the default desk as a fallback.",
-                    displayId,
-                )
-                desktopTasksController!!.moveTaskToDefaultDeskAndActivate(
-                    taskId = taskInfo.taskId,
-                    wct = wct,
-                    transitionSource = LAYER_SWITCH,
-                    targetTransition = transition,
-                )
+        val canMoveToDesktop = isDesktopModeSupportedOnDisplay && !isDesktopWindow
+        val displayId = taskInfo.displayId
+        val deskId = desktopRepository.getActiveDeskId(displayId)
+
+        if (canMoveToDesktop && deskId != null) {
+            logV("Normal layer is an active desk with id=%d", deskId)
+            desktopTasksController!!.moveTaskToDesk(
+                taskId = taskInfo.taskId,
+                deskId = deskId,
+                userId = taskInfo.userId,
+                wct = wct,
+                transitionSource = LAYER_SWITCH,
+                targetTransition = transition,
+            )
+            if (taskInfo.isFocused) {
+                // If task is focused, we need to propagate the reorder to parents to ensure
+                // the focus is kept.
+                wct.reorder(taskInfo.token, /* onTop= */ true, /* includingParents= */ true)
             }
+        } else if (
+            Flags.allowDragAndDropWhenInteractiveBugfix() &&
+                Flags.enableInteractivePipFloatOverFullscreenBugfix() &&
+                !desktopState.isHomeOrDesktopWallpaperInteractive(displayId)
+        ) {
+            logV(
+                "Couldn't find an active desk on displayId=%d for the normal layer " +
+                    "request. Trying to move to fullscreen as a fallback.",
+                displayId,
+            )
+            rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)!!.let { tdaInfo ->
+                val tdaWindowingMode = tdaInfo.configuration.windowConfiguration.windowingMode
+                val targetWindowingMode =
+                    if (tdaWindowingMode == WINDOWING_MODE_FULLSCREEN) {
+                        // Display windowing is fullscreen, set to undefined and inherit it
+                        WINDOWING_MODE_UNDEFINED
+                    } else {
+                        WINDOWING_MODE_FULLSCREEN
+                    }
+                wct.setWindowingMode(taskInfo.token, targetWindowingMode)
+                wct.setBounds(taskInfo.token, Rect())
+                wct.reparent(taskInfo.token, tdaInfo.token, /* onTop= */ true)
+            }
+        } else if (canMoveToDesktop) {
+            logV(
+                "Couldn't find an active desk on displayId=%d for the normal layer " +
+                    "request. Trying to move to the default desk as a fallback.",
+                displayId,
+            )
+            desktopTasksController!!.moveTaskToDefaultDeskAndActivate(
+                taskId = taskInfo.taskId,
+                wct = wct,
+                transitionSource = LAYER_SWITCH,
+                targetTransition = transition,
+            )
         }
 
         if (isDesktopWindow) {

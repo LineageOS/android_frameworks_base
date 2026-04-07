@@ -18,7 +18,6 @@ package com.android.wm.shell.common
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.RectF
 import android.view.SurfaceControl
-import android.window.DesktopExperienceFlags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.ShellDesktopState
 
@@ -58,7 +57,8 @@ class MultiDisplayDragMoveIndicatorController(
         val startDisplayDpi =
             displayController.getDisplayLayout(startDisplayId)?.densityDpi() ?: return
         for (displayId in displayIds) {
-            val allowDropToDisplay = shellDesktopState.isEligibleWindowDropTarget(displayId)
+            val allowDropToDisplay =
+                shellDesktopState.isEligibleWindowDropTarget(displayId, taskInfo.taskId)
             if (!allowDropToDisplay) {
                 // No need to render indicators on displays that do not support desktop mode.
                 continue

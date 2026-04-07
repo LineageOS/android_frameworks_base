@@ -18,9 +18,12 @@ package com.android.wm.shell.desktopmode
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.transition.FocusTransitionObserver
+import dagger.Lazy
+import java.util.Optional
 
 class ShellDesktopStateImpl(
     private val desktopState: DesktopState,
@@ -28,6 +31,7 @@ class ShellDesktopStateImpl(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val shellController: ShellController,
     private val shellTaskOrganizer: ShellTaskOrganizer,
+    private val pinnedLayerController: Lazy<Optional<PinnedLayerController>>,
 ) : ShellDesktopState, DesktopState by desktopState {
     /** Checks if the given display has an active desktop session (i.e., running freeform tasks). */
     private fun isInDesktop(displayId: Int): Boolean =
@@ -58,9 +62,17 @@ class ShellDesktopStateImpl(
      * 1. It already has an active and interactive desktop session.
      * 2. It supports a desktop mode and the home or wallpaper tasks are interactive. 2.1. (Without
      *    a bugfix) It supports desktop mode and the home screen is currently focused.
+     * 3. For pinned tasks if display supports desktop mode (behind a flag).
      */
-    override fun isEligibleWindowDropTarget(displayId: Int): Boolean {
-        return if (Flags.allowDragAndDropWhenInteractiveBugfix()) {
+    override fun isEligibleWindowDropTarget(displayId: Int, taskId: Int): Boolean {
+        // TODO(b/493524961): Simplify the code during flag cleanup.
+        return if (
+            Flags.enableInteractivePipFloatOverFullscreenBugfix() &&
+                Flags.allowDragAndDropWhenInteractiveBugfix() &&
+                pinnedLayerController.get().map { it.isPinned(taskId) }.orElse(false)
+        ) {
+            isDesktopModeSupportedOnDisplay(displayId)
+        } else if (Flags.allowDragAndDropWhenInteractiveBugfix()) {
             isActiveDeskInteractive(displayId) ||
                 (isDesktopModeSupportedOnDisplay(displayId) &&
                     isHomeOrDesktopWallpaperInteractive(displayId))
@@ -68,6 +80,17 @@ class ShellDesktopStateImpl(
             isInDesktop(displayId) ||
                 (desktopState.isDesktopModeSupportedOnDisplay(displayId) &&
                     isHomeFocused(displayId))
+        }
+    }
+
+    override fun isHomeOrDesktopWallpaperInteractive(displayId: Int): Boolean {
+        if (!Flags.allowDragAndDropWhenInteractiveBugfix()) {
+            return false
+        }
+        val tasks = shellTaskOrganizer.getRunningTasks(displayId)
+        return tasks.any { task ->
+            (task.activityType == ACTIVITY_TYPE_HOME ||
+                DesktopWallpaperActivity.isWallpaperTask(task)) && task.isInteractive
         }
     }
 
@@ -79,13 +102,5 @@ class ShellDesktopStateImpl(
                 .getProfile(shellController.currentUserId)
                 .getActiveDeskId(displayId) ?: return false
         return shellTaskOrganizer.getRunningTaskInfo(deskTaskId)?.isInteractive ?: false
-    }
-
-    private fun isHomeOrDesktopWallpaperInteractive(displayId: Int): Boolean {
-        val tasks = shellTaskOrganizer.getRunningTasks(displayId)
-        return tasks.any { task ->
-            (task.activityType == ACTIVITY_TYPE_HOME ||
-                DesktopWallpaperActivity.isWallpaperTask(task)) && task.isInteractive
-        }
     }
 }

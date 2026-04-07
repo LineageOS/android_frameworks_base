@@ -19,15 +19,20 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.TaskWindowingLayerRequestHandler.REMOTE_CALLBACK_RESULT_KEY
 import android.app.TaskWindowingLayerRequestHandler.RESULT_APPROVED
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.os.IRemoteCallback
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
+import android.window.DisplayAreaInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
@@ -69,13 +74,17 @@ class NormalAppLayerControllerTest : ShellTestCase() {
     @Mock private lateinit var pinnedLayerController: PinnedLayerController
     @Mock private lateinit var desktopRepository: DesktopRepository
     @Mock private lateinit var callback: IRemoteCallback
+    @Mock private lateinit var rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer
     private lateinit var desktopState: FakeDesktopState
+    private lateinit var shellDesktopState: FakeShellDesktopState
 
     private lateinit var normalAppLayerController: NormalAppLayerController
 
     @Before
     fun setup() {
         desktopState = FakeDesktopState()
+        shellDesktopState = FakeShellDesktopState(desktopState)
+        shellDesktopState.homeOrDesktopWallpaperInteractive = true
         whenever(userRepositories.getProfile(USER_ID_0)).thenReturn(desktopRepository)
         normalAppLayerController = createController(desktopTasksController)
     }
@@ -204,6 +213,34 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         assertCallbackSuccess()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
+    fun moveTaskToNormalLayer_homeOrDesktopWallpaperNotInteractive_movesTaskToFullscreen() {
+        setupPinnedTask(TASK_ID_0, isPinned = true)
+        setupRootTaskDisplayAreaOrganizer(WINDOWING_MODE_FULLSCREEN)
+        setupDesktopModeSupportedOnDisplay(displayId = DISPLAY_ID_0, isSupported = true)
+        whenever(desktopRepository.isActiveTask(TASK_ID_0)).thenReturn(false)
+        whenever(desktopRepository.getActiveDeskId(DISPLAY_ID_0)).thenReturn(null)
+        shellDesktopState.homeOrDesktopWallpaperInteractive = false
+        val taskInfo = makeTaskInfo(TASK_ID_0, DISPLAY_ID_0, USER_ID_0)
+
+        val wct =
+            normalAppLayerController.moveTaskToNormalLayer(
+                TRANSITION_TOKEN,
+                taskInfo,
+                callback,
+            )
+
+
+        assertNotNull(wct)
+        // Inherit the windowing mode from the display.
+        assertTrue(wct.changes.any { it.value.windowingMode == WINDOWING_MODE_UNDEFINED })
+        assertTrue(
+            wct.changes.any { it.value.configuration?.windowConfiguration?.bounds == Rect() }
+        )
+        assertCallbackSuccess()
+    }
+
     private fun assertCallbackSuccess() {
         // Mock the system state where the task is not on pinned layer anymore.
         setupPinnedTask(TASK_ID_0, isPinned = false)
@@ -224,7 +261,8 @@ class NormalAppLayerControllerTest : ShellTestCase() {
             userRepositories,
             desktopTasksController,
             pinnedLayerController,
-            desktopState,
+            shellDesktopState,
+            rootTaskDisplayAreaOrganizer,
         )
     }
 
@@ -236,11 +274,19 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         desktopState.overrideDesktopModeSupportPerDisplay[displayId] = isSupported
     }
 
+    private fun setupRootTaskDisplayAreaOrganizer(windowingMode: Int) {
+        val tda = DisplayAreaInfo(MockToken().token(), DISPLAY_ID_0, 0)
+        tda.configuration.windowConfiguration.windowingMode = windowingMode
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DISPLAY_ID_0))
+            .thenReturn(tda)
+    }
+
     private fun makeTaskInfo(taskId: Int, displayId: Int, userId: Int): RunningTaskInfo {
         return RunningTaskInfo().apply {
             this.taskId = taskId
             this.displayId = displayId
             this.userId = userId
+            this.token = MockToken.token()
         }
     }
 

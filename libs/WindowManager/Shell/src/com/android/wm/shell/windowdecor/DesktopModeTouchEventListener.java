@@ -585,7 +585,7 @@ public class DesktopModeTouchEventListener
                 final int dragPointerIdx = e.findPointerIndex(mDragPointerId);
 
                 final boolean inDesktopModeDisplay = mShellDesktopState
-                        .isEligibleWindowDropTarget(e.getDisplayId());
+                        .isEligibleWindowDropTarget(e.getDisplayId(), taskInfo.taskId);
                 // TODO: b/418651425 - Use a more specific pointer icon when available.
                 final IBinder inputToken = v.getViewRootImpl() != null
                         ? v.getViewRootImpl().getInputToken() : null;

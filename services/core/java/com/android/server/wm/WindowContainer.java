@@ -1990,8 +1990,8 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
                 true /* traverseTopToBottom */);
     }
 
-    ActivityRecord getTopMostVisibleFreeformActivity() {
-        return getActivity(r -> r.isVisible() && r.inFreeformWindowingMode(),
+    ActivityRecord getTopMostVisibleNonAotFreeformActivity() {
+        return getActivity(r -> r.isVisible() && r.inFreeformWindowingMode() && !r.isAlwaysOnTop(),
                 true /* traverseTopToBottom */);
     }
 
