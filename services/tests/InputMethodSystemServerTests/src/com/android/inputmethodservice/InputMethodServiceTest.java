@@ -1211,7 +1211,7 @@ public class InputMethodServiceTest {
      */
     @Test
     public void testImeSwitcherMenu_showAndHideFromSystem() throws Exception {
-        // TODO: b/478352392 - Add test coverage.
+        // TODO: b/500268275 - Add test coverage.
     }
 
     /**
@@ -1220,7 +1220,7 @@ public class InputMethodServiceTest {
      */
     @Test
     public void testImeSwitcherMenu_toggleFromSystem() throws Exception {
-        // TODO: b/478352392 - Add test coverage.
+        // TODO: b/500268275 - Add test coverage.
     }
 
     static void setDeviceProvisioned(@NonNull Context context, boolean provisioned) {
