@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -144,6 +145,7 @@ private fun SelectableRadioButton(
             modifier.semantics(mergeDescendants = true) {
                 this.role = Role.RadioButton
                 this.onClick(label = actionLabel, action = null)
+                this.selected = item.isSelected
                 item.contentDescription
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { this.contentDescription = it }

@@ -65,22 +65,19 @@ fun PreShareToolbar(
         loadIcon(
             viewModel = shareScreenViewModel,
             resId = R.drawable.ic_screen_capture_tab,
-            contentDescription =
-                ContentDescription.Resource(R.string.screen_share_tab_sharing_title),
+            contentDescription = null,
         )
     val windowIcon by
         loadIcon(
             viewModel = shareScreenViewModel,
             resId = R.drawable.ic_screen_capture_window,
-            contentDescription =
-                ContentDescription.Resource(R.string.screen_share_app_window_sharing_title),
+            contentDescription = null,
         )
     val fullscreenIcon by
         loadIcon(
             viewModel = shareScreenViewModel,
             resId = R.drawable.ic_screen_capture_fullscreen,
-            contentDescription =
-                ContentDescription.Resource(R.string.screen_share_entire_screen_sharing_title),
+            contentDescription = null,
         )
     val shareTargetButtonItems = buildList {
         if (shareScreenViewModel.isAppContentSharingEnabled) {
@@ -89,16 +86,12 @@ fun PreShareToolbar(
                     icon = tabIcon,
                     modifier = Modifier.testTag("ShareTabOption"),
                     isSelected = tabSelected,
-                    stateDescription =
-                        stringResource(
-                            if (tabSelected) R.string.screen_share_a11y_tab_button_selected
-                            else R.string.screen_share_a11y_tab_button_unselected
-                        ),
                     onClick = {
                         shareScreenViewModel.setTargetViewModel(
                             ScreenCaptureTarget.AppContent(contentId = 0)
                         )
                     },
+                    contentDescription = stringResource(R.string.screen_share_tab_sharing_title),
                 )
             )
         }
@@ -108,16 +101,13 @@ fun PreShareToolbar(
                     icon = windowIcon,
                     modifier = Modifier.testTag("ShareAppWindowOption"),
                     isSelected = appSelected,
-                    stateDescription =
-                        stringResource(
-                            if (appSelected) R.string.screen_share_a11y_app_button_selected
-                            else R.string.screen_share_a11y_app_button_unselected
-                        ),
                     onClick = {
                         shareScreenViewModel.setTargetViewModel(
                             ScreenCaptureTarget.App(displayId = 0, taskId = 0)
                         )
                     },
+                    contentDescription =
+                        stringResource(R.string.screen_share_app_window_sharing_title),
                 )
             )
         }
@@ -127,17 +117,13 @@ fun PreShareToolbar(
                     icon = fullscreenIcon,
                     modifier = Modifier.testTag("ShareEntireScreenOption"),
                     isSelected = fullscreenSelected,
-                    stateDescription =
-                        stringResource(
-                            if (fullscreenSelected)
-                                R.string.screen_share_a11y_fullscreen_button_selected
-                            else R.string.screen_share_a11y_fullscreen_button_unselected
-                        ),
                     onClick = {
                         shareScreenViewModel.setTargetViewModel(
                             ScreenCaptureTarget.Fullscreen(displayId = 0)
                         )
                     },
+                    contentDescription =
+                        stringResource(R.string.screen_share_entire_screen_sharing_title),
                 )
             )
         }

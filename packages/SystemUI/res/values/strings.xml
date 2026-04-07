@@ -523,18 +523,6 @@
     <string name="screen_share_a11y_stopped_sharing_display">Stopped sharing display: <xliff:g id="display_name">%1$s</xliff:g>. Screen not shared with anyone.</string>
     <!-- Accessibility string for the close button in the pre-share UI [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_close_button">Close button. Press enter to close pre-share dialog.</string>
-    <!-- Accessibility string for the tab sharing button when unselected [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_tab_button_unselected">Tab sharing button. Not selected. Press enter to share tab.</string>
-    <!-- Accessibility string for the tab sharing button when selected [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_tab_button_selected">Sharing tab. Navigate to check available tabs.</string>
-    <!-- Accessibility string for the app sharing button when unselected [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_app_button_unselected">App sharing button. Not selected. Press enter to share app.</string>
-    <!-- Accessibility string for the app sharing button when selected [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_app_button_selected">Sharing app. Navigate to check available apps.</string>
-    <!-- Accessibility string for the fullscreen sharing button when unselected [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_fullscreen_button_unselected">Fullscreen button. Not selected. Press enter to share fullscreen.</string>
-    <!-- Accessibility string for the fullscreen sharing button when selected [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_fullscreen_button_selected">Sharing fullscreen. Navigate to check available displays.</string>
     <!-- Accessibility string for the share button when disabled [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_share_button_off">Share button. Off. Select app, tab, or display to share.</string>
     <!-- Accessibility string for the share button when enabled [CHAR LIMIT=NONE] -->
