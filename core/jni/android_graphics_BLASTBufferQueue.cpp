@@ -17,6 +17,8 @@
 #define LOG_TAG "BLASTBufferQueue"
 
 #include <android/gui/ITransactionHangCallback.h>
+#include <android/gui/ITransactionReadyCallback.h>
+#include <android_os_Parcel.h>
 #include <android_runtime/AndroidRuntime.h>
 #include <android_runtime/android_view_Surface.h>
 #include <android_util_Binder.h>
@@ -154,47 +156,18 @@ static jobject nativeGetSurface(JNIEnv* env, jclass clazz, jlong ptr,
                                                   queue->getSurface(includeSurfaceControlHandle));
 }
 
-class JGlobalRefHolder {
-public:
-    JGlobalRefHolder(JavaVM* vm, jobject object) : mVm(vm), mObject(object) {}
-
-    virtual ~JGlobalRefHolder() {
-        getenv(mVm)->DeleteGlobalRef(mObject);
-        mObject = nullptr;
-    }
-
-    jobject object() { return mObject; }
-    JavaVM* vm() { return mVm; }
-
-private:
-    JGlobalRefHolder(const JGlobalRefHolder&) = delete;
-    void operator=(const JGlobalRefHolder&) = delete;
-
-    JavaVM* mVm;
-    jobject mObject;
-};
-
 static bool nativeSyncNextTransaction(JNIEnv* env, jclass clazz, jlong ptr, jobject callback,
                                       jboolean acquireSingleBuffer) {
-    LOG_ALWAYS_FATAL_IF(!callback, "callback passed in to syncNextTransaction must not be NULL");
+    LOG_ALWAYS_FATAL_IF(callback == nullptr,
+                        "callback passed in to syncNextTransaction must not be NULL");
 
     auto queue = reinterpret_cast<BLASTBufferQueue*>(ptr);
-    JavaVM* vm = nullptr;
-    LOG_ALWAYS_FATAL_IF(env->GetJavaVM(&vm) != JNI_OK, "Unable to get Java VM");
-
-    auto globalCallbackRef = std::make_shared<JGlobalRefHolder>(vm, env->NewGlobalRef(callback));
-    return queue->syncNextTransaction(
-            [globalCallbackRef](SurfaceComposerClient::Transaction* t) {
-                JNIEnv* env = getenv(globalCallbackRef->vm());
-                ScopedLocalRef<jobject>
-                        transactionObject(env,
-                                          env->NewObject(gTransactionClassInfo.clazz,
-                                                         gTransactionClassInfo.ctor,
-                                                         reinterpret_cast<jlong>(t)));
-                env->CallVoidMethod(globalCallbackRef->object(), gTransactionConsumer.accept,
-                                    transactionObject.get());
-            },
-            acquireSingleBuffer);
+    sp<IBinder> binder = ibinderForJavaObject(env, callback);
+    if (binder == nullptr) {
+        return false;
+    }
+    auto aidlCallback = interface_cast<gui::ITransactionReadyCallback>(binder);
+    return queue->syncNextTransaction(aidlCallback, acquireSingleBuffer);
 }
 
 static void nativeStopContinuousSyncTransaction(JNIEnv* env, jclass clazz, jlong ptr) {
@@ -299,7 +272,8 @@ static const JNINativeMethod gMethods[] = {
         {"nativeCreate", "(Ljava/lang/String;Z)J", (void*)nativeCreate},
         {"nativeGetSurface", "(JZ)Landroid/view/Surface;", (void*)nativeGetSurface},
         {"nativeDestroy", "(J)V", (void*)nativeDestroy},
-        {"nativeSyncNextTransaction", "(JLjava/util/function/Consumer;Z)Z", (void*)nativeSyncNextTransaction},
+        {"nativeSyncNextTransaction", "(JLandroid/gui/ITransactionReadyCallback;Z)Z",
+         (void*)nativeSyncNextTransaction},
         {"nativeStopContinuousSyncTransaction", "(J)V", (void*)nativeStopContinuousSyncTransaction},
         {"nativeClearSyncTransaction", "(J)V", (void*)nativeClearSyncTransaction},
         {"nativeUpdate", "(JJJJI)V", (void*)nativeUpdate},

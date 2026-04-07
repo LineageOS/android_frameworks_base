@@ -2248,7 +2248,7 @@ static void nativeWriteTransactionToParcel(JNIEnv* env, jclass clazz, jlong nati
     SurfaceComposerClient::Transaction* const self =
             reinterpret_cast<SurfaceComposerClient::Transaction *>(nativeObject);
     if (self != nullptr) {
-        self->writeToParcel(parcel);
+        self->writeToParcelWithoutPresence(parcel);
     }
 }
 
@@ -2267,7 +2267,7 @@ static jlong nativeReadTransactionFromParcel(JNIEnv* env, jclass clazz, jobject 
         return 0;
     }
     std::unique_ptr<SurfaceComposerClient::Transaction> transaction =
-            SurfaceComposerClient::Transaction::createFromParcel(parcel);
+            SurfaceComposerClient::Transaction::createFromParcelWithoutPresence(parcel);
 
     return reinterpret_cast<jlong>(transaction.release());
 }

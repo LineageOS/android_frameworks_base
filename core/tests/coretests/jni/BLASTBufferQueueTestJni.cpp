@@ -16,6 +16,8 @@
 
 #include "jni.h"
 #include <android/gui/ITransactionHangCallback.h>
+#include <android/gui/ITransactionReadyCallback.h>
+
 #include <gui/BLASTBufferQueue.h>
 #include <gui/SurfaceComposerClient.h>
 #include <nativehelper/JNIHelp.h>
@@ -30,6 +32,14 @@ public:
              bbq->mTransactionHangCallback->onTransactionHang(String16(reason.c_str()));
         }
     }
+
+    static void triggerTransactionReadyCallback(const sp<BLASTBufferQueue>& bbq,
+                                                const SurfaceComposerClient::Transaction& t) {
+        std::lock_guard lock(bbq->mMutex);
+        if (bbq->mTransactionReadyCallback) {
+            bbq->mTransactionReadyCallback->onTransactionReady(t);
+        }
+    }
 };
 
 static void nativeTriggerTransactionHangCallback(JNIEnv* env, jclass, jlong ptr, jstring reason) {
@@ -39,6 +49,30 @@ static void nativeTriggerTransactionHangCallback(JNIEnv* env, jclass, jlong ptr,
     const char* reasonCStr = env->GetStringUTFChars(reason, nullptr);
     BLASTBufferQueueTestHelper::triggerTransactionHangCallback(bbq, reasonCStr);
     env->ReleaseStringUTFChars(reason, reasonCStr);
+}
+
+static void nativeTriggerTransactionReadyCallback(JNIEnv*, jclass, jlong ptr,
+                                                  jlong transactionPtr) {
+    sp<BLASTBufferQueue> bbq =
+            sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+    SurfaceComposerClient::Transaction* t =
+            reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionPtr);
+    BLASTBufferQueueTestHelper::triggerTransactionReadyCallback(bbq, *t);
+}
+
+class TestTransaction : public SurfaceComposerClient::Transaction {
+public:
+    bool isSame(const SurfaceComposerClient::Transaction& other) {
+        return mState == reinterpret_cast<const TestTransaction&>(other).mState;
+    }
+};
+
+static jboolean nativeTransactionsAreEqual(JNIEnv*, jclass, jlong t1Ptr, jlong t2Ptr) {
+    if (t1Ptr == 0 || t2Ptr == 0) return false;
+    TestTransaction* t1 = reinterpret_cast<TestTransaction*>(t1Ptr);
+    SurfaceComposerClient::Transaction* t2 =
+            reinterpret_cast<SurfaceComposerClient::Transaction*>(t2Ptr);
+    return t1->isSame(*t2);
 }
 
 extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
@@ -51,6 +85,9 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
     const JNINativeMethod methodTable[] = {
             {"nativeTriggerTransactionHangCallback", "(JLjava/lang/String;)V",
              (void*)nativeTriggerTransactionHangCallback},
+            {"nativeTriggerTransactionReadyCallback", "(JJ)V",
+             (void*)nativeTriggerTransactionReadyCallback},
+            {"nativeTransactionsAreEqual", "(JJ)Z", (void*)nativeTransactionsAreEqual},
     };
 
     jniRegisterNativeMethods(env, "android/graphics/BLASTBufferQueueTest", methodTable,

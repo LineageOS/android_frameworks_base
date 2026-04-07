@@ -21,6 +21,7 @@
 #include <SkSurface.h>
 
 #ifdef __ANDROID__
+#include <android/gui/BnTransactionReadyCallback.h>
 #include <gui/BLASTBufferQueue.h>
 #endif
 
@@ -89,7 +90,34 @@ public:
     bool syncNextTransaction(std::function<void(SurfaceComposerClient::Transaction*)> callback,
                              bool acquireSingleBuffer = true) override {
         if (mBLASTBufferQueue != nullptr) {
-            return mBLASTBufferQueue->syncNextTransaction(callback, acquireSingleBuffer);
+            class CallbackWrapper : public gui::BnTransactionReadyCallback {
+            public:
+                CallbackWrapper(std::function<void(SurfaceComposerClient::Transaction*)> callback)
+                        : mCallback(callback) {}
+
+                binder::Status onTransactionReady(
+                        const SurfaceComposerClient::Transaction& transaction) override {
+                    // Make a local mutable copy of the transaction to send to the client callback
+                    // This is sound from a mutability point of view because BBQ only ever calls
+                    // this callback with a transaction that is going to be dropped after the
+                    // callback anyway.
+                    //
+                    // While the raw pointer looks scary, the contract for this callback is that
+                    // the callee will take ownership of the native pointer and take responsibility
+                    // for eventually deleting it. In practice this involves passing the pointer
+                    // through JNI into a new Java SurfaceControl.Transaction, which will delete
+                    // it upon finalization.
+                    mCallback(new SurfaceComposerClient::Transaction(transaction));
+
+                    return binder::Status::ok();
+                }
+
+            private:
+                std::function<void(SurfaceComposerClient::Transaction*)> mCallback;
+            };
+
+            auto wrapper = sp<CallbackWrapper>::make(callback);
+            return mBLASTBufferQueue->syncNextTransaction(wrapper, acquireSingleBuffer);
         } else {
             return false;
         }
