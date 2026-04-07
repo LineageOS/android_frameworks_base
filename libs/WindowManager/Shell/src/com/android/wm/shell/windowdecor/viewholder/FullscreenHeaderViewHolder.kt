@@ -252,7 +252,7 @@ class FullscreenHeaderViewHolder(
                             )
                             windowDecorationActions.onToDesktop(
                                 currentTaskInfo.taskId,
-                                DesktopModeTransitionSource.APP_HANDLE_MENU_BUTTON,
+                                DesktopModeTransitionSource.FULLSCREEN_HEADER,
                             )
                         }
                     }
