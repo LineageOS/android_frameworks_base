@@ -47,7 +47,6 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -148,6 +147,8 @@ private class SwipeToExpandNotificationNode(
     var distanceThresholdPx: Float,
 ) : DelegatingNode(), PointerInputModifierNode {
 
+    private var animating: Boolean = false
+
     private val pointerInputNode =
         delegate(SuspendingPointerInputModifierNode { swipeToExpandPointerInput() })
 
@@ -188,15 +189,18 @@ private class SwipeToExpandNotificationNode(
 
     private suspend fun PointerInputScope.swipeToExpandPointerInput() {
         val velocityTracker = VelocityTracker()
-        var animationJob: Job? = null
 
         awaitEachGesture {
             // Phase 1: Finding a target
             val down = awaitFirstDown()
             velocityTracker.resetTracking()
             velocityTracker.addPointerInputChange(down)
-            animationJob?.cancel()
             debugLog { "DOWN at ${down.position}" }
+
+            if (animating) {
+                debugLog { "Still animating.." }
+                return@awaitEachGesture
+            }
 
             if (!allowStartGestureCallback()) {
                 debugLog { "Gesture not allowed.." }
@@ -291,8 +295,11 @@ private class SwipeToExpandNotificationNode(
             if (isExpanding) {
                 val initialVelocity = velocityTracker.calculateVelocity().y
                 debugLog { "STOP expanding with velocity:$initialVelocity" }
-                animationJob =
-                    coroutineScope.launch {
+                animating = true
+                // Scope of the Node, which outlives the individual awaitEachGesture iterations,
+                // and is tied to the lifecycle of the Node. Cancelled when the Node is detached.
+                coroutineScope.launch {
+                    try {
                         finishExpansion(
                             view = targetView,
                             callback = callback,
@@ -304,7 +311,10 @@ private class SwipeToExpandNotificationNode(
                             velocityThresholdPx = velocityThresholdPx,
                             distanceThresholdPx = distanceThresholdPx,
                         )
+                    } finally {
+                        animating = false
                     }
+                }
                 isExpanding = false
             }
         }
