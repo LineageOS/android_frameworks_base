@@ -49,7 +49,7 @@ final class ComputerControlAudioInjector {
 
     private final AudioInjection mAudioInjection;
     private final Thread mAudioInjectionThread;
-    private volatile boolean mIsRunning = false;
+    private volatile boolean mIsRunning = true;
 
     @SuppressLint("MissingPermission")
     ComputerControlAudioInjector(VirtualAudioDevice virtualAudioDevice) {
@@ -57,7 +57,6 @@ final class ComputerControlAudioInjector {
         mAudioInjectionThread = new Thread(() -> {
             Slog.v(TAG, "Audio injection Thread starting.");
             final byte[] buffer = new byte[BUFFER_SIZE]; // empty buffer is silence
-            mIsRunning = true;
             while (mIsRunning) {
                 try {
                     int ret = mAudioInjection.write(buffer, 0, buffer.length,

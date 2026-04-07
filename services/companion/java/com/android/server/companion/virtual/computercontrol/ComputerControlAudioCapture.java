@@ -49,7 +49,7 @@ final class ComputerControlAudioCapture {
 
     private final AudioCapture mAudioCapture;
     private final Thread mAudioCaptureThread;
-    private volatile boolean mIsRunning = false;
+    private volatile boolean mIsRunning = true;
 
     @SuppressLint("MissingPermission")
     ComputerControlAudioCapture(VirtualAudioDevice virtualAudioDevice) {
@@ -57,7 +57,6 @@ final class ComputerControlAudioCapture {
         mAudioCaptureThread = new Thread(() -> {
             Slog.v(TAG, "Audio capture Thread starting.");
             final byte[] buffer = new byte[BUFFER_SIZE];
-            mIsRunning = true;
             while (mIsRunning) {
                 try {
                     int ret = mAudioCapture.read(buffer, 0, buffer.length,
