@@ -55,7 +55,7 @@ constructor(
 ) : StatusBarPopupChipViewModel, HydratedActivatable() {
 
     override suspend fun onActivated() {
-        // TODO: b/478352392 - Consider doing this only when ImeIndicator chip becomes active (i.e.
+        // TODO: b/500272123 - Consider doing this only when ImeIndicator chip becomes active (i.e.
         // not in Hidden state) for performance improvement.
         coroutineScope {
             // ImeIndicator is a QuickActions LaunchChip (not PopupChip), with no associated popups.

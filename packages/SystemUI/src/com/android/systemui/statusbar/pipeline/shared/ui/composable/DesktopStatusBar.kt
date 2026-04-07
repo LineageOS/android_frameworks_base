@@ -115,7 +115,7 @@ fun DesktopStatusBar(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
-                // TODO(b/478352392): Move this padding to clickable Row below (after applying the
+                // TODO(b/500271894): Move this padding to clickable Row below (after applying the
                 // clickable modifier), so it's included in the click target. Ref: b/494287030.
                 modifier
                     .fillMaxSize()
