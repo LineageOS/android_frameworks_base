@@ -88,7 +88,7 @@ constructor(
     private fun Content(dialog: SystemUIDialog, setting: DeviceSettingModel) {
         val togglesSetting = setting.ensureToggle()
         val toggles = togglesSetting?.toggles
-        if (toggles.isNullOrEmpty()) {
+        if (toggles.isNullOrEmpty() || !togglesSetting.isAllowedChangingState) {
             SideEffect { dialog.dismiss() }
             return
         }

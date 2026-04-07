@@ -82,7 +82,12 @@ fun VolumePanelButton(
                     isActive -> MaterialTheme.colorScheme.onPrimary
                     else -> MaterialTheme.colorScheme.onSurface
                 },
-            onClick = { onClick(it) },
+            onClick =
+                if (isEnabled) {
+                    { onClick(it) }
+                } else {
+                    null
+                },
         ) {
             icon?.let {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
