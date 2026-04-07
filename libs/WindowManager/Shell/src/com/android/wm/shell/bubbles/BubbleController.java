@@ -590,7 +590,7 @@ public class BubbleController implements ConfigurationChangeListener,
                             // Layout listener set on stackView will update the positioner
                             // once the rotation or screen change is applied
                             mStackView.onOrientationChanged();
-                            if (rotated && Flags.updateBubbleBoundsDuringRotation()) {
+                            if (rotated) {
                                 updateExpandedBubbleBoundsForRotation(displayId, t);
                             }
                         }

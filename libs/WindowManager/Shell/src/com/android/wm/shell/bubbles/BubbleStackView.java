@@ -1156,12 +1156,6 @@ public class BubbleStackView extends FrameLayout
 
         mOrientationChangedListener =
                 (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                    if (!Flags.updateBubbleBoundsDuringRotation()) {
-                        // no need to update the positioner if the flag is enabled because it should
-                        // get updated earlier when the display is changing
-                        mPositioner.update(DeviceConfig.create(mContext, mContext.getSystemService(
-                                WindowManager.class)));
-                    }
                     onDisplaySizeChanged();
                     mExpandedAnimationController.updateResources();
                     mExpandedAnimationController.onOrientationChanged();
@@ -3395,7 +3389,7 @@ public class BubbleStackView extends FrameLayout
         if (mIsImeVisible == visible) {
             // if visibility isn't changing but the height is changing, update the stack for the new
             // height
-            if (mIsExpanded && heightChanged && Flags.updateBubbleBoundsDuringRotation()) {
+            if (mIsExpanded && heightChanged) {
                 updateExpandedStackForIme(visible);
             }
             return;
