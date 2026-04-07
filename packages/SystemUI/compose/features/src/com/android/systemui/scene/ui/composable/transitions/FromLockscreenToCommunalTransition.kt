@@ -21,7 +21,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.systemui.communal.ui.compose.Communal
@@ -80,9 +79,6 @@ private fun TransitionBuilder.lockscreenToCommunalTransition() {
         // with the shortcuts)
         fade(LockscreenElementKeys.Shortcuts.End, CompositingStrategy.Offscreen)
         fade(LockscreenElementKeys.LockIcon, CompositingStrategy.Offscreen)
-
-        // Status text position y translation
-        translate(LockscreenElementKeys.IndicationArea, y = (-10).dp)
     }
 
     timestampRange(
