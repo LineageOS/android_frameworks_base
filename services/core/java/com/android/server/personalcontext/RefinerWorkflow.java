@@ -273,10 +273,18 @@ public final class RefinerWorkflow {
         mSeenHintIds.putIfAbsent(refiner, new HashSet<>());
         final Set<UUID> seenIds = mSeenHintIds.get(refiner);
 
+        // Filter the hints to get just the ones that the refiner hasn't seen yet.
+        final Set<PublishedContextHint> unseenHints = new HashSet<>();
+        for (PublishedContextHint hint : mAllHints) {
+            if (!seenIds.contains(hint.getContextHint().getHintId())) {
+                unseenHints.add(hint);
+            }
+        }
+
         // Ask the refiner's filter for the clusters of hints that the refiner wants as input.
         // If this is null then we skip the refiner.
         final Set<PublishedContextHint> interestedHints =
-                refiner.getInterestedHintClusters(mAllHints, seenIds);
+                refiner.getInterestedHintClusters(unseenHints);
 
         // If the refiner isn't interested in any clusters, skip it.
         if (interestedHints == null || interestedHints.isEmpty()) {

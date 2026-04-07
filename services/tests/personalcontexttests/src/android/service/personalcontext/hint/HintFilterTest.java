@@ -29,7 +29,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.security.GeneralSecurityException;
-import java.util.Collections;
 import java.util.Set;
 
 @SmallTest
@@ -67,8 +66,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_B, HintFilter.FILTER_TYPE_REQUIRED)
                         .addBundleHintTypeName(HINT_CLASS_C, HintFilter.FILTER_TYPE_REQUIRED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).containsExactly(hintA, hintB, hintC);
     }
@@ -84,8 +82,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_A, HintFilter.FILTER_TYPE_REQUIRED)
                         .addBundleHintTypeName(HINT_CLASS_B, HintFilter.FILTER_TYPE_REQUIRED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).containsExactly(hintA, hintB);
     }
@@ -117,8 +114,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_D, HintFilter.FILTER_TYPE_REQUIRED)
                         .addBundleHintTypeName(HINT_CLASS_E, HintFilter.FILTER_TYPE_REQUIRED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).isEmpty();
     }
@@ -134,8 +130,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_D, HintFilter.FILTER_TYPE_REQUIRED)
                         .addBundleHintTypeName(HINT_CLASS_E, HintFilter.FILTER_TYPE_REQUIRED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).isEmpty();
     }
@@ -151,8 +146,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_A, HintFilter.FILTER_TYPE_ALLOWED)
                         .addBundleHintTypeName(HINT_CLASS_D, HintFilter.FILTER_TYPE_ALLOWED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).containsExactly(hintA);
     }
@@ -169,8 +163,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_B, HintFilter.FILTER_TYPE_ALLOWED)
                         .addBundleHintTypeName(HINT_CLASS_C, HintFilter.FILTER_TYPE_ALLOWED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).containsExactly(hintA, hintB, hintC);
     }
@@ -186,8 +179,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_A, HintFilter.FILTER_TYPE_ALLOWED)
                         .addBundleHintTypeName(HINT_CLASS_B, HintFilter.FILTER_TYPE_ALLOWED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).containsExactly(hintA, hintB);
     }
@@ -202,8 +194,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_A, HintFilter.FILTER_TYPE_REQUIRED)
                         .addPackage("personalcontext.cts", HintFilter.FILTER_TYPE_REQUIRED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA));
 
         assertThat(interestedHintSet).containsExactly(hintA);
     }
@@ -220,8 +211,7 @@ public class HintFilterTest {
                         .addBundleHintTypeName(HINT_CLASS_A, HintFilter.FILTER_TYPE_REQUIRED)
                         .addPackage("personalcontext.cts", HintFilter.FILTER_TYPE_REQUIRED)
                         .build())
-                        .getInterestedHintClusters(
-                                Set.of(hintA, hintB, hintC), Collections.emptySet());
+                        .getInterestedHintClusters(Set.of(hintA, hintB, hintC));
 
         assertThat(interestedHintSet).containsExactly(hintA, hintB, hintC);
     }

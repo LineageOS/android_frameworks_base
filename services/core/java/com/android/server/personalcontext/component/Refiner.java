@@ -29,7 +29,6 @@ import androidx.annotation.NonNull;
 import com.android.server.personalcontext.RefinerWorkflow;
 
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -47,8 +46,7 @@ public interface Refiner extends Component {
     /** Gets a grouping of hints the refiner is interested in. */
     @Nullable
     Set<PublishedContextHint> getInterestedHintClusters(
-            @NonNull Set<PublishedContextHint> allContextHints,
-            @NonNull Set<UUID> seenIDs);
+            @NonNull Set<PublishedContextHint> allContextHints);
 
     /** Refines hints into more hints. */
     void refine(
