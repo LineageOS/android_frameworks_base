@@ -98,7 +98,7 @@ public final class UserManagerTest {
 
     // Packages which are used during tests.
     private static final String[] PACKAGES = new String[] {
-            "com.android.egg",
+            "com.android.inputdevices",
             "com.google.android.webview"
     };
     private static final String TAG = UserManagerTest.class.getSimpleName();
