@@ -16,7 +16,6 @@
 
 package android.os;
 
-import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.PowerManager.GoToSleepReason;
 import android.os.PowerManager.UserActivityEvent;
@@ -569,8 +568,8 @@ public abstract class PowerManagerInternal {
     }
 
     /**
-     * Creates a proxy UidChangesBatch object that will do UID state change notifications on the
-     * given Looper.
+     * Creates a proxy Batch object that will do UID state change notifications on the internal
+     * handler of the PowerManager.
      */
-    public abstract UidChangesBatch getBatchProxy(@NonNull Looper looper);
+    public abstract UidChangesBatch getBatchProxy();
 }
