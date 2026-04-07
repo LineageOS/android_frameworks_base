@@ -167,7 +167,10 @@ interface IActivityTaskManager {
     ActivityTaskManager.RootTaskInfo getFocusedRootTaskInfo();
     Rect getTaskBounds(int taskId);
 
-    /** Focuses the top task on a display if it isn't already focused. Used for Recents. */
+    /** Focuses the top task on a display if it isn't already focused. Used for Recents.
+     * With {@code ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX}, this will skip over any
+     * always-on-top tasks.
+     */
     void focusTopTask(int displayId);
 
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.UPDATE_LOCK_TASK_PACKAGES)")

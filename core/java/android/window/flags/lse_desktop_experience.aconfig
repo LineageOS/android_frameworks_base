@@ -785,6 +785,16 @@ flag {
 }
 
 flag {
+    name: "enable_recents_with_always_on_top_tasks_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Bugfixes handling of Recents with focusable always on top tasks present."
+    bug: "498885612"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_remembered_bounds"
     namespace: "lse_desktop_experience"
     description: "Enable the remembered launch bounds feature."
