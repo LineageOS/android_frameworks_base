@@ -90,6 +90,7 @@ import static com.android.media.audio.Flags.disablePrescaleAbsoluteVolume;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
 import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
+import static com.android.media.audio.Flags.persistModeAssistantVolumeCache;
 import static com.android.media.audio.Flags.ringMyCar;
 import static com.android.media.audio.Flags.ringerModeAffectsAlarm;
 import static com.android.media.audio.Flags.streamAssistantNotAliasedToMusic;
@@ -5871,6 +5872,8 @@ public class AudioService extends IAudioService.Stub
                 + equalScoHaVcIndexRange());
         pw.println("\tcom.android.media.audio.equalScoLeaVcIndexRange:"
                 + equalScoLeaVcIndexRange());
+        pw.println("\tcom.android.media.audio.persistModeAssistantVolumeCache:"
+                + persistModeAssistantVolumeCache());
         pw.println("\tcom.android.media.audio.ringMyCar:"
                 + ringMyCar());
         pw.println("\tcom.android.media.audio.streamAssistantNotAliasedToMusic:"
@@ -11116,6 +11119,18 @@ public class AudioService extends IAudioService.Stub
                         index = mSettings.getSystemIntForUser(
                                 mContentResolver, getSettingNameForDevice(device), defaultIndex,
                                 getVolumePersistenceUserId());
+                        if (persistModeAssistantVolumeCache()
+                                && mStreamType == AudioSystem.STREAM_ASSISTANT) {
+                            int cachedIndex = mSettings.getSystemIntForUser(mContentResolver,
+                                    getSettingNameForDevice(device) + "_cache", -1,
+                                    getVolumePersistenceUserId());
+                            if (cachedIndex != -1) {
+                                synchronized (mInModeAssistantVolumeLock) {
+                                    mInModeAssistantVolume.put(device, 10 * cachedIndex);
+                                }
+                            }
+                        }
+
                         if (isPlatformPc()) {
                             // TODO(b/475861305): apply mute only for PC until bug is fixed
                             isMuted = mSettings.getSystemIntForUser(
@@ -11951,6 +11966,18 @@ public class AudioService extends IAudioService.Stub
                             streamState.getSettingNameForDevice(device),
                             (streamState.getIndex(device) + 5) / 10,
                             streamState.getVolumePersistenceUserId());
+                    if (persistModeAssistantVolumeCache()
+                            && streamState.mStreamType == AudioSystem.STREAM_ASSISTANT) {
+                        synchronized (mInModeAssistantVolumeLock) {
+                            final int index = mInModeAssistantVolume.get(device, -1);
+                            if (index != -1) {
+                                mSettings.putSystemIntForUser(mContentResolver,
+                                        streamState.getSettingNameForDevice(device) + "_cache",
+                                        (index + 5) / 10,
+                                        streamState.getVolumePersistenceUserId());
+                            }
+                        }
+                    }
                 }
                 if (isPlatformPc()) {
                     // TODO(b/475861305): persist mute only for PC until bug is fixed
