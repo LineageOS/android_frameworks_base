@@ -132,7 +132,8 @@ public class PreAuthInfoTest {
         when(mBiometricCameraManager.isAnyCameraUnavailable()).thenReturn(false);
         when(mContext.getResources()).thenReturn(mResources);
         when(mResources.getString(anyInt())).thenReturn(TEST_PACKAGE_NAME);
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(anyInt())).thenReturn(false);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(anyInt()))
+                .thenReturn(false);
 
         setContextDisplayWithType(Display.TYPE_INTERNAL);
     }
@@ -173,7 +174,8 @@ public class PreAuthInfoTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthentication_whenComputerControlledDisplayAndBiometricsAvailable()
             throws RemoteException {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(DISPLAY_ID)).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
+                .thenReturn(true);
 
         final BiometricSensor faceSensor = getFaceSensor();
         final BiometricSensor fingerprintSensor = getFingerprintSensor();
@@ -198,7 +200,8 @@ public class PreAuthInfoTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthentication_whenComputerControlledDisplayAndBiometricsUnavailable()
             throws RemoteException {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(DISPLAY_ID)).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
+                .thenReturn(true);
         when(mFaceAuthenticator.hasEnrolledTemplates(anyInt(), any())).thenReturn(false);
         when(mFingerprintAuthenticator.hasEnrolledTemplates(anyInt(), any()))
                 .thenReturn(false);
@@ -224,7 +227,8 @@ public class PreAuthInfoTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthentication_whenComputerControlledDisplayAndOneSensorAvailable()
             throws RemoteException {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(DISPLAY_ID)).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
+                .thenReturn(true);
         when(mFaceAuthenticator.hasEnrolledTemplates(anyInt(), any())).thenReturn(false);
 
         final BiometricSensor faceSensor = getFaceSensor();
@@ -248,7 +252,8 @@ public class PreAuthInfoTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testVdmInternalNotify_whenComputerControlledDisplayAndAuthenticationRequested()
             throws RemoteException {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(DISPLAY_ID)).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
+                .thenReturn(true);
 
         final BiometricSensor faceSensor = getFaceSensor();
         final BiometricSensor fingerprintSensor = getFingerprintSensor();
@@ -270,7 +275,8 @@ public class PreAuthInfoTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testVdmInternalNotNotify_whenComputerControlledDisplay()
             throws RemoteException {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(DISPLAY_ID)).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
+                .thenReturn(true);
 
         final BiometricSensor faceSensor = getFaceSensor();
         final BiometricSensor fingerprintSensor = getFingerprintSensor();

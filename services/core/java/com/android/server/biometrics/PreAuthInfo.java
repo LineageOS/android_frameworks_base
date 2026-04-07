@@ -168,8 +168,9 @@ class PreAuthInfo {
 
         final List<BiometricSensor> eligibleSensors = new ArrayList<>();
         List<Pair<BiometricSensor, Integer>> ineligibleSensors = new ArrayList<>();
-        final boolean isComputerControlledDisplay = virtualDeviceManagerInternal != null
-                && virtualDeviceManagerInternal.isComputerControlDisplay(promptInfo.getDisplayId());
+        final boolean isActiveComputerControlledDisplay = virtualDeviceManagerInternal != null
+                && virtualDeviceManagerInternal.isActiveComputerControlDisplay(
+                         promptInfo.getDisplayId());
 
         if (biometricRequested) {
             for (BiometricSensor sensor : sensors) {
@@ -207,7 +208,7 @@ class PreAuthInfo {
         }
 
         if (com.android.server.biometrics.Flags.bpComputerControlled()
-                && isComputerControlledDisplay) {
+                && isActiveComputerControlledDisplay) {
             Slog.d(TAG, "Disabling auth since display is computer controlled.");
 
             List<Pair<BiometricSensor, Integer>> updatedIneligibleSensors = new ArrayList<>();

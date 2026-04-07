@@ -703,10 +703,14 @@ public final class ComputerControlSessionProcessor {
     /**
      * Check if the specified virtual display is currently being actively automated by an agent.
      *
-     * This is used to enforce security and privacy policies (such as Autofill
+     * <p>This is used to enforce security and privacy policies (such as Autofill
      * restrictions or camera blocking) that apply when an automated agent is in
      * control, but should be relaxed when a user is interacting with the session via
      * an interactive mirror.
+     *
+     * <p>Note that this should only be used in cases where the policy will be applied
+     * *immediately*, and should NOT be precomputed or cached, as the "active" status of the
+     * computer controlled display may change at any time.
      *
      * @param displayId The ID of the virtual display to check.
      * @return {@code true} if the display is associated with an active computer control

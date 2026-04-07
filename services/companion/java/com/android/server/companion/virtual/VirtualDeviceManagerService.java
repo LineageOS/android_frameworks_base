@@ -1209,6 +1209,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             return mComputerControlSessionProcessor.isComputerControlDisplay(displayId);
         }
 
+        @Override
+        public boolean isActiveComputerControlDisplay(int displayId) {
+            return mComputerControlSessionProcessor.isActiveComputerControlDisplay(displayId);
+        }
+
         @Nullable
         @Override
         public Intent createAutomatedAppLaunchWarningIntent(

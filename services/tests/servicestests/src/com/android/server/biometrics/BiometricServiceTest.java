@@ -279,7 +279,8 @@ public class BiometricServiceTest {
         when(mInjector.getUserManager(any())).thenReturn(mUserManager);
         when(mInjector.getBiometricCameraManager(any())).thenReturn(mBiometricCameraManager);
         when(mInjector.getVirtualDeviceManagerInternal()).thenReturn(mVirtualDeviceManagerInternal);
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(anyInt())).thenReturn(false);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(anyInt()))
+                .thenReturn(false);
 
         when(mResources.getString(R.string.biometric_error_hw_unavailable))
                 .thenReturn(ERROR_HW_UNAVAILABLE);
@@ -2478,7 +2479,8 @@ public class BiometricServiceTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthenticate_triggerVdmCallback_whenComputerControlledAndBiometricsAvailable()
             throws Exception {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(anyInt())).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(anyInt()))
+                .thenReturn(true);
 
         setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);
 
@@ -2499,7 +2501,8 @@ public class BiometricServiceTest {
     @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthenticate_doesNotTriggerVdmCallback_whenNoBiometricsAvailable()
             throws Exception {
-        when(mVirtualDeviceManagerInternal.isComputerControlDisplay(anyInt())).thenReturn(true);
+        when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(anyInt()))
+                .thenReturn(true);
 
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
