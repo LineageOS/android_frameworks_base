@@ -39,7 +39,7 @@ import java.util.List;
  * Used to communicate information about what is changing during a transition to a TransitionPlayer.
  * @hide
  */
-@DataClass(genToString = true, genSetters = true, genAidl = true)
+@DataClass(genToString = true, genSetters = true, genAidl = true, genCopyConstructor = true)
 public final class TransitionRequestInfo implements Parcelable {
 
     /** The type of the transition being requested. */
@@ -183,7 +183,8 @@ public final class TransitionRequestInfo implements Parcelable {
     }
 
     /** Requested change to a display. */
-    @DataClass(genToString = true, genSetters = true, genBuilder = false, genConstructor = false)
+    @DataClass(genToString = true, genSetters = true, genBuilder = false, genConstructor = false,
+            genCopyConstructor = true)
     // TODO: b/448471638 - remove 'mDisplayId', 'mEndRotation', 'mEndAbsBounds' fields after
     //  cleaning up the flag, this suppress annotation could be also removed after this
     @DataClass.Suppress({"getEndRotation", "getDisplayId", "getEndAbsBounds"})
@@ -264,6 +265,46 @@ public final class TransitionRequestInfo implements Parcelable {
         //   Settings > Editor > Code Style > Formatter Control
         //@formatter:off
 
+
+        @DataClass.Generated.Member
+        /* package-private */ DisplayChange(
+                int displayId,
+                @Nullable Rect startAbsBounds,
+                @Nullable Rect endAbsBounds,
+                @Nullable DisplayAreaInfo endDisplayAreaInfo,
+                int startRotation,
+                int endRotation,
+                boolean physicalDisplayChanged,
+                int disconnectReparentDisplay,
+                @Nullable InsetsState endInsetsState) {
+            this.mDisplayId = displayId;
+            this.mStartAbsBounds = startAbsBounds;
+            this.mEndAbsBounds = endAbsBounds;
+            this.mEndDisplayAreaInfo = endDisplayAreaInfo;
+            this.mStartRotation = startRotation;
+            this.mEndRotation = endRotation;
+            this.mPhysicalDisplayChanged = physicalDisplayChanged;
+            this.mDisconnectReparentDisplay = disconnectReparentDisplay;
+            this.mEndInsetsState = endInsetsState;
+
+            // onConstructed(); // You can define this method to get a callback
+        }
+
+        /**
+         * Copy constructor
+         */
+        @DataClass.Generated.Member
+        public DisplayChange(@android.annotation.NonNull DisplayChange orig) {
+            mDisplayId = orig.mDisplayId;
+            mStartAbsBounds = orig.mStartAbsBounds;
+            mEndAbsBounds = orig.mEndAbsBounds;
+            mEndDisplayAreaInfo = orig.mEndDisplayAreaInfo;
+            mStartRotation = orig.mStartRotation;
+            mEndRotation = orig.mEndRotation;
+            mPhysicalDisplayChanged = orig.mPhysicalDisplayChanged;
+            mDisconnectReparentDisplay = orig.mDisconnectReparentDisplay;
+            mEndInsetsState = orig.mEndInsetsState;
+        }
 
         /**
          * If non-null, these bounds changes should ignore any potential rotation changes.
@@ -447,10 +488,10 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046915L,
+                time = 1774355398329L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
-                inputSignatures = "private final  int mDisplayId\nprivate @android.annotation.Nullable android.graphics.Rect mStartAbsBounds\nprivate @android.annotation.Nullable android.graphics.Rect mEndAbsBounds\nprivate @android.annotation.Nullable android.window.DisplayAreaInfo mEndDisplayAreaInfo\nprivate  int mStartRotation\nprivate  int mEndRotation\nprivate  boolean mPhysicalDisplayChanged\nprivate  int mDisconnectReparentDisplay\nprivate @android.annotation.Nullable android.view.InsetsState mEndInsetsState\npublic  int getDisplayId()\npublic @android.annotation.Nullable android.graphics.Rect getEndAbsBounds()\npublic  int getEndRotation()\nclass DisplayChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
+                inputSignatures = "private final  int mDisplayId\nprivate @android.annotation.Nullable android.graphics.Rect mStartAbsBounds\nprivate @android.annotation.Nullable android.graphics.Rect mEndAbsBounds\nprivate @android.annotation.Nullable android.window.DisplayAreaInfo mEndDisplayAreaInfo\nprivate  int mStartRotation\nprivate  int mEndRotation\nprivate  boolean mPhysicalDisplayChanged\nprivate  int mDisconnectReparentDisplay\nprivate @android.annotation.Nullable android.view.InsetsState mEndInsetsState\npublic  int getDisplayId()\npublic @android.annotation.Nullable android.graphics.Rect getEndAbsBounds()\npublic  int getEndRotation()\nclass DisplayChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false, genCopyConstructor=true)")
         @Deprecated
         private void __metadata() {}
 
@@ -584,7 +625,7 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046928L,
+                time = 1774355398343L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private @android.annotation.NonNull android.window.WindowContainerToken mTaskFragmentToken\nprivate @android.annotation.NonNull android.app.ActivityManager.RunningTaskInfo mTaskInfo\nclass PipChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -705,7 +746,7 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046932L,
+                time = 1774355398347L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private  int mDisplayId\nprivate @android.annotation.NonNull android.graphics.Rect mBounds\nclass RequestedLocation extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -810,7 +851,7 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046934L,
+                time = 1774355398350L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final  int mPreviousUserId\nprivate final  int mNewUserId\nclass UserChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -921,7 +962,7 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046937L,
+                time = 1774355398353L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final @android.app.ActivityManager.AppTask.WindowingLayer int mWindowingLayer\nprivate final @android.annotation.Nullable android.os.IRemoteCallback mRemoteCallback\nclass WindowingLayerChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -1053,7 +1094,7 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046941L,
+                time = 1774355398357L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final @android.annotation.NonNull android.window.IRemoteTransition mRemoteTransition\nprivate final @android.annotation.Nullable java.lang.String mDebugName\nprivate final @android.annotation.Nullable android.window.TransitionFilter mFilter\nclass RemoteTransitionInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genConstructor=false)")
@@ -1165,7 +1206,7 @@ public final class TransitionRequestInfo implements Parcelable {
         };
 
         @DataClass.Generated(
-                time = 1774355046944L,
+                time = 1774355398360L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final @android.app.Activity.FullscreenModeRequest int mModeRequest\nprivate final @android.annotation.Nullable android.os.IRemoteCallback mRemoteCallback\nclass FullscreenRequestChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -1252,6 +1293,24 @@ public final class TransitionRequestInfo implements Parcelable {
         this.mDebugId = debugId;
 
         // onConstructed(); // You can define this method to get a callback
+    }
+
+    /**
+     * Copy constructor
+     */
+    @DataClass.Generated.Member
+    public TransitionRequestInfo(@android.annotation.NonNull TransitionRequestInfo orig) {
+        mType = orig.mType;
+        mTriggerTask = orig.mTriggerTask;
+        mPipChange = orig.mPipChange;
+        mRemoteTransitionInfo = orig.mRemoteTransitionInfo;
+        mDisplayChanges = orig.mDisplayChanges;
+        mRequestedLocation = orig.mRequestedLocation;
+        mUserChange = orig.mUserChange;
+        mWindowingLayerChange = orig.mWindowingLayerChange;
+        mFullscreenRequestChange = orig.mFullscreenRequestChange;
+        mFlags = orig.mFlags;
+        mDebugId = orig.mDebugId;
     }
 
     /**
@@ -1534,10 +1593,10 @@ public final class TransitionRequestInfo implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1774355046962L,
+            time = 1774355398377L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
-            inputSignatures = "private final @android.view.WindowManager.TransitionType int mType\nprivate @android.annotation.Nullable android.app.ActivityManager.RunningTaskInfo mTriggerTask\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.PipChange mPipChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.RemoteTransitionInfo mRemoteTransitionInfo\nprivate @android.annotation.Nullable java.util.List<android.window.TransitionRequestInfo.DisplayChange> mDisplayChanges\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.RequestedLocation mRequestedLocation\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.UserChange mUserChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.WindowingLayerChange mWindowingLayerChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.FullscreenRequestChange mFullscreenRequestChange\nprivate final  int mFlags\nprivate final  int mDebugId\n  java.lang.String typeToString()\npublic  android.window.RemoteTransition getRemoteTransition()\npublic  void setRemoteTransition(android.window.RemoteTransition)\npublic @android.annotation.Nullable android.window.TransitionRequestInfo.DisplayChange getDisplayChangeForDisplay(int)\nclass TransitionRequestInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genAidl=true)")
+            inputSignatures = "private final @android.view.WindowManager.TransitionType int mType\nprivate @android.annotation.Nullable android.app.ActivityManager.RunningTaskInfo mTriggerTask\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.PipChange mPipChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.RemoteTransitionInfo mRemoteTransitionInfo\nprivate @android.annotation.Nullable java.util.List<android.window.TransitionRequestInfo.DisplayChange> mDisplayChanges\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.RequestedLocation mRequestedLocation\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.UserChange mUserChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.WindowingLayerChange mWindowingLayerChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.FullscreenRequestChange mFullscreenRequestChange\nprivate final  int mFlags\nprivate final  int mDebugId\n  java.lang.String typeToString()\npublic  android.window.RemoteTransition getRemoteTransition()\npublic  void setRemoteTransition(android.window.RemoteTransition)\npublic @android.annotation.Nullable android.window.TransitionRequestInfo.DisplayChange getDisplayChangeForDisplay(int)\nclass TransitionRequestInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genAidl=true, genCopyConstructor=true)")
     @Deprecated
     private void __metadata() {}
 

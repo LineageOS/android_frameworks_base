@@ -40,6 +40,7 @@ import com.android.wm.shell.activityembedding.ActivityEmbeddingController;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler;
 import com.android.wm.shell.pip.PipTransitionController;
@@ -68,10 +69,12 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
             UnfoldTransitionHandler unfoldHandler,
             ActivityEmbeddingController activityEmbeddingController,
             @Nullable DesktopTasksController desktopTasksController,
+            @Nullable DisplayDisconnectTransitionHandler displayDisconnectTransitionHandler,
             BubbleTransitions bubbleTransitions, BubbleHelper bubbleHelper,
             PinnedLayerHandler pinnedLayerHandler) {
         super(type, transition, player, mixedHandler, pipHandler, splitHandler, keyguardHandler,
-                bubbleTransitions, bubbleHelper, pinnedLayerHandler);
+                displayDisconnectTransitionHandler, bubbleTransitions, bubbleHelper,
+                pinnedLayerHandler);
         mUnfoldHandler = unfoldHandler;
         mActivityEmbeddingController = activityEmbeddingController;
         mDesktopTasksController = desktopTasksController;
@@ -138,9 +141,33 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
             case TYPE_ENTER_PIP_WITH_PINNED_LAYER_DISMISS ->
                     animateEnterPipWithPinnedDismiss(
                             transition, info, startTransaction, finishTransaction, finishCallback);
+            case TYPE_DISPLAY_DISCONNECT_AND_CHANGE ->
+                    animateDisconnectAndChange(
+                            transition, info, startTransaction, finishTransaction, finishCallback);
             default -> throw new IllegalStateException(
                     "Starting default mixed animation with unknown or illegal type: " + mType);
         };
+    }
+
+    private boolean animateDisconnectAndChange(@NonNull IBinder transition,
+            @NonNull TransitionInfo info,
+            @NonNull SurfaceControl.Transaction startTransaction,
+            @NonNull SurfaceControl.Transaction finishTransaction,
+            @NonNull Transitions.TransitionFinishCallback finishCallback) {
+        if (mInFlightSubAnimations == 0) {
+            mInFlightSubAnimations++;
+
+            // Dispatch to anyone except the disconnect handler, it will be handled by the default
+            // handler, display disconnect handler currently doesn't have animations
+            try {
+                mLeftoversHandler = mPlayer.dispatchTransition(transition, info, startTransaction,
+                        finishTransaction, finishCallback, mDisplayDisconnectTransitionHandler);
+            } finally {
+                mInFlightSubAnimations--;
+            }
+            return true;
+        }
+        return false;
     }
 
     private boolean animateEnterPipFromActivityEmbedding(

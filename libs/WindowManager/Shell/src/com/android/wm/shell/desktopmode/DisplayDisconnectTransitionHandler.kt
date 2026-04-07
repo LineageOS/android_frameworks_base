@@ -32,6 +32,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
+import com.android.window.flags.Flags
 import java.util.Optional
 
 /**
@@ -81,29 +82,43 @@ class DisplayDisconnectTransitionHandler(
         transition: IBinder,
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? {
-        // TODO: b/448471638 - support multiple display changes
-        val displayChange = request.displayChanges?.firstOrNull()
-        if (
-            !(DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue &&
-                displayChange != null)
-        ) {
-            Log.w(TAG, "No disconnect change found in the transition, not handling request.")
-            return null
+        if (!willHandleDisplayDisconnect(request)) return null;
+
+        if (Flags.syncedDisplayModeUpdates()) {
+            // Do not intercept startAnimation, since there could be potentially other display
+            // changes in the same transition which might need to be animated
+        } else {
+            // This is a disconnect transition; flag it so we handle animation here later.
+            // We need to do this here to prevent default handler from attempting to animate
+            // disconnect transitions as this potentially crashes.
+            addPendingTransition(transition)
         }
 
+        val wct = WindowContainerTransaction()
+        var handled = false
+        request.displayChanges?.forEach {
+            handled = handled or handleDisplayChange(wct, transition, it)
+        }
+
+        if (handled) {
+            return wct
+        }
+
+        return null
+    }
+
+    private fun handleDisplayChange(
+        wct: WindowContainerTransaction,
+        transition: IBinder,
+        displayChange: TransitionRequestInfo.DisplayChange
+    ): Boolean {
         var reparentDisplay = displayChange.disconnectReparentDisplay
         if (reparentDisplay == INVALID_DISPLAY) {
             ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: handleRequest: no reparent display; returning")
-            return null
+            return false
         }
 
-        // This is a disconnect transition; flag it so we handle animation here later.
-        // We need to do this here to prevent default handler from attempting to animate
-        // disconnect transitions as this potentially crashes.
-        addPendingTransition(transition)
-
         var handled = false
-        val wct = WindowContainerTransaction()
 
         if (splitScreenController.isPresent && enableDisplayDisconnectSplitscreen()) {
             Log.w(
@@ -162,15 +177,16 @@ class DisplayDisconnectTransitionHandler(
             }
         }
 
-        if (handled) {
-            return wct
-        }
-
-        // Return null since another handler may want to make specific task changes.
-        return null
+        return handled
     }
 
     companion object {
         private const val TAG = "DisconnectHandler"
+
+        @JvmStatic
+        fun willHandleDisplayDisconnect(request: TransitionRequestInfo): Boolean =
+            DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue
+                    && request.displayChanges
+                ?.any { it.disconnectReparentDisplay != INVALID_DISPLAY } ?: false
     }
 }

@@ -21,10 +21,12 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
+import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_PIP;
 import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 
+import static com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler.willHandleDisplayDisconnect;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getTopSplitStageToKeep;
@@ -45,6 +47,7 @@ import android.view.WindowManager;
 import android.window.RemoteTransition;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
+import android.window.TransitionRequestInfo.DisplayChange;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
@@ -56,6 +59,7 @@ import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.desktopmode.NormalAppLayerHandler;
 import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
@@ -107,6 +111,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
     private UnfoldTransitionHandler mUnfoldHandler;
     private ActivityEmbeddingController mActivityEmbeddingController;
     private @Nullable PinnedLayerHandler mPinnedLayerHandler;
+    private @Nullable DisplayDisconnectTransitionHandler mDisplayDisconnectHandler;
     private @Nullable NormalAppLayerHandler mNormalAppLayerHandler;
 
     abstract static class MixedTransition {
@@ -173,6 +178,9 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         /** Entering Pip when another task is pinned. */
         static final int TYPE_ENTER_PIP_WITH_PINNED_LAYER_DISMISS = 18;
 
+        /** Displays are disconnecting and changing at the same time (added/updated/removed) */
+        static final int TYPE_DISPLAY_DISCONNECT_AND_CHANGE = 19;
+
         /**
          * Returns {@code true} if the given type is one of the mixed transition type for app
          * bubble transition.
@@ -204,6 +212,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                 TYPE_LAUNCH_OR_CONVERT_TO_BUBBLE_FROM_EXISTING_BUBBLE,
                 TYPE_LAUNCH_OR_CONVERT_DESKTOP_TASK_TO_BUBBLE,
                 TYPE_ENTER_PIP_WITH_PINNED_LAYER_DISMISS,
+                TYPE_DISPLAY_DISCONNECT_AND_CHANGE,
         })
         @Retention(RetentionPolicy.SOURCE)
         @interface MixedTransitionType {
@@ -239,6 +248,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         protected final PipTransitionController mPipHandler;
         protected final StageCoordinator mSplitHandler;
         protected final KeyguardTransitionHandler mKeyguardHandler;
+        protected final DisplayDisconnectTransitionHandler mDisplayDisconnectTransitionHandler;
         protected final BubbleTransitions mBubbleTransitions;
         protected final BubbleHelper mBubbleHelper;
         protected final @Nullable PinnedLayerHandler mPinnedLayerHandler;
@@ -266,6 +276,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         MixedTransition(@MixedTransitionType int type, IBinder transition, Transitions player,
                 MixedTransitionHandler mixedHandler, PipTransitionController pipHandler,
                 StageCoordinator splitHandler, KeyguardTransitionHandler keyguardHandler,
+                DisplayDisconnectTransitionHandler displayDisconnectTransitionHandler,
                 BubbleTransitions bubbleTransitions, BubbleHelper bubbleHelper,
                 PinnedLayerHandler pinnedLayerHandler) {
             mType = type;
@@ -275,6 +286,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             mPipHandler = pipHandler;
             mSplitHandler = splitHandler;
             mKeyguardHandler = keyguardHandler;
+            mDisplayDisconnectTransitionHandler = displayDisconnectTransitionHandler;
             mBubbleTransitions = bubbleTransitions;
             mBubbleHelper = bubbleHelper;
             mPinnedLayerHandler = pinnedLayerHandler;
@@ -376,6 +388,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             DesktopTasksTransitionHandler desktopTasksTransitionHandler,
             Optional<UnfoldTransitionHandler> unfoldHandler,
             Optional<ActivityEmbeddingController> activityEmbeddingController,
+            Optional<DisplayDisconnectTransitionHandler> displayDisconnectHandler,
             BubbleTransitions bubbleTransitions,
             BubbleHelper bubbleHelper) {
         mPlayer = player;
@@ -402,6 +415,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             mDesktopTasksTransitionHandler = desktopTasksTransitionHandler;
             mUnfoldHandler = unfoldHandler.orElse(null);
             mActivityEmbeddingController = activityEmbeddingController.orElse(null);
+            mDisplayDisconnectHandler = displayDisconnectHandler.orElse(null);
             mBubbleTransitions = bubbleTransitions;
             mBubbleHelper = bubbleHelper;
             mPlayer.addHandler(this);
@@ -412,6 +426,30 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
     @Override
     public Transitions.RequestResult handleRequestOnly(@NonNull IBinder transition,
             @NonNull TransitionRequestInfo request) {
+        if (mDisplayDisconnectHandler != null && willHandleDisplayDisconnect(request)) {
+            // Send out display disconnect separately to the disconnect handler first and then
+            // to other handlers, this is needed because display disconnect handler might consume
+            // it before other handlers have a chance to process other display updates mixed into
+            // this transition
+            final MixedTransition mixed = createDefaultMixedTransition(
+                    MixedTransition.TYPE_DISPLAY_DISCONNECT_AND_CHANGE, transition);
+            mActiveTransitions.add(mixed);
+
+            final WindowContainerTransaction out = new WindowContainerTransaction();
+            final WindowContainerTransaction disconnectHandlerTransaction =
+                    mDisplayDisconnectHandler.handleRequest(transition, request);
+            if (disconnectHandlerTransaction != null) {
+                out.merge(disconnectHandlerTransaction, /* transfer= */ true);
+            }
+
+            final TransitionRequestInfo leftoverRequest = removeDisplayDisconnectChange(request);
+            final var dispatchResult = mPlayer.dispatchRequest(transition, leftoverRequest,
+                                mDisplayDisconnectHandler);
+            if (dispatchResult != null && dispatchResult.mWct != null) {
+                out.merge(dispatchResult.mWct, /* transfer= */ true);
+            }
+            return new Transitions.RequestResult(out, this);
+        }
         // Transitions involving a task that is being bubbled
         final ActivityManager.RunningTaskInfo task = request.getTriggerTask();
         if (requestHasBubbleEnter(request)) {
@@ -677,7 +715,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         return new DefaultMixedTransition(
                 type, transition, mPlayer, this, mPipHandler, mSplitHandler, mKeyguardHandler,
                 mUnfoldHandler, mActivityEmbeddingController, mDesktopTasksController,
-                mBubbleTransitions, mBubbleHelper, mPinnedLayerHandler);
+                mDisplayDisconnectHandler, mBubbleTransitions, mBubbleHelper, mPinnedLayerHandler);
     }
 
     @Override
@@ -719,6 +757,22 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         }
     }
 
+    /**
+     * Creates a copy of TransitionRequestInfo but without display disconnect changes
+     */
+    private TransitionRequestInfo removeDisplayDisconnectChange(TransitionRequestInfo request) {
+        final TransitionRequestInfo newInfo = new TransitionRequestInfo(request);
+        final List<DisplayChange> newDisplayChanges = new ArrayList<>();
+        for (int i = 0; i < request.getDisplayChanges().size(); i++) {
+            final DisplayChange displayChange = request.getDisplayChanges().get(i);
+            final DisplayChange newDisplayChange = new DisplayChange(displayChange);
+            newDisplayChange.setDisconnectReparentDisplay(INVALID_DISPLAY);
+            newDisplayChanges.add(newDisplayChange);
+        }
+        newInfo.setDisplayChanges(newDisplayChanges);
+        return newInfo;
+    }
+
     private void setRecentsTransitionDuringSplit(IBinder transition, int displayId) {
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
                 " Got a recents request while Split-Screen is foreground, so treat it as Mixed.");
@@ -744,7 +798,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             IBinder transition, int displayId) {
         return new RecentsMixedTransition(type, transition, mPlayer, this, mPipHandler,
                 mSplitHandler, mKeyguardHandler, mRecentsHandler, mDesktopTasksController,
-                mBubbleTransitions, mBubbleHelper, mPinnedLayerHandler, displayId);
+                mDisplayDisconnectHandler, mBubbleTransitions, mBubbleHelper, mPinnedLayerHandler,
+                displayId);
     }
 
     static TransitionInfo subCopy(@NonNull TransitionInfo info,

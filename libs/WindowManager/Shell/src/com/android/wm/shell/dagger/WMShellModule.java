@@ -644,6 +644,7 @@ public abstract class WMShellModule {
             DesktopTasksTransitionHandler desktopTasksTransitionHandler,
             Optional<UnfoldTransitionHandler> unfoldHandler,
             Optional<ActivityEmbeddingController> activityEmbeddingController,
+            Optional<DisplayDisconnectTransitionHandler> displayDisconnectHandler,
             BubbleTransitions bubbleTransitions,
             BubbleHelper bubbleHelper,
             Transitions transitions) {
@@ -661,6 +662,7 @@ public abstract class WMShellModule {
                 desktopTasksTransitionHandler,
                 unfoldHandler,
                 activityEmbeddingController,
+                displayDisconnectHandler,
                 bubbleTransitions,
                 bubbleHelper);
     }

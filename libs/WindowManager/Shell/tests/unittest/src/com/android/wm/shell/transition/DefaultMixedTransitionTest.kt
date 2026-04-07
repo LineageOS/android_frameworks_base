@@ -31,6 +31,7 @@ import com.android.wm.shell.activityembedding.ActivityEmbeddingController
 import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.desktopmode.DesktopTasksController
+import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler
 import com.android.wm.shell.pip.PipTransitionController
@@ -59,6 +60,7 @@ class DefaultMixedTransitionTest : ShellTestCase() {
     private val mKeyguardHandler = mock<KeyguardTransitionHandler>()
     private val mUnfoldHandler = mock<UnfoldTransitionHandler>()
     private val mActivityEmbeddingController = mock<ActivityEmbeddingController>()
+    private val mDisplayDisconnectTransitionHandler = mock<DisplayDisconnectTransitionHandler>()
     private val mDesktopTasksController = mock<DesktopTasksController>()
     private val mBubbleTransitions = mock<BubbleTransitions>()
     private val mBubbleHelper = mock<BubbleHelper>()
@@ -196,6 +198,7 @@ class DefaultMixedTransitionTest : ShellTestCase() {
             mUnfoldHandler,
             mActivityEmbeddingController,
             mDesktopTasksController,
+            mDisplayDisconnectTransitionHandler,
             mBubbleTransitions,
             mBubbleHelper,
             mPinnedLayerHandler,

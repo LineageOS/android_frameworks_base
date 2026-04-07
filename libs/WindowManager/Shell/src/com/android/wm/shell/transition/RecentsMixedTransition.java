@@ -34,6 +34,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler;
 import com.android.wm.shell.pip.PipTransitionController;
@@ -56,11 +57,13 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
             MixedTransitionHandler mixedHandler, PipTransitionController pipHandler,
             StageCoordinator splitHandler, KeyguardTransitionHandler keyguardHandler,
             RecentsTransitionHandler recentsHandler, DesktopTasksController desktopTasksController,
+            @Nullable DisplayDisconnectTransitionHandler displayDisconnectTransitionHandler,
             BubbleTransitions bubbleTransitions, BubbleHelper bubbleHelper,
             PinnedLayerHandler pinnedLayerHandler,
             int displayId) {
         super(type, transition, player, mixedHandler, pipHandler, splitHandler, keyguardHandler,
-                bubbleTransitions, bubbleHelper, pinnedLayerHandler);
+                displayDisconnectTransitionHandler, bubbleTransitions, bubbleHelper,
+                pinnedLayerHandler);
         mRecentsHandler = recentsHandler;
         mDesktopTasksController = desktopTasksController;
         mLeftoversHandler = mRecentsHandler;
