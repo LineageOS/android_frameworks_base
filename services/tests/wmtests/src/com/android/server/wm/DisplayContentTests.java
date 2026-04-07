@@ -36,6 +36,7 @@ import static android.view.Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
 import static android.view.Display.FLAG_PRIVATE;
 import static android.view.Display.FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
 import static android.view.Display.FLAG_TRUSTED;
+import static android.view.WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
 import static android.view.DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS;
 import static android.view.DisplayCutout.BOUNDS_POSITION_TOP;
 import static android.view.DisplayCutout.fromBoundingRect;
@@ -452,6 +453,32 @@ public class DisplayContentTests extends WindowTestsBase {
         mDisplayContent.setImeInputTarget(null /* target */);
         verify(displayWindowInsetsController).setImeInputTargetRequestedVisibility(
                 eq(false) /* visible */, any());
+    }
+
+    @Test
+    @UseTestDisplay(addWindows = W_INPUT_METHOD)
+    @RequiresFlagsEnabled(android.view.inputmethod.Flags.FLAG_REPORT_ANIMATING_INSETS_TYPES)
+    public void testSetImeInputTargetNullDoesNotResetVisibilityIfUsedByFallbackDisplay()
+            throws RemoteException {
+        final var displayWindowInsetsController = spy(createDisplayWindowInsetsController());
+        mDisplayContent.setRemoteInsetsController(displayWindowInsetsController);
+
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final var appWin = newWindowBuilder("appWin", TYPE_APPLICATION)
+                .setDisplay(secondaryDisplay).build();
+        spyOn(mWm.mDisplayWindowSettings);
+        doReturn(DISPLAY_IME_POLICY_FALLBACK_DISPLAY).when(mWm.mDisplayWindowSettings)
+                .getImePolicyLocked(secondaryDisplay);
+        final int userId = mWm.mUmInternal.getUserAssignedToDisplay(mDisplayContent.mDisplayId);
+        doReturn(userId).when(mWm.mUmInternal).getUserAssignedToDisplay(
+                secondaryDisplay.mDisplayId);
+        doReturn(mDisplayContent).when(mWm).getUserMainDisplayContentLocked(userId);
+        secondaryDisplay.setImeInputTarget(appWin);
+
+        mDisplayContent.setImeInputTarget(null /* target */);
+
+        verify(displayWindowInsetsController, never()).setImeInputTargetRequestedVisibility(
+                anyBoolean(), any());
     }
 
     @Test
