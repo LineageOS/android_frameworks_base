@@ -81,6 +81,9 @@ import com.android.internal.widget.NotificationProgressDrawable
 import com.android.internal.widget.NotificationProgressModel
 import com.android.systemui.FontStyles
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.notifications.shared.ImageModel
+import com.android.systemui.notifications.shared.Metric
+import com.android.systemui.notifications.shared.isNullOrEmpty
 import com.android.systemui.res.R as systemuiR
 import com.android.systemui.statusbar.notification.promoted.AodPromotedNotificationColor.PrimaryText
 import com.android.systemui.statusbar.notification.promoted.AodPromotedNotificationColor.SecondaryText
@@ -88,9 +91,6 @@ import com.android.systemui.statusbar.notification.promoted.shared.model.Promote
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel.Style
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel.When
 import com.android.systemui.statusbar.notification.promoted.ui.viewmodel.AODPromotedNotificationViewModel
-import com.android.systemui.statusbar.notification.row.shared.ImageModel
-import com.android.systemui.statusbar.notification.row.shared.isNullOrEmpty
-import com.android.systemui.statusbar.notification.shared.Metric
 import com.android.systemui.util.dpToPx
 import java.time.Instant
 import kotlin.math.ceil
@@ -278,6 +278,7 @@ private class AODPromotedNotificationViewUpdater(root: View) {
     private val conversationIcon: CachingIconView? = root.findViewById(R.id.conversation_icon)
     private val conversationText: TextView? = root.findViewById(R.id.title)
     private val expandButton: NotificationExpandButton? = root.findViewById(R.id.expand_button)
+
     // TODO : This is not used here! consider removing it with its divider.
     private val headerText: TextView? = root.findViewById(R.id.header_text)
     private val headerTextDivider: TextView? = root.findViewById(R.id.header_text_divider)
@@ -1148,7 +1149,6 @@ private fun TextView.appendFontFeatureSetting(newSetting: String) {
 }
 
 private fun ImageView.setRightIconState(width: Int, height: Int, marginEnd: Int) {
-
     val lp = (layoutParams as? MarginLayoutParams) ?: return
     lp.width = width
     lp.height = height

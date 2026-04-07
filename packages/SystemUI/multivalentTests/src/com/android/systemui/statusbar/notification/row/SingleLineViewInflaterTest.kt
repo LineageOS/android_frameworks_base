@@ -32,13 +32,13 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.ConversationAvatar
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.FacePile
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleIcon
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewModel
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewPayload
-import com.android.systemui.statusbar.notification.shared.Metric
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -628,7 +628,9 @@ class SingleLineViewInflaterTest : SysuiTestCase() {
                     doRecycle().also { otherBitmap.doRecycle() }
                 }
                 res
-            } else false
+            } else {
+                false
+            }
         } ?: kotlin.run { false }
 
     private fun Bitmap.toPixels() =

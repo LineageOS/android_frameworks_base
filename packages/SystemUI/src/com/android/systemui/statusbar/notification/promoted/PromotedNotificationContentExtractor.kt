@@ -41,6 +41,11 @@ import com.android.systemui.notifications.content.text
 import com.android.systemui.notifications.content.title
 import com.android.systemui.notifications.content.verificationIcon
 import com.android.systemui.notifications.content.verificationText
+import com.android.systemui.notifications.shared.ImageModel
+import com.android.systemui.notifications.shared.ImageModelProvider
+import com.android.systemui.notifications.shared.ImageModelProvider.ImageSizeClass.MediumSquare
+import com.android.systemui.notifications.shared.ImageModelProvider.ImageSizeClass.SmallSquare
+import com.android.systemui.notifications.shared.extractMetrics
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.RedactionType
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
@@ -50,13 +55,8 @@ import com.android.systemui.statusbar.notification.promoted.shared.model.Promote
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel.Style
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel.When
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
-import com.android.systemui.statusbar.notification.row.shared.ImageModel
-import com.android.systemui.statusbar.notification.row.shared.ImageModelProvider
-import com.android.systemui.statusbar.notification.row.shared.ImageModelProvider.ImageSizeClass.MediumSquare
-import com.android.systemui.statusbar.notification.row.shared.ImageModelProvider.ImageSizeClass.SmallSquare
 import com.android.systemui.statusbar.notification.row.shared.SkeletonImageTransform
 import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
-import com.android.systemui.statusbar.notification.shared.extractMetrics
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
 
@@ -289,9 +289,11 @@ constructor(
             Style.Call -> R.layout.notification_2025_template_expanded_call
             Style.CollapsedCall -> R.layout.notification_2025_template_collapsed_call
             Style.Progress ->
-                if (apiNotificationActionCustom())
+                if (apiNotificationActionCustom()) {
                     R.layout.notification_2025_template_promoted_progress
-                else R.layout.notification_2025_template_expanded_progress
+                } else {
+                    R.layout.notification_2025_template_expanded_progress
+                }
 
             Style.Metric -> R.layout.notification_2025_template_expanded_metric
             Style.MetricSingle -> R.layout.notification_2025_template_promoted_single_metric

@@ -18,7 +18,7 @@ package com.android.systemui.statusbar.notification.row.ui.viewmodel
 
 import android.annotation.ColorInt
 import android.graphics.drawable.Drawable
-import com.android.systemui.statusbar.notification.shared.Metric
+import com.android.systemui.notifications.shared.Metric
 
 /**
  * ViewModel for SingleLine Notification View.

@@ -66,6 +66,7 @@ java_library {
         "com.android.systemui.notifications.content_api",
         "com.android.systemui.notifications.intelligence.rules.ui_api",
         "com.android.systemui.notifications.intelligence.rules_api",
+        "com.android.systemui.notifications.shared_api",
         "com.android.systemui.notifications.visualalerts.briefs.shared_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.retail.data-api",

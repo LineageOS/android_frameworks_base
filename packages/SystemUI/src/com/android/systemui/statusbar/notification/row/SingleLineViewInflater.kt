@@ -33,6 +33,7 @@ import com.android.app.tracing.traceSection
 import com.android.internal.R
 import com.android.internal.widget.MessagingMessage
 import com.android.internal.widget.PeopleHelper
+import com.android.systemui.notifications.shared.extractMetrics
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.logKey
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE
@@ -42,7 +43,6 @@ import com.android.systemui.statusbar.notification.row.ui.viewmodel.FacePile
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleIcon
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewModel
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewPayload
-import com.android.systemui.statusbar.notification.shared.extractMetrics
 import com.android.systemui.util.annotations.DeprecatedSysuiVisibleForTesting
 
 /** The inflater of SingleLineViewModel and SingleLineViewHolder */
@@ -96,7 +96,6 @@ object SingleLineViewInflater {
                     ),
             )
         } else if (messagingStyle != null) {
-
             val isGroupConversation = messagingStyle.isGroupConversation
 
             val conversationTextData =
@@ -463,7 +462,6 @@ object SingleLineViewInflater {
         context: Context,
         logger: NotificationRowContentBinderLogger,
     ): HybridNotificationView? {
-
         logger.logInflateSingleLine(entry.logKey, reinflateFlags, payload.javaClass.simpleName)
         logger.logAsyncTaskProgress(entry.logKey, "inflating single-line content view")
 

@@ -25,10 +25,10 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.annotation.ColorInt
 import com.android.internal.widget.NotificationProgressModel
-import com.android.systemui.statusbar.notification.row.ImageResult
-import com.android.systemui.statusbar.notification.row.LazyImage
-import com.android.systemui.statusbar.notification.row.shared.ImageModel
-import com.android.systemui.statusbar.notification.shared.Metric
+import com.android.systemui.notifications.shared.ImageModel
+import com.android.systemui.notifications.shared.ImageResult
+import com.android.systemui.notifications.shared.LazyImage
+import com.android.systemui.notifications.shared.Metric
 
 data class PromotedNotificationContentModels(
     /** The potentially redacted version of the content that will be exposed to the public */

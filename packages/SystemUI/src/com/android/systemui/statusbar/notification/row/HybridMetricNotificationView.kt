@@ -21,8 +21,8 @@ import android.util.AttributeSet
 import android.widget.Chronometer
 import android.widget.TextView
 import androidx.core.view.isVisible
+import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.notification.shared.Metric
 
 /**
  * A hybrid notification view for notifications using {@link android.app.Notification.MetricStyle}.

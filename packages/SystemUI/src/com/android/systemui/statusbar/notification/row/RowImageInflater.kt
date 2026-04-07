@@ -17,16 +17,17 @@
 package com.android.systemui.statusbar.notification.row
 
 import android.content.Context
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
-import com.android.systemui.statusbar.notification.row.shared.IconData
-import com.android.systemui.statusbar.notification.row.shared.ImageModel
-import com.android.systemui.statusbar.notification.row.shared.ImageModelProvider
-import com.android.systemui.statusbar.notification.row.shared.ImageModelProvider.ImageSizeClass
-import com.android.systemui.statusbar.notification.row.shared.ImageModelProvider.ImageTransform
-import java.util.Date
+import com.android.systemui.notifications.shared.IconData
+import com.android.systemui.notifications.shared.ImageModel
+import com.android.systemui.notifications.shared.ImageModelProvider
+import com.android.systemui.notifications.shared.ImageModelProvider.ImageSizeClass
+import com.android.systemui.notifications.shared.ImageModelProvider.ImageTransform
+import com.android.systemui.notifications.shared.ImageResult
+import com.android.systemui.notifications.shared.LazyImage
+import com.android.systemui.statusbar.notification.row.RowImageInflater.Companion.newInstance
 
 /**
  * A class used as part of the notification content inflation process to generate image models,
@@ -218,23 +219,4 @@ private fun Collection<LazyImage>.firstOrNull(
     transform: ImageTransform,
 ): LazyImage? = firstOrNull {
     it.sizeClass == sizeClass && it.icon == icon && it.transform == transform
-}
-
-data class LazyImage(
-    val icon: IconData,
-    val sizeClass: ImageSizeClass,
-    val transform: ImageTransform,
-    var result: ImageResult? = null,
-) : ImageModel {
-    override val drawable: Drawable?
-        get() = (result as? ImageResult.Image)?.drawable
-}
-
-/** The result of attempting to load an image. */
-sealed interface ImageResult {
-    /** Indicates a null result from the image loading process, with a reason for debugging */
-    data class Empty(val reason: String, val time: Date = Date()) : ImageResult
-
-    /** Stores the drawable result of loading an image */
-    data class Image(val drawable: Drawable) : ImageResult
 }

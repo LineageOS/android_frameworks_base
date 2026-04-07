@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,17 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.systemui.statusbar.notification.shared
+
+package com.android.systemui.notifications.shared
 
 import android.app.Notification
 import android.content.Context
 import android.text.TextUtils
 import com.android.internal.R
 import java.time.Duration
+import kotlin.collections.asSequence
 
 /**
  * Represents a single metric item to be displayed in a MetricStyle notification. This is a UI model
- * representation of [Notification.Metric].
+ * representation of [android.app.Notification.Metric].
  */
 sealed interface Metric {
     /** The label describing the metric. */
@@ -68,7 +70,7 @@ sealed interface Metric {
         Metric
 }
 
-/** Extracts a list of UI model [Metric]s from the [Notification.MetricStyle]. */
+/** Extracts a list of UI model [Metric]s from the [android.app.Notification.MetricStyle]. */
 fun Notification.MetricStyle.extractMetrics(systemUiContext: Context): Sequence<Metric> {
     return metrics.asSequence().map { metric ->
         val metricValue = metric.value

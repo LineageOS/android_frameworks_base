@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row.shared
+package com.android.systemui.notifications.shared
 
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
@@ -22,7 +22,7 @@ import android.graphics.drawable.Icon
 /**
  * An interface which allows the background inflation process, when loading content from a
  * notification, to acquire a [ImageModel] that can be used later in the inflation process to access
- * the actual [Drawable] which it represents.
+ * the actual [android.graphics.drawable.Drawable] which it represents.
  */
 interface ImageModelProvider {
     /**
