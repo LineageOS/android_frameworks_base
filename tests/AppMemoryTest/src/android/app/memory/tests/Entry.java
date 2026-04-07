@@ -255,12 +255,50 @@ public class Entry {
 
         void dump(PrintStream o) { }
 
-        long size() {
+        final long size() {
+            if (isValidForCounting()) {
+                return sizeInternal();
+            } else {
+                return 0;
+            }
+        }
+
+        final long count() {
+            if (isValidForCounting()) {
+                return countInternal();
+            } else {
+                return 0;
+            }
+        }
+
+        protected boolean isValidForCounting() {
+            return true;
+        }
+
+        protected long sizeInternal() {
             return 0;
         }
 
-        long count() {
+        protected long countInternal() {
             return 0;
+        }
+    }
+
+    static class AllocWithAllocSite extends Alloc {
+        final int mStack;
+
+        AllocWithAllocSite(Root root, long id, int stack) {
+            super(root, id);
+            mStack = stack;
+        }
+
+        @Override
+        protected boolean isValidForCounting() {
+            // Allocated objects without a valid stack trace might come from allocations in the
+            // Zygote process, before forking this process.
+            // We consider these to be a source of noise, therefore we are not counting them
+            // (b/494807262).
+            return mStack != 0;
         }
     }
 
@@ -358,13 +396,19 @@ public class Entry {
         }
     }
 
-    static class ThreadObject extends Alloc {
+    static class ThreadObject extends AllocWithAllocSite {
         final int mSerial;
-        final int mStack;
-        ThreadObject(long id, Scanner s, Context c) {
-            super(Root.ThreadObject, id);
-            mSerial = s.jI();
-            mStack = s.jI();
+
+        ThreadObject(long id, Scanner s, Context c)
+        {
+            // read `serial` and `stack` from the scanner first, in this order
+            // (Java guarantees left-to-right argument evaluation)
+            this(id, s, c, s.jI(), s.jI());
+        }
+
+        private ThreadObject(long id, Scanner s, Context c, int serial, int stack) {
+            super(Root.ThreadObject, id, stack);
+            mSerial = serial;
         }
 
         @Override void dump(PrintStream o) {
@@ -429,14 +473,18 @@ public class Entry {
         }
     }
 
-    static class Instance extends Alloc {
-        final int mStack;
+    static class Instance extends AllocWithAllocSite {
         final HeapClass mClass;
         final int mDataLen;
         final byte[] mData;
         Instance(long id, Scanner s, Context c) {
-            super(Root.Instance, id);
-            mStack = s.jI();
+            // read `stack` from the scanner first
+            this(id, s, c, s.jI());
+        }
+
+        private Instance(long id, Scanner s, Context c, int stack)
+        {
+            super(Root.Instance, id, stack);
             mClass = c.getClass(s.id());
             mDataLen = s.jI();
             mData = s.jL(mDataLen);
@@ -450,23 +498,26 @@ public class Entry {
             }
         }
 
-        @Override long size() {
+        @Override protected long sizeInternal() {
             return mDataLen;
         }
 
-        @Override long count() {
+        @Override protected long countInternal() {
             return 1;
         }
     }
 
-    static class ObjectArray extends Alloc {
-        final int mStack;
+    static class ObjectArray extends AllocWithAllocSite {
         final int mCount;
         final long mTypeId;
         final long[] mData;
         ObjectArray(long id, Scanner s, Context c) {
-            super(Root.ObjectArray, id);
-            mStack = s.jI();
+            // read `stack` from the scanner first
+            this(id, s, c, s.jI());
+        }
+
+        private ObjectArray(long id, Scanner s, Context c, int stack) {
+            super(Root.ObjectArray, id, stack);
             mCount = s.jI();
             mTypeId = s.id();
             mData = s.id(mCount);
@@ -476,33 +527,37 @@ public class Entry {
             o.println("  object array");
         }
 
-        @Override long size() {
+        @Override protected long sizeInternal() {
             return (long) mCount * 8;
+
         }
 
-        @Override long count() {
+        @Override protected long countInternal() {
             return 1;
         }
     }
 
-    static class PrimitiveArray extends Alloc {
-        final int mStack;
+    static class PrimitiveArray extends AllocWithAllocSite {
         final int mCount;
         final Type mTypeId;
         final byte[] mData;
         PrimitiveArray(long id, Scanner s, Context c) {
-            super(Root.PrimitiveArray, id);
-            mStack = s.jI();
+            // read `stack` from the scanner first
+            this(id, s, c, s.jI());
+        }
+
+        private PrimitiveArray(long id, Scanner s, Context c, int stack) {
+            super(Root.PrimitiveArray, id, stack);
             mCount = s.jI();
             mTypeId = s.type();
             mData = s.jL(mCount * mTypeId.size());
         }
 
-        @Override long size() {
+        @Override protected long sizeInternal() {
             return mData.length;
         }
 
-        @Override long count() {
+        @Override protected long countInternal() {
             return 1;
         }
 
