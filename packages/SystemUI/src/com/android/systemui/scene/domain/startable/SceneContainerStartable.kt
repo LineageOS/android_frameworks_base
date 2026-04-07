@@ -507,9 +507,11 @@ constructor(
 
         applicationScope.launch {
             // Mainly used for tests that are frequently changing keyguard enabled state. There is a
-            // race condition on wake up, where checks for suppression happen on background threads
+            // race condition on wake up, where checks for keyguard enablement happen on background
+            // threads
             // that lead to calls to wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value
-            // retrieving the value too early. See [KeyguardEnabledInteractor#isKeyguardSuppressed]
+            // retrieving the value too early. See
+            // [KeyguardEnabledInteractor#isKeyguardEnabledForUser]
             combine(
                     wakeDirectlyToGoneInteractor.shouldSuppressKeyguard,
                     wakeDirectlyToGoneInteractor.canWakeDirectlyToGone,
@@ -519,7 +521,7 @@ constructor(
                     if (shouldSuppressKeyguard && canWakeDirectlyToGone) {
                         switchToScene(
                             targetSceneKey = Scenes.Gone,
-                            loggingReason = "keyguard suppressed and can wake to gone",
+                            loggingReason = "keyguard disabled and can wake to gone",
                             instantlySnapScenes = !keyguardInteractor.isAodAvailable.value,
                         )
                     }

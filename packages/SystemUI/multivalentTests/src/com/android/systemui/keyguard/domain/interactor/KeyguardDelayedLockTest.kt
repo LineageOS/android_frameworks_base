@@ -238,7 +238,7 @@ class KeyguardDelayedLockTest : SysuiTestCase() {
                 TEST_SCREEN_OFF_TIMEOUT_MS,
                 kosmos.fakeUserRepository.asMainUser().id,
             )
-            kosmos.keyguardRepository.setKeyguardEnabled(false)
+            kosmos.keyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             // WHEN device goes to sleep from timeout
@@ -253,7 +253,7 @@ class KeyguardDelayedLockTest : SysuiTestCase() {
             assertThat(deviceUnlockStatus!!.isUnlocked).isEqualTo(true)
 
             // WHEN keyguard is re-enabled
-            kosmos.keyguardRepository.setKeyguardEnabled(true)
+            kosmos.keyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             // THEN device is still on Lockscreen, but now locked

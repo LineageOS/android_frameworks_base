@@ -819,7 +819,7 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
                 if (canSwipeUp) AuthenticationMethodModel.None
                 else AuthenticationMethodModel.Password
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             switchToScene(Scenes.Lockscreen)
         } else {
             whenever(dynamicPrivacyController.isDynamicallyUnlocked).thenReturn(canSwipeUp)

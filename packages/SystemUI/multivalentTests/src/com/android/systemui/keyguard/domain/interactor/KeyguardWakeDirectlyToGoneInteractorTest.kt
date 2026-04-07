@@ -98,7 +98,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 canWake,
             )
 
-            repository.setKeyguardEnabled(false)
+            repository.setKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             assertEquals(
@@ -109,7 +109,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 canWake,
             )
 
-            repository.setKeyguardEnabled(true)
+            repository.setKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertEquals(listOf(false, true, false), canWake)

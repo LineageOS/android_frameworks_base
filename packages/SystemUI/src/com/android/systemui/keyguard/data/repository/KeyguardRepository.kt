@@ -125,14 +125,13 @@ interface KeyguardRepository {
      * Whether the keyguard is enabled, per [KeyguardService]. If the keyguard is not enabled, the
      * lockscreen cannot be shown and the device will go from AOD/DOZING directly to GONE.
      *
-     * Keyguard can be disabled by selecting Security: "None" in settings, or by apps that hold
-     * permission to do so (such as Phone).
-     *
-     * If the keyguard is disabled while we're locked, we will transition to GONE unless we're in
-     * lockdown mode. If the keyguard is re-enabled, we'll transition back to LOCKSCREEN if we were
-     * locked when it was disabled.
+     * Keyguard can be disabeld through KeyguardService by apps that hold permission to do so (such
+     * as Phone), or by the system (e.g. for the "lock task mode"). Note that selecting Security:
+     * "None" in Settings does *not* cause the keyguard to be disabled through [KeyguardService],
+     * and this will remain `true` in that case - keyguard is then disabled through
+     * [LockPatternUtils], see [KeyguardEnabledInteractor] for more details.
      */
-    val isKeyguardEnabled: StateFlow<Boolean>
+    val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean>
 
     /**
      * Whether we can transition directly back to GONE from AOD/DOZING without any authentication
@@ -310,8 +309,10 @@ interface KeyguardRepository {
     )
     fun keyguardDoneAnimationsFinished()
 
-    /** Sets whether the keyguard is enabled (see [isKeyguardEnabled]). */
-    fun setKeyguardEnabled(enabled: Boolean)
+    /**
+     * Sets whether the keyguard is enabled according to KeyguardService (see [isKeyguardEnabled]).
+     */
+    fun setKeyguardEnabledPerKeyguardService(enabled: Boolean)
 }
 
 /** Encapsulates application state for the keyguard. */
@@ -400,8 +401,9 @@ constructor(
      * on initialization, because the framework will only notify systemui of false after it is
      * initialized / systemui has restarted.
      */
-    private val _isKeyguardEnabled = MutableStateFlow(true)
-    override val isKeyguardEnabled: StateFlow<Boolean> = _isKeyguardEnabled.asStateFlow()
+    private val _isKeyguardEnabledPerKeyguardService = MutableStateFlow(true)
+    override val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean> =
+        _isKeyguardEnabledPerKeyguardService.asStateFlow()
 
     private val _canIgnoreAuthAndReturnToGone = MutableStateFlow(false)
     override val canIgnoreAuthAndReturnToGone = _canIgnoreAuthAndReturnToGone.asStateFlow()
@@ -648,8 +650,8 @@ constructor(
         _isQuickSettingsVisible.value = isVisible
     }
 
-    override fun setKeyguardEnabled(enabled: Boolean) {
-        _isKeyguardEnabled.value = enabled
+    override fun setKeyguardEnabledPerKeyguardService(enabled: Boolean) {
+        _isKeyguardEnabledPerKeyguardService.value = enabled
     }
 
     private fun statusBarStateIntToObject(value: Int): StatusBarState {

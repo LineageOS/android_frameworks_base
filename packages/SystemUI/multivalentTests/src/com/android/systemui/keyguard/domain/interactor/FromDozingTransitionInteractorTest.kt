@@ -270,7 +270,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
             val primaryBouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
             fakeKeyguardRepository.setKeyguardShowing(true)
             fakeKeyguardBouncerRepository.setPrimaryShow(true)
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             Truth.assertThat(primaryBouncerShowing).isTrue()
 

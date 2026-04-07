@@ -231,7 +231,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
             whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(true))
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
@@ -250,7 +250,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
             whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(true))
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
@@ -269,7 +269,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
             whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(false))
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
@@ -289,7 +289,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
             // Set shade expanded and screen locked
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
@@ -337,7 +337,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
             // Set shade not expanded and screen locked
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
@@ -383,7 +383,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             transitionController.touchHelper.expandCallback = expandCallback
             whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
@@ -428,7 +428,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             transitionController.touchHelper.expandCallback = expandCallback
             whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )

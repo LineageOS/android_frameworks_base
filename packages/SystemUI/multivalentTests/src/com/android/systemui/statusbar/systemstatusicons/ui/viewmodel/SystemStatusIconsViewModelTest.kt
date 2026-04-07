@@ -249,7 +249,7 @@ class SystemStatusIconsViewModelTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.None
             )
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(false)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             kosmos.sceneInteractor.changeScene(Scenes.Gone, "SystemStatusIconsViewModelTest")
             assertThat(underTest.activeSlotNames).isEmpty()
 

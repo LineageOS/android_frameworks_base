@@ -102,7 +102,7 @@ class ManagedProfileIconViewModelTest : SysuiTestCase() {
 
     private fun Kosmos.setDeviceAsEntered() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-        fakeKeyguardRepository.setKeyguardEnabled(false)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
         setCurrentScene(Scenes.Gone)
     }
 

@@ -57,7 +57,7 @@ class KeyguardShowWhileAwakeInteractorTest : SysuiTestCase() {
         testScope.runTest {
             val values by collectValues(underTest.showWhileAwakeEvents)
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             kosmos.keyguardServiceShowLockscreenInteractor.onKeyguardServiceDoKeyguardTimeout()
@@ -92,12 +92,12 @@ class KeyguardShowWhileAwakeInteractorTest : SysuiTestCase() {
             kosmos.biometricSettingsRepository.setIsUserInLockdown(false)
             runCurrent()
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             assertEquals(0, values.size)
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(values).containsExactly(ShowWhileAwakeReason.KEYGUARD_REENABLED)
@@ -107,30 +107,30 @@ class KeyguardShowWhileAwakeInteractorTest : SysuiTestCase() {
                 to = KeyguardState.GONE,
                 testScope = testScope,
             )
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(false)
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(values).containsExactly(ShowWhileAwakeReason.KEYGUARD_REENABLED)
         }
 
     /**
-     * Un-suppressing keyguard should never cause us to re-show. We'll re-show when we're next
-     * locked, even if we were showing when originally suppressed.
+     * Re-enabling keyguard through LockPatternUtils should never cause us to re-show. We'll re-show
+     * when we're next locked, even if we were showing when originally toggled to disabled.
      */
     @Test
-    fun doesNotEmit_keyguardNoLongerSuppressed() =
+    fun doesNotEmit_keyguardReenabledThroughLockPatternUtils() =
         testScope.runTest {
             val values by collectValues(underTest.showWhileAwakeEvents)
 
-            // Enable keyguard and then suppress it.
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            // Disable keyguard through LockPatternUtils.
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             whenever(kosmos.lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
             runCurrent()
 
             assertEquals(0, values.size)
 
-            // Un-suppress keyguard.
+            // Re-enable it.
             whenever(kosmos.lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
             runCurrent()
 
@@ -138,15 +138,17 @@ class KeyguardShowWhileAwakeInteractorTest : SysuiTestCase() {
         }
 
     /**
-     * Lockdown and lockNow() should not cause us to lock while awake if we are suppressed via adb.
+     * Lockdown and lockNow() should not cause us to lock while awake if keyguard is disabled via
+     * LockPatternUtils.
      */
     @Test
-    fun doesNotEmit_fromLockdown_orFromLockNow_ifEnabledButSuppressed() =
+    fun doesNotEmit_fromLockdown_orFromLockNow_ifDisabledViaLockPatternUtils() =
         testScope.runTest {
             val values by collectValues(underTest.showWhileAwakeEvents)
 
-            // Set keyguard enabled, but then disable lockscreen (suppress it).
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            // Set keyguard enabled through KeyguardService, but disable for the user through
+            // LockPatternUtils.
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             whenever(kosmos.lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
             runCurrent()
 

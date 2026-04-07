@@ -124,8 +124,9 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
     private val _isEncryptedOrLockdown = MutableStateFlow(true)
     override val isEncryptedOrLockdown: Flow<Boolean> = _isEncryptedOrLockdown
 
-    private val _isKeyguardEnabled = MutableStateFlow(true)
-    override val isKeyguardEnabled: StateFlow<Boolean> = _isKeyguardEnabled.asStateFlow()
+    private val _isKeyguardEnabledPerKeyguardService = MutableStateFlow(true)
+    override val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean> =
+        _isKeyguardEnabledPerKeyguardService.asStateFlow()
 
     override val topClippingBounds = MutableStateFlow<Int?>(null)
 
@@ -197,8 +198,8 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
         _keyguardDoneAnimationsFinished.tryEmit(Unit)
     }
 
-    override fun setKeyguardEnabled(enabled: Boolean) {
-        _isKeyguardEnabled.value = enabled
+    override fun setKeyguardEnabledPerKeyguardService(enabled: Boolean) {
+        _isKeyguardEnabledPerKeyguardService.value = enabled
     }
 
     fun dozeTimeTick(millis: Long) {

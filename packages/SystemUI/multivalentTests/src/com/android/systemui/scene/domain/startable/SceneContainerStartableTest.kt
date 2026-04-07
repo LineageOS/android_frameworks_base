@@ -2630,7 +2630,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             underTest.start()
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
@@ -2646,7 +2646,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(currentScene).isEqualTo(Scenes.Shade)
             underTest.start()
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
@@ -2663,7 +2663,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
             fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
             fakeBiometricSettingsRepository.setIsUserInLockdown(true)
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
@@ -2683,7 +2683,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(currentScene).isEqualTo(Scenes.Shade)
             assertThat(deviceEntryInteractor.isDeviceEntered.value).isTrue()
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Shade)
@@ -2699,11 +2699,11 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
             fakeBiometricSettingsRepository.setIsUserInLockdown(false)
             runCurrent()
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
@@ -2733,11 +2733,11 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
             fakeBiometricSettingsRepository.setIsUserInLockdown(false)
             runCurrent()
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Dream)
@@ -2753,11 +2753,11 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
             fakeBiometricSettingsRepository.setIsUserInLockdown(false)
             runCurrent()
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
@@ -2773,7 +2773,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
             fakeBiometricSettingsRepository.setIsUserInLockdown(false)
             runCurrent()
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
@@ -2786,7 +2786,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
                 unlockStateInt = BiometricUnlockController.MODE_NONE,
                 biometricUnlockSource = null,
             )
-            keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
@@ -2800,13 +2800,13 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             underTest.start()
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
             runCurrent()
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
@@ -3302,7 +3302,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
         fakeDeviceEntryBypassRepository.setBypassEnabled(isBypassEnabled)
         authenticationMethod?.let { fakeAuthenticationRepository.setAuthenticationMethod(it) }
-        fakeKeyguardRepository.setKeyguardEnabled(isKeyguardEnabled)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(isKeyguardEnabled)
 
         val initialScene = initialSceneKey ?: Scenes.Lockscreen
         if (isDeviceUnlocked && initialScene != Scenes.Gone) {
