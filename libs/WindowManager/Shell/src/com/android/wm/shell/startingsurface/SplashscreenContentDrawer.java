@@ -163,27 +163,25 @@ public class SplashscreenContentDrawer {
         mColorCache = new ColorCache(mContext, mSplashscreenWorkerHandler);
         mCanUseAppIconForSplashScreen = context.getResources().getBoolean(
                 com.android.wm.shell.R.bool.config_canUseAppIconForSplashScreen);
-        if (android.view.accessibility.Flags.forceInvertColor()) {
-            mUserChangeListener = new UserChangeListener() {
-                @Override
-                public void onUserChanged(int newUserId, @NonNull Context userContext) {
-                    if (mUiModeManager != null) {
-                        mUiModeManager.removeForceInvertStateChangeListener(
-                                mForceInvertStateChangeListener);
-                    }
-                    // We here don't use [context] but [userContext] to properly get the manager
-                    // linked with the current user.
-                    mUiModeManager = userContext.getSystemService(UiModeManager.class);
-                    if (mUiModeManager != null) {
-                        mForceInvertState = mUiModeManager.getForceInvertState();
-                        mUiModeManager.addForceInvertStateChangeListener(
-                                mSplashscreenWorkerHandler::post,
-                                mForceInvertStateChangeListener);
-                    }
+        mUserChangeListener = new UserChangeListener() {
+            @Override
+            public void onUserChanged(int newUserId, @NonNull Context userContext) {
+                if (mUiModeManager != null) {
+                    mUiModeManager.removeForceInvertStateChangeListener(
+                            mForceInvertStateChangeListener);
                 }
-            };
-            shellController.addUserChangeListener(mUserChangeListener);
-        }
+                // We here don't use [context] but [userContext] to properly get the manager
+                // linked with the current user.
+                mUiModeManager = userContext.getSystemService(UiModeManager.class);
+                if (mUiModeManager != null) {
+                    mForceInvertState = mUiModeManager.getForceInvertState();
+                    mUiModeManager.addForceInvertStateChangeListener(
+                            mSplashscreenWorkerHandler::post,
+                            mForceInvertStateChangeListener);
+                }
+            }
+        };
+        shellController.addUserChangeListener(mUserChangeListener);
     }
 
     /**
@@ -420,12 +418,10 @@ public class SplashscreenContentDrawer {
             backgroundColor = themeBGTester.getDominateColor();
         }
 
-        if (android.view.accessibility.Flags.forceInvertColor()) {
-            if (mUiModeManager != null && mUiModeManager.getForceInvertState()
-                    == UiModeManager.FORCE_INVERT_TYPE_DARK) {
-                if (!ContrastColorUtil.isColorDarkLab(backgroundColor)) {
-                    backgroundColor = ContrastColorUtil.invertColorLightness(backgroundColor);
-                }
+        if (mUiModeManager != null && mUiModeManager.getForceInvertState()
+                == UiModeManager.FORCE_INVERT_TYPE_DARK) {
+            if (!ContrastColorUtil.isColorDarkLab(backgroundColor)) {
+                backgroundColor = ContrastColorUtil.invertColorLightness(backgroundColor);
             }
         }
         return backgroundColor;

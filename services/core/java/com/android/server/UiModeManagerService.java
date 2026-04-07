@@ -457,10 +457,6 @@ final class UiModeManagerService extends SystemService {
     };
 
     private void updateForceInvertStates() {
-        if (!android.view.accessibility.Flags.forceInvertColor()) {
-            return;
-        }
-
         synchronized (mLock) {
             for (int i = 0; i < mUiModeManagerCallbacks.size(); i++) {
                 int userId = mUiModeManagerCallbacks.keyAt(i);
@@ -475,10 +471,6 @@ final class UiModeManagerService extends SystemService {
     }
 
     private void updateForceInvertOverrideStates() {
-        if (!android.view.accessibility.Flags.forceInvertColor()) {
-            return;
-        }
-
         synchronized (mLock) {
             for (var i = 0; i < mUiModeManagerCallbacks.size(); i++) {
                 // We don't use the return value of `updateForceInvertOverrideStateLocked` here
@@ -591,20 +583,18 @@ final class UiModeManagerService extends SystemService {
                 context.getContentResolver()
                         .registerContentObserver(Secure.getUriFor(Secure.UI_NIGHT_MODE),
                                 false, mDarkThemeObserver, 0);
-                if (android.view.accessibility.Flags.forceInvertColor()) {
-                    context.getContentResolver()
-                            .registerContentObserver(
-                                    Secure.getUriFor(ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED),
-                                    false, mForceInvertStateObserver, UserHandle.USER_ALL);
-                    context.getContentResolver().registerContentObserver(
-                            Settings.System.getUriFor(
-                                    Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_DISABLE),
-                            false, mForceInvertOverrideObserver, UserHandle.USER_ALL);
-                    context.getContentResolver().registerContentObserver(
-                            Settings.System.getUriFor(
-                                    Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_ENABLE),
-                            false, mForceInvertOverrideObserver, UserHandle.USER_ALL);
-                }
+                context.getContentResolver()
+                        .registerContentObserver(
+                                Secure.getUriFor(ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED),
+                                false, mForceInvertStateObserver, UserHandle.USER_ALL);
+                context.getContentResolver().registerContentObserver(
+                        Settings.System.getUriFor(Settings.System
+                                .ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_DISABLE),
+                        false, mForceInvertOverrideObserver, UserHandle.USER_ALL);
+                context.getContentResolver().registerContentObserver(
+                        Settings.System.getUriFor(Settings.System
+                                .ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_ENABLE),
+                        false, mForceInvertOverrideObserver, UserHandle.USER_ALL);
                 context.getContentResolver().registerContentObserver(
                         Secure.getUriFor(Secure.CONTRAST_LEVEL), false,
                         mContrastObserver, UserHandle.USER_ALL);
@@ -1611,10 +1601,6 @@ final class UiModeManagerService extends SystemService {
      */
     @VisibleForTesting
     int getForceInvertStateInternal(int userId) {
-        if (!android.view.accessibility.Flags.forceInvertColor()) {
-            return FORCE_INVERT_TYPE_OFF;
-        }
-
         if (!mComputedNightMode && !isPowerSaveNightModeOverrideNeeded()) {
             return FORCE_INVERT_TYPE_OFF;
         }
