@@ -25,6 +25,8 @@ import android.content.IntentFilter
 import android.content.res.Resources
 import android.content.theming.ThemeStyle
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.provider.Settings
@@ -43,9 +45,13 @@ import androidx.constraintlayout.widget.ConstraintSet
 import androidx.constraintlayout.widget.ConstraintSet.PARENT_ID
 import androidx.constraintlayout.widget.ConstraintSet.START
 import androidx.constraintlayout.widget.ConstraintSet.TOP
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.keyguard.ClockEventController
 import com.android.systemui.Flags
+import com.android.systemui.Flags.enableLockscreenBlur
 import com.android.systemui.animation.view.LaunchableImageView
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.broadcast.BroadcastDispatcher
@@ -64,6 +70,7 @@ import com.android.systemui.keyguard.ui.viewmodel.KeyguardPreviewClockViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardPreviewSmartspaceViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardPreviewViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombinedViewModel
+import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.monet.ColorScheme
 import com.android.systemui.plugins.keyguard.data.model.WeatherData
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
@@ -77,12 +84,15 @@ import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
 import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -120,6 +130,7 @@ constructor(
     private val defaultShortcutsSection: DefaultShortcutsSection,
     private val keyguardQuickAffordanceViewBinder: KeyguardQuickAffordanceViewBinder,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
+    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
 ) {
     private lateinit var host: SurfaceControlViewHost
 
@@ -413,6 +424,52 @@ constructor(
             connect(lockViewId, TOP, PARENT_ID, TOP, sensorBounds.top)
             connect(lockViewId, START, PARENT_ID, START, sensorBounds.left)
             applyTo(parentView)
+        }
+
+        if (enableLockscreenBlur()) {
+            finger.repeatWhenAttached {
+                if (finger.background is GradientDrawable) {
+                    val blurDrawable =
+                        finger.viewRootImpl.createBackgroundBlurDrawable().apply {
+                            setCornerRadius(min(sensorBounds.width(), sensorBounds.height()) / 2.0f)
+                            setBlurRadius(
+                                context.resources.getDimensionPixelSize(
+                                    R.dimen.fingerprint_icon_blur_radius
+                                )
+                            )
+                            setVisible(/* visible */ false, /* restart */ false)
+                        }
+                    val surfaceDrawable = finger.background as GradientDrawable
+                    finger.background = LayerDrawable(arrayOf(blurDrawable, surfaceDrawable))
+                }
+
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { isSupported
+                            ->
+                            if (finger.background is LayerDrawable) {
+                                val blurDrawable =
+                                    (finger.background as LayerDrawable).getDrawable(0)
+                                        as BackgroundBlurDrawable
+                                blurDrawable.setVisible(isSupported, /* restart */ false)
+
+                                val surfaceDrawable =
+                                    (finger.background as LayerDrawable).getDrawable(1)
+                                        as GradientDrawable
+                                surfaceDrawable.setColor(
+                                    context.getColor(
+                                        if (isSupported)
+                                            com.android.internal.R.color.customColorSurfaceEffect1
+                                        else
+                                            com.android.internal.R.color
+                                                .materialColorSurfaceContainer
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
