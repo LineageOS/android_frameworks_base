@@ -1689,6 +1689,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         assertThat(globalActionsDialogLite.mDelegate).isNotNull();
         assertThat(globalActionsDialogLite.mDelegate.mCurrentDialog).isNotNull();
         globalActionsDialogLite.mDelegate.mCurrentDialog.setDismissOverride(null);
+        mTestScope.getTestScheduler().runCurrent();
         mTestableLooper.processAllMessages();
 
         // Then device gets locked
