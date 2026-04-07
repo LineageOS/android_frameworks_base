@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar;
 
 import static com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress;
-import static com.android.systemui.Flags.notificationRowTransparency;
 import static com.android.systemui.Flags.physicalNotificationMovement;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
 
@@ -561,7 +560,7 @@ public class NotificationShelf extends ActivatableNotificationView {
             }
         }
 
-        if (notificationRowTransparency() && needsToResetOverrideTint) {
+        if (needsToResetOverrideTint) {
             setTintColor(NO_COLOR);
             setOverrideTintColor(NO_COLOR, 0 /* overrideAmount */);
         }

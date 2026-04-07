@@ -250,9 +250,6 @@ public class RemoteInputView extends LinearLayout implements View.OnClickListene
         mProgressBar.setProgressTintList(accentColor);
         mProgressBar.setIndeterminateTintList(accentColor);
         mProgressBar.setSecondaryProgressTintList(accentColor);
-        if (!Flags.notificationRowTransparency()) {
-            setBackgroundColor(backgroundColor);
-        }
     }
 
     @Override
@@ -473,9 +470,7 @@ public class RemoteInputView extends LinearLayout implements View.OnClickListene
                 if (mWrapper != null) {
                     mWrapper.setRemoteInputVisible(false);
                 }
-                if (Flags.notificationRowTransparency()) {
-                    if (actionsContainer != null) actionsContainer.setAlpha(1);
-                }
+                if (actionsContainer != null) actionsContainer.setAlpha(1);
             }
         }
         unregisterBackCallback();
@@ -844,14 +839,6 @@ public class RemoteInputView extends LinearLayout implements View.OnClickListene
                     ObjectAnimator.ofFloat(fadeOutView, View.ALPHA, 1f, 0f);
             fadeOutViewAlphaAnimator.setDuration(FOCUS_ANIMATION_CROSSFADE_DURATION);
             fadeOutViewAlphaAnimator.setInterpolator(InterpolatorsAndroidX.LINEAR);
-            if (!Flags.notificationRowTransparency()) {
-                animatorSet.addListener(new AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(Animator animation, boolean isReverse) {
-                        fadeOutView.setAlpha(1f);
-                    }
-                });
-            }
             animatorSet.playTogether(alphaAnimator, scaleAnimator, fadeOutViewAlphaAnimator);
         }
         return animatorSet;
