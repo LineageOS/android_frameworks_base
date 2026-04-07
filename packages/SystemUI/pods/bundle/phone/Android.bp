@@ -31,6 +31,7 @@ java_library {
         "com.android.systemui.retail-impl",
         "com.android.systemui.statusbar.pipeline.airplane.data-impl",
         "com.android.systemui.statusbar.pipeline.airplane.shared-impl",
+        "com.android.systemui.user.domain_dagger",
         "com.android.systemui.util.policy-impl",
         "com.android.systemui.util.settings_dagger",
         // go/keep-sorted end
@@ -77,7 +78,7 @@ java_library {
         "com.android.systemui.statusbar.pipeline.airplane.data-api",
         "com.android.systemui.statusbar.pipeline.airplane.shared-api",
         "com.android.systemui.user.data-api",
-        "com.android.systemui.user.domain-api",
+        "com.android.systemui.user.domain_api",
         "com.android.systemui.user.useraware.ui_api",
         "com.android.systemui.util.kotlin",
         "com.android.systemui.util.policy-api",

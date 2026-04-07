@@ -55,7 +55,7 @@ import com.android.systemui.statusbar.policy.FakeUserInfoController.FakeInfo
 import com.android.systemui.statusbar.policy.MockUserSwitcherControllerWrapper
 import com.android.systemui.user.data.repository.FakeUserRepository
 import com.android.systemui.user.data.repository.UserIconProvider
-import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.user.domain.interactor.SelectedUserInteractorImpl
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.nullable
 import com.android.systemui.util.settings.FakeGlobalSettings
@@ -86,7 +86,7 @@ class FooterActionsViewModelTest : SysuiTestCase() {
     private val userRepository =
         FakeUserRepository(context, UserIconProvider(context, userManager, testDispatcher))
     private val selectedUserInteractor =
-        SelectedUserInteractor(userRepository, testScope.backgroundScope)
+        SelectedUserInteractorImpl(userRepository, testScope.backgroundScope)
     private lateinit var utils: FooterActionsTestUtils
 
     private val themedContext = ContextThemeWrapper(context, R.style.Theme_SystemUI_QuickSettings)

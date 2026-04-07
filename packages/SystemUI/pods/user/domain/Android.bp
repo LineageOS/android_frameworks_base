@@ -19,9 +19,29 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.user.domain-api",
+    name: "com.android.systemui.user.domain_api",
     defaults: ["sysui_api"],
     static_libs: [
         "kotlinx_coroutines",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.user.domain_main",
+    defaults: ["sysui_main"],
+    static_libs: [
+        "com.android.systemui.user.domain_api",
+        "com.android.systemui.user.data-api",
+        "kotlinx_coroutines",
+        "androidx.annotation_annotation",
+        "SystemUISharedLib",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.user.domain_dagger",
+    defaults: ["sysui_dagger"],
+    static_libs: [
+        "com.android.systemui.user.domain_main",
     ],
 }
