@@ -17,7 +17,7 @@ package android.media.tv.extension.event;
 
 import android.annotation.IntDef;
 import android.annotation.StringDef;
-import android.media.tv.extension.servicedb.ServicedbConstants;
+import android.media.tv.TvContract.Channels;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -59,9 +59,9 @@ public final class EventConstants {
     // Value should be one of the {@link TvInputService.PriorityHintUseCaseType}
     public static final String KEY_PRIORITY_HINT_USE_CASE_TYPE = "KEY_PRIORITY_HINT_USE_CASE_TYPE";
     // The row id for a service record.
-    public static final String KEY_SERVICE_INFO_ID = ServicedbConstants.KEY_SERVICE_INFO_ID;
-    // A list of service list ids, values from {@link TvContract.Channels#COLUMN_CHANNEL_LIST_ID}
-    public static final String KEY_SERVICE_LIST_IDS = "KEY_SERVICE_LIST_IDS";
+    public static final String KEY_SERVICE_INFO_ID = Channels._ID;
+    // A list of service list ids.
+    public static final String KEY_SERVICE_LIST_IDS = Channels.COLUMN_CHANNEL_LIST_ID;
     // A list of service list types, values from {@link ServicedbConstants.ServiceListType}
     public static final String KEY_SERVICE_LIST_TYPES = "KEY_SERVICE_LIST_TYPES";
 
