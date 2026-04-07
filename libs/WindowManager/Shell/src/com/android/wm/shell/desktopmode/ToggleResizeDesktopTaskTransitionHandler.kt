@@ -110,30 +110,22 @@ class ToggleResizeDesktopTaskTransitionHandler(
 
         val tx = transactionSupplier.get()
         boundsAnimator?.cancel()
+
+        startTransaction
+            .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
+            .setWindowCrop(leash, startBounds.width(), startBounds.height())
+            .show(leash)
+        val applied =
+            onTaskResizeAnimationListener.onAnimationStart(taskId, startTransaction, startBounds)
+        if (!applied) {
+            startTransaction.apply()
+        }
+
         boundsAnimator =
             ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds)
                 .setDuration(animationConfig.toggleResizeDuration)
                 .apply {
                     addListener(
-                        onStart = {
-                            startTransaction
-                                .setPosition(
-                                    leash,
-                                    startBounds.left.toFloat(),
-                                    startBounds.top.toFloat(),
-                                )
-                                .setWindowCrop(leash, startBounds.width(), startBounds.height())
-                                .show(leash)
-                            val applied =
-                                onTaskResizeAnimationListener.onAnimationStart(
-                                    taskId,
-                                    startTransaction,
-                                    startBounds,
-                                )
-                            if (!applied) {
-                                startTransaction.apply()
-                            }
-                        },
                         onEnd = {
                             finishTransaction
                                 .setPosition(
@@ -152,7 +144,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
                             interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_SNAP_RESIZE)
                             callback?.invoke()
                             callback = null
-                        },
+                        }
                     )
                     addUpdateListener { anim ->
                         val rect = anim.animatedValue as Rect
