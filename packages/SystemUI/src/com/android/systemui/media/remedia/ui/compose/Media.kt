@@ -100,6 +100,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
@@ -107,6 +108,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorMatrixColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -200,6 +203,8 @@ import kotlinx.coroutines.launch
 
 private val LocalCardRippleEffect = staticCompositionLocalOf<(Offset) -> Unit> { {} }
 private val LocalCardCoordinates = staticCompositionLocalOf<LayoutCoordinates?> { null }
+
+private val DISABLED_ALPHA = 0.38f
 
 /**
  * Renders a media controls UI element.
@@ -743,17 +748,7 @@ private fun ContentScope.CardForegroundContent(
         // Always add the first/top row, regardless of presentation style.
         Box(modifier = Modifier.fillMaxWidth()) {
             // Icon.
-            Element(key = Media.Elements.AppIcon, modifier = modifier) {
-                Icon(
-                    icon = viewModel.icon,
-                    tint = colorScheme.primary,
-                    modifier =
-                        Modifier.align(Alignment.TopStart)
-                            .padding(top = 16.dp, start = 16.dp)
-                            .size(24.dp)
-                            .clip(CircleShape),
-                )
-            }
+            AppIcon(viewModel = viewModel, tintColor = colorScheme.primary, padding = 16.dp)
 
             Element(
                 key = Media.Elements.OutputSwitcherButton,
@@ -984,11 +979,7 @@ private fun ContentScope.CompactCardForeground(
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(16.dp),
     ) {
-        Icon(
-            icon = viewModel.icon,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp),
-        )
+        AppIcon(viewModel, MaterialTheme.colorScheme.onSurface)
 
         Metadata(
             title = viewModel.title,
@@ -1551,6 +1542,35 @@ private fun CardGuts(
     }
 }
 
+/** Renders the app icon for a player */
+@Composable
+private fun ContentScope.AppIcon(
+    viewModel: MediaCardViewModel,
+    tintColor: Color,
+    padding: Dp = 0.dp,
+    modifier: Modifier = Modifier,
+) {
+    Element(key = Media.Elements.AppIcon, modifier = modifier) {
+        Icon(
+            icon = viewModel.icon,
+            tint = if (viewModel.shouldTintIcon) tintColor else Color.Unspecified,
+            modifier =
+                Modifier.align(Alignment.TopStart)
+                    .padding(top = padding, start = padding)
+                    .size(24.dp)
+                    .thenIf(!viewModel.shouldTintIcon) {
+                        Modifier.graphicsLayer {
+                            this.colorFilter =
+                                ColorMatrixColorFilter(
+                                    ColorMatrix().also { it.setToSaturation(0f) }
+                                )
+                        }
+                    }
+                    .clip(CircleShape),
+        )
+    }
+}
+
 /** Renders the metadata labels of a track. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -1629,9 +1649,18 @@ private fun DeviceChip(
             modifier
                 .padding(top = 16.dp, bottom = 0.dp)
                 .heightIn(min = 48.dp)
-                .clickable(interactionSource = clickInteractionSource, indication = null) {
-                    viewModel.onClick(expandable)
-                }
+                .then(
+                    if (viewModel.onClick == null) {
+                        Modifier.alpha(DISABLED_ALPHA)
+                    } else {
+                        Modifier.clickable(
+                            interactionSource = clickInteractionSource,
+                            indication = null,
+                        ) {
+                            viewModel.onClick(expandable)
+                        }
+                    }
+                )
                 .clearAndSetSemantics {
                     contentDescription = viewModel.text?.toString() ?: viewModel.defaultDescription
                 }
@@ -1828,6 +1857,7 @@ private fun SecondaryActionContent(
             }
         }
     }
+    val enabled = (viewModel is MediaSecondaryActionViewModel.Action && viewModel.onClick != null)
 
     when (viewModel) {
         is MediaSecondaryActionViewModel.Action ->
@@ -1836,12 +1866,13 @@ private fun SecondaryActionContent(
                     PlatformIconButton(
                         onClick = onClick,
                         modifier =
-                            sharedModifier.sysuiResTag(resId).thenIf(
-                                Flags.mediaComposeSurfaceEffects()
-                            ) {
-                                Modifier.onGloballyPositioned { buttonCoordinates = it }
-                            },
-                        enabled = viewModel.onClick != null,
+                            sharedModifier
+                                .sysuiResTag(resId)
+                                .thenIf(Flags.mediaComposeSurfaceEffects()) {
+                                    Modifier.onGloballyPositioned { buttonCoordinates = it }
+                                }
+                                .thenIf(!enabled) { Modifier.alpha(DISABLED_ALPHA) },
+                        enabled = enabled,
                         colors = IconButtonDefaults.iconButtonColors(contentColor = iconColor),
                         iconResource = viewModel.icon.resId,
                         contentDescription = viewModel.icon.contentDescription?.load(),
@@ -1851,12 +1882,13 @@ private fun SecondaryActionContent(
                     PlatformIconButton(
                         onClick = onClick,
                         modifier =
-                            sharedModifier.sysuiResTag(resId).thenIf(
-                                Flags.mediaComposeSurfaceEffects()
-                            ) {
-                                Modifier.onGloballyPositioned { buttonCoordinates = it }
-                            },
-                        enabled = viewModel.onClick != null,
+                            sharedModifier
+                                .sysuiResTag(resId)
+                                .thenIf(Flags.mediaComposeSurfaceEffects()) {
+                                    Modifier.onGloballyPositioned { buttonCoordinates = it }
+                                }
+                                .thenIf(!enabled) { Modifier.alpha(DISABLED_ALPHA) },
+                        enabled = enabled,
                         colors = IconButtonDefaults.iconButtonColors(contentColor = iconColor),
                         iconDrawable = viewModel.icon.drawable,
                         contentDescription = viewModel.icon.contentDescription?.load(),

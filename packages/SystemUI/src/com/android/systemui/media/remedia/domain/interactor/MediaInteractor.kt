@@ -235,6 +235,9 @@ constructor(
             override val appIcon: Icon
                 get() = dataModel.appIcon
 
+            override val shouldTintAppIcon: Boolean
+                get() = !dataModel.isResume
+
             override val background: Icon?
                 get() = dataModel.background
 
@@ -289,9 +292,14 @@ constructor(
                                         contentDescription = null,
                                     ),
                             isInProgress = false,
-                            onClick = { expandable ->
-                                startOutputSwitcherClick(dataModel, expandable)
-                            },
+                            onClick =
+                                if (this?.enabled == true) {
+                                    { expandable ->
+                                        startOutputSwitcherClick(dataModel, expandable)
+                                    }
+                                } else {
+                                    null
+                                },
                         )
                     }
 

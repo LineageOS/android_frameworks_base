@@ -464,9 +464,10 @@ constructor(
                             connectedDevice?.copy(
                                 icon = context.getDrawable(R.drawable.ic_cast),
                                 name = null,
+                                enabled = !isResumption,
                             )
                         } else {
-                            connectedDevice
+                            connectedDevice?.copy(enabled = !isResumption)
                         }
 
                     val broadcastDevice = getBroadcastDevice()

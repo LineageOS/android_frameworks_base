@@ -26,6 +26,7 @@ import androidx.test.filters.SmallTest
 import com.android.media.flags.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.media.controls.shared.model.MediaDeviceData
 import com.android.systemui.media.mediaOutputDialogManager
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
@@ -35,6 +36,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,11 +94,12 @@ class MediaInteractorTest : SysuiTestCase() {
                     packageName = packageName,
                     appUid = appUid,
                     token = token,
+                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
                 )
             kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
             val session = underTest.sessions[0]
-            session.outputDevice.onClick(null)
+            session.outputDevice.onClick?.invoke(null)
 
             verify(kosmos.mediaOutputDialogManager)
                 .createAndShowWithController(
@@ -119,11 +123,12 @@ class MediaInteractorTest : SysuiTestCase() {
                     packageName = packageName,
                     appUid = appUid,
                     token = token,
+                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
                 )
             kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
             val session = underTest.sessions[0]
-            session.outputDevice.onClick(null)
+            session.outputDevice.onClick?.invoke(null)
 
             verify(kosmos.mediaOutputDialogManager)
                 .createAndShowWithController(
@@ -132,6 +137,31 @@ class MediaInteractorTest : SysuiTestCase() {
                     controller = null,
                     userHandle = null,
                     token = token,
+                )
+        }
+
+    @Test
+    fun disabledDevice_noOutputSwitcherClick() =
+        testScope.runTest {
+            val mediaData =
+                kosmos.fakeActiveMediaData.copy(
+                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = false)
+                )
+            kosmos.setFakeCurrentMediaData(listOf(mediaData))
+
+            val session = underTest.sessions[0]
+            session.outputDevice.onClick?.invoke(null)
+
+            verify(kosmos.mediaOutputDialogManager, never())
+                .createAndShowWithController(
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
                 )
         }
 }

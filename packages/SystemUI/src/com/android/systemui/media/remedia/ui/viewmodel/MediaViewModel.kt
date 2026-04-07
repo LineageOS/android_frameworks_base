@@ -105,6 +105,7 @@ constructor(
                 object : MediaCardViewModel {
                     override val key = session.key
                     override val icon = session.appIcon
+                    override val shouldTintIcon = session.shouldTintAppIcon
                     override val background: Icon?
                         get() = session.background
 
@@ -296,13 +297,18 @@ constructor(
                                             it.name,
                                         ),
                                     isConnecting = it.isInProgress,
-                                    onClick = { expandable ->
-                                        falsingSystem.runIfNotFalseTap(
-                                            FalsingManager.MODERATE_PENALTY
-                                        ) {
-                                            it.onClick(expandable)
-                                        }
-                                    },
+                                    onClick =
+                                        if (it.onClick != null) {
+                                            { expandable ->
+                                                falsingSystem.runIfNotFalseTap(
+                                                    FalsingManager.MODERATE_PENALTY
+                                                ) {
+                                                    it.onClick(expandable)
+                                                }
+                                            }
+                                        } else {
+                                            null
+                                        },
                                     defaultDescription =
                                         context.getString(R.string.controls_media_output_chip),
                                 )
@@ -317,18 +323,23 @@ constructor(
                                     if (session.suggestedOutputDevice == null)
                                         session.outputDevice.name
                                     else null,
-                                onClick = { expandable ->
-                                    falsingSystem.runIfNotFalseTap(
-                                        FalsingManager.MODERATE_PENALTY
-                                    ) {
-                                        mediaUiEventLogger.logOpenOutputSwitcher(
-                                            session.uid,
-                                            session.packageName,
-                                            session.key,
-                                        )
-                                        session.outputDevice.onClick(expandable)
-                                    }
-                                },
+                                onClick =
+                                    if (session.outputDevice.onClick != null) {
+                                        { expandable ->
+                                            falsingSystem.runIfNotFalseTap(
+                                                FalsingManager.MODERATE_PENALTY
+                                            ) {
+                                                mediaUiEventLogger.logOpenOutputSwitcher(
+                                                    session.uid,
+                                                    session.packageName,
+                                                    session.key,
+                                                )
+                                                session.outputDevice.onClick!!(expandable)
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
                                 defaultDescription =
                                     context.getString(R.string.controls_media_output_chip),
                             )
@@ -338,13 +349,18 @@ constructor(
                         get() {
                             return MediaSecondaryActionViewModel.Action(
                                 icon = session.outputDevice.icon,
-                                onClick = {
-                                    falsingSystem.runIfNotFalseTap(
-                                        FalsingManager.MODERATE_PENALTY
-                                    ) {
-                                        session.outputDevice.onClick(null)
-                                    }
-                                },
+                                onClick =
+                                    if (session.outputDevice.onClick != null) {
+                                        {
+                                            falsingSystem.runIfNotFalseTap(
+                                                FalsingManager.MODERATE_PENALTY
+                                            ) {
+                                                session.outputDevice.onClick!!(null)
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
 

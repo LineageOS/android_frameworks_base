@@ -38,6 +38,8 @@ interface MediaSessionModel {
 
     val appIcon: Icon
 
+    val shouldTintAppIcon: Boolean
+
     val background: Icon?
 
     val colorScheme: MediaColorScheme?
