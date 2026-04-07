@@ -35,10 +35,9 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 /**
@@ -74,8 +73,6 @@ import java.util.stream.Collectors;
 public class ThemeStateManager {
     private static final String TAG = "ThemeStateManager";
 
-    protected static final long DEBOUNCE_MS = 50;
-
     private final Object mLock = new Object();
 
     @GuardedBy("mLock")
@@ -86,20 +83,20 @@ public class ThemeStateManager {
     private final SparseArray<ThemeStatePair> mThemeStates = new SparseArray<>();
 
     private final Context mContext;
-    private final ScheduledExecutorService mSchedulerExecutor;
+    private final ExecutorService mUpdateExecutor;
     private final ThemeEnvironment mEnvironment;
 
     private UserManagerInternal mUserManager;
     private ThemeOverlayHelper mThemeOverlayHelper;
 
     ThemeStateManager(Context context, ThemeEnvironment environment) {
-        this(context, Executors.newSingleThreadScheduledExecutor(), environment);
+        this(context, Executors.newSingleThreadExecutor(), environment);
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    ThemeStateManager(Context context, ScheduledExecutorService schedulerExecutor,
+    ThemeStateManager(Context context, ExecutorService updateExecutor,
             ThemeEnvironment environment) {
-        mSchedulerExecutor = schedulerExecutor;
+        mUpdateExecutor = updateExecutor;
         mContext = context;
         mEnvironment = environment;
     }
@@ -397,15 +394,15 @@ public class ThemeStateManager {
                 continue;
             }
 
-            ScheduledFuture<?> existingFuture = statePair.getFuture();
+            Future<?> existingFuture = statePair.getFuture();
             if (existingFuture != null) {
                 existingFuture.cancel(true);
                 Slog.d(TAG, "Debouncing update for user " + statePair.userId);
             }
 
-            ScheduledFuture<?> scheduled = mSchedulerExecutor.schedule(() -> {
+            Future<?> scheduled = mUpdateExecutor.submit(() -> {
                 applyUpdate(statePair);
-            }, DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+            });
 
             statePair.setFuture(scheduled);
         }
@@ -450,16 +447,19 @@ public class ThemeStateManager {
                 || !mThemeOverlayHelper.isColorSchemeApplied(mContext, statePair.userId,
                 statePair.getDarkScheme(), statePair.getLightScheme());
 
-        mThemeOverlayHelper.applyCurrentStateOverlays(
-                /*statePair     */ effectiveSnapshot,
-                /*applyToSystem */ effectiveSnapshot.userId() == currentUserId,
-                /*shouldRegister*/ shouldRegister);
-
-        statePair.clearTimer();
-
-        Slog.d(TAG,
-                "Overlay application for user " + statePair.userId + " completed in " + (
-                        System.currentTimeMillis() - beginT) + "ms");
+        try {
+            mThemeOverlayHelper.applyCurrentStateOverlays(
+                    /*statePair     */ effectiveSnapshot,
+                    /*applyToSystem */ effectiveSnapshot.userId() == currentUserId,
+                    /*shouldRegister*/ shouldRegister);
+            Slog.d(TAG,
+                    "Overlay application for user " + statePair.userId + " completed in " + (
+                            System.currentTimeMillis() - beginT) + "ms");
+        } catch (java.util.concurrent.CancellationException e) {
+            Slog.d(TAG, "Overlay application cancelled for user " + statePair.userId);
+        } finally {
+            statePair.clearTimer();
+        }
     }
 
     private List<ThemeStatePair> getPairsSnapshot() {

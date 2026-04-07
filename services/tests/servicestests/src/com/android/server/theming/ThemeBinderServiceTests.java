@@ -86,7 +86,7 @@ public class ThemeBinderServiceTests {
     private ThemeManagerImpl mInternal;
     private ThemeSettings mDefaultSettings;
     private ThemeStateManager mThemeStateManager;
-    private FakeScheduledExecutorService mSchedulerExecutor;
+    private FakeExecutorService mUpdateExecutor;
     private ThemeEnvironment mEnvironment;
 
     @Mock
@@ -153,8 +153,8 @@ public class ThemeBinderServiceTests {
         mEnvironment.setBootingComplete(mUserLifecycle);
         ThemeSettingsManager themeSettingsManager = new ThemeSettingsManager(themeWallpaperManager,
                 mEnvironment.getConfig());
-        mSchedulerExecutor = new FakeScheduledExecutorService();
-        mThemeStateManager = new ThemeStateManager(context, mSchedulerExecutor, mEnvironment);
+        mUpdateExecutor = new FakeExecutorService();
+        mThemeStateManager = new ThemeStateManager(context, mUpdateExecutor, mEnvironment);
         mThemeStateManager.onServicesReady();
         mThemeStateManager.onUserStart(UserHandle.of(mUserId), true, List.of(Color.BLUE), 0.5f,
                 ThemeStyle.VIBRANT);
@@ -271,7 +271,7 @@ public class ThemeBinderServiceTests {
     public void testThemeChangedCallback_receivesNewValue() {
         mThemeStateManager.onUserStart(UserHandle.of(mUserId), true, List.of(Color.BLUE), 0.5f,
                 ThemeStyle.VIBRANT);
-        mSchedulerExecutor.fastForwardTime(ThemeStateManager.DEBOUNCE_MS + 100L);
+        mUpdateExecutor.fastForwardTime(100L);
 
         final ThemeInfo[] returnedValue = {null};
         mUnderTest.registerThemeChangedCallback(new IThemeChangedCallback.Stub() {

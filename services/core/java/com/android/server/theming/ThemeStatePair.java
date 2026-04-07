@@ -31,7 +31,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Future;
 
 /**
  * Holds the current and pending {@link ThemeState} for a user, managing updates and handling
@@ -70,7 +70,7 @@ public class ThemeStatePair {
     @GuardedBy("mLock")
     private boolean mThemeUpdatesDeferredOnLock = false;
     @GuardedBy("mLock")
-    private ScheduledFuture<?> mFuture;
+    private Future<?> mFuture;
 
     // We are storing only the currently applied Schemes and Overlays
     @GuardedBy("mLock")
@@ -213,22 +213,22 @@ public class ThemeStatePair {
     }
 
     /**
-     * Returns the {@link ScheduledFuture} associated with the current theme update task,
+     * Returns the {@link Future} associated with the current theme update task,
      * or {@code null} if there is no task scheduled.
      */
     @Nullable
-    ScheduledFuture<?> getFuture() {
+    Future<?> getFuture() {
         synchronized (mLock) {
             return mFuture;
         }
     }
 
     /**
-     * Sets the {@link ScheduledFuture} associated with the current theme update task.
+     * Sets the {@link Future} associated with the current theme update task.
      *
      * @param newTask The new task to set.
      */
-    void setFuture(ScheduledFuture<?> newTask) {
+    void setFuture(Future<?> newTask) {
         synchronized (mLock) {
             mFuture = newTask;
         }
