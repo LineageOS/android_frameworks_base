@@ -29,6 +29,8 @@ import static android.view.WindowManager.TRANSIT_WAKE;
 import static android.window.TransitionInfo.FLAG_BACK_GESTURE_ANIMATED;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_CANCEL_DRAG_TO_DESKTOP;
+import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP;
 import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP;
 import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON;
 import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_EXIT_DESKTOP_MODE_HANDLE_MENU_BUTTON;
@@ -492,6 +494,40 @@ public class HomeTransitionObserverTest extends ShellTestCase {
     }
 
     @Test
+    public void testEndDragToDesktopWithPendingStartDrag_noCallback() throws RemoteException {
+        ActivityManager.RunningTaskInfo homeTaskInfo = createTaskInfo(1, ACTIVITY_TYPE_HOME);
+        ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(2, ACTIVITY_TYPE_STANDARD);
+        ActivityManager.RunningTaskInfo deskTaskInfo = createTaskInfo(3, ACTIVITY_TYPE_STANDARD);
+        setTaskIdForMockedDeskChanges(3);
+
+        TransitionInfo startDragInfo =
+                new TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, homeTaskInfo)
+                        .build();
+
+        mHomeTransitionObserver.onTransitionReady(mock(IBinder.class),
+                startDragInfo,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        TransitionInfo endDragInfo =
+                new TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, taskInfo)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, deskTaskInfo)
+                        .build();
+
+        mHomeTransitionObserver.onTransitionReady(mock(IBinder.class),
+                endDragInfo,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        verify(mListener, times(0))
+                .onHomeVisibilityChanged(
+                        /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
+                        /* behindDesktop= */ anyBoolean());
+    }
+
+    @Test
     public void startDragToDesktopAborted_triggersCallback() throws RemoteException {
         ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(1, ACTIVITY_TYPE_HOME);
         TransitionInfo info =
@@ -511,6 +547,40 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
                 /* behindDesktop= */ false);
+    }
+
+
+    @Test
+    public void startDragToDesktopCanceled_doesNotTriggersCallback() throws RemoteException {
+        ActivityManager.RunningTaskInfo homeTaskInfo = createTaskInfo(1, ACTIVITY_TYPE_HOME);
+        setTaskIdForMockedDeskChanges(3);
+
+        TransitionInfo startDragInfo =
+                new TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, homeTaskInfo)
+                        .build();
+
+        IBinder startDragTransition = mock(IBinder.class);
+        mHomeTransitionObserver.onTransitionReady(startDragTransition,
+                startDragInfo,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        TransitionInfo cancelDragInfo =
+                new TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_CANCEL_DRAG_TO_DESKTOP)
+                        .addChange(TRANSIT_TO_BACK, 0 /* flags */, homeTaskInfo)
+                        .build();
+
+        mHomeTransitionObserver.onTransitionReady(mock(IBinder.class),
+                cancelDragInfo,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        mHomeTransitionObserver.onTransitionFinished(startDragTransition, /* aborted= */ true);
+
+        verify(mListener)
+                .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
+                        /* behindDesktop= */ false);
     }
 
     @Test
@@ -534,6 +604,44 @@ public class HomeTransitionObserverTest extends ShellTestCase {
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
                         /* behindDesktop= */ false);
     }
+
+    @Test
+    public void startDragToDesktopFinishedAfterDragEndStart_triggersCallback()
+            throws RemoteException {
+        ActivityManager.RunningTaskInfo homeTaskInfo = createTaskInfo(1, ACTIVITY_TYPE_HOME);
+        ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(2, ACTIVITY_TYPE_STANDARD);
+        ActivityManager.RunningTaskInfo deskTaskInfo = createTaskInfo(3, ACTIVITY_TYPE_STANDARD);
+        setTaskIdForMockedDeskChanges(3);
+
+        TransitionInfo startDragInfo =
+                new TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, homeTaskInfo)
+                        .build();
+
+        IBinder startDragTransition = mock(IBinder.class);
+        mHomeTransitionObserver.onTransitionReady(startDragTransition,
+                startDragInfo,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        TransitionInfo endDragInfo =
+                new TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, taskInfo)
+                        .addChange(TRANSIT_TO_FRONT, 0 /* flags */, deskTaskInfo)
+                        .build();
+
+        mHomeTransitionObserver.onTransitionReady(mock(IBinder.class),
+                endDragInfo,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        mHomeTransitionObserver.onTransitionFinished(startDragTransition, /* aborted= */ false);
+
+        verify(mListener)
+                .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
+                        /* behindDesktop= */ mShowHomeBehindDesktopWindows);
+    }
+
 
     @Test
     @EnableFlags({Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE})
