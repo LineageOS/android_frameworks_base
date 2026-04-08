@@ -68,6 +68,8 @@ public abstract class ProcessRecordInternal {
     public interface Observer {
         /**
          * Called when mCurRawAdj changes.
+         * TODO: b/489901078 - Remove this method after {@link Flags#encapsulateCurOomAdj()} is
+         *                     enabled.
          *
          * @param curRawAdj The new mCurRawAdj value.
          */

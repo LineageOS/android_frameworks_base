@@ -98,6 +98,7 @@ import com.android.internal.app.HeavyWeightSwitcherActivity;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.Watchdog;
+import com.android.server.am.Flags;
 import com.android.server.am.psc.AsyncBatchSession;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
@@ -225,7 +226,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     private volatile int mInstrumentationSourceUid = -1;
     // Active instrumentation with background activity starts privilege running in process?
     private volatile boolean mInstrumentingWithBackgroundActivityStartPrivileges;
-    // This process it perceptible by the user.
+    // This process is perceptible by the user.
+    // TODO: b/489901078 - Remove this field after {@link Flags#encapsulateCurOomAdj()} is
+    //                     enabled.
     private volatile boolean mPerceptible;
     // Set to true when process was launched with a wrapper attached
     private volatile boolean mUsingWrapper;
@@ -804,6 +807,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     }
 
     boolean isPerceptible() {
+        if (Flags.encapsulateCurOomAdj()) {
+            return mCurAdj <= PERCEPTIBLE_APP_ADJ;
+        }
         return mPerceptible;
     }
 
@@ -2212,6 +2218,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     @Override
     public void onCurRawAdjChanged(@OomAdjust int curRawAdj) {
+        // TODO: b/489901078 - Remove this method after {@link Flags#encapsulateCurOomAdj()} is
+        //                     enabled.
         mPerceptible = (curRawAdj <= PERCEPTIBLE_APP_ADJ);
     }
 
