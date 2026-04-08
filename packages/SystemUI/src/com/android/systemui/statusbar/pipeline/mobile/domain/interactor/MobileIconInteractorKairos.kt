@@ -298,17 +298,14 @@ class MobileIconInteractorKairosImpl(
     override val isAllowedDuringAirplaneMode: State<Boolean>
         get() = connectionRepository.isAllowedDuringAirplaneMode
 
-    /** Whether or not to show the error state of [SignalDrawable] for cellular connections */
-    private val showExclamationMarkForCellular: State<Boolean> =
+    /** Whether or not to show the error state of [SignalDrawable] */
+    private val showExclamationMark: State<Boolean> =
         combine(defaultSubscriptionHasDataEnabled, isDefaultConnectionFailed, isInService) {
             isDefaultDataEnabled,
             isDefaultConnectionFailed,
             isInService ->
             !isDefaultDataEnabled || isDefaultConnectionFailed || !isInService
         }
-
-    /** Whether or not to show the error state of [SignalDrawable] for satellite connections */
-    private val showExclamationMarkForSatellite: State<Boolean> = isInService.map { !it }
 
     private val cellularShownLevel: State<Int> =
         combine(level, isInService, connectionRepository.inflateSignalStrength) {
@@ -343,7 +340,7 @@ class MobileIconInteractorKairosImpl(
         combine(
             cellularShownLevel,
             numberOfLevels,
-            showExclamationMarkForCellular,
+            showExclamationMark,
             carrierNetworkChangeActive,
         ) { cellularShownLevel, numberOfLevels, showExclamationMark, carrierNetworkChange ->
             SignalIconModel.CellularTypeIconModel.Cellular(
@@ -365,7 +362,7 @@ class MobileIconInteractorKairosImpl(
         }
 
     private val satelliteIconV2: State<SignalIconModel.CellularTypeIconModel.SatelliteV2> =
-        combine(satelliteShownLevelV2, numberOfLevels, showExclamationMarkForSatellite) {
+        combine(satelliteShownLevelV2, numberOfLevels, showExclamationMark) {
             shownLevel,
             numberOfLevels,
             showExclamationMark ->

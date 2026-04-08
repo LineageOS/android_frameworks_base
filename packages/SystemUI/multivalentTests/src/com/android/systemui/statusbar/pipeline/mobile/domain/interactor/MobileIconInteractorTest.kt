@@ -870,6 +870,68 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
             job.cancel()
         }
 
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedIcon_inflatesSignalStrength_flagOn() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.signalLevelIcon)
+
+            connectionRepository.isNonTerrestrial.value = true
+            connectionRepository.inflateSignalStrength.value = true
+            connectionRepository.satelliteLevel.value = 4
+            connectionRepository.isInService.value = true
+
+            // when INFLATE_SIGNAL_STRENGTH is true, we add 1 to the reported signal level
+            assertThat(latest!!.level).isEqualTo(5)
+        }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedIcon_levelIsZero_whenNotInService_flagOn() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.signalLevelIcon)
+
+            connectionRepository.isNonTerrestrial.value = true
+            connectionRepository.satelliteLevel.value = 4
+            connectionRepository.isInService.value = false
+
+            assertThat(latest!!.level).isEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedIcon_defaultDataDisabled_showExclamationTrue_flagOn() =
+        testScope.runTest {
+            connectionRepository.isNonTerrestrial.value = true
+            connectionRepository.isInService.value = true
+            mobileIconsInteractor.activeDataConnectionHasDataEnabled.value = false
+
+            val latest by collectLastValue(underTest.signalLevelIcon)
+
+            assertThat(
+                    (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
+                        .showExclamationMark
+                )
+                .isTrue()
+        }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedIcon_defaultConnectionFailed_showExclamationTrue_flagOn() =
+        testScope.runTest {
+            connectionRepository.isNonTerrestrial.value = true
+            connectionRepository.isInService.value = true
+            mobileIconsInteractor.isDefaultConnectionFailed.value = true
+
+            val latest by collectLastValue(underTest.signalLevelIcon)
+
+            assertThat(
+                    (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
+                        .showExclamationMark
+                )
+                .isTrue()
+        }
+
     abstract fun createInteractor(
         overrides: MobileIconCarrierIdOverrides = MobileIconCarrierIdOverridesImpl()
     ): MobileIconInteractor

@@ -140,7 +140,10 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Before
     fun setUp() {
         kosmos.mobileConnectionsRepositoryKairos =
-            kosmos.fakeMobileConnectionsRepositoryKairos.apply { mobileIsDefault.setValue(true) }
+            kosmos.fakeMobileConnectionsRepositoryKairos.apply {
+                mobileIsDefault.setValue(true)
+                defaultConnectionIsValidated.setValue(true)
+            }
     }
 
     private fun runTest(block: suspend KairosTestScope.() -> Unit) =
