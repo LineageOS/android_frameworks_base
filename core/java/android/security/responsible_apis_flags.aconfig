@@ -208,6 +208,13 @@ flag {
 }
 
 flag {
+    name: "fix_wm_deadlock_in_content_uri_permission_apis"
+    namespace: "responsible_apis"
+    description: "Flag for the WindowManager deadlock fix for content URI permission APIs"
+    bug: "406814241"
+}
+
+flag {
     name: "implicit_share_launching_identity_for_result"
     namespace: "responsible_apis"
     description: "Implicitly shares launching app identity with startActivityForResult"

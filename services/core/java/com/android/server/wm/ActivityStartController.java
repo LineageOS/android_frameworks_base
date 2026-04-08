@@ -432,6 +432,7 @@ public class ActivityStartController {
             for (int i = 0; i < intents.length; i++) {
                 Intent intent = intents[i];
                 NeededUriGrants intentGrants = null;
+                ActivityCallerState.CallerInfo resolvedCallerInfo = null;
 
                 // Refuse possible leaked file descriptors.
                 if (intent.hasFileDescriptors()) {
@@ -480,10 +481,29 @@ public class ActivityStartController {
                 if (aInfo != null) {
                     try {
                         // Carefully collect grants without holding lock
-                        intentGrants = mSupervisor.mService.mUgmInternal
-                                .checkGrantUriPermissionFromIntent(intent, filterCallingUid,
-                                        aInfo.applicationInfo.packageName,
-                                        UserHandle.getUserId(aInfo.getUid()));
+                        if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+                            intentGrants = mSupervisor.mService.mUgmInternal
+                                    .checkGrantUriPermissionFromIntent(intent, filterCallingUid,
+                                            aInfo.applicationInfo.packageName,
+                                            UserHandle.getUserId(aInfo.getUid()),
+                                            aInfo.requireContentUriPermissionFromCaller,
+                                            aInfo.hashCode());
+                            resolvedCallerInfo = ActivityCallerState.computeCallerInfo(mService,
+                                    intent, filterCallingUid, mService.mContext.getPackageManager()
+                                            .getNameForUid(filterCallingUid),
+                                    /* isShareIdentityEnabled= */ false);
+                            // ActivityOptions#setShareIdentityEnabled(boolean) is unavailable here,
+                            // so passing false by default. The callerInfo will be finalized with
+                            // the true value of isShareIdentityEnabled in
+                            // ActivityRecord#validateAndAddPrecomputedInitialCallerInfo or
+                            // ActivityRecord#validateAndAddPrecomputedCallerInfo depending on the
+                            // caller type.
+                        } else {
+                            intentGrants = mSupervisor.mService.mUgmInternal
+                                    .checkGrantUriPermissionFromIntent(intent, filterCallingUid,
+                                            aInfo.applicationInfo.packageName,
+                                            UserHandle.getUserId(aInfo.getUid()));
+                        }
                     } catch (SecurityException e) {
                         Slog.d(TAG, "Not allowed to start activity since no uri permission.");
                         return START_CANCELED;
@@ -522,6 +542,7 @@ public class ActivityStartController {
                         : bottomOptions;
                 starters[i] = obtainStarter(intent, reason)
                         .setIntentGrants(intentGrants)
+                        .setResolvedCallerInfo(resolvedCallerInfo)
                         .setCaller(caller)
                         .setResolvedType(resolvedTypes[i])
                         .setActivityInfo(aInfo)
