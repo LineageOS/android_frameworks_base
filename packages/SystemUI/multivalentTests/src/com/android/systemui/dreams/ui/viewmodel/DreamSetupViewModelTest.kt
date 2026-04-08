@@ -135,11 +135,20 @@ class DreamSetupViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun onEvent_setUp_startsDreamSettings() =
+    fun onEvent_setUp_marksStateAsCompleted() =
         kosmos.runTest {
             val state by collectLastValue(repository.setupState(flowId))
             assertThat(state).isEqualTo(SetupState.NotStarted)
 
+            underTest.onEvent(DreamSetupEvent.SetUp)
+            advanceUntilIdle()
+
+            assertThat(state).isEqualTo(SetupState.Completed)
+        }
+
+    @Test
+    fun onEvent_setUp_startsDreamSettings() =
+        kosmos.runTest {
             underTest.onEvent(DreamSetupEvent.SetUp)
             advanceUntilIdle()
 

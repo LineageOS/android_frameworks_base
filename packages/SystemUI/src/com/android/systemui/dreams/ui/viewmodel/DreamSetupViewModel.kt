@@ -121,6 +121,9 @@ class DreamSetupViewModel(
     private fun handleSetUp() {
         Log.d(TAG, "User clicked 'Set up'.")
         uiEventLogger.log(DreamSetupUiEvent.DREAM_SETUP_TRIGGERED)
+        viewModelScope.launch {
+            contextualSetupRepository.complete(UprightChargingSetupDefinition.FLOW_ID)
+        }
         activityStarter.postStartActivityDismissingKeyguard(
             Intent(Settings.ACTION_DREAM_SETTINGS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
