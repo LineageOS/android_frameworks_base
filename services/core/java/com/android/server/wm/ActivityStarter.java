@@ -1305,7 +1305,8 @@ class ActivityStarter {
         if (err != START_SUCCESS) {
             if (resultRecord != null) {
                 resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
-                        null /* data */, null /* callerToken */, null /* dataGrants */);
+                        null /* data */, null /* callerToken */, null /* dataGrants */,
+                        null /* callerInfo */);
             }
             SafeActivityOptions.abort(options);
             return err;
@@ -1331,7 +1332,7 @@ class ActivityStarter {
                     if (resultRecord != null) {
                         resultRecord.sendResult(INVALID_UID, resultWho, requestCode,
                                 RESULT_CANCELED, null /* data */, null /* callerToken */,
-                                null /* dataGrants */);
+                                null /* dataGrants */, null /* callerInfo */);
                     }
                     SafeActivityOptions.abort(options);
                     return ActivityManager.START_CLASS_NOT_FOUND;
@@ -1454,7 +1455,8 @@ class ActivityStarter {
         if (abort) {
             if (resultRecord != null) {
                 resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
-                        null /* data */, null /* callerToken */, null /* dataGrants */);
+                        null /* data */, null /* callerToken */, null /* dataGrants */,
+                        null /* callerInfo */);
             }
             // We pretend to the caller that it was really started, but they will just get a
             // cancel result.
@@ -1658,7 +1660,8 @@ class ActivityStarter {
         int requestCode = r.requestCode;
         if (resultRecord != null) {
             resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
-                    null /* data */, null /* callerToken */, null /* dataGrants */);
+                    null /* data */, null /* callerToken */, null /* dataGrants */,
+                    null /* callerInfo */);
         }
         // We pretend to the caller that it was really started to make it backward compatible, but
         // they will just get a cancel result.
@@ -2077,7 +2080,8 @@ class ActivityStarter {
         if (startResult != START_SUCCESS) {
             if (r.resultTo != null) {
                 r.resultTo.sendResult(INVALID_UID, r.resultWho, r.requestCode, RESULT_CANCELED,
-                        null /* data */, null /* callerToken */, null /* dataGrants */);
+                        null /* data */, null /* callerToken */, null /* dataGrants */,
+                        null /* callerInfo */);
             }
             return startResult;
         }
@@ -2665,7 +2669,8 @@ class ActivityStarter {
         if (mStartActivity.resultTo != null) {
             mStartActivity.resultTo.sendResult(INVALID_UID, mStartActivity.resultWho,
                     mStartActivity.requestCode, RESULT_CANCELED,
-                    null /* data */, null /* callerToken */, null /* dataGrants */);
+                    null /* data */, null /* callerToken */, null /* dataGrants */,
+                    null /* callerInfo */);
             mStartActivity.resultTo = null;
         }
 
@@ -3048,7 +3053,8 @@ class ActivityStarter {
             Slog.w(TAG, "Activity is launching as a new task, so cancelling activity result.");
             mStartActivity.resultTo.sendResult(INVALID_UID, mStartActivity.resultWho,
                     mStartActivity.requestCode, RESULT_CANCELED,
-                    null /* data */, null /* callerToken */, null /* dataGrants */);
+                    null /* data */, null /* callerToken */, null /* dataGrants */,
+                    null /* callerInfo */);
             mStartActivity.resultTo = null;
         }
     }
