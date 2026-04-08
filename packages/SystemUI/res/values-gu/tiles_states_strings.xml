@@ -201,4 +201,9 @@
     <item msgid="6641673879029894995">"બંધ"</item>
     <item msgid="5806682401126108403">"ચાલુ"</item>
   </string-array>
+  <string-array name="tile_states_battery_charging">
+    <item msgid="7997022271404074195">"ઉપલબ્ધ નથી"</item>
+    <item msgid="9200787142547749446">"બંધ"</item>
+    <item msgid="1965665798398064399">"ચાલુ છે"</item>
+  </string-array>
 </resources>
