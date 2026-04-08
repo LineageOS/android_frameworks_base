@@ -1153,16 +1153,6 @@ flag {
 }
 
 flag {
-    name: "respect_system_default_min_size"
-    namespace: "lse_desktop_experience"
-    description: "Enables the bug fix to respect system-default min size over app-requested."
-    bug: "478712811"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "return_windowless_root_views_in_wmglobal_getwindowview"
     namespace: "lse_desktop_experience"
     description: "Returns matched root views hosted in SurfaceControlViewHost in /n"

@@ -336,12 +336,6 @@ public class DragPositioningCallbackUtility {
 
     private static float getMinWidth(DisplayController displayController,
             WindowDecorationWrapper windowDecoration, boolean canEnterDesktopMode) {
-        if (!Flags.respectSystemDefaultMinSize()) {
-            return windowDecoration.getTaskInfo().minWidth < 0
-                    ? getDefaultMinWidth(displayController, windowDecoration, canEnterDesktopMode)
-                    : windowDecoration.getTaskInfo().minWidth;
-        }
-
         return Math.max(
                 windowDecoration.getTaskInfo().minWidth,
                 getDefaultMinWidth(displayController, windowDecoration, canEnterDesktopMode)
@@ -350,12 +344,6 @@ public class DragPositioningCallbackUtility {
 
     private static float getMinHeight(DisplayController displayController,
             WindowDecorationWrapper windowDecoration, boolean canEnterDesktopMode) {
-        if (!Flags.respectSystemDefaultMinSize()) {
-            return windowDecoration.getTaskInfo().minHeight < 0
-                    ? getDefaultMinHeight(displayController, windowDecoration, canEnterDesktopMode)
-                    : windowDecoration.getTaskInfo().minHeight;
-        }
-
         return Math.max(
                 windowDecoration.getTaskInfo().minHeight,
                 getDefaultMinHeight(displayController, windowDecoration, canEnterDesktopMode)

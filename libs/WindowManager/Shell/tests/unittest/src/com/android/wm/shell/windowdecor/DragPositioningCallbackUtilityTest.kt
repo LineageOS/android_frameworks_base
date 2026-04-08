@@ -122,7 +122,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
 
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -150,7 +150,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
 
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -171,15 +171,15 @@ class DragPositioningCallbackUtilityTest {
         val delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
 
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertFalse(changeBoundsResult.boundsChanged)
 
@@ -206,15 +206,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is in direction of desired range
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                BELOW_MIN_HEIGHT_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            BELOW_MIN_HEIGHT_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -241,15 +241,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is in direction of desired range.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
-                repositionTaskBounds,
-                EXCEEDS_MAX_HEIGHT_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
+            repositionTaskBounds,
+            EXCEEDS_MAX_HEIGHT_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -271,15 +271,15 @@ class DragPositioningCallbackUtilityTest {
         val delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
 
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertFalse(changeBoundsResult.boundsChanged)
 
@@ -303,15 +303,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is in direction of desired range.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                BELOW_MIN_WIDTH_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            BELOW_MIN_WIDTH_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -335,15 +335,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is in direction of desired range.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_LEFT or CTRL_TYPE_TOP,
-                repositionTaskBounds,
-                EXCEEDS_MAX_WIDTH_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_LEFT or CTRL_TYPE_TOP,
+            repositionTaskBounds,
+            EXCEEDS_MAX_WIDTH_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -372,7 +372,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
 
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -400,7 +400,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top + 80)
@@ -427,7 +427,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top)
@@ -476,15 +476,15 @@ class DragPositioningCallbackUtilityTest {
         var newY = STARTING_BOUNDS.bottom.toFloat() + 10
         var delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
         // Resize width to 120px, height to disallowed area which should not result in a change.
@@ -492,15 +492,15 @@ class DragPositioningCallbackUtilityTest {
         newY = DISALLOWED_RESIZE_AREA.top.toFloat()
         delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -521,15 +521,15 @@ class DragPositioningCallbackUtilityTest {
 
         val delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -551,15 +551,15 @@ class DragPositioningCallbackUtilityTest {
 
         val delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertFalse(changeBoundsResult.boundsChanged)
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -569,7 +569,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESPECT_SYSTEM_DEFAULT_MIN_SIZE)
     fun testTinyAppRequestedMinSize_changeBoundsInDesktopModeLessThanMin_respectSystemDefault() {
         // Set app-requested min size to a very small value.
         initializeTaskInfo(taskMinWidth = 1, taskMinHeight = 1)
@@ -597,7 +596,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ true,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top)
@@ -627,7 +626,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ true,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top)
@@ -652,15 +651,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is increasing height closer to valid region.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                BELOW_MIN_HEIGHT_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            BELOW_MIN_HEIGHT_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -684,15 +683,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is increasing width closer to valid region.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                BELOW_MIN_WIDTH_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            BELOW_MIN_WIDTH_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -724,7 +723,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ true,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top)
@@ -753,7 +752,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top)
@@ -782,7 +781,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ true,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
         assertThat(repositionTaskBounds.top).isEqualTo(STARTING_BOUNDS.top)
@@ -815,7 +814,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.width()).isGreaterThan(STABLE_BOUNDS.right)
         assertThat(repositionTaskBounds.height()).isGreaterThan(STABLE_BOUNDS.bottom)
@@ -846,7 +845,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ true,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.width()).isLessThan(STABLE_BOUNDS.right)
         assertThat(repositionTaskBounds.height()).isLessThan(STABLE_BOUNDS.bottom)
@@ -870,15 +869,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is decreasing height closer to valid region.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
-                repositionTaskBounds,
-                EXCEEDS_MAX_HEIGHT_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_TOP,
+            repositionTaskBounds,
+            EXCEEDS_MAX_HEIGHT_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -902,15 +901,15 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize should be allowed as drag is decreasing width closer to valid region.
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_LEFT or CTRL_TYPE_TOP,
-                repositionTaskBounds,
-                EXCEEDS_MAX_WIDTH_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_LEFT or CTRL_TYPE_TOP,
+            repositionTaskBounds,
+            EXCEEDS_MAX_WIDTH_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
 
@@ -935,15 +934,15 @@ class DragPositioningCallbackUtilityTest {
         val delta =
             DragPositioningCallbackUtility.calculateDelta(limitRight, limitBottom, startingPoint)
         DragPositioningCallbackUtility.changeBounds(
-                CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-                repositionTaskBounds,
-                STARTING_BOUNDS,
-                STABLE_BOUNDS,
-                delta,
-                mockDisplayController,
-                mockWindowDecoration,
-                /* canEnterDesktopMode= */ false,
-                changeBoundsResult
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            repositionTaskBounds,
+            STARTING_BOUNDS,
+            STABLE_BOUNDS,
+            delta,
+            mockDisplayController,
+            mockWindowDecoration,
+            /* canEnterDesktopMode= */ false,
+            changeBoundsResult,
         )
         assertTrue(changeBoundsResult.boundsChanged)
         assertThat(repositionTaskBounds.left).isEqualTo(STARTING_BOUNDS.left)
@@ -979,7 +978,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
         assertThat(repositionTaskBounds.left).isEqualTo(0)
         assertThat(repositionTaskBounds.top).isEqualTo(0)
@@ -1043,8 +1042,8 @@ class DragPositioningCallbackUtilityTest {
 
         // Resize to width of 5px (less than min 10px)
         val newX = STARTING_BOUNDS.right.toFloat() - 95
-        val delta = DragPositioningCallbackUtility.calculateDelta(newX, startingPoint.y,
-            startingPoint)
+        val delta =
+            DragPositioningCallbackUtility.calculateDelta(newX, startingPoint.y, startingPoint)
 
         DragPositioningCallbackUtility.changeBounds(
             CTRL_TYPE_RIGHT,
@@ -1055,7 +1054,7 @@ class DragPositioningCallbackUtilityTest {
             mockDisplayController,
             mockWindowDecoration,
             /* canEnterDesktopMode= */ false,
-            changeBoundsResult
+            changeBoundsResult,
         )
 
         assertTrue(changeBoundsResult.violatingSizeConstraints)
@@ -1066,10 +1065,15 @@ class DragPositioningCallbackUtilityTest {
         val startingWidth = MIN_WIDTH - 2
         val repositionedWidth = MIN_WIDTH - 4
 
-        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
-            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ false
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingWidthConstraints(
+                repositionedWidth,
+                startingWidth,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ false,
+            )
 
         assertTrue(result)
     }
@@ -1079,10 +1083,15 @@ class DragPositioningCallbackUtilityTest {
         val startingWidth = MIN_WIDTH - 4
         val repositionedWidth = MIN_WIDTH - 2
 
-        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
-            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ false
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingWidthConstraints(
+                repositionedWidth,
+                startingWidth,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ false,
+            )
 
         assertFalse(result)
     }
@@ -1093,10 +1102,15 @@ class DragPositioningCallbackUtilityTest {
         val startingWidth = STABLE_BOUNDS.width() + 10
         val repositionedWidth = STABLE_BOUNDS.width() + 20
 
-        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
-            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ true
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingWidthConstraints(
+                repositionedWidth,
+                startingWidth,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ true,
+            )
 
         assertTrue(result)
     }
@@ -1107,10 +1121,15 @@ class DragPositioningCallbackUtilityTest {
         val startingWidth = STABLE_BOUNDS.width() + 20
         val repositionedWidth = STABLE_BOUNDS.width() + 10
 
-        val result = DragPositioningCallbackUtility.isViolatingWidthConstraints(
-            repositionedWidth, startingWidth, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ true
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingWidthConstraints(
+                repositionedWidth,
+                startingWidth,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ true,
+            )
 
         assertFalse(result)
     }
@@ -1120,10 +1139,15 @@ class DragPositioningCallbackUtilityTest {
         val startingHeight = MIN_HEIGHT - 2
         val repositionedHeight = MIN_HEIGHT - 4
 
-        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
-            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ false
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingHeightConstraints(
+                repositionedHeight,
+                startingHeight,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ false,
+            )
 
         assertTrue(result)
     }
@@ -1133,10 +1157,15 @@ class DragPositioningCallbackUtilityTest {
         val startingHeight = MIN_HEIGHT - 4
         val repositionedHeight = MIN_HEIGHT - 2
 
-        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
-            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ false
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingHeightConstraints(
+                repositionedHeight,
+                startingHeight,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ false,
+            )
 
         assertFalse(result)
     }
@@ -1147,10 +1176,15 @@ class DragPositioningCallbackUtilityTest {
         val startingHeight = STABLE_BOUNDS.height() + 10
         val repositionedHeight = STABLE_BOUNDS.height() + 20
 
-        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
-            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ true
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingHeightConstraints(
+                repositionedHeight,
+                startingHeight,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ true,
+            )
 
         assertTrue(result)
     }
@@ -1161,10 +1195,15 @@ class DragPositioningCallbackUtilityTest {
         val startingHeight = STABLE_BOUNDS.height() + 20
         val repositionedHeight = STABLE_BOUNDS.height() + 10
 
-        val result = DragPositioningCallbackUtility.isViolatingHeightConstraints(
-            repositionedHeight, startingHeight, STABLE_BOUNDS, mockDisplayController,
-            mockWindowDecoration, /* canEnterDesktopMode= */ true
-        )
+        val result =
+            DragPositioningCallbackUtility.isViolatingHeightConstraints(
+                repositionedHeight,
+                startingHeight,
+                STABLE_BOUNDS,
+                mockDisplayController,
+                mockWindowDecoration,
+                /* canEnterDesktopMode= */ true,
+            )
 
         assertFalse(result)
     }
