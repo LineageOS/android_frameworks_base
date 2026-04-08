@@ -4441,7 +4441,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * @return true if the provided container is allowed to be a part of a transition if invisible
      */
     public static boolean allowsInvisibleExistenceChange(@NonNull WindowContainer wc) {
-        return Flags.transitInvisibleExistenceChange() || wc.inPinnedWindowingMode();
+        return Flags.transitInvisibleExistenceChangeV2() || wc.inPinnedWindowingMode();
     }
 
     @NonNull

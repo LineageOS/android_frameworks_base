@@ -343,7 +343,7 @@ flag {
 
 
 flag {
-    name: "transit_invisible_existence_change"
+    name: "transit_invisible_existence_change_v2"
     namespace: "windowing_frontend"
     description: "Allow invisible containers to be in a transition if gone or created"
     bug: "445874680"
