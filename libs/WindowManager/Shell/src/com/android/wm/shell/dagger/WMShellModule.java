@@ -1564,17 +1564,6 @@ public abstract class WMShellModule {
 
     @WMSingleton
     @Provides
-    static CloseDesktopTaskTransitionHandler provideCloseDesktopTaskTransitionHandler(
-            Context context,
-            @ShellMainThread ShellExecutor mainExecutor,
-            @ShellAnimationThread ShellExecutor animExecutor,
-            @ShellAnimationThread Handler animHandler) {
-        return new CloseDesktopTaskTransitionHandler(context, mainExecutor, animExecutor,
-                animHandler);
-    }
-
-    @WMSingleton
-    @Provides
     static DesktopMinimizationTransitionHandler provideDesktopMinimizationTransitionHandler(
             @ShellMainThread ShellExecutor mainExecutor,
             @ShellAnimationThread ShellExecutor animExecutor,

@@ -30,15 +30,16 @@ import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
-import java.util.function.Supplier
+import com.android.wm.shell.common.suppliers.TransactionSupplier
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -53,11 +54,13 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidTestingRunner::class)
 class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
-    @Mock lateinit var testExecutor: ShellExecutor
-    @Mock lateinit var closingTaskLeash: SurfaceControl
-    @Mock lateinit var mockHandler: Handler
+    private val testExecutor = mock<ShellExecutor>()
+    private val closingTaskLeash = mock<SurfaceControl>()
+    private val mockHandler = mock<Handler>()
+    private val displayController = mock<DisplayController>()
 
-    private val transactionSupplier = Supplier { mock<SurfaceControl.Transaction>() }
+    private val transactionSupplier =
+        mock<TransactionSupplier> { on { get() } doReturn mock<SurfaceControl.Transaction>() }
 
     private lateinit var handler: CloseDesktopTaskTransitionHandler
 
@@ -70,6 +73,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 testExecutor,
                 transactionSupplier,
                 mockHandler,
+                displayController,
             )
     }
 
