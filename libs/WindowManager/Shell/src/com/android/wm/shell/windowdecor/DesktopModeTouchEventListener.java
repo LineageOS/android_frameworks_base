@@ -597,8 +597,7 @@ public class DesktopModeTouchEventListener
                 if (inDesktopModeDisplay) {
                     mCurrentBounds.set(mDragPositioningCallback.onDragPositioningMove(
                             e.getDisplayId(),
-                            e.getRawX(dragPointerIdx),
-                            e.getRawY(dragPointerIdx)).repositionTaskBounds);
+                            e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx)));
                     WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
                                     + "action=%s inDesktopModeDisplay=%b dispatched "
                                     + "|onDragPositioningMove| mCurrentBounds=%s",
