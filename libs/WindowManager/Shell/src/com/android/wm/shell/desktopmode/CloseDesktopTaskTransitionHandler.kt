@@ -32,6 +32,7 @@ import androidx.core.animation.addListener
 import com.android.app.animation.Interpolators
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_CLOSE_TASK
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
@@ -115,7 +116,14 @@ constructor(
     ): Animator {
         finishTransaction.hide(change.leash)
         return AnimatorSet().apply {
-            playTogether(createBoundsCloseAnimation(change), createAlphaCloseAnimation(change))
+            if (Flags.newAppWindowAnimationsFullOpacity()) {
+                play(createBoundsCloseAnimation(change, fullOpacityBoundsAnimDef))
+            } else {
+                playTogether(
+                    createBoundsCloseAnimation(change, defaultBoundsAnimDef),
+                    createAlphaCloseAnimation(change),
+                )
+            }
             addListener(onEnd = onAnimFinish)
         }
     }
@@ -123,7 +131,10 @@ constructor(
     private fun getDisplayContext(change: TransitionInfo.Change): Context =
         change.taskInfo?.let { displayController.getDisplayContext(it.displayId) } ?: context
 
-    private fun createBoundsCloseAnimation(change: TransitionInfo.Change): Animator =
+    private fun createBoundsCloseAnimation(
+        change: TransitionInfo.Change,
+        boundsAnimDef: WindowAnimator.BoundsAnimationParams,
+    ): Animator =
         WindowAnimator.createBoundsAnimator(
             getDisplayContext(change).resources.displayMetrics,
             boundsAnimDef = boundsAnimDef,
@@ -146,7 +157,7 @@ constructor(
     private companion object {
         const val CLOSE_ANIM_DURATION_ALPHA = 100L
 
-        private val boundsAnimDef =
+        private val defaultBoundsAnimDef =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 200,
                 endScale = 0.95f,
