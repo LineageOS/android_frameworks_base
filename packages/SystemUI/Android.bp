@@ -542,6 +542,7 @@ android_library {
         "kotlinx_coroutines_android",
         "kotlinx_coroutines",
         "//frameworks/libs/systemui:iconloader_base",
+        "SystemUI-compat-library",
         "SystemUI-tags",
         "SystemUI-proto",
         "monet",
@@ -577,18 +578,6 @@ android_library {
     annotation_processor_flags: [
         "room.schemaLocation=frameworks/base/packages/SystemUI/schemas",
     ],
-}
-
-platform_compat_config {
-    name: "SystemUI-application-compat-config",
-    src: ":SystemUI-application-compat-library",
-}
-
-java_library {
-    name: "SystemUI-application-compat-library",
-    srcs: ["src/com/android/systemui/statusbar/notification/row/NotificationCustomContentCompat.java"],
-    defaults: ["SystemUI-srcs-defaults"],
-    libs: ["app-compat-annotations"],
 }
 
 // The top-level build target that creates AOSP System UI Application (including Dagger graph).

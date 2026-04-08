@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row;
+package com.android.systemui.compat;
 
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
@@ -23,7 +23,7 @@ import android.os.Build;
 /**
  * Holds compat {@link ChangeId} for {@link NotificationCustomContentMemoryVerifier}.
  */
-final class NotificationCustomContentCompat {
+public final class NotificationCustomContentCompat {
     /**
      * Enables memory size checking of custom views included in notifications to ensure that
      * they conform to the size limit set in `config_notificationStripRemoteViewSizeBytes`
