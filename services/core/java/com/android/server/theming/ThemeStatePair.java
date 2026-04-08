@@ -19,6 +19,7 @@ package com.android.server.theming;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.theming.ThemeStyle;
+import android.os.Trace;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -151,8 +152,13 @@ public class ThemeStatePair {
      * @param newContrast The new contrast value to apply.
      */
     void applyContrast(float newContrast) {
-        synchronized (mLock) {
-            mPending = mPending.withContrast(newContrast);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: applyNewState");
+        try {
+            synchronized (mLock) {
+                mPending = mPending.withContrast(newContrast);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
@@ -472,3 +478,4 @@ public class ThemeStatePair {
         }
     }
 }
+

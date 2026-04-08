@@ -23,6 +23,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Slog;
 
@@ -134,8 +135,13 @@ public class ThemeUserLifecycle {
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public boolean loadUserStateAndNotifyStateManager(@UserIdInt int userId) {
-        mDispatcher.onUserStart(userId);
-        return true; // Simplified return, actual check in Impl/StateManager
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: loadUserState");
+        try {
+            mDispatcher.onUserStart(userId);
+            return true; // Simplified return, actual check in Impl/StateManager
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     private void handleProfileAdded(Intent intent) {
