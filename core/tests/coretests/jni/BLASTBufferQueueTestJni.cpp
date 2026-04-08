@@ -142,6 +142,22 @@ static jboolean nativeIsBBQSurfaceControl(JNIEnv* /* env */, jclass, jlong bbqPt
     return sc == BLASTBufferQueueTestHelper::getSurfaceControl(bbq).get();
 }
 
+static jboolean nativeIsSameSurface(JNIEnv* /* env */, jclass, jlong scPtr1, jlong scPtr2) {
+    if (scPtr1 == 0) {
+        ALOGE("nativeIsSameSurface: scPtr1 is null");
+        return false;
+    }
+    if (scPtr2 == 0) {
+        ALOGE("nativeIsSameSurface: scPtr2 is null");
+        return false;
+    }
+
+    SurfaceControl* sc1 = reinterpret_cast<SurfaceControl*>(scPtr1);
+    SurfaceControl* sc2 = reinterpret_cast<SurfaceControl*>(scPtr2);
+    return SurfaceControl::isSameSurface(sp<SurfaceControl>::fromExisting(sc1),
+                                         sp<SurfaceControl>::fromExisting(sc2));
+}
+
 static jboolean nativeTransactionIsStaged(JNIEnv* /* env */, jclass /* clazz */, jlong bbqPtr) {
     if (bbqPtr == 0) {
         ALOGE("nativeTransactionIsStaged: bbqPtr is null");
@@ -233,6 +249,7 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
             {"nativeGetUpdateDestinationFrame", "(J)Z", (void*)nativeGetUpdateDestinationFrame},
             {"nativeHasTransactionReadyCallback", "(J)Z", (void*)nativeHasTransactionReadyCallback},
             {"nativeIsBBQSurfaceControl", "(JJ)Z", (void*)nativeIsBBQSurfaceControl},
+            {"nativeIsSameSurface", "(JJ)Z", (void*)nativeIsSameSurface},
             {"nativeTransactionIsStaged", "(J)Z", (void*)nativeTransactionIsStaged},
             {"nativeTransactionsAreEqual", "(JJ)Z", (void*)nativeTransactionsAreEqual},
             {"nativeTriggerTransactionHangCallback", "(JLjava/lang/String;)V",
