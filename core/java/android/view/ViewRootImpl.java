@@ -118,7 +118,6 @@ import static android.view.WindowManagerGlobal.RELAYOUT_RES_BUFFER_SYNC;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_CANCEL_AND_REDRAW;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_FIRST_TIME;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_SURFACE_CHANGED;
-import static android.view.accessibility.Flags.forceInvertColor;
 import static android.view.accessibility.Flags.reduceWindowContentChangedEventThrottle;
 import static android.view.flags.Flags.atomicTraversalBarrier;
 import static android.view.flags.Flags.disableDrawWakeLock;
@@ -1992,15 +1991,13 @@ public final class ViewRootImpl implements ViewParent,
                     + " mBasePackageName=" + mBasePackageName);
         }
 
-        if (forceInvertColor()) {
-            if (mForceInvertStateChangeListener == null) {
-                mForceInvertStateChangeListener =
-                        forceInvertState -> updateForceDarkMode();
-                final UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
-                if (uiModeManager != null) {
-                    uiModeManager.addForceInvertStateChangeListener(mExecutor,
-                            mForceInvertStateChangeListener);
-                }
+        if (mForceInvertStateChangeListener == null) {
+            mForceInvertStateChangeListener =
+                    forceInvertState -> updateForceDarkMode();
+            final UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
+            if (uiModeManager != null) {
+                uiModeManager.addForceInvertStateChangeListener(mExecutor,
+                        mForceInvertStateChangeListener);
             }
         }
     }
@@ -2017,15 +2014,13 @@ public final class ViewRootImpl implements ViewParent,
                 .getInstance()
                 .unregisterDisplayListener(mDisplayListener);
 
-        if (forceInvertColor()) {
-            if (mForceInvertStateChangeListener != null) {
-                final UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
-                if (uiModeManager != null) {
-                    uiModeManager.removeForceInvertStateChangeListener(
-                            mForceInvertStateChangeListener);
-                }
-                mForceInvertStateChangeListener = null;
+        if (mForceInvertStateChangeListener != null) {
+            final UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
+            if (uiModeManager != null) {
+                uiModeManager.removeForceInvertStateChangeListener(
+                        mForceInvertStateChangeListener);
             }
+            mForceInvertStateChangeListener = null;
         }
 
         if (mExtraDisplayListenerLogging) {
@@ -2284,9 +2279,6 @@ public final class ViewRootImpl implements ViewParent,
 
     private @ForceDarkType.ForceDarkTypeDef int determineForceInvertDarkOverride(
             boolean shouldForceInvertDark) {
-        if (!forceInvertColor()) {
-            return ForceDarkType.NONE;
-        }
         final UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
         if (uiModeManager == null) {
             return ForceDarkType.NONE;
@@ -2309,11 +2301,7 @@ public final class ViewRootImpl implements ViewParent,
         if (mAttachInfo.mThreadedRenderer == null) return;
         if (mAttachInfo.mThreadedRenderer.setForceDark(determineForceDarkType())) {
             // TODO: Don't require regenerating all display lists to apply this setting
-            if (forceInvertColor()) {
-                destroyAndInvalidate();
-            } else {
-                invalidateWorld(mView);
-            }
+            destroyAndInvalidate();
         }
     }
 

@@ -42,7 +42,6 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
-import static android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
@@ -1703,7 +1702,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_systemLightMode_returnsNone() throws Exception {
         waitForSystemNightModeActivated(false);
 
@@ -1713,7 +1711,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_systemNightModeAndDisableForceInvertColor_returnsNone()
             throws Exception {
         waitForSystemNightModeActivated(true);
@@ -1725,7 +1722,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isLightTheme_returnsForceInvertColorDark() throws Exception {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1739,7 +1735,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isOverrideDefault_lightTheme_forceInverted()
             throws Exception {
         TestableContext testableContext = new TestableContext(sContext);
@@ -1764,7 +1759,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isOverrideEnabled_lightTheme_forceInverted()
             throws Exception {
         TestableContext testableContext = new TestableContext(sContext);
@@ -1789,7 +1783,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isOverrideEnabled_darkTheme_forceInverted()
             throws Exception {
         TestableContext testableContext = new TestableContext(sContext);
@@ -1814,7 +1807,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isOverrideDisabled_lightTheme_returnsNone()
             throws Exception {
         TestableContext testableContext = new TestableContext(sContext);
@@ -1838,7 +1830,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isOverrideDisabled_darkTheme_returnsNone()
             throws Exception {
         TestableContext testableContext = new TestableContext(sContext);
@@ -1862,7 +1853,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_notLightTheme_returnsNone() throws Exception {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1895,7 +1885,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void forceInvertOffForceDarkOff_forceDarkModeDisabled() {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1910,7 +1899,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void forceInvertOffForceDarkOn_forceDarkModeEnabled() {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1925,7 +1913,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void forceInvertOnForceDarkOn_forceDarkModeEnabled() {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
