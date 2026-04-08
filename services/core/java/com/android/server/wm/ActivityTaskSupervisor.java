@@ -495,6 +495,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
 
     void onSystemReady() {
         mLaunchParamsPersister.onSystemReady();
+        mBalController.onSystemReady();
     }
 
     void onUserUnlocked(int userId) {

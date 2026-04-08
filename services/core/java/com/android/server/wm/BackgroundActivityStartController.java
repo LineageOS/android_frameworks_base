@@ -49,6 +49,7 @@ import static com.android.server.wm.PendingRemoteAnimationRegistry.TIMEOUT_MS;
 import static com.android.server.wm.WindowContainer.alwaysTruePredicate;
 import static com.android.window.flags.Flags.balAsmOptInNullTopActivity;
 import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
+import static com.android.window.flags.Flags.differentDisplayLaunchFocusRestriction;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
@@ -316,10 +317,29 @@ public class BackgroundActivityStartController {
     @GuardedBy("mService.mGlobalLock")
     private FinishedActivityEntry mTopFinishedActivity = null;
 
+    private final DifferentDisplayLaunchCheck mDifferentDisplayLaunchCheck;
+
     BackgroundActivityStartController(
             final ActivityTaskManagerService service, final ActivityTaskSupervisor supervisor) {
         mService = service;
         mSupervisor = supervisor;
+        mDifferentDisplayLaunchCheck = new DifferentDisplayLaunchCheck(service);
+    }
+
+    @VisibleForTesting
+    protected BackgroundActivityStartController(
+            final ActivityTaskManagerService service,
+            final ActivityTaskSupervisor supervisor,
+            final DifferentDisplayLaunchCheck check) {
+        mService = service;
+        mSupervisor = supervisor;
+        mDifferentDisplayLaunchCheck = check;
+    }
+
+    void onSystemReady() {
+        if (differentDisplayLaunchFocusRestriction()) {
+            mDifferentDisplayLaunchCheck.onSystemReady();
+        }
     }
 
     private ActivityTaskManagerService getService() {
@@ -345,10 +365,10 @@ public class BackgroundActivityStartController {
         return activity != null && packageName.equals(activity.getPackageName());
     }
 
-    @VisibleForTesting class BalState {
+    class BalState {
 
         private final String mCallingPackage;
-        private final int mCallingUid;
+        final int mCallingUid;
         private final int mCallingPid;
         private final @ActivityTaskManagerService.AppSwitchState int mAppSwitchState;
         private final boolean mCallingUidHasVisibleActivity;
@@ -369,10 +389,10 @@ public class BackgroundActivityStartController {
         private final PendingIntentRecord mOriginatingPendingIntent;
         private final boolean mAllowBalExemptionForSystemProcess;
         private final Intent mIntent;
-        private final WindowProcessController mCallerApp;
+        final WindowProcessController mCallerApp;
         private final WindowProcessController mRealCallerApp;
         private final boolean mIsCallForResult;
-        private final ActivityOptions mCheckedOptions;
+        final ActivityOptions mCheckedOptions;
         final String mAutoOptInReason;
         private final boolean mAutoOptInCaller;
         private BalVerdict mResultForCaller;
@@ -1164,6 +1184,11 @@ public class BackgroundActivityStartController {
      * or {@link #BAL_BLOCK} if the launch should be blocked
      */
     BalVerdict checkBackgroundActivityStartAllowedByCaller(BalState state) {
+        if (differentDisplayLaunchFocusRestriction()
+                && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mCallingUid,
+                state.mCallerApp, mCheckCallerIsAllowlistedComponent)) {
+            return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
+        }
         boolean evaluateVisibleOnly =
                 state.mCheckedOptions.getPendingIntentCreatorBackgroundActivityStartMode()
                         == MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE;
@@ -1367,6 +1392,11 @@ public class BackgroundActivityStartController {
      * or {@link #BAL_BLOCK} if the launch should be blocked
      */
     BalVerdict checkBackgroundActivityStartAllowedByRealCaller(BalState state) {
+        if (differentDisplayLaunchFocusRestriction()
+                && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mRealCallingUid,
+                state.mRealCallerApp, mCheckRealCallerAllowlistedComponent)) {
+            return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
+        }
         boolean evaluateVisibleOnly =
                 state.mCheckedOptions.getPendingIntentBackgroundActivityStartMode()
                         == MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE;
