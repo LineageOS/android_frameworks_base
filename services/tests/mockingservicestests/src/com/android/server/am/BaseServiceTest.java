@@ -147,11 +147,7 @@ public abstract class BaseServiceTest {
         realProcessList.mService = mAms;
 
         doReturn(false).when(mPackageManagerInt).filterAppAccess(anyString(), anyInt(), anyInt());
-        // Necessary for calling package to match caller uid
-        doReturn(myUid()).when(mPackageManagerInt).getPackageUid(
-                eq(CALLING_PACKAGE_NAME), anyLong(), anyInt());
-        doReturn(true).when(mPackageManagerInt).isSameApp(
-                eq(CALLING_PACKAGE_NAME), anyLong(), eq(myUid()), anyInt());
+        setupCallingUid(CALLING_PACKAGE_NAME);
         doReturn(true).when(mIntentFirewall).checkService(any(), any(), anyInt(), anyInt(), any(),
                 any());
         doReturn(false).when(mAms.mAtmInternal).hasSystemAlertWindowPermission(anyInt(), anyInt(),
@@ -166,6 +162,18 @@ public abstract class BaseServiceTest {
         LocalServices.removeServiceForTest(DropBoxManagerInternal.class);
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         mHandlerThread.quit();
+    }
+
+    /**
+     * Set up mocking behavior so that calling package matches calling uid
+     *
+     * @param callingPackage the package that needs to match the current calling uid
+     */
+    protected final void setupCallingUid(String callingPackage) {
+        doReturn(myUid()).when(mPackageManagerInt).getPackageUid(
+                eq(callingPackage), anyLong(), anyInt());
+        doReturn(true).when(mPackageManagerInt).isSameApp(
+                eq(callingPackage), anyLong(), eq(myUid()), anyInt());
     }
 
     protected Intent createServiceIntent(String packageName, String serviceName, int serviceUid) {
