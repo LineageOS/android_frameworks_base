@@ -119,7 +119,7 @@ public class FullScreenMagnificationController implements
     // Whether the following typing focus feature for magnification is enabled.
     private boolean mMagnificationFollowTypingEnabled = true;
     // Whether the following keyboard focus feature for magnification is enabled.
-    private boolean mMagnificationFollowKeyboardEnabled = false;
+    private boolean mMagnificationFollowKeyboardEnabled = true;
     private final MagnificationSystemClock mSystemClock;
     private final AtomicLong mLastCursorMovedViewportTime = new AtomicLong(0);
     // Whether the always on magnification feature is enabled.
