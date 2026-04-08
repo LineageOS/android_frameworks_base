@@ -63,6 +63,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Binder;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.SurfaceControl;
@@ -1141,6 +1142,93 @@ public class TaskFragmentTest extends WindowTestsBase {
         // THEN the resume is intercepted and an overlay is added
         assertTrue(result);
         verify(appLockController).addLockedByAppLockActivityOverlayLocked(activity);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    public void testResumeTopActivity_doesNotUpdateFocusIfTransient() {
+        final Task task = createTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD);
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        final TaskDisplayArea taskDisplayArea = task.getDisplayArea();
+
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).allResumedActivitiesComplete();
+        doReturn(true).when(taskDisplayArea).inMultiWindowMode();
+        spyOn(taskFragment.mTransitionController);
+
+        taskFragment.setResumedActivity(activity, "test");
+        activity.setState(RESUMED, "test");
+
+        // The activity is transient
+        doReturn(true).when(taskFragment.mTransitionController).isTransientCollect(activity);
+
+        mDisplayContent.mFocusedApp = null;
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        assertNull(mDisplayContent.mFocusedApp);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    public void testResumeTopActivity_updatesFocusIfNotTransient() {
+        final Task task = createTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD);
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        final TaskDisplayArea taskDisplayArea = task.getDisplayArea();
+
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).allResumedActivitiesComplete();
+        doReturn(true).when(taskDisplayArea).inMultiWindowMode();
+        spyOn(taskFragment.mTransitionController);
+
+        taskFragment.setResumedActivity(activity, "test");
+        activity.setState(RESUMED, "test");
+
+        // Not transient
+        doReturn(false).when(taskFragment.mTransitionController).isTransientCollect(activity);
+
+        mDisplayContent.mFocusedApp = null;
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        assertEquals(activity, mDisplayContent.mFocusedApp);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    public void testResumeTopActivity_updatesFocusIfTransient_whenFlagDisabled() {
+        final Task task = createTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD);
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        final TaskDisplayArea taskDisplayArea = task.getDisplayArea();
+
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).allResumedActivitiesComplete();
+        doReturn(true).when(taskDisplayArea).inMultiWindowMode();
+        spyOn(taskFragment.mTransitionController);
+
+        taskFragment.setResumedActivity(activity, "test");
+        activity.setState(RESUMED, "test");
+
+        // The activity is transient
+        doReturn(true).when(taskFragment.mTransitionController).isTransientCollect(activity);
+
+        mDisplayContent.mFocusedApp = null;
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        assertEquals(activity, mDisplayContent.mFocusedApp);
     }
 
     @Test
