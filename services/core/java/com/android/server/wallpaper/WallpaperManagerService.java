@@ -628,6 +628,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         if (connection.mInfo != null) {
             if (isWallpaperDesktopExperienceEnabled
                     && !isLiveWallpaperSupportedInDesktopExperience) {
+                Slog.d(TAG, "Live wallpaper not supported, showing fallback wallpaper.");
                 // Only allow the fallback wallpaper.
                 return mFallbackWallpaperComponent != null
                         && mFallbackWallpaperComponent.equals(connection.mInfo.getComponent());

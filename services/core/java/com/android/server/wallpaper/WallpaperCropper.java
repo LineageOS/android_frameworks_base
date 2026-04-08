@@ -956,12 +956,18 @@ public class WallpaperCropper {
         double maxDisplayToImageRatio = Math.max((double) displaySize.x / croppedImageBound.width(),
                 (double) displaySize.y / croppedImageBound.height());
         if (maxDisplayToImageRatio > CONNECTED_DISPLAY_MAX_DISPLAY_TO_IMAGE_RATIO) {
+            Slog.d(TAG, "Wallpaper display to image ratio not compatible for display " + displayId);
             return false;
         }
 
         // For displays in landscape, we only support images with an aspect ratio >= 11:13
         if (displayOrientation == ORIENTATION_LANDSCAPE) {
-            return ((double) wallpaperImageSize.x / wallpaperImageSize.y) >= 11.0 / 13;
+            boolean isCompatible =
+                    ((double) wallpaperImageSize.x / wallpaperImageSize.y) >= 11.0 / 13;
+            if (!isCompatible) {
+                Slog.d(TAG, "Wallpaper aspect ratio is not compatible for display " + displayId);
+            }
+            return isCompatible;
         }
 
         // For other orientations, we don't enforce any aspect ratio.
