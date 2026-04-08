@@ -2818,7 +2818,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            kosmos.keyguardServiceShowLockscreenInteractor.onKeyguardServiceDoKeyguardTimeout()
+            keyguardServiceShowLockscreenInteractor.onKeyguardServiceDoKeyguardTimeout()
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
@@ -3118,6 +3118,29 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        }
+
+    @Test
+    fun doesNotSwitchToLockscreen_onKeyguardReenabled_ifCommunal() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+
+            prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
+            underTest.start()
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+            sceneInteractor.changeScene(Scenes.Communal, "User swiped to hub")
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Communal))
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Communal)
+
+            keyguardServiceShowLockscreenInteractor.showNowEvents.tryEmit(
+                ShowWhileAwakeReason.KEYGUARD_REENABLED
+            )
+            runCurrent()
+
+            assertThat(currentScene).isEqualTo(Scenes.Communal)
         }
 
     @Test
