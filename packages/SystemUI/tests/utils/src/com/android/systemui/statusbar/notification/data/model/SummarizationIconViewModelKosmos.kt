@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
+package com.android.systemui.statusbar.notification.data.model
+
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.statusbar.notification.data.model.SummarizationIconViewModel
 import com.android.systemui.statusbar.notification.data.repository.summarizationAnimationRepository
 import com.android.systemui.statusbar.notification.domain.interactor.summarizationInteractor
 
