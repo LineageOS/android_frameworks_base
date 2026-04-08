@@ -32,25 +32,6 @@ public class IgnoreNonTouchScrollBehavior extends AppBarLayout.Behavior {
         super();
     }
 
-    public IgnoreNonTouchScrollBehavior(Context context, AttributeSet attrs) {
-        super(context, attrs);
-    }
-
-    @Override
-    public boolean onStartNestedScroll(
-            @NonNull CoordinatorLayout parent,
-            @NonNull AppBarLayout child,
-            @NonNull View directTargetChild,
-            @NonNull View target,
-            int nestedScrollAxes,
-            int type) {
-        if (type == ViewCompat.TYPE_TOUCH) {
-            return super.onStartNestedScroll(
-                    parent, child, directTargetChild, target, nestedScrollAxes, type);
-        }
-        return false;
-    }
-
     @Override
     public void onNestedScroll(
             @NonNull CoordinatorLayout coordinatorLayout,
