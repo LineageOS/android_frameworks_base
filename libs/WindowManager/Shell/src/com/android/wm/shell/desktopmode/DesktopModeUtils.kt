@@ -47,6 +47,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
@@ -287,6 +288,46 @@ fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Bo
     } else {
         isTaskWidthOrHeightEqual(currentTaskBounds, stableBounds)
     }
+}
+
+/** Returns whether the task is snapped. */
+fun isTaskTiledToHalfScreen(displayLayout: DisplayLayout, taskBounds: Rect): Boolean =
+    getTiledBounds(displayLayout, SnapPosition.LEFT) == taskBounds ||
+        getTiledBounds(displayLayout, SnapPosition.RIGHT) == taskBounds
+
+fun getTiledBounds(displayLayout: DisplayLayout, position: SnapPosition): Rect {
+    val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+
+    val destinationWidth = stableBounds.width() / 2
+    return when (position) {
+        SnapPosition.LEFT -> {
+            Rect(
+                stableBounds.left,
+                stableBounds.top,
+                stableBounds.left + destinationWidth,
+                stableBounds.bottom,
+            )
+        }
+        SnapPosition.RIGHT -> {
+            Rect(
+                stableBounds.right - destinationWidth,
+                stableBounds.top,
+                stableBounds.right,
+                stableBounds.bottom,
+            )
+        }
+    }
+}
+
+fun isMaximizedToStableBoundsEdges(displayLayout: DisplayLayout, taskBounds: Rect): Boolean {
+    val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+    return isTaskBoundsEqual(taskBounds, stableBounds)
+}
+
+fun isTaskMaximizedOrSnapped(displayLayout: DisplayLayout, taskBounds: Rect): Boolean {
+    val isTiledToHalfScreen = isTaskTiledToHalfScreen(displayLayout, taskBounds)
+    val isMaximizedToBothEdges = isMaximizedToStableBoundsEdges(displayLayout, taskBounds)
+    return isTiledToHalfScreen || isMaximizedToBothEdges
 }
 
 /** Returns true if task's width or height is maximized else returns false. */

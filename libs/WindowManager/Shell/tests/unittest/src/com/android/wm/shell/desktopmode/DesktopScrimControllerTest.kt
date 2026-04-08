@@ -17,19 +17,24 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager
 import android.app.KeyguardManager
-import android.platform.test.annotations.DisableFlags
+import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
+import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.shared.desktopmode.DesktopScrimListener
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
+import junit.framework.Assert.assertFalse
+import junit.framework.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,8 +42,6 @@ import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -53,7 +56,9 @@ class DesktopScrimControllerTest : ShellTestCase() {
     private val DEFAULT_USER_ID = ActivityManager.getCurrentUser()
     private val desktopRemoteListener = mock<DesktopRemoteListener>()
     private val desktopScrimListener = mock<DesktopScrimListener>()
-    private val desktopTasksController = mock<DesktopTasksController>()
+    private val displayController = mock<DisplayController>()
+    private val desktopUserRepositories = mock<DesktopUserRepositories>()
+    private val shellTaskOrganizer = mock<ShellTaskOrganizer>()
     private val shellController = mock<ShellController>()
     private val rootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
     private val keyguardManager = mock<KeyguardManager>()
@@ -62,19 +67,68 @@ class DesktopScrimControllerTest : ShellTestCase() {
     private val shellExecutor = TestShellExecutor()
     private val shellInit = mock<ShellInit>()
     private val desktopHomeScreenPeekState = mock<DesktopHomeScreenPeekState>()
+    private val expandedTasks = mutableListOf<Int>()
+    private val deskIds = mutableListOf(DEFAULT_DISPLAY)
+    private val desktopRepository = mock<DesktopRepository>()
+    private val displayLayout = mock<com.android.wm.shell.common.DisplayLayout>()
+
+    private fun setUpFreeformTask(
+        displayId: Int = DEFAULT_DISPLAY,
+        bounds: Rect = Rect(0, 0, 100, 100),
+        deskId: Int = DEFAULT_DISPLAY,
+        taskId: Int = 1,
+        isVisible: Boolean = true,
+        isLeftTiled: Boolean = false,
+        isRightTiled: Boolean = false,
+    ): ActivityManager.RunningTaskInfo {
+        val taskInfo =
+            DesktopTestHelpers.createFreeformTask(displayId, bounds, DEFAULT_USER_ID, taskId)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(taskId)).thenReturn(taskInfo)
+
+        if (!expandedTasks.contains(taskId)) {
+            expandedTasks.add(taskId)
+        }
+        whenever(desktopRepository.isVisibleTaskInDesk(taskId, deskId)).thenReturn(isVisible)
+        if (isLeftTiled) {
+            whenever(desktopRepository.getLeftTiledTask(deskId)).thenReturn(taskId)
+        }
+        if (isRightTiled) {
+            whenever(desktopRepository.getRightTiledTask(deskId)).thenReturn(taskId)
+        }
+        return taskInfo
+    }
+
     private lateinit var controller: DesktopScrimController
 
     @Before
     fun setUp() {
         whenever(shellController.currentUserId).thenReturn(DEFAULT_USER_ID)
         whenever(rootTaskDisplayAreaOrganizer.displayIds).thenReturn(displayIds)
+
+        whenever(desktopUserRepositories.getProfile(DEFAULT_USER_ID)).thenReturn(desktopRepository)
+        whenever(desktopRepository.getActiveDeskId(DEFAULT_DISPLAY)).thenReturn(DEFAULT_DISPLAY)
+        whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(any()))
+            .thenReturn(expandedTasks)
+        whenever(desktopRepository.getExpandedTasksOrdered(any())).thenReturn(expandedTasks)
+        whenever(desktopRepository.getDeskIds(any())).thenAnswer { deskIds.toSet() }
+        whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout)
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer {
+            (it.arguments[0] as Rect).set(stableBounds)
+            return@thenAnswer Unit
+        }
+        whenever(displayLayout.width()).thenReturn(1000)
+        whenever(displayLayout.height()).thenReturn(1000)
+
         controller =
             DesktopScrimController(
                 desktopRemoteListener,
-                desktopTasksController,
                 shellController,
                 rootTaskDisplayAreaOrganizer,
                 keyguardManager,
+                displayController,
+                desktopUserRepositories,
+                shellTaskOrganizer,
                 shellExecutor,
                 shellInit,
                 desktopHomeScreenPeekState,
@@ -179,17 +233,13 @@ class DesktopScrimControllerTest : ShellTestCase() {
         controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
 
         whenever(keyguardManager.isKeyguardSecure).thenReturn(false)
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds, isVisible = false)
+        shellExecutor.flushAll()
         controller.onKeyguardLockedStateChanged(false /* isKeyguardLocked */)
-
-        verify(desktopTasksController)
-            .isAnyTaskMaximizedOrDoubleTiled(
-                any(),
-                any(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                eq(true),
-            )
+        shellExecutor.flushAll()
+        // The effect should be back
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
     }
 
     @Test
@@ -203,41 +253,13 @@ class DesktopScrimControllerTest : ShellTestCase() {
         controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
 
         whenever(keyguardManager.isKeyguardSecure).thenReturn(true)
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds, isVisible = false)
+        shellExecutor.flushAll()
         controller.onKeyguardLockedStateChanged(false /* isKeyguardLocked */)
-
-        verify(desktopTasksController)
-            .isAnyTaskMaximizedOrDoubleTiled(
-                any(),
-                any(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                eq(false),
-            )
-    }
-
-    @Test
-    @EnableFlags(
-        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
-        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
-    )
-    @DisableFlags(com.android.window.flags.Flags.FLAG_IGNORE_VIS_WHEN_UNSECURED_AWAKE_BUGFIX)
-    fun updateScrimEffectWhenKeyguardUnlocked_unsecureLockFixDisabled() {
-        controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
-
-        whenever(keyguardManager.isKeyguardSecure).thenReturn(false)
-        controller.onKeyguardLockedStateChanged(false /* isKeyguardLocked */)
-
-        verify(desktopTasksController)
-            .isAnyTaskMaximizedOrDoubleTiled(
-                any(),
-                any(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                eq(false),
-            )
+        shellExecutor.flushAll()
+        // The effect should be gone for non visible windows
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
     }
 
     @Test
@@ -279,19 +301,12 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun onUnpeekFinished_showDesktopScrim() {
         controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(false)
-        whenever(
-                desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
-                    any(),
-                    any(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    any(),
-                )
-            )
-            .thenReturn(true)
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds)
+
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+        clearInvocations(desktopScrimListener)
 
         controller.onUnpeekFinished(DEFAULT_DISPLAY)
         shellExecutor.flushAll()
@@ -299,5 +314,181 @@ class DesktopScrimControllerTest : ShellTestCase() {
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
     }
 
-    // TODO(b/489916353): Add tests to cover all other methods in DesktopScrimController
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_maximized_returnTrue() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds)
+        assertTrue(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_maximizedButExcluded_returnFalse() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val task = setUpFreeformTask(bounds = stableBounds)
+        assertFalse(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                excludeTaskId = task.taskId,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_maximizedButInvisible_returnFalse() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds, isVisible = false)
+        assertFalse(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_singleTiled_returnFalse() {
+        setUpFreeformTask(taskId = 1, isLeftTiled = true)
+        setUpFreeformTask(taskId = 2)
+        assertFalse(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiled_returnTrue() {
+        setUpFreeformTask(taskId = 1, isLeftTiled = true)
+        setUpFreeformTask(taskId = 2, isRightTiled = true)
+        assertTrue(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiledButExcluded_returnFalse() {
+        val task1 = setUpFreeformTask(taskId = 1, isLeftTiled = true)
+        setUpFreeformTask(taskId = 2, isRightTiled = true)
+        assertFalse(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                excludeTaskId = task1.taskId,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiledButInvisible_returnFalse() {
+        setUpFreeformTask(taskId = 1, isLeftTiled = true)
+        setUpFreeformTask(taskId = 2, isRightTiled = true, isVisible = false)
+        assertFalse(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_targetDeskSatisfiesCondition_returnTrue() {
+        val activeDeskId = DEFAULT_DISPLAY
+        setUpFreeformTask(deskId = activeDeskId, taskId = 1)
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val targetDeskId = activeDeskId + 1
+        deskIds.add(targetDeskId)
+        setUpFreeformTask(bounds = stableBounds, deskId = targetDeskId, taskId = 2)
+
+        assertTrue(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                targetDeskId = targetDeskId,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_targetDeskDoesNotSatisfyCondition_returnFalse() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val activeDeskId = DEFAULT_DISPLAY
+        setUpFreeformTask(bounds = stableBounds, deskId = activeDeskId, taskId = 1)
+        val targetDeskId = activeDeskId + 1
+        deskIds.add(targetDeskId)
+        setUpFreeformTask(deskId = targetDeskId, taskId = 2)
+
+        assertFalse(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                targetDeskId = targetDeskId,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_pendingMaximizedTaskBounds_returnTrue() {
+        setUpFreeformTask()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        assertTrue(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                pendingTaskBounds = stableBounds,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrSnapped_onlyFreeFormTaskIsRunning_returnFalse() {
+        setUpFreeformTask()
+        assertFalse(
+            controller.isAnyTaskMaximizedOrTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrSnapped_fullScreenTaskIsRunning_returnTrue() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds, isVisible = true)
+        assertTrue(
+            controller.isAnyTaskMaximizedOrTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrSnapped_splitScreenTaskIsRunning_returnTrue() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(
+            bounds =
+                Rect(
+                    stableBounds.left,
+                    stableBounds.top,
+                    stableBounds.left + 500,
+                    stableBounds.bottom,
+                )
+        )
+        assertTrue(
+            controller.isAnyTaskMaximizedOrTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+            )
+        )
+    }
 }

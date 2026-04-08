@@ -115,6 +115,7 @@ import com.android.wm.shell.desktopmode.DesktopModeMoveToDisplayTransitionHandle
 import com.android.wm.shell.desktopmode.DesktopModeShellCommandHandler;
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger;
 import com.android.wm.shell.desktopmode.DesktopRemoteListener;
+import com.android.wm.shell.desktopmode.DesktopScrimController;
 import com.android.wm.shell.desktopmode.DesktopTaskChangeListener;
 import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
@@ -839,6 +840,25 @@ public abstract class WMShellModule {
 
     @WMSingleton
     @Provides
+    static DesktopScrimController provideDesktopScrimController(
+            DesktopRemoteListener desktopRemoteListener,
+            ShellController shellController,
+            RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
+            KeyguardManager keyguardManager,
+            DisplayController displayController,
+            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
+            ShellTaskOrganizer shellTaskOrganizer,
+            @ShellMainThread ShellExecutor mainExecutor,
+            ShellInit shellInit,
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState) {
+        return new DesktopScrimController(
+                desktopRemoteListener, shellController, rootTaskDisplayAreaOrganizer,
+                keyguardManager, displayController, desktopUserRepositories,
+                shellTaskOrganizer, mainExecutor, shellInit, desktopHomeScreenPeekState);
+    }
+
+    @WMSingleton
+    @Provides
     @DynamicOverride
     static DesktopTasksController provideDesktopTasksController(
             Context context,
@@ -905,7 +925,8 @@ public abstract class WMShellModule {
             SnapController snapController,
             DesktopRemoteListener desktopRemoteListener,
             DesktopHomeScreenPeekController desktopHomeScreenPeekController,
-            DesktopHomeScreenPeekState desktopHomeScreenPeekState) {
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
+            DesktopScrimController desktopScrimController) {
         return new DesktopTasksController(
                 context,
                 desktopAnimationConfiguration,
@@ -969,7 +990,8 @@ public abstract class WMShellModule {
                 snapController,
                 desktopRemoteListener,
                 desktopHomeScreenPeekController,
-                desktopHomeScreenPeekState);
+                desktopHomeScreenPeekState,
+                desktopScrimController);
     }
 
     @WMSingleton

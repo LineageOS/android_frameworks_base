@@ -24,12 +24,16 @@ import android.os.ServiceManager
 import android.os.SystemProperties
 import android.util.ArrayMap
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.ShellTaskOrganizer
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopScrimListener
 import com.android.wm.shell.sysui.OverviewVisibilityChangeListener
@@ -40,10 +44,12 @@ import java.util.concurrent.Executor
 /** Handle enabling and disabling the desktop scrim effect. */
 class DesktopScrimController(
     private val desktopRemoteListener: DesktopRemoteListener,
-    private val desktopTasksController: DesktopTasksController,
     private val shellController: ShellController,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val keyguardManager: KeyguardManager,
+    private val displayController: DisplayController,
+    private val userRepositories: DesktopUserRepositories,
+    private val shellTaskOrganizer: ShellTaskOrganizer,
     @ShellMainThread private val mainExecutor: ShellExecutor,
     private val shellInit: ShellInit,
     private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
@@ -118,7 +124,7 @@ class DesktopScrimController(
                     desktopHomeScreenPeekState.isPeeking(displayId) -> false
 
                 Flags.fixWallpaperDimIssues26q2() ->
-                    desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
+                    isAnyTaskMaximizedOrDoubleTiled(
                         displayId,
                         userId,
                         excludeTaskId,
@@ -127,12 +133,7 @@ class DesktopScrimController(
                         ignoreVisibility,
                     )
 
-                else ->
-                    desktopTasksController.isAnyTaskMaximizedOrSnapped(
-                        displayId,
-                        userId,
-                        excludeTaskId,
-                    )
+                else -> isAnyTaskMaximizedOrTiled(displayId, userId, excludeTaskId)
             }
         updateDesktopScrim(displayId, applyLightOutEffect)
     }
@@ -214,7 +215,7 @@ class DesktopScrimController(
                 // The maximized / restored task will not be tiled. So just check if it will be
                 // maximized, or any other task is already maximized or double-tiled.
                 willMaximize ||
-                    desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
+                    isAnyTaskMaximizedOrDoubleTiled(
                         taskInfo.displayId,
                         taskInfo.userId,
                         excludeTaskId = taskInfo.taskId,
@@ -222,7 +223,7 @@ class DesktopScrimController(
             } else {
                 willMaximize ||
                     shouldRestoreToSnap ||
-                    desktopTasksController.isAnyTaskMaximizedOrSnapped(
+                    isAnyTaskMaximizedOrTiled(
                         displayId = taskInfo.displayId,
                         userId = taskInfo.userId,
                         excludeTaskId = taskInfo.taskId,
@@ -233,30 +234,34 @@ class DesktopScrimController(
     }
 
     /**
-     * Update the rounding state of the taskbar on the given display, based on the task with ID
-     * [taskId] having bounds [newBounds].
+     * Update the scrim state on the given display, based on the task with ID [taskId] having bounds
+     * [newBounds].
      */
     fun updateDesktopScrimOnResize(displayId: Int, taskId: Int, newBounds: Rect) {
         val applyLightOutEffect =
             if (Flags.fixWallpaperDimIssues26q2()) {
-                // The resized task will not be tiled. So just check if it will be maximized, or any
-                // other task is already maximized or double-tiled.
-                desktopTasksController.isMaximizedToStableBoundsEdges(displayId, newBounds) ||
-                    desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
-                        displayId,
-                        shellController.currentUserId,
-                        excludeTaskId = taskId,
-                    )
+                displayController.getDisplayLayout(displayId)?.let { displayLayout ->
+                    // The resized task will not be tiled. So just check if it will be maximized, or
+                    // any other task is already maximized or double-tiled.
+                    isMaximizedToStableBoundsEdges(displayLayout, newBounds) ||
+                        isAnyTaskMaximizedOrDoubleTiled(
+                            displayId,
+                            shellController.currentUserId,
+                            excludeTaskId = taskId,
+                        )
+                } ?: false
             } else {
-                val otherTasksRequireTaskbarRounding =
-                    desktopTasksController.isAnyTaskMaximizedOrSnapped(
+                val otherTasksRequireScrim =
+                    isAnyTaskMaximizedOrTiled(
                         displayId,
                         shellController.currentUserId,
                         excludeTaskId = taskId,
                     )
-                val resizedTaskRequiresTaskbarRounding =
-                    desktopTasksController.doesTaskMaximizedOrSnapped(displayId, newBounds)
-                otherTasksRequireTaskbarRounding || resizedTaskRequiresTaskbarRounding
+                val resizedTaskRequiresScrim =
+                    displayController.getDisplayLayout(displayId)?.let { displayLayout ->
+                        isTaskMaximizedOrSnapped(displayLayout, newBounds)
+                    } ?: false
+                otherTasksRequireScrim || resizedTaskRequiresScrim
             }
         updateDesktopScrim(displayId, applyLightOutEffect)
     }
@@ -273,7 +278,7 @@ class DesktopScrimController(
         // already been updated at this point. So, instead of checking the return value,
         // directly check if any task is tiled on `position` to see if the task has been
         // newly tiled and thus the wallpaper dimming effect might need to be updated.
-        if (!desktopTasksController.isAnyTaskTiled(taskInfo.displayId, taskInfo.userId, position)) {
+        if (!isAnyTaskTiled(taskInfo.displayId, taskInfo.userId, position)) {
             return
         }
         val oppositePosition =
@@ -282,7 +287,7 @@ class DesktopScrimController(
                 SnapPosition.RIGHT -> SnapPosition.LEFT
             }
         val isDoubleTiled =
-            desktopTasksController.isAnyTaskTiled(
+            isAnyTaskTiled(
                 taskInfo.displayId,
                 taskInfo.userId,
                 oppositePosition,
@@ -312,5 +317,166 @@ class DesktopScrimController(
             // entire display.
             updateDesktopScrim(displayId, applyLightOutEffect = false)
         }
+    }
+
+    @VisibleForTesting
+    fun doesTaskMaximizedOrSnapped(displayId: Int, taskBounds: Rect): Boolean {
+        val displayLayout = displayController.getDisplayLayout(displayId) ?: return false
+        val isSnappedToHalfScreen = isTaskTiledToHalfScreen(displayLayout, taskBounds)
+        val isMaximizedToBothEdges = isMaximizedToStableBoundsEdges(displayLayout, taskBounds)
+        logD("isTaskSnappedToHalfScreen(taskInfo) = %b", isSnappedToHalfScreen)
+        logD("isMaximizedToStableBoundsEdges(taskInfo, stableBounds) = %b", isMaximizedToBothEdges)
+        return isSnappedToHalfScreen || isMaximizedToBothEdges
+    }
+
+    @VisibleForTesting
+    fun isAnyTaskMaximizedOrTiled(
+        displayId: Int,
+        userId: Int,
+        excludeTaskId: Int? = null,
+    ): Boolean {
+        val doesAnyTaskRequireScrim =
+            userRepositories
+                .getProfile(userId)
+                .getExpandedTasksOrdered(displayId)
+                // exclude current task since maximize/restore transition has not taken place yet.
+                .filterNot { taskId -> taskId == excludeTaskId }
+                .any { taskId ->
+                    val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return false
+                    logD("taskInfo = %s", taskInfo)
+                    val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+                    doesTaskMaximizedOrSnapped(displayId, taskBounds)
+                }
+        logD("doesAnyTaskMaximizedOrSnapped = %b", doesAnyTaskRequireScrim)
+        return doesAnyTaskRequireScrim
+    }
+
+    private fun isAnyTaskMaximized(
+        displayId: Int,
+        userId: Int,
+        excludeTaskId: Int? = null,
+        targetDeskId: Int? = null,
+        pendingTaskBounds: Rect? = null,
+        ignoreVisibility: Boolean = false,
+    ): Boolean {
+        val displayLayout = displayController.getDisplayLayout(displayId) ?: return false
+        if (
+            pendingTaskBounds != null &&
+                isMaximizedToStableBoundsEdges(displayLayout, pendingTaskBounds)
+        ) {
+            return true
+        }
+        val repository = userRepositories.getProfile(userId)
+        val deskId =
+            if (targetDeskId != null) {
+                if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
+                    logW(
+                        "isAnyTaskMaximized: target desk %d does not belong to display %d",
+                        targetDeskId,
+                        displayId,
+                    )
+                    return false
+                }
+                targetDeskId
+            } else {
+                repository.getActiveDeskId(displayId) ?: return false
+            }
+        return repository
+            .getExpandedTasksIdsInDeskOrdered(deskId)
+            .filter { taskId ->
+                // Minimized tasks are already filtered by getExpandedTasksIdsInDeskOrdered().
+                taskId != excludeTaskId &&
+                    (ignoreVisibility || repository.isVisibleTaskInDesk(taskId, deskId)) &&
+                    !repository.isClosingTaskInDesk(taskId, deskId)
+            }
+            .any { taskId ->
+                val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return false
+                val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+                isMaximizedToStableBoundsEdges(displayLayout, taskBounds)
+            }
+    }
+
+    @VisibleForTesting
+    fun isAnyTaskTiled(
+        displayId: Int,
+        userId: Int,
+        position: SnapPosition,
+        excludeTaskId: Int? = null,
+        targetDeskId: Int? = null,
+        ignoreVisibility: Boolean = false,
+    ): Boolean {
+        val repository = userRepositories.getProfile(userId)
+        val deskId =
+            if (targetDeskId != null) {
+                if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
+                    logW(
+                        "isAnyTaskTiled: target desk %d does not belong to display %d",
+                        targetDeskId,
+                        displayId,
+                    )
+                    return false
+                }
+                targetDeskId
+            } else {
+                repository.getActiveDeskId(displayId) ?: return false
+            }
+        val taskId =
+            when (position) {
+                SnapPosition.LEFT -> repository.getLeftTiledTask(deskId)
+                SnapPosition.RIGHT -> repository.getRightTiledTask(deskId)
+            } ?: return false
+        return taskId != excludeTaskId &&
+            (ignoreVisibility || repository.isVisibleTaskInDesk(taskId, deskId)) &&
+            !repository.isClosingTaskInDesk(taskId, deskId) &&
+            !repository.isMinimizedTaskInDesk(taskId, deskId)
+    }
+
+    @VisibleForTesting
+    fun isAnyTaskMaximizedOrDoubleTiled(
+        displayId: Int,
+        userId: Int,
+        excludeTaskId: Int? = null,
+        targetDeskId: Int? = null,
+        pendingTaskBounds: Rect? = null,
+        ignoreVisibility: Boolean = false,
+    ): Boolean {
+        val isDoubleTiled =
+            isAnyTaskTiled(
+                displayId,
+                userId,
+                SnapPosition.LEFT,
+                excludeTaskId,
+                targetDeskId,
+                ignoreVisibility,
+            ) &&
+                isAnyTaskTiled(
+                    displayId,
+                    userId,
+                    SnapPosition.RIGHT,
+                    excludeTaskId,
+                    targetDeskId,
+                    ignoreVisibility,
+                )
+        return isDoubleTiled ||
+            isAnyTaskMaximized(
+                displayId,
+                userId,
+                excludeTaskId,
+                targetDeskId,
+                pendingTaskBounds,
+                ignoreVisibility,
+            )
+    }
+
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
+    private fun logD(msg: String, vararg arguments: Any?) {
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", "DesktopScrimController", *arguments)
+    }
+
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
+    private fun logW(msg: String, vararg arguments: Any?) {
+        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", "DesktopScrimController", *arguments)
     }
 }

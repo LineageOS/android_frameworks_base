@@ -295,6 +295,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     private lateinit var mockitoSession: StaticMockitoSession
     @Mock private lateinit var bubbleController: BubbleController
     @Mock private lateinit var desktopRemoteListener: DesktopRemoteListener
+    @Mock private lateinit var desktopScrimController: DesktopScrimController
     @Mock private lateinit var userManager: UserManager
     @Mock
     private lateinit var desktopWallpaperActivityTokenProvider:
@@ -605,6 +606,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopRemoteListener,
             desktopHomeScreenPeekController,
             desktopHomeScreenPeekState,
+            desktopScrimController,
         )
 
     @After
@@ -621,220 +623,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_maximized_returnTrue() {
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        val task = setUpFreeformTask(bounds = stableBounds)
-
-        assertTrue(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_maximizedButExcluded_returnFalse() {
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        val task = setUpFreeformTask(bounds = stableBounds)
-
-        assertFalse(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-                excludeTaskId = task.taskId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_maximizedButInvisible_returnFalse() {
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        val task = setUpFreeformTask(bounds = stableBounds)
-        taskRepository.updateTask(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task.taskId,
-            isVisible = false,
-            taskBounds = stableBounds,
-        )
-
-        assertFalse(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_singleTiled_returnFalse() {
-        val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
-
-        val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addLeftTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task2.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-
-        assertFalse(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiled_returnTrue() {
-        val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addLeftTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task1.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-
-        val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addRightTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task2.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-
-        assertTrue(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiledButExcluded_returnFalse() {
-        val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addLeftTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task1.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-
-        val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addRightTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task2.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-
-        assertFalse(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-                excludeTaskId = task1.taskId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiledButInvisible_returnFalse() {
-        val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addLeftTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task1.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-
-        val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
-        taskRepository.addRightTiledTaskToDesk(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task2.taskId,
-            deskId = DEFAULT_DISPLAY,
-        )
-        taskRepository.updateTask(
-            displayId = DEFAULT_DISPLAY,
-            taskId = task2.taskId,
-            isVisible = false,
-            taskBounds = TASK_BOUNDS,
-        )
-
-        assertFalse(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_targetDeskSatisfiesCondition_returnTrue() {
-        val activeDeskId = taskRepository.getActiveDeskId(DEFAULT_DISPLAY)!!
-        val taskInActiveDesk = setUpFreeformTask(bounds = TASK_BOUNDS, deskId = activeDeskId)
-
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        val targetDeskId = activeDeskId + 1
-        taskRepository.addDesk(DEFAULT_DISPLAY, targetDeskId)
-        val taskInTargetDesk = setUpFreeformTask(bounds = stableBounds, deskId = targetDeskId)
-
-        assertTrue(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-                targetDeskId = targetDeskId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_targetDeskDoesNotSatisfyCondition_returnFalse() {
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        val activeDeskId = taskRepository.getActiveDeskId(DEFAULT_DISPLAY)!!
-        val taskInActiveDesk = setUpFreeformTask(bounds = stableBounds, deskId = activeDeskId)
-
-        val targetDeskId = activeDeskId + 1
-        taskRepository.addDesk(DEFAULT_DISPLAY, targetDeskId)
-        val taskInTargetDesk = setUpFreeformTask(bounds = TASK_BOUNDS, deskId = targetDeskId)
-
-        assertFalse(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-                targetDeskId = targetDeskId,
-            )
-        )
-    }
-
-    @Test
-    fun isAnyTaskMaximizedOrDoubleTiled_pendingMaximizedTaskBounds_returnTrue() {
-        val task = setUpFreeformTask(bounds = TASK_BOUNDS)
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-
-        assertTrue(
-            controller.isAnyTaskMaximizedOrDoubleTiled(
-                displayId = DEFAULT_DISPLAY,
-                userId = taskRepository.userId,
-                pendingTaskBounds = stableBounds,
-            )
-        )
-    }
-
-    @Test
-    fun doesAnyTaskRequireTaskbarRounding_onlyFreeFormTaskIsRunning_returnFalse() {
-        setUpFreeformTask()
-
-        assertThat(
-                controller.isAnyTaskMaximizedOrSnapped(
-                    displayId = DEFAULT_DISPLAY,
-                    userId = taskRepository.userId,
-                )
-            )
-            .isFalse()
-    }
-
-    @Test
-    fun doesAnyTaskRequireTaskbarRounding_toggleResizeOfFreeFormTask_returnTrue() {
+    fun doesAnyTaskRequireScrim_toggleResizeOfFreeFormTask_returnTrue() {
         val task1 = setUpFreeformTask()
 
-        val argumentCaptor = argumentCaptor<Boolean>()
-        val displayIdCaptor = argumentCaptor<Int>()
         controller.toggleDesktopTaskSize(
             task1,
             ToggleTaskSizeInteraction(
@@ -844,8 +635,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             ),
         )
 
-        verify(desktopRemoteListener)
-            .onTaskbarCornerRoundingUpdate(argumentCaptor.capture(), displayIdCaptor.capture())
+        verify(desktopScrimController).handleToggleTaskSize(anyBoolean(), any(), anyBoolean())
         verify(desktopModeEventLogger, times(1))
             .logTaskResizingEnded(
                 resizeTrigger = ResizeTrigger.MAXIMIZE_BUTTON,
@@ -856,30 +646,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 displayController = displayController,
                 deskId = 0,
             )
-        assertThat(argumentCaptor.firstValue).isTrue()
-        assertThat(displayIdCaptor.firstValue).isEqualTo(task1.displayId)
     }
 
     @Test
-    fun doesAnyTaskRequireTaskbarRounding_fullScreenTaskIsRunning_returnTrue() {
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        setUpFreeformTask(bounds = stableBounds, active = true)
-        assertThat(
-                controller.isAnyTaskMaximizedOrSnapped(
-                    displayId = DEFAULT_DISPLAY,
-                    userId = taskRepository.userId,
-                )
-            )
-            .isTrue()
-    }
-
-    @Test
-    fun doesAnyTaskRequireTaskbarRounding_toggleResizeOfMaximizedTask_returnFalse() {
+    fun doesAnyTaskRequireScrim_toggleResizeOfMaximizedTask_returnFalse() {
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task1 = setUpFreeformTask(bounds = stableBounds, active = true)
 
-        val argumentCaptor = argumentCaptor<Boolean>()
-        val displayIdCaptor = argumentCaptor<Int>()
         controller.toggleDesktopTaskSize(
             task1,
             ToggleTaskSizeInteraction(
@@ -889,8 +662,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             ),
         )
 
-        verify(desktopRemoteListener)
-            .onTaskbarCornerRoundingUpdate(argumentCaptor.capture(), displayIdCaptor.capture())
+        verify(desktopScrimController).handleToggleTaskSize(anyBoolean(), any(), anyBoolean())
         verify(desktopModeEventLogger, times(1))
             .logTaskResizingEnded(
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
@@ -901,24 +673,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 eq(displayController),
                 anyOrNull(),
             )
-        assertThat(argumentCaptor.firstValue).isFalse()
-        assertThat(displayIdCaptor.firstValue).isEqualTo(task1.displayId)
-    }
-
-    @Test
-    fun doesAnyTaskRequireTaskbarRounding_splitScreenTaskIsRunning_returnTrue() {
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        setUpFreeformTask(
-            bounds = Rect(stableBounds.left, stableBounds.top, 500, stableBounds.bottom)
-        )
-
-        assertThat(
-                controller.isAnyTaskMaximizedOrSnapped(
-                    displayId = DEFAULT_DISPLAY,
-                    userId = taskRepository.userId,
-                )
-            )
-            .isTrue()
     }
 
     @Test
@@ -3772,7 +3526,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveToNextDisplay_movingToDesktop_sendsTaskbarRoundingUpdate() {
+    fun moveToNextDisplay_movingToDesktop_sendsScrimUpdate() {
         val transition = Binder()
         val sourceDeskId = 0
         val targetDeskId = 2
@@ -3794,11 +3548,19 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
         controller.moveToNextDisplay(task.taskId, EnterReason.UNKNOWN_ENTER)
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(anyBoolean(), anyInt())
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(SECOND_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = isNull(),
+                targetDeskId = eq(targetDeskId),
+                pendingTaskBounds = isNull(),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
-    fun returnToHomeOrOverview_sendsTaskbarRoundingUpdate() {
+    fun returnToHomeOrOverview_sendsScrimUpdate() {
         val transition = Binder()
         val deskId = 0
         whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
@@ -3821,7 +3583,12 @@ class DesktopTasksControllerTest : ShellTestCase() {
             removingLastTaskId = null,
             exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
         )
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(false, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .handleExitCleanUp(
+                eq(DEFAULT_DISPLAY),
+                eq(true),
+                eq(ExitReason.RETURN_HOME_OR_OVERVIEW),
+            )
     }
 
     @Test
@@ -4467,12 +4234,20 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun onPipTaskMinimize_autoEnterEnabled_sendsTaskbarRoundingUpdate() {
+    fun onPipTaskMinimize_autoEnterEnabled_sendsScrimUpdate() {
         val task = setUpPipTask(autoEnterEnabled = true)
 
         minimizePipTask(task)
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(anyBoolean(), anyInt())
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = isNull(),
+                pendingTaskBounds = isNull(),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -4708,7 +4483,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun onDesktopWindowMinimize_sendsTaskbarRoundingUpdate() {
+    fun onDesktopWindowMinimize_sendsScrimUpdate() {
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         val transition = Binder()
         whenever(
@@ -4722,7 +4497,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.minimizeTask(task, MinimizeReason.MINIMIZE_BUTTON)
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(anyBoolean(), anyInt())
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = isNull(),
+                pendingTaskBounds = isNull(),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -9667,7 +9450,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             flexibleLaunchSize = false,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(true, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(stableBounds),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -9685,7 +9476,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             flexibleLaunchSize = false,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(false, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -9704,7 +9503,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             flexibleLaunchSize = false,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(true, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(stableBounds),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -9723,7 +9530,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             flexibleLaunchSize = false,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(false, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -9745,7 +9560,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             flexibleLaunchSize = false,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(true, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -9764,7 +9587,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         // Desktop scrim is not updated since the task bounds are not predicted.
-        verify(desktopRemoteListener, never()).onTaskbarCornerRoundingUpdate(anyBoolean(), anyInt())
+        verify(desktopScrimController, never())
+            .updateDesktopScrimIfNeeded(
+                any(),
+                any(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyBoolean(),
+            )
     }
 
     @Test
@@ -10826,7 +10657,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             forceBringTaskToFront = true,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(true, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(stableBounds),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -10844,7 +10683,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             forceBringTaskToFront = true,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(false, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -10865,7 +10712,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
             forceBringTaskToFront = true,
         )
 
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(true, DEFAULT_DISPLAY)
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(DEFAULT_DISPLAY),
+                pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = eq(false),
+            )
     }
 
     @Test
@@ -11412,7 +11267,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
-    fun snapToHalfScreen_singleTiled_taskbarCornerNotRounded() {
+    fun snapToHalfScreen_singleTiled_handleOnSnappedCalled() {
         whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
 
         val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
@@ -11435,14 +11290,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
             DEFAULT_DISPLAY,
         )
 
-        // Verify that onTaskbarCornerRoundingUpdate(false) is called because it's just
-        // single-tiled.
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(eq(false), eq(DEFAULT_DISPLAY))
+        // Verify that handleOnSnapped() is called because it's just single-tiled.
+        verify(desktopScrimController).handleOnSnapped(eq(true), eq(task2), eq(SnapPosition.LEFT))
     }
 
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
-    fun snapToHalfScreen_doubleTiled_taskbarCornerRounded() {
+    fun snapToHalfScreen_doubleTiled_handleOnSnappedCalledTwice() {
         whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
 
         val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
@@ -11472,8 +11326,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             DEFAULT_DISPLAY,
         )
 
-        // Verify that onTaskbarCornerRoundingUpdate(true) is called because it's now double-tiled.
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(eq(true), eq(DEFAULT_DISPLAY))
+        // Verify that handleOnSnapped() is called because it's now double-tiled.
+        verify(desktopScrimController).handleOnSnapped(eq(true), eq(task2), eq(SnapPosition.LEFT))
     }
 
     @Test
@@ -11502,9 +11356,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
             DEFAULT_DISPLAY,
         )
 
-        // Verify that onTaskbarCornerRoundingUpdate(true) is called although it's single-tiled
-        // because another task is maximized.
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(eq(true), eq(DEFAULT_DISPLAY))
+        // Verify that handleOnSnapped() is called although it's single-tiled because another
+        // task is maximized.
+        verify(desktopScrimController).handleOnSnapped(eq(true), eq(task2), eq(SnapPosition.LEFT))
     }
 
     @Test
@@ -11533,9 +11387,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             DEFAULT_DISPLAY,
         )
 
-        // Verify that onTaskbarCornerRoundingUpdate(false) is called because it's now just
-        // single-tiled.
-        verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(eq(false), eq(DEFAULT_DISPLAY))
+        // Verify that handleOnSnapped() is called because it's now just single-tiled.
+        verify(desktopScrimController).handleOnSnapped(eq(true), eq(task1), eq(SnapPosition.LEFT))
     }
 
     @Test
