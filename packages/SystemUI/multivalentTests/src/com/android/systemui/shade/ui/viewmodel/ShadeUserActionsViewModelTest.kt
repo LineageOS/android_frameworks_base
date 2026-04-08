@@ -114,7 +114,7 @@ class ShadeUserActionsViewModelTest : SysuiTestCase() {
             val actions by collectLastValue(underTest.actions)
             val homeScene by collectLastValue(kosmos.homeSceneFamilyResolver.resolvedScene)
             fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
 
             assertThat((actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene)
                 .isEqualTo(SceneFamilies.Home)
@@ -128,7 +128,7 @@ class ShadeUserActionsViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val actions by collectLastValue(underTest.actions)
             val homeScene by collectLastValue(kosmos.homeSceneFamilyResolver.resolvedScene)
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             fakeAuthenticationRepository.setAuthenticationMethod(None)
             sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
 
@@ -144,7 +144,7 @@ class ShadeUserActionsViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val actions by collectLastValue(underTest.actions)
             val homeScene by collectLastValue(kosmos.homeSceneFamilyResolver.resolvedScene)
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             fakeAuthenticationRepository.setAuthenticationMethod(None)
             sceneInteractor.changeScene(Scenes.Gone, "reason")
 

@@ -817,7 +817,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             runCurrent()
             assertThat(isUnlocked).isFalse()
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             assertThat(isUnlocked).isTrue()
 
             underTest.lockNow("test")
@@ -833,7 +833,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             runCurrent()
             assertThat(isUnlocked).isFalse()
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             assertThat(isUnlocked).isFalse()
         }
 
@@ -846,7 +846,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             runCurrent()
             assertThat(isUnlocked).isTrue()
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabled(true)
+            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             assertThat(isUnlocked).isTrue()
 
             underTest.lockNow("test")

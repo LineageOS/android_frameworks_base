@@ -129,7 +129,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
     fun isUnlocked_whenAuthMethodIsNoneAndLockscreenDisabled_isTrue() =
         kosmos.runTest {
             fakeAuthenticationRepository.setAuthenticationMethod(None)
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             assertThat(isUnlocked).isTrue()
@@ -207,7 +207,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
     fun isDeviceEntered_onBouncer_isFalse() =
         kosmos.runTest {
             fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             switchToScene(Scenes.Lockscreen)
             showBouncer()
 
@@ -274,7 +274,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
     fun canSwipeToEnter_onLockscreenWithPin_isFalse() =
         kosmos.runTest {
             fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             switchToScene(Scenes.Lockscreen)
 
             val canSwipeToEnter by collectLastValue(underTest.canSwipeToEnter)
@@ -628,7 +628,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             switchToScene(Scenes.Lockscreen)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             fakeAuthenticationRepository.setAuthenticationMethod(None)
 
             underTest.attemptDeviceEntry("test")
@@ -648,7 +648,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(currentScene).isEqualTo(Scenes.Shade)
             assertThat(backStack!!.asIterable()).containsExactly(Scenes.Lockscreen)
 
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             fakeAuthenticationRepository.setAuthenticationMethod(None)
 
             underTest.attemptDeviceEntry("test")
@@ -714,7 +714,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
         kosmos.runTest {
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             assertThat(isUnlocked).isFalse()
 
             authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
@@ -892,7 +892,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
         kosmos.runTest {
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             fakeAuthenticationRepository.setAuthenticationMethod(None)
             switchToScene(Scenes.Gone)
             assertThat(isUnlocked).isTrue()
@@ -1240,7 +1240,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
 
     private fun Kosmos.setupSwipeDeviceEntryMethod() {
         fakeAuthenticationRepository.setAuthenticationMethod(None)
-        fakeKeyguardRepository.setKeyguardEnabled(true)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
     }
 
     private fun Kosmos.switchToScene(sceneKey: SceneKey) {

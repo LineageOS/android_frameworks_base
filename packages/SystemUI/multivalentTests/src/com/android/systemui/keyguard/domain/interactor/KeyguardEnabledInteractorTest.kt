@@ -142,33 +142,33 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun keyguardEnabledAndNotSuppressed_isEnabled() =
+    fun keyguardEnabledRightNow_isEnabled() =
         kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
 
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
-            assertThat(underTest.isKeyguardEnabledAndNotSuppressed()).isTrue()
+            assertThat(underTest.isKeyguardEnabledRightNow()).isTrue()
         }
 
     @Test
-    fun keyguardEnabledAndSuppressed_isNotEnabled() =
+    fun keyguardEnabledRightNow_isNotEnabled() =
         kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
 
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
-            assertThat(underTest.isKeyguardEnabledAndNotSuppressed()).isFalse()
+            assertThat(underTest.isKeyguardEnabledRightNow()).isFalse()
         }
 
     @Test
-    fun keyguardDisabledIgnoresSuppressed() =
+    fun keyguardEnabledRightNow_disabledThroughKeyguardService() =
         kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
-            assertThat(underTest.isKeyguardEnabledAndNotSuppressed()).isFalse()
+            assertThat(underTest.isKeyguardEnabledRightNow()).isFalse()
 
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
-            assertThat(underTest.isKeyguardEnabledAndNotSuppressed()).isFalse()
+            assertThat(underTest.isKeyguardEnabledRightNow()).isFalse()
         }
 
     companion object {

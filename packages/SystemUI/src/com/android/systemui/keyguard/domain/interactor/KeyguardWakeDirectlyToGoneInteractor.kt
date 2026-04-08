@@ -50,9 +50,8 @@ import kotlinx.coroutines.flow.stateIn
  * through LOCKSCREEN or a BOUNCER state.
  *
  * This is possible in the following scenarios:
- * - The keyguard is not enabled, either from an app request (SUW does this), or by the security
- *   "None" setting.
- * - The keyguard was suppressed via adb.
+ * - The keyguard is not enabled, either from an app request (SUW does this), the security "None"
+ *   setting, or via adb.
  * - A biometric authentication event occurred while we were asleep (fingerprint auth, etc). This
  *   specifically is referred to throughout the codebase as "wake and unlock".
  * - The screen timed out, but the "lock after screen timeout" duration has not elapsed.
@@ -78,9 +77,9 @@ constructor(
 ) {
 
     /**
-     * Whether the keyguard was suppressed as of the most recent wakefulness event or lockNow
-     * command. Keyguard suppression can only be queried (there is no callback available), and
-     * legacy code only queried the value in onStartedGoingToSleep and doKeyguardTimeout. Tests now
+     * Whether the keyguard was enabled as of the most recent wakefulness event or lockNow command.
+     * Disabling of the keyguard through adb can only be queried (there is no callback available),
+     * and legacy code only queried it in onStartedGoingToSleep and doKeyguardTimeout. Tests now
      * depend on that behavior, so for now, we'll replicate it here.
      */
     val shouldSuppressKeyguard: StateFlow<Boolean> =
@@ -92,7 +91,7 @@ constructor(
                     it == ShowWhileAwakeReason.KEYGUARD_TIMEOUT_WHILE_SCREEN_ON
                 },
             )
-            .map { keyguardEnabledInteractor.isKeyguardSuppressed() }
+            .map { !keyguardEnabledInteractor.isKeyguardEnabledRightNow() }
             .stateIn(scope, SharingStarted.Eagerly, false)
 
     /**
@@ -101,7 +100,7 @@ constructor(
      *
      * This is possible in the following cases:
      * - Keyguard is disabled, either from an app request or from security being set to "None".
-     * - Keyguard is suppressed, via adb locksettings.
+     * - Keyguard was suppressed as of the most recent wakefulness event or lockNow.
      * - We're wake and unlocking (fingerprint auth occurred while asleep).
      * - We're allowed to ignore auth and return to GONE, due to timeouts not elapsing.
      * - We're DREAMING and dismissible.
@@ -109,7 +108,7 @@ constructor(
      */
     val canWakeDirectlyToGone by lazy {
         combine(
-                repository.isKeyguardEnabled,
+                repository.isKeyguardEnabledPerKeyguardService,
                 shouldSuppressKeyguard,
                 repository.biometricUnlockState,
                 repository.canIgnoreAuthAndReturnToGone,

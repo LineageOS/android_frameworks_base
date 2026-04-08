@@ -366,7 +366,7 @@ constructor(
             // The device unlock interactor can't lock the device if the device has SWIPE as screen
             // lock, so we need to manually transition to lockscreen in this case.
             if (
-                keyguardEnabledInteractor.get().isKeyguardEnabledAndNotSuppressed() &&
+                keyguardEnabledInteractor.get().isKeyguardEnabledRightNow() &&
                     !isAuthenticationRequired()
             ) {
                 sceneInteractor.get().resolveSceneFamilyOrNull(SceneFamilies.Home)?.value?.let {

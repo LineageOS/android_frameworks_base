@@ -138,13 +138,13 @@ class ManagedProfileInteractorTest : SysuiTestCase() {
 
     private fun Kosmos.setDeviceAsEntered() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-        fakeKeyguardRepository.setKeyguardEnabled(false)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
         setCurrentScene(Scenes.Gone)
     }
 
     private fun Kosmos.setDeviceAsLocked() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Password)
-        fakeKeyguardRepository.setKeyguardEnabled(true)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
         setCurrentScene(Scenes.Lockscreen)
     }
 

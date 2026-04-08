@@ -601,7 +601,7 @@ public class KeyguardService extends Service {
                     .isAuthenticatedButPendingDismissal().getValue()) {
                 return;
             }
-            mKeyguardEnabledInteractor.notifyKeyguardEnabled(enabled);
+            mKeyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(enabled);
             mKeyguardViewMediator.setKeyguardEnabled(enabled);
         }
 

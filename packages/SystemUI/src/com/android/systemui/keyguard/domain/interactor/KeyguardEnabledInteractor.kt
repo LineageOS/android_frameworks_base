@@ -55,18 +55,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 /**
- * Logic around the keyguard being enabled, disabled, or suppressed via adb. If the keyguard is
- * disabled or suppressed, the lockscreen cannot be shown and the device will go from AOD/DOZING
- * directly to GONE.
+ * Logic around the keyguard being enabled, disabled by KeyguardService, or disabled via Settings or
+ * adb. If the keyguard is disabled, the lockscreen cannot be shown and the device will go from
+ * AOD/DOZING directly to GONE.
  *
- * Keyguard can be disabled by selecting Security: "None" in settings, or by apps that hold
- * permission to do so (such as Phone). Some CTS tests also disable keyguard in onCreate or onStart
- * rather than simply dismissing the keyguard or setting up the device to have Security: None, for
- * reasons unknown.
+ * Keyguard can be disabled by:
+ * - apps that hold permission do to so (such as Phone) - surfaced through KeyguardService
+ * - selecting Security: "None" in Settings, surfaced through LockPatternUtils
+ * - calling `adb shell locksettings set-disabled true` - surfaced through LockPatternUtils. This is
+ *   frequently done in tests.
  *
- * Keyguard can be suppressed by calling "adb shell locksettings set-disabled true", which is
- * frequently done in tests. If keyguard is suppressed, it won't show even if the keyguard is
- * enabled. If keyguard is not suppressed, then we defer to whether keyguard is enabled or disabled.
+ * Some CTS tests also disable keyguard in onCreate or onStart rather than simply dismissing the
+ * keyguard or setting up the device to have Security: "None", for reasons unknown.
  */
 @SysUISingleton
 class KeyguardEnabledInteractor
@@ -102,20 +102,22 @@ constructor(
         }
 
     /**
-     * Whether the keyguard is enabled, per [KeyguardService]. If the keyguard is not enabled, the
-     * lockscreen cannot be shown and the device will go from AOD/DOZING directly to GONE.
+     * Whether the keyguard is enabled, per [KeyguardService] and [LockPatternUtils]. If the
+     * keyguard is not enabled, the lockscreen cannot be shown and the device will go from
+     * AOD/DOZING directly to GONE.
      *
-     * Keyguard can be disabled by selecting Security: "None" in settings, or by apps that hold
-     * permission to do so (such as Phone).
+     * Keyguard can be disabled by:
+     * - apps that hold permission do to so (such as Phone) - surfaced through KeyguardService
+     * - selecting Security: "None" in Settings, surfaced through LockPatternUtils
+     * - calling `adb shell locksettings set-disabled true` - surfaced through LockPatternUtils This
+     *   is frequently done in tests.
      *
      * If the keyguard is disabled while we're locked, we will transition to GONE unless we're in
      * lockdown mode. If the keyguard is re-enabled, we'll transition back to LOCKSCREEN if we were
      * locked when it was disabled.
-     *
-     * Even if the keyguard is enabled, it's possible for it to be suppressed temporarily via adb.
      */
     val isKeyguardEnabled: StateFlow<Boolean> =
-        combine(repository.isKeyguardEnabled, isKeyguardEnabledForUser) {
+        combine(repository.isKeyguardEnabledPerKeyguardService, isKeyguardEnabledForUser) {
                 enabledPerKeyguardService,
                 enabledForUser ->
                 enabledPerKeyguardService && enabledForUser
@@ -124,7 +126,7 @@ constructor(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(),
                 initialValue =
-                    repository.isKeyguardEnabled.value &&
+                    repository.isKeyguardEnabledPerKeyguardService.value &&
                         !lockPatternUtils.isLockScreenDisabled(
                             selectedUserInteractor.getSelectedUserId()
                         ),
@@ -172,7 +174,7 @@ constructor(
          */
         if (!SceneContainerFlag.isEnabled) {
             scope.launch {
-                repository.isKeyguardEnabled
+                repository.isKeyguardEnabledPerKeyguardService
                     .filter { enabled -> !enabled }
                     .sample(biometricSettingsRepository.isCurrentUserInLockdown, ::Pair)
                     .collect { (_, inLockdown) ->
@@ -188,41 +190,40 @@ constructor(
         }
     }
 
-    fun notifyKeyguardEnabled(enabled: Boolean) {
-        repository.setKeyguardEnabled(enabled)
+    fun notifyKeyguardEnabledPerKeyguardService(enabled: Boolean) {
+        repository.setKeyguardEnabledPerKeyguardService(enabled)
     }
 
     /**
-     * Whether the keyguard is enabled, and has not been suppressed via adb.
+     * Whether the keyguard is enabled, evaluated right now.
      *
-     * There is unfortunately no callback for [isKeyguardSuppressed], which means this can't be a
-     * flow, since it's ambiguous when we would query the latest suppression value.
+     * There is unfortunately no callback for [isKeyguardEnabledForUser], which means this can't be
+     * a flow, since it's ambiguous when we would query the latest suppression value.
+     *
+     * After e.g. disabling keyguard through "adb shell locksettings set-disabled",
+     * [isKeyguardEnabled] will be stale and still return `true` until a switch to lockscreen or a
+     * user switch is attempted, but this will already return `false`
      */
-    suspend fun isKeyguardEnabledAndNotSuppressed(): Boolean {
-        return repository.isKeyguardEnabled.value && !isKeyguardSuppressed()
+    suspend fun isKeyguardEnabledRightNow(): Boolean {
+        return repository.isKeyguardEnabledPerKeyguardService.value && isKeyguardEnabledForUser()
     }
 
     /**
-     * Returns whether the lockscreen has been disabled ("suppressed") via "adb shell locksettings
-     * set-disabled". If suppressed, we'll ignore all signals that would typically result in showing
-     * the keyguard, regardless of the value of [isKeyguardEnabled].
+     * Returns whether the lockscreen is enabled for [userId]. This returns `false` if
+     * - it has been disabled through Settings by setting Security: "None"
+     * - it has been disabled via "adb shell locksettings set-disabled".
      *
-     * It's extremely confusing to have [isKeyguardEnabled] not be the inverse of "is lockscreen
-     * disabled", so this method intentionally re-terms it as "suppressed".
+     * Note that the keyguard can still be disabled e.g. by apps even if this returns `true`, see
+     * [isKeyguardEnabled].
      *
-     * Note that if the lockscreen is currently showing when it's suppressed, it will remain visible
-     * until it's unlocked, at which point it will never re-appear until suppression is removed.
+     * Note that if the lockscreen is currently showing when it becomes disabled, it will remain
+     * visible until it's unlocked, at which point it will never re-appear until suppression is
+     * removed.
      */
-    suspend fun isKeyguardSuppressed(
+    suspend fun isKeyguardEnabledForUser(
         userId: Int = selectedUserInteractor.getSelectedUserId()
     ): Boolean {
-        // isLockScreenDisabled returns true whenever keyguard is not enabled, even if the adb
-        // command was not used to disable/suppress the lockscreen. To make these booleans as clear
-        // as possible, only return true if keyguard is suppressed when it otherwise would have
-        // been enabled.
-        return withContext(backgroundDispatcher) {
-            repository.isKeyguardEnabled.value && lockPatternUtils.isLockScreenDisabled(userId)
-        }
+        return withContext(backgroundDispatcher) { !lockPatternUtils.isLockScreenDisabled(userId) }
     }
 
     suspend fun hydrateTableLogBuffer(tableLogBuffer: TableLogBuffer) {

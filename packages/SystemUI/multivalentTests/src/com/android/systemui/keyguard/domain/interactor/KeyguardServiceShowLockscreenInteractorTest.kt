@@ -79,7 +79,7 @@ class KeyguardServiceShowLockscreenInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val values by collectValues(underTest.showNowEvents)
 
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             runCurrent()
             underTest.onKeyguardServiceShowDismissibleKeyguard()
 
@@ -92,7 +92,7 @@ class KeyguardServiceShowLockscreenInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val values by collectValues(underTest.showNowEvents)
 
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             runCurrent()
             underTest.onKeyguardServiceShowDismissibleKeyguard()
 
@@ -123,7 +123,7 @@ class KeyguardServiceShowLockscreenInteractorTest : SysuiTestCase() {
     @Test
     fun onKeyguardServiceDoKeyguardTimeout_notifyCallbacks_immediately_ifKeyguardDisabled() =
         kosmos.runTest {
-            kosmos.fakeKeyguardRepository.setKeyguardEnabled(false)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
             val callback = onKeyguardServiceDoKeyguardTimeout()
             runCurrent()

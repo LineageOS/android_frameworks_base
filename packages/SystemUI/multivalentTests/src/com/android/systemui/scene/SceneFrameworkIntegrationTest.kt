@@ -474,11 +474,11 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
         // Set the lockscreen enabled bit _before_ set the auth method as the code picks up on the
         // lockscreen enabled bit _after_ the auth method is changed and the lockscreen enabled bit
         // is not an observable that can trigger a new evaluation.
-        fakeKeyguardRepository.setKeyguardEnabled(enableLockscreen)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(enableLockscreen)
         fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
 
         // TODO(b/466145787): Merge this state with the one in DeviceEntryRepository.
-        fakeKeyguardRepository.setKeyguardEnabled(enableLockscreen)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(enableLockscreen)
     }
 
     /** Emulates a phone call in progress. */

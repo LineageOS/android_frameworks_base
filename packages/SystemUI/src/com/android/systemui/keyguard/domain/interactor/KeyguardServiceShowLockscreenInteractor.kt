@@ -113,7 +113,7 @@ constructor(
 
                 // If the keyguard is disabled or suppressed, we'll never actually show the
                 // lockscreen
-                if (!keyguardEnabledInteractor.get().isKeyguardEnabledAndNotSuppressed()) {
+                if (!keyguardEnabledInteractor.get().isKeyguardEnabledRightNow()) {
                     notifyShowLockscreenCallbacks("Keyguard is disabled or suppressed")
                 } else if (
                     wmLockscreenVisibilityInteractor.get().lockscreenVisibility.value.first

@@ -136,7 +136,7 @@ class QuickSettingsUserActionsViewModelTest : SysuiTestCase() {
             sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
             sceneInteractor.changeScene(Scenes.QuickSettings, "reason")
 
-            keyguardEnabledInteractor.notifyKeyguardEnabled(false)
+            keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(backScene).isNull()
@@ -158,7 +158,7 @@ class QuickSettingsUserActionsViewModelTest : SysuiTestCase() {
             val actions by collectLastValue(underTest.actions)
             val homeScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
             editModeViewModel.stopEditing()
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
 
             assertThat(actions)

@@ -319,7 +319,7 @@ class KeyguardDismissActionInteractorTest : SysuiTestCase() {
             var wasDismissActionInvoked = false
             var wasCancelActionInvoked = false
             fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-            fakeKeyguardRepository.setKeyguardEnabled(true)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             assertThat(canSwipeToEnter).isTrue()
             sceneInteractor.changeScene(Scenes.QuickSettings, "")
             transitionState.value = ObservableTransitionState.Idle(Scenes.QuickSettings)

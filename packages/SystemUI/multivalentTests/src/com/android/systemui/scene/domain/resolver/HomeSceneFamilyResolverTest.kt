@@ -113,7 +113,7 @@ class HomeSceneFamilyResolverTest(flags: FlagsParameterization) : SysuiTestCase(
     fun resolvesToGone_whenKeyguardDisabled() =
         kosmos.runTest {
             val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
             assertThat(resolvedScene).isEqualTo(Scenes.Gone)
         }
@@ -123,7 +123,7 @@ class HomeSceneFamilyResolverTest(flags: FlagsParameterization) : SysuiTestCase(
         kosmos.runTest {
             val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
             kosmos.powerInteractor.setAsleepForTest()
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             fakeKeyguardRepository.setAodAvailable(true)
 
             assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
@@ -134,7 +134,7 @@ class HomeSceneFamilyResolverTest(flags: FlagsParameterization) : SysuiTestCase(
         kosmos.runTest {
             val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
             kosmos.powerInteractor.setAwakeForTest()
-            fakeKeyguardRepository.setKeyguardEnabled(false)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
             fakeKeyguardRepository.setAodAvailable(true)
 
             assertThat(resolvedScene).isEqualTo(Scenes.Gone)
@@ -212,7 +212,7 @@ class HomeSceneFamilyResolverTest(flags: FlagsParameterization) : SysuiTestCase(
 
     private fun Kosmos.setupSwipeDeviceEntryMethod() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-        fakeKeyguardRepository.setKeyguardEnabled(true)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
     }
 
     private fun Kosmos.switchToScene(sceneKey: SceneKey) {
