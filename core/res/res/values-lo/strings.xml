@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"ລອງໃໝ່ອີກຄັ້ງ"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"ທົດລອງອີກຄັ້ງ"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"ຄລິກເພື່ອປົດລັອກ"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"ກົດ Enter ເພື່ອປົດລັອກ"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"ກົດປຸ່ມໃດກໍໄດ້ເພື່ອປົດລັອກ"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"ປົດລັອກຄຸນສົມບັດ ແລະ ຂໍ້ມູນທັງໝົດ"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"ຄວາມພະຍາຍາມປົດລັອກດ້ວຍໜ້ານັ້ນ ເກີນຈຳນວນທີ່ກຳນົດແລ້ວ"</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ຖືກລຶບອອກແລ້ວໃນຕອນນີ້"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"ຕອນນີ້ <xliff:g id="APP_NAME">%1$s</xliff:g> ພ້ອມໃຫ້ນຳໃຊ້ແລ້ວ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ສົ່ງສັນຍານໄປຫາອຸປະກອນອື່ນໆ"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ຕົວແບ່ງທີ່ສາມາດລາກໄດ້"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ບໍ່ສາມາດປັບຄວາມສະຫວ່າງໄດ້ເນື່ອງຈາກຄວບຄຸມໂດຍແອັບທາງເທິງ"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ການຊິ້ງໂໝດຢູ່ໃນຍົນ"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ໂໝດຢູ່ໃນຍົນ"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ຕອນນີ້ໂໝດຢູ່ໃນຍົນຈະຊິ້ງກັນລະຫວ່າງໂທລະສັບ ແລະ ໂມງຂອງທ່ານ.\n\nຈັດການຄ່າກຳນົດການຊິ້ງໂໝດໃນການຕັ້ງຄ່າໂມງ ແລະ ໂທລະສັບຂອງທ່ານ."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ຈັດການການຕັ້ງຄ່າ"</string>

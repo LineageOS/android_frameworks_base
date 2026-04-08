@@ -1056,7 +1056,7 @@
     <string name="relationTypeDomesticPartner" msgid="7825306887697559238">"የኑሮ አጋር"</string>
     <string name="relationTypeFather" msgid="3856225062864790596">"አባት"</string>
     <string name="relationTypeFriend" msgid="3192092625893980574">"ጓደኛ"</string>
-    <string name="relationTypeManager" msgid="2272860813153171857">"መናጅ"</string>
+    <string name="relationTypeManager" msgid="2272860813153171857">"አስተዳዳሪ"</string>
     <string name="relationTypeMother" msgid="2331762740982699460">"እናት"</string>
     <string name="relationTypeParent" msgid="4177920938333039882">"ወላጅ"</string>
     <string name="relationTypePartner" msgid="4018017075116766194">"አጋር"</string>
@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"እንደገና ሞክር"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"እንደገና ሞክር"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"ለመክፈት ጠቅ ያድርጉ"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"ለመክፈት አስገባን ይጫኑ"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"ለመክፈት ማንኛውንም ቁልፍ ይጫኑ"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"ለሁሉም ባህሪያት እና ውሂብ ያስከፍቱ"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"የመጨረሻውን በመልክ መክፈት ሙከራዎችን አልፏል"</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ለአሁን ተወግዷል"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> አሁን ይገኛል"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ወደ ሌሎች Cast አድርግ"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ተጎታች መከፋፈያ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ከላይ ባለው መተግበሪያ ቁጥጥር እየተደረገበት ስለሆነ ብሩህነትን ማስተካከል አልተቻለም"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"የአውሮፕላን ሁነታ ሥምረት"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"የአውሮፕላን ሁነታ"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"የአውሮፕላን ሁነታ አሁን በመላው ስልክዎ እና የእጅ ሰዓትዎ ላይ ይሠምራል።\n\nበእርስዎ የእጅ ሰዓት እና የስልክ ቅንብሮች ላይ የሁነታ ሥምረት ምርጫዎችን ያስተዳድሩ።"</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ቅንብሮችን አስተዳድር"</string>

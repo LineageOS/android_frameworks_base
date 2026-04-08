@@ -1054,7 +1054,7 @@
     <string name="relationTypeAssistant" msgid="4057605157116589315">"Palīgs"</string>
     <string name="relationTypeBrother" msgid="7141662427379247820">"Brālis"</string>
     <string name="relationTypeChild" msgid="9076258911292693601">"Bērns"</string>
-    <string name="relationTypeDomesticPartner" msgid="7825306887697559238">"Vietējais partneris"</string>
+    <string name="relationTypeDomesticPartner" msgid="7825306887697559238">"Dzīvesbiedrs"</string>
     <string name="relationTypeFather" msgid="3856225062864790596">"Tēvs"</string>
     <string name="relationTypeFriend" msgid="3192092625893980574">"Draugs"</string>
     <string name="relationTypeManager" msgid="2272860813153171857">"Pārvaldnieks"</string>
@@ -1091,8 +1091,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Mēģināt vēlreiz"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Mēģināt vēlreiz"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Noklikšķiniet, lai atbloķētu"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Nospiediet taustiņu Enter, lai atbloķētu"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Nospiediet jebkuru taustiņu, lai atbloķētu"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Atbloķēt visām funkcijām un datiem"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Ir pārsniegts maksimālais Autorizācijas pēc sejas mēģinājumu skaits."</string>
@@ -2711,11 +2710,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> tika noņemta."</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> tagad ir pieejama."</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Apraidīt citām ierīcēm"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"velkams atdalītājs"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nevar mainīt spilgtumu, jo to kontrolē lietotne augšpusē"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sinhronizācija lidojuma režīmā"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Lidojuma režīms"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Tagad lidojuma režīms tiks sinhronizēts jūsu tālrunī un pulkstenī.\n\nPārvaldiet režīma sinhronizēšanas preferences pulksteņa un tālruņa iestatījumos."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Pārvaldīt iestatījumus"</string>

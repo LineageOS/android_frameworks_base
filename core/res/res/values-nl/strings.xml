@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Casten naar anderen"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"sleepbare scheidingslijn"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Kan de helderheid niet aanpassen omdat deze wordt beheerd door de bovenste app"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Synchronisatie in vliegtuigmodus"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Vliegtuigmodus"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"De vliegtuigmodus wordt nu gesynchroniseerd op je telefoon en smartwatch.\n\nBeheer de voorkeuren voor modussynchronisatie in de instellingen van je smartwatch en telefoon."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Instellingen beheren"</string>

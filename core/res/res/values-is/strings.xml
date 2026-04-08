@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Reyndu aftur"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Reyndu aftur"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Smelltu til að taka tækið úr lás"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Ýttu á færslulykil til að opna"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Ýttu á hvaða hnapp sem er til að taka tækið úr lás"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Taktu úr lás til að sjá alla eiginleika og gögn"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Hámarksfjölda tilrauna til andlitsopnunar náð"</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> var fjarlægt í bili"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> er nú í boði"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Varpa í önnur tæki"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"draganlegur sirkill"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Ekki er hægt að breyta birtustiginu vegna þess að efsta forritið stjórnar því"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Samstilling í flugstillingu"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Flugstilling"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Flugstilling verður nú samstillt í símanum og úrinu.\n\nStjórnaðu stillingum fyrir samstillingu í stillingum úrsins og símans."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Stjórna stillingum"</string>

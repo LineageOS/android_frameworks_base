@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Tekrar deneyin"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Tekrar deneyin"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Kilidi açmak için tıklayın"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Kilidi açmak için Enter tuşuna basın"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Kilidi açmak için herhangi bir tuşa basın"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Tüm özellikler ve veriler için kilidi açın"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Yüz Tanıma Kilidi için maksimum deneme sayısı aşıldı"</string>
@@ -2712,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Başka cihazlara yayınla"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"sürüklenebilir ayırıcı"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Parlaklık ayarlanamıyor, çünkü bu özellik en üstteki uygulama tarafından kontrol ediliyor"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Uçak modu senkronizasyonu"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Uçak modu"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Uçak modu artık telefonunuz ve kol saatiniz arasında senkronize edilecek.\n\nMod senkronizasyonu tercihlerini kol saatinizin ve telefonunuzun ayarlarından yönetin."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Ayarları Yönet"</string>

@@ -263,7 +263,7 @@
     <string name="reboot_to_update_reboot" msgid="4474726009984452312">"Inazima na kuwasha upya..."</string>
     <string name="reboot_to_reset_title" msgid="2226229680017882787">"Rejesha mipangilio ya kiwandani"</string>
     <string name="reboot_to_reset_message" msgid="3347690497972074356">"Inazima na kuwasha upya..."</string>
-    <string name="shutdown_progress" msgid="5017145516412657345">"Inafunga..."</string>
+    <string name="shutdown_progress" msgid="5017145516412657345">"Inazima..."</string>
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Kompyuta kibao yako itazima."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Kifaa chako cha Android TV kitazima."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Saa yako itajizima."</string>
@@ -2709,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> imeondolewa kwa sasa"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> inapatikana sasa"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Tuma kwa wengine"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"kitenganishi kinachoweza kuburutwa"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Imeshindwa kurekebisha mwangaza kwa sababu inadhibitiwa na programu iliyo juu"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Usawazishaji katika hali ya ndegeni"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Hali ya ndegeni"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Hali ya ndegeni sasa itasawazishwa kwenye simu na saa yako.\n\nDhibiti mapendeleo ya usawazishaji wa hali kwenye mipangilio ya saa na simu yako."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Dhibiti Mipangilio"</string>

@@ -2710,11 +2710,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> הוסרה בינתיים"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> זמינה עכשיו"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"‏הפעלת Cast למכשירים אחרים"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"קו מפריד שניתן לגרירה"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"אי אפשר לשנות את הבהירות כי היא נקבעת על ידי האפליקציה העליונה"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"סנכרון של מצב טיסה"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"מצב טיסה"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"מצב הטיסה יסתנכרן עכשיו בין הטלפון לשעון.\n\nאפשר לנהל את ההעדפות של סנכרון המצבים בהגדרות של השעון והטלפון."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"לניהול ההגדרות"</string>

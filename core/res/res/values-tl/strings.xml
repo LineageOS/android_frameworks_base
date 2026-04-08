@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Subukang muli"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Subukang muli"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"I-click para i-unlock"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Pindutin ang Enter para ma-unlock"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Pumindot ng anumang key para I-unlock"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"I-unlock para sa lahat ng feature at data"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Nalagpasan na ang maximum na mga pagtatangka sa Pag-unlock Gamit ang Mukha"</string>
@@ -2712,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Mag-cast sa iba"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"draggable divider"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Hindi ma-adjust ang liwanag dahil kinokontrol ito ng nangingibabaw na app"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Pag-sync sa airplane mode"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Airplane mode"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Magsi-sync na ngayon ang Airplane mode sa iyong telepono at relo.\n\nPamahalaan ang mga preference sa pag-sync ng mode sa mga setting ng relo at telepono mo."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Pamahalaan ang Mga Setting"</string>

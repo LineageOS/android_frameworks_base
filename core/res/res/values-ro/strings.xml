@@ -2712,8 +2712,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Proiectează pentru alții"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"separator care poate fi tras"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nu se poate ajusta luminozitatea deoarece este controlată de aplicația de sus"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sincronizare în modul Avion"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mod Avion"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Modul Avion se va sincroniza acum pe telefon și pe ceas.\n\nGestionează preferințele de sincronizare a modurilor în setările ceasului și ale telefonului."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Gestionează setările"</string>

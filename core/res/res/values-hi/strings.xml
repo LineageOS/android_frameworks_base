@@ -84,7 +84,7 @@
     <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : लोड सेगमेंट और कंप्रेस नहीं की गई लाइब्रेरी एक-दूसरे से अलाइन नहीं हैं&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : ऐसी गड़बड़ी जिसके बारे में जानकारी नहीं है&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"सेवा प्रावधान की हुई नहीं है."</string>
-    <string name="CLIRPermanent" msgid="166443681876381118">"आप कॉलर आईडी सेटिंग नहीं बदल सकते."</string>
+    <string name="CLIRPermanent" msgid="166443681876381118">"कॉलर आईडी की सेटिंग बदली नहीं जा सकती."</string>
     <string name="auto_data_switch_title" msgid="3286350716870518297">"डेटा को <xliff:g id="CARRIERDISPLAY">%s</xliff:g> पर स्विच किया गया"</string>
     <string name="auto_data_switch_content" msgid="803557715007110959">"सेटिंग में जाकर, इसे कभी भी बंद किया जा सकता है"</string>
     <string name="RestrictedOnDataTitle" msgid="1500576417268169774">"मोबाइल डेटा सेवा पर रोक लगा दी गई है"</string>
@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिवाइसों पर कास्ट करें"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"खींचने और छोड़ने लायक डिवाइडर"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"स्क्रीन की रोशनी को अडजस्ट नहीं किया जा सकता, क्योंकि इसे टॉप ऐप्लिकेशन कंट्रोल कर रहा है"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"फ़्लाइट मोड में डेटा सिंक करने की सुविधा"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"फ़्लाइट मोड"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"फ़्लाइट मोड अब आपके फ़ोन और स्मार्टवॉच पर सिंक हो जाएगा.\n\nमोड सिंक करने की सेटिंग को अपनी स्मार्टवॉच और फ़ोन की सेटिंग में जाकर मैनेज करें."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"सेटिंग मैनेज करें"</string>

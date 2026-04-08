@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"ଅନଲକ କରିବାକୁ କ୍ଲିକ କରନ୍ତୁ"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"ଅନଲକ କରିବାକୁ ଏଣ୍ଟର ଦବାନ୍ତୁ"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"ଅନଲକ କରିବାକୁ ଯେ କୌଣସି କୀ ଦବାନ୍ତୁ"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"ସବୁ ଫିଚର ଓ ଡାଟା ପାଇଁ ଅନଲକ କରନ୍ତୁ"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"ସର୍ବାଧିକ ଫେସ୍ ଅନଲକ୍‍ ପ୍ରଚେଷ୍ଟା ଅତିକ୍ରମ କରିଛି"</string>
@@ -2712,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ଅନ୍ୟମାନଙ୍କୁ କାଷ୍ଟ କରନ୍ତୁ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ଡ୍ରାଗ କରି ହେଉଥିବା ଡିଭାଇଡର"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ଟପ ଆପ ଦ୍ୱାରା ଉଜ୍ଜ୍ୱଳତା ନିୟନ୍ତ୍ରିତ ହେଉଥିବା ଯୋଗୁଁ ଏହାକୁ ଆଡଜଷ୍ଟ କରିପାରିବେ ନାହିଁ"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ଏୟାରପ୍ଲେନ ମୋଡ ସିଙ୍କ"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ଏୟାରପ୍ଲେନ ମୋଡ"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ଏୟାରପ୍ଲେନ ମୋଡ ବର୍ତ୍ତମାନ ଆପଣଙ୍କ ସମଗ୍ର ଫୋନ ଏବଂ ୱାଚରେ ସିଙ୍କ ହେବ।\n\nଆପଣଙ୍କ ୱାଚ ଏବଂ ଫୋନ ସେଟିଂସରେ ମୋଡ ସିଙ୍କ ପସନ୍ଦଗୁଡ଼ିକୁ ପରିଚାଳନା କରନ୍ତୁ।"</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ସେଟିଂସ ପରିଚାଳନା କରନ୍ତୁ"</string>

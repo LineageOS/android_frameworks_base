@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"മറ്റുള്ളവർക്ക് കാസ്റ്റ് ചെയ്യൂ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"വലിച്ചിടാനാകുന്ന ഡിവൈഡർ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"തെളിച്ചം അഡ്‌ജസ്റ്റ് ചെയ്യാനാകില്ല, അത് നിയന്ത്രിക്കുന്നത് ടോപ്പ് ആപ്പാണ്"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ഫ്ലൈറ്റ് മോഡ് സമന്വയിപ്പിക്കൽ"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ഫ്ലൈറ്റ് മോഡ്"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ഫ്ലൈറ്റ് മോഡ് ഇപ്പോൾ നിങ്ങളുടെ ഫോണിലും വാച്ചിലും ഉടനീളം സമന്വയിപ്പിക്കും.\n\nനിങ്ങളുടെ വാച്ചിലും ഫോൺ ക്രമീകരണത്തിലും മോഡ് സമന്വയിപ്പിക്കൽ മുൻഗണനകൾ മാനേജ് ചെയ്യുക."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ക്രമീകരണം മാനേജ് ചെയ്യുക"</string>

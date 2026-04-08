@@ -1092,8 +1092,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Spróbuj ponownie."</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Spróbuj ponownie."</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Kliknij, aby odblokować"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Aby odblokować, naciśnij Enter"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Naciśnij dowolny klawisz, aby odblokować"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Odblokuj, by używać wszystkich funkcji i danych"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Przekroczono maksymalną liczbę prób rozpoznania twarzy."</string>
@@ -2712,11 +2711,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> została usunięta"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> jest już dostępna"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Przesyłaj do innych"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"separator, który można przeciągnąć"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nie można dostosować jasności, ponieważ reguluje ją aplikacja na pierwszym planie"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Synchronizacja trybu samolotowego"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Tryb samolotowy"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Tryb samolotowy będzie teraz synchronizowany na telefonie i zegarku.\n\nPreferencjami synchronizacji trybu możesz zarządzać w ustawieniach zegarka i telefonu."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Zarządzaj ustawieniami"</string>

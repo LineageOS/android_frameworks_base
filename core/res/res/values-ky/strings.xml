@@ -2715,8 +2715,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Башка түзмөктөргө чыгаруу"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"сүйрөөгө мүмкүн бөлгүч"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Жарыктыкты тууралоого болбойт, анткени аны жогорку колдонмо көзөмөлдөйт"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Учак режиминде шайкештирүү"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Учак режими"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Учак режими эми телефонуңуз менен саатыңыздын арасында шайкештирилет.\n\nРежимди шайкештирүү параметрлерин саатыңыз менен телефонуңуздун параметрлеринен тескеңиз."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Тууралоо"</string>
