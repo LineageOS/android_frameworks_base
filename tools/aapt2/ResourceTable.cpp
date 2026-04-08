@@ -429,6 +429,18 @@ struct SortedVectorInserter : public Comparer {
   }
 
   T* Insert(std::vector<T>& el, T&& value) {
+    // Fast path: ResourceTable iteration is already sorted alphabetically. If
+    // the new element is greater than the last element, we can append in O(1)
+    // and skip the binary search.
+    if (!el.empty()) {
+      if (Comparer::operator()(el.back(), value)) {
+        el.push_back(std::move(value));
+        return &el.back();
+      }
+      if (!Comparer::operator()(value, el.back())) {
+        return &el.back();
+      }
+    }
     auto [found, it] = LowerBound(el, value);
     if (found) {
       return &*it;

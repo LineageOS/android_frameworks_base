@@ -282,7 +282,7 @@ cc_benchmark_host {
         "test/Builders.cpp",
         "test/Common.cpp",
         "test/Fixture.cpp",
-        "compile/XmlIdCollector_bench.cpp",
+        "**/*_bench.cpp",
     ] + toolSources,
     static_libs: [
         "libaapt2",

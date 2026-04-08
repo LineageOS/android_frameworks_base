@@ -78,5 +78,3 @@ static void BM_XmlIdCollector_Random(benchmark::State& state) {
 BENCHMARK(BM_XmlIdCollector_Random)->Range(10, 100000);
 
 }  // namespace aapt
-
-BENCHMARK_MAIN();
