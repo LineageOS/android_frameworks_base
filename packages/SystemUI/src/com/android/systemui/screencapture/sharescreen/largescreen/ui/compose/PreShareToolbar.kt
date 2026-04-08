@@ -92,6 +92,7 @@ fun PreShareToolbar(
                         )
                     },
                     contentDescription = stringResource(R.string.screen_share_tab_sharing_title),
+                    hasTooltip = true,
                 )
             )
         }
@@ -108,6 +109,7 @@ fun PreShareToolbar(
                     },
                     contentDescription =
                         stringResource(R.string.screen_share_app_window_sharing_title),
+                    hasTooltip = true,
                 )
             )
         }
@@ -124,6 +126,7 @@ fun PreShareToolbar(
                     },
                     contentDescription =
                         stringResource(R.string.screen_share_entire_screen_sharing_title),
+                    hasTooltip = true,
                 )
             )
         }
