@@ -56,7 +56,6 @@ import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.ComponentInfoInternal;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricContextListener;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
 import android.hardware.biometrics.PromptInfo;
@@ -1161,7 +1160,7 @@ public class AuthControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_LARGE_SCREEN_BP, Flags.FLAG_EXTERNAL_BP})
+    @EnableFlags(com.android.systemui.Flags.FLAG_LARGE_SCREEN_BP)
     public void testShowDialog_usesFocusedDisplay_whenFeaturePC() {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true);
 
@@ -1183,7 +1182,7 @@ public class AuthControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_LARGE_SCREEN_BP, Flags.FLAG_EXTERNAL_BP})
+    @EnableFlags(com.android.systemui.Flags.FLAG_LARGE_SCREEN_BP)
     public void testShowDialog_usesDefaultDisplay_whenNotPC_evenIfFocusedDisplayChanges() {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
 
