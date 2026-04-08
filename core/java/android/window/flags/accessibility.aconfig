@@ -1,3 +1,13 @@
 package: "com.android.window.flags"
 container: "system"
 
+flag {
+    name: "ignore_user_context_changes_for_specific_transitions"
+    namespace: "accessibility"
+    description: "Whether the magnification ignores the user context changed notification for specific transitions (e.g. shortcut chooser)."
+    bug: "470521450"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

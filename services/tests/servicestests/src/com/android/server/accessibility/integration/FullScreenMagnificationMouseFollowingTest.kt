@@ -103,14 +103,14 @@ class FullScreenMagnificationMouseFollowingTest {
 
     @get:Rule(order = 5)
     val magnificationAccessibilityServiceRule =
-        InstrumentedAccessibilityServiceTestRule<TestMagnificationAccessibilityService>(
-            TestMagnificationAccessibilityService::class.java, false
+        InstrumentedAccessibilityServiceTestRule<MouseFollowingTestAccessibilityService>(
+            MouseFollowingTestAccessibilityService::class.java, false
         )
 
     @get:Rule(order = 6)
     val a11yDumpRule: AccessibilityDumpOnFailureRule = AccessibilityDumpOnFailureRule()
 
-    private lateinit var service: TestMagnificationAccessibilityService
+    private lateinit var service: MouseFollowingTestAccessibilityService
     private lateinit var controller: AccessibilityService.MagnificationController
     private val displayId = Display.DEFAULT_DISPLAY
     private var activityScenario: ActivityScenario<TestActivity>? = null
@@ -336,7 +336,7 @@ class FullScreenMagnificationMouseFollowingTest {
         )
     }
 
-    class TestMagnificationAccessibilityService : InstrumentedAccessibilityService() {
+    class MouseFollowingTestAccessibilityService : InstrumentedAccessibilityService() {
         private val lock = Any()
 
         var observingDisplayId = Display.INVALID_DISPLAY

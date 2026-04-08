@@ -2272,7 +2272,8 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 final AccessibilityController accessibilityController =
                         dc.mWmService.mAccessibilityController;
                 if (accessibilityController.hasCallbacks()) {
-                    accessibilityController.onWMTransition(dc.getDisplayId(), mType, mFlags);
+                    accessibilityController.onWMTransition(
+                            dc.getDisplayId(), mType, mFlags, info.getChanges());
                 }
             }
         } else {
