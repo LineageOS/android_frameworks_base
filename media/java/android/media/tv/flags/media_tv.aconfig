@@ -180,3 +180,10 @@ flag {
     description: "Improve the audio routing mechanism for assistant TVs"
     bug: "457774675"
 }
+
+flag {
+    name: "media_quality_fw_d"
+    namespace: "tv_os"
+    description: "Feature flag to enable the new features in android 18 Media Quality framework"
+    bug: "495507311"
+}
