@@ -98,16 +98,6 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "fix_tf_adjacent_focus"
-    description: "Fix ANR issue caused by one TaskFragment being non-focusable in an adjacent pair."
-    bug: "454729152"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "windowing_sdk"
     name: "virtual_gamepad_override"
     description: "Enables the virtual gamepad override on allowlisted games on foldables."
     bug: "447093535"

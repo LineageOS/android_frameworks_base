@@ -964,8 +964,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         // win.mActivityRecord (return win) or mFocusedApp (return null).
         if (activity != null && w.mAttrs.type != TYPE_APPLICATION_STARTING) {
             final boolean reachedEnd;
-            if (Flags.fixTfAdjacentFocus()
-                    && focusedApp.getTask() != null && activity.getTask() != null) {
+            if (focusedApp.getTask() != null && activity.getTask() != null) {
                 // If the current window is below the Task of the focused app, it will never get
                 // the focus. Activities in the same task but below the focused app are still
                 // considered because of adjacent TaskFragments: if the focused app doesn't have
@@ -991,8 +990,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             if (parent != null && parent.isEmbedded()) {
                 if (activity.getTask() == focusedApp.getTask()
                         && activity.getTaskFragment() != focusedApp.getTaskFragment()) {
-                    if (Flags.fixTfAdjacentFocus()
-                            && focusedApp.isInAdjacentTaskFragment(activity)
+                    if (focusedApp.isInAdjacentTaskFragment(activity)
                             && mTmpWindow == null) {
                         mTmpWindow = w;
                         ProtoLog.v(WM_DEBUG_FOCUS_LIGHT, "findFocusedWindow: Found window (%s)"

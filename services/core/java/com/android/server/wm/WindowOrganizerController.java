@@ -2029,17 +2029,15 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                 secondaryTaskFragment.setDelayLastActivityRemoval(adjacentParams != null
                         && adjacentParams.shouldDelaySecondaryLastActivityRemoval());
 
-                if (Flags.fixTfAdjacentFocus()) {
-                    final ActivityRecord focusedApp = taskFragment.getDisplayContent().mFocusedApp;
-                    final TaskFragment focusedTaskFragment = focusedApp != null
-                            ? focusedApp.getTaskFragment()
-                            : null;
-                    if (focusedTaskFragment == taskFragment
-                            || focusedTaskFragment == secondaryTaskFragment) {
-                        // The focused window may change due to this adjacency change.
-                        mService.mWindowManager.updateFocusedWindowLocked(UPDATE_FOCUS_NORMAL,
-                                true /*updateInputWindows*/);
-                    }
+                final ActivityRecord focusedApp = taskFragment.getDisplayContent().mFocusedApp;
+                final TaskFragment focusedTaskFragment = focusedApp != null
+                        ? focusedApp.getTaskFragment()
+                        : null;
+                if (focusedTaskFragment == taskFragment
+                        || focusedTaskFragment == secondaryTaskFragment) {
+                    // The focused window may change due to this adjacency change.
+                    mService.mWindowManager.updateFocusedWindowLocked(UPDATE_FOCUS_NORMAL,
+                            true /*updateInputWindows*/);
                 }
                 break;
             }
@@ -2065,7 +2063,7 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                 if (wasFocusedInAdjacent) {
                     if (!focusedTaskFragment.shouldBeVisible(null /* starting */)) {
                         focusedTaskFragment.getDisplayContent().setFocusedApp(null /* newFocus */);
-                    } else if (Flags.fixTfAdjacentFocus()) {
+                    } else {
                         // The focused window may change due to this adjacency change.
                         mService.mWindowManager.updateFocusedWindowLocked(UPDATE_FOCUS_NORMAL,
                                 true /*updateInputWindows*/);
