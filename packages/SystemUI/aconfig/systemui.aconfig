@@ -934,6 +934,16 @@ flag {
 }
 
 flag {
+    name: "media_compose_compressed_default_transition"
+    namespace: "systemui"
+    description: "Implement transition form compressed to default and vice versa"
+    bug: "467903946"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "media_compose_surface_effects"
     namespace: "systemui"
     description: "Add surface effects to the media composable"

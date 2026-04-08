@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,6 +71,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.animateContentFloatAsState
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
@@ -82,6 +84,7 @@ import com.android.compose.modifiers.height
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -407,7 +410,45 @@ private fun ContentScope.SingleShade(
                     media = {
                         if (isAlwaysComposedContentVisible()) {
                             if (viewModel.isQsEnabled && viewModel.showMedia) {
-                                Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
+                                val expansion = {
+                                    if (Flags.mediaComposeCompressedDefaultTransition()) {
+                                        val state = layoutState.transitionState
+                                        if (state !is TransitionState.Transition.ChangeScene) {
+                                            0f
+                                        } else {
+                                            when {
+                                                state.toScene == Scenes.Shade &&
+                                                    state.fromScene == Scenes.QuickSettings ->
+                                                    1f - state.progress
+
+                                                state.fromScene == Scenes.Shade &&
+                                                    state.toScene == Scenes.QuickSettings ->
+                                                    state.progress
+
+                                                else -> 0f
+                                            }
+                                        }
+                                    } else {
+                                        0f
+                                    }
+                                }
+                                Element(
+                                    key = Media.Elements.MediaCarousel,
+                                    modifier =
+                                        Modifier.thenIf(
+                                            Flags.mediaComposeCompressedDefaultTransition() &&
+                                                mediaInRow
+                                        ) {
+                                            Modifier.height {
+                                                lerp(
+                                                        Media.COMPRESSED_HEIGHT,
+                                                        Media.DEFAULT_HEIGHT,
+                                                        expansion(),
+                                                    )
+                                                    .roundToPx()
+                                            }
+                                        },
+                                ) {
                                     Media(
                                         viewModelFactory = viewModel.mediaViewModelFactory,
                                         presentationStyle =
@@ -419,6 +460,7 @@ private fun ContentScope.SingleShade(
                                         behavior = ShadeSceneContentViewModel.qqsMediaUiBehavior,
                                         onDismissed = viewModel::onMediaSwipeToDismiss,
                                         location = Media.Location.SHADE,
+                                        expansion = expansion,
                                     )
                                 }
                             }
@@ -485,7 +527,12 @@ private fun MediaAndQqsLayout(
     if (mediaInRow) {
         Row(
             modifier = modifierAnimated,
-            horizontalArrangement = spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical)),
+            horizontalArrangement =
+                if (Flags.mediaComposeCompressedDefaultTransition()) {
+                    spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
+                } else {
+                    spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.weight(1f)) { tiles() }
