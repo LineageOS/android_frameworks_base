@@ -128,16 +128,6 @@ flag {
 }
 
 flag {
-  name: "use_known_display_id_for_base_context"
-  namespace: "windowing_frontend"
-  description: "Reduce binder calls that query display id using a token"
-  bug: "476026852"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "reduce_window_traversal_on_entering"
   namespace: "windowing_frontend"
   description: "Reduce unnecessary window traversal when an entering animation is done"
