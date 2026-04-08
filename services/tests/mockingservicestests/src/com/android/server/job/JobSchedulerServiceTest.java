@@ -145,6 +145,7 @@ import com.android.server.usage.AppStandbyInternal;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -171,6 +172,11 @@ public class JobSchedulerServiceTest {
             new ComponentName(TEST_PCC_PACKAGE, "PccJobService");
     private static final int TEST_MAX_PROXIED_JOBS_PER_APP = 2;
 
+    @ClassRule
+    public static final SetFlagsRule.ClassRule sSetFlagsClassRule = new SetFlagsRule.ClassRule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = sSetFlagsClassRule.createSetFlagsRule();
+
     private JobSchedulerService mService;
     private JobStore mJobStore;
 
@@ -185,9 +191,6 @@ public class JobSchedulerServiceTest {
     private PackageManagerInternal mPackageManagerInternal;
     @Mock
     private IPackageManager mIPackageManager;
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -2097,11 +2100,10 @@ public class JobSchedulerServiceTest {
         assertFalse(mService.isBatteryCharging());
     }
 
-    /** Tests that rare job batching works as expected. */
+    /** Tests that connectivity job batching works as expected. */
     @Test
+    @EnableFlags(FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK)
     public void testConnectivityJobBatching() {
-        mSetFlagsRule.enableFlags(FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK);
-
         spyOn(mService);
         doReturn(false).when(mService).evaluateControllerStatesLocked(any());
         doNothing().when(mService).noteJobsPending(any());
@@ -2265,9 +2267,8 @@ public class JobSchedulerServiceTest {
 
     /** Tests that active job batching works as expected. */
     @Test
+    @EnableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS)
     public void testActiveJobBatching_activeBatchingEnabled() {
-        mSetFlagsRule.enableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS);
-
         spyOn(mService);
         doReturn(false).when(mService).evaluateControllerStatesLocked(any());
         doNothing().when(mService).noteJobsPending(any());
@@ -2353,9 +2354,7 @@ public class JobSchedulerServiceTest {
         assertEquals(3, mService.getPendingJobQueue().size());
     }
 
-    /** Tests that rare job batching works as expected. */
-    @Test
-    public void testRareJobBatching() {
+    private JobSchedulerService.MaybeReadyJobQueueFunctor setupRareJobBatchingTest() {
         spyOn(mService);
         doReturn(false).when(mService).evaluateControllerStatesLocked(any());
         doNothing().when(mService).noteJobsPending(any());
@@ -2367,11 +2366,17 @@ public class JobSchedulerServiceTest {
         mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT = 5;
         mService.mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
 
-        // Not enough RARE jobs to run.
-        mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
+        return maybeQueueFunctor;
+    }
+
+    /** Tests that rare job batching holds jobs back when not enough are ready. */
+    @Test
+    public void testRareJobBatching_notEnoughJobs() {
+        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+                setupRareJobBatchingTest();
+
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT / 2; ++i) {
-            JobStatus job = createJobStatus("testRareJobBatching", createJobInfo());
+            JobStatus job = createJobStatus("testRareJobBatching_notEnoughJobs", createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
 
             maybeQueueFunctor.accept(job);
@@ -2380,13 +2385,18 @@ public class JobSchedulerServiceTest {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
         maybeQueueFunctor.postProcessLocked();
+
         assertEquals(0, mService.getPendingJobQueue().size());
+    }
 
-        // Enough RARE jobs to run.
-        mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
+    /** Tests that rare job batching releases jobs when enough are ready. */
+    @Test
+    public void testRareJobBatching_enoughJobs() {
+        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+                setupRareJobBatchingTest();
+
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT; ++i) {
-            JobStatus job = createJobStatus("testRareJobBatching", createJobInfo());
+            JobStatus job = createJobStatus("testRareJobBatching_enoughJobs", createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
 
             maybeQueueFunctor.accept(job);
@@ -2395,16 +2405,28 @@ public class JobSchedulerServiceTest {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
         maybeQueueFunctor.postProcessLocked();
+
         assertEquals(5, mService.getPendingJobQueue().size());
+    }
+
+    /**
+     * Tests that rare job batching works as expected when batching active bucket jobs is disabled.
+     */
+    @Test
+    @DisableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS)
+    public void testRareJobBatching_activeJobSavesTheDay_activeBatchingDisabled() {
+        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+                setupRareJobBatchingTest();
 
         // Not enough RARE jobs to run, but a non-batched job saves the day.
-        mSetFlagsRule.disableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS);
-        mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
-        JobStatus activeJob = createJobStatus("testRareJobBatching", createJobInfo());
+        JobStatus activeJob = createJobStatus(
+                "testRareJobBatching_activeJobSavesTheDay_activeBatchingDisabled",
+                createJobInfo());
         activeJob.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT / 2; ++i) {
-            JobStatus job = createJobStatus("testRareJobBatching", createJobInfo());
+            JobStatus job = createJobStatus(
+                    "testRareJobBatching_activeJobSavesTheDay_activeBatchingDisabled",
+                    createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
 
             maybeQueueFunctor.accept(job);
@@ -2415,17 +2437,30 @@ public class JobSchedulerServiceTest {
         maybeQueueFunctor.accept(activeJob);
         maybeQueueFunctor.postProcessLocked();
         assertEquals(3, mService.getPendingJobQueue().size());
+    }
+
+    /**
+     * Tests that rare job batching works as expected when an old RARE job saves the day and
+     * batching active bucket jobs is disabled.
+     */
+    @Test
+    @DisableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS)
+    public void testRareJobBatching_oldRareJobSavesTheDay_activeBatchingDisabled() {
+        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+                setupRareJobBatchingTest();
 
         // Not enough RARE jobs to run, but an old RARE job saves the day.
-        mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
-        JobStatus oldRareJob = createJobStatus("testRareJobBatching", createJobInfo());
+        JobStatus oldRareJob = createJobStatus(
+                "testRareJobBatching_oldRareJobSavesTheDay_activeBatchingDisabled",
+                createJobInfo());
         oldRareJob.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
         final long oldBatchTime = sElapsedRealtimeClock.millis()
                 - 2 * mService.mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS;
         oldRareJob.setFirstForceBatchedTimeElapsed(oldBatchTime);
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT / 2; ++i) {
-            JobStatus job = createJobStatus("testRareJobBatching", createJobInfo());
+            JobStatus job = createJobStatus(
+                    "testRareJobBatching_oldRareJobSavesTheDay_activeBatchingDisabled",
+                    createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
 
             maybeQueueFunctor.accept(job);
