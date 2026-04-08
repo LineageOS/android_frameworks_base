@@ -540,7 +540,6 @@ public class AudioService extends IAudioService.Stub
     private static final int MSG_UPDATE_CONTEXTUAL_VOLUMES = 56;
     private static final int MSG_PERSIST_VOLUME_MUTE = 57;
     private static final int MSG_PERSIST_VOLUME_GROUP_MUTE = 58;
-    private static final int MSG_UPDATE_CAMERA_SOUND_FORCED_METRICS = 59;
 
     /**
      * Messages handled by the {@link SoundDoseHelper}, do not exceed
@@ -1384,8 +1383,6 @@ public class AudioService extends IAudioService.Stub
 
     private final HardeningEnforcer mHardeningEnforcer;
 
-    private final CameraMetricsHelper mCameraMetricsHelper;
-
     private final AudioVolumeGroupHelperBase mAudioVolumeGroupHelper;
 
     private final Object mSupportedSystemUsagesLock = new Object();
@@ -1851,8 +1848,6 @@ public class AudioService extends IAudioService.Stub
 
         mMusicFxHelper = new MusicFxHelper(mContext, mAudioHandler);
 
-        mCameraMetricsHelper = new CameraMetricsHelper(mContext);
-
         mHardeningEnforcer = new HardeningEnforcer(mContext, isPlatformAutomotive(),
                 mHardeningOverride,
                 mAppOps,
@@ -1975,10 +1970,6 @@ public class AudioService extends IAudioService.Stub
                 @Override
                 public void onSubscriptionsChanged() {
                     Log.i(TAG, "onSubscriptionsChanged()");
-                    if (cameraShutterSound()) {
-                        sendMsg(mAudioHandler, MSG_UPDATE_CAMERA_SOUND_FORCED_METRICS,
-                                SENDMSG_REPLACE, 0, 0, null, 0);
-                    }
                     sendMsg(mAudioHandler, MSG_CONFIGURATION_CHANGED, SENDMSG_REPLACE,
                             0, 0, null, 0);
                 }
@@ -12293,10 +12284,6 @@ public class AudioService extends IAudioService.Stub
                     onUpdateContextualVolumes();
                     break;
 
-                case MSG_UPDATE_CAMERA_SOUND_FORCED_METRICS:
-                    mCameraMetricsHelper.updateCameraSoundForcedStatus();
-                    break;
-
                 case MusicFxHelper.MSG_EFFECT_CLIENT_GONE:
                     mMusicFxHelper.handleMessage(msg);
                     break;
@@ -14146,10 +14133,6 @@ public class AudioService extends IAudioService.Stub
      */
     private void onConfigurationChanged() {
         try {
-            if (cameraShutterSound()) {
-                sendMsg(mAudioHandler, MSG_UPDATE_CAMERA_SOUND_FORCED_METRICS,
-                        SENDMSG_REPLACE, 0, 0, null, 0);
-            }
             // reading new configuration "safely" (i.e. under try catch) in case anything
             // goes wrong.
             Configuration config = mContext.getResources().getConfiguration();
