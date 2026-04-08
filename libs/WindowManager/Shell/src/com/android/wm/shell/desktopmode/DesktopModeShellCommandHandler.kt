@@ -310,7 +310,7 @@ class DesktopModeShellCommandHandler(
             pw.println("Not supported.")
             return false
         }
-        if (desktopHomeScreenPeekController.isPeeking) {
+        if (desktopHomeScreenPeekController.isPeeking()) {
             desktopHomeScreenPeekController.unpeek()
         } else {
             desktopHomeScreenPeekController.peek()

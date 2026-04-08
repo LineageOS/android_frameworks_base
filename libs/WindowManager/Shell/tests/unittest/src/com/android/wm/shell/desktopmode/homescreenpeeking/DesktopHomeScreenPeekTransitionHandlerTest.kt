@@ -22,10 +22,12 @@ import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.ComponentName
 import android.graphics.Rect
+import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.WindowManager.TRANSIT_OPEN
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
@@ -36,13 +38,10 @@ import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
-import com.android.wm.shell.desktopmode.DesktopUserRepositories
-import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
-import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
-import org.junit.Assert.assertFalse
+import kotlin.test.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -50,6 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -66,13 +66,11 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidTestingRunner::class)
 class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     @JvmField @Rule val animatorTestRule = AnimatorTestRule(this)
+    private val desktopHomeScreenPeekState = mock<DesktopHomeScreenPeekState>()
     private val mainExecutor = TestShellExecutor()
     private val transitions = mock<Transitions>()
     private val transactionSupplier = mock<Supplier<SurfaceControl.Transaction>>()
     private val transaction = mock<SurfaceControl.Transaction>()
-    private val shellController = mock<ShellController>()
-    private val userRepositories = mock<DesktopUserRepositories>()
-    private val desktopRepository = mock<DesktopRepository>()
     private val desktopWallpaperActivityTokenProvider =
         mock<DesktopWallpaperActivityTokenProvider>()
 
@@ -81,41 +79,42 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     @Before
     fun setUp() {
         whenever(transactionSupplier.get()).thenReturn(transaction)
-        whenever(userRepositories.getProfile(any())).thenReturn(desktopRepository)
-        whenever(desktopRepository.isActiveTask(any())).thenReturn(true)
+        stubTransaction(transaction)
+
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(mock())
+        whenever(transitions.dispatchTransition(any(), any(), any(), any(), any(), any()))
+            .thenReturn(mock<Transitions.TransitionHandler>())
+
         peekTransitionHandler =
             DesktopHomeScreenPeekTransitionHandler(
+                desktopHomeScreenPeekState,
                 mainExecutor,
                 transitions,
                 transactionSupplier,
-                shellController,
-                userRepositories,
                 desktopWallpaperActivityTokenProvider,
             )
+    }
+
+    private fun stubTransaction(t: SurfaceControl.Transaction) {
+        whenever(t.show(any())).thenReturn(t)
+        whenever(t.hide(any())).thenReturn(t)
+        whenever(t.setLayer(any(), any())).thenReturn(t)
+        whenever(t.setAlpha(any(), any())).thenReturn(t)
+        whenever(t.setPosition(any(), any(), any())).thenReturn(t)
     }
 
     @Test
     fun startTransition_startsWct() {
         val wct = mock<WindowContainerTransaction>()
 
-        peekTransitionHandler.startTransition(wct)
-
-        verify(transitions).startTransition(eq(TRANSIT_CHANGE), eq(wct), eq(peekTransitionHandler))
-    }
-
-    @Test
-    fun startTransition_withCallback_startsWct() {
-        val wct = mock<WindowContainerTransaction>()
-        val callback = mock<() -> Unit>()
-
-        peekTransitionHandler.startTransition(wct, callback)
+        peekTransitionHandler.startTransition(true, wct)
 
         verify(transitions).startTransition(eq(TRANSIT_CHANGE), eq(wct), eq(peekTransitionHandler))
     }
 
     @Test
     fun request_returnsNull() {
-        val request = TransitionRequestInfo(TRANSIT_TO_FRONT, null, null)
+        val request = TransitionRequestInfo(TRANSIT_OPEN, null, null)
 
         val wct = peekTransitionHandler.handleRequest(mock(), request)
 
@@ -125,41 +124,100 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     @Test
     fun startAnimation_peeking_animates() {
         val taskInfo = createDesktopTask(1)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(1)).thenReturn(true)
         val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
-        val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(change).build()
+        val nonDesktopChange =
+            createChange(createDesktopTask(2), Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
+        val info =
+            TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(change)
+                .addChange(nonDesktopChange)
+                .build()
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
 
         val result =
-            peekTransitionHandler.startAnimation(mock(), info, mock(), mock(), finishCallback)
-        mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
+            peekTransitionHandler.startAnimation(
+                transition,
+                info,
+                mockTransaction(),
+                mockTransaction(),
+                finishCallback,
+            )
 
         assertTrue(result)
-        verify(finishCallback).onTransitionFinished(null)
-    }
+        // Simulate completion of delegated transition
+        val syncedFinishCbCaptor = argumentCaptor<Transitions.TransitionFinishCallback>()
+        verify(transitions)
+            .dispatchTransition(any(), any(), any(), any(), syncedFinishCbCaptor.capture(), any())
+        syncedFinishCbCaptor.firstValue.onTransitionFinished(null)
 
-    @Test
-    fun startAnimation_peeking_onAnimationFinishedRuns() {
-        val taskInfo = createDesktopTask(1)
-        val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
-        val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(change).build()
-        val finishCallback = mock<Transitions.TransitionFinishCallback>()
-        val onAnimationFinished = mock<() -> Unit>()
-        // Use startTransition to set the callback
-        peekTransitionHandler.startTransition(mock(), onAnimationFinished)
-
-        peekTransitionHandler.startAnimation(mock(), info, mock(), mock(), finishCallback)
         mainExecutor.flushAll()
         animatorTestRule.advanceTimeBy(TIME_MS)
 
-        verify(onAnimationFinished).invoke()
+        verify(finishCallback).onTransitionFinished(any())
     }
 
     @Test
-    fun startAnimation_noDesktopChanges_returnsFalse() {
+    fun startAnimation_parallelAnimation_dispatchesAndAnimatesLocally() {
+        val taskInfo = createDesktopTask(1)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(1)).thenReturn(true)
+        val nonDesktopChange =
+            createChange(createDesktopTask(2), Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
+        val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
+        val info =
+            TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(change)
+                .addChange(nonDesktopChange)
+                .build()
+        val startTransaction = mockTransaction()
+        val finishTransaction = mockTransaction()
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
+
+        val result =
+            peekTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+
+        assertTrue(result)
+        // Verify we dispatched the transition to continue in parallel
+        verify(transitions)
+            .dispatchTransition(
+                any(),
+                any(),
+                eq(startTransaction),
+                eq(finishTransaction),
+                any(),
+                any(),
+            )
+        // Verify local animator started
+        assertTrue(mainExecutor.getCallbacks().isNotEmpty())
+        mainExecutor.flushAll()
+    }
+
+    @Test
+    fun startAnimation_noDesktopChanges_delegatesTransition() {
         val info = TransitionInfoBuilder(TRANSIT_CHANGE).build()
 
-        val result = peekTransitionHandler.startAnimation(mock(), info, mock(), mock(), mock())
+        val result =
+            peekTransitionHandler.startAnimation(
+                mock(),
+                info,
+                mockTransaction(),
+                mockTransaction(),
+                mock(),
+            )
 
         assertFalse(result)
     }
@@ -171,12 +229,13 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopChange =
             createChange(desktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val desktopLeash = desktopChange.leash
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
         // Non-desktop task
         val nonDesktopTaskInfo = createDesktopTask(2)
-        whenever(desktopRepository.isActiveTask(2)).thenReturn(false)
         val nonDesktopChange =
             createChange(nonDesktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val nonDesktopLeash = nonDesktopChange.leash
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
         // Transition Info
         val info =
             TransitionInfoBuilder(TRANSIT_CHANGE)
@@ -186,10 +245,13 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
         val startTransaction = mock<SurfaceControl.Transaction>()
         val finishTransaction = mock<SurfaceControl.Transaction>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(true, WindowContainerTransaction())
 
         val result =
             peekTransitionHandler.startAnimation(
-                mock(),
+                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -199,7 +261,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         animatorTestRule.advanceTimeBy(TIME_MS)
 
         assertTrue(result)
-        verify(finishCallback).onTransitionFinished(null)
         // desktop task was animated
         verify(startTransaction).setPosition(eq(desktopLeash), any(), any())
         verify(finishTransaction).setPosition(eq(desktopLeash), any(), any())
@@ -213,6 +274,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopTaskInfo = createDesktopTask(1)
         val desktopChange =
             createChange(desktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
         val homeTaskInfo =
             TestRunningTaskInfoBuilder().setTaskId(2).setActivityType(ACTIVITY_TYPE_HOME).build()
         val homeChange =
@@ -233,10 +295,13 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
         val startTransaction = mock<SurfaceControl.Transaction>()
         val finishTransaction = mock<SurfaceControl.Transaction>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(true, WindowContainerTransaction())
 
         val result =
             peekTransitionHandler.startAnimation(
-                mock(),
+                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -260,6 +325,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopTaskInfo = createDesktopTask(1)
         val desktopChange =
             createChange(desktopTaskInfo, Rect(50, 0, 150, 100), Rect(0, 0, 100, 100))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
         val homeTaskInfo =
             TestRunningTaskInfoBuilder().setTaskId(2).setActivityType(ACTIVITY_TYPE_HOME).build()
         val homeChange =
@@ -280,10 +346,13 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
         val startTransaction = mock<SurfaceControl.Transaction>()
         val finishTransaction = mock<SurfaceControl.Transaction>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
 
         val result =
             peekTransitionHandler.startAnimation(
-                mock(),
+                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -298,6 +367,12 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         // Assert finish states
         verify(finishTransaction).setAlpha(eq(wallpaperChange.leash), eq(1f))
         verify(finishCallback).onTransitionFinished(null)
+    }
+
+    private fun mockTransaction(): SurfaceControl.Transaction {
+        val t = mock<SurfaceControl.Transaction>()
+        stubTransaction(t)
+        return t
     }
 
     private fun createDesktopTask(id: Int): RunningTaskInfo {
