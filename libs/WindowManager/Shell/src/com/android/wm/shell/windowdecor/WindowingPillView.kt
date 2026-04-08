@@ -93,7 +93,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
     private val iconButtonDrawableInsetEnd
         get() = if (context.isRtl) iconButtonDrawableInsetsLeft else iconButtonDrawableInsetsRight
 
-    private val decorThemeUtil = DecorThemeUtil(context)
+    private lateinit var decorThemeUtil: DecorThemeUtil
     private lateinit var style: MenuStyle
 
     private val fullscreenBtn: ImageButton
@@ -130,12 +130,14 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         windowDecorationActions: WindowDecorationActions,
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         shouldShowDesktopModeButton: Boolean,
+        decorThemeUtilFactory: DecorThemeUtil.Factory,
         onPillItemClicked: (() -> Unit),
     ) {
         this.windowDecorationActions = windowDecorationActions
         this.desktopModeUiEventLogger = desktopModeUiEventLogger
         this.shouldShowDesktopModeButton = shouldShowDesktopModeButton
         this.onPillItemClicked = onPillItemClicked
+        this.decorThemeUtil = decorThemeUtilFactory.create(context)
 
         listOf(fullscreenBtn, splitscreenBtn, desktopBtn, floatingBtn).forEach {
             it.setOnClickListener(this)

@@ -55,10 +55,11 @@ class DesktopHeaderManageWindowsMenu(
     snapshotList: List<Pair<Int, TaskSnapshot?>>,
     onIconClickListener: ((Int) -> Unit),
     onOutsideClickListener: (() -> Unit),
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
     ManageWindowsViewContainer(
         context,
-        DecorThemeUtil(context).getColorScheme(callerTaskInfo).background.toArgb(),
+        decorThemeUtilFactory.create(context).getColorScheme(callerTaskInfo).background.toArgb(),
     ) {
     @VisibleForTesting var menuViewContainer: AdditionalViewContainer? = null
 

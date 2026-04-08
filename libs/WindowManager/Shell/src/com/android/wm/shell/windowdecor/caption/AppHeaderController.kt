@@ -357,6 +357,7 @@ class AppHeaderController(
                     transactionSupplier = surfaceControlTransactionSupplier,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     splitScreenController = splitScreenController,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
                 .apply {
                     show(
@@ -581,6 +582,7 @@ class AppHeaderController(
                     windowDecorationActions.onOpenInstance(taskInfo, requestedTaskId)
                 },
                 onOutsideClickListener = { closeManageWindowsMenu() },
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
     }
 

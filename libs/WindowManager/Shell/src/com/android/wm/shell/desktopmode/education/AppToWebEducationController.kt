@@ -66,8 +66,9 @@ class AppToWebEducationController(
     @ShellMainThread private val applicationCoroutineScope: CoroutineScope,
     @ShellBackgroundThread private val backgroundDispatcher: MainCoroutineDispatcher,
     private val desktopState: DesktopState,
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) {
-    private val decorThemeUtil = DecorThemeUtil(context)
+    private val decorThemeUtil = decorThemeUtilFactory.create(context)
 
     init {
         runIfEducationFeatureEnabled {
