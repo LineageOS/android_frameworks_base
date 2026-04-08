@@ -62,9 +62,6 @@ public final class BinderProxy implements IBinder {
 
     private static volatile Binder.ProxyTransactListener sTransactListener = null;
 
-    private static final boolean sUseExecutorForFrozenStateChangeCallback =
-            Flags.binderProxyUseExecutorMap();
-
     private static class BinderProxyMapSizeException extends AssertionError {
         BinderProxyMapSizeException(String s) {
             super(s);
@@ -515,6 +512,8 @@ public final class BinderProxy implements IBinder {
         public static final long sNativeFinalizer = getNativeFinalizer();
         public static final NativeAllocationRegistry sRegistry = new NativeAllocationRegistry(
                 BinderProxy.class.getClassLoader(), sNativeFinalizer, NATIVE_ALLOCATION_SIZE);
+        public static final boolean sUseExecutorForFrozenStateChangeCallback =
+                Flags.binderProxyUseExecutorMap();
     }
 
     /**
@@ -727,7 +726,7 @@ public final class BinderProxy implements IBinder {
             throws RemoteException {
         FrozenStateChangeCallback nativeCallback = null;
         synchronized (mFrozenStateChangeCallbacks) {
-            if (sUseExecutorForFrozenStateChangeCallback) {
+            if (NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
                 if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
                     return;
                 }
@@ -767,7 +766,7 @@ public final class BinderProxy implements IBinder {
             throws IllegalArgumentException {
         FrozenStateChangeCallback nativeCallback = null;
         synchronized (mFrozenStateChangeCallbacks) {
-            if (sUseExecutorForFrozenStateChangeCallback) {
+            if (NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
                 if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
                     nativeCallback = callback;
                     mFrozenStateChangeCallbackExecutors.remove(callback);
@@ -886,7 +885,7 @@ public final class BinderProxy implements IBinder {
     private static void invokeFrozenStateChangeCallback(
             FrozenStateChangeCallback callback, IBinder binderProxy, int stateIndex) {
         if (binderProxy instanceof BinderProxy
-                && sUseExecutorForFrozenStateChangeCallback) {
+                && NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
             final BinderProxy bp = (BinderProxy) binderProxy;
             final Executor executor;
             synchronized (bp.mFrozenStateChangeCallbacks) {
