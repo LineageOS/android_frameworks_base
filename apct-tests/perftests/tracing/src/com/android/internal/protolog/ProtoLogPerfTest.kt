@@ -33,6 +33,8 @@ import com.android.internal.protolog.common.IProtoLog
 import com.android.internal.protolog.common.IProtoLogGroup
 import com.android.internal.protolog.common.LogLevel
 import java.io.File
+import java.util.concurrent.AbstractExecutorService
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.Volatile
 import org.junit.After
 import org.junit.Before
@@ -44,6 +46,29 @@ import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
 import perfetto.protos.Protolog
 import perfetto.protos.ProtologCommon
+
+private class DirectExecutorService : AbstractExecutorService() {
+    private var shutDown = false
+
+    override fun execute(command: Runnable) {
+        command.run()
+    }
+
+    override fun shutdown() {
+        shutDown = true
+    }
+
+    override fun shutdownNow(): MutableList<Runnable> {
+        shutDown = true
+        return mutableListOf()
+    }
+
+    override fun isShutdown(): Boolean = shutDown
+
+    override fun isTerminated(): Boolean = shutDown
+
+    override fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = true
+}
 
 @RunWith(Parameterized::class)
 @Postsubmit
@@ -161,10 +186,36 @@ class ProtoLogPerfTest(logType: LogType) {
     }
 
     @Test
+    fun log_Processed_NoArgs_Synchronous() {
+        val syncLogger = createSyncProcessedLogger()
+
+        val state = perfStatusReporter.benchmarkState
+        while (state.keepRunning()) {
+            syncLogger.log(LogLevel.INFO, TEST_GROUP, 123, 0, null as Array<Any?>?)
+        }
+    }
+
+    @Test
     fun log_Processed_WithArgs() {
         val state = perfStatusReporter.benchmarkState
         while (state.keepRunning()) {
             mProcessedProtoLogger!!.log(
+                LogLevel.INFO,
+                TEST_GROUP,
+                123,
+                59988,
+                arrayOf<Any>("test", 1, 2, 3, 0.4, 0.5, 0.6, true),
+            )
+        }
+    }
+
+    @Test
+    fun log_Processed_WithArgs_Synchronous() {
+        val syncLogger = createSyncProcessedLogger()
+
+        val state = perfStatusReporter.benchmarkState
+        while (state.keepRunning()) {
+            syncLogger.log(
                 LogLevel.INFO,
                 TEST_GROUP,
                 123,
@@ -183,10 +234,64 @@ class ProtoLogPerfTest(logType: LogType) {
     }
 
     @Test
+    fun log_Unprocessed_NoArgs_Synchronous() = runWithSyncController {
+        val state = perfStatusReporter.benchmarkState
+        while (state.keepRunning()) {
+            ProtoLog.d(TEST_GROUP, "Test message")
+        }
+    }
+
+    @Test
     fun log_Unprocessed_WithArgs() {
         val state = perfStatusReporter.benchmarkState
         while (state.keepRunning()) {
             ProtoLog.d(TEST_GROUP, "Test message %s, %d, %b", "arg1", 2, true)
+        }
+    }
+
+    @Test
+    fun log_Unprocessed_WithArgs_Synchronous() = runWithSyncController {
+        val state = perfStatusReporter.benchmarkState
+        while (state.keepRunning()) {
+            ProtoLog.d(TEST_GROUP, "Test message %s, %d, %b", "arg1", 2, true)
+        }
+    }
+
+    private fun createSyncProcessedLogger(): ProcessedPerfettoProtoLogImpl {
+        val viewerConfigProvider = { AutoClosableProtoInputStream(VIEWER_CONFIG.toByteArray()) }
+        val viewerConfigReader = ProtoLogViewerConfigReader(viewerConfigProvider)
+        return ProcessedPerfettoProtoLogImpl(
+            sTestDataSource!!,
+            MOCK_TEST_FILE_PATH,
+            viewerConfigProvider,
+            viewerConfigReader,
+            { instance: IProtoLog? -> },
+            arrayOf(TEST_GROUP),
+            DirectExecutorService(),
+        )
+    }
+
+    private fun runWithSyncController(block: () -> Unit) {
+        val oldController = ProtoLog.getControllerInstanceForTest()
+        val syncController =
+            object : ProtoLogController() {
+                override fun createAndEnableNewPerfettoProtoLogImpl(
+                    datasource: ProtoLogDataSource,
+                    groups: Array<IProtoLogGroup>,
+                    async: Boolean,
+                ): PerfettoProtoLogImpl {
+                    val impl =
+                        UnprocessedPerfettoProtoLogImpl(datasource, groups, DirectExecutorService())
+                    impl.enable(async)
+                    return impl
+                }
+            }
+        ProtoLog.setControllerInstanceForTest(syncController)
+        syncController.init(TEST_GROUP)
+        try {
+            block()
+        } finally {
+            ProtoLog.setControllerInstanceForTest(oldController)
         }
     }
 

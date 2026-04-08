@@ -29,6 +29,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
 
 public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
     private static final String LOG_TAG = "PerfettoProtoLogImpl";
@@ -84,6 +85,25 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
             @NonNull ProtoLogCacheUpdater cacheUpdater,
             @NonNull IProtoLogGroup[] groups) {
         super(datasource, cacheUpdater, groups);
+
+        this.mViewerConfigFilePath = viewerConfigFilePath;
+
+        this.mViewerConfigInputStreamProvider = viewerConfigInputStreamProvider;
+        this.mViewerConfigReader = viewerConfigReader;
+
+        loadLogcatGroupsViewerConfig(groups);
+    }
+
+    @VisibleForTesting
+    public ProcessedPerfettoProtoLogImpl(
+            @NonNull ProtoLogDataSource datasource,
+            @NonNull String viewerConfigFilePath,
+            @NonNull ViewerConfigInputStreamProvider viewerConfigInputStreamProvider,
+            @NonNull ProtoLogViewerConfigReader viewerConfigReader,
+            @NonNull ProtoLogCacheUpdater cacheUpdater,
+            @NonNull IProtoLogGroup[] groups,
+            @NonNull ExecutorService executorService) {
+        super(datasource, cacheUpdater, groups, executorService);
 
         this.mViewerConfigFilePath = viewerConfigFilePath;
 
