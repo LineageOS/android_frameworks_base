@@ -28,6 +28,11 @@ import com.android.personalcontext.ace.visualizer.compat.PrototypeTransformCompa
 import dagger.Module
 import dagger.Provides
 
+/**
+ * Provides personal context visualizer dependencies from the libs/systemui/ace directory.
+ *
+ * Module lives here as libs/systemui/ace is synced with copybara.
+ */
 @Module
 interface PersonalContextModuleCompat {
     companion object {
