@@ -38,7 +38,10 @@ final class TurnOnWaveformVibratorStep extends AbstractComposedVibratorStep {
     TurnOnWaveformVibratorStep(VibrationStepConductor conductor, long startTime,
             HalVibrator vibrator, VibrationEffect.Composed effect, int index,
             long pendingVibratorOffDeadline) {
-        super(conductor, startTime, vibrator, effect, index, pendingVibratorOffDeadline);
+        // This step should wait for the last vibration to finish (with the timeout) and for the
+        // intended step start time (to respect the effect delays).
+        super(conductor, Math.max(startTime, pendingVibratorOffDeadline),
+                vibrator, effect, index, pendingVibratorOffDeadline);
     }
 
     @NonNull
