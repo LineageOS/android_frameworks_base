@@ -57,7 +57,6 @@ import android.content.Context;
 import android.content.IContentProvider;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
@@ -11144,57 +11143,6 @@ public final class Settings {
         @Readable
         @SuppressLint({"UnflaggedApi", "NoSettingsProvider"}) // @TestApi purely for CTS support.
         public static final String GLANCEABLE_HUB_ENABLED = "glanceable_hub_enabled";
-
-        /**
-         * Indicates that glanceable hub should never be started automatically.
-         *
-         * @hide
-         */
-        public static final int GLANCEABLE_HUB_START_NEVER = 0;
-
-        /**
-         * Indicates that glanceable hub should be started when charging.
-         *
-         * @hide
-         */
-        public static final int GLANCEABLE_HUB_START_CHARGING = 1;
-
-        /**
-         * Indicates that glanceable hub should be started when charging and upright.
-         *
-         * @hide
-         */
-        public static final int GLANCEABLE_HUB_START_CHARGING_UPRIGHT = 2;
-
-        /**
-         * Indicates that glanceable hub should be started when docked.
-         *
-         * @hide
-         */
-        public static final int GLANCEABLE_HUB_START_DOCKED = 3;
-
-        /** @hide */
-        @Retention(RetentionPolicy.SOURCE)
-        @IntDef({
-                GLANCEABLE_HUB_START_NEVER,
-                GLANCEABLE_HUB_START_CHARGING,
-                GLANCEABLE_HUB_START_CHARGING_UPRIGHT,
-                GLANCEABLE_HUB_START_DOCKED,
-        })
-        public @interface WhenToStartGlanceableHub {
-        }
-
-        /**
-         * Indicates when to start glanceable hub. Possible values are:
-         * 0: Never
-         * 1: While charging always
-         * 2: While upright and charging
-         * 3: While docked
-         *
-         * @hide
-         */
-        public static final String WHEN_TO_START_GLANCEABLE_HUB =
-                "when_to_start_glanceable_hub";
 
         /**
          * Whether glanceable hub should only start when charging wirelessly.

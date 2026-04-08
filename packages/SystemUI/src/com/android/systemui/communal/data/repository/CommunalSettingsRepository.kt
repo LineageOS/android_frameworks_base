@@ -31,7 +31,6 @@ import com.android.systemui.communal.data.model.FEATURE_ALL
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.CommunalSettingsRepositoryModule.Companion.DEFAULT_BACKGROUND_TYPE
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
-import com.android.systemui.communal.shared.model.WhenToStartHub
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
@@ -56,12 +55,6 @@ interface CommunalSettingsRepository {
      * suppressed.
      */
     fun setSuppressionReasons(reasons: List<SuppressionReason>)
-
-    /**
-     * Returns a[WhenToStartHub] for the active user, indicating what state the device should be in
-     * to automatically display the hub.
-     */
-    fun getWhenToStartHubState(): Flow<WhenToStartHub>
 
     /** Returns whether glanceable hub is enabled by the active user. */
     fun getSettingEnabledByUser(): Flow<Boolean>
@@ -113,9 +106,6 @@ constructor(
     private val devicePolicyManager: DevicePolicyManager,
     @Named(DEFAULT_BACKGROUND_TYPE) private val defaultBackgroundType: CommunalBackgroundType,
 ) : CommunalSettingsRepository {
-    private val whenToStartHubByDefault by lazy {
-        resources.getInteger(com.android.internal.R.integer.config_whenToStartHubModeDefault)
-    }
 
     private val hubEnabledByUserDefault by lazy {
         if (!glanceableHubV2()) {
@@ -157,16 +147,6 @@ constructor(
             glanceableHubV2()
     }
 
-    override fun getWhenToStartHubState(): Flow<WhenToStartHub> {
-        if (!getV2FlagEnabled()) {
-            return MutableStateFlow(WhenToStartHub.NEVER)
-        }
-        return secureSettingsRepository
-            .intSetting(Settings.Secure.WHEN_TO_START_GLANCEABLE_HUB, whenToStartHubByDefault)
-            .map { it.toWhenToStartHub() }
-            .flowOn(bgDispatcher)
-    }
-
     override fun getAllowedByDevicePolicy(user: UserInfo): Flow<Boolean> =
         broadcastDispatcher
             .broadcastFlow(
@@ -195,17 +175,6 @@ constructor(
     private fun Int.toCommunalBackgroundType(): CommunalBackgroundType {
         return CommunalBackgroundType.entries.find { type -> type.value == this }
             ?: defaultBackgroundType
-    }
-
-    private fun Int.toWhenToStartHub(): WhenToStartHub {
-        return when (this) {
-            Settings.Secure.GLANCEABLE_HUB_START_NEVER -> WhenToStartHub.NEVER
-            Settings.Secure.GLANCEABLE_HUB_START_CHARGING -> WhenToStartHub.WHILE_CHARGING
-            Settings.Secure.GLANCEABLE_HUB_START_CHARGING_UPRIGHT ->
-                WhenToStartHub.WHILE_CHARGING_AND_POSTURED
-            Settings.Secure.GLANCEABLE_HUB_START_DOCKED -> WhenToStartHub.WHILE_DOCKED
-            else -> WhenToStartHub.NEVER
-        }
     }
 
     companion object {
