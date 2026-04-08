@@ -7573,7 +7573,7 @@ public final class ActiveServices {
                         && (filterByClasses == null
                             || filterByClasses.contains(service.name.getClassName())));
             if (service.getHostProcess() != null
-                    && service.getHostProcess().getCurAdj() < minOomAdj) {
+                    && service.getHostProcess().getOomAdj() < minOomAdj) {
                 Slog.i(TAG, "Skip force stopping service " + service
                             + ": below minimum oom adj level");
                 continue;

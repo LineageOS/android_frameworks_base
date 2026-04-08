@@ -926,11 +926,8 @@ public abstract class ProcessRecordInternal {
         mSetRawAdj = setRawAdj;
     }
 
-    /**
-     * TODO: b/489901078 - Change the method to package-private.
-     */
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @OomAdjust int getSetRawAdj() {
+    @OomAdjust int getSetRawAdj() {
         return mSetRawAdj;
     }
 
@@ -941,11 +938,8 @@ public abstract class ProcessRecordInternal {
         mObserver.onCurAdjChanged(mCurAdj);
     }
 
-    /**
-     * TODO: b/489901078 - Change the method to package-private.
-     */
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @OomAdjust int getCurAdj() {
+    @OomAdjust int getCurAdj() {
         return mCurAdj;
     }
 
@@ -1847,6 +1841,17 @@ public abstract class ProcessRecordInternal {
         proto.write(ProcessOomProto.Detail.CACHED, isCached());
         proto.write(ProcessOomProto.Detail.EMPTY, isEmpty());
         proto.write(ProcessOomProto.Detail.HAS_ABOVE_CLIENT, psr.hasBindAboveClient());
+    }
+
+    /** Dumps the details of the process's OOM adjustment scores. */
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    public final void dumpDetailedAdj(@NonNull IndentingPrintWriter pw) {
+        pw.print("oom: ");
+        pw.print("max", getMaxAdj());
+        pw.print("curRaw", getCurRawAdj());
+        pw.print("setRaw", getSetRawAdj());
+        pw.print("cur", getCurAdj());
+        pw.print("set", getSetAdj()).println();
     }
 
     /**

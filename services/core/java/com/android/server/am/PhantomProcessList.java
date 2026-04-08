@@ -428,8 +428,8 @@ public final class PhantomProcessList {
                                 // parent is gone, this process should have been killed too
                                 return -1;
                             }
-                            if (ra.getCurAdj() != rb.getCurAdj()) {
-                                return ra.getCurAdj() - rb.getCurAdj();
+                            if (ra.getOomAdj() != rb.getOomAdj()) {
+                                return ra.getOomAdj() - rb.getOomAdj();
                             }
                             if (a.mKnownSince != b.mKnownSince) {
                                 // In case of identical oom adj, younger one first

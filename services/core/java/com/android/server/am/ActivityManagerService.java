@@ -6785,7 +6785,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     } else {
                         states[i] = pr.getProcState();
                         if (scores != null) {
-                            scores[i] = pr.getCurAdj();
+                            scores[i] = pr.getOomAdj();
                         }
                     }
                 } else {
@@ -11652,8 +11652,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             } else if ("oom".equals(cmd) || "o".equals(cmd)) {
-                synchronized (mGlobalLock) {
-                    mProcessList.dumpOomLocked(fd, pw, false, args, opti, true, dumpPackage, true);
+                ipw.increaseIndent();
+                try {
+                    synchronized (mGlobalLock) {
+                        mProcessList.dumpOomLocked(ipw, false, dumpPackage);
+                    }
+                } finally {
+                    ipw.decreaseIndent();
                 }
             } else if ("lmk".equals(cmd)) {
                 synchronized (mGlobalLock) {
@@ -18061,7 +18066,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 for (int i = 0, size = mPidsSelfLocked.size(); i < size; i++) {
                     final ProcessRecord r = mPidsSelfLocked.valueAt(i);
                     processMemoryStates.add(new ProcessMemoryState(
-                            r.uid, r.getPid(), r.processName, r.getCurAdj(),
+                            r.uid, r.getPid(), r.processName, r.getOomAdj(),
                             r.mServices.hasForegroundServices(),
                             r.mProfile.getCurrentHostingComponentTypes(),
                             r.mProfile.getHistoricalHostingComponentTypes()));

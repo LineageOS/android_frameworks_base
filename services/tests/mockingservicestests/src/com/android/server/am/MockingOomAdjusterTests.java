@@ -5274,7 +5274,7 @@ public class MockingOomAdjusterTests {
             for (ProcessRecordInternal proc : procsToOomAdj) {
                 final int pid = proc.getPid();
                 if (pid <= 0) continue;
-                mLastSetOomAdj.put(pid, proc.getCurAdj());
+                mLastSetOomAdj.put(pid, proc.getOomAdj());
                 mSetOomAdjAppliedAt.put(pid, mLastAppliedAt++);
             }
         }
@@ -5435,7 +5435,7 @@ public class MockingOomAdjusterTests {
         mProcessStateController.setAttachingProcessStatesLSP(app);
 
         assertEquals("Unexpected initial oom adj for hosting type " + hostingType,
-                expectedAdj, app.getCurAdj());
+                expectedAdj, MockUtils.getCurAdj(app));
         assertEquals("Unexpected initial oom raw adj for hosting type " + hostingType,
                 expectedAdj, app.getCurRawAdj());
     }
