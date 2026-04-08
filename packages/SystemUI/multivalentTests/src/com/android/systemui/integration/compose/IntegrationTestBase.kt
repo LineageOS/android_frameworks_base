@@ -16,7 +16,8 @@
 
 package com.android.systemui.integration.compose
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.testKosmos
 import com.android.systemui.util.ScreenshotOnFailureRule
@@ -24,7 +25,7 @@ import org.junit.Rule
 import org.junit.rules.RuleChain
 
 open class IntegrationTestBase : SysuiTestCase() {
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
     val screenshotRule = ScreenshotOnFailureRule(composeTestRule)
 
     // Chain them together and annotate the chain as the JUnit Rule
