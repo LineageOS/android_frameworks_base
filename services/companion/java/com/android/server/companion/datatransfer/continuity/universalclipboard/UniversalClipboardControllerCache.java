@@ -21,18 +21,21 @@ import android.content.Context;
 
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ClipDataParser;
 
 public class UniversalClipboardControllerCache
         extends MultiUserResourceCache<UniversalClipboardController> {
     private final Context mContext;
+    private final ClipDataParser mClipDataParser;
 
     public UniversalClipboardControllerCache(@NonNull Context context) {
         mContext = context;
+        mClipDataParser = new ClipDataParser();
     }
 
     @Override
     protected UniversalClipboardController createResourceForUser(int userId) {
         return new UniversalClipboardController(
-                mContext, userId, new TaskContinuityMessenger(userId, mContext));
+                mContext, userId, new TaskContinuityMessenger(userId, mContext), mClipDataParser);
     }
 }
