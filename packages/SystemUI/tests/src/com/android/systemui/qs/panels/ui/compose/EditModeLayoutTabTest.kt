@@ -25,9 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -45,10 +42,10 @@ import com.android.systemui.qs.flags.QsLayoutMode
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.infiniteGridLayout
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.qsShadeComponentsToTestTag
 import com.android.systemui.qs.panels.ui.model.EditModeTab
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent
 import com.android.systemui.qs.panels.ui.model.QsShadeComponent.BRIGHTNESS
 import com.android.systemui.qs.panels.ui.model.QsShadeComponent.MEDIA
 import com.android.systemui.qs.panels.ui.model.QsShadeComponent.TILES_GRID
+import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -105,7 +102,9 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             composeRule.setLayoutTabContent()
 
             // Assert components are displayed in default order
-            composeRule.assertComponentsOrdering(listOf(BRIGHTNESS, TILES_GRID, MEDIA))
+            assertThat(editModeLayoutTabViewModelImpl.components)
+                .containsExactly(BRIGHTNESS, TILES_GRID, MEDIA)
+                .inOrder()
 
             val longPressDurationMillis = ViewConfiguration.getLongPressTimeout()
             val swipeDurationMillis = 500L
@@ -128,24 +127,8 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             }
 
             // Assert components have moved
-            composeRule.assertComponentsOrdering(listOf(TILES_GRID, BRIGHTNESS, MEDIA))
+            assertThat(editModeLayoutTabViewModelImpl.components)
+                .containsExactly(TILES_GRID, BRIGHTNESS, MEDIA)
+                .inOrder()
         }
-
-    private fun ComposeContentTestRule.assertComponentsOrdering(expected: List<QsShadeComponent>) {
-        val nodes = onAllNodes(isComponent()).fetchSemanticsNodes()
-        assertThat(nodes.map { it.config[SemanticsProperties.TestTag] })
-            .containsExactlyElementsIn(expected.map { qsShadeComponentsToTestTag(it) })
-            .inOrder()
-    }
-
-    fun isComponent(): SemanticsMatcher {
-        return SemanticsMatcher(description = "") {
-            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(COMPONENT_TAG_PREFIX)
-                ?: false
-        }
-    }
-
-    private companion object {
-        const val COMPONENT_TAG_PREFIX = "component_"
-    }
 }
