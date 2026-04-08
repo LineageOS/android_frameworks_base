@@ -384,6 +384,7 @@ class PinnedLayerHandlerTests : ShellTestCase() {
                 eq(false),
                 eq(false),
                 eq(ExitReason.TASK_MOVED_FROM_DESK),
+                eq(true),
             )
     }
 
@@ -432,6 +433,7 @@ class PinnedLayerHandlerTests : ShellTestCase() {
                 eq(false),
                 eq(false),
                 eq(ExitReason.TASK_MOVED_FROM_DESK),
+                eq(true),
             )
     }
 

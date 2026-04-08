@@ -1215,7 +1215,7 @@ class DesktopTasksController(
             val globallyFocusedTask =
                 shellTaskOrganizer.getRunningTaskInfo(focusTransitionObserver.globallyFocusedTaskId)
             var focusedTaskRestoredToInactiveDesk = false
-            val restoredTaskIds = mutableSetOf<Int>()
+            val tasksPerDesk = repository.getTasksPerDesk()
             preservedTaskIdsByDeskId.forEach { (preservedDeskId, preservedTaskIds) ->
                 val newDeskId =
                     createDeskSuspending(
@@ -1241,7 +1241,8 @@ class DesktopTasksController(
                 }
 
                 val pipTask = pipTransitionState.getOrNull()?.pipTaskInfo
-                val defaultDisplayActiveDesk = repository.getActiveDeskId(DEFAULT_DISPLAY)
+                // If restore empties an active desk on another display, add it to this list.
+                var emptiedActiveDeskIds = mutableListOf<Int>()
                 preservedTaskIds.asReversed().forEach { taskId ->
                     if (!excludedTasks.contains(taskId)) {
                         if (taskId == pipTask?.taskId) {
@@ -1261,24 +1262,80 @@ class DesktopTasksController(
                                 taskBounds = boundsByTaskId[taskId],
                             )
                             ?.let { runOnTransitStartList.add(it) }
-                        restoredTaskIds.add(taskId)
-                        // If this empties an inactive desk, it's no longer needed; remove it.
+                        // If this empties a desk, it may no longer be needed; remove it
+                        // unless it is an active desk; those will be handled after other changes.
                         if (
                             oldDeskId != null &&
-                                oldDeskId != defaultDisplayActiveDesk &&
-                                repository.containsAllDeskTasks(restoredTaskIds, oldDeskId)
+                                tasksPerDesk.computeIfPresent(oldDeskId) { _, count ->
+                                    count - 1
+                                } == 0
                         ) {
-                            runOnTransitStartList.add { _ ->
-                                removeDesk(
-                                    deskId = oldDeskId,
-                                    exitReason = ExitReason.TASK_MOVED_FROM_DESK,
-                                    removeTasks = false,
-                                )
+                            val displayIdForOldDesk = repository.getDisplayForDesk(oldDeskId)
+                            val isOldDeskActive =
+                                oldDeskId == repository.getActiveDeskId(displayIdForOldDesk)
+                            if (isOldDeskActive) {
+                                emptiedActiveDeskIds.add(oldDeskId)
+                            } else {
+                                val runOnTransitStart =
+                                    performDesktopExitCleanUp(
+                                        wct = wct,
+                                        deskId = oldDeskId,
+                                        displayId = displayId,
+                                        userId = userId,
+                                        willExitDesktop = true,
+                                        removingLastTaskId = null,
+                                        forceRemoveDesk = true,
+                                        shouldEndUpAtHome = false,
+                                        skipWallpaperAndHomeOrdering = true,
+                                        exitReason = ExitReason.TASK_MOVED_FROM_DESK,
+                                        removeTasks = false,
+                                    )
+                                if (runOnTransitStart != null) {
+                                    runOnTransitStartList.add(runOnTransitStart)
+                                }
                             }
                         }
                     }
                     if (!isActiveDesk && globallyFocusedTask?.taskId in preservedTaskIds) {
                         focusedTaskRestoredToInactiveDesk = true
+                    }
+                }
+                // Once other tasks have been handled, take care of any active desks that were
+                // emptied by this restore transition.
+                emptiedActiveDeskIds.forEach { emptiedActiveDeskId ->
+                    // Search for a non-emptied desk after we've performed all other changes.
+                    val nonEmptiedDeskId =
+                        repository
+                            .getDeskIds(repository.getDisplayForDesk(emptiedActiveDeskId))
+                            .firstOrNull { tasksPerDesk[it] != 0 }
+                    // If one is found, activate it and remove the emptied desk; otherwise,
+                    // leave it alone.
+                    // TODO(b/495354558): In the event no non-emptied desk is found, we may want
+                    //  to return home rather than leave the empty desk active.
+                    if (nonEmptiedDeskId != null) {
+                        addDeskActivationChanges(
+                            deskId = nonEmptiedDeskId,
+                            wct = wct,
+                            userId = userId,
+                            enterReason = EnterReason.DISPLAY_CONNECT,
+                        )
+                        val runOnTransitStart =
+                            performDesktopExitCleanUp(
+                                wct = wct,
+                                deskId = emptiedActiveDeskId,
+                                displayId = displayId,
+                                userId = userId,
+                                willExitDesktop = true,
+                                removingLastTaskId = null,
+                                forceRemoveDesk = true,
+                                shouldEndUpAtHome = false,
+                                skipWallpaperAndHomeOrdering = true,
+                                exitReason = ExitReason.TASK_MOVED_FROM_DESK,
+                                removeTasks = false,
+                            )
+                        if (runOnTransitStart != null) {
+                            runOnTransitStartList.add(runOnTransitStart)
+                        }
                     }
                 }
 
@@ -3781,11 +3838,12 @@ class DesktopTasksController(
         skipWallpaperAndHomeOrdering: Boolean = false,
         skipUpdatingExitDesktopListener: Boolean = false,
         exitReason: ExitReason,
+        removeTasks: Boolean = true,
     ): RunOnTransitStart? {
         logV(
             "performDesktopExitCleanUp deskId=%d displayId=%d userId=%d willExitDesktop=%b " +
                 "removingLastTaskId=%d shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b " +
-                "skipUpdatingExitDesktopListener=%b exitReason=%s",
+                "skipUpdatingExitDesktopListener=%b exitReason=%s, removeTasks=%b",
             deskId,
             displayId,
             userId,
@@ -3795,6 +3853,7 @@ class DesktopTasksController(
             skipWallpaperAndHomeOrdering,
             skipUpdatingExitDesktopListener,
             exitReason,
+            removeTasks,
         )
         if (!willExitDesktop) return null
         if (
@@ -3834,6 +3893,7 @@ class DesktopTasksController(
                 userId = userId,
                 excludingTaskId = removingLastTaskId,
                 exitReason = exitReason,
+                removeTasks = removeTasks,
             )
         } else {
             addDeskDeactivationChanges(
@@ -6081,12 +6141,13 @@ class DesktopTasksController(
         if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue) return
         logV(
             "removeDesk deskId=%d from displayId=%d of userId=%d " +
-                "shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b",
+                "shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b, removeTasks=%b",
             deskId,
             displayId,
             userId,
             shouldEndUpAtHome,
             skipWallpaperAndHomeOrdering,
+            removeTasks,
         )
         val repository = userRepositories.getProfile(userId)
 
@@ -6104,6 +6165,7 @@ class DesktopTasksController(
                     shouldEndUpAtHome = shouldEndUpAtHome,
                     skipWallpaperAndHomeOrdering = skipWallpaperAndHomeOrdering,
                     exitReason = exitReason,
+                    removeTasks = removeTasks,
                 )
             } else {
                 addDeskRemovalChanges(
