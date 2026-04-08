@@ -18,6 +18,7 @@ package android.inputmethodservice;
 
 import android.annotation.AnyThread;
 import android.annotation.CallbackExecutor;
+import android.annotation.FlaggedApi;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,6 +32,7 @@ import android.view.inputmethod.CompletionInfo;
 import android.view.inputmethod.CorrectionInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.Flags;
 import android.view.inputmethod.HandwritingGesture;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputContentInfo;
@@ -177,6 +179,8 @@ final class RemoteInputConnection implements InputConnection {
         return result;
     }
 
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @AnyThread
     public CharSequence getSelectedText(int flags) {
         if (mCancellationGroup.isCanceled()) {
@@ -209,6 +213,8 @@ final class RemoteInputConnection implements InputConnection {
      * might be less than requested.  It could also be {@code null} when the editor or system could
      * not support this protocol.
      */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @AnyThread
     public SurroundingText getSurroundingText(
             @IntRange(from = 0) int beforeLength, @IntRange(from = 0) int afterLength, int flags) {
@@ -261,6 +267,8 @@ final class RemoteInputConnection implements InputConnection {
         return result;
     }
 
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @AnyThread
     public ExtractedText getExtractedText(ExtractedTextRequest request, int flags) {
         if (mCancellationGroup.isCanceled()) {
@@ -482,6 +490,8 @@ final class RemoteInputConnection implements InputConnection {
         mInvoker.requestTextBoundsInfo(bounds, executor, consumer);
     }
 
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @AnyThread
     public Handler getHandler() {
         // Nothing should happen when called from input method.

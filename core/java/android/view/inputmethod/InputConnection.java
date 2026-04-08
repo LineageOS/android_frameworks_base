@@ -19,6 +19,7 @@ package android.view.inputmethod;
 import static android.view.inputmethod.TextBoundsInfoResult.CODE_UNSUPPORTED;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -338,6 +339,8 @@ public interface InputConnection {
      * returned. May be either {@code 0} or {@link #GET_TEXT_WITH_STYLES}.
      * @return the text that is currently selected, if any, or {@code null} if no text is selected.
      */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     CharSequence getSelectedText(int flags);
 
     /**
@@ -463,6 +466,8 @@ public interface InputConnection {
      * longer valid of the editor can't comply with the request for
      * some reason.
      */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     ExtractedText getExtractedText(ExtractedTextRequest request, int flags);
 
     /**

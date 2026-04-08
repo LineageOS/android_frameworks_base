@@ -17,6 +17,7 @@
 package android.view.inputmethod;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.FlaggedApi;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -98,6 +99,8 @@ public class InputConnectionWrapper implements InputConnection {
      * {@inheritDoc}
      * @throws NullPointerException if the target is {@code null}.
      */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @Override
     public CharSequence getSelectedText(int flags) {
         return mTarget.getSelectedText(flags);
@@ -129,6 +132,8 @@ public class InputConnectionWrapper implements InputConnection {
      * {@inheritDoc}
      * @throws NullPointerException if the target is {@code null}.
      */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @Override
     public ExtractedText getExtractedText(ExtractedTextRequest request, int flags) {
         return mTarget.getExtractedText(request, flags);
@@ -381,6 +386,8 @@ public class InputConnectionWrapper implements InputConnection {
      * {@inheritDoc}
      * @throws NullPointerException if the target is {@code null}.
      */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ANNOTATE_NULLABLE_INPUT_CONNECTION_METHODS)
     @Override
     public Handler getHandler() {
         return mTarget.getHandler();
