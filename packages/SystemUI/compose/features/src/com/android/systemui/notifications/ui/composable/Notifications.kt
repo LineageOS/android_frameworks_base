@@ -63,6 +63,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
@@ -668,6 +669,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         .graphicsLayer {
                             alpha =
                                 (expansionFraction / EXPANSION_FOR_MAX_SCRIM_ALPHA).coerceAtMost(1f)
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
                         }
                         // The background color that makes the surface behind Notifications.
                         .thenIf(shouldDrawScrimBackground) {
