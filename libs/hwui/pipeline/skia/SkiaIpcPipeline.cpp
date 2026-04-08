@@ -85,6 +85,8 @@ void SkiaIpcPipeline::setSurfaceControl(const sp<SurfaceControl>& surfaceControl
                                         mOoprClient->getDefaultRenderResourceToken())
                 .setRenderCommandBuffer(surfaceControl,
                                         mIPCRecordingCanvas->getRenderCommandBufferProducer())
+                .setFlags(surfaceControl, layer_state_t::eEnableBackpressure,
+                                        layer_state_t::eEnableBackpressure)
                 .apply();
     }
     mSurfaceControl = surfaceControl;
