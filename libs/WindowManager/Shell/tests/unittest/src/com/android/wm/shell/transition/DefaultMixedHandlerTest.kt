@@ -51,6 +51,8 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler
 import com.android.wm.shell.pip.PipTransitionController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.recents.RecentsTransitionHandler
+import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
+import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.splitscreen.StageCoordinator
 import com.android.wm.shell.sysui.ShellInit
@@ -440,6 +442,32 @@ class DefaultMixedHandlerTest : ShellTestCase() {
                 eq(change.taskInfo!!),
                 any(),
             )
+    }
+
+    @Test
+    fun test_requestSplitToPip_ignoreVisible() {
+        val runningTask = createRunningTask(100)
+        val request =
+            TransitionRequestInfo(android.view.WindowManager.TRANSIT_PIP, runningTask, null)
+        val stageCoordinator = splitScreenController.transitionHandler as StageCoordinator
+
+        // Case 1: Split is active, task is in split but not "visible" (e.g. split in background)
+        stageCoordinator.stub {
+            on { isSplitActive } doReturn true
+            on { isTaskOnSplitDisplay(runningTask) } doReturn true
+            on { getSplitPositionIgnoreVisible(runningTask.taskId) } doReturn
+                SPLIT_POSITION_TOP_OR_LEFT
+        }
+
+        assertThat(mixedHandler.isSplitToPip(request)).isTrue()
+
+        // Case 2: Split is active, task is NOT in split even ignoring visibility
+        stageCoordinator.stub {
+            on { getSplitPositionIgnoreVisible(runningTask.taskId) } doReturn
+                SPLIT_POSITION_UNDEFINED
+        }
+
+        assertThat(mixedHandler.isSplitToPip(request)).isFalse()
     }
 
     private fun createTransitionRequestInfo(

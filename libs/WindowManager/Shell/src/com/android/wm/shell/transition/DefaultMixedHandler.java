@@ -671,7 +671,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         return null;
     }
 
-    private boolean isSplitToPip(@NonNull TransitionRequestInfo request) {
+    @VisibleForTesting
+    boolean isSplitToPip(@NonNull TransitionRequestInfo request) {
         if (mSplitHandler == null) {
             return false;
         }
