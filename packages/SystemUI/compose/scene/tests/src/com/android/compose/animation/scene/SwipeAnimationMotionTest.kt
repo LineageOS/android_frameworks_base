@@ -18,6 +18,7 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.MotionTest
 import android.platform.test.flag.junit.FlagsParameterization
 import android.platform.test.flag.junit.SetFlagsRule
@@ -54,6 +55,7 @@ import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT
+import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
 import com.android.systemui.Flags.stlFlingAnimationConsumeOvershoot
 import org.junit.Rule
 import org.junit.Test
@@ -80,6 +82,7 @@ import platform.test.screenshot.PathElementNoContext
 
 @MotionTest
 @RunWith(ParameterizedAndroidJunit4::class)
+@EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
 class SwipeAnimationMotionTest(flags: FlagsParameterization) {
 
     companion object {

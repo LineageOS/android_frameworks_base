@@ -45,9 +45,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
 import com.google.common.truth.Truth.assertThat
 import kotlin.properties.Delegates
 import kotlinx.coroutines.test.runTest
@@ -381,5 +383,18 @@ class OffsetOverscrollEffectTest {
             )
             // The remaining offset was not consumed to overscroll given that the source is a fling.
             .isEqualTo(Offset(0f, 15f))
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun applyToFling_zeroVelocityOnly_invokesPerformFling() = runTest {
+        val effect = OffsetOverscrollEffect(animationScope = this, animationSpec = spring())
+
+        var performFlingInvoked = false
+        effect.applyToFling(Velocity.Zero) {
+            performFlingInvoked = true
+            Velocity.Zero
+        }
+        assertThat(performFlingInvoked).isTrue()
     }
 }

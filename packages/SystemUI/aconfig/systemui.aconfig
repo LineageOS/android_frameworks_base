@@ -1828,6 +1828,16 @@ flag {
 }
 
 flag {
+    name: "stl_fling_delegate_use_target_content"
+    namespace: "systemui"
+    description: "Use the commited target content as a signal to select the overscroll delegate"
+    bug: "457159797"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "stl_user_action_gesture"
     namespace: "systemui"
     description: "Enables internal support for the UserActionGesture interface in STL"
