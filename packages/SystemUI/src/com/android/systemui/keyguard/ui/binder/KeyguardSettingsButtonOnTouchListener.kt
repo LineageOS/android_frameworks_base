@@ -20,11 +20,14 @@ import android.graphics.PointF
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.common.ui.view.rawDistanceFrom
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSettingsMenuViewModel
+import com.android.systemui.plugins.FalsingManager
 
 class KeyguardSettingsButtonOnTouchListener(
     private val viewModel: KeyguardSettingsMenuViewModel,
+    private val falsingInteractor: FalsingInteractor,
 ) : View.OnTouchListener {
 
     private val downPositionDisplayCoords = PointF()
@@ -45,7 +48,7 @@ class KeyguardSettingsButtonOnTouchListener(
                     )
                 val isClick = distanceMoved < ViewConfiguration.getTouchSlop()
                 viewModel.onTouchGestureEnded(isClick)
-                if (isClick) {
+                if (isClick && !falsingInteractor.isFalseTap(FalsingManager.LOW_PENALTY)) {
                     view.performClick()
                 }
             }
