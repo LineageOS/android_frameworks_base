@@ -38,9 +38,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
 /** View model for the IME indicator chip in the status bar. */
@@ -65,14 +62,14 @@ constructor(
             // with StatusBar popups (NotificationsShade, QuickSettingsShade, QuickActions popups),
             // it needs to be hidden upon showing another popup.
             snapshotFlow {
-                sceneInteractor.transitionState.currentOverlays.isNotEmpty() ||
-                quickActionsInteractor.activePanel?.chipId != null
-            }
-            .collect { anotherOverlayIsActive ->
-                if (anotherOverlayIsActive) {
-                    imeIndicatorChipInteractor.hideInputMethodPicker(displayId)
+                    sceneInteractor.transitionState.currentOverlays.isNotEmpty() ||
+                        quickActionsInteractor.activePanel?.chipId != null
                 }
-            }
+                .collect { anotherOverlayIsActive ->
+                    if (anotherOverlayIsActive) {
+                        imeIndicatorChipInteractor.hideInputMethodPicker(displayId)
+                    }
+                }
         }
     }
 
