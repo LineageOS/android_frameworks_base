@@ -408,7 +408,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.service.personalcontext.Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testSetPersonalContextModeEnabled_permissionsDenied_throwsSecurityException() {
         mFakePermissionEnforcer.revoke(Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE);
 
@@ -505,7 +505,10 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    @EnableFlags({
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL
+    })
     public void testRegisterInsightSurfaceClient_permissionsDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
 
@@ -786,7 +789,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.service.personalcontext.Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testPublishInsight_permissionDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
         doAnswer(invocation -> {
