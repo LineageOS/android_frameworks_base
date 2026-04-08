@@ -9,6 +9,16 @@ package {
 }
 
 java_library_host {
+    name: "protologtool-protos",
+    static_libs: [
+        "perfetto_trace-full",
+    ],
+    // Jarjar rules to rewrite Protobuf paths to avoid conflicts with the version
+    // embedded in lint-classpath used in protologtool-lib.
+    jarjar_rules: "jarjar-rules-protobuf.txt",
+}
+
+java_library_host {
     name: "protologtool-lib",
     srcs: [
         "src/com/android/protolog/tool/**/*.kt",
@@ -17,9 +27,8 @@ java_library_host {
         "javaparser",
         "jsonlib",
         "lint-classpath",
-        "perfetto_trace-full",
-        "platformprotos",
         "protolog-common-lib",
+        "protologtool-protos",
     ],
 }
 
