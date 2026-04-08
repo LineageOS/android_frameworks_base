@@ -45,7 +45,8 @@
     <string name="keyguard_accessibility_password" msgid="3524161948484801450">"기기 비밀번호"</string>
     <string name="keyguard_accessibility_sim_pin_area" msgid="6272116591533888062">"SIM PIN 영역"</string>
     <string name="keyguard_accessibility_sim_puk_area" msgid="5537294043180237374">"SIM PUK 영역"</string>
-    <string name="keyguard_accessibility_pin_delete_long_click" msgid="1530074796041838525">"길게 눌러 모두 삭제"</string>
+    <string name="keyguard_accessibility_pin_delete_click" msgid="5386736766627245892">"마지막 숫자 삭제"</string>
+    <string name="keyguard_accessibility_pin_delete_long_click" msgid="1844820199574548644">"길게 눌러 모두 삭제"</string>
     <string name="keyboardview_keycode_delete" msgid="8489719929424895174">"삭제"</string>
     <string name="disable_carrier_button_text" msgid="7153361131709275746">"eSIM 사용 중지"</string>
     <string name="error_disable_esim_title" msgid="3802652622784813119">"eSIM을 사용 중지할 수 없음"</string>
