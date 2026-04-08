@@ -24,6 +24,7 @@ import android.content.om.OverlayIdentifier;
 import android.content.om.OverlayInfo;
 import android.content.om.OverlayManagerTransaction;
 import android.content.res.Resources;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Pair;
 import android.util.Slog;
@@ -338,12 +339,17 @@ public class ThemeOverlayHelper {
     private void assignColorsToOverlay(FabricatedOverlay overlay,
             List<Pair<String, DynamicColor>> colors, ColorScheme lightColorScheme,
             ColorScheme darkColorScheme) {
-        for (Pair<String, DynamicColor> p : colors) {
-            String prefix = "android:color/system_" + p.first;
-            overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
-                    p.second.getArgb(lightColorScheme.getMaterialScheme()), null);
-            overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                    p.second.getArgb(darkColorScheme.getMaterialScheme()), null);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: assignColorsToOverlay");
+        try {
+            for (Pair<String, DynamicColor> p : colors) {
+                String prefix = "android:color/system_" + p.first;
+                overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
+                        p.second.getArgb(lightColorScheme.getMaterialScheme()), null);
+                overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
+                        p.second.getArgb(darkColorScheme.getMaterialScheme()), null);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 

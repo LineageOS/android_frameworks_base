@@ -33,6 +33,7 @@ import android.content.theming.ThemeSettings;
 import android.content.theming.ThemeSettingsField;
 import android.content.theming.ThemeStyle;
 import android.graphics.Color;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -315,38 +316,43 @@ public class ThemeSettingsManager {
 
     private ThemeSettings buildSettingsFromConfig(Pair<Integer, String> config,
             @UserIdInt int userId) {
-        @ThemeStyle.Type int style = config.first;
-        String colorSourceString = config.second;
-        List<Color> seedColors = new ArrayList<>();
-        String colorSource;
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: buildSettingsFromConfig");
+        try {
+            @ThemeStyle.Type int style = config.first;
+            String colorSourceString = config.second;
+            List<Color> seedColors = new ArrayList<>();
+            String colorSource;
 
-        if (colorSourceString.equals(VALUE_HOME_WALLPAPER)) {
-            List<Integer> wallpaperSeeds = mWallpaperManager.getSeedColors(
-                    mWallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM, userId),
-                    true);
-            if (wallpaperSeeds.isEmpty()) {
-                Slog.i(TAG, "User's " + userId + " Wallpaper colors not yet available. "
-                        + "Using fallback palette for HOME_WALLPAPER source.");
-                seedColors.addAll(mConfig.hardcodedFallback().seedColors());
-            } else {
-                for (int seed : wallpaperSeeds) {
-                    seedColors.add(Color.valueOf(seed));
+            if (colorSourceString.equals(VALUE_HOME_WALLPAPER)) {
+                List<Integer> wallpaperSeeds = mWallpaperManager.getSeedColors(
+                        mWallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM, userId),
+                        true);
+                if (wallpaperSeeds.isEmpty()) {
+                    Slog.i(TAG, "User's " + userId + " Wallpaper colors not yet available. "
+                            + "Using fallback palette for HOME_WALLPAPER source.");
+                    seedColors.addAll(mConfig.hardcodedFallback().seedColors());
+                } else {
+                    for (int seed : wallpaperSeeds) {
+                        seedColors.add(Color.valueOf(seed));
+                    }
                 }
+                colorSource = VALUE_HOME_WALLPAPER;
+            } else {
+                String[] colorStrings = colorSourceString.split(",");
+                for (String colorStr : colorStrings) {
+                    seedColors.add(Color.valueOf(Color.parseColor(colorStr.trim())));
+                }
+                colorSource = VALUE_PRESET;
             }
-            colorSource = VALUE_HOME_WALLPAPER;
-        } else {
-            String[] colorStrings = colorSourceString.split(",");
-            for (String colorStr : colorStrings) {
-                seedColors.add(Color.valueOf(Color.parseColor(colorStr.trim())));
-            }
-            colorSource = VALUE_PRESET;
-        }
 
-        return new ThemeSettings.Builder()
-                .setThemeStyle(style)
-                .setColorSource(colorSource)
-                .setSeedColors(seedColors)
-                .build();
+            return new ThemeSettings.Builder()
+                    .setThemeStyle(style)
+                    .setColorSource(colorSource)
+                    .setSeedColors(seedColors)
+                    .build();
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     private static <T, J> T parseAndValidate(@NonNull JSONObject json, @NonNull String key,

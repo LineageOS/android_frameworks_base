@@ -29,6 +29,7 @@ import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.Slog;
@@ -141,18 +142,23 @@ public class ThemeEventObserver {
     // Event Handlers
 
     private void handleOverlayChanged(Intent intent) {
-        final Uri data = intent.getData();
-        if (data == null) return;
-        final String changedPackage = data.getSchemeSpecificPart();
-        if ("android".equals(changedPackage)) {
-            final int userId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: onOverlayChanged");
+        try {
+            final Uri data = intent.getData();
+            if (data == null) return;
+            final String changedPackage = data.getSchemeSpecificPart();
+            if ("android".equals(changedPackage)) {
+                final int userId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
 
-            if (userId == UserHandle.USER_NULL || !mEnvironment.isManagedUser(userId)) {
-                return;
+                if (userId == UserHandle.USER_NULL || !mEnvironment.isManagedUser(userId)) {
+                    return;
+                }
+
+                Slog.i(TAG, "Theme overlays successfully applied for user " + userId);
+                mDispatcher.notifyThemeChanged(userId);
             }
-
-            Slog.i(TAG, "Theme overlays successfully applied for user " + userId);
-            mDispatcher.notifyThemeChanged(userId);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
@@ -213,11 +219,17 @@ public class ThemeEventObserver {
     };
 
     void handleThemeCustomizationChanged(int userId) {
-        if (mEnvironment.shouldIgnoreEventForUser(userId, "onThemeSettingsChanged")) {
-            return;
-        }
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER,
+                "ThemeManager: onThemeCustomizationChanged");
+        try {
+            if (mEnvironment.shouldIgnoreEventForUser(userId, "onThemeSettingsChanged")) {
+                return;
+            }
 
-        Slog.d(TAG, "User: " + userId + " updated Secure Setting directly");
-        mDispatcher.onThemeSettingsChanged(userId);
+            Slog.d(TAG, "User: " + userId + " updated Secure Setting directly");
+            mDispatcher.onThemeSettingsChanged(userId);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 }

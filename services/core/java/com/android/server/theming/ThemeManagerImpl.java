@@ -33,6 +33,7 @@ import android.graphics.Color;
 import android.os.FabricatedOverlayInternal;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -171,13 +172,18 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      */
     @Override
     public ThemeInfo getUserThemeInfo(int userId) {
-        if (mEnvironment.shouldIgnoreEventForUser(userId, "getUserThemeInfo")) return null;
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: getUserThemeInfo");
+        try {
+            if (mEnvironment.shouldIgnoreEventForUser(userId, "getUserThemeInfo")) return null;
 
-        ThemeState state = mStateManager.getState(userId).getCurrentState();
-        List<Color> colors = state.seedColors().stream().map(Color::valueOf).toList();
-        return new ThemeInfo(colors, state.style(), state.contrast(),
-                mEnvironment.getConfig().specVersion().name(),
-                mEnvironment.getConfig().platform().name());
+            ThemeState state = mStateManager.getState(userId).getCurrentState();
+            List<Color> colors = state.seedColors().stream().map(Color::valueOf).toList();
+            return new ThemeInfo(colors, state.style(), state.contrast(),
+                    mEnvironment.getConfig().specVersion().name(),
+                    mEnvironment.getConfig().platform().name());
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     /**
@@ -303,11 +309,16 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      */
     @Override
     public ThemeSettings getThemeSettings(@UserIdInt int userId) {
-        if (mEnvironment.shouldIgnoreEventForUser(userId, "getThemeSettings")) return null;
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: getThemeSettings");
+        try {
+            if (mEnvironment.shouldIgnoreEventForUser(userId, "getThemeSettings")) return null;
 
-        return mThemeSettingsManager.getSettings(userId,
-                mContext.createContextAsUser(UserHandle.of(userId),
-                        Context.CONTEXT_IGNORE_SECURITY).getContentResolver());
+            return mThemeSettingsManager.getSettings(userId,
+                    mContext.createContextAsUser(UserHandle.of(userId),
+                            Context.CONTEXT_IGNORE_SECURITY).getContentResolver());
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     /**

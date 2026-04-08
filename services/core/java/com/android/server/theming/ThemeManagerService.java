@@ -24,6 +24,7 @@ import android.annotation.RequiresPermission;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.SystemProperties;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Slog;
 
@@ -105,27 +106,38 @@ public class ThemeManagerService extends SystemService {
 
     @Override
     public void onStart() {
-        publishLocalService(ThemeManagerInternal.class, mImpl);
-        publishBinderService(Context.THEME_SERVICE, mPublic.asBinder());
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: onStart");
+        try {
+            publishLocalService(ThemeManagerInternal.class, mImpl);
+            publishBinderService(Context.THEME_SERVICE, mPublic.asBinder());
 
-        mInitializationObserver.onStart();
+            mInitializationObserver.onStart();
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     @Override
     @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
     public void onBootPhase(@BootPhase int phase) {
-        if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
-            Slog.d(TAG, "Booth Phase SystemServices Ready: Wiring Components and Listeners.");
-            KeyguardManager keyGuardManager = getContext().getSystemService(KeyguardManager.class);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: onBootPhase_" + phase);
+        try {
+            if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+                Slog.d(TAG, "Booth Phase SystemServices Ready: Wiring Components and Listeners.");
+                KeyguardManager keyGuardManager = getContext().getSystemService(
+                        KeyguardManager.class);
 
-            mEnvironment.onServicesReady(keyGuardManager);
-            mStateManager.onServicesReady();
-            mEventObserver.onServicesReady(mThemeWallpaperManager);
+                mEnvironment.onServicesReady(keyGuardManager);
+                mStateManager.onServicesReady();
+                mEventObserver.onServicesReady(mThemeWallpaperManager);
 
-            mInitializationObserver.registerListeners();
+                mInitializationObserver.registerListeners();
+            }
+
+            mInitializationObserver.onBootPhase(phase);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
-
-        mInitializationObserver.onBootPhase(phase);
     }
 
     /**
@@ -147,16 +159,26 @@ public class ThemeManagerService extends SystemService {
 
     @Override
     public void onUserStarting(@NonNull TargetUser user) {
-        // Only process users immediately if the initialization sequence has finished.
-        if (!mEnvironment.isBooting()) {
-            mUserLifecycle.onUserStarting(user);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: onUserStarting");
+        try {
+            // Only process users immediately if the initialization sequence has finished.
+            if (!mEnvironment.isBooting()) {
+                mUserLifecycle.onUserStarting(user);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
     @Override
     public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
-        if (!mEnvironment.isBooting()) {
-            mUserLifecycle.onUserSwitching(from, to);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: onUserSwitching");
+        try {
+            if (!mEnvironment.isBooting()) {
+                mUserLifecycle.onUserSwitching(from, to);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
