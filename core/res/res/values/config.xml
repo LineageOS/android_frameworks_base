@@ -7978,12 +7978,6 @@
     <!-- Whether to force color fade. -->
     <bool name="config_forceColorFade">false</bool>
 
-    <!-- The locale languages that force camera shutter sound-->
-    <string-array name="config_cameraSoundForcedLanguage" translatable="false">
-        <item>ja</item>
-        <item>ko</item>
-    </string-array>
-
     <!-- location button service components -->
     <string name="config_locationButtonRenderService" translatable="false">com.android.systemui/.locationbutton.LocationButtonRenderService</string>
 
