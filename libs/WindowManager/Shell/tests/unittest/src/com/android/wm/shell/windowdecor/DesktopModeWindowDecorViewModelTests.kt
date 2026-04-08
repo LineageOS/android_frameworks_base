@@ -397,6 +397,22 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER)
+    fun testOnSwipeFromTop_notifiesOnlyDecorsInDisplay() {
+        val task1 = createTask(windowingMode = WINDOWING_MODE_FREEFORM, displayId = 1)
+        val decoration1 = setUpMockDecorationForTask(task1)
+        onTaskOpening(task1)
+        val task2 = createTask(windowingMode = WINDOWING_MODE_FREEFORM, displayId = 2)
+        val decoration2 = setUpMockDecorationForTask(task2)
+        onTaskOpening(task2)
+
+        desktopModeOnInsetsChangedListener.onSwipeFromTop(2 /* displayId */)
+
+        verify(decoration1, never()).onSwipeFromTop()
+        verify(decoration2).onSwipeFromTop()
+    }
+
+    @Test
     fun testKeyguardState_notifiesAllDecors() {
         val decoration1 = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
         val decoration2 = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)

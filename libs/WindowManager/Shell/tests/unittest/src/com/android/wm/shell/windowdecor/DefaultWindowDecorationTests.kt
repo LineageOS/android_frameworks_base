@@ -52,6 +52,7 @@ import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.addInsetsSource
 import com.android.wm.shell.windowdecor.caption.CaptionController
+import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
 import kotlinx.coroutines.cancel
@@ -503,6 +504,43 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         )
 
         verify(mockTransaction).setCornerRadius(any(), eq(customRadius))
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
+    )
+    fun isCaptionVisible_fullscreen_onSwipe_returnsTrueWithTimeout() {
+        val task = createFullscreenTask().apply { isVisible = true }
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        testScope.testScheduler.runCurrent()
+
+        // Initially hidden
+        assertFalse((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
+
+        // Swipe from top
+        decoration.onSwipeFromTop()
+        testScope.testScheduler.runCurrent()
+
+        // Visible after swipe
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
+
+        // Advance time by the timeout + 50ms buffer
+        testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS + 50)
+        testScope.testScheduler.runCurrent()
+        assertFalse((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
     }
 
     private fun setUpWindowDecoration(

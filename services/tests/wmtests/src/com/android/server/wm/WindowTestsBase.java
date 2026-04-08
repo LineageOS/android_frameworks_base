@@ -1024,6 +1024,10 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             public void setImeInputTargetRequestedVisibility(boolean visible,
                     @NonNull ImeTracker.Token statsToken) {
             }
+
+            @Override
+            public void onSwipeFromTop(int displayId) {
+            }
         };
     }
 

@@ -2245,6 +2245,18 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 }
             }
         }
+
+        @Override
+        public void onSwipeFromTop(int displayId) {
+            if (!com.android.window.flags.Flags.enableSwipeDownToShowFullscreenHeader()) {
+                return;
+            }
+            forAllWindowDecorations(decor -> {
+                if (decor.getTaskInfo().displayId == displayId) {
+                    decor.onSwipeFromTop();
+                }
+            });
+        }
     }
 
     @VisibleForTesting

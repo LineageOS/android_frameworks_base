@@ -31,6 +31,7 @@ import android.view.View.OnGenericMotionListener
 import android.view.View.OnLongClickListener
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
+import com.android.window.flags.Flags
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.windowdecor.common.ExclusionRegionListener
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.DragEventListener
@@ -562,6 +563,13 @@ private constructor(
     /** Updates the window decoration on status bar hover changed. */
     fun onStatusBarHoverChanged() {
         defaultWindowDecor?.onStatusBarHoverChanged()
+    }
+
+    /** Updates the window decoration on swipe-from-top gesture. */
+    fun onSwipeFromTop() {
+        if (Flags.enableSwipeDownToShowFullscreenHeader()) {
+            defaultWindowDecor?.onSwipeFromTop()
+        }
     }
 
     /** Updates the window decoration on caption hover changes. */

@@ -30,6 +30,7 @@ import android.view.View.OnLongClickListener
 import android.view.WindowInsets
 import android.window.TaskSnapshot
 import android.window.WindowContainerTransaction
+import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
@@ -85,11 +86,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -184,8 +190,24 @@ class FullscreenHeaderController(
 
     private val isStatusBarHovered: MutableStateFlow<Boolean> =
         MutableStateFlow(statusBarHoverResolver(taskInfo.displayId))
+
+    private val swipeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val visibleByTransientSwipe: StateFlow<Boolean> =
+        swipeEvents
+            .flatMapLatest {
+                flow {
+                    emit(true)
+                    delay(AUTO_HIDE_TIMEOUT_MS)
+                    emit(false)
+                }
+            }
+            .stateIn(mainScope, SharingStarted.Eagerly, false)
+
     private val isCaptionHovered: MutableStateFlow<Boolean> = MutableStateFlow(isHovered())
-    private val shouldShowCaptionState: StateFlow<Boolean> =
+
+    private val isHoveredState: StateFlow<Boolean> =
         combine(isStatusBarHovered, isCaptionHovered) { statusBar, caption -> statusBar || caption }
             .debounce(HEADER_GESTURE_DELAY_MS)
             .stateIn(
@@ -193,14 +215,26 @@ class FullscreenHeaderController(
                 started = SharingStarted.Eagerly,
                 initialValue = isStatusBarHovered.value || isCaptionHovered.value,
             )
+
+    private val shouldShowCaptionFlow: StateFlow<Boolean> =
+        combine(isHoveredState, visibleByTransientSwipe) { hovered, swipe ->
+                hovered || (Flags.enableSwipeDownToShowFullscreenHeader() && swipe)
+            }
+            .distinctUntilChanged()
+            .stateIn(
+                scope = mainScope,
+                started = SharingStarted.Eagerly,
+                initialValue =
+                    isHoveredState.value ||
+                        (Flags.enableSwipeDownToShowFullscreenHeader() &&
+                            visibleByTransientSwipe.value),
+            )
+
     val shouldShowCaption: Boolean
-        get() = shouldShowCaptionState.value
+        get() = shouldShowCaptionFlow.value
 
     init {
-        mainScope.launch {
-            // Collect from the StateFlow itself so the update is already reflected in .value
-            shouldShowCaptionState.collect { onCaptionVisibilityChangedListener() }
-        }
+        mainScope.launch { shouldShowCaptionFlow.collect { onCaptionVisibilityChangedListener() } }
     }
 
     override fun relayout(
@@ -677,6 +711,11 @@ class FullscreenHeaderController(
         isCaptionHovered.value = isHovered()
     }
 
+    /** Called when a swipe from the top of the screen is detected. */
+    fun onSwipeFromTop() {
+        swipeEvents.tryEmit(Unit)
+    }
+
     override fun close(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean {
         loadAppInfoJob?.cancel()
         closeHandleMenu()
@@ -696,5 +735,10 @@ class FullscreenHeaderController(
         // MOUSE_GESTURE_DELAY_MS from DisplayPolicy.java
         const val HEADER_GESTURE_DELAY_MS: Long = 500L
         // LINT.ThenChange(//frameworks/base/services/core/java/com/android/server/wm/DisplayPolicy.java)
+
+        // LINT.IfChange
+        // AUTO_HIDE_TIMEOUT_MS from AutoHideControllerImpl.java
+        @VisibleForTesting const val AUTO_HIDE_TIMEOUT_MS = 2250L
+        // LINT.ThenChange(//frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/AutoHideControllerImpl.java)
     }
 }

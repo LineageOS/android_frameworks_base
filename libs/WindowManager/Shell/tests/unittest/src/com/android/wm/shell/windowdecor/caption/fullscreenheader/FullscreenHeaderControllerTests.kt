@@ -268,6 +268,37 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertTrue(onCaptionVisibilityChangedCalled)
     }
 
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
+    )
+    fun shouldShowCaption_onSwipeDown_returnsTrueWithTimeout() = runTest {
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(taskInfo, statusBarHoverResolver = { false })
+
+        // Ensure flow collectors are started before emitting events
+        testScope.testScheduler.runCurrent()
+
+        // Initially hidden
+        assertFalse(controller.shouldShowCaption)
+
+        // Swipe from top
+        controller.onSwipeFromTop()
+        testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS - 50)
+        testScope.testScheduler.runCurrent()
+
+        // Visible after swipe
+        assertTrue(controller.shouldShowCaption)
+
+        // Advance time by the timeout + 50ms buffer
+        testScope.testScheduler.advanceTimeBy(100)
+        testScope.testScheduler.runCurrent()
+        assertFalse(controller.shouldShowCaption)
+    }
+
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },

@@ -516,6 +516,11 @@ public class DisplayPolicy {
                         @Override
                         public void onSwipeFromTop() {
                             synchronized (mLock) {
+                                if (com.android.window.flags.Flags
+                                        .enableSwipeDownToShowFullscreenHeader()
+                                        && mDisplayContent.mRemoteInsetsControlTarget != null) {
+                                    mDisplayContent.mRemoteInsetsControlTarget.onSwipeFromTop();
+                                }
                                 requestTransientBars(mTopGestureHost,
                                         getControllableInsets(mTopGestureHost).top > 0);
                             }
