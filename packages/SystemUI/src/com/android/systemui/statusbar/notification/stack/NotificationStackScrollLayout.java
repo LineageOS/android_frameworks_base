@@ -2758,8 +2758,8 @@ public class NotificationStackScrollLayout
     }
 
     private int getScrollRange() {
-        // TODO(b/360091533) Disable the usages of #getScrollRange() with SceneContainer enabled,
-        // because NSSL shouldn't control its own scrolling.
+        // NSSL does not control its own scrolling when SceneContainer is enabled.
+        // See b/360091533 for context.
         if (SceneContainerFlag.isEnabled()) {
             return 0;
         }
