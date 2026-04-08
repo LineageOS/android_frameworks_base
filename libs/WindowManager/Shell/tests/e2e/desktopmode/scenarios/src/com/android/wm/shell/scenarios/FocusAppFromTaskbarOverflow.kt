@@ -20,7 +20,6 @@ import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.device.apphelpers.BrowserAppHelper
 import android.tools.device.apphelpers.CalculatorAppHelper
-import android.tools.device.apphelpers.CameraAppHelper
 import android.tools.device.apphelpers.ClockAppHelper
 import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -45,30 +44,37 @@ abstract class FocusAppFromTaskbarOverflow(val rotation: Rotation = Rotation.ROT
     private val browserAppHelper = BrowserAppHelper(instrumentation)
     private val browserApp = DesktopModeAppHelper(browserAppHelper)
 
+    // Keep this to a max of 4 apps as there's a limit to number of open apps, which will get
+    // minimized once more are opened, and might alter the tasks recency ordering. All these 4 apps
+    // would be put inside overflow group
     private val firstApp = DesktopModeAppHelper(CalculatorAppHelper(instrumentation))
     private val secondApp = DesktopModeAppHelper(ClockAppHelper())
     private val thirdApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
     private val fourthApp = DesktopModeAppHelper(MessagingAppHelper(instrumentation))
-    private val fifthApp = DesktopModeAppHelper(CameraAppHelper(instrumentation))
 
     @Before
     fun setup() {
         browserAppHelper.launchViaIntent(wmHelper)
         browserAppHelper.closePopupsIfNeeded(device)
         browserApp.enterDesktopMode(wmHelper, device)
-        tapl.limitMaxNumberOfTaskbarIcons(8)
         tapl.showTaskbarIfHidden()
+
+        // Sets limit to exactly the number of default pinned app icons + 3.
+        // 3 refers to: All-apps icon + divider + icon to show overflow tasks.
+        // This ensures existing pinned apps are kept and all apps launched will be grouped inside
+        // taskbar_overflow_view.
+        val currentCount = tapl.launchedAppState.taskbar.iconNames.size
+        tapl.limitMaxNumberOfTaskbarIcons(currentCount + 3)
 
         firstApp.launchViaIntent(wmHelper)
         secondApp.launchViaIntent(wmHelper)
         thirdApp.launchViaIntent(wmHelper)
         fourthApp.launchViaIntent(wmHelper)
-        fifthApp.launchViaIntent(wmHelper)
     }
 
     @Test
     open fun focusAppFromTaskbarOverflow() {
-        tapl.launchedAppState.taskbar.launchTaskFromTaskbarOverflowByRecencyIndex(3) // Recency index: fourthApp = 0, thirdApp = 1, secondApp = 2, firstApp = 3
+        tapl.launchedAppState.taskbar.launchTaskFromTaskbarOverflowByRecencyIndex(0)
         tapl.launchedAppState.assertAppInDesktop(firstApp.packageName)
     }
 
@@ -79,7 +85,6 @@ abstract class FocusAppFromTaskbarOverflow(val rotation: Rotation = Rotation.ROT
         secondApp.exit(wmHelper)
         thirdApp.exit(wmHelper)
         fourthApp.exit(wmHelper)
-        fifthApp.exit(wmHelper)
 
         tapl.limitMaxNumberOfTaskbarIcons(-1)
     }
