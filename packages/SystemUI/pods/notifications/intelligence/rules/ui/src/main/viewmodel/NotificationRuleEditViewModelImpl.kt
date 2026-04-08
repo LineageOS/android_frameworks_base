@@ -41,6 +41,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.Notification
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -179,7 +180,7 @@ constructor(
         }
     }
 
-    override suspend fun fetchInstalledApps(context: Context): List<AppModel> {
+    override suspend fun fetchInstalledApps(context: Context): InstalledAppsModel {
         return installedAppsInteractor.fetchInstalledApps(context)
     }
 

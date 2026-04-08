@@ -80,6 +80,7 @@ constructor(
                                 packageName = it.`package`,
                                 userId = currentUser.id,
                                 packageManager = packageManager,
+                                logger = logger,
                             ),
                     )
                 }

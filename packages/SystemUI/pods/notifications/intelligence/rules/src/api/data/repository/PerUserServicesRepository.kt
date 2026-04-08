@@ -20,6 +20,7 @@ import android.app.NotificationManager
 import android.app.people.IPeopleManager
 import android.content.ContentResolver
 import android.content.Context
+import android.os.UserManager
 
 /**
  * A repository that will update service references anytime the user changes.
@@ -36,4 +37,5 @@ interface PerUserServicesRepository {
     val contentResolver: ContentResolver
     val notificationManager: NotificationManager?
     val peopleManager: IPeopleManager?
+    val userManager: UserManager?
 }

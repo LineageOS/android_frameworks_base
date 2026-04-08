@@ -73,7 +73,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     @Before
     fun setUp() {
         kosmos.fakeContactsRepository.contacts = listOf(FAKE_CONTACT_1, FAKE_CONTACT_2)
-        kosmos.fakeInstalledAppsRepository.installedApps = listOf(FAKE_APP)
+        kosmos.fakeInstalledAppsRepository.installedPersonalApps = listOf(FAKE_APP)
         kosmos.fakeConversationPartnersRepository.conversationPartners =
             listOf(FAKE_CONVERSATION_PARTNER_1, FAKE_CONVERSATION_PARTNER_2)
 
@@ -461,6 +461,36 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(result).hasSize(1)
             assertThat(result[0].filter).isNotNull()
             assertThat(result[0].filter!!.includedApps!!.apps).containsExactly(FAKE_APP)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_includedApps_multipleAppsForSameUid() =
+        kosmos.runTest {
+            val app1 = AppModel(uid = FAKE_APP_UID, label = "app label", packageName = "app.name")
+            val app2 =
+                AppModel(uid = FAKE_APP_UID, label = "app label 2", packageName = "app.name.2")
+            fakeInstalledAppsRepository.installedPersonalApps = listOf(app1, app2)
+
+            val filter =
+                NotificationRule.Filter.Builder()
+                    .apply { addIncludedPackageUid(FAKE_APP_UID) }
+                    .build()
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT).build(),
+                    )
+                    .addFilter(filter)
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].filter).isNotNull()
+            assertThat(result[0].filter!!.includedApps!!.apps).containsExactly(app1, app2)
         }
 
     @Test

@@ -129,8 +129,8 @@ class ConversationPartnersRepositoryTest : SysuiTestCase() {
 
             assertThat(result).hasSize(1)
             assertThat(result[0].displayLabel).isEqualTo("Eevee")
-            assertThat(result[0].app.packageName).isEqualTo(packageName)
-            assertThat(result[0].app.label).isEqualTo("App 1")
+            assertThat(result[0].app?.packageName).isEqualTo(packageName)
+            assertThat(result[0].app?.label).isEqualTo("App 1")
         }
 
     private fun Kosmos.createConversationChannel(

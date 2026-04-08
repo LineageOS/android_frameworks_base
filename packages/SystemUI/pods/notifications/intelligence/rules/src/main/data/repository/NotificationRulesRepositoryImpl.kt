@@ -293,7 +293,7 @@ constructor(
 
     private suspend fun List<Int>.toIncludedAppsModel(): IncludedAppsModel? {
         val includedApps =
-            this.mapNotNull { installedAppsRepository.lookupApp(it, applicationContext) }
+            this.flatMap { installedAppsRepository.lookupApp(it, applicationContext) }
         if (includedApps.isEmpty()) {
             return null
         }

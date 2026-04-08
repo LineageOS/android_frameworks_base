@@ -21,9 +21,9 @@ import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.apps.data.repository.realUserVisibleAppsRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.keyboard.shortcut.fakeLauncherApps
-import com.android.systemui.keyboard.shortcut.userVisibleAppsRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.settings.fakeUserTracker
@@ -42,7 +42,7 @@ class UserVisibleAppsRepositoryTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val fakeLauncherApps = kosmos.fakeLauncherApps
-    private val repo = kosmos.userVisibleAppsRepository
+    private val repo = kosmos.realUserVisibleAppsRepository
     private val userTracker = kosmos.fakeUserTracker
     private val testScope = kosmos.testScope
     private val userVisibleAppsContainsApplication:
@@ -105,6 +105,19 @@ class UserVisibleAppsRepositoryTest : SysuiTestCase() {
             assertThat(containsPackageOne).isFalse()
         }
     }
+
+    @Test
+    fun retrieveUserVisibleApps_returnsForGivenUser() =
+        testScope.runTest {
+            installPackageOneForUserOne()
+            installPackageTwoForUserTwo()
+
+            val userOneResult = repo.retrieveUserVisibleApps(UserHandle.of(PRIMARY_USER_ID))
+
+            assertThat(userOneResult).hasSize(1)
+            assertThat(userOneResult[0].componentName.packageName).isEqualTo(TEST_PACKAGE_1)
+            assertThat(userOneResult[0].componentName.className).isEqualTo(TEST_CLASS_1)
+        }
 
     private fun switchUser(index: Int) {
         userTracker.set(

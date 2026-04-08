@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.systemui.keyboard.shortcut.data.repository
+package com.android.systemui.apps.data.repository
 
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Handler
 import android.os.UserHandle
+import androidx.annotation.WorkerThread
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -32,22 +33,22 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 
 @SysUISingleton
-class UserVisibleAppsRepository
+class UserVisibleAppsRepositoryImpl
 @Inject
 constructor(
     private val userTracker: UserTracker,
     @Background private val bgExecutor: Executor,
     @Background private val bgHandler: Handler,
     private val launcherApps: LauncherApps,
-) {
+) : UserVisibleAppsRepository {
 
-    val userVisibleApps: Flow<List<LauncherActivityInfo>>
+    override val userVisibleApps: Flow<List<LauncherActivityInfo>>
         get() = conflatedCallbackFlow {
             val packageChangeCallback: LauncherApps.Callback =
                 object : LauncherApps.Callback() {
                     override fun onPackageAdded(packageName: String, userHandle: UserHandle) {
                         trySendWithFailureLogging(
-                            element = retrieveLauncherApps(),
+                            element = retrieveUserVisibleApps(),
                             loggingTag = TAG,
                             elementDescription = ON_PACKAGE_ADDED,
                         )
@@ -55,7 +56,7 @@ constructor(
 
                     override fun onPackageChanged(packageName: String, userHandle: UserHandle) {
                         trySendWithFailureLogging(
-                            element = retrieveLauncherApps(),
+                            element = retrieveUserVisibleApps(),
                             loggingTag = TAG,
                             elementDescription = ON_PACKAGE_CHANGED,
                         )
@@ -63,7 +64,7 @@ constructor(
 
                     override fun onPackageRemoved(packageName: String, userHandle: UserHandle) {
                         trySendWithFailureLogging(
-                            element = retrieveLauncherApps(),
+                            element = retrieveUserVisibleApps(),
                             loggingTag = TAG,
                             elementDescription = ON_PACKAGE_REMOVED,
                         )
@@ -75,7 +76,7 @@ constructor(
                         replacing: Boolean,
                     ) {
                         trySendWithFailureLogging(
-                            element = retrieveLauncherApps(),
+                            element = retrieveUserVisibleApps(),
                             loggingTag = TAG,
                             elementDescription = ON_PACKAGES_AVAILABLE,
                         )
@@ -87,7 +88,7 @@ constructor(
                         replacing: Boolean,
                     ) {
                         trySendWithFailureLogging(
-                            element = retrieveLauncherApps(),
+                            element = retrieveUserVisibleApps(),
                             loggingTag = TAG,
                             elementDescription = ON_PACKAGES_UNAVAILABLE,
                         )
@@ -98,7 +99,7 @@ constructor(
                 object : UserTracker.Callback {
                     override fun onUserChanged(newUser: Int, userContext: Context) {
                         trySendWithFailureLogging(
-                            element = retrieveLauncherApps(),
+                            element = retrieveUserVisibleApps(),
                             loggingTag = TAG,
                             elementDescription = ON_USER_CHANGED,
                         )
@@ -109,7 +110,7 @@ constructor(
             launcherApps.registerCallback(packageChangeCallback, bgHandler)
 
             trySendWithFailureLogging(
-                element = retrieveLauncherApps(),
+                element = retrieveUserVisibleApps(),
                 loggingTag = TAG,
                 elementDescription = INITIAL_VALUE,
             )
@@ -120,8 +121,14 @@ constructor(
             }
         }
 
-    private fun retrieveLauncherApps(): List<LauncherActivityInfo> {
-        return launcherApps.getActivityList(/* packageName= */ null, userTracker.userHandle)
+    @WorkerThread
+    private fun retrieveUserVisibleApps(): List<LauncherActivityInfo> {
+        return retrieveUserVisibleApps(userTracker.userHandle)
+    }
+
+    @WorkerThread
+    override fun retrieveUserVisibleApps(userHandle: UserHandle): List<LauncherActivityInfo> {
+        return launcherApps.getActivityList(/* packageName= */ null, userHandle)
     }
 
     private companion object {

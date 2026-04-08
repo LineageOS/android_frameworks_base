@@ -30,6 +30,7 @@ import com.android.systemui.accessibility.AccessibilityModule;
 import com.android.systemui.accessibility.SystemActionsModule;
 import com.android.systemui.accessibility.data.repository.AccessibilityRepositoryModule;
 import com.android.systemui.actioncorner.ActionCornerModule;
+import com.android.systemui.apps.data.AppsDataModule;
 import com.android.systemui.battery.BatterySaverModule;
 import com.android.systemui.clipboardoverlay.dagger.ClipboardOverlayOverrideModule;
 import com.android.systemui.communal.posturing.dagger.PosturingModule;
@@ -139,6 +140,7 @@ import javax.inject.Provider;
         AccessibilityModule.class,
         AccessibilityRepositoryModule.class,
         AospPolicyModule.class,
+        AppsDataModule.class,
         BatterySaverModule.class,
         CentralSurfacesModule.class,
         ClipboardOverlayOverrideModule.class,

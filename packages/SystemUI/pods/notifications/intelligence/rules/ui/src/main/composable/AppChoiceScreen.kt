@@ -19,12 +19,10 @@ package com.android.systemui.notifications.intelligence.rules.ui.composable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -46,10 +44,28 @@ fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissReq
             null -> emptyList()
         }
 
-    // All apps on the device. Null while the apps are being fetched.
+    // All apps installed for the current user on all profiles. Null while apps are being fetched.
     val allApps by
-        produceState<List<AppModel>?>(initialValue = null, key1 = viewModel) {
-            value = viewModel.fetchInstalledApps(context)
+        produceState<List<SearchResultsPage<AppModel>>?>(initialValue = null, viewModel, context) {
+            val installedApps = viewModel.fetchInstalledApps(context)
+            value = buildList {
+                if (installedApps.personalApps.isNotEmpty()) {
+                    add(
+                        SearchResultsPage(
+                            title = R.string.notification_rules_personal_profile,
+                            results = installedApps.personalApps,
+                        )
+                    )
+                }
+                if (installedApps.workApps.isNotEmpty()) {
+                    add(
+                        SearchResultsPage(
+                            title = R.string.notification_rules_work_profile,
+                            results = installedApps.workApps,
+                        )
+                    )
+                }
+            }
         }
 
     EditScreenWithSearch(
@@ -86,11 +102,22 @@ fun AppIcon(
             )
         },
         contentDescription = null,
-        modifier = modifier.clip(CircleShape),
+        modifier = modifier,
     )
 }
 
-/** Returns the subset of [allApps] that match [query]. */
-private fun getSearchResults(allApps: List<AppModel>?, query: String): List<AppModel>? {
-    return allApps?.filter { it.label.contains(query, ignoreCase = true) }
+/** Returns the subset of apps that match [query]. */
+private fun getSearchResults(
+    allAppsPerTab: List<SearchResultsPage<AppModel>>?,
+    query: String,
+): List<SearchResultsPage<AppModel>>? {
+    return allAppsPerTab?.map { tab ->
+        SearchResultsPage(
+            title = tab.title,
+            results =
+                tab.results
+                    .filter { it.label.contains(query, ignoreCase = true) }
+                    .sortedBy { it.label },
+        )
+    }
 }

@@ -60,7 +60,14 @@ fun PeopleChoiceScreen(
         initialSelection = initialSelection,
         onSelectionSaved = { viewState.onPeopleSaved(it) },
         onDismissRequest = onDismissRequest,
-        fetchSearchResults = { query -> viewModel.fetchPeople(query) },
+        fetchSearchResults = { query ->
+            listOf(
+                SearchResultsPage(
+                    title = R.string.notification_rules_personal_profile,
+                    results = viewModel.fetchPeople(query),
+                )
+            )
+        },
         sortKey = { it.displayLabel },
         uniqueId = { it.id },
         icon = {
@@ -75,7 +82,7 @@ fun PeopleChoiceScreen(
         itemSubtitle = {
             when (it) {
                 is PersonModel.Contact -> stringResource(R.string.notification_rules_contact)
-                is PersonModel.ConversationPartner -> it.app.label
+                is PersonModel.ConversationPartner -> it.app?.label ?: ""
             }
         },
     )
@@ -143,10 +150,12 @@ private fun ConversationPartnerIcon(
             modifier = Modifier.fillMaxSize(),
         )
         // Add a badge in the bottom-right corner with app attribution
-        AppIcon(
-            appModel = model.app,
-            loadAppIcon = loadAppIcon,
-            modifier = Modifier.size(size * 0.42f).align(Alignment.BottomEnd),
-        )
+        model.app?.let {
+            AppIcon(
+                appModel = it,
+                loadAppIcon = loadAppIcon,
+                modifier = Modifier.size(size * 0.42f).align(Alignment.BottomEnd),
+            )
+        }
     }
 }

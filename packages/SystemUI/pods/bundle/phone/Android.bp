@@ -48,6 +48,7 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "com.android.systemui-api",
+        "com.android.systemui.apps.data_api",
         "com.android.systemui.brightness_api",
         "com.android.systemui.common.shared.colors_api",
         "com.android.systemui.common.shared.model_api",

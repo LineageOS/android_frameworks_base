@@ -24,12 +24,13 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 
 /** A view model for editing a specific notification rule. Work-in-progress. */
-public interface NotificationRuleEditViewModel {
+interface NotificationRuleEditViewModel {
     /** The rule being edited or created. */
-    public var rule: DraftRuleModel
+    var rule: DraftRuleModel
 
     /** True if there was an error in saving the new/updated rule. */
     val isErrorVisible: Boolean
@@ -41,14 +42,14 @@ public interface NotificationRuleEditViewModel {
      * @param onEnterEditField invoked when the user starts editing a particular field of the rule.
      * @param onExitEditField invoked when the user finishes editing a particular field of the rule.
      */
-    public fun buildRuleText(
+    fun buildRuleText(
         onEnterEditField: (RulesScreenViewState.EditField) -> Unit,
         onExitEditField: () -> Unit,
         resources: Resources,
     ): RuleDisplayModel
 
     /** Saves a new set of apps to the draft rule. */
-    public fun onAppsSaved(newApps: List<AppModel>, onExitEditField: () -> Unit)
+    fun onAppsSaved(newApps: List<AppModel>, onExitEditField: () -> Unit)
 
     /** Saves a new set of people to the draft rule. */
     fun onPeopleSaved(newPeople: List<PersonModel>, onExitEditField: () -> Unit)
@@ -60,7 +61,7 @@ public interface NotificationRuleEditViewModel {
     suspend fun fetchPeople(searchQuery: String): List<PersonModel>
 
     /** Fetches all apps installed on the device. */
-    suspend fun fetchInstalledApps(context: Context): List<AppModel>
+    suspend fun fetchInstalledApps(context: Context): InstalledAppsModel
 
     /** Loads the photo thumbnail for a contact from the given [uri]. */
     suspend fun loadContactBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap?

@@ -32,6 +32,7 @@ java_library {
         // go/keep-sorted start
         "SystemUISharedLib",
         "com.android.systemui-api",
+        "com.android.systemui.apps.data_api",
         "com.android.systemui.graphics_api",
         "com.android.systemui.notifications.intelligence.rules_api",
         "com.android.systemui.user.data-api",

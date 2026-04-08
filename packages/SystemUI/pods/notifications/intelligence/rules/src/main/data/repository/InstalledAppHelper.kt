@@ -18,6 +18,7 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 
 /** Helper for fetching information about installed apps. */
@@ -25,10 +26,23 @@ object InstalledAppHelper {
     /**
      * Transforms the app with the given [packageName] for the given [userId] into an [AppModel].
      */
-    suspend fun fetchAppModel(packageName: String, userId: Int, packageManager: PackageManager): AppModel {
-        return packageManager
-            .getApplicationInfoAsUser(packageName, 0, userId)
-            .toAppModel(packageManager)
+    suspend fun fetchAppModel(
+        packageName: String,
+        userId: Int,
+        packageManager: PackageManager,
+        logger: Logger,
+    ): AppModel? {
+        try {
+            return packageManager
+                .getApplicationInfoAsUser(packageName, 0, userId)
+                .toAppModel(packageManager)
+        } catch (_: PackageManager.NameNotFoundException) {
+            logger.w({ "Could not fetch app model for package=$str1 user=$int1" }) {
+                str1 = packageName
+                int1 = userId
+            }
+            return null
+        }
     }
 
     /**

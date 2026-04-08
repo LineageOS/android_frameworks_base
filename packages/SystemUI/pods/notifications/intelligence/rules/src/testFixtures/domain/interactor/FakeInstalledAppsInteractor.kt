@@ -17,12 +17,13 @@
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
 import android.content.Context
-import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 
 class FakeInstalledAppsInteractor : InstalledAppsInteractor {
-    var installedApps: List<AppModel> = emptyList()
+    var installedApps: InstalledAppsModel =
+        InstalledAppsModel(personalApps = emptyList(), workApps = emptyList())
 
-    override suspend fun fetchInstalledApps(context: Context): List<AppModel> {
+    override suspend fun fetchInstalledApps(context: Context): InstalledAppsModel {
         return installedApps
     }
 }

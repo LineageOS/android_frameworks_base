@@ -18,18 +18,20 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.content.Context
 import android.content.packageManager
+import com.android.systemui.apps.data.repository.fakeUserVisibleAppsRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.notificationRulesLogBuffer
-import com.android.systemui.user.data.repository.fakeUserRepository
 
 val Kosmos.realInstalledAppsRepository by
     Kosmos.Fixture {
         InstalledAppsRepositoryImpl(
+            fakePerUserServicesRepository,
             testDispatcher,
             packageManager,
-            fakeUserRepository,
+            fakeUserVisibleAppsRepository,
             notificationRulesLogBuffer,
         )
     }
@@ -37,13 +39,18 @@ val Kosmos.realInstalledAppsRepository by
 val Kosmos.fakeInstalledAppsRepository by Kosmos.Fixture { FakeInstalledAppsRepository() }
 
 class FakeInstalledAppsRepository : InstalledAppsRepository {
-    var installedApps = emptyList<AppModel>()
+    var installedPersonalApps = emptyList<AppModel>()
+    var installedWorkApps = emptyList<AppModel>()
 
-    override suspend fun lookupApp(uid: Int, context: Context): AppModel? {
-        return installedApps.find { it.uid == uid }
+    override suspend fun lookupApp(uid: Int, context: Context): List<AppModel> {
+        return installedPersonalApps.filter { it.uid == uid } +
+            installedWorkApps.filter { it.uid == uid }
     }
 
-    override suspend fun fetchInstalledApps(context: Context): List<AppModel> {
-        return installedApps
+    override suspend fun fetchInstalledApps(context: Context): InstalledAppsModel {
+        return InstalledAppsModel(
+            personalApps = installedPersonalApps,
+            workApps = installedWorkApps,
+        )
     }
 }
