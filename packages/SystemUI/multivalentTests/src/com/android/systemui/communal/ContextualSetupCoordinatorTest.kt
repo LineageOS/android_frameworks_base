@@ -26,6 +26,7 @@ import com.android.systemui.Flags.FLAG_UPRIGHT_CHARGING_DREAMS_SETUP
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.communal.domain.definition.SetupTarget
+import com.android.systemui.communal.shell.contextualSetupAdbShellCommand
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
@@ -61,6 +62,7 @@ class ContextualSetupCoordinatorTest : SysuiTestCase() {
                 context = context,
                 activityStarter = activityStarter,
                 contextualSetupInteractor = interactor,
+                contextualSetupAdbShellCommand = contextualSetupAdbShellCommand,
                 bgScope = testScope.backgroundScope,
             )
         }
