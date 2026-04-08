@@ -219,6 +219,7 @@ flag {
     namespace: "input"
     description: "Adds an API for peripheral OEMs to build customization apps"
     bug: "433405394"
+    is_exported: true
 }
 
 flag {
