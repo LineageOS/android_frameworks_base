@@ -36,6 +36,7 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.OperatingModeProvider;
 
 import com.google.android.collect.Lists;
 
@@ -129,14 +130,17 @@ public class VisualizerRegistry {
     @VisibleForTesting
     static final class DefaultInjector implements Injector {
         private final Context mContext;
+        private final OperatingModeProvider mOperatingModeProvider;
         private final AccessController mAccessController;
         private final Executor mExecutor;
 
         DefaultInjector(
                 Context context,
+                OperatingModeProvider operatingModeProvider,
                 AccessController accessController,
                 Executor executor) {
             mContext = context;
+            mOperatingModeProvider = operatingModeProvider;
             mAccessController = accessController;
             mExecutor = executor;
         }
@@ -156,9 +160,14 @@ public class VisualizerRegistry {
                     mContext.getPackageManager().queryIntentServices(intent, 0);
             final List<ServiceInfo> result = new ArrayList<>(services.size());
             for (ResolveInfo resolveInfo : services) {
-                int permissions = AccessController.ACCESS_REGISTER_VISUALIZER
-                        | AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE;
-                if (!mAccessController.isServiceAllowed(resolveInfo.serviceInfo, permissions)) {
+                int permissions =
+                        AccessController.ACCESS_REGISTER_VISUALIZER
+                                | AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE
+                                | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
+                                | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST;
+                if (!mAccessController.isServiceAllowed(
+                        resolveInfo.serviceInfo,
+                        mOperatingModeProvider.filterAccessFlags(permissions))) {
                     Slog.w(TAG, resolveInfo.serviceInfo.packageName
                             + " does not have access to register a visualizer.");
                     continue;
@@ -192,9 +201,10 @@ public class VisualizerRegistry {
 
     VisualizerRegistry(
             Context context,
+            OperatingModeProvider operatingModeProvider,
             AccessController accessController,
             Executor executor) {
-        this(new DefaultInjector(context, accessController, executor));
+        this(new DefaultInjector(context, operatingModeProvider, accessController, executor));
     }
 
     /** Construct a new {@link VisualizerRegistry}. Provided for testing. */
