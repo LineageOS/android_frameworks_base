@@ -184,6 +184,19 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         registerGroupsLocally(groups);
     }
 
+    protected PerfettoProtoLogImpl(
+            @NonNull ProtoLogDataSource dataSource,
+            @NonNull ProtoLogCacheUpdater cacheUpdater,
+            @NonNull IProtoLogGroup[] groups,
+            @NonNull ExecutorService executorService) {
+        mSingleThreadedExecutor = executorService;
+        mDataSource = dataSource;
+        mCacheUpdater = cacheUpdater;
+        mConfigurationService = null;
+
+        registerGroupsLocally(groups);
+    }
+
     /**
      * To be called to enable the ProtoLogImpl to start tracing to ProtoLog and register with all
      * the expected ProtoLog components.
