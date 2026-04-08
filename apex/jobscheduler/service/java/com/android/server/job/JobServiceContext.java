@@ -23,6 +23,7 @@ import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.Andro
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.EFFECTIVE_PRIORITY;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.INTERNAL_STOP_REASON;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
+import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_NAME_IID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_START_LATENCY_MS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_STATE_FLAGS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.NUM_PREVIOUS_ATTEMPTS;
@@ -37,6 +38,7 @@ import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.Andro
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.STATE;
+import static android.internal.perfetto.protos.InternedDataOuterClass.InternedData.ANDROID_JOB_NAME;
 
 import static com.android.server.job.JobConcurrencyManager.WORK_TYPE_NONE;
 import static com.android.server.job.JobSchedulerService.sElapsedRealtimeClock;
@@ -1836,13 +1838,16 @@ public final class JobServiceContext implements ServiceConnection {
         }
 
         final int startedState = FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__STARTED;
-        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(job.getBatteryName())
+        final String eventName = Flags.internJobNamesInPerfetto()
+                ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
+                : job.getBatteryName();
+        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName)
                 .addField(STATE, startedState);
 
         addCommonTraceFields(tracer, job, procState)
-            .addField(INTERNAL_STOP_REASON, JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)
-            .addField(PUBLIC_STOP_REASON, JobProtoEnums.STOP_REASON_UNDEFINED)
-            .emit();
+                .addField(INTERNAL_STOP_REASON, JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)
+                .addField(PUBLIC_STOP_REASON, JobProtoEnums.STOP_REASON_UNDEFINED)
+                .emit();
     }
 
     private void traceJobFinished(JobStatus completedJob, @ProcessState int procState,
@@ -1852,7 +1857,11 @@ public final class JobServiceContext implements ServiceConnection {
         }
         final int finishedState = FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED;
 
-        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(completedJob.getBatteryName())
+        final String eventName = Flags.internJobNamesInPerfetto()
+                ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
+                : completedJob.getBatteryName();
+
+        JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName)
                 .addField(STATE, finishedState);
 
         addCommonTraceFields(tracer, completedJob, procState)
@@ -1863,7 +1872,7 @@ public final class JobServiceContext implements ServiceConnection {
 
     private JobPerfettoTracer addCommonTraceFields(JobPerfettoTracer tracer, JobStatus job,
             @ProcessState int procState) {
-        return tracer.addField(JOB_ID, job.getLoggingJobId())
+        tracer = tracer.addField(JOB_ID, job.getLoggingJobId())
                 .addField(SOURCE_UID, job.getSourceUid())
                 .addField(PROXY_UID, job.isProxyJob() ? job.getUid() : -1)
                 .addField(STANDBY_BUCKET, job.getStandbyBucket())
@@ -1880,6 +1889,11 @@ public final class JobServiceContext implements ServiceConnection {
                 .addField(NUM_RESCHEDULES_DUE_TO_ABANDONMENT, job.getNumAbandonedFailures())
                 .addField(BACK_OFF_POLICY_TYPE, job.getJob().getBackoffPolicy() + 1)
                 .addField(JOB_STATE_FLAGS, JobStatus.packStatesToBits(job));
+        if (Flags.internJobNamesInPerfetto()) {
+            tracer = tracer.addFieldWithInterning(JOB_NAME_IID, job.getBatteryName(),
+                    ANDROID_JOB_NAME);
+        }
+        return tracer;
     }
 
     private void applyStoppedReasonLocked(@Nullable String reason) {

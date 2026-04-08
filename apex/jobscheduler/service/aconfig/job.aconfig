@@ -45,3 +45,13 @@ flag {
     description: "Limit the total amount of memory consumption ab app can impose on the system via JobWorkItems"
     bug: "434194137"
 }
+
+flag {
+    name: "intern_job_names_in_perfetto"
+    namespace: "backstage_power"
+    description: "Use string interning for job names in Perfetto traces to avoid privacy leaks."
+    bug: "465114453"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

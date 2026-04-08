@@ -26,6 +26,7 @@ import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.Andro
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_START_LATENCY_MS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_STATE_FLAGS;
+import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.JOB_NAME_IID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.NUM_PREVIOUS_ATTEMPTS;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.NUM_RESCHEDULES_DUE_TO_ABANDONMENT;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.NUM_UNCOMPLETED_WORK_ITEMS;
@@ -38,6 +39,7 @@ import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.Andro
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.STATE;
+import static android.internal.perfetto.protos.InternedDataOuterClass.InternedData.ANDROID_JOB_NAME;
 import static android.net.Uri.fromParts;
 import static android.text.format.DateUtils.DAY_IN_MILLIS;
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
@@ -222,7 +224,6 @@ public class JobSchedulerServiceTest {
                 .mockStatic(AppGlobals.class)
                 .startMocking();
 
-
         when(AppGlobals.getPackageManager()).thenReturn(mIPackageManager);
         // Default to not finding the package to keep sourceUid == callingUid (1234)
         // for existing tests which might rely on this behavior.
@@ -300,6 +301,10 @@ public class JobSchedulerServiceTest {
         when(mMockPerfettoTracer.startEvent(anyString())).thenReturn(mMockPerfettoTracer);
         when(mMockPerfettoTracer.addField(anyLong(), anyInt())).thenReturn(mMockPerfettoTracer);
         when(mMockPerfettoTracer.addField(anyLong(), anyLong())).thenReturn(mMockPerfettoTracer);
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            when(mMockPerfettoTracer.addFieldWithInterning(anyLong(), anyString(), anyLong()))
+                    .thenReturn(mMockPerfettoTracer);
+        }
         doNothing().when(mMockPerfettoTracer).emit();
         mService.waitOnAsyncLoadingForTesting();
 
@@ -2946,6 +2951,16 @@ public class JobSchedulerServiceTest {
 
     @Test
     public void testPerfettoTracing_ScheduleJob() {
+        runPerfettoTracing_ScheduleJobTest();
+    }
+
+    @Test
+    @EnableFlags(com.android.server.job.Flags.FLAG_INTERN_JOB_NAMES_IN_PERFETTO)
+    public void testPerfettoTracing_ScheduleJob_InterningEnabled() {
+        runPerfettoTracing_ScheduleJobTest();
+    }
+
+    private void runPerfettoTracing_ScheduleJobTest() {
         // Given the job has been scheduled.
         when(mMockPerfettoTracer.isTraceEnabled()).thenReturn(true);
         final JobInfo job =
@@ -2963,7 +2978,11 @@ public class JobSchedulerServiceTest {
 
         mService.scheduleAsPackage(job, null, TEST_UID, null, 0, "JSSTest", "");
 
-        verify(mMockPerfettoTracer).startEvent(eq(jobStatus.getBatteryName()));
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            verify(mMockPerfettoTracer).startEvent(eq(JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME));
+        } else {
+            verify(mMockPerfettoTracer).startEvent(eq(jobStatus.getBatteryName()));
+        }
         verify(mMockPerfettoTracer).addField(eq((long) JOB_ID), eq(loggingId));
         verify(mMockPerfettoTracer)
                 .addField(eq((long) SOURCE_UID), eq((long) TEST_UID));
@@ -3026,11 +3045,28 @@ public class JobSchedulerServiceTest {
                         eq((long) JobProtoEnums.STOP_REASON_UNDEFINED));
         verify(mMockPerfettoTracer)
                 .addField(eq((long) JOB_STATE_FLAGS), eq(expectedFlags));
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            verify(mMockPerfettoTracer)
+                    .addFieldWithInterning(eq((long) JOB_NAME_IID),
+                            eq(jobStatus.getBatteryName()),
+                            eq(ANDROID_JOB_NAME));
+        }
         verify(mMockPerfettoTracer).emit();
     }
 
     @Test
+    @DisableFlags(com.android.server.job.Flags.FLAG_INTERN_JOB_NAMES_IN_PERFETTO)
     public void testPerfettoTracing_CancelJob() {
+        runPerfettoTracing_CancelJobTest();
+    }
+
+    @Test
+    @EnableFlags(com.android.server.job.Flags.FLAG_INTERN_JOB_NAMES_IN_PERFETTO)
+    public void testPerfettoTracing_CancelJob_InterningEnabled() {
+        runPerfettoTracing_CancelJobTest();
+    }
+
+    private void runPerfettoTracing_CancelJobTest() {
         when(mMockPerfettoTracer.isTraceEnabled()).thenReturn(true);
         // Given the job has been scheduled.
         final JobInfo job =
@@ -3058,7 +3094,11 @@ public class JobSchedulerServiceTest {
                 "test cancellation");
 
         // Then Perfetto tracing should be called for cancellation.
-        verify(mMockPerfettoTracer).startEvent(eq(jobStatus.getBatteryName()));
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            verify(mMockPerfettoTracer).startEvent(eq(JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME));
+        } else {
+            verify(mMockPerfettoTracer).startEvent(eq(jobStatus.getBatteryName()));
+        }
         // Verify cancelled event.
         verify(mMockPerfettoTracer).addField(eq((long) JOB_ID), eq(loggingId));
         verify(mMockPerfettoTracer)
@@ -3085,6 +3125,12 @@ public class JobSchedulerServiceTest {
                             eq((long) stopReason));
         verify(mMockPerfettoTracer)
                 .addField(eq((long) JOB_STATE_FLAGS), eq(expectedFlags));
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            verify(mMockPerfettoTracer).addFieldWithInterning(
+                    eq((long) JOB_NAME_IID),
+                    eq(jobStatus.getBatteryName()),
+                    eq(ANDROID_JOB_NAME));
+        }
         verify(mMockPerfettoTracer).emit();
     }
 
