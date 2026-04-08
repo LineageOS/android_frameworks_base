@@ -16,7 +16,7 @@
 
 @file:OptIn(ExperimentalComposeUiApi::class)
 
-package com.android.systemui.common.ui.compose
+package com.android.systemui.user.useraware.ui.compose
 
 import android.annotation.UserIdInt
 import android.os.UserHandle
