@@ -272,8 +272,8 @@ open class StatsAsyncLoggerTest {
         StatsAsyncLogger.testSetStatsLogWrapper(mStatsLogWrapper)
 
         // Arbitrary arguments
-        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42)).isTrue()
-        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(4, 5, 6), 1337)).isTrue()
+        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42, 1482)).isTrue()
+        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(4, 5, 6), 1337, 1200)).isTrue()
 
         handlerInOrder
             .verify(mHandler, times(2))
@@ -291,8 +291,12 @@ open class StatsAsyncLoggerTest {
         // Validate Runnable logic
         runnableCaptor.firstValue.run()
         runnableCaptor.secondValue.run()
-        logWrapperInOrder.verify(mStatsLogWrapper).internalMainPrintUiLaunched(setOf(1, 2, 3), 42)
-        logWrapperInOrder.verify(mStatsLogWrapper).internalMainPrintUiLaunched(setOf(4, 5, 6), 1337)
+        logWrapperInOrder
+            .verify(mStatsLogWrapper)
+            .internalMainPrintUiLaunched(setOf(1, 2, 3), 42, 1482)
+        logWrapperInOrder
+            .verify(mStatsLogWrapper)
+            .internalMainPrintUiLaunched(setOf(4, 5, 6), 1337, 1200)
         logWrapperInOrder.verifyNoMoreInteractions()
 
         // Validate Semaphore logic
@@ -351,7 +355,7 @@ open class StatsAsyncLoggerTest {
         whenever(mSemaphore.tryAcquire()).thenReturn(false)
         // Arbitrary Arguments
         assertThat(StatsAsyncLogger.AdvancedOptionsUiLaunched(42)).isFalse()
-        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42)).isFalse()
+        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42, 1482)).isFalse()
         assertThat(StatsAsyncLogger.PrinterDiscovery(1337, 0, 0, setOf())).isFalse()
         verifyNoInteractions(mHandler)
     }
@@ -365,7 +369,7 @@ open class StatsAsyncLoggerTest {
         whenever(mHandler.postAtTime(any(), any())).thenReturn(false)
         // Arbitrary Arguments
         assertThat(StatsAsyncLogger.AdvancedOptionsUiLaunched(42)).isFalse()
-        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42)).isFalse()
+        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42, 1482)).isFalse()
         assertThat(StatsAsyncLogger.PrinterDiscovery(1337, 0, 0, setOf())).isFalse()
         assertThat(
                 StatsAsyncLogger.PrintJob(
@@ -413,7 +417,7 @@ open class StatsAsyncLoggerTest {
 
         // Arbitrary Arguments
         assertThat(StatsAsyncLogger.AdvancedOptionsUiLaunched(42)).isFalse()
-        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42)).isFalse()
+        assertThat(StatsAsyncLogger.MainPrintUiLaunched(setOf(1, 2, 3), 42, 1482)).isFalse()
         assertThat(StatsAsyncLogger.PrinterDiscovery(1337, 0, 0, setOf())).isFalse()
         assertThat(
                 StatsAsyncLogger.PrintJob(

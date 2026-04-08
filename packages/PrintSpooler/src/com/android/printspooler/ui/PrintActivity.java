@@ -260,6 +260,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
     private String mCallingPackageName;
 
+    private int mCallingPackageUid;
+
     private int mCurrentPageCount;
 
     private int mState = STATE_INITIALIZING;
@@ -2364,7 +2366,17 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 Log.e(LOG_TAG, "Failed to get uid for service");
             }
         }
-        StatsAsyncLogger.INSTANCE.MainPrintUiLaunched(printServiceUIds, printers.size());
+
+        if (Flags.enableAdditionalPrintingTelemetry()) {
+            try {
+                mCallingPackageUid = getPackageManager().getPackageUid(mCallingPackageName, 0);
+            } catch (NameNotFoundException e) {
+                mCallingPackageUid = android.os.Process.INVALID_UID;
+                Log.w(LOG_TAG, "Could not find UID for calling package: " + mCallingPackageName);
+            }
+        }
+        StatsAsyncLogger.INSTANCE.MainPrintUiLaunched(
+                printServiceUIds, printers.size(), mCallingPackageUid);
 
         if (mIsFinishing) {
             return;
