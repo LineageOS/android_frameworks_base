@@ -37,7 +37,6 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopScrimController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
-import org.junit.Assert.assertTrue
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.transition.Transitions
 import org.junit.Before
@@ -279,24 +278,6 @@ class ResizeTaskPositionerTest : ShellTestCase() {
 
         verify(mockTransitions)
             .startTransition(eq(android.view.WindowManager.TRANSIT_CHANGE), any(), any())
-    }
-
-
-    @Test
-    fun testOnDragPositioningMove_violatingSizeConstraints() = runOnUiThread {
-        taskPositioner.onDragPositioningStart(
-            DragPositioningCallback.CTRL_TYPE_RIGHT,
-            0,
-            100f,
-            100f,
-            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
-        )
-
-        // Simulate violating size constraints
-        whenever(mockTaskResizer.onResizeUpdate(any(), any(), any())).thenReturn(true)
-
-        val result = taskPositioner.onDragPositioningMove(0, 200f, 200f)
-        assertTrue(result.violatingSizeConstraints)
     }
 
     companion object {

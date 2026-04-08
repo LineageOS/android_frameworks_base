@@ -82,8 +82,8 @@ class MultiDisplayVeiledResizeTaskPositioner(
     private val stableBounds = Rect()
     private val taskBoundsAtDragStart = Rect()
     private val repositionStartPoint = PointF()
+    private val repositionTaskBounds = Rect()
     private val changeBoundsResult = DragPositioningCallbackUtility.ChangeBoundsResult()
-    private val onDragPositioningResult = DragPositioningCallback.OnDragPositioningResult()
     private val isResizing: Boolean
         get() =
             (ctrlType and DragPositioningCallback.CTRL_TYPE_TOP) != 0 ||
@@ -207,7 +207,6 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
             )
         }
-        val repositionTaskBounds = onDragPositioningResult.repositionTaskBounds
         repositionTaskBounds.set(taskBoundsAtDragStart)
         this.rotation = windowDecoration.taskInfo.configuration.windowConfiguration.displayRotation
         displayController
@@ -216,11 +215,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
         return Rect(repositionTaskBounds)
     }
 
-    override fun onDragPositioningMove(
-        displayId: Int,
-        x: Float,
-        y: Float
-    ): DragPositioningCallback.OnDragPositioningResult {
+    override fun onDragPositioningMove(displayId: Int, x: Float, y: Float): Rect {
         check(Looper.myLooper() == handler.looper) {
             "This method must run on the shell main thread."
         }
@@ -243,12 +238,8 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 windowDecoration.taskInfo.taskId,
                 "onDragPositioningMove: deferring move due to ongoing bounds restore transition",
             )
-            return DragPositioningCallback.OnDragPositioningResult(
-                taskBoundsAtDragStart,
-                /* violatingSizeConstraints= */ false
-            )
+            return taskBoundsAtDragStart
         }
-        val repositionTaskBounds = onDragPositioningResult.repositionTaskBounds
         val delta = DragPositioningCallbackUtility.calculateDelta(x, y, repositionStartPoint)
         DragPositioningCallbackUtility.changeBounds(
             ctrlType,
@@ -357,8 +348,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
                             transitions.startTransition(WindowManager.TRANSIT_CHANGE, wct, this)
                     }
                     shouldRestoreBoundsOnMove = false
-                    return DragPositioningCallback.OnDragPositioningResult(taskBoundsAtDragStart,
-                        changeBoundsResult.violatingSizeConstraints)
+                    return taskBoundsAtDragStart
                 }
 
                 multiDisplayDragMoveIndicatorController.onDragMove(
@@ -399,9 +389,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 )
             hasMoved = true
         }
-        onDragPositioningResult.violatingSizeConstraints =
-            changeBoundsResult.violatingSizeConstraints
-        return onDragPositioningResult
+        return Rect(repositionTaskBounds)
     }
 
     override fun onDragPositioningEnd(displayId: Int, x: Float, y: Float): Rect {
@@ -414,11 +402,6 @@ class MultiDisplayVeiledResizeTaskPositioner(
             x,
             y,
         )
-
-        // Reset violatingSizeConstraints at the end of the drag
-        onDragPositioningResult.violatingSizeConstraints = false
-
-        val repositionTaskBounds = onDragPositioningResult.repositionTaskBounds
         val delta = DragPositioningCallbackUtility.calculateDelta(x, y, repositionStartPoint)
         if (isResizing) {
             val boundsChanged = taskBoundsAtDragStart != repositionTaskBounds

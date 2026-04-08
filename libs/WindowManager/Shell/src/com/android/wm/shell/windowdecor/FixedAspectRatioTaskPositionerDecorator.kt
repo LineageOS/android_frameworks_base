@@ -40,9 +40,9 @@ class FixedAspectRatioTaskPositionerDecorator(
 
     private var originalCtrlType = CTRL_TYPE_UNDEFINED
     private var edgeResizeCtrlType = CTRL_TYPE_UNDEFINED
+    private val lastRepositionedBounds = Rect()
     private val startingPoint = PointF()
     private val lastValidPoint = PointF()
-    private val onDragPositioningResult = DragPositioningCallback.OnDragPositioningResult()
     private var startingAspectRatio = 0f
     private var isTaskPortrait = false
 
@@ -58,7 +58,6 @@ class FixedAspectRatioTaskPositionerDecorator(
             return super.onDragPositioningStart(originalCtrlType, displayId, x, y, inputMethodType)
         }
 
-        val lastRepositionedBounds = onDragPositioningResult.repositionTaskBounds
         lastRepositionedBounds.set(getBounds(windowDecoration.taskInfo))
         startingPoint.set(x, y)
         lastValidPoint.set(x, y)
@@ -113,27 +112,21 @@ class FixedAspectRatioTaskPositionerDecorator(
         return lastRepositionedBounds
     }
 
-    override fun onDragPositioningMove(
-        displayId: Int,
-        x: Float,
-        y: Float
-    ): DragPositioningCallback.OnDragPositioningResult {
+    override fun onDragPositioningMove(displayId: Int, x: Float, y: Float): Rect {
         if (!requiresFixedAspectRatio()) {
             return super.onDragPositioningMove(displayId, x, y)
         }
 
         val diffX = x - lastValidPoint.x
         val diffY = y - lastValidPoint.y
-        val result = when (originalCtrlType) {
+        when (originalCtrlType) {
             CTRL_TYPE_BOTTOM + CTRL_TYPE_RIGHT,
             CTRL_TYPE_TOP + CTRL_TYPE_LEFT -> {
                 if ((diffX > 0 && diffY > 0) || (diffX < 0 && diffY < 0)) {
                     // Drag coordinate falls within valid region (90 - 180 degrees or 270- 360
                     // degrees from the corner the previous valid point). Allow resize with adjusted
                     // coordinates to maintain aspect ratio.
-                    dragAdjustedMove(displayId, x, y)
-                } else {
-                    null
+                    lastRepositionedBounds.set(dragAdjustedMove(displayId, x, y))
                 }
             }
             CTRL_TYPE_BOTTOM + CTRL_TYPE_LEFT,
@@ -142,9 +135,7 @@ class FixedAspectRatioTaskPositionerDecorator(
                     // Drag coordinate falls within valid region (180 - 270 degrees or 0 - 90
                     // degrees from the corner the previous valid point). Allow resize with adjusted
                     // coordinates to maintain aspect ratio.
-                    dragAdjustedMove(displayId, x, y)
-                } else {
-                    null
+                    lastRepositionedBounds.set(dragAdjustedMove(displayId, x, y))
                 }
             }
             CTRL_TYPE_LEFT,
@@ -152,28 +143,20 @@ class FixedAspectRatioTaskPositionerDecorator(
                 // If resize is on left or right edge, always adjust the y coordinate.
                 val adjustedY = getScaledChangeForY(x)
                 lastValidPoint.set(x, adjustedY)
-                super.onDragPositioningMove(displayId, x, adjustedY)
+                lastRepositionedBounds.set(super.onDragPositioningMove(displayId, x, adjustedY))
             }
             CTRL_TYPE_TOP,
             CTRL_TYPE_BOTTOM -> {
                 // If resize is on top or bottom edge, always adjust the x coordinate.
                 val adjustedX = getScaledChangeForX(y)
                 lastValidPoint.set(adjustedX, y)
-                super.onDragPositioningMove(displayId, adjustedX, y)
+                lastRepositionedBounds.set(super.onDragPositioningMove(displayId, adjustedX, y))
             }
-            else -> null
         }
-        if (result != null) {
-            onDragPositioningResult.set(result.repositionTaskBounds,
-                result.violatingSizeConstraints)
-        }
-        return onDragPositioningResult
+        return lastRepositionedBounds
     }
 
     override fun onDragPositioningEnd(displayId: Int, x: Float, y: Float): Rect {
-        // Reset violatingSizeConstraints at the end of the drag
-        onDragPositioningResult.violatingSizeConstraints = false
-
         if (!requiresFixedAspectRatio()) {
             return super.onDragPositioningEnd(displayId, x, y)
         }
@@ -222,11 +205,7 @@ class FixedAspectRatioTaskPositionerDecorator(
         }
     }
 
-    private fun dragAdjustedMove(
-        displayId: Int,
-        x: Float,
-        y: Float
-    ): DragPositioningCallback.OnDragPositioningResult {
+    private fun dragAdjustedMove(displayId: Int, x: Float, y: Float): Rect {
         val absDiffX = abs(x - lastValidPoint.x)
         val absDiffY = abs(y - lastValidPoint.y)
         if (absDiffY < absDiffX) {

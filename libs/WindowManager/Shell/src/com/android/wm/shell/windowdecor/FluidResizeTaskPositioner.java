@@ -74,10 +74,9 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
     private final Rect mStableBounds = new Rect();
     private final Rect mTaskBoundsAtDragStart = new Rect();
     private final PointF mRepositionStartPoint = new PointF();
+    private final Rect mRepositionTaskBounds = new Rect();
     private final DragPositioningCallbackUtility.ChangeBoundsResult mChangeBoundsResult =
             new DragPositioningCallbackUtility.ChangeBoundsResult();
-    private final DragPositioningCallback.OnDragPositioningResult mOnDragPositioningResult =
-            new DragPositioningCallback.OnDragPositioningResult();
     private final DesktopState mDesktopState;
     private boolean mHasDragResized;
     private boolean mHasDragPositioningMoved;
@@ -126,7 +125,7 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
             mInteractionJankMonitor.begin(
                     createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_RESIZE_WINDOW));
         }
-        mOnDragPositioningResult.repositionTaskBounds.set(mTaskBoundsAtDragStart);
+        mRepositionTaskBounds.set(mTaskBoundsAtDragStart);
         int rotation = mWindowDecoration
                 .getTaskInfo().configuration.windowConfiguration.getDisplayRotation();
         if (mStableBounds.isEmpty() || mRotation != rotation) {
@@ -134,16 +133,14 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
             mDisplayController.getDisplayLayout(mWindowDecoration.getDisplay().getDisplayId())
                     .getStableBounds(mStableBounds);
         }
-        return new Rect(mOnDragPositioningResult.repositionTaskBounds);
+        return new Rect(mRepositionTaskBounds);
     }
 
     @Override
-    public DragPositioningCallback.OnDragPositioningResult onDragPositioningMove(
-            int displayId, float x, float y) {
+    public Rect onDragPositioningMove(int displayId, float x, float y) {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         PointF delta = DragPositioningCallbackUtility.calculateDelta(x, y, mRepositionStartPoint);
-        DragPositioningCallbackUtility.changeBounds(mCtrlType,
-                mOnDragPositioningResult.repositionTaskBounds,
+        DragPositioningCallbackUtility.changeBounds(mCtrlType, mRepositionTaskBounds,
                 mTaskBoundsAtDragStart, mStableBounds, delta, mDisplayController, mWindowDecoration,
                 mDesktopState.canEnterDesktopMode(), mChangeBoundsResult);
         if (isResizing() && mChangeBoundsResult.boundsChanged) {
@@ -157,8 +154,7 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
                 // This is the first bounds change since drag resize operation started.
                 wct.setDragResizing(mWindowDecoration.getTaskInfo().token, true /* dragResizing */);
             }
-            wct.setBounds(mWindowDecoration.getTaskInfo().token,
-                    mOnDragPositioningResult.repositionTaskBounds);
+            wct.setBounds(mWindowDecoration.getTaskInfo().token, mRepositionTaskBounds);
             mTaskOrganizer.applyTransaction(wct);
             mHasDragResized = true;
             mIsResizingOrAnimatingResize = true;
@@ -171,20 +167,14 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
             }
             final SurfaceControl.Transaction t = mTransactionSupplier.get();
             DragPositioningCallbackUtility.setPositionOnDrag(mWindowDecoration,
-                    mOnDragPositioningResult.repositionTaskBounds, mTaskBoundsAtDragStart,
-                    mRepositionStartPoint, t, x, y);
+                    mRepositionTaskBounds, mTaskBoundsAtDragStart, mRepositionStartPoint, t, x, y);
             t.apply();
         }
-        mOnDragPositioningResult.violatingSizeConstraints =
-                mChangeBoundsResult.violatingSizeConstraints;
-        return mOnDragPositioningResult;
+        return new Rect(mRepositionTaskBounds);
     }
 
     @Override
     public Rect onDragPositioningEnd(int displayId, float x, float y) {
-        // Reset violatingSizeConstraints at the end of the drag
-        mOnDragPositioningResult.violatingSizeConstraints = false;
-
         // If task has been resized or task was dragged into area outside of
         // mDisallowedAreaForEndBounds, apply WCT to finish it.
         if (isResizing() && mHasDragResized) {
@@ -192,19 +182,16 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
             wct.setDragResizing(mWindowDecoration.getTaskInfo().token, false /* dragResizing */);
             PointF delta = DragPositioningCallbackUtility.calculateDelta(x, y,
                     mRepositionStartPoint);
-            DragPositioningCallbackUtility.changeBounds(mCtrlType,
-                    mOnDragPositioningResult.repositionTaskBounds,
+            DragPositioningCallbackUtility.changeBounds(mCtrlType, mRepositionTaskBounds,
                     mTaskBoundsAtDragStart, mStableBounds, delta, mDisplayController,
                     mWindowDecoration, mDesktopState.canEnterDesktopMode(), mChangeBoundsResult);
             if (mChangeBoundsResult.boundsChanged) {
-                wct.setBounds(mWindowDecoration.getTaskInfo().token,
-                        mOnDragPositioningResult.repositionTaskBounds);
+                wct.setBounds(mWindowDecoration.getTaskInfo().token, mRepositionTaskBounds);
             }
             mDragResizeEndTransition = mTransitions.startTransition(TRANSIT_CHANGE, wct, this);
         } else if (mCtrlType == CTRL_TYPE_UNDEFINED) {
-            DragPositioningCallbackUtility.updateTaskBounds(
-                    mOnDragPositioningResult.repositionTaskBounds, mTaskBoundsAtDragStart,
-                    mRepositionStartPoint, x, y);
+            DragPositioningCallbackUtility.updateTaskBounds(mRepositionTaskBounds,
+                    mTaskBoundsAtDragStart, mRepositionStartPoint, x, y);
         }
 
         mTaskBoundsAtDragStart.setEmpty();
@@ -212,7 +199,7 @@ class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Transitio
         mCtrlType = CTRL_TYPE_UNDEFINED;
         mHasDragResized = false;
         mHasDragPositioningMoved = false;
-        return new Rect(mOnDragPositioningResult.repositionTaskBounds);
+        return new Rect(mRepositionTaskBounds);
     }
 
     @Override
