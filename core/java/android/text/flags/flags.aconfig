@@ -289,3 +289,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "emoji_presentation_font_fallback"
+  namespace: "text"
+  description: "Improve font fallback scoring by considering a character's default emoji or text presentation when explicit style requests are missing."
+  bug: "489551478"
+}
