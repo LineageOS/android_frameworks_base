@@ -683,6 +683,74 @@ public class PhoneWindowManagerTests {
                         /* keyEventFlags= */ 0);
     }
 
+    /**
+     * When the incoming key event does not have an associated display (-1), the wake up call should
+     * still be using "focused display" as the target for this event.
+     */
+    @Test
+    public void testInterceptKeyBeforeQueueing_invalidDisplay_useTopFocusedDisplay() {
+        initPhoneWindowManager();
+        final int keyCode = KeyEvent.KEYCODE_BACK;
+        final long time = 100L;
+        final int topFocusedDisplayId = 2;
+
+        mPhoneWindowManager.setTopFocusedDisplay(topFocusedDisplayId);
+
+        final KeyEvent event = KeyEvent.obtain(
+                time, time, ACTION_DOWN, keyCode, /* repeat= */ 0, /* metaState= */ 0,
+                /* deviceId= */ 0, /* scanCode= */ 0, /* flags= */ 0, /* source= */ 0,
+                /* displayId= */ -1, /* hmac= */ null);
+
+        mPhoneWindowManager.interceptKeyBeforeQueueing(event, WindowManagerPolicy.FLAG_WAKE);
+
+        verify(mWindowWakeUpPolicy)
+                .wakeUpFromKey(
+                        topFocusedDisplayId,
+                        time,
+                        keyCode,
+                        true,
+                        0);
+    }
+
+    /**
+     * When the incoming key event is a power key and does not have an associated display (-1), the
+     * wake up call should continue using INVALID_DISPLAY as the target for this event as it then
+     * falls back to the default behavior of the window manager.
+     */
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_USE_EVENT_DISPLAY_ID_FOR_KEY_WAKEUP)
+    public void testInterceptKeyBeforeQueueing_powerKey_invalidDisplay_retainsDisplay() {
+        initPhoneWindowManager();
+        int[] wakeKeyCodes = new int[] {
+                KeyEvent.KEYCODE_POWER,
+                KeyEvent.KEYCODE_WAKEUP
+        };
+        for (int keyCode : wakeKeyCodes) {
+            final long time = 100L;
+            final int topFocusedDisplayId = 2;
+
+            mPhoneWindowManager.setTopFocusedDisplay(topFocusedDisplayId);
+
+            final KeyEvent event = KeyEvent.obtain(
+                    time, time, ACTION_DOWN, keyCode, /* repeat= */ 0, /* metaState= */ 0,
+                    /* deviceId= */ 0, /* scanCode= */ 0, /* flags= */ 0, /* source= */ 0,
+                    /* displayId= */ -1, /* hmac= */ null);
+
+            mPhoneWindowManager.interceptKeyBeforeQueueing(event, WindowManagerPolicy.FLAG_WAKE);
+
+            verify(mWindowWakeUpPolicy)
+                    .wakeUpFromKey(
+                            -1,
+                            time,
+                            keyCode,
+                            true,
+                            0);
+
+            // reset mock for next iteration
+            reset(mWindowWakeUpPolicy);
+        }
+    }
+
     @Test
     @DisableFlags(Flags.FLAG_GRANT_MANAGE_KEY_GESTURES_TO_RECENTS)
     public void testKeyGestureEvents_recentKeyGesturesEventsDisabled_registered() {
