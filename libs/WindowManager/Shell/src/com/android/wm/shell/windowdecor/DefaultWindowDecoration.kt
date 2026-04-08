@@ -588,7 +588,7 @@ constructor(
             if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
                 shouldShowCaption(taskInfo, captionType)
             } else {
-                shouldShowCaption(taskInfo, lockTaskChangeListener.isTaskLocked)
+                shouldShowCaption(taskInfo, captionType, lockTaskChangeListener.isTaskLocked)
             }
 
         // Task outline (i.e. corner radius and shadows) should update when a task is in desktop
@@ -778,12 +778,18 @@ constructor(
         }
 
     @Deprecated("Use shouldShowCaption(taskInfo)")
-    private fun shouldShowCaption(taskInfo: RunningTaskInfo, isTaskLocked: Boolean): Boolean {
+    private fun shouldShowCaption(
+        taskInfo: RunningTaskInfo,
+        captionType: CaptionController.CaptionType,
+        isTaskLocked: Boolean,
+    ): Boolean {
         var showCaption: Boolean
         if (isDragging) {
             // If the task is being dragged, the caption should not be hidden so that it continues
             // receiving input
             showCaption = true
+        } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
+            showCaption = fullscreenHeaderVisibility()
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
