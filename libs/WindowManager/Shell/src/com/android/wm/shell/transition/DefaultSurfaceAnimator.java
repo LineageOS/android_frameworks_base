@@ -123,21 +123,30 @@ public class DefaultSurfaceAnimator implements Runnable {
             ShellExecutor mainExecutor, @Nullable Point position, float cornerRadius,
             @Nullable Rect clipRect,
             @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
-        final DefaultAnimationAdapter adapter = new DefaultAnimationAdapter(anim, leash,
-                position, clipRect, cornerRadius, roundedBounds);
-        return buildWindowAnimation(anim, change, adapter, finishCallback, pool, mainExecutor,
-                cornerRadius);
+        return buildWindowAnimation(anim, change, leash, finishCallback, pool, mainExecutor,
+                position, cornerRadius, clipRect, roundedBounds, null /* startTransaction */);
     }
 
     /** Builds an animator for the surface and attaches a WindowAnimation to the adapter. */
     static WindowAnimation buildWindowAnimation(@NonNull Animation anim,
             @NonNull TransitionInfo.Change change,
-            @NonNull AnimationAdapter adapter,
+            @NonNull SurfaceControl leash,
             Consumer<WindowAnimation> finishCallback, @NonNull TransactionPool pool,
-            ShellExecutor mainExecutor,
-            float cornerRadius) {
+            ShellExecutor mainExecutor, @Nullable Point position, float cornerRadius,
+            @Nullable Rect clipRect,
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds,
+            @Nullable SurfaceControl.Transaction startTransaction) {
+        final DefaultAnimationAdapter adapter = new DefaultAnimationAdapter(anim, leash,
+                position, clipRect, cornerRadius, roundedBounds);
         ValueAnimator va = buildSurfaceAnimation(anim, null /* finishRunnable */,
                 pool, null /* mainExecutor */, adapter);
+        if (com.android.window.flags.Flags.initTransformOfDefaultStartTx()
+                && startTransaction != null) {
+            // Initialize the transformation into the start transaction to prevent a potential
+            // jump-cut when between the initial state and the first animation frame.
+            adapter.mTransaction = startTransaction;
+            adapter.applyTransformation(va, 0 /* currentPlayTime */);
+        }
         WindowAnimation windowAnimation = new WindowAnimation(change, cornerRadius, anim, va);
         if (finishCallback != null && mainExecutor != null) {
             windowAnimation.addFinishCallback(finishCallback, mainExecutor);
@@ -208,7 +217,7 @@ public class DefaultSurfaceAnimator implements Runnable {
 
         DefaultAnimationAdapter(@NonNull Animation anim, @NonNull SurfaceControl leash,
                 @Nullable Point position, @Nullable Rect clipRect, float cornerRadius,
-                TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+                @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
             super(leash);
             mAnim = anim;
             mPosition = (position != null && (position.x != 0 || position.y != 0))
