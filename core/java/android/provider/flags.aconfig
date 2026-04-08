@@ -142,3 +142,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+#OWNER=benreich TARGET=26Q3
+flag {
+    name: "enable_documentsprovider_search_by_document_api"
+    is_exported: true
+    namespace: "documentsui"
+    description: "Enable DocumentsProvider API to search within a document context"
+    bug: "488948336"
+}
+

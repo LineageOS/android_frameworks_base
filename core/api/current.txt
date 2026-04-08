@@ -39687,6 +39687,7 @@ package android.provider {
     method public static android.net.Uri buildRecentDocumentsUri(String, String);
     method public static android.net.Uri buildRootUri(String, String);
     method public static android.net.Uri buildRootsUri(String);
+    method @FlaggedApi("android.provider.enable_documentsprovider_search_by_document_api") @NonNull public static android.net.Uri buildSearchDocumentsUri(@NonNull android.net.Uri, @Nullable String);
     method public static android.net.Uri buildSearchDocumentsUri(String, String, String);
     method @FlaggedApi("android.provider.enable_documents_trash_api") @NonNull public static android.net.Uri buildTrashDocumentsUri(@NonNull String, @NonNull String);
     method public static android.net.Uri buildTreeDocumentUri(String, String);
@@ -39757,6 +39758,7 @@ package android.provider {
     field public static final int FLAG_SUPPORTS_RENAME = 64; // 0x40
     field @FlaggedApi("android.provider.enable_documents_trash_api") public static final int FLAG_SUPPORTS_RESTORE = 131072; // 0x20000
     field public static final int FLAG_SUPPORTS_SETTINGS = 2048; // 0x800
+    field @FlaggedApi("android.provider.enable_documentsprovider_search_by_document_api") public static final int FLAG_SUPPORTS_SUBTREE_SEARCH = 262144; // 0x40000
     field public static final int FLAG_SUPPORTS_THUMBNAIL = 1; // 0x1
     field @FlaggedApi("android.provider.enable_documents_trash_api") public static final int FLAG_SUPPORTS_TRASH = 65536; // 0x10000
     field public static final int FLAG_SUPPORTS_WRITE = 2; // 0x2
@@ -39800,6 +39802,7 @@ package android.provider {
     field @FlaggedApi("android.provider.enable_documents_trash_api") public static final int FLAG_SUPPORTS_QUERY_TRASH = 1048576; // 0x100000
     field public static final int FLAG_SUPPORTS_RECENTS = 4; // 0x4
     field public static final int FLAG_SUPPORTS_SEARCH = 8; // 0x8
+    field @FlaggedApi("android.provider.enable_documentsprovider_search_by_document_api") public static final int FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE = 4194304; // 0x400000
     field public static final String MIME_TYPE_ITEM = "vnd.android.document/root";
   }
 
@@ -39838,7 +39841,9 @@ package android.provider {
     method @Nullable public android.database.Cursor queryRecentDocuments(@NonNull String, @Nullable String[], @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal) throws java.io.FileNotFoundException;
     method public abstract android.database.Cursor queryRoots(String[]) throws java.io.FileNotFoundException;
     method public android.database.Cursor querySearchDocuments(String, String, String[]) throws java.io.FileNotFoundException;
+    method @FlaggedApi("android.provider.enable_documentsprovider_search_by_document_api") @Nullable public android.database.Cursor querySearchDocuments(@NonNull String, @NonNull String, @Nullable String[], @Nullable android.os.CancellationSignal) throws java.io.FileNotFoundException;
     method @Nullable public android.database.Cursor querySearchDocuments(@NonNull String, @Nullable String[], @NonNull android.os.Bundle) throws java.io.FileNotFoundException;
+    method @FlaggedApi("android.provider.enable_documentsprovider_search_by_document_api") @Nullable public android.database.Cursor querySearchDocuments(@NonNull String, @Nullable String[], @NonNull android.os.Bundle, @Nullable android.os.CancellationSignal) throws java.io.FileNotFoundException;
     method @FlaggedApi("android.provider.enable_documents_trash_api") @Nullable public android.database.Cursor queryTrashDocuments(@NonNull String, @Nullable String[], @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal) throws java.io.FileNotFoundException;
     method public void removeDocument(String, String) throws java.io.FileNotFoundException;
     method public String renameDocument(String, String) throws java.io.FileNotFoundException;
