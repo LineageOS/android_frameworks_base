@@ -2355,9 +2355,11 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-        if (!Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix()
-            || Flags.updateDesktopScrimOnDesktopTaskLaunch()
-            || task == null ) {
+        if (
+            !Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix() ||
+                Flags.updateDesktopScrimOnDesktopTaskLaunch() ||
+                task == null
+        ) {
             return
         }
         desktopScrimController.updateDesktopScrimIfNeeded(task.displayId, userId)
@@ -2724,12 +2726,26 @@ class DesktopTasksController(
             return null
         }
         val packageName = componentName?.packageName ?: return null
-        if (
+        // Check if an instance of the package already exits and is visible to the user. If the
+        // instance is not visible it is safe to inherit its remembered bounds as no risk of
+        // overlap.
+        val hasExistingVisibleInstance =
             shellTaskOrganizer.runningTasks.any {
-                it.baseActivity?.packageName == packageName && it.taskId != taskInfo?.taskId
+                it.baseActivity?.packageName == packageName &&
+                    it.taskId != taskInfo?.taskId &&
+                    it.isVisible
             }
-        ) {
-            // Do not use remembered bounds when another instance of the same package is active.
+        // Check is the exiting instance of the package is closing (specific to trampoline
+        // launches). If the existing instance is closing it is safe to inherit its remembered
+        // bounds.
+        val isClosingExitingInstance =
+            taskInfo?.baseIntent?.let {
+                it.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0 ||
+                    it.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK == 0
+            } ?: false
+        if (hasExistingVisibleInstance && !isClosingExitingInstance) {
+            // Do not use remembered bounds when another (non-trampoline) visible instance of the
+            // same package is active.
             logV(
                 "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
                     "another instance of the same package (%s) is active.",
