@@ -54,4 +54,7 @@ interface IClipboard {
     boolean areClipboardAccessNotificationsEnabledForUser(int userId);
 
     void setClipboardAccessNotificationsEnabledForUser(boolean enable, int userId);
+
+    @EnforcePermission("MANAGE_CLIPBOARD_ACCESS_NOTIFICATION")
+    void notifyUserAuthorizedClipAccess(int uid);
 }

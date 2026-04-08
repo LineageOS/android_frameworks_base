@@ -27,9 +27,8 @@ import android.graphics.Region
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Handler
 import android.os.Looper
+import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService.OnPasteActionCallback
-import android.service.selectiontoolbar.SelectionToolbarRenderService.RemoteCallbackWrapper
-import android.service.selectiontoolbar.SelectionToolbarRenderService.TransferTouchListener
 import android.text.TextUtils
 import android.util.Log
 import android.util.Size
@@ -82,8 +81,7 @@ class RemoteSelectionToolbar(
     private val hostUid: Int,
     baseContext: Context,
     showInfo: ShowInfo,
-    private val callbackWrapper: RemoteCallbackWrapper,
-    transferTouchListener: TransferTouchListener,
+    private val callback: SelectionToolbarRenderCallback,
     onPasteActionCallback: OnPasteActionCallback,
 ) {
     private val context = wrapContext(baseContext, showInfo)
@@ -215,7 +213,7 @@ class RemoteSelectionToolbar(
                         return
                     }
                     releaseSurfaceControlViewHost()
-                    callbackWrapper.onInvisible()
+                    callback.onInvisible()
                 }
             },
         )
@@ -226,7 +224,7 @@ class RemoteSelectionToolbar(
             object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     releaseSurfaceControlViewHost()
-                    callbackWrapper.onInvisible()
+                    callback.onInvisible()
                 }
             },
         )
@@ -242,7 +240,7 @@ class RemoteSelectionToolbar(
                     if (tag.itemId == R.id.paste || tag.itemId == R.id.pasteAsPlainText) {
                         onPasteActionCallback.onPasteAction(hostUid)
                     }
-                    callbackWrapper.onMenuItemClicked(tag.itemIndex)
+                    callback.onMenuItemClicked(tag.itemIndex)
                 }
             }
         }
@@ -392,9 +390,9 @@ class RemoteSelectionToolbar(
 
         if (!this.isShowing) {
             showAnimation.start()
-            callbackWrapper.onShown(createWidgetInfo())
+            callback.onShown(createWidgetInfo())
         } else {
-            callbackWrapper.onWidgetUpdated(createWidgetInfo())
+            callback.onUpdated(createWidgetInfo())
         }
 
         surfaceControlViewHost!!.relayout(popupWidth, popupHeight)
@@ -1144,7 +1142,7 @@ class RemoteSelectionToolbar(
                 preparePopupContent()
                 val widgetInfo = createWidgetInfo()
                 surfaceControlViewHost!!.relayout(popupWidth, popupHeight)
-                callbackWrapper.onWidgetUpdated(widgetInfo)
+                callback.onUpdated(widgetInfo)
             }
             if (isOverflowOpen) {
                 overflowButton.setImageDrawable(toOverflow)
@@ -1182,7 +1180,7 @@ class RemoteSelectionToolbar(
         overflowPanel.adapter = adapter
         overflowPanel.setOnItemClickListener { _, _, position: Int, _ ->
             val menuItem = overflowPanel.adapter.getItem(position) as ToolbarMenuItem
-            callbackWrapper.onMenuItemClicked(menuItem.itemIndex)
+            callback.onMenuItemClicked(menuItem.itemIndex)
         }
         return overflowPanel
     }
@@ -1213,7 +1211,7 @@ class RemoteSelectionToolbar(
                 contentContainer.post {
                     setPanelsStatesAtRestingPosition()
                     if (isShowing) {
-                        callbackWrapper.onWidgetUpdated(createWidgetInfo())
+                        callback.onUpdated(createWidgetInfo())
                     }
                 }
             }

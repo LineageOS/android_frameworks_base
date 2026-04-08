@@ -162,4 +162,11 @@ public class FakeClipboardService extends IClipboard.Stub {
     public void setClipboardAccessNotificationsEnabledForUser(boolean enable, int userId) {
         throw new UnsupportedOperationException();
     }
+
+    @Override
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
+    public void notifyUserAuthorizedClipAccess(int uid) {
+        notifyUserAuthorizedClipAccess_enforcePermission();
+        throw new UnsupportedOperationException();
+    }
 }

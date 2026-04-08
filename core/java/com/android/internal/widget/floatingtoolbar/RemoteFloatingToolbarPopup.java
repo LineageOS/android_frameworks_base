@@ -190,7 +190,7 @@ public final class RemoteFloatingToolbarPopup implements FloatingToolbarPopup {
 
         Rect screenViewPort = new Rect();
         mParent.getWindowVisibleDisplayFrame(screenViewPort);
-        final int suggestWidth = mSuggestedWidth > 0
+        final int suggestedWidth = mSuggestedWidth > 0
                 ? mSuggestedWidth
                 : mParent.getResources().getDimensionPixelSize(
                         R.dimen.floating_toolbar_preferred_width);
@@ -200,7 +200,7 @@ public final class RemoteFloatingToolbarPopup implements FloatingToolbarPopup {
         showInfo.layoutRequired = isLayoutRequired;
         showInfo.menuItems = getToolbarMenuItems(menuItems);
         showInfo.contentRect = contentRect;
-        showInfo.suggestedWidth = suggestWidth;
+        showInfo.suggestedWidth = suggestedWidth;
         showInfo.viewPortOnScreen = screenViewPort;
         showInfo.hostInputToken = viewRootImpl.getInputToken();
         showInfo.isLightTheme = mIsLightTheme;
@@ -494,7 +494,7 @@ public final class RemoteFloatingToolbarPopup implements FloatingToolbarPopup {
                     mPopupWindow.getContentView().getRootView().getLayoutParams();
             layoutParams.setCanPlayMoveAnimation(false);
             // update doesn't need to be called for the new layout params at this point because
-            // onWidgetUpdated is called at the time move animations would be played.
+            // onUpdated is called at the time move animations would be played.
         });
     }
 
@@ -510,11 +510,11 @@ public final class RemoteFloatingToolbarPopup implements FloatingToolbarPopup {
         });
     }
 
-    private void onWidgetUpdated(WidgetInfo info) {
+    private void onUpdated(WidgetInfo info) {
         runOnUiThread(() -> {
             if (!isShowing()) {
                 Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onWidgetUpdated callback: The widget isn't showing.");
+                        "onUpdated callback: The widget isn't showing.");
                 return;
             }
             updateForWidgetInfo(info);
@@ -522,7 +522,7 @@ public final class RemoteFloatingToolbarPopup implements FloatingToolbarPopup {
             Point coords = getCoordinatesInWindow(contentRect.left, contentRect.top);
             if (DEBUG) {
                 Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "onWidgetUpdated callback: PopupWindow x= " + coords.x + " y= "
+                        "onUpdated callback: PopupWindow x= " + coords.x + " y= "
                                 + coords.y + " w=" + contentRect.width() + " h="
                                 + contentRect.height());
             }
@@ -591,17 +591,17 @@ public final class RemoteFloatingToolbarPopup implements FloatingToolbarPopup {
         }
 
         @Override
-        public void onWidgetUpdated(WidgetInfo info) {
+        public void onUpdated(WidgetInfo info) {
             if (DEBUG) {
                 Log.v(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "SelectionToolbarCallbackImpl onWidgetUpdated: info = " + info);
+                        "SelectionToolbarCallbackImpl onUpdated: info = " + info);
             }
             final RemoteFloatingToolbarPopup remoteFloatingToolbarPopup = mRemotePopup.get();
             if (remoteFloatingToolbarPopup != null) {
-                remoteFloatingToolbarPopup.onWidgetUpdated(info);
+                remoteFloatingToolbarPopup.onUpdated(info);
             } else {
                 Log.w(FloatingToolbar.FLOATING_TOOLBAR_TAG,
-                        "Lost remoteFloatingToolbarPopup reference for onWidgetUpdated.");
+                        "Lost remoteFloatingToolbarPopup reference for onUpdated.");
             }
         }
 

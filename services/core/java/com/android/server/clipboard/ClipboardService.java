@@ -258,7 +258,6 @@ public class ClipboardService extends SystemService {
     @Override
     public void onStart() {
         publishBinderService(Context.CLIPBOARD_SERVICE, new ClipboardImpl());
-        LocalServices.addService(ClipboardManagerInternal.class, new ClipboardInternalImpl());
         registerVirtualDeviceListener();
     }
 
@@ -585,10 +584,35 @@ public class ClipboardService extends SystemService {
             }
         }
 
+        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
+        @Override
+        public void notifyUserAuthorizedClipAccess(int uid) {
+            notifyUserAuthorizedClipAccess_enforcePermission();
+            long elapsedRealtime = SystemClock.elapsedRealtime();
+            synchronized (mLock) {
+                mUserAuthorizedClipAccesses.put(uid,
+                        elapsedRealtime + ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS);
+            }
+            mWorkerHandler.postDelayed(PooledLambda.obtainRunnable(
+                            ClipboardImpl::pruneUserAuthorizedClipAccesses, this),
+                    ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS + 1);
+        }
+
         private int getDefaultClipboardAccessNotificationsSetting() {
             return DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_CLIPBOARD,
                     ClipboardManager.DEVICE_CONFIG_SHOW_ACCESS_NOTIFICATIONS,
                     ClipboardManager.DEVICE_CONFIG_DEFAULT_SHOW_ACCESS_NOTIFICATIONS) ? 1 : 0;
+        }
+
+        private void pruneUserAuthorizedClipAccesses() {
+            long elapsedRealtime = SystemClock.elapsedRealtime();
+            synchronized (mLock) {
+                for (int i = mUserAuthorizedClipAccesses.size() - 1; i >= 0; i--) {
+                    if (mUserAuthorizedClipAccesses.valueAt(i) < elapsedRealtime) {
+                        mUserAuthorizedClipAccesses.removeAt(i);
+                    }
+                }
+            }
         }
 
         private void checkAndSetPrimaryClip(
@@ -898,32 +922,6 @@ public class ClipboardService extends SystemService {
             }
         }
 
-    }
-
-    private class ClipboardInternalImpl implements ClipboardManagerInternal {
-
-        @Override
-        public void notifyUserAuthorizedClipAccess(int uid) {
-            long elapsedRealtime = SystemClock.elapsedRealtime();
-            synchronized (mLock) {
-                mUserAuthorizedClipAccesses.put(uid,
-                        elapsedRealtime + ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS);
-            }
-            mWorkerHandler.postDelayed(PooledLambda.obtainRunnable(
-                            ClipboardInternalImpl::pruneUserAuthorizedClipAccesses, this),
-                    ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS + 1);
-        }
-
-        private void pruneUserAuthorizedClipAccesses() {
-            long elapsedRealtime = SystemClock.elapsedRealtime();
-            synchronized (mLock) {
-                for (int i = mUserAuthorizedClipAccesses.size() - 1; i >= 0; i--) {
-                    if (mUserAuthorizedClipAccesses.valueAt(i) < elapsedRealtime) {
-                        mUserAuthorizedClipAccesses.removeAt(i);
-                    }
-                }
-            }
-        }
     }
 
     @GuardedBy("mLock")

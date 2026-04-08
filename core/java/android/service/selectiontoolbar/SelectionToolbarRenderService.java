@@ -29,8 +29,6 @@ import android.view.selectiontoolbar.ISelectionToolbarCallback;
 import android.view.selectiontoolbar.ShowInfo;
 import android.view.selectiontoolbar.WidgetInfo;
 
-import com.android.internal.annotations.GuardedBy;
-
 import java.util.concurrent.Executor;
 
 /**
@@ -143,19 +141,6 @@ public abstract class SelectionToolbarRenderService extends Service {
         return null;
     }
 
-    protected void transferTouch(@NonNull IBinder source, @NonNull IBinder target) {
-        final ISelectionToolbarRenderServiceCallback callback = mServiceCallback;
-        if (callback == null) {
-            Log.e(TAG, "transferTouch(): no server callback");
-            return;
-        }
-        try {
-            callback.transferTouch(source, target);
-        } catch (RemoteException e) {
-            // no-op
-        }
-    }
-
     protected void onPasteAction(int uid) {
         final ISelectionToolbarRenderServiceCallback callback = mServiceCallback;
         if (callback == null) {
@@ -173,7 +158,7 @@ public abstract class SelectionToolbarRenderService extends Service {
      * Called when showing the selection toolbar.
      */
     public abstract void onShow(int uid, ShowInfo showInfo,
-            RemoteCallbackWrapper callbackWrapper);
+            SelectionToolbarRenderCallback callback);
 
     /**
      * Called when hiding the selection toolbar.
@@ -193,7 +178,7 @@ public abstract class SelectionToolbarRenderService extends Service {
     /**
      * Callback to notify the client toolbar events.
      */
-    public static final class RemoteCallbackWrapper implements SelectionToolbarRenderCallback {
+    public static class RemoteCallbackWrapper implements SelectionToolbarRenderCallback {
 
         private final ISelectionToolbarCallback mRemoteCallback;
 
@@ -229,9 +214,9 @@ public abstract class SelectionToolbarRenderService extends Service {
         }
 
         @Override
-        public void onWidgetUpdated(WidgetInfo widgetInfo) {
+        public void onUpdated(WidgetInfo widgetInfo) {
             try {
-                mRemoteCallback.onWidgetUpdated(widgetInfo);
+                mRemoteCallback.onUpdated(widgetInfo);
             } catch (RemoteException e) {
                 // no-op
             }
@@ -245,16 +230,6 @@ public abstract class SelectionToolbarRenderService extends Service {
                 // no-op
             }
         }
-    }
-
-    /**
-     * A listener to notify the service to the transfer touch focus.
-     */
-    public interface TransferTouchListener {
-        /**
-         * Notify the service to transfer the touch focus.
-         */
-        void onTransferTouch(IBinder source, IBinder target);
     }
 
     /**

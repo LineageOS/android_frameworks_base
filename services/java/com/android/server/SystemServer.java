@@ -3119,7 +3119,8 @@ public final class SystemServer implements Dumpable {
         mSystemServiceManager.startService(ClipboardService.class);
         t.traceEnd();
 
-        if (!isTv && !isWatch) {
+        if (!isTv && !isWatch
+                && !android.permission.flags.Flags.systemSelectionToolbarSessionEnabled()) {
             // Selection toolbar service
             t.traceBegin("StartSelectionToolbarManagerService");
             mSystemServiceManager.startService(SelectionToolbarManagerService.class);

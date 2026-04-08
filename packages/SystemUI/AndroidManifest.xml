@@ -426,6 +426,9 @@
     <uses-permission android:name="android.permission.REPORT_UI_LATENCY_STATS"
         android:featureFlag="com.android.server.ui_latency_stats.ui_latency_stats_service" />
 
+    <!-- To be able to temporily suppress access notification when it is known that the user requested. -->
+    <uses-permission android:name="android.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION"/>
+
     <protected-broadcast android:name="com.android.settingslib.action.REGISTER_SLICE_RECEIVER" />
     <protected-broadcast android:name="com.android.settingslib.action.UNREGISTER_SLICE_RECEIVER" />
     <protected-broadcast android:name="com.android.settings.flashlight.action.FLASHLIGHT_CHANGED" />
@@ -1302,6 +1305,10 @@
 
         <service android:name=".selectiontoolbar.app.service.SysUiSelectionToolbarRenderService"
             android:permission="android.permission.BIND_SELECTION_TOOLBAR_RENDER_SERVICE"
+            android:exported="true">
+        </service>
+
+        <service android:name=".selectiontoolbar.app.service.SysUiSelectionToolbarRenderService2"
             android:exported="true"
             />
 

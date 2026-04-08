@@ -13,19 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package android.view.selectiontoolbar;
 
-package com.android.server.clipboard;
+import android.content.res.Configuration;
+import android.graphics.Rect;
+import android.view.selectiontoolbar.ToolbarMenuItem;
+import java.util.List;
 
 /**
- * Internal interface for the clipboard manager.
+ * @hide
  */
-public interface ClipboardManagerInternal {
-
-    /**
-     * Notify that there was a recent action taken by the user that the system trusts was an
-     * intentional authorization of clip data.
-     *
-     * @param uid The uid expected to access clip data.
-     */
-    void notifyUserAuthorizedClipAccess(int uid);
+oneway interface ISelectionToolbarSession {
+    void update( boolean layoutRequired, in List<ToolbarMenuItem> menuItems, in Rect contentRect, int suggestedWidth);
+    void hide();
+    void close();
 }
