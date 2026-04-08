@@ -1329,4 +1329,14 @@ flag {
     }
 }
 
+flag {
+    name: "use_top_opaque_background_color_for_caption"
+    namespace: "lse_desktop_experience"
+    description: "Use top opaque background color for the caption theme."
+    bug: "476180340"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
 # go/keep-sorted end

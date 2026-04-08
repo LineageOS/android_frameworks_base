@@ -18,10 +18,14 @@ package com.android.wm.shell.windowdecor.common
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityManager.TaskDescription
 import android.content.res.Configuration
+import android.content.res.Configuration.UI_MODE_NIGHT_NO
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Color
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.google.common.truth.Truth.assertThat
@@ -38,10 +42,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidTestingRunner::class)
 class ThemeUtilsTest : ShellTestCase() {
 
-    private val COLOR_LIGHT = Color.WHITE
-    private val COLOR_DARK = Color.BLACK
     private val configuration = Configuration().apply { uiMode = UI_MODE_NIGHT_YES }
-    private val systemTheme = Theme.DARK
 
     private lateinit var decorThemeUtil: DecorThemeUtil
 
@@ -52,35 +53,77 @@ class ThemeUtilsTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
     fun getAppTheme_darkTaskBackground_returnsDarkTheme() {
         val taskInfo = createTaskWithBgColor(COLOR_DARK)
         assertThat(decorThemeUtil.getAppTheme(taskInfo).isDark()).isTrue()
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
     fun getAppTheme_lightTaskBackground_returnsLightTheme() {
         val taskInfo = createTaskWithBgColor(COLOR_LIGHT)
         assertThat(decorThemeUtil.getAppTheme(taskInfo).isLight()).isTrue()
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
     fun getAppTheme_transparentTaskBg_returnsSystemTheme() {
-        setSystemTheme(isDark = true)
         val taskInfo = createTaskWithBgColor(Color.TRANSPARENT)
+
+        setSystemTheme(isDark = true)
+        assertThat(decorThemeUtil.getAppTheme(taskInfo).isDark()).isTrue()
+
+        setSystemTheme(isDark = false)
+        assertThat(decorThemeUtil.getAppTheme(taskInfo).isLight()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
+    fun getAppTheme_darkTaskTopOpaqueBackground_returnsDarkTheme() {
+        val taskInfo = createTaskWithTopOpaqueBgColor(COLOR_DARK)
         assertThat(decorThemeUtil.getAppTheme(taskInfo).isDark()).isTrue()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
+    fun getAppTheme_lightTaskTopOpaqueBackground_returnsLightTheme() {
+        val taskInfo = createTaskWithTopOpaqueBgColor(COLOR_LIGHT)
+        assertThat(decorThemeUtil.getAppTheme(taskInfo).isLight()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
+    fun getAppTheme_transparentTaskTopOpaqueBg_returnsSystemTheme() {
+        val taskInfo = createTaskWithTopOpaqueBgColor(Color.TRANSPARENT)
+
+        setSystemTheme(isDark = true)
+        assertThat(decorThemeUtil.getAppTheme(taskInfo).isDark()).isTrue()
+
+        setSystemTheme(isDark = false)
+        assertThat(decorThemeUtil.getAppTheme(taskInfo).isLight()).isTrue()
+    }
+
     private fun setSystemTheme(isDark: Boolean) {
-        configuration.uiMode =
-            if (isDark) {
-                Configuration.UI_MODE_NIGHT_YES
-            } else {
-                Configuration.UI_MODE_NIGHT_NO
-            }
+        configuration.uiMode = if (isDark) UI_MODE_NIGHT_YES else UI_MODE_NIGHT_NO
     }
 
     private fun createTaskWithBgColor(bgColor: Int): RunningTaskInfo =
         TestRunningTaskInfoBuilder("TestTask")
             .setTaskDescriptionBuilder(TaskDescription.Builder().setBackgroundColor(bgColor))
             .build()
+
+    private fun createTaskWithTopOpaqueBgColor(topOpaqueBgColor: Int): RunningTaskInfo {
+        val task =
+            TestRunningTaskInfoBuilder("TestTask")
+                .setTaskDescriptionBuilder(TaskDescription.Builder())
+                .build()
+        task.taskDescription?.topOpaqueBackgroundColor = topOpaqueBgColor
+        return task
+    }
+
+    companion object {
+        private const val COLOR_LIGHT = Color.WHITE
+        private const val COLOR_DARK = Color.BLACK
+    }
 }

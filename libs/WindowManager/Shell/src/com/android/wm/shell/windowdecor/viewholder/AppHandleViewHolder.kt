@@ -346,18 +346,23 @@ class AppHandleViewHolder(
             return false
         }
         if (description.systemBarsAppearance == 0) {
-            val bgColor = description.backgroundColor
+            val bgColor =
+                if (Flags.useTopOpaqueBackgroundColorForCaption()) {
+                    description.topOpaqueBackgroundColor
+                } else {
+                    description.backgroundColor
+                }
             when (decorThemeUtil.getAppTheme(description)) {
                 Theme.LIGHT -> {
                     logD(
-                        "color calculation: using light color, reason: light app theme (bgColor=%d)",
+                        "color calculation: using light color, reason: light app theme (topOpaqueBgColor=%d)",
                         bgColor,
                     )
                     return false
                 }
                 Theme.DARK -> {
                     logD(
-                        "color calculation: using dark color, reason: dark app theme (bgColor=%d)",
+                        "color calculation: using dark color, reason: dark app theme (topOpaqueBgColor=%d)",
                         bgColor,
                     )
                     return true
