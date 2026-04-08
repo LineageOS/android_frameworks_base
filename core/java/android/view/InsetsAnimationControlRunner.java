@@ -106,6 +106,13 @@ public interface InsetsAnimationControlRunner {
     ImeTracker.Token getStatsToken();
 
     /**
+     * @return {@code true} if this runner was started by predictive back.
+     */
+    default boolean isFromPredictiveBack() {
+        return false;
+    }
+
+    /**
      * Updates the desired layout insets during the animation.
      *
      * @param layoutInsetsDuringAnimation Whether the insets should be shown or hidden

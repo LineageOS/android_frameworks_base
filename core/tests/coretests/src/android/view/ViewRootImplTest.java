@@ -2105,12 +2105,25 @@ public class ViewRootImplTest {
         });
         assertFalse(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
 
-        // Reset animations
+        // End existing animation to clear the latch
         sInstrumentation.runOnMainSync(() -> {
             mViewRootImpl.dispatchWindowInsetsAnimationEnd(anim,
-                    false /* isUserAnimation */,
+                    true /* isUserAnimation */,
                     false /* isResizeAnimation */,
                     false /* hasAnimationCallback */);
+        });
+
+        // Predictive back user animation ongoing (but does not count as such) -> should still
+        // dispatch synced insets
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    new WindowInsets.Builder().build(),
+                    new InsetsState(),
+                    List.of(anim),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
         });
         assertTrue(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
 
@@ -2219,6 +2232,43 @@ public class ViewRootImplTest {
                 before.bottom - after.bottom
         );
         assertEquals(expectedVisibleInsets.toRect(), visibleInsets);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    public void testPredictiveBackInsetsDispatch_duringAnimation() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+
+        final WindowInsets animatingInsets = new WindowInsets.Builder()
+                .setSystemWindowInsets(Insets.of(0, 0, 0, 50))
+                .build();
+
+        AtomicReference<WindowInsets> actualInsets = new AtomicReference<>();
+        mView.setOnApplyWindowInsetsListener((v, insets) -> {
+            actualInsets.set(insets);
+            return insets;
+        });
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    animatingInsets,
+                    new InsetsState(),
+                    Collections.emptyList(),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+            mViewRootImpl.dispatchApplyInsets(mView);
+        });
+
+        assertNotNull(actualInsets.get());
+        assertEquals(animatingInsets, actualInsets.get());
     }
 
     private void setUpViewAndApplyFocusStates(boolean windowFocused, boolean viewFocused)

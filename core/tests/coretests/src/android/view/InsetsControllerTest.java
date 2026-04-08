@@ -41,6 +41,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
@@ -60,7 +61,9 @@ import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.CancellationSignal;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.OnControllableInsetsChangedListener;
 import android.view.WindowManager.BadTokenException;
@@ -76,6 +79,7 @@ import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -98,6 +102,9 @@ import java.util.concurrent.CountDownLatch;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class InsetsControllerTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final int ID_STATUS_BAR = InsetsSource.createId(
             null /* owner */, 0 /* index */, statusBars());
@@ -1035,6 +1042,35 @@ public class InsetsControllerTest {
 
             // verify that insets are requested visible during animation
             assertTrue(isRequestedVisible(mController, ime()));
+        });
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION
+    })
+    public void testPredictiveBackSyncAnimationConsistency() {
+        prepareControls();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            clearInvocations(mTestHost);
+
+            // start control request (for predictive back animation)
+            WindowInsetsAnimationControlListener listener = mock(
+                    WindowInsetsAnimationControlListener.class);
+            mController.controlWindowInsetsAnimation(ime(), /* cancellationSignal */ null,
+                    listener, /* duration */ -1, /* interpolator */ null,
+                    ANIMATION_TYPE_USER, /* fromPredictiveBack */ true);
+
+            // Verify that prepare was NOT called for predictive back synced animation
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationPrepare(any(), anyBoolean(),
+                    anyBoolean(), anyBoolean());
+
+            mViewRoot.getView().getViewTreeObserver().dispatchOnPreDraw();
+
+            // Verify that start was NOT called for predictive back synced animation
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationStart(any(), any(),
+                    anyBoolean(), anyBoolean(), anyBoolean());
         });
     }
 

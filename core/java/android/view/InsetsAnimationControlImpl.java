@@ -204,6 +204,16 @@ public class InsetsAnimationControlImpl implements InternalInsetsAnimationContro
     private final ImeTracker.Token mStatsToken;
 
     /**
+     * Whether the animation was triggered by predictive back.
+     */
+    private final boolean mFromPredictiveBack;
+
+    /**
+     * Whether there was an animation callback registered when the animation was started.
+     */
+    private final boolean mHasAnimationCallback;
+
+    /**
      * The current insets values applied to the window.
      */
     @NonNull
@@ -273,7 +283,8 @@ public class InsetsAnimationControlImpl implements InternalInsetsAnimationContro
             @NonNull InsetsAnimationSpec insetsAnimationSpec, @AnimationType int animationType,
             @LayoutInsetsDuringAnimation int layoutInsetsDuringAnimation,
             @Nullable CompatibilityInfo.Translator translator,
-            @Nullable ImeTracker.Token statsToken) {
+            @Nullable ImeTracker.Token statsToken, boolean hasAnimationCallback,
+            boolean fromPredictiveBack) {
         mControls = controls;
         mListener = listener;
         mTypes = types;
@@ -316,6 +327,8 @@ public class InsetsAnimationControlImpl implements InternalInsetsAnimationContro
         mLayoutInsetsDuringAnimation = layoutInsetsDuringAnimation;
         mTranslator = translator;
         mStatsToken = statsToken;
+        mHasAnimationCallback = hasAnimationCallback;
+        mFromPredictiveBack = fromPredictiveBack;
         if (DEBUG_IME_VISIBILITY && (types & ime()) != 0) {
             EventLog.writeEvent(IMF_IME_ANIM_START,
                     mStatsToken != null ? mStatsToken.getTag() : ImeTracker.TOKEN_NONE,
@@ -420,10 +433,14 @@ public class InsetsAnimationControlImpl implements InternalInsetsAnimationContro
 
     @Override
     public boolean hasAnimationCallback() {
-        if (mListener instanceof InsetsController.InternalAnimationControlListener listener) {
-            return listener.hasAnimationCallbacks();
+        if (com.android.window.flags.Flags.predictiveBackSyncedImeAnimation()) {
+            return mHasAnimationCallback;
+        } else {
+            if (mListener instanceof InsetsController.InternalAnimationControlListener listener) {
+                return listener.hasAnimationCallbacks();
+            }
+            return false;
         }
-        return false;
     }
 
     @Override
@@ -436,6 +453,11 @@ public class InsetsAnimationControlImpl implements InternalInsetsAnimationContro
     @Nullable
     public ImeTracker.Token getStatsToken() {
         return mStatsToken;
+    }
+
+    @Override
+    public boolean isFromPredictiveBack() {
+        return mFromPredictiveBack;
     }
 
     @Override

@@ -37,7 +37,10 @@ import static org.mockito.Mockito.when;
 import android.app.WindowConfiguration;
 import android.content.Context;
 import android.graphics.Insets;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 import android.view.animation.BackGestureInterpolator;
 import android.view.animation.Interpolator;
@@ -77,6 +80,9 @@ public class ImeBackAnimationControllerTest {
     private static final Interpolator BACK_GESTURE = new BackGestureInterpolator();
     private static final int IME_HEIGHT = 200;
     private static final Insets IME_INSETS = Insets.of(0, 0, 0, IME_HEIGHT);
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
@@ -146,11 +152,53 @@ public class ImeBackAnimationControllerTest {
     }
 
     @Test
+    @EnableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION
+    })
+    public void testAdjustResizeWithoutAppWindowInsetsListenerPlaysAnim() {
+        // setup ViewRoot with softInputMode=adjustResize
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mViewRoot.setOnContentApplyWindowInsetsListener(null);
+        });
+        mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_RESIZE;
+        // start back gesture
+        mBackAnimationController.onBackStarted(new BackEvent(0f, 0f, 0f, EDGE_LEFT));
+
+        // verify that ImeBackAnimationController takes control over IME insets
+        verify(mInsetsController, times(1)).controlWindowInsetsAnimation(eq(ime()), any(), any(),
+                anyLong(), any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testFullscreenModeNotPlayingAnim() {
+        // setup ViewRoot with softInputMode=adjustResize
+        mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_RESIZE;
+        when(mInputMethodManager.isFullscreenMode()).thenReturn(true);
+
+        // start back gesture
+        mBackAnimationController.onBackStarted(new BackEvent(0f, 0f, 0f, EDGE_LEFT));
+        // progress back gesture
+        mBackAnimationController.onBackProgressed(new BackEvent(100f, 0f, 0.5f, EDGE_LEFT));
+        // commit back gesture
+        mBackAnimationController.onBackInvoked();
+
+        // verify that ImeOnBackInvokedDispatcher#preliminaryClear is called
+        verify(mImeBackCallbackProxy, times(1)).preliminaryClear();
+        // verify that ImeBackAnimationController does not take control over IME insets
+        verify(mInsetsController, never()).controlWindowInsetsAnimation(anyInt(), any(), any(),
+                anyLong(), any(), anyInt(), anyBoolean());
+    }
+
+    @Test
     public void testAdjustResizeWithEdgeToEdgePlaysAnim() {
         // set OnContentApplyWindowInsetsListener to null (to simulate edge-to-edge enabled) and
         // softInputMode=adjustResize
         mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_RESIZE;
-        mViewRoot.setOnContentApplyWindowInsetsListener(null);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mViewRoot.setOnContentApplyWindowInsetsListener(null);
+        });
         // start back gesture
         mBackAnimationController.onBackStarted(new BackEvent(0f, 0f, 0f, EDGE_LEFT));
         // verify that ImeBackAnimationController takes control over IME insets
@@ -159,6 +207,10 @@ public class ImeBackAnimationControllerTest {
     }
 
     @Test
+    @DisableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION
+    })
     public void testAdjustResizeWithoutAppWindowInsetsListenerNotPlayingAnim() {
         // setup ViewRoot with softInputMode=adjustResize
         mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_RESIZE;
