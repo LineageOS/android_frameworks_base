@@ -131,7 +131,6 @@ public class NotificationShadeWindowControllerImpl
     private LayoutParams mLp;
     private boolean mHasTopUi;
     private float mScreenBrightnessDoze;
-    private float mScreenBrightness = LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
     private final NotificationShadeWindowState mCurrentState = new NotificationShadeWindowState();
     private OtherwisedCollapsedListener mListener;
     private ForcePluginOpenListener mForcePluginOpenListener;
@@ -412,11 +411,6 @@ public class NotificationShadeWindowControllerImpl
         mScreenBrightnessDoze = value;
     }
 
-    @Override
-    public void setScreenBrightnessOverride(float value) {
-        mScreenBrightness = value;
-        apply(mCurrentState);
-    }
     private void setKeyguardDark(boolean dark) {
         int vis = mWindowRootView.getSystemUiVisibility();
         if (dark) {
@@ -761,9 +755,7 @@ public class NotificationShadeWindowControllerImpl
     }
 
     private void applyBrightness(NotificationShadeWindowState state) {
-        if (mScreenBrightness != LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
-            mLpChanged.screenBrightness = mScreenBrightness;
-        } else if (state.forceDozeBrightness) {
+        if (state.forceDozeBrightness) {
             mLpChanged.screenBrightness = mScreenBrightnessDoze;
         } else {
             mLpChanged.screenBrightness = LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
