@@ -349,16 +349,6 @@ flag {
 }
 
 flag {
-    name: "enable_null_display_info_cache"
-    namespace: "display_manager"
-    description: "Enable null DisplayInfo caching in DisplayManagerGlobal so subsequent calls with null avoid a binder call."
-    bug: "475776125"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "white_balance_controller_ddc_config"
     namespace: "display_manager"
     description: "Enable white balance controller per display configuration if corresponding configuration is present"
