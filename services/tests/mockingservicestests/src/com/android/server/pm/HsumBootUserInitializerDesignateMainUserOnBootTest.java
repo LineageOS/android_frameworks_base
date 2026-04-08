@@ -56,7 +56,7 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
                 DEBUGGABLE(false), SYSPROP(false),
                 CFG_CREATE_INITIAL(false), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(false),
                 RESULT(false)
-        },
+        }, // index 0
         {
                 DEBUGGABLE(false), SYSPROP(false),
                 CFG_CREATE_INITIAL(false), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(true),
@@ -73,12 +73,12 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
                 RESULT(true)
         },
 
-        // added CREATE_INITIAL(true) - everything scenario but first equals to original
+        // added CREATE_INITIAL(true) - every scenario is the same
         {
                 DEBUGGABLE(false), SYSPROP(false),
                 CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(false),
-                RESULT(true)
-        },
+                RESULT(false)
+        }, // index 4
         {
                 DEBUGGABLE(false), SYSPROP(false),
                 CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(false), CFG_IS_PERM_ADM(true),
@@ -93,7 +93,7 @@ public final class HsumBootUserInitializerDesignateMainUserOnBootTest
                 DEBUGGABLE(false), SYSPROP(false),
                 CFG_CREATE_INITIAL(true), CFG_DESIGNATE_MAIN(true), CFG_IS_PERM_ADM(true),
                 RESULT(true)
-        }
+        } // index 7
     };
 
     /** Useless javadoc to make checkstyle happy... */
