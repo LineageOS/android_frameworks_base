@@ -16,7 +16,6 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
-import android.app.contextualsearch.ContextualSearchManager
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
@@ -39,8 +38,6 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.launcherProxy
-import com.android.systemui.launcherProxyService
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
@@ -72,7 +69,6 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-        whenever(kosmos.launcherProxyService.proxy).thenReturn(kosmos.launcherProxy)
         whenever(kosmos.windowManager.currentWindowMetrics).thenReturn(metrics)
         kosmos.fakeUserSetupRepository.setUserSetUp(true)
         kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
@@ -88,7 +84,7 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
             assertThat(deviceEntered).isFalse()
 
             simulateShake()
-            verify(launcherProxy, never()).invokeContextualSearch(any(), any())
+            verify(contextualCursorLauncher, never()).launch(any(), any())
         }
 
     @Test
@@ -98,7 +94,7 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
             fakeUserSetupRepository.setUserSetUp(false)
 
             simulateShake()
-            verify(launcherProxy, never()).invokeContextualSearch(any(), any())
+            verify(contextualCursorLauncher, never()).launch(any(), any())
         }
 
     @Test
@@ -108,7 +104,7 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
             fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
 
             simulateShake()
-            verify(launcherProxy, never()).invokeContextualSearch(any(), any())
+            verify(contextualCursorLauncher, never()).launch(any(), any())
         }
 
     @Test
@@ -118,7 +114,7 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
             fakeUserRepository.setUserManagerLogoutEnabled(false)
 
             simulateShake()
-            verify(launcherProxy, never()).invokeContextualSearch(any(), any())
+            verify(contextualCursorLauncher, never()).launch(any(), any())
         }
 
     @Test
@@ -127,11 +123,8 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
             setDeviceEntered()
 
             simulateShake()
-            verify(launcherProxy)
-                .invokeContextualSearch(
-                    eq(ContextualSearchManager.ENTRYPOINT_SYSTEM_ACTION),
-                    eq(null),
-                )
+            verify(contextualCursorLauncher)
+                .launch(eq(EntryPointType.CURSOR_SHAKE), eq(Display.DEFAULT_DISPLAY))
         }
 
     private fun newCursorPosition(x: Float, y: Float) {
