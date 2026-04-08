@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +32,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.core.NewStatusBarIcons
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepositoryKairos
@@ -43,13 +45,14 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
-    private val kosmos =
+    private val kosmos by lazy {
         testKosmos().useUnconfinedTestDispatcher().apply {
             mobileConnectionsRepositoryKairos = fakeMobileConnectionsRepositoryKairos
             featureFlagsClassic.fake.apply {
                 setDefault(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
             }
         }
+    }
 
     private val Kosmos.underTest: StackedMobileIconViewModelKairos by
         Kosmos.Fixture { stackedMobileIconViewModelKairos.apply { activateIn(testScope) } }
@@ -74,8 +77,27 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME, NewSatelliteIcon.FLAG_NAME)
+    fun dualSim_includesNewSatelliteIcons() =
+        kosmos.runKairosTest {
+            mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(SUB_1))
+            assertThat(underTest.dualSim).isNull()
+
+            mobileConnectionsRepositoryKairos.fake.mobileConnectionsBySubId
+                .sample()[SUB_1.subscriptionId]!!
+                .apply {
+                    isNonTerrestrial.setValue(true)
+                    satelliteLevel.setValue(0)
+                }
+
+            mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(SUB_1, SUB_2))
+            assertThat(underTest.dualSim).isNotNull()
+        }
+
+    @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun dualSim_filtersOutNonCellularIcons() =
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun dualSim_filtersOutOldSatelliteIcons() =
         kosmos.runKairosTest {
             mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(SUB_1))
             assertThat(underTest.dualSim).isNull()
