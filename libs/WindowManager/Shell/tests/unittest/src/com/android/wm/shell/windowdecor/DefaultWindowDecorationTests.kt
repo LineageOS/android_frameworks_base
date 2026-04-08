@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Region
+import android.hardware.display.DisplayManager
 import android.os.Looper
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -35,6 +36,7 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -75,6 +77,8 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         mock<WindowDecorationGestureExclusionTracker>()
     private val mockWindowDecorationActions = mock<WindowDecorationActions>()
     private val mockCaptionVisibilityHelper = mock<CaptionVisibilityHelper>()
+    private val mockRecentsTransitionStateListener =
+        mock<PerDisplayRecentsTransitionStateListener>()
 
     private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
     private val testHandler = TestHandler(Looper.getMainLooper())
@@ -90,6 +94,9 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     @Before
     fun setup() {
         whenever(mockDisplayController.getInsetsState(anyInt())).thenReturn(insetsState)
+        val display =
+            context.getSystemService(DisplayManager::class.java).getDisplay(DEFAULT_DISPLAY)
+        whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)
         whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), anyBoolean()))
             .thenReturn(true)
         userRepositories =
@@ -195,6 +202,19 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         assertTrue(relayoutParams.isCaptionVisible)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
+    fun getRelayoutParams_recentsTransitionRunning_shouldUpdateCaptionViewIsFalse() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        whenever(mockRecentsTransitionStateListener.isRecentsAnimationActive(task.displayId))
+            .thenReturn(true)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.shouldUpdateCaptionView)
+    }
+
     // TODO: Add more tests for fullscreen header visibility
     @Test
     @EnableFlags(
@@ -229,6 +249,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                     windowDecorationActions = mockWindowDecorationActions,
                     captionVisibilityHelper = mockCaptionVisibilityHelper,
                     windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
+                    recentsTransitionStateListener = mockRecentsTransitionStateListener,
                 )
                 .also { it.relayout(taskInfo) }
         return wrappedDecoration.defaultWindowDecoration

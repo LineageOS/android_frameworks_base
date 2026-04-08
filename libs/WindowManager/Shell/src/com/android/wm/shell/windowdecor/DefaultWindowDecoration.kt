@@ -605,6 +605,13 @@ constructor(
                 true
             }
 
+        // If recents transition is running, app headers should not be updated to prevent incorrect
+        // color changes due to loss of global focus during transition animations.
+        val skipCaptionViewUpdate =
+            Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() &&
+                captionType == CaptionController.CaptionType.APP_HEADER &&
+                isRecentsTransitionRunning
+
         return RelayoutParams(
             runningTaskInfo = taskInfo,
             captionType = captionType,
@@ -627,6 +634,7 @@ constructor(
             shouldUpdateTaskSurfaceOutline = shouldUpdateTaskSurfaceOutline,
             inSyncWithTransition = inSyncWithTransition,
             isDecorationSurfaceNeeded = isDecorationSurfaceNeeded,
+            shouldUpdateCaptionView = !skipCaptionViewUpdate,
         )
     }
 

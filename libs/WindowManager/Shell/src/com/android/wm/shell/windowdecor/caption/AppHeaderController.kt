@@ -239,7 +239,12 @@ class AppHeaderController(
 
             updateLayoutMenu(startT)
 
-            updateViewHolder(params.hasGlobalFocus)
+            if (
+                !Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() ||
+                    params.shouldUpdateCaptionView
+            ) {
+                updateViewHolder(params.hasGlobalFocus)
+            }
 
             notifyCaptionStateChanged()
             return captionLayout

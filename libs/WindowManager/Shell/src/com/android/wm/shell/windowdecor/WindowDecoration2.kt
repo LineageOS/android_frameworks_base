@@ -674,6 +674,7 @@ abstract class WindowDecoration2<T>(
         val shouldUpdateTaskSurfaceOutline: Boolean = true,
         val inSyncWithTransition: Boolean = false,
         val isDecorationSurfaceNeeded: Boolean = true,
+        val shouldUpdateCaptionView: Boolean = true,
     )
 
     /** Data calculated and retrieved during a [relayout] call. */
