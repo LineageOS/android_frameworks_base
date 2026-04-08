@@ -99,6 +99,7 @@ import android.safetycenter.SafetyCenterManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.vr.IVrManager;
 import android.telecom.TelecomManager;
 import android.telephony.CarrierConfigManager;
@@ -883,5 +884,12 @@ public class FrameworkServicesModule {
     @Nullable
     static IPeopleManager provideIPeopleManager() {
         return IPeopleManager.Stub.asInterface(ServiceManager.getService(Context.PEOPLE_SERVICE));
+    }
+
+    @Provides
+    @Singleton
+    @Nullable
+    static PersonalContextManager providePersonalContextManager(Context context) {
+        return context.getSystemService(PersonalContextManager.class);
     }
 }
