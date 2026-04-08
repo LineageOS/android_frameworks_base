@@ -38,12 +38,14 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.pip.PipUtils;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.phone.PipAppIconOverlay;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.animation.Interpolators;
+import com.android.wm.shell.shared.pip.OptimizedPipAppIconOverlay;
 import com.android.wm.shell.shared.pip.PipContentOverlay;
 
 /**
@@ -224,7 +226,7 @@ public class PipEnterAnimator extends PipAnimator {
     }
 
     @Nullable
-    private PipAppIconOverlay getAppIconOverlay(
+    private PipContentOverlay getAppIconOverlay(
             Context context, Rect appBounds, Rect destinationBounds,
             ActivityInfo activityInfo, int iconSize) {
         if (activityInfo == null) {
@@ -232,8 +234,13 @@ public class PipEnterAnimator extends PipAnimator {
                     "%s: activityInfo=null when trying to add app icon overlay", TAG);
             return null;
         }
-        return new PipAppIconOverlay(context, appBounds, destinationBounds,
-                new IconProvider(context).getIcon(activityInfo), iconSize);
+        if (Flags.optimizePipAppIconOverlay()) {
+            return new OptimizedPipAppIconOverlay.PipAppIconScaleOverlay(context, appBounds,
+                    destinationBounds, new IconProvider(context).getIcon(activityInfo), iconSize);
+        } else {
+            return new PipAppIconOverlay(context, appBounds, destinationBounds,
+                    new IconProvider(context).getIcon(activityInfo), iconSize);
+        }
     }
 
     /**
@@ -255,7 +262,7 @@ public class PipEnterAnimator extends PipAnimator {
 
     @VisibleForTesting
     interface PipAppIconOverlaySupplier {
-        PipAppIconOverlay get(Context context, Rect appBounds, Rect destinationBounds,
+        PipContentOverlay get(Context context, Rect appBounds, Rect destinationBounds,
                 ActivityInfo activityInfo, int iconSize);
     }
 

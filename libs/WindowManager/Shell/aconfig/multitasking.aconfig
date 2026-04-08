@@ -470,3 +470,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "optimize_pip_app_icon_overlay"
+    namespace: "multitasking"
+    description: "Optimize the peak memory usage by the app icon overlay when entering PiP"
+    bug: "393445489"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
