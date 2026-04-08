@@ -639,9 +639,19 @@ public class Cuj {
      */
     public static final int CUJ_LAUNCHER_RECENTS_TO_HOME = 166;
 
+    /**
+     * Tracks the Desktop Mode home screen peek animation.
+     */
+    public static final int CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK = 167;
+
+    /**
+     * Tracks the Desktop Mode home screen unpeek animation.
+     */
+    public static final int CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK = 168;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
     @VisibleForTesting static final int LAST_CUJ =
-            CUJ_LAUNCHER_RECENTS_TO_HOME;
+            CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK;
 
     /** @hide */
     @IntDef({
@@ -799,7 +809,9 @@ public class Cuj {
             CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN,
             CUJ_TASKBAR_ICON_APPEAR,
             CUJ_APP_UPDATE,
-            CUJ_LAUNCHER_RECENTS_TO_HOME
+            CUJ_LAUNCHER_RECENTS_TO_HOME,
+            CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK,
+            CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -968,6 +980,8 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_TASKBAR_ICON_APPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__TASKBAR_ICON_APPEAR;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_APP_UPDATE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__APP_UPDATE;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_RECENTS_TO_HOME] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_RECENTS_TO_HOME;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_HOME_SCREEN_PEEK;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_HOME_SCREEN_UNPEEK;
     }
 
     private Cuj() {
@@ -1296,6 +1310,10 @@ public class Cuj {
                 return "APP_UPDATE";
             case CUJ_LAUNCHER_RECENTS_TO_HOME:
                 return "LAUNCHER_RECENTS_TO_HOME";
+            case CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK:
+                return "DESKTOP_MODE_HOME_SCREEN_PEEK";
+            case CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK:
+                return "DESKTOP_MODE_HOME_SCREEN_UNPEEK";
         }
         return "UNKNOWN";
     }
