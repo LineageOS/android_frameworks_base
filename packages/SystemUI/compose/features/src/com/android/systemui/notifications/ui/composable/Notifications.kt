@@ -102,6 +102,7 @@ import com.android.compose.nestedscroll.PriorityNestedScrollConnection
 import com.android.compose.nestedscroll.ScrollController
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.DejankUtils
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
@@ -236,26 +237,6 @@ fun ContentScope.ScrollingNotificationPanel(
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
     if (isActivated && isAlwaysComposedContentVisible()) {
-        val composeViewRoot = LocalView.current
-        // whether the stack is moving due to a swipe or fling
-        val isScrollInProgress by remember {
-            derivedStateOf {
-                contentScrollState.isScrollInProgress ||
-                    scrollingContentOverscrollEffect.isInProgress ||
-                    shortContentOverscrollEffect.isInProgress
-            }
-        }
-
-        LaunchedEffect(isScrollInProgress) {
-            if (isScrollInProgress) {
-                jankMonitor.begin(composeViewRoot, CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
-                debugLog(viewModel) { "STACK scroll begins" }
-            } else {
-                debugLog(viewModel) { "STACK scroll ends" }
-                jankMonitor.end(CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
-            }
-        }
-
         LaunchedEffect(contentScrollState) {
             snapshotFlow {
                     ShadeScrollState(
@@ -268,14 +249,27 @@ fun ContentScope.ScrollingNotificationPanel(
                 .collect { viewModel.setScrollState(it) }
         }
     }
-
+    val composeViewRoot = LocalView.current
     NestedScrollingNotificationPanel(
         tag = "$tag.Scrolling",
         shadeSession = shadeSession,
         stackScrollView = stackScrollView,
         viewModel = viewModel,
         notificationRulesParentViewModel = notificationRulesParentViewModel,
-        modifier = modifier,
+        modifier =
+            modifier
+                .disableSwipesWhenScrolling() // prevents scene changes
+                .trackScrolling(
+                    onScrollStarted = {
+                        DejankUtils.notifyRendererOfExpensiveFrame(composeViewRoot, "NotifScroll")
+                        jankMonitor.begin(composeViewRoot, CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
+                        debugLog(viewModel) { "SCROLL START" }
+                    },
+                    onScrollFinished = {
+                        debugLog(viewModel) { "SCROLL END" }
+                        jankMonitor.end(CUJ_NOTIFICATION_SHADE_SCROLL_FLING)
+                    },
+                ),
         shouldPunchHoleBehindScrim = shouldPunchHoleBehindScrim,
         isTransparencyEnabled = isTransparencyEnabled,
         stackTopPadding = stackTopPadding,
@@ -529,7 +523,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 layoutCoordinates = null
                             }
                             .debugBackground(viewModel, DEBUG_BOX_COLOR)
-                            .disableSwipesWhenScrolling() // prevents scene changes
                             .thenIf(!NsslTouchDispatchFix.isEnabled) {
                                 Modifier.nestedScroll(swipeToExpandNotificationScrollConnection)
                             }
