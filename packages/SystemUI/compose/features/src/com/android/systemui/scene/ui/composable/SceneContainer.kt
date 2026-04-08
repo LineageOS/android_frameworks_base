@@ -55,6 +55,8 @@ import com.android.compose.animation.scene.observableTransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.snapshot.ObserveReads
+import com.android.systemui.DejankUtils
+import com.android.systemui.Flags
 import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
 import com.android.systemui.keyguard.ui.composable.modifier.burnInAware
 import com.android.systemui.lifecycle.rememberActivated
@@ -187,6 +189,14 @@ private fun InternalSceneContainer(
             transitions = sceneTransitions,
             onTransitionStart = { transition ->
                 onTransitionStart(transition, coroutineScope)
+
+                if (Flags.flexiglassReportExpensiveFrames()) {
+                    DejankUtils.notifyRendererOfExpensiveFrame(
+                        view,
+                        "starting transition ${transition.fromContent.debugName} →" +
+                            " ${transition.toContent.debugName}",
+                    )
+                }
 
                 sceneJankMonitor.onTransitionStart(
                     view = view,
