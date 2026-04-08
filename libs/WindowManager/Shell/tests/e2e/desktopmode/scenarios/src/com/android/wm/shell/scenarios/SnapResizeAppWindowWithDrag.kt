@@ -33,7 +33,7 @@ import org.junit.Test
 abstract class SnapResizeAppWindowWithDrag
 constructor(
     private val toLeft: Boolean = true,
-    isResizable: Boolean = true,
+    private val isResizable: Boolean = true,
     val rotation: Rotation = Rotation.ROTATION_0,
 ) : TestScenarioBase(rotation) {
 
@@ -54,7 +54,13 @@ constructor(
 
     @Test
     open fun snapResizeAppWindowWithDrag() {
-        testApp.dragToSnapResizeRegion(wmHelper, device, instrumentation.context, toLeft)
+        testApp.dragToSnapResizeRegion(
+            wmHelper,
+            device,
+            instrumentation.context,
+            toLeft,
+            isResizable,
+        )
     }
 
     @After

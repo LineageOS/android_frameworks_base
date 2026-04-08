@@ -384,6 +384,15 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             .waitForAndVerify()
     }
 
+    private fun waitAndVerifyNoSnapResize(wmHelper: WindowManagerStateHelper, prevBounds: Region) {
+        // check window snaps back to original bounds (same position & same size)
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        wmHelper.StateSyncBuilder()
+            .withAppTransitionIdle(displayId)
+            .withSurfaceMatchingVisibleRegion(this, prevBounds)
+            .waitForAndVerify()
+    }
+
     /** Close a desktop app by clicking the close button on the app header for the given app. */
     fun closeDesktopApp(
         wmHelper: WindowManagerStateHelper,
@@ -544,8 +553,10 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         device: UiDevice,
         context: Context,
         isLeft: Boolean,
+        isResizable: Boolean = true,
     ) {
-        val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
+        val windowRegion = wmHelper.getWindowRegion(innerHelper)
+        val windowRect = windowRegion.bounds
         // Set start x-coordinate as center of app header.
         val startX = windowRect.centerX()
         val startY = windowRect.top
@@ -561,7 +572,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
 
         // drag the window to snap resize
         device.drag(startX, startY, endX, endY, /* steps= */ 100)
-        waitAndVerifySnapResize(wmHelper, context, isLeft)
+        if (isResizable) {
+            waitAndVerifySnapResize(wmHelper, context, isLeft)
+        } else {
+            waitAndVerifyNoSnapResize(wmHelper, windowRegion)
+        }
     }
 
     fun dragRight(wmHelper: WindowManagerStateHelper, device: UiDevice, distance: Int) {
