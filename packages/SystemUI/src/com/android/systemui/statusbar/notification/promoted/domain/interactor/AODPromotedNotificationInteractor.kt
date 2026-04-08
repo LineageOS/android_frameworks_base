@@ -24,9 +24,9 @@ import com.android.systemui.dump.util.println
 import com.android.systemui.keyguard.domain.interactor.BiometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.statusbar.notification.promoted.AODLowFrequencyModeDelayMs
 import com.android.systemui.statusbar.notification.promoted.ShowPromotedNotificationsOnAOD
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
 import com.android.systemui.statusbar.policy.domain.interactor.SensitiveNotificationProtectionInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import java.io.PrintWriter
@@ -79,8 +79,11 @@ constructor(
                     promotedNotificationsInteractor.aodPromotedNotification,
                     canShowPrivateNotificationContent,
                 ) { promotedContent, showPrivateContent ->
-                    if (showPrivateContent) promotedContent?.privateVersion
-                    else promotedContent?.publicVersion
+                    if (showPrivateContent) {
+                        promotedContent?.privateVersion
+                    } else {
+                        promotedContent?.publicVersion
+                    }
                 }
                 .distinctUntilNewInstance()
         }

@@ -18,8 +18,8 @@ package com.android.systemui.statusbar.chips.notification.domain.model
 
 import android.content.ComponentName
 import com.android.internal.logging.InstanceId
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.StatusBarIconView
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
 
 /** Modeling all the data needed to render a status bar notification chip. */
 data class NotificationChipModel(

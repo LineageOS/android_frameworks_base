@@ -18,8 +18,8 @@ package com.android.systemui.statusbar.notification.promoted.ui.viewmodel
 
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.AODPromotedNotificationInteractor
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
 import com.android.systemui.util.kotlin.ActivatableFlowDumper
 import com.android.systemui.util.kotlin.ActivatableFlowDumperImpl
 import com.android.systemui.util.time.SystemClock

@@ -31,6 +31,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
@@ -52,7 +53,6 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipView
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.isShowingHeadsUpFromChipTap
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
 import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.time.SystemClock
@@ -146,8 +146,9 @@ constructor(
         val chipSemanticStyle: Int?
 
         if (NotificationChipFromCompactContent.isEnabled) {
-            if (content.compactContent is ResolvedBasicCompactContent) {
-                val contentText = content.compactContent.text
+            val compactContent = content.compactContent
+            if (compactContent is ResolvedBasicCompactContent) {
+                val contentText = compactContent.text
                 chipTextVariants =
                     contentText
                         ?.takeUnless { it is Notification.Metric.TimeDifference }
@@ -158,7 +159,7 @@ constructor(
                 chipChronometerFormat =
                     (contentText as? Notification.Metric.TimeDifference)?.toChronometerFormat()
                 chipSemanticStyle =
-                    content.compactContent.semanticStyle.takeIf {
+                    compactContent.semanticStyle.takeIf {
                         it != Notification.SEMANTIC_STYLE_UNSPECIFIED
                     }
                 chipTime = null
