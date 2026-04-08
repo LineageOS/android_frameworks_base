@@ -18,7 +18,6 @@
 
 package com.android.wm.shell.desktopmode
 
-import android.app.ActivityManager.RecentTaskInfo
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityOptions
 import android.app.TaskInfo
@@ -50,7 +49,6 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
-import com.android.wm.shell.recents.RecentTasksController
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -349,7 +347,6 @@ fun getInheritedExistingTaskBounds(
  */
 fun decideDesktopTaskPlacementBounds(
     context: Context,
-    recentTasksController: RecentTasksController?,
     taskRepository: DesktopRepository,
     shellTaskOrganizer: ShellTaskOrganizer,
     displayController: DisplayController,
@@ -401,7 +398,6 @@ fun decideDesktopTaskPlacementBounds(
             if (!task.leafTaskBoundsFromOptions) {
                 cascadeWindow(
                     context,
-                    recentTasksController,
                     taskRepository,
                     shellTaskOrganizer,
                     initialBounds,
@@ -424,7 +420,6 @@ fun decideDesktopTaskPlacementBounds(
  */
 fun cascadeWindow(
     context: Context,
-    recentTasksController: RecentTasksController?,
     taskRepository: DesktopRepository,
     shellTaskOrganizer: ShellTaskOrganizer,
     bounds: Rect,
@@ -442,21 +437,12 @@ fun cascadeWindow(
         expandedTasks
             .firstOrNull { !taskRepository.isClosingTask(it) }
             ?.let { taskId: Int ->
-                val taskInfo =
-                    shellTaskOrganizer.getRunningTaskInfo(taskId)
-                        ?: recentTasksController?.findTaskInBackground(taskId)
+                val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
                 taskInfo?.let {
                     val taskBounds = it.configuration.windowConfiguration.bounds
                     val prevBounds =
                         if (!taskBounds.isEmpty()) {
                             taskBounds
-                        } else if (it is RecentTaskInfo) {
-                            // RecentsTaskInfo might not have configuration bounds populated yet so
-                            // use
-                            // task lastNonFullscreenBounds if available. If null or empty bounds
-                            // are
-                            // found do not cascade.
-                            it.lastNonFullscreenBounds?.takeIf { !it.isEmpty }
                         } else {
                             null
                         }
@@ -480,17 +466,9 @@ fun cascadeWindow(
             .filter { !taskRepository.isClosingTask(it) }
             .mapNotNull { taskId ->
                 val taskInfo =
-                    shellTaskOrganizer.getRunningTaskInfo(taskId)
-                        ?: recentTasksController?.findTaskInBackground(taskId)
-                        ?: return@mapNotNull null
-
+                    shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return@mapNotNull null
                 val taskBounds = taskInfo.configuration.windowConfiguration.bounds
-                when {
-                    !taskBounds.isEmpty -> taskBounds
-                    taskInfo is RecentTaskInfo ->
-                        taskInfo.lastNonFullscreenBounds?.takeIf { !it.isEmpty }
-                    else -> null
-                }
+                if (!taskBounds.isEmpty) taskBounds else null
             }
     cascadeWindowStepped(
         stableBounds,
