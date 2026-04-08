@@ -17,4 +17,10 @@
 package com.android.wm.shell.windowdecor
 
 /** Interface for TaskPositioner. */
-interface TaskPositioner : DragPositioningCallback, TaskDragResizer
+interface TaskPositioner : DragPositioningCallback, TaskDragResizer {
+    override fun onDragPositioningMove(
+        displayId: Int,
+        x: Float,
+        y: Float,
+    ): DragPositioningCallback.OnDragPositioningResult
+}

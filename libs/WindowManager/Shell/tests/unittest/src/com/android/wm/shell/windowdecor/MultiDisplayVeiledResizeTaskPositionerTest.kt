@@ -449,7 +449,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
                 DISPLAY_ID_0,
                 STARTING_BOUNDS.left.toFloat() + 400f, // 500f
                 STARTING_BOUNDS.top.toFloat(), // 100f
-            )
+            ).repositionTaskBounds
 
         Assert.assertEquals(expectedRestoredBounds, returnedBounds)
 
@@ -491,7 +491,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
                 DISPLAY_ID_0,
                 STARTING_BOUNDS.right.toFloat() + 50,
                 STARTING_BOUNDS.top.toFloat(),
-            )
+            ).repositionTaskBounds
         // Then, the previous bounds are not applied but manually resized bounds are applied.
         val expectedBounds = Rect(STARTING_BOUNDS)
         expectedBounds.right += 50
@@ -503,7 +503,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
                 DISPLAY_ID_0,
                 STARTING_BOUNDS.right.toFloat() + 100,
                 STARTING_BOUNDS.top.toFloat(),
-            )
+            ).repositionTaskBounds
         val finalExpectedBounds = Rect(STARTING_BOUNDS)
         finalExpectedBounds.right += 100
 
@@ -538,7 +538,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
                 DISPLAY_ID_0,
                 200f, // moveX
                 200f, // moveY
-            )
+            ).repositionTaskBounds
 
         // Second move: pendingResizeTransition is still non-null, so it should return the same
         // bounds without moving the window to new coordinates.
@@ -547,7 +547,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
                 DISPLAY_ID_0,
                 300f, // User continues to move the window (bigger moveX)
                 300f, // User continues to move the window (bigger moveY)
-            )
+            ).repositionTaskBounds
         Assert.assertEquals(
             "Bounds shouldn't be updated until resize transition finishes",
             restoredBounds,
@@ -562,6 +562,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
         // Third move: pendingResizeTransition is now null, so window can move.
         val boundsAfterTransition =
             taskPositioner.onDragPositioningMove(DISPLAY_ID_0, finalMoveX, finalMoveY)
+                .repositionTaskBounds
         Assert.assertFalse(
             "Bounds should be updated based on the move after resize transition finishes",
             restoredBounds.equals(boundsAfterTransition),

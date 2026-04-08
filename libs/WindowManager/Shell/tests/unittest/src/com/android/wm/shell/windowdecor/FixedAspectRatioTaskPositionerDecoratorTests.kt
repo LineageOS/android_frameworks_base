@@ -37,6 +37,7 @@ import kotlin.math.min
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assert.assertTrue
 import org.mockito.Mock
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
@@ -72,7 +73,8 @@ class FixedAspectRatioTaskPositionerDecoratorTests : ShellTestCase() {
         doReturn(PORTRAIT_BOUNDS)
             .`when`(mockTaskPositioner)
             .onDragPositioningStart(any(), any(), any(), any(), any())
-        doReturn(Rect()).`when`(mockTaskPositioner).onDragPositioningMove(any(), any(), any())
+        doReturn(DragPositioningCallback.OnDragPositioningResult())
+            .`when`(mockTaskPositioner).onDragPositioningMove(any(), any(), any())
         doReturn(Rect()).`when`(mockTaskPositioner).onDragPositioningEnd(any(), any(), any())
         decoratedTaskPositioner =
             spy(
@@ -203,7 +205,7 @@ class FixedAspectRatioTaskPositionerDecoratorTests : ShellTestCase() {
                 DISPLAY_ID,
                 startingPoint.x + testCase.dragDelta.x,
                 startingPoint.y + testCase.dragDelta.y,
-            )
+            ).repositionTaskBounds
 
         verify(mockTaskPositioner, never()).onDragPositioningMove(any(), any(), any())
         assertThat(updatedBounds).isEqualTo(startingBounds)
@@ -556,6 +558,34 @@ class FixedAspectRatioTaskPositionerDecoratorTests : ShellTestCase() {
         var ctrlType = ctrl
         var x = xValue
         var y = yValue
+    }
+
+
+    @Test
+    fun testOnDragPositioningMove_violatingSizeConstraints() {
+        val originalX = 0f
+        val originalY = 0f
+        decoratedTaskPositioner.onDragPositioningStart(
+            CTRL_TYPE_UNDEFINED,
+            DISPLAY_ID,
+            originalX,
+            originalX,
+            INPUT_METHOD_TYPE_UNKNOWN,
+        )
+        whenever(mockDesktopWindowDecoration.taskInfo)
+            .thenReturn(
+                ActivityManager.RunningTaskInfo().apply { isResizeable = true }
+            )
+        whenever(mockTaskPositioner.onDragPositioningMove(any(), any(), any()))
+            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(), true))
+
+        val result = decoratedTaskPositioner.onDragPositioningMove(
+            DISPLAY_ID,
+            originalX + SMALL_DELTA,
+            originalY + SMALL_DELTA,
+        )
+
+        assertTrue(result.violatingSizeConstraints)
     }
 
     companion object {

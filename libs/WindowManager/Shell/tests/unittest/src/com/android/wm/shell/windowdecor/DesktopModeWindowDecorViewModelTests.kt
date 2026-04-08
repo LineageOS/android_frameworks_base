@@ -1037,7 +1037,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         mockTaskPositioner.stub {
             on { onDragPositioningStart(any(), any(), any(), any(), any()) } doReturn INITIAL_BOUNDS
-            on { onDragPositioningMove(any(), any(), any()) } doReturn INITIAL_BOUNDS
+            on { onDragPositioningMove(any(), any(), any()) } doReturn
+                    DragPositioningCallback.OnDragPositioningResult(INITIAL_BOUNDS)
             on { onDragPositioningEnd(any(), any(), any()) } doReturn INITIAL_BOUNDS
         }
 
@@ -1428,7 +1429,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             mockTaskPositioner.stub {
                 on { onDragPositioningStart(any(), any(), any(), any(), any()) } doReturn
                     INITIAL_BOUNDS
-                on { onDragPositioningMove(any(), any(), any()) } doReturn BOUNDS_AFTER_FIRST_MOVE
+                on { onDragPositioningMove(any(), any(), any()) } doReturn
+                        DragPositioningCallback.OnDragPositioningResult(BOUNDS_AFTER_FIRST_MOVE)
                 on { onDragPositioningEnd(any(), any(), any()) } doReturn
                     BOUNDS_ON_DRAG_END_DESKTOP_ACCEPTED
             }
@@ -1554,7 +1556,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             mockTaskPositioner.stub {
                 on { onDragPositioningStart(any(), any(), any(), any(), any()) } doReturn
                     INITIAL_BOUNDS
-                on { onDragPositioningMove(any(), any(), any()) } doReturn BOUNDS_AFTER_FIRST_MOVE
+                on { onDragPositioningMove(any(), any(), any()) } doReturn
+                        DragPositioningCallback.OnDragPositioningResult(BOUNDS_AFTER_FIRST_MOVE)
                 on { onDragPositioningEnd(any(), any(), any()) } doReturn
                     BOUNDS_IGNORED_ON_NON_DESKTOP
             }
