@@ -92,7 +92,7 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
         // Second item selected.
         FakeHeadline(rememberViewModel(currentItemIndex = 1))
 
-        // Last item selected.
+        // Last item selected, should fade out on the right.
         FakeHeadline(rememberViewModel(currentItemIndex = items.lastIndex))
 
         // Icons and text.
@@ -118,6 +118,11 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
 
         // Long item (has correct max size).
         FakeHeadline(rememberViewModel(list = rememberListWithLongItem()))
+
+        // Long item in RTL, should fade out on the left
+        WithReversedLayoutDirection {
+            FakeHeadline(rememberViewModel(list = rememberListWithLongItem()))
+        }
 
         // Empty item (has correct minimum size).
         val listWithEmptyItems =
@@ -357,7 +362,7 @@ private fun rememberListWithLongItem(): List<HeadlineItemViewModel> {
                     key = HeadlineChipItemKey("long"),
                     startContents =
                         listOf(TextItem(Text.Loaded("A very very very loooooong text"))),
-                    endContents = emptyList(),
+                    endContents = listOf(TextItem(Text.Loaded("A very very very loooooong text"))),
                 )
             )
 
