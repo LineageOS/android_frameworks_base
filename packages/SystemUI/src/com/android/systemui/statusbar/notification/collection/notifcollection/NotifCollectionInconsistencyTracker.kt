@@ -19,9 +19,9 @@ package com.android.systemui.statusbar.notification.collection.notifcollection
 import android.service.notification.NotificationListenerService.RankingMap
 import android.util.ArrayMap
 import com.android.internal.annotations.VisibleForTesting
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
 import java.io.PrintWriter
 
 class NotifCollectionInconsistencyTracker(val logger: NotifCollectionLogger) {
@@ -40,19 +40,18 @@ class NotifCollectionInconsistencyTracker(val logger: NotifCollectionLogger) {
     fun logNewMissingNotifications(rankingMap: RankingMap) {
         val currentCollectedKeys = collectedKeySetAccessor()
         val currentCoalescedKeys = coalescedKeySetAccessor()
-        val newMissingNotifications = rankingMap.orderedKeys.asSequence()
-            .filter { it !in currentCollectedKeys }
-            .filter { it !in currentCoalescedKeys }
-            .toSet()
+        val newMissingNotifications =
+            rankingMap.orderedKeys
+                .asSequence()
+                .filter { it !in currentCollectedKeys }
+                .filter { it !in currentCoalescedKeys }
+                .toSet()
         maybeLogMissingNotifications(missingNotifications, newMissingNotifications)
         missingNotifications = newMissingNotifications
     }
 
     @VisibleForTesting
-    fun maybeLogMissingNotifications(
-        oldMissingKeys: Set<String>,
-        newMissingKeys: Set<String>,
-    ) {
+    fun maybeLogMissingNotifications(oldMissingKeys: Set<String>, newMissingKeys: Set<String>) {
         if (oldMissingKeys.isEmpty() && newMissingKeys.isEmpty()) return
         if (oldMissingKeys == newMissingKeys) return
         (oldMissingKeys - newMissingKeys).sorted().let { justFound ->
@@ -74,7 +73,7 @@ class NotifCollectionInconsistencyTracker(val logger: NotifCollectionLogger) {
         maybeLogInconsistentRankings(
             notificationsWithoutRankings,
             currentEntriesWithoutRankings ?: emptyMap(),
-            rankingMap
+            rankingMap,
         )
         notificationsWithoutRankings = currentEntriesWithoutRankings?.keys ?: emptySet()
     }
@@ -87,29 +86,32 @@ class NotifCollectionInconsistencyTracker(val logger: NotifCollectionLogger) {
     ) {
         if (oldKeysWithoutRankings.isEmpty() && newEntriesWithoutRankings.isEmpty()) return
         if (oldKeysWithoutRankings == newEntriesWithoutRankings.keys) return
-        val newlyConsistent: List<String> = oldKeysWithoutRankings
-            .mapNotNull { key ->
-                key.takeIf { key !in newEntriesWithoutRankings }
-                    .takeIf { key in rankingMap.orderedKeys }
-            }.sorted()
+        val newlyConsistent: List<String> =
+            oldKeysWithoutRankings
+                .mapNotNull { key ->
+                    key.takeIf { key !in newEntriesWithoutRankings }
+                        .takeIf { key in rankingMap.orderedKeys }
+                }
+                .sorted()
         if (newlyConsistent.isNotEmpty()) {
             val totalInconsistent: Int = newEntriesWithoutRankings.size
             logger.logRecoveredRankings(newlyConsistent, totalInconsistent)
         }
-        val newlyInconsistent: List<NotificationEntry> = newEntriesWithoutRankings
-            .mapNotNull { (key, entry) ->
-                entry.takeIf { key !in oldKeysWithoutRankings }
-            }.sortedBy { it.key }
+        val newlyInconsistent: List<NotificationEntry> =
+            newEntriesWithoutRankings
+                .mapNotNull { (key, entry) -> entry.takeIf { key !in oldKeysWithoutRankings } }
+                .sortedBy { it.key }
         if (newlyInconsistent.isNotEmpty()) {
             val totalInconsistent: Int = newEntriesWithoutRankings.size
             logger.logMissingRankings(newlyInconsistent, totalInconsistent, rankingMap)
         }
     }
 
-    fun dump(pw: PrintWriter) = pw.asIndenting().run {
-        printCollection("notificationsWithoutRankings", notificationsWithoutRankings)
-        printCollection("missingNotifications", missingNotifications)
-    }
+    fun dump(pw: PrintWriter) =
+        pw.asIndenting().run {
+            printCollection("notificationsWithoutRankings", notificationsWithoutRankings)
+            printCollection("missingNotifications", missingNotifications)
+        }
 
     private var attached: Boolean = false
     private lateinit var collectedKeySetAccessor: (() -> Set<String>)

@@ -20,9 +20,9 @@ import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import com.android.launcher3.icons.BitmapInfo
 import com.android.systemui.Dumpable
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printSection
 import com.android.systemui.statusbar.notification.collection.NotifCollectionCache
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printSection
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
 

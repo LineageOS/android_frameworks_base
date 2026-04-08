@@ -22,11 +22,11 @@ import com.android.systemui.Dumpable
 import com.android.systemui.Flags.notificationColorUpdateLogger
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.flags.FeatureFlagsClassic
 import com.android.systemui.util.Compile
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
-import com.android.systemui.util.withIncreasedIndent
 import com.google.errorprone.annotations.CompileTimeConstant
 import java.io.PrintWriter
 import java.util.Locale
@@ -37,13 +37,11 @@ import javax.inject.Inject
 @SysUISingleton
 class ColorUpdateLogger
 @Inject
-constructor(
-    val featureFlags: FeatureFlagsClassic,
-    dumpManager: DumpManager,
-) : Dumpable {
+constructor(val featureFlags: FeatureFlagsClassic, dumpManager: DumpManager) : Dumpable {
 
     inline val isEnabled
         get() = Compile.IS_DEBUG && notificationColorUpdateLogger()
+
     private val frames: MutableList<Frame> = mutableListOf()
 
     init {
@@ -76,7 +74,7 @@ constructor(
     fun logNotificationEvent(
         @CompileTimeConstant type: String,
         key: String,
-        extra: String? = null
+        extra: String? = null,
     ) {
         if (!isEnabled) return
         val frame = frames.lastOrNull() ?: return
@@ -143,11 +141,13 @@ constructor(
         @JvmStatic
         var instance: ColorUpdateLogger? = null
             private set
+
         private const val maxFrames = 5
         private const val maxEventsPerFrame = 250
         private const val triggerStartsNewFrameAge = 5000
 
         private val dateFormat = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+
         private fun timeString(time: Long): String = dateFormat.format(time)
     }
 }

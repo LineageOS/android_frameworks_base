@@ -35,11 +35,11 @@ import com.android.internal.inputmethod.ImeSwitcherMenuItemSafeList
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printSection
 import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel
 import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel.Companion.NOT_A_SUBTYPE_INDEX
 import com.android.systemui.inputmethod.shared.model.ModelChangeListener
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printSection
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.settings.SecureSettings
 import dagger.Binds
@@ -201,17 +201,9 @@ constructor(
     }
 
     override fun shouldShowSettingsButton(@UserIdInt userId: Int): Boolean {
-        val isDeviceProvisioned =
-            globalSettings.getInt(
-                Settings.Global.DEVICE_PROVISIONED,
-                0,
-            ) != 0
+        val isDeviceProvisioned = globalSettings.getInt(Settings.Global.DEVICE_PROVISIONED, 0) != 0
         val isUserSetUp =
-            secureSettings.getIntForUser(
-                Settings.Secure.USER_SETUP_COMPLETE,
-                0,
-                userId,
-            ) != 0
+            secureSettings.getIntForUser(Settings.Secure.USER_SETUP_COMPLETE, 0, userId) != 0
         return isDeviceProvisioned && isUserSetUp
     }
 

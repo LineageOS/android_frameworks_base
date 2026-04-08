@@ -30,8 +30,8 @@ import androidx.annotation.WorkerThread;
 
 import com.android.internal.annotations.WeaklyReferencedCallback;
 import com.android.systemui.dagger.qualifiers.Background;
+import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.settings.UserTracker;
-import com.android.systemui.util.DumpUtilsKt;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;

@@ -37,7 +37,7 @@ import android.view.View
 import androidx.annotation.VisibleForTesting
 import com.android.app.animation.Interpolators
 import com.android.systemui.RegionInterceptingFrameLayout.RegionInterceptableView
-import com.android.systemui.util.asIndenting
+import com.android.systemui.dump.util.asIndenting
 import java.io.PrintWriter
 
 /**

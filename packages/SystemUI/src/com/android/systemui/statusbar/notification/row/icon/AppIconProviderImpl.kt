@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.row.icon
 
 import android.annotation.WorkerThread
-import android.app.ActivityManager
 import android.app.Flags.notificationsRedesignThemedAppIcons
 import android.content.Context
 import android.graphics.Color
@@ -36,11 +35,11 @@ import com.android.systemui.Dumpable
 import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printSection
 import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.shade.ShadeDisplayAware
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.dpToPx
-import com.android.systemui.util.printSection
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
 import javax.inject.Inject
@@ -60,8 +59,7 @@ constructor(
     }
 
     private val iconSize: Int
-        get() =
-            sysuiContext.resources.getDimensionPixelSize(R.dimen.notification_small_icon_size)
+        get() = sysuiContext.resources.getDimensionPixelSize(R.dimen.notification_small_icon_size)
 
     private val densityDpi: Int
         get() = sysuiContext.resources.configuration.densityDpi
