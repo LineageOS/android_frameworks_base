@@ -35,7 +35,6 @@ android_test {
     static_libs: [
         "PlatformComposeCore",
         "PlatformMotionTestingCompose",
-        "PlatformTestingCompose",
         "platform-test-annotations",
         "flag-junit-base",
 

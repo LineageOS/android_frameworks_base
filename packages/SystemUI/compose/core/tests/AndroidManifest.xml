@@ -18,7 +18,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.android.compose.core.tests" >
 
-    <uses-permission android:name="android.permission.START_TASKS_FROM_RECENTS" />
     <application>
         <uses-library android:name="android.test.runner" />
 

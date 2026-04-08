@@ -64,6 +64,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -101,7 +102,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import platform.test.compose.createComposeRule
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -129,7 +129,7 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         fun getParams(): List<Boolean> = listOf(true, false)
     }
 
-    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = true)
+    @get:Rule val rule = createComposeRule()
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
