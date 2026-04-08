@@ -56,11 +56,20 @@ public class PrinterSetupActivity extends Activity {
 
         synchronized (sLock) {
             if (sCallback != null) {
-                sCallback.executePrinterSetupActivity();
+                PrinterInfo printer = sCallback.executePrinterSetupActivity();
+                if (printer != null) {
+                    result.putExtra("INTENT_EXTRA_PRINTER", printer);
+                }
             }
         }
 
-        setResult(code, result);
+        if (getIntent().hasExtra("INTENT_RESULT_CODE")) {
+            if (result.hasExtra("INTENT_EXTRA_PRINTER")) {
+                setResult(code, result);
+            } else {
+                setResult(code);
+            }
+        }
         finish();
     }
 }
