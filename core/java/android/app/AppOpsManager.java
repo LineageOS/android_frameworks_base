@@ -3054,8 +3054,7 @@ public class AppOpsManager {
             OP_READ_SYSTEM_GRAMMATICAL_GENDER,
             OP_WRITE_SYSTEM_PREFERENCES,
             OP_POST_PROMOTED_NOTIFICATIONS,
-            com.android.media.projection.flags.Flags.recordingOverlay()
-                    ? OP_SYSTEM_APPLICATION_OVERLAY : OP_NONE,
+            OP_SYSTEM_APPLICATION_OVERLAY,
             com.android.hardware.input.Flags.hidApi() ? OP_ACCESS_HID : OP_NONE,
     };
 
@@ -3626,8 +3625,7 @@ public class AppOpsManager {
                 .build(),
         new AppOpInfo.Builder(OP_SYSTEM_APPLICATION_OVERLAY, OPSTR_SYSTEM_APPLICATION_OVERLAY,
                 "SYSTEM_APPLICATION_OVERLAY")
-                .setPermission(com.android.media.projection.flags.Flags.recordingOverlay()
-                        ? Manifest.permission.SYSTEM_APPLICATION_OVERLAY : null)
+                .setPermission(Manifest.permission.SYSTEM_APPLICATION_OVERLAY)
                 .build(),
         new AppOpInfo.Builder(OP_READ_CELL_IDENTITY, OPSTR_READ_CELL_IDENTITY,
                 "READ_CELL_IDENTITY")

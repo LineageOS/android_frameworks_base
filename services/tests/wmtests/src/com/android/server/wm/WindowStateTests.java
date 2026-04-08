@@ -2126,7 +2126,6 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.media.projection.flags.Flags.FLAG_RECORDING_OVERLAY)
     public void testIsWindowTrustedOverlay_recordingOverlay_isApplicationOverlay_hasOp() {
         AppOpsManager mAppOps = mContext.getSystemService(AppOpsManager.class);
         int originalState = mAppOps.unsafeCheckOpRawNoThrow(
@@ -2149,7 +2148,6 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.media.projection.flags.Flags.FLAG_RECORDING_OVERLAY)
     public void testIsWindowTrustedOverlay_recordingOverlay_isNotApplicationOverlay_hasOp() {
         AppOpsManager mAppOps = mContext.getSystemService(AppOpsManager.class);
         int originalState = mAppOps.unsafeCheckOpRawNoThrow(
@@ -2170,25 +2168,7 @@ public class WindowStateTests extends WindowTestsBase {
         }
     }
 
-    @Test
-    @DisableFlags(com.android.media.projection.flags.Flags.FLAG_RECORDING_OVERLAY)
-    public void testIsWindowTrustedOverlay_recordingOverlayDisabled_isApplicationOverlay_hasOp() {
-        AppOpsManager mAppOps = mContext.getSystemService(AppOpsManager.class);
-        int originalState = mAppOps.unsafeCheckOpRawNoThrow(
-                AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, android.os.Process.myUid(),
-                mContext.getPackageName());
-        try {
-            mAppOps.setMode(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, android.os.Process.myUid(),
-                    mContext.getPackageName(), AppOpsManager.MODE_ALLOWED);
-            final WindowState window = newWindowBuilder("window", TYPE_APPLICATION_OVERLAY).build();
-            window.mAttrs.privateFlags |= PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY;
 
-            assertThat(window.isWindowTrustedOverlay()).isFalse();
-        } finally {
-            mAppOps.setMode(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, android.os.Process.myUid(),
-                    mContext.getPackageName(), originalState);
-        }
-    }
 
     @Test
     @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAY_CAN_CREATE_SYSTEM_APPLICATION_OVERLAY)
@@ -2230,7 +2210,6 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.media.projection.flags.Flags.FLAG_RECORDING_OVERLAY)
     public void
             testSessionCanCreateSystemApplicationOverlay_recordingOverlayEnabled_hasPermission() {
         PermissionManager permissionManager = mock(PermissionManager.class);
@@ -2244,18 +2223,7 @@ public class WindowStateTests extends WindowTestsBase {
         assertThat(window.mSession.canCreateSystemApplicationOverlay(window)).isTrue();
     }
 
-    @Test
-    @DisableFlags(com.android.media.projection.flags.Flags.FLAG_RECORDING_OVERLAY)
-    public void
-            testSessionCanCreateSystemApplicationOverlay_recordingOverlayDisabled_hasPermission() {
-        when(mWm.mContext.checkCallingOrSelfPermission(
-                Manifest.permission.SYSTEM_APPLICATION_OVERLAY))
-                .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        getTestSession().updateCanCreateSystemApplicationOverlay(mWm.mPermissionManager);
-        final WindowState window = newWindowBuilder("window", TYPE_APPLICATION_OVERLAY).build();
 
-        assertThat(window.mSession.canCreateSystemApplicationOverlay(window)).isTrue();
-    }
 
     @Test
     @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAY_CAN_CREATE_SYSTEM_APPLICATION_OVERLAY)

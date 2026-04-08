@@ -1767,8 +1767,7 @@ public final class ViewRootImpl implements ViewParent,
 
                 // TODO(b/395054309): Replace with calls to LayoutParams#setSystemApplicationOverlay
                 //  in next API bump
-                if (com.android.media.projection.flags.Flags.recordingOverlay()
-                        && mWindowAttributes.type == TYPE_APPLICATION_OVERLAY
+                if (mWindowAttributes.type == TYPE_APPLICATION_OVERLAY
                         && hasSystemApplicationOverlayAppOp()) {
                     mWindowAttributes.privateFlags |= PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY;
                 }
@@ -2452,9 +2451,6 @@ public final class ViewRootImpl implements ViewParent,
 
     private boolean shouldKeepSystemApplicationOverlay(WindowManager.LayoutParams current,
             WindowManager.LayoutParams incoming) {
-        if (!com.android.media.projection.flags.Flags.recordingOverlay()) {
-            return false;
-        }
         final boolean hasSystemApplicationOverlay =
                 (current.privateFlags & PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY) != 0;
         if (!hasSystemApplicationOverlay) {

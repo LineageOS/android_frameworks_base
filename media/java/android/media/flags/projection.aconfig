@@ -43,16 +43,6 @@ flag {
 
 flag {
     namespace: "media_projection"
-    name: "recording_overlay"
-    description: "Allows overlay recordings via MediaProjection"
-    bug: "395054309"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "media_projection"
     name: "start_uid_check"
     description: "Improves permission model when starting MediaProjection session"
     bug: "419269649"

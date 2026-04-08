@@ -1202,7 +1202,6 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     public void createProjectionForOverlay_forContextualSearch() throws Exception {
         MediaProjectionManagerService.MediaProjection projection =
                 createProjectionPreconditions(mService);
@@ -1211,15 +1210,7 @@ public class MediaProjectionManagerServiceTest {
         assertThat(projection.isRecordingOverlay()).isTrue();
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_RECORDING_OVERLAY)
-    public void createProjectionForOverlay_withoutFlag() throws Exception {
-        MediaProjectionManagerService.MediaProjection projection = createProjectionPreconditions(
-                mService);
-        projection.setRecordingOverlay(true);
 
-        assertThat(projection.isRecordingOverlay()).isFalse();
-    }
 
     @Test
     public void createProjection_doesNotGrantAlertWindowByDefault() throws Exception {
@@ -1275,7 +1266,6 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     public void createProjectionForOverlay_grantsApplicationOverlay() throws Exception {
         mAppInfo.privateFlags |= PRIVATE_FLAG_PRIVILEGED;
         doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
@@ -1307,7 +1297,6 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     public void createProjectionForDisplay_doesNotGrantApplicationOverlay() throws Exception {
         mAppInfo.privateFlags |= PRIVATE_FLAG_PRIVILEGED;
         doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
