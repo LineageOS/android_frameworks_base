@@ -11491,10 +11491,10 @@ public class BatteryStatsImpl extends BatteryStats {
                 mHasWifiReporting = true;
 
                 // Measured in mAms
-                final long txTimeMs = info.getControllerTxDurationMillis();
-                final long rxTimeMs = info.getControllerRxDurationMillis();
-                final long scanTimeMs = info.getControllerScanDurationMillis();
-                final long idleTimeMs = info.getControllerIdleDurationMillis();
+                final long txTimeMs = Math.max(info.getControllerTxDurationMillis(), 0L);
+                final long rxTimeMs = Math.max(info.getControllerRxDurationMillis(), 0L);
+                final long scanTimeMs = Math.max(info.getControllerScanDurationMillis(), 0L);
+                final long idleTimeMs = Math.max(info.getControllerIdleDurationMillis(), 0L);
                 final long totalTimeMs = txTimeMs + rxTimeMs + idleTimeMs;
 
                 long leftOverRxTimeMs = rxTimeMs;
@@ -11519,12 +11519,14 @@ public class BatteryStatsImpl extends BatteryStats {
                     final Uid uid = mUidStats.valueAt(i);
 
                     // Sum the total scan power for all apps.
-                    totalScanTimeMs += uid.mWifiScanTimer.getTimeSinceMarkLocked(
+                    final long scanTimeMsApp = uid.mWifiScanTimer.getTimeSinceMarkLocked(
                             elapsedRealtimeMs * 1000) / 1000;
+                    totalScanTimeMs += Math.max(0L, scanTimeMsApp);
 
                     // Sum the total time holding wifi lock for all apps.
-                    totalWifiLockTimeMs += uid.mFullWifiLockTimer.getTimeSinceMarkLocked(
+                    final long wifiLockTimeMsApp = uid.mFullWifiLockTimer.getTimeSinceMarkLocked(
                             elapsedRealtimeMs * 1000) / 1000;
+                    totalWifiLockTimeMs += Math.max(0L, wifiLockTimeMsApp);
                 }
 
                 if (DEBUG_ENERGY && totalScanTimeMs > rxTimeMs) {
@@ -11654,14 +11656,10 @@ public class BatteryStatsImpl extends BatteryStats {
                 // Any left over power use will be picked up by the WiFi category in BatteryStatsHelper.
 
                 // Update WiFi controller stats.
-                mWifiActivity.getOrCreateRxTimeCounter().increment(
-                        info.getControllerRxDurationMillis(), elapsedRealtimeMs);
-                mWifiActivity.getOrCreateTxTimeCounters()[0].increment(
-                        info.getControllerTxDurationMillis(), elapsedRealtimeMs);
-                mWifiActivity.getScanTimeCounter().addCountLocked(
-                        info.getControllerScanDurationMillis());
-                mWifiActivity.getOrCreateIdleTimeCounter().increment(
-                        info.getControllerIdleDurationMillis(), elapsedRealtimeMs);
+                mWifiActivity.getOrCreateRxTimeCounter().increment(rxTimeMs, elapsedRealtimeMs);
+                mWifiActivity.getOrCreateTxTimeCounters()[0].increment(txTimeMs, elapsedRealtimeMs);
+                mWifiActivity.getScanTimeCounter().addCountLocked(scanTimeMs);
+                mWifiActivity.getOrCreateIdleTimeCounter().increment(idleTimeMs, elapsedRealtimeMs);
 
                 // POWER_WIFI_CONTROLLER_OPERATING_VOLTAGE is measured in mV, so convert to V.
                 final double opVolt = mPowerProfile.getAveragePower(
@@ -11669,7 +11667,8 @@ public class BatteryStatsImpl extends BatteryStats {
                 double controllerMaMs = 0;
                 if (opVolt != 0) {
                     // We store the power drain as mAms.
-                    controllerMaMs = info.getControllerEnergyUsedMicroJoules() / opVolt;
+                    controllerMaMs =
+                            Math.max(info.getControllerEnergyUsedMicroJoules(), 0L) / opVolt;
                     mWifiActivity.getPowerCounter().addCountLocked((long) controllerMaMs);
                 }
                 // Converting uWs to mAms.
