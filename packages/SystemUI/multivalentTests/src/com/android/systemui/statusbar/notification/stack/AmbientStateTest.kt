@@ -124,21 +124,21 @@ class AmbientStateTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     // region statusBarState
     @Test
-    fun statusBarState_whenPreviousStateIsNotKeyguardAndChange_shouldSetIsFlingRequiredToFalse() {
-        sut.setStatusBarState(StatusBarState.SHADE)
+    fun statusBarState_whenNewStateIsNotKeyguard_shouldSetIsFlingRequiredToFalse() {
+        sut.setStatusBarState(StatusBarState.KEYGUARD)
         sut.isFlingRequiredAfterLockScreenSwipeUp = true
 
-        sut.setStatusBarState(StatusBarState.KEYGUARD)
+        sut.setStatusBarState(StatusBarState.SHADE)
 
         assertThat(sut.isFlingRequiredAfterLockScreenSwipeUp).isFalse()
     }
 
     @Test
-    fun statusBarState_whenPreviousStateIsKeyguardAndChange_shouldDoNothing() {
-        sut.setStatusBarState(StatusBarState.KEYGUARD)
+    fun statusBarState_whenNewStateIsKeyguard_shouldDoNothing() {
+        sut.setStatusBarState(StatusBarState.SHADE)
         sut.isFlingRequiredAfterLockScreenSwipeUp = true
 
-        sut.setStatusBarState(StatusBarState.SHADE)
+        sut.setStatusBarState(StatusBarState.KEYGUARD)
 
         assertThat(sut.isFlingRequiredAfterLockScreenSwipeUp).isTrue()
     }
@@ -256,14 +256,14 @@ class AmbientStateTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    fun isFlinging_whenNotOnLockScreen_shouldDoNothing() {
+    fun isFlinging_whenNotOnLockScreen_shouldSetIsFlingRequiredToFalse() {
         sut.arrangeFlinging(true)
         sut.setStatusBarState(StatusBarState.SHADE)
         sut.isFlingRequiredAfterLockScreenSwipeUp = true
 
         sut.setFlinging(false)
 
-        assertThat(sut.isFlingRequiredAfterLockScreenSwipeUp).isTrue()
+        assertThat(sut.isFlingRequiredAfterLockScreenSwipeUp).isFalse()
     }
 
     @Test
