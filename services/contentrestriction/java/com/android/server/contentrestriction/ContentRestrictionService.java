@@ -134,6 +134,10 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
             return;
         }
 
+        final String originatingPackageName =
+                mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
+        content.setOriginatingPackageName(originatingPackageName);
+
         Binder.withCleanCallingIdentity(() -> {
             final IContentRestrictionCallback systemCallback =
                     new IContentRestrictionCallback.Stub() {
