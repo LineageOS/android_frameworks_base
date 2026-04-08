@@ -247,7 +247,7 @@ class FeatureSplitSymbolTableDelegate : public DefaultSymbolTableDelegate {
 
 static bool FlattenXml(IAaptContext* context, const xml::XmlResource& xml_res, StringPiece path,
                        bool keep_raw_values, bool utf16, OutputFormat format,
-                       IArchiveWriter* writer) {
+                       IArchiveWriter* writer, uint32_t compression_flags) {
   TRACE_CALL();
   if (context->IsVerbose()) {
     context->GetDiagnostics()->Note(android::DiagMessage(path)
@@ -267,8 +267,7 @@ static bool FlattenXml(IAaptContext* context, const xml::XmlResource& xml_res, S
       }
 
       android::BigBufferInputStream input_stream(&buffer);
-      return io::CopyInputStreamToArchive(context, &input_stream, path, ArchiveEntry::kCompress,
-                                          writer);
+      return io::CopyInputStreamToArchive(context, &input_stream, path, compression_flags, writer);
     } break;
 
     case OutputFormat::kProto: {
@@ -277,7 +276,7 @@ static bool FlattenXml(IAaptContext* context, const xml::XmlResource& xml_res, S
       SerializeXmlOptions options;
       options.remove_empty_text_nodes = (path == kAndroidManifestPath);
       SerializeXmlResourceToPb(xml_res, &pb_node);
-      return io::CopyProtoToArchive(context, &pb_node, path, ArchiveEntry::kCompress, writer);
+      return io::CopyProtoToArchive(context, &pb_node, path, compression_flags, writer);
     } break;
   }
   return false;
@@ -696,7 +695,8 @@ bool ResourceFileFlattener::Flatten(ResourceTable* table, IArchiveWriter* archiv
             }
 
             error |= !FlattenXml(context_, *doc, dst_path, options_.keep_raw_values,
-                                 false /*utf16*/, options_.output_format, archive_writer);
+                                 false /*utf16*/, options_.output_format, archive_writer,
+                                 GetCompressionFlags(dst_path, options_));
           }
         } else {
           error |= !io::CopyFileToArchive(context_, file_op.file_to_copy, file_op.dst_path,
@@ -1232,7 +1232,8 @@ class Linker {
         SerializeTableToPb(*table, &pb_table, context_->GetDiagnostics(),
                            options_.proto_table_flattener_options);
         return io::CopyProtoToArchive(context_, &pb_table, kProtoResourceTablePath,
-                                      ArchiveEntry::kCompress, writer);
+                                      GetCompressionFlags(kProtoResourceTablePath, options_),
+                                      writer);
       } break;
     }
     return false;
@@ -1927,7 +1928,8 @@ class Linker {
     const bool keep_raw_values = (context_->GetPackageType() == PackageType::kStaticLib)
                                  || options_.keep_raw_values;
     bool result = FlattenXml(context_, *manifest, kAndroidManifestPath, keep_raw_values,
-                             true /*utf16*/, options_.output_format, writer);
+                             true /*utf16*/, options_.output_format, writer,
+                             GetCompressionFlags(kAndroidManifestPath, options_));
     if (!result) {
       return false;
     }
