@@ -87,7 +87,7 @@ public class TrustTokenRefreshService extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        Slog.i(TAG, "start job " + params.toString());
+        Slog.i(TAG, "Starting TrustToken refresh job, ID: " + params.getJobId());
         var startLogger = new MetricsLogger.RefreshTokenStarted();
         var finishLogger = new MetricsLogger.RefreshTokenFinished();
         if (params.getJobId() == URGENT_REFRESH_JOB_ID) {
@@ -99,7 +99,7 @@ public class TrustTokenRefreshService extends JobService {
         }
         startLogger.log();
         if (mProvider == null) {
-            Slog.e(TAG, "no TrustTokenProvider found");
+            Slog.e(TAG, "No TrustTokenProvider found");
             finishLogger.setOutcome(finishLogger.OUTCOME_PROVIDER_UNAVAILABLE).log();
             return false;
         }
@@ -157,7 +157,12 @@ public class TrustTokenRefreshService extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters params) {
-        Slog.i(TAG, "stop job " + params.toString());
+        Slog.i(
+                TAG,
+                "Stopping TrustToken refresh job, job ID: "
+                        + params.getJobId()
+                        + ", reason: "
+                        + params.getStopReason());
         synchronized (mCancellations) {
             for (CancellationSignal cancellation : mCancellations.values()) {
                 cancellation.cancel();

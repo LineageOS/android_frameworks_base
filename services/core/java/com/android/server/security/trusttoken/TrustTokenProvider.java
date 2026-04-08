@@ -146,6 +146,7 @@ final class TrustTokenProvider {
             if (mStarted) {
                 throw new IllegalStateException("the request is already started");
             }
+            Slog.d(TAG, "Binding TrustTokenService: " + mProvider.toShortString());
             mStarted = true;
             var intent = new Intent(TrustTokenService.SERVICE_INTERFACE).setComponent(mProvider);
             if (!mContext.bindService(
@@ -165,6 +166,7 @@ final class TrustTokenProvider {
 
         @Override
         public void onServiceConnected(@NonNull ComponentName name, @NonNull IBinder binder) {
+            Slog.d(TAG, "TrustTokenService connected");
             var service = ITrustTokenService.Stub.asInterface(binder);
             try {
                 service.onRequestTrustTokens(
@@ -173,6 +175,7 @@ final class TrustTokenProvider {
                             @Override
                             @RequiresNoPermission
                             public void onSuccess(TrustTokenResponse response) {
+                                Slog.d(TAG, "Got callback onSuccess");
                                 close();
                                 mCallback.onResult(response);
                             }
@@ -180,16 +183,19 @@ final class TrustTokenProvider {
                             @Override
                             @RequiresNoPermission
                             public void onRemoteCancellationSignal(ICancellationSignal signal) {
+                                Slog.d(TAG, "Got callback onRemoteCancellationSignal");
                                 mCancellationSignal.setRemote(signal);
                             }
 
                             @Override
                             @RequiresNoPermission
                             public void onFailure(int code) {
+                                Slog.d(TAG, "Got callback onFailure");
                                 close();
                                 mCallback.onError(new ProviderError(code));
                             }
                         });
+                Slog.d(TAG, "onRequestTrustTokens sent");
             } catch (Exception e) {
                 close();
                 mCallback.onError(e);
