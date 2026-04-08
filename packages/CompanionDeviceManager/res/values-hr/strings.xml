@@ -48,7 +48,7 @@
     <string name="profile_name_generic" msgid="6851028682723034988">"uređaj"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Ta će aplikacija moći sinkronizirati podatke između vašeg telefona i odabranog uređaja, primjerice ime pozivatelja"</string>
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Dopustite aplikaciji &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; da sinkronizira informacije kao što su podaci o pozivatelju i pokreće pametne radnje za vaš <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
-    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Dajte aplikaciji &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; da dopuštenja da sinkronizira informacije kao što su podaci o pozivatelju i pokreće pametne radnje s vašeg uređaja <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Dopustite aplikaciji &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; da sinkronizira podatke kao što su podaci o pozivatelju i pokreće pametne radnje s vašeg uređaja <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Dopusti"</string>
     <string name="consent_no" msgid="2640796915611404382">"Nemoj dopustiti"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Odustani"</string>
@@ -84,7 +84,7 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Snimanje zvuka"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Pronalaženje i određivanje relativnog položaja uređaja u blizini i povezivanje s njima"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Čitanje svih obavijesti, uključujući podatke kao što su kontakti, poruke i fotografije"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Čitanje svih obavijesti, uključujući podatke kao što su kontakti, poruke i fotografije&lt;br/&gt;• Slanje obavijesti&lt;br/&gt;&lt;br/&gt;Uvijek možete upravljati mogućnostima čitanja i slanja obavijesti ove aplikacije u odjeljku Postavke &gt; Obavijesti."</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Čitanje svih obavijesti, uključujući podatke kao što su kontakti, poruke i fotografije&lt;br/&gt;• Slanje obavijesti&lt;br/&gt;&lt;br/&gt;Uvijek možete upravljati mogućnostima čitanja i slanja obavijesti ove aplikacije u odjeljku Postavke › Obavijesti."</string>
     <string name="permission_storage_summary" msgid="3779040306012319942">"Dijeljenje fotografija i medija telefona s drugim uređajima."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Slanje obavijesti"</string>
     <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Dijeljenje zaslona vašeg telefona, uključujući aplikacije, s vašim uređajima. Vaši će uređaji imati pristup svemu što je vidljivo na vašem telefonu, uključujući zvuk, fotografije, podatke o plaćanju, zaporke i poruke, čak i kad je telefon zaključan.&lt;br/&gt;&lt;br/&gt;Povratno dijeljenje podataka mikrofona, kamere i drugih senzora, uključujući interakcije kao što su pokreti dodira i klikovi mišem, s telefonom."</string>

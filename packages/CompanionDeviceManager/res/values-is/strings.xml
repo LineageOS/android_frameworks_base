@@ -28,7 +28,7 @@
     <string name="chooser_title" msgid="2235819929238267637">"Veldu <xliff:g id="PROFILE_NAME">%1$s</xliff:g> til að setja upp"</string>
     <string name="single_device_title" msgid="4199861437545438606">"Leitar að „<xliff:g id="PROFILE_NAME">%1$s</xliff:g>“"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Þetta forrit fær heimild til að samstilla upplýsingar, t.d. nafn þess sem hringir, og fær aðgang að eftirfarandi heimildum í <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
-    <string name="profile_name_fitness_tracker" msgid="3107192493390199691">"hreystimælir"</string>
+    <string name="profile_name_fitness_tracker" msgid="3107192493390199691">"hreystimæli"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Leyfa &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; að stjórna &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="profile_name_glasses" msgid="3506504967216601277">"tæki"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Þetta forrit fær aðgang að eftirfarandi heimildum í <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
@@ -84,7 +84,7 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Taka upp hljóð"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Finna, tengjast og áætla staðsetningu nálægra tækja"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Lesa allar tilkynningar, þar á meðal upplýsingar á borð við tengiliði, skilaboð og myndir"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Lesa allar tilkynningar, þ.m.t. upplýsingar um tengiliði, skilaboð og myndir&lt;br/&gt;• Senda þér tilkynningar&lt;br/&gt;&lt;br/&gt;Þú getur stjórnað getu forritsins til að lesa og senda tilkynningar hvenær sem er með því að fara í „Stillingar &gt; Tilkynningar“."</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Lesa allar tilkynningar, þ.m.t. upplýsingar um tengiliði, skilaboð og myndir&lt;br/&gt;• Senda þér tilkynningar&lt;br/&gt;&lt;br/&gt;Þú getur stjórnað getu forritsins til að lesa og senda tilkynningar hvenær sem er með því að fara í „Stillingar › Tilkynningar“."</string>
     <string name="permission_storage_summary" msgid="3779040306012319942">"Deildu myndum og margmiðlunarefni símans með öðrum tækjum."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Senda þér tilkynningar"</string>
     <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Deildu skjá símans, þar á meðal forritum, með tækjunum þínum. Tækin þín fá aðgang að öllu sem er sýnilegt í símanum þínum, þ.m.t. hljóði, myndum, greiðsluupplýsingum, aðgangsorðum og skilaboðum, jafnvel þótt síminn sé læstur.&lt;br/&gt;&lt;br/&gt;Veittu símanum þínum aðgang að hljóðnema-, myndavélar- og öðrum skynjaragögnum úr tækjunum þínum, þ.m.t. gagnvirkni á borð við snertihreyfingar og músarsmelli."</string>

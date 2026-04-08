@@ -84,7 +84,7 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"録音"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"付近のデバイスの検出、接続、相対位置の特定"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"すべての通知の読み取り（連絡先、メッセージ、写真に関する情報を含む）"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• すべての通知の読み取り（連絡先、メッセージ、写真に関する情報を含む）&lt;br/&gt;• 通知の送信&lt;br/&gt;&lt;br/&gt;このアプリの通知読み取り機能と通知送信機能はいつでも [設定] &gt; [通知] で管理できます。"</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• すべての通知の読み取り（連絡先、メッセージ、写真に関する情報を含む）&lt;br/&gt;• 通知の送信&lt;br/&gt;&lt;br/&gt;このアプリの通知読み取り機能と通知送信機能はいつでも [設定] › [通知] で管理できます。"</string>
     <string name="permission_storage_summary" msgid="3779040306012319942">"スマートフォンの写真やメディアがお使いの他のデバイスと共有されます。"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"通知の送信"</string>
     <string name="permission_app_streaming_summary" msgid="4114223538437344105">"スマートフォンの画面（アプリを含む）がお使いのデバイスと共有されます。お使いのデバイスは、音声、写真、お支払い情報、パスワード、メッセージを含め、スマートフォンに表示されるすべての情報に、スマートフォンがロックされていてもアクセスできるようになります。&lt;br/&gt;&lt;br/&gt;お使いのデバイスからは、タップやマウスクリックなどの操作を含め、マイク、カメラ、その他のセンサーデータがスマートフォンに送り返されます。"</string>

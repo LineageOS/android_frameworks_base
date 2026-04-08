@@ -84,7 +84,7 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"הקלטת אודיו"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"אפשרות למצוא ולהתחבר למכשירים בסביבה, ולזהות את המיקום היחסי שלהם"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"אפשרות לקרוא את כל ההתראות, כולל מידע כמו אנשי קשר, הודעות ותמונות"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"‏• קריאה של כל ההתראות, כולל מידע כמו אנשי קשר, הודעות ותמונות&lt;br/&gt;‏• שליחת התראות אליך&lt;br/&gt;&lt;br/&gt;בכל שלב אפשר להיכנס ל\"הגדרות\" &gt; \"התראות\" ולשנות את היכולת של האפליקציה לקרוא ולשלוח התראות."</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"‏• קריאה של כל ההתראות, כולל מידע כמו אנשי קשר, הודעות ותמונות&lt;br/&gt;‏• שליחת התראות אליך&lt;br/&gt;&lt;br/&gt;בכל שלב אפשר להיכנס להגדרות › התראות ולשנות את היכולת של האפליקציה לקרוא ולשלוח התראות."</string>
     <string name="permission_storage_summary" msgid="3779040306012319942">"שיתוף של תמונות ומדיה מהטלפון עם המכשירים האחרים שלך."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"יישלחו אליך התראות"</string>
     <string name="permission_app_streaming_summary" msgid="4114223538437344105">"‏שיתוף של מסך הטלפון, כולל האפליקציות, עם המכשירים שלך. למכשירים שלך תהיה גישה לכל מה שמוצג בטלפון, כולל אודיו, תמונות, פרטי תשלום, סיסמאות והודעות, גם כשהטלפון נעול.&lt;br/&gt;&lt;br/&gt;שליחת נתונים מהמיקרופון, מהמצלמה ומחיישנים אחרים במכשירים שלך בחזרה לטלפון, כולל אינטראקציות כמו תנועות מגע ולחיצות בעכבר."</string>

@@ -84,7 +84,7 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"录音"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"查找、连接附近的设备以及确定附近设备的相对位置"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"读取所有通知，包括通讯录、消息和照片等信息"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• 读取所有通知，包括通讯录、消息和照片等信息&lt;br/&gt;• 向您发送通知&lt;br/&gt;&lt;br/&gt;您可以随时在“设置”&gt;“通知”中管理此应用读取和发送通知的权限。"</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• 读取所有通知，包括通讯录、消息和照片等信息&lt;br/&gt;• 发送通知&lt;br/&gt;&lt;br/&gt;您随时可以依次前往“设置”›“通知”，并在其中管理此应用读取和发送通知的权限。"</string>
     <string name="permission_storage_summary" msgid="3779040306012319942">"将手机中的照片和媒体内容共享到您的其他设备。"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"向您发送通知"</string>
     <string name="permission_app_streaming_summary" msgid="4114223538437344105">"将手机屏幕（包括应用）共享到您的其他设备上。您的其他设备将能够访问手机上可见的任何内容，包括音频、照片、支付信息、密码和消息，即使手机处于锁定状态也是如此。&lt;br/&gt;&lt;br/&gt;将其他设备上的麦克风、摄像头和其他传感器数据（包括触摸手势和鼠标点击等互动操作）提供给手机。"</string>

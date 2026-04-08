@@ -84,7 +84,7 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"錄音"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"尋找、連線及判斷鄰近裝置的相對位置"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"讀取所有通知，包括聯絡人、訊息和相片等資訊"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• 讀取所有通知，包括聯絡人、訊息和相片等資訊&lt;br/&gt;• 傳送通知給你&lt;br/&gt;&lt;br/&gt;你隨時可以前往「設定」&gt;「通知」，管理這個應用程式讀取和傳送通知的功能。"</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• 讀取所有通知，包括聯絡人、訊息和相片等資訊&lt;br/&gt;• 傳送通知給你&lt;br/&gt;&lt;br/&gt;你隨時可以前往「設定」›「通知」，管理這個應用程式讀取和傳送通知的功能。"</string>
     <string name="permission_storage_summary" msgid="3779040306012319942">"與你的其他裝置分享手機上的相片和媒體。"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"傳送通知給你"</string>
     <string name="permission_app_streaming_summary" msgid="4114223538437344105">"將手機的螢幕 (包括應用程式) 分享到你的裝置。你的裝置將可存取手機顯示的所有內容，包括音訊、相片、付款資訊、密碼和訊息，即使手機處於鎖定狀態也一樣。&lt;br/&gt;&lt;br/&gt;將裝置的麥克風、相機和其他感應器資料傳回手機，包括觸控手勢和點按滑鼠等互動資料。"</string>
