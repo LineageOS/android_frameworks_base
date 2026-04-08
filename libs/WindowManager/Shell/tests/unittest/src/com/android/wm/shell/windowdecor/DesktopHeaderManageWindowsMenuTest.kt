@@ -40,6 +40,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.cancel
@@ -172,6 +173,7 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
                 snapshotList = snapshotList,
                 onIconClickListener = {},
                 onOutsideClickListener = {},
+                decorThemeUtilFactory = DecorThemeUtil.Factory(),
             )
         this.menu = menu
         return menu

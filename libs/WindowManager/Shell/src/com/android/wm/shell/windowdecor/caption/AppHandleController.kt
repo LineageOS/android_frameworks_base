@@ -527,6 +527,7 @@ class AppHandleController(
                     windowDecorationActions.onOpenInstance(taskInfo, requestedTaskId)
                 },
                 onOutsideClickListener = { closeManageWindowsMenu() },
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
     }
 

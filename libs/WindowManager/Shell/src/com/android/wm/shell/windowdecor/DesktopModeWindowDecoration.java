@@ -1508,7 +1508,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 mDisplayController, mWindowDecorationActions, mTaskInfo, mDecorWindowContext,
                 (width, height) -> calculateLayoutMenuPosition(width, height),
                 mSurfaceControlTransactionSupplier, mDesktopModeUiEventLogger,
-                mSplitScreenController);
+                mSplitScreenController, mDecorThemeUtilFactory);
 
         mLayoutMenu.show(
                 /* isTaskInImmersiveMode= */
@@ -1709,7 +1709,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                     /* onOutsideClickListener= */ () -> {
                         closeManageWindowsMenu();
                         return Unit.INSTANCE;
-                    }
+                    },
+                    mDecorThemeUtilFactory
                     );
         } else {
             mManageWindowsMenu = new DesktopHandleManageWindowsMenu(
@@ -1725,7 +1726,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                     /* onOutsideClickListener= */ () -> {
                         closeManageWindowsMenu();
                         return Unit.INSTANCE;
-                    }
+                    },
+                    mDecorThemeUtilFactory
                     );
         }
     }

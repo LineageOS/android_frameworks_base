@@ -1991,11 +1991,12 @@ public abstract class WMShellModule {
             DesktopWindowingEducationPromoController desktopWindowingEducationPromoController,
             @ShellMainThread CoroutineScope applicationScope,
             @ShellBackgroundThread MainCoroutineDispatcher backgroundDispatcher,
-            DesktopState desktopState) {
+            DesktopState desktopState,
+            DecorThemeUtil.Factory decorThemeUtilFactory) {
         return new AppToWebEducationController(context, appToWebEducationFilter,
                 appToWebEducationDatastoreRepository, windowDecorCaptionRepository,
                 desktopWindowingEducationPromoController, applicationScope,
-                backgroundDispatcher, desktopState);
+                backgroundDispatcher, desktopState, decorThemeUtilFactory);
     }
 
     @WMSingleton

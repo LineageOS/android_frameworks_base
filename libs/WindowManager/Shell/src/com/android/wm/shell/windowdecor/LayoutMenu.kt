@@ -108,6 +108,7 @@ class LayoutMenu(
     private val transactionSupplier: Supplier<Transaction> = Supplier { Transaction() },
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val splitScreenController: SplitScreenController,
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) {
     private var layoutMenu: AdditionalViewHostViewContainer? = null
     private var layoutMenuView: LayoutMenuView? = null
@@ -217,6 +218,7 @@ class LayoutMenu(
                     showSnapOptions = showSnapOptions,
                     menuPadding = menuPadding,
                     splitScreenController = splitScreenController,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
                 .also { menuView ->
                     menuView.bind(taskInfo)
@@ -293,6 +295,7 @@ class LayoutMenu(
         showSnapOptions: Boolean,
         private val menuPadding: Int,
         private val splitScreenController: SplitScreenController,
+        decorThemeUtilFactory: DecorThemeUtil.Factory,
     ) : OnClickListener, OnTouchListener {
         val rootView =
             LayoutInflater.from(context)
@@ -343,7 +346,7 @@ class LayoutMenu(
         private val menuButtons =
             listOf(snapLeftButton, snapRightButton, immersiveToggleButton, sizeToggleButton)
 
-        private val decorThemeUtil = DecorThemeUtil(context)
+        private val decorThemeUtil = decorThemeUtilFactory.create(context)
 
         private val outlineRadius =
             context.resources.getDimensionPixelSize(
@@ -638,8 +641,8 @@ class LayoutMenu(
                         windowDecorationActions,
                         desktopModeUiEventLogger,
                         /* shouldShowDesktopModeButton= */ true,
-                        onPillItemClicked = { onLayoutMenuClickedListener?.invoke() },
-                    )
+                        decorThemeUtilFactory = decorThemeUtilFactory,
+                        onPillItemClicked = { onLayoutMenuClickedListener?.invoke() },                    )
             }
         }
 
@@ -1276,6 +1279,7 @@ interface LayoutMenuFactory {
         transactionSupplier: Supplier<Transaction>,
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         splitScreenController: SplitScreenController,
+        decorThemeUtilFactory: DecorThemeUtil.Factory,
     ): LayoutMenu
 }
 
@@ -1292,6 +1296,7 @@ object DefaultLayoutMenuFactory : LayoutMenuFactory {
         transactionSupplier: Supplier<Transaction>,
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         splitScreenController: SplitScreenController,
+        decorThemeUtilFactory: DecorThemeUtil.Factory,
     ): LayoutMenu {
         return LayoutMenu(
             syncQueue,
@@ -1304,6 +1309,7 @@ object DefaultLayoutMenuFactory : LayoutMenuFactory {
             transactionSupplier,
             desktopModeUiEventLogger,
             splitScreenController,
+            decorThemeUtilFactory,
         )
     }
 }

@@ -325,6 +325,7 @@ class FullscreenHeaderController(
                     transactionSupplier = surfaceControlTransactionSupplier,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     splitScreenController = splitScreenController,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
                 .apply {
                     show(
@@ -542,6 +543,7 @@ class FullscreenHeaderController(
                     windowDecorationActions.onOpenInstance(taskInfo, requestedTaskId)
                 },
                 onOutsideClickListener = { closeManageWindowsMenu() },
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
     }
 

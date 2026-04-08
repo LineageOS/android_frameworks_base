@@ -2013,7 +2013,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                     positionSupplier,
                 @NonNull Supplier<SurfaceControl.Transaction> transactionSupplier,
                 @NonNull DesktopModeUiEventLogger desktopModeUiEventLogger,
-                @NonNull SplitScreenController splitScreenController) {
+                @NonNull SplitScreenController splitScreenController,
+                @NonNull DecorThemeUtil.Factory decorThemeUtilFactory) {
             return mLayoutMenu;
         }
     }
