@@ -18,7 +18,7 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.notifications.content_api",
+    name: "com.android.systemui.notifications.util.extensions_api",
     defaults: ["sysui_api"],
     static_libs: [
         "framework-protos",
