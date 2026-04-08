@@ -751,4 +751,23 @@ public class ThemeManagerImplTests {
         // Verify: StateManager didn't receive the event (ignored)
         verify(mStateManager, never()).onUserSwitching(fromUser, toUser);
     }
+
+    @Test
+    public void onUserStopped_removesListenersAndCleansUp() {
+        int userId = 105;
+        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+
+        mUnderTest.registerThemeSettingsCallback(userId, mSettingsCallback);
+        mUnderTest.registerThemeChangedCallback(userId, mThemeChangedCallback);
+
+        mUnderTest.onUserStopped(userId);
+
+        verify(mThemeSettingsManager).onUserStopped(userId);
+        verify(mStateManager).onUserStopped(userId);
+
+        // Callbacks should be removed, so notifying shouldn't trigger them
+        // (Hard to verify the exact removal of the callback inside RemoteCallbackList without
+        // reflection
+        // but we verify the interactions with managers above).
+    }
 }

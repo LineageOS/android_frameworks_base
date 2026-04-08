@@ -239,6 +239,91 @@ public class ThemeManagerServiceTests {
         verify(mThemeUserLifecycle, org.mockito.Mockito.never()).onUserStarting(any());
     }
 
+    @Test
+    @SuppressLint("MissingPermission")
+    public void test_onUserStopped_delegatesToLifecycle_afterInitialization() {
+        mThemeManagerService = testableServiceStart();
+        mThemeManagerService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        // Dismiss boot animation to initialize
+        ThemeManagerImpl internal = (ThemeManagerImpl) LocalServices.getService(
+                ThemeManagerInternal.class);
+        internal.initializeThemingSystem();
+
+        // Manual fix: Simulate side effect of Lifecycle initialization (Mock doesn't do this)
+        mEnvironment.setBootingComplete(mThemeUserLifecycle);
+
+        // Ensure asynchronous initialization completes
+        waitForBackgroundThread();
+
+        SystemService.TargetUser user = new SystemService.TargetUser(
+                new UserInfo(TEST_USER_ID, "test", 0));
+        mThemeManagerService.onUserStopped(user);
+
+        verify(mThemeUserLifecycle).onUserStopped(user);
+    }
+
+    @Test
+    public void test_onUserStopped_ignored_beforeInitialization() {
+        mThemeManagerService = testableServiceStart();
+
+        SystemService.TargetUser user = new SystemService.TargetUser(
+                new UserInfo(TEST_USER_ID, "test", 0));
+        mThemeManagerService.onUserStopped(user);
+
+        // Should not delegate yet
+        verify(mThemeUserLifecycle, org.mockito.Mockito.never()).onUserStopped(any());
+    }
+
+    @Test
+    public void test_isUserSupported_supportsFullUsers() {
+        mThemeManagerService = testableServiceStart();
+
+        UserInfo userInfo = new UserInfo(TEST_USER_ID, "test", UserInfo.FLAG_FULL);
+        SystemService.TargetUser targetUser = new SystemService.TargetUser(userInfo);
+
+        assertThat(mThemeManagerService.isUserSupported(targetUser)).isTrue();
+    }
+
+    @Test
+    public void test_isUserSupported_supportsProfiles() {
+        mThemeManagerService = testableServiceStart();
+
+        UserInfo userInfo = new UserInfo(TEST_USER_ID, "test", UserInfo.FLAG_PROFILE);
+        SystemService.TargetUser targetUser = new SystemService.TargetUser(userInfo);
+
+        assertThat(mThemeManagerService.isUserSupported(targetUser)).isTrue();
+    }
+
+    @Test
+    public void test_isUserSupported_doesNotSupportOtherUsers() {
+        mThemeManagerService = testableServiceStart();
+
+        UserInfo userInfo = new UserInfo(TEST_USER_ID, "test", 0);
+        SystemService.TargetUser targetUser = new SystemService.TargetUser(userInfo);
+
+        assertThat(mThemeManagerService.isUserSupported(targetUser)).isFalse();
+    }
+
+    @Test
+    public void test_isUserSupported_supportsManagedHeadlessSystemUser() {
+        when(mUserManager.isHeadlessSystemUserMode()).thenReturn(true);
+        mMainContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_canSwitchToHeadlessSystemUser, true);
+
+        ThemeEnvironment newEnvironment = new ThemeEnvironment(mMainContext,
+                mHardwareColorRule.sysPropReader);
+
+        mThemeManagerService = new ThemeManagerService(mMainContext,
+                mHardwareColorRule.sysPropReader, newEnvironment, mThemeStateManager,
+                mThemeUserLifecycle, mThemeEventObserver);
+
+        UserInfo userInfo = new UserInfo(0, "system", 0);
+        SystemService.TargetUser targetUser = new SystemService.TargetUser(userInfo);
+
+        assertThat(mThemeManagerService.isUserSupported(targetUser)).isTrue();
+    }
+
     private void waitForBackgroundThread() {
         final CompletableFuture<Void> future = new CompletableFuture<>();
         BackgroundThread.getHandler().post(() -> future.complete(null));

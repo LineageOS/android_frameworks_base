@@ -177,6 +177,17 @@ public class ThemeStatePair {
     }
 
     /**
+     * Removes a profile from the pending theme state.
+     *
+     * @param profileId The ID of the profile to remove.
+     */
+    void removeProfile(int profileId) {
+        synchronized (mLock) {
+            mPending = mPending.removeProfile(profileId);
+        }
+    }
+
+    /**
      * Forces an update to the theme by applying a new timestamp to the pending state.
      * This ensures that the theme will be reevaluated and overlays will be updated.
      */

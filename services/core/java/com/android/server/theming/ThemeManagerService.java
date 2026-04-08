@@ -24,6 +24,7 @@ import android.annotation.RequiresPermission;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.SystemProperties;
+import android.os.UserHandle;
 import android.util.Slog;
 
 import androidx.annotation.VisibleForTesting;
@@ -127,6 +128,23 @@ public class ThemeManagerService extends SystemService {
         mInitializationObserver.onBootPhase(phase);
     }
 
+    /**
+     * Used by {@link com.android.server.SystemServiceManager} to determine whether this service
+     * should receive system lifecycle events (e.g., onUserStarting) for the given user.
+     * Support is restricted to full users, profiles, and supported headless system users.
+     *
+     * Note: This differs from {@link ThemeEnvironment#shouldIgnoreEventForUser}, which filters
+     * user-driven theme updates (like wallpaper changes). Profiles are supported here so we can
+     * track their lifecycle and apply their parent's theme, but they are ignored for theme updates
+     * since they don't maintain their own.
+     */
+    @Override
+    public boolean isUserSupported(@NonNull TargetUser user) {
+        return user.isFull() || user.isProfile()
+                || (user.getUserIdentifier() == UserHandle.USER_SYSTEM
+                && mEnvironment.isManagedUser(user.getUserIdentifier()));
+    }
+
     @Override
     public void onUserStarting(@NonNull TargetUser user) {
         // Only process users immediately if the initialization sequence has finished.
@@ -139,6 +157,13 @@ public class ThemeManagerService extends SystemService {
     public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
         if (!mEnvironment.isBooting()) {
             mUserLifecycle.onUserSwitching(from, to);
+        }
+    }
+
+    @Override
+    public void onUserStopped(@NonNull TargetUser user) {
+        if (!mEnvironment.isBooting()) {
+            mUserLifecycle.onUserStopped(user);
         }
     }
 

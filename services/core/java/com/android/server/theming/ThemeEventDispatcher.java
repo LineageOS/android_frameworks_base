@@ -40,6 +40,13 @@ public interface ThemeEventDispatcher {
     void onUserSwitching(int fromUserId, int toUserId);
 
     /**
+     * Called when a user stops.
+     *
+     * @param userId The ID of the user stopping.
+     */
+    void onUserStopped(int userId);
+
+    /**
      * Called when a profile is added to a parent user.
      *
      * @param parentId  The ID of the parent user.

@@ -325,6 +325,21 @@ public class ThemeStateManager {
     }
 
     /**
+     * Called when a user stops.
+     *
+     * @param userId The ID of the user stopping.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onUserStopped(int userId) {
+        synchronized (mLock) {
+            mThemeStates.remove(userId);
+            for (int i = 0; i < mThemeStates.size(); i++) {
+                mThemeStates.valueAt(i).removeProfile(userId);
+            }
+        }
+    }
+
+    /**
      * Checks if the applied overlays match the current theme settings for all users and forces
      * an update if necessary.
      *

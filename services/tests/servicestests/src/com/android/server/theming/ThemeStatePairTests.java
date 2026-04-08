@@ -126,6 +126,16 @@ public class ThemeStatePairTests {
     }
 
     @Test
+    public void testRemoveProfile() {
+        mStatePair.addProfile(10);
+        mStatePair.addProfile(11);
+
+        mStatePair.removeProfile(10);
+        assertTrue(mStatePair.getPendingChildProfiles().contains(11));
+        assertFalse(mStatePair.getPendingChildProfiles().contains(10));
+    }
+
+    @Test
     public void testCommitAndGetSnapshot_updatesStateAndReturnsOverlayData() {
         // Initial state
         ColorScheme initialDark = mStatePair.getDarkScheme();

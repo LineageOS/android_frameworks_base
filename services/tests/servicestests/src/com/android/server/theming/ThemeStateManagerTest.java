@@ -414,6 +414,29 @@ public class ThemeStateManagerTest {
     }
 
     @Test
+    public void test_onUserStopped_removesState() {
+        ThemeStatePair pair = startProvisionedUser();
+        mThemeStateManager.onProfileAdd(DEFAULT_USER_ID, PROFILE_ID);
+
+        // Add another user
+        mThemeStateManager.onUserStart(UserHandle.of(PROFILE_ID), true, DEFAULT_SEED_COLORS,
+                DEFAULT_CONTRAST, DEFAULT_STYLE);
+
+        assertThat(mThemeStateManager.hasState(DEFAULT_USER_ID)).isTrue();
+        assertThat(pair.getPendingChildProfiles()).contains(PROFILE_ID);
+
+        // Stop the profile
+        mThemeStateManager.onUserStopped(PROFILE_ID);
+
+        // The profile should also be removed from the parent's child list
+        assertThat(pair.getPendingChildProfiles()).doesNotContain(PROFILE_ID);
+
+        // Stop the parent
+        mThemeStateManager.onUserStopped(DEFAULT_USER_ID);
+        assertThat(mThemeStateManager.hasState(DEFAULT_USER_ID)).isFalse();
+    }
+
+    @Test
     public void test_reevaluateSystemTheme_noUpdates() {
         ThemeStatePair pair = startProvisionedUser();
         mThemeStateManager.reevaluateSystemTheme();

@@ -128,6 +128,25 @@ public record ThemeState(
         );
     }
 
+    ThemeState removeProfile(int profileId) {
+        if (!childProfiles.contains(profileId)) {
+            return this;
+        }
+
+        HashSet<Integer> newChildProfiles = new HashSet<>(childProfiles);
+        newChildProfiles.remove(profileId);
+
+        return new ThemeState(
+                userId,
+                isSetup,
+                seedColors,
+                contrast,
+                style,
+                newChildProfiles,
+                timeStamp
+        );
+    }
+
     ThemeState withSetupComplete() {
         if (isSetup) {
             return this;

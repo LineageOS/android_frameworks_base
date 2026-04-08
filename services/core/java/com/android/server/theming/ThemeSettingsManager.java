@@ -188,6 +188,14 @@ public class ThemeSettingsManager {
         }
     }
 
+    /**
+     * Cleans up settings cache when a user stops.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onUserStopped(@UserIdInt int userId) {
+        invalidateCache(userId);
+    }
+
     @Nullable
     private ThemeSettings readFromDisk(@UserIdInt int userId, ContentResolver contentResolver) {
         try {
