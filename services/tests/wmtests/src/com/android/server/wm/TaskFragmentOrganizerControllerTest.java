@@ -59,7 +59,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.server.wm.TaskFragment.EMBEDDING_ALLOWED;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.testing.Assert.assertThrows;
-import static com.android.window.flags.Flags.FLAG_FIX_TF_ADJACENT_FOCUS;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
@@ -91,7 +90,6 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.TypedValue;
 import android.view.RemoteAnimationDefinition;
@@ -802,7 +800,6 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
         assertFalse(taskFragment2.hasAdjacentTaskFragment());
     }
 
-    @EnableFlags(FLAG_FIX_TF_ADJACENT_FOCUS)
     @Test
     public void testApplyTransaction_setAndClearAdjacentTaskFragments_triggerFocusUpdate() {
         spyOn(mDisplayContent);

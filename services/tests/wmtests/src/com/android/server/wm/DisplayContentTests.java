@@ -92,7 +92,6 @@ import static com.android.server.wm.WindowContainer.AnimationFlags.PARENTS;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowManagerService.UPDATE_FOCUS_NORMAL;
 import static com.android.server.wm.WindowTracingLogLevel.ALL;
-import static com.android.window.flags.Flags.FLAG_FIX_TF_ADJACENT_FOCUS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -3209,7 +3208,6 @@ public class DisplayContentTests extends WindowTestsBase {
         }
     }
 
-    @EnableFlags(FLAG_FIX_TF_ADJACENT_FOCUS)
     @Test
     public void testFindFocusedWindowWithAdjacentTaskFragment() {
         final Task task = createTask(mDisplayContent);
