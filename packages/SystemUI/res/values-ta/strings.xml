@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> பிரிவைப் பகிர்வது நிறுத்தப்பட்டது. திரை யாருடனும் பகிரப்படவில்லை."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> டிஸ்பிளேவைப் பகிர்வது நிறுத்தப்பட்டது. திரை யாருடனும் பகிரப்படவில்லை."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"மூடுவதற்கான பட்டன். பகிர்வதற்கு முன்பான உரையாடல் பெட்டியை மூட Enter பட்டனை அழுத்தவும்."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"பக்கத்தைப் பகிர்வதற்கான பட்டன். தேர்ந்தெடுக்கப்படவில்லை. பக்கத்தைப் பகிர Enter பட்டனை அழுத்தவும்."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"பிரிவைப் பகிர்கிறது. கிடைக்கக்கூடிய பிரிவுகளைப் பார்க்க செல்லவும்."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"ஆப்ஸைப் பகிரும் பட்டன். தேர்ந்தெடுக்கப்படவில்லை. ஆப்ஸைப் பகிர Enter பட்டனை அழுத்தவும்."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"ஆப்ஸைப் பகிர்கிறது. கிடைக்கக்கூடிய ஆப்ஸைப் பார்க்க செல்லவும்."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"முழுத்திரை பட்டன். தேர்ந்தெடுக்கப்படவில்லை. முழுத்திரையைப் பகிர Enter பட்டனை அழுத்தவும்."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"முழுத்திரையைப் பகிர்கிறது. கிடைக்கக்கூடிய டிஸ்ப்ளேக்களைப் பார்க்க செல்லவும்."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"பகிர் பட்டன். ஆஃப் செய்யப்பட்டுள்ளது. பகிர்வதற்கு ஆப்ஸ், பக்கம் அல்லது டிஸ்ப்ளேவைத் தேர்ந்தெடுக்கவும்."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"பகிர்தல் ஆன் செய்யப்பட்டுள்ளது. <xliff:g id="ITEM">%1$s</xliff:g> தேர்ந்தெடுக்கப்பட்டது. பகிர்வதைத் தொடங்க Enter பட்டனை அழுத்தவும்."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. தேர்ந்தெடுக்கப்படவில்லை. தேர்ந்தெடுக்க Enter பட்டனை அழுத்தவும்."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"இடப்புற ஐகான்"</string>
     <string name="right_icon" msgid="1103955040645237425">"வலப்புற ஐகான்"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"வரிசையையும் அளவையும் மாற்ற, கட்டங்களைத் தேர்ந்தெடுங்கள்"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"கட்டங்களை அகற்ற தட்டவும்"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"அளவை மாற்றலாம் அல்லது தளவமைப்பை மறுவரிசைப்படுத்தலாம்"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"திருத்து"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"தளவமைப்பு"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"விரும்பிய இடத்தில் கட்டத்தை வைக்க தட்டவும்"</string>

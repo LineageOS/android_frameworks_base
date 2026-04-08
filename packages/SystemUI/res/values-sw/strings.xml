@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Umeacha kuonyesha kichupo: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skrini haionyeshwi kwa mtu yeyote."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Umeacha kuonyesha skrini: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skrini haionyeshwi kwa mtu yeyote."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Kitufe cha kufunga. Bonyeza Enter ili ufunge kidirisha cha kabla ya kutuma."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Kitufe cha kutuma kichupo. Hujachagua. Bonyeza Enter ili utume kichupo."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Unaonyesha kichupo. Vinjari ili uangalie vichupo vinavyopatikana."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Kitufe cha kutuma programu. Hujachagua. Bonyeza Enter ili utume programu."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Unaonyesha programu. Vinjari ili uone programu zinazopatikana."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Kitufe cha skrini nzima. Hujachagua. Bonyeza Enter ili uonyeshe skrini nzima."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Unaonyesha skrini nzima. Vinjari ili uangalie skrini zinazopatikana."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Kitufe cha kuruhusu ufikiaji. Hujawasha. Chagua programu, kichupo au skrini ili utume."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Umewasha kipengele cha kuruhusu ufikiaji. Umechagua <xliff:g id="ITEM">%1$s</xliff:g>. Bonyeza Enter ili uanze kutuma."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Hujachagua. Bonyeza Enter ili uchague."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Aikoni ya kushoto"</string>
     <string name="right_icon" msgid="1103955040645237425">"Aikoni ya kulia"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Chagua vigae ili upange upya na ubadilishe ukubwa"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Gusa ili uondoe vigae"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Badilisha ukubwa au upange upya muundo"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Badilisha"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Muundo"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Gusa ili upangilie kigae"</string>

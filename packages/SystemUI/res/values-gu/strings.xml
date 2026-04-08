@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ટૅબ શેર કરવાનું બંધ કર્યું: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. સ્ક્રીન કોઈની સાથે શેર કરવામાં આવી નથી."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ડિસ્પ્લે શેર કરવાનું બંધ કર્યું: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. સ્ક્રીન કોઈની સાથે શેર કરવામાં આવી નથી."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"\'બંધ કરો\' બટન. શેર કરવા પહેલાંનો સંવાદ બંધ કરવા માટે Enter કી દબાવો."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"ટૅબ શેર કરવાનું બટન. પસંદ કર્યું નથી. ટૅબ શેર કરવા માટે Enter કી દબાવો."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"ટૅબ શેર કરી રહ્યાં છીએ. ઉપલબ્ધ ટૅબ ચેક કરવા માટે નૅવિગેટ કરો."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"ઍપ શેરિંગ બટન. પસંદ કર્યું નથી. ઍપ શેર કરવા માટે Enter કી દબાવો."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"ઍપ શેર કરી રહ્યાં છીએ. ઉપલબ્ધ ઍપ ચેક કરવા માટે નૅવિગેટ કરો."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"પૂર્ણસ્ક્રીન બટન. પસંદ કર્યું નથી. પૂર્ણસ્ક્રીન શેર કરવા માટે Enter કી દબાવો."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"પૂર્ણસ્ક્રીન શેર કરી રહ્યાં છીએ. ઉપલબ્ધ ડિસ્પ્લે ચેક કરવા માટે નૅવિગેટ કરો."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"શેર કરો બટન. બંધ છે. શેર કરવા માટે ઍપ, ટૅબ કે ડિસ્પ્લે પસંદ કરો."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"શેરિંગ ચાલુ છે. <xliff:g id="ITEM">%1$s</xliff:g> પસંદ કરી. શેરિંગ શરૂ કરવા માટે Enter કી દબાવો."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. પસંદ કરી નથી. પસંદ કરવા માટે Enter કી દબાવો."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"ડાબું આઇકન"</string>
     <string name="right_icon" msgid="1103955040645237425">"જમણું આઇકન"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"ફરીથી ગોઠવવા અને કદ બદલવા માટે ટાઇલ પસંદ કરો"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"ટાઇલ કાઢી નાખવા ટૅપ કરો"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"લેઆઉટનું કદ અને ક્રમ બદલો"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"લેઆઉટનો ક્રમ બદલવા માટે ખેંચો"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ફેરફાર કરો"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"લેઆઉટ"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"શીર્ષકના સ્થિતિ નિર્ધારણ માટે ટૅપ કરો"</string>

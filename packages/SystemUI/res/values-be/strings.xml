@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Абагульванне ўкладкі \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\" спынена. Экран не абагульваецца."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Абагульванне экрана спынена: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Экран не абагульваецца."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Кнопка \"Закрыць\". Каб закрыць дыялогавае акно перад абагульваннем, націсніце Увод."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Кнопка абагульвання ўкладкі. Не выбрана. Націсніце Увод, каб абагуліць укладку."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Ідзе абагульванне ўкладкі. Перайдзіце, каб паглядзець даступныя ўкладкі."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Кнопка абагульвання праграмы. Не выбрана. Каб абагуліць праграму, націсніце Увод."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Ідзе абагульванне праграмы. Перайдзіце, каб паглядзець даступныя праграмы."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Кнопка поўнаэкраннага рэжыму. Не выбрана. Каб абагуліць поўнаэкранны рэжым, націсніце Увод."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Ідзе абагульванне экрана ў поўнаэкранным рэжыме. Перайдзіце, каб паглядзець даступныя дысплэі."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Кнопка \"Абагуліць\". Выключана. Выберыце праграму, укладку або дысплэй для абагульвання."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Абагульванне ўключана. Элемент \"<xliff:g id="ITEM">%1$s</xliff:g>\": выбраны. Націсніце Увод, каб пачаць абагульванне."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"Элемент \"<xliff:g id="ITEM_NAME">%1$s</xliff:g>\": не выбраны. Каб выбраць, націсніце Увод."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Значок \"улева\""</string>
     <string name="right_icon" msgid="1103955040645237425">"Значок \"управа\""</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Выберыце пліткі, парадак ці памер якіх трэба змяніць"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Каб выдаліць плітку, націсніце на яе"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Змяненне памеру і макета"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Змяніць"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Макет"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Націсніце, каб размясціць плітку"</string>

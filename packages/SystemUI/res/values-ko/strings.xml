@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> 탭 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> 디스플레이 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"닫기 버튼입니다. 공유 전 대화상자를 닫으려면 Enter 키를 누르세요."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"탭 공유 버튼입니다. 선택되지 않았습니다. 탭을 공유하려면 Enter 키를 누르세요."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"탭을 공유 중입니다. 사용 가능한 탭을 확인하려면 이동하세요."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"앱 공유 버튼입니다. 선택되지 않았습니다. 앱을 공유하려면 Enter 키를 누르세요."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"앱을 공유 중입니다. 사용 가능한 앱을 확인하려면 이동하세요."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"전체 화면 버튼입니다. 선택되지 않았습니다. 전체 화면을 공유하려면 Enter 키를 누르세요."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"전체 화면을 공유 중입니다. 사용 가능한 디스플레이를 확인하려면 이동하세요."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"공유 버튼입니다. 사용 중지되어 있습니다. 공유할 앱, 탭 또는 디스플레이를 선택하세요."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"공유가 사용 설정되어 있습니다. <xliff:g id="ITEM">%1$s</xliff:g> 항목이 선택되었습니다. 공유를 시작하려면 Enter 키를 누르세요."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> 항목입니다. 선택되지 않았습니다. 선택하려면 Enter 키를 누르세요."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"왼쪽 아이콘"</string>
     <string name="right_icon" msgid="1103955040645237425">"오른쪽 아이콘"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"타일을 선택하여 재정렬하고 크기를 조절합니다"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"탭하여 타일 삭제"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"레이아웃 크기 조절 및 재정렬"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"수정"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"레이아웃"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"탭하여 타일 위치 지정"</string>

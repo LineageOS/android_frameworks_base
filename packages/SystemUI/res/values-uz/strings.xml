@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Varaq ulashuvi toʻxtatildi: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Ekran hech kim bilan ulashilmadi."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Displey ulashuvi toʻxtatildi: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Ekran hech kim bilan ulashilmadi."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Yopish tugmasi. Oldindan ulashish oynasini yopish uchun Enter tugmasini bosing."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Varaqni ulashish tugmasi. Tanlanmagan. Varaqni ulashish uchun Enter tugmasini bosing."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Varaq ulashilmoqda. Mavjud varaqlarni tekshirish uchun kiring."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Ilovani ulashish tugmasi. Tanlanmagan. Ilovani ulashish uchun Enter tugmasini bosing."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Ilova ulashilmoqda. Mavjud ilovalarni tekshirish uchun kiring."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Butun ekran tugmasi. Tanlanmagan. Butun ekranni ulashish uchun Enter tugmasini bosing."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Butun ekran ulashilmoqda. Mavjud ekranlarni tekshirish uchun kiring."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Ulashish tugmasi. Oʻchiq. Ulashish uchun ilova, varaq yoki displeyni tanlang."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Ulashish yoniq. <xliff:g id="ITEM">%1$s</xliff:g> tanlandi. Ulashishni boshlash uchun Enter tugmasini bosing."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Tanlanmagan. Tanlash uchun Enter tugmasini bosing."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Chapga belgisi"</string>
     <string name="right_icon" msgid="1103955040645237425">"O‘ngga belgisi"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Tartiblash va oʻzgartirish uchun katakchalarni tanlang"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Kataklarni olib tashlash uchun tegining"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Maket oʻlchami va tartibini oʻzgartirish"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Maketni qayta tartiblash uchun torting"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Tahrirlash"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Maket"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Katakni joylash uchun bosing"</string>

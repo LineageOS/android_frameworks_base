@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ჩანართის გაზიარება შეწყდა: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. ეკრანი არავისთან არ არის გაზიარებული."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ეკრანის გაზიარება შეწყდა: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. ეკრანი არავისთან არ არის გაზიარებული."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"დახურვის ღილაკი. გაზიარებამდე დიალოგის დასახურად დააჭირეთ შეყვანას."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"ჩანართის გაზიარების ღილაკი. არ არის არჩეული. დააჭირეთ შეყვანას ჩანართის გასაზიარებლად."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"ჩანართი ზიარდება. ხელმისაწვდომი ჩანართების შესამოწმებლად მოახდინეთ ნავიგაცია."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"აპის გაზიარების ღილაკი. არ არის არჩეული. დააჭირეთ შეყვანას აპის გასაზიარებლად."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"აპი ზიარდება. მოახდინეთ ნავიგაცია ხელმისაწვდომი აპების შესამოწმებლად."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"სრულეკრანიან რეჟიმში გაზიარების ღილაკი. არ არის არჩეული. სრულეკრანიან რეჟიმში გასაზიარებლად დააჭირეთ შეყვანას."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"სრულეკრანიანი რეჟიმი ზიარდება. მოახდინეთ ნავიგაცია ხელმისაწვდომი ეკრანების შესამოწმებლად."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"გაზიარების ღილაკი. გამორთულია. აირჩიეთ აპი, ჩანართი ან ეკრანი გასაზიარებლად."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"გაზიარება ჩართულია. არჩეულია <xliff:g id="ITEM">%1$s</xliff:g>. გაზიარების დასაწყებად დააჭირეთ შეყვანას."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. არ არის არჩეული. ასარჩევად დააჭირეთ შეყვანას."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"მარცხენა ხატულა"</string>
     <string name="right_icon" msgid="1103955040645237425">"მარჯვენა ხატულა"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"აირჩიეთ მოზაიკის ფილები გადასაწყობად და ზომის შესაცვლელად"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"შეეხეთ მოზაიკის ფილებს ამოსაშლელად"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"განლაგების ზომის შეცვლა და გადაწყობა"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"რედაქტირება"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"განლაგება"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"შეეხეთ პარამეტრების ფილის პოზიციის შესაცვლელად"</string>

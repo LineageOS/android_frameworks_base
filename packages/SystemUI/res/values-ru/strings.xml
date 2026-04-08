@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Демонстрация вкладки \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\" остановлена. Ваш экран никто не видит."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Демонстрация экрана \"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>\" остановлена. Его никто не видит."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Кнопка \"Закрыть\". Чтобы закрыть диалоговое окно, которое появляется перед показом контента, нажмите Ввод."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Кнопка для показа вкладки. Не нажата. Чтобы начать показ, нажмите Ввод."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Показ вкладки. Нажмите эту кнопку, чтобы посмотреть доступные вкладки."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Кнопка, которая позволяет показать экран приложения. Не нажата. Для начала показа нажмите Ввод."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Показ приложения. Нажмите эту кнопку, чтобы посмотреть доступные приложения."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Кнопка полноэкранного режима. Не нажата. Чтобы показать весь экран, нажмите Ввод."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Показ в полноэкранном режиме. Нажмите эту кнопку, чтобы посмотреть доступные экраны."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Кнопка для показа контента. Отключена. Выберите приложение, вкладку или экран, которые хотите показать."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Показ контента включен. Выбрано: <xliff:g id="ITEM">%1$s</xliff:g>. Чтобы начать показ, нажмите Ввод."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Не выбрано. Чтобы выбрать, нажмите Ввод."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Значок \"Влево\""</string>
     <string name="right_icon" msgid="1103955040645237425">"Значок \"Вправо\""</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Выберите плитки, чтобы изменить их порядок или размер"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Нажмите, чтобы удалить параметр"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Изменение размера и порядка элементов"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Перетащите, чтобы изменить порядок элементов"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Изменить"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Расположение"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Чтобы разместить параметр, нажмите здесь."</string>

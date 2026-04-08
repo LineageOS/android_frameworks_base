@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"टैब शेयर करना बंद किया गया: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. स्क्रीन किसी के साथ शेयर नहीं की गई."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"डिसप्ले शेयर करना बंद किया गया: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. स्क्रीन किसी के साथ शेयर नहीं की गई."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"बंद करने का बटन. शेयर करने से पहले दिखने वाला डायलॉग बॉक्स बंद करने के लिए, Enter दबाएं."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"टैब शेयर करने का बटन. नहीं चुना गया. टैब शेयर करने के लिए, Enter दबाएं."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"टैब शेयर किया जा रहा है. उपलब्ध टैब देखने के लिए नेविगेट करें."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"ऐप्लिकेशन शेयर करने का बटन. नहीं चुना गया. ऐप्लिकेशन शेयर करने के लिए, Enter दबाएं."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"ऐप्लिकेशन शेयर किया जा रहा है. उपलब्ध ऐप्लिकेशन देखने के लिए नेविगेट करें."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"फ़ुलस्क्रीन शेयर करने का बटन. नहीं चुना गया. फ़ुलस्क्रीन शेयर करने के लिए, Enter दबाएं."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"पूरी स्क्रीन शेयर की जा रही है. उपलब्ध डिसप्ले देखने के लिए नेविगेट करें."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"शेयर करने का बटन. बंद है. शेयर करने के लिए ऐप्लिकेशन, टैब या डिसप्ले चुनें."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"शेयर करने की सुविधा चालू है. <xliff:g id="ITEM">%1$s</xliff:g> को चुना गया. शेयर करने के लिए, Enter दबाएं."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. नहीं चुना गया. इसे चुनने के लिए, Enter दबाएं."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"बायां आइकॉन"</string>
     <string name="right_icon" msgid="1103955040645237425">"दायां आइकॉन"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"वे टाइल चुनें जिन्हें छोटा-बड़ा और व्यवस्थित करना है"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"टाइलें हटाने के लिए टैप करें"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"लेआउट का साइज़ बदलें और उसे फिर से क्रम में लगाएं"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"लेआउट का क्रम बदलने के लिए उसे खींचें और छोड़ें"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"बदलाव करें"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"लेआउट"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"टाइल की जगह तय करने के लिए टैप करें"</string>
@@ -1238,7 +1231,7 @@
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_4">^4</xliff:g> एक सुलभता सुविधा है. इसका इस्तेमाल करने के लिए कीबोर्ड शॉर्टकट, <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"आइकॉन"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> है. इससे स्क्रीन पर मौजूद कॉन्टेंट को तुरंत ज़ूम करके बड़े साइज़ में देखा जा सकता है. ज़ूम करने की सुविधा चालू होने के बाद, ज़ूम को अडजस्ट करने के लिए, <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"आइकॉन"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> और \"+\" या \"-\" दबाएं."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"शॉर्टकट बंद करें"</string>
     <string name="accessibility_key_gesture_magnification_dialog_positive_button_text" msgid="895076240681888057">"चालू रखें"</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"<xliff:g id="ID_4">^4</xliff:g> का इस्तेमाल करने के लिए कीबोर्ड शॉर्टकट, <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"आइकॉन"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> है. <xliff:g id="ID_5">^4</xliff:g> एक स्क्रीन रीडर है, जो स्क्रीन पर मौजूद आइटम के बारे में तेज़ आवाज़ में बोलकर जानकारी देता है. यह उन लोगों के लिए मददगार साबित हो सकता है जिन्हें स्क्रीन देखने में परेशानी होती है. इससे आपके डिवाइस के काम करने के तरीके में बदलाव हो सकता है."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"<xliff:g id="ID_4">^4</xliff:g> इस्तेमाल करने का कीबोर्ड शॉर्टकट, <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> है. <xliff:g id="ID_5">^4</xliff:g> एक स्क्रीन रीडर है, जो आइटम के बारे में बोलकर जानकारी देता है. इससे उन लोगों को मदद मिलती है जिन्हें स्क्रीन देखने में परेशानी होती है. इसके इस्तेमाल से डिवाइस के काम करने के तरीके में बदलाव आ सकता है."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"कीबोर्ड शॉर्टकट चालू करने पर, TalkBack को आपका डिवाइस पूरी तरह से कंट्रोल करने की अनुमति मिल जाएगी."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"डिवाइस को पूरी तरह से कंट्रोल करने की अनुमति उन ऐप्लिकेशन के लिए ठीक है जो सुलभता से जुड़ी ज़रूरतों के लिए बने हैं. हालांकि, ज़्यादातर ऐप्लिकेशन के लिए यह ठीक नहीं है."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"स्क्रीन देखने और उसे कंट्रोल करने की अनुमति"</string>

@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Zdieľanie karty <xliff:g id="TAB_TITLE">%1$s</xliff:g> bolo zastavené. Obrazovka sa s nikým nezdieľala."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Zdieľanie obrazovky <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> bolo zastavené. Obrazovka sa s nikým nezdieľala."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Tlačidlo Zavrieť. Stlačením klávesu Enter zavriete dialógové okno pred zdieľaním."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Tlačidlo zdieľania karty. Nevybrané. Ak chcete zdieľať kartu, stlačte Enter."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Karta Zdieľanie. Prejdite a skontrolujte dostupné karty."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Tlačidlo zdieľania aplikácie. Nevybrané. Aplikáciu zdieľajte stlačením klávesu Enter."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Zdieľanie aplikácie. Prejdite a skontrolujte dostupné aplikácie."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Tlačidlo Celá obrazovka Nevybrané. Ak chcete zdieľať celú obrazovku, stlačte Enter."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Zdieľa sa celá obrazovka. Prejdite a skontrolujte dostupné obrazovky."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Tlačidlo Zdieľať. Vypnuté. Vyberte aplikáciu, kartu alebo obrazovku, ktorú chcete zdieľať."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Zdieľanie je zapnuté. Bola vybraná možnosť <xliff:g id="ITEM">%1$s</xliff:g>. Zdieľanie spustíte stlačením klávesu Enter."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"Nevybraná možnosť <xliff:g id="ITEM_NAME">%1$s</xliff:g>. Vyberte stlačením klávesu Enter."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Ľavá ikona"</string>
     <string name="right_icon" msgid="1103955040645237425">"Pravá ikona"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Vyberte karty na zmenu usporiadania a veľkosti"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Karty odstránite klepnutím"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Zmena veľkosti a poradia rozloženia"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Presunutím zmeníte poradie rozloženia"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Úprava"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Rozloženie"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Klepnutím umiestnite kartu"</string>

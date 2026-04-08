@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"S-a oprit permiterea accesului la fila <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Ecranul nu este vizibil pentru nimeni."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"S-a oprit permiterea accesului la ecranul <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Ecranul nu este vizibil pentru nimeni."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Butonul Închide. Apasă pe Enter pentru a închide caseta de dialog înainte de distribuire."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Buton de distribuire a filei. Neselectat. Apasă pe Enter pentru a distribui fila respectivă."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Se distribuie fila. Navighează pentru a afla care sunt filele disponibile."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Butonul de distribuire a aplicației. Neselectat. Apasă pe Enter pentru a distribui aplicația."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Se distribuie aplicația. Navighează pentru a afla care sunt aplicațiile disponibile."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Butonul Ecran complet. Neselectat. Apasă pe Enter pentru a permite accesul la ecranul complet."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Se distribuie ecranul complet. Navighează pentru a afla care sunt ecranele disponibile."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Butonul Distribuie. Dezactivat. Selectează aplicația, fila sau ecranul pentru distribuire."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Distribuirea este activată. S-a selectat <xliff:g id="ITEM">%1$s</xliff:g>. Apasă pe Enter pentru a distribui."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Neselectat. Apasă pe Enter pentru a selecta."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Pictograma din stânga"</string>
     <string name="right_icon" msgid="1103955040645237425">"Pictograma din dreapta"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Selectează carduri pentru a le rearanja și redimensiona"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Atinge pentru a elimina carduri"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Redimensionează și reordonează aspectul"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Editează"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Aspect"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Atinge pentru a poziționa cardul"</string>

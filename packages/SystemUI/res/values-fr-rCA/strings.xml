@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Arrêt du partage de l\'onglet : <xliff:g id="TAB_TITLE">%1$s</xliff:g>. L\'écran n\'est partagé avec personne."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Arrêt du partage de l\'écran : <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. L\'écran n\'est partagé avec personne."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Bouton Fermer. Appuyer sur Entrée pour fermer la boîte de dialogue de prépartage."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Bouton de partage d\'onglet. Non sélectionné. Appuyer sur Entrée pour partager l\'onglet."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Partage d\'onglet. Naviguer pour vérifier les onglets accessibles."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Bouton de partage d\'appli. Non sélectionné. Appuyer sur Entrée pour partager l\'appli."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Partage d\'appli. Naviguer pour vérifier les applis accessibles."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Bouton Plein écran. Non sélectionné. Appuyer sur Entrée pour partager en plein écran."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Partage en plein écran. Naviguer pour vérifier les écrans accessibles."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Bouton Partager. Désactivé. Sélectionner l\'appli, l\'onglet ou l\'écran à partager."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Partage activé. <xliff:g id="ITEM">%1$s</xliff:g> sélectionné. Appuyer sur Entrée pour commencer le partage."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Non sélectionné. Appuyer sur Entrée pour la sélectionner."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Icône à gauche"</string>
     <string name="right_icon" msgid="1103955040645237425">"Icône droite"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Sélectionnez les tuiles à réorganiser et à redimensionner"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Toucher pour retirer les tuiles"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Redimensionner et réorganiser la mise en page"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Modifier"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Mise en page"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toucher pour positionner la tuile"</string>

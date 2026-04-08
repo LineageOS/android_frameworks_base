@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Διακόπηκε η κοινή χρήση της καρτέλας: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Η οθόνη δεν κοινοποιήθηκε σε κανένα άτομο."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Διακόπηκε η κοινή χρήση της οθόνης: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Η οθόνη δεν κοινοποιήθηκε σε κανένα άτομο."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Κουμπί κλεισίματος. Πατήστε Enter για να κλείσετε το παράθυρο διαλόγου πριν από την κοινοποίηση."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Κουμπί κοινοποίησης καρτέλας. Δεν επιλέχτηκε. Πατήστε Enter για κοινοποίηση καρτέλας."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Κοινοποίηση καρτέλας. Πλοηγηθείτε για να ελέγξετε τις διαθέσιμες καρτέλες."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Κουμπί κοινοποίησης εφαρμογής. Δεν επιλέχτηκε. Πατήστε Enter για κοινοποίηση της εφαρμογής."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Κοινοποίηση εφαρμογής. Πλοηγηθείτε για να δείτε τις διαθέσιμες εφαρμογές."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Κουμπί πλήρους οθόνης. Δεν επιλέχτηκε. Πατήστε Enter για κοινοποίηση πλήρους οθόνης."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Κοινοποίηση πλήρους οθόνης. Πλοηγηθείτε για να ελέγξετε τις διαθέσιμες οθόνες."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Κουμπί κοινοποίησης. Ανενεργή. Επιλέξτε εφαρμογή, καρτέλα ή οθόνη για κοινοποίηση."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Κοινοποίηση ενεργή. Επιλέχτηκε <xliff:g id="ITEM">%1$s</xliff:g>. Πατήστε Enter για να ξεκινήσετε την κοινοποίηση."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Δεν έχει επιλεγεί. Πατήστε Enter για επιλογή."</string>
@@ -708,8 +702,8 @@
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Εμφάνιση αγαπημένων προφυλάξεων οθόνης κατά τη φόρτιση"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Επιλογή Ονείρου"</string>
     <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Επιλογή προφύλαξης οθόνης"</string>
-    <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Επεξεργασία <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Μετάβαση σε <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Επεξεργασία: <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
+    <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Μετάβαση σε: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Περισσότερες προφυλάξεις οθόνης"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Άνοιγμα μενού επιλογής ονείρου"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Εναλλαγή χρήστη"</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Αριστερό εικονίδιο"</string>
     <string name="right_icon" msgid="1103955040645237425">"Δεξιό εικονίδιο"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Επιλέξτε πλακίδια για αναδιάταξη και αλλαγή μεγέθους"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Πατήστε για κατάργηση πλακιδίων"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Αλλαγή μεγέθους και αναδιάταξη διάταξης"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Επεξεργασία"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Διάταξη"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Πατήστε για τοποθέτηση πλακιδίου"</string>

@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Đã dừng chia sẻ thẻ: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Màn hình không được chia sẻ với ai."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Đã dừng chia sẻ màn hình: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Màn hình không được chia sẻ với ai."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Nút đóng. Nhấn phím Enter để đóng hộp thoại trước khi chia sẻ."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Nút chia sẻ thẻ. Chưa được chọn. Nhấn phím Enter để chia sẻ thẻ."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Chia sẻ thẻ. Chuyển đến để xem các thẻ hiện có."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Nút chia sẻ ứng dụng. Chưa được chọn. Nhấn phím Enter để chia sẻ ứng dụng."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Chia sẻ ứng dụng. Chuyển đến để xem các ứng dụng hiện có."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Nút toàn màn hình. Chưa được chọn. Nhấn phím Enter để chia sẻ ở chế độ toàn màn hình."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Chia sẻ ở chế độ toàn màn hình. Chuyển đến để xem các màn hình hiện có."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Nút chia sẻ. Đang tắt. Chọn ứng dụng, thẻ hoặc màn hình để chia sẻ."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Nút chia sẻ đang bật. Đã chọn <xliff:g id="ITEM">%1$s</xliff:g>. Nhấn phím Enter để bắt đầu chia sẻ."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Chưa được chọn. Nhấn phím Enter để chọn."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Biểu tượng bên trái"</string>
     <string name="right_icon" msgid="1103955040645237425">"Biểu tượng bên phải"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Chọn ô để sắp xếp lại và thay đổi kích thước"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Nhấn để xoá ô"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Thay đổi kích thước và sắp xếp lại bố cục"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Chỉnh sửa"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Bố cục"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Nhấn để đặt thẻ thông tin"</string>

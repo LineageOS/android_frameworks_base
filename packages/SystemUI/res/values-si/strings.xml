@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"පටිත්ත බෙදා ගැනීම නැවැත්තුවා: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. තිරය ​​කිසිවෙකු සමග බෙදා නොගනී."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"සංදර්ශකය බෙදා ගැනීම නැවැත්තුවා: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. තිරය ​​කිසිවෙකු සමග බෙදා නොගනී."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"වැසීමේ බොත්තම. පෙර බෙදා ගැනීමේ සංවාදය වැසීමට Enter ඔබන්න."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"පටිති බෙදා ගැනීමේ බොත්තම. තෝරා නොමැත. පටිත්ත බෙදා ගැනීමට enter ඔබන්න."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"බෙදා ගැනීමේ පටිත්ත. ලැබෙන පටිති පරීක්‍ෂා කිරීමට සංචාලන කරන්න."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"යෙදුම් බෙදා ගැනීමේ බොත්තම. තෝරා නොමැත. යෙදුම බෙදා ගැනීමට enter ඔබන්න."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"යෙදුම බෙදා ගනිමින්. ලබා ගත හැකි යෙදුම් පරීක්ෂා කිරීමට සංචාලනය කරන්න."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"පූර්ණ තිර බොත්තම. තෝරා නොමැත. පූර්ණ තිරය බෙදා ගැනීමට Enter ඔබන්න."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"පූර්ණ තිරය බෙදා ගැනීම. ලැබෙන සංදර්ශක පරික්ෂා කිරීමට සංචාලන කරන්න."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"බෙදා ගැනීමේ බොත්තම. ක්‍රියාවිරහිතයි. බෙදා ගැනීමට යෙදුම, පටිත්ත, හෝ සංදර්ශකය තෝරන්න."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"බෙදා ගැනීම ක්‍රියාත්මකයි. <xliff:g id="ITEM">%1$s</xliff:g> තෝරන ලදි. බෙදා ගැනීම ආරම්භ කිරීමට enter ඔබන්න."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. තෝරා නොමැත. තේරීමට enter ඔබන්න."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"වම් නිරූපකය"</string>
     <string name="right_icon" msgid="1103955040645237425">"දකුණු නිරූපකය"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"නැවත සකස් කිරීමට සහ ප්‍රමාණය වෙනස් කිරීමට ටයිල් තෝරන්න"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"ටයිල් ඉවත් කිරීමට තට්ටු කරන්න"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"පිරිසැලසුම ප්‍රතිප්‍රමාණ කර නැවත සකස් කරන්න"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"සංස්කරණය කරන්න"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"පිරිසැලසුම"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ටයිල් ස්ථානගත කිරීමට තට්ටු කරන්න"</string>

@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Se ha dejado de compartir la pestaña: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. La pantalla no se está compartiendo con nadie."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Se ha dejado de compartir la pantalla: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. La pantalla no se está compartiendo con nadie."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Botón Cerrar. Pulsa Intro para cerrar el cuadro de diálogo previo al uso compartido."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Botón para compartir la pestaña. No seleccionado. Pulsa Intro para compartir la pestaña."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Compartir pestaña. Desplázate para ver las pestañas disponibles."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Botón para compartir aplicaciones. No seleccionado. Pulsa Intro para compartir la aplicación."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Compartir aplicación. Desplázate para ver las aplicaciones disponibles."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Botón de pantalla completa. No seleccionado. Pulsa Intro para compartir la pantalla completa."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Compartir pantalla completa. Desplázate para ver las pantallas disponibles."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Botón Compartir. Desactivado. Selecciona la aplicación, la pestaña o la pantalla que quieras compartir."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Uso compartido activado. <xliff:g id="ITEM">%1$s</xliff:g> seleccionado. Pulsa Intro para empezar a compartir."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. No seleccionado. Pulsa Intro para seleccionarlo."</string>
@@ -316,8 +310,8 @@
     <string name="biometric_dialog_authenticated" msgid="7337147327545272484">"Se ha autenticado"</string>
     <string name="biometric_dialog_cancel_authentication" msgid="981316588773442637">"Cancelar autenticación"</string>
     <string name="biometric_dialog_content_view_more_options_button" msgid="2663810393874865475">"Más opciones"</string>
-    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"Verificar de otra forma"</string>
-    <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Verificar de otra forma"</string>
+    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"Demostrar de otra forma"</string>
+    <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Demostrar de otra forma"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Gestionar Verificación de identidad"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"Más información sobre Verificación de identidad"</string>
     <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Verificación de identidad está activada y solo puede verificar que eres tú mediante tu huella digital o tu cara. %1$s"</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Icono a la izquierda"</string>
     <string name="right_icon" msgid="1103955040645237425">"Icono a la derecha"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Selecciona los recuadros para reordenarlos y cambiar su tamaño"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Toca para quitar tarjetas"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Cambia el tamaño y reordena el diseño"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Arrastra para reordenar el diseño"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Editar"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Diseño"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toca para colocar el recuadro"</string>

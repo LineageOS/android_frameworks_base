@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"已停止分享分頁：<xliff:g id="TAB_TITLE">%1$s</xliff:g>。螢幕畫面未與任何人分享。"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"已停止分享螢幕畫面：<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>。螢幕畫面未與任何人分享。"</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"關閉按鈕。按下 Enter 鍵即可關閉分享前的對話方塊。"</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"分頁分享按鈕。未選取。按下 Enter 鍵即可分享分頁。"</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"正在分享分頁。前往查看可分享的分頁。"</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"應用程式分享按鈕。未選取。按下 Enter 鍵即可分享。"</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"正在分享應用程式。前往查看可分享的應用程式。"</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"全螢幕按鈕。未選取。按下 Enter 鍵即可分享全螢幕畫面。"</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"正在分享全螢幕畫面。前往查看可分享的畫面。"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"分享按鈕。關閉。選取要分享的應用程式、分頁或畫面。"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"已開啟分享功能。已選取「<xliff:g id="ITEM">%1$s</xliff:g>」。按下 Enter 鍵即可開始分享。"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"未選取「<xliff:g id="ITEM_NAME">%1$s</xliff:g>」。按下 Enter 鍵即可選取。"</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"向左圖示"</string>
     <string name="right_icon" msgid="1103955040645237425">"向右圖示"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"選取要重新排列及調整大小的設定方塊"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"輕觸即可移除設定方塊"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"調整大小和版面配置順序"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"編輯"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"版面配置"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"輕觸即可調整設定方塊的位置"</string>
@@ -1506,7 +1500,7 @@
     <string name="select_conversation_text" msgid="3376048251434956013">"輕觸對話即可新增至主畫面"</string>
     <string name="no_conversations_text" msgid="5354115541282395015">"最近的對話會顯示在這裡"</string>
     <string name="priority_conversations" msgid="3967482288896653039">"重要對話"</string>
-    <string name="recent_conversations" msgid="8531874684782574622">"最近的對話"</string>
+    <string name="recent_conversations" msgid="8531874684782574622">"近期對話"</string>
     <string name="days_timestamp" msgid="5821854736213214331">"<xliff:g id="DURATION">%1$s</xliff:g> 天前"</string>
     <string name="one_week_timestamp" msgid="4925600765473875590">"1 週前"</string>
     <string name="two_weeks_timestamp" msgid="9111801081871962155">"2 週前"</string>
