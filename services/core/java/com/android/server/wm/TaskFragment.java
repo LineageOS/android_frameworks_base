@@ -1393,7 +1393,11 @@ class TaskFragment extends WindowContainer<WindowContainer> {
             // activity can be resumed, but it might not be the focused app.
             // Set focused app when top activity is resumed. However, we shouldn't do it for a
             // same task because it can break focused state. (e.g. activity embedding)
-            if (taskDisplayArea.inMultiWindowMode() && taskDisplayArea.mDisplayContent != null) {
+            // Do not set focused app if the activity is transient.
+            if (taskDisplayArea.inMultiWindowMode()
+                    && taskDisplayArea.mDisplayContent != null
+                    && !(Flags.showHomeBehindDesktop()
+                            && mTransitionController.isTransientCollect(next))) {
                 final ActivityRecord focusedApp = taskDisplayArea.mDisplayContent.mFocusedApp;
                 if (focusedApp == null || (focusedApp.getTask() != next.getTask()
                         && (!com.android.window.flags.Flags.fixMultiWindowTaskFocusChange()
