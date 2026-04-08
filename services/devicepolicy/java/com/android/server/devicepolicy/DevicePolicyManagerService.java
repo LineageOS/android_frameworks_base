@@ -2002,7 +2002,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 injector.getActivityTaskManagerInternal(),
                 injector.getActivityManagerInternal(),
                 injector.getUserManagerInternal(),
-                mStateCache, pathProvider);
+                injector.getRoleManager(),
+                mStateCache,
+                pathProvider);
     }
 
     /**
