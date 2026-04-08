@@ -27,7 +27,10 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.qs.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.PanelsLog
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent
+import com.android.systemui.qs.panels.ui.model.QsShadeComponentOrdering
 import com.android.systemui.qs.pipeline.shared.InternetTileMigration.logMigration
 import com.android.systemui.qs.pipeline.shared.InternetTileMigration.migrateInternetTile
 import com.android.systemui.qs.pipeline.shared.TileSpec
@@ -41,6 +44,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -55,6 +59,7 @@ constructor(
     private val userFileManager: UserFileManager,
     private val userRepository: UserRepository,
     private val defaultLargeTilesRepository: DefaultLargeTilesRepository,
+    private val defaultQsShadeComponentsRepository: DefaultQsShadeComponentsRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @PanelsLog private val logBuffer: LogBuffer,
     broadcastDispatcher: BroadcastDispatcher,
@@ -88,6 +93,38 @@ constructor(
             }
             .flowOn(backgroundDispatcher)
 
+    /** Order of [QsShadeComponent] to display in the QS single shade for the current user. */
+    val qsSingleShadeComponents: Flow<QsShadeComponentOrdering> =
+        qsShadeComponents(
+            SINGLE_SHADE_COMPONENTS_KEY,
+            defaultQsShadeComponentsRepository.defaultSingleShadeComponents,
+        )
+
+    /** Order of [QsShadeComponent] to display in the QS dual shade for the current user. */
+    val qsDualShadeComponents: Flow<QsShadeComponentOrdering> =
+        qsShadeComponents(
+            DUAL_SHADE_COMPONENTS_KEY,
+            defaultQsShadeComponentsRepository.defaultDualShadeComponents,
+        )
+
+    private fun qsShadeComponents(
+        key: String,
+        defaultOrdering: QsShadeComponentOrdering,
+    ): Flow<QsShadeComponentOrdering> {
+        return if (QsLayoutMode.isEnabled) {
+            combine(backupRestorationEvents, userRepository.selectedUserInfo, ::Pair)
+                .flatMapLatest { (_, userInfo) ->
+                    val prefs = getSharedPrefs(userInfo.id)
+                    prefs.observe().emitOnStart().map {
+                        prefs.getShadeComponents(key, defaultOrdering)
+                    }
+                }
+                .flowOn(backgroundDispatcher)
+        } else {
+            emptyFlow()
+        }
+    }
+
     /** Whether or not the edit icon tooltip was shown for the current user. */
     val editTooltipShown: Flow<Boolean> =
         combine(backupRestorationEvents, userRepository.selectedUserInfo, ::Pair)
@@ -115,6 +152,32 @@ constructor(
             val largeSpecs = getLargeTilesSpecs()
             writeLargeTileSpecs(largeSpecs - specs)
             setLargeTilesDefault(false)
+        }
+    }
+
+    /**
+     * Write for the current user the list of [QsShadeComponent] to display for the QS single shade.
+     */
+    fun writeQsSingleShadeComponents(ordering: QsShadeComponentOrdering) {
+        writeQsShadeComponents(dualShade = false, ordering)
+    }
+
+    /**
+     * Write for the current user the list of [QsShadeComponent] to display for the QS dual shade.
+     */
+    fun writeQsDualShadeComponents(ordering: QsShadeComponentOrdering) {
+        writeQsShadeComponents(dualShade = true, ordering)
+    }
+
+    private fun writeQsShadeComponents(dualShade: Boolean, ordering: QsShadeComponentOrdering) {
+        if (!QsLayoutMode.isEnabled) return
+
+        getSharedPrefs(userRepository.getSelectedUserInfo().id).apply {
+            if (dualShade) {
+                writeDualShadeComponents(ordering)
+            } else {
+                writeSingleShadeComponents(ordering)
+            }
         }
     }
 
@@ -154,6 +217,41 @@ constructor(
             )
             ?.map { TileSpec.create(it) }
             ?.toSet() ?: defaultLargeTilesRepository.defaultLargeTiles
+    }
+
+    private fun SharedPreferences.writeSingleShadeComponents(ordering: QsShadeComponentOrdering) {
+        edit {
+            putString(
+                SINGLE_SHADE_COMPONENTS_KEY,
+                ordering.elements.joinToString(SEPARATOR) { it.name },
+            )
+        }
+    }
+
+    private fun SharedPreferences.writeDualShadeComponents(ordering: QsShadeComponentOrdering) {
+        edit {
+            putString(
+                DUAL_SHADE_COMPONENTS_KEY,
+                ordering.elements.joinToString(SEPARATOR) { it.name },
+            )
+        }
+    }
+
+    private fun SharedPreferences.getShadeComponents(
+        key: String,
+        defaultOrdering: QsShadeComponentOrdering,
+    ): QsShadeComponentOrdering {
+        val storedString = getString(key, null)
+        val components = storedString?.split(SEPARATOR)?.map { QsShadeComponent.valueOf(it) }
+        return if (components != null) {
+            try {
+                QsShadeComponentOrdering(components)
+            } catch (e: IllegalArgumentException) {
+                defaultOrdering
+            }
+        } else {
+            defaultOrdering
+        }
     }
 
     /**
@@ -215,7 +313,10 @@ constructor(
         private const val TAG = "QSPreferencesRepository"
         private const val LARGE_TILES_SPECS_KEY = "large_tiles_specs"
         private const val LARGE_TILES_DEFAULT_KEY = "large_tiles_default"
+        private const val SINGLE_SHADE_COMPONENTS_KEY = "single_shade_components"
+        private const val DUAL_SHADE_COMPONENTS_KEY = "dual_shade_components"
         private const val EDIT_TOOLTIP_SHOWN_KEY = "edit_tooltip_shown"
+        private const val SEPARATOR = ","
         const val FILE_NAME = "quick_settings_prefs"
     }
 }
