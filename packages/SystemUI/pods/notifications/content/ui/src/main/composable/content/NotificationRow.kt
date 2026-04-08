@@ -60,12 +60,7 @@ internal fun NotificationRow(
     modifier: Modifier = Modifier,
     content: (@Composable () -> Unit)? = null,
 ) {
-    Row(
-        modifier
-            .heightIn(max = viewModel.maxHeightDp.dp)
-            .padding(vertical = 12.dp, horizontal = 16.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
+    Row(modifier.padding(vertical = 12.dp, horizontal = 16.dp), verticalAlignment = Alignment.Top) {
         AppIcon(viewModel.appIcon, Modifier.padding(top = 4.dp, bottom = 4.dp, end = 16.dp))
         Column(Modifier.weight(1f)) {
             if (viewModel.largeIcon != null) {
@@ -80,7 +75,7 @@ internal fun NotificationRow(
                 HeaderWithoutLargeIcon(expanded, firstLine, secondLine)
             }
             if (content != null) {
-                Box(Modifier.padding(top = 4.dp)) { content() }
+                content()
             }
         }
     }
@@ -103,7 +98,7 @@ private fun HeaderWithLargeIcon(
         Column(
             // The text container has a min height in order to align correctly to the app icon when
             // there's only one line of text, or the font size is smaller.
-            modifier = Modifier.weight(1f).padding(top = 4.dp).heightIn(min = 40.dp),
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp).heightIn(min = 40.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             firstLine()
@@ -130,7 +125,7 @@ private fun HeaderWithoutLargeIcon(
     Column(
         // The text container has a min height in order to align correctly to the app icon when
         // there's only one line of text, or the font size is smaller.
-        modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = 40.dp),
+        modifier.padding(vertical = 4.dp).fillMaxWidth().heightIn(min = 40.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         if (expanded != null) {
