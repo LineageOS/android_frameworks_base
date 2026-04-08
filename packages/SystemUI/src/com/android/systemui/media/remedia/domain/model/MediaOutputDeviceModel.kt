@@ -23,5 +23,5 @@ data class MediaOutputDeviceModel(
     val name: CharSequence?,
     val icon: Icon,
     val isInProgress: Boolean,
-    val onClick: (Expandable?) -> Unit,
+    val onClick: ((Expandable?) -> Unit)?,
 )

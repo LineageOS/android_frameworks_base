@@ -33,6 +33,8 @@ interface MediaCardViewModel {
 
     val icon: Icon
 
+    val shouldTintIcon: Boolean
+
     val background: Icon?
 
     val colorScheme: MediaColorScheme?

@@ -428,7 +428,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
                 suggestionCaptor.capture(),
             )
         val deviceData = mediaDeviceCaptor.firstValue
-        assertThat(deviceData.enabled).isTrue()
+        assertThat(deviceData.enabled).isFalse()
         assertThat(deviceData.name).isEqualTo(DEVICE_NAME)
         assertThat(deviceData.icon).isEqualTo(icon)
         val suggestionData = suggestionCaptor.firstValue
@@ -1030,6 +1030,16 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
         assertThat(data.enabled).isFalse()
         assertThat(data.name).isEqualTo(REMOTE_DEVICE_NAME)
         verify(lmm, never()).registerCallback(any())
+    }
+
+    @Test
+    fun resumePlayerLoaded_deviceDisabled() {
+        manager.onMediaDataLoaded(KEY, null, mediaData.copy(resumption = true))
+        fakeBgExecutor.runAllReady()
+        fakeFgExecutor.runAllReady()
+
+        val data = captureDeviceDataFromCombinedCallback(KEY)
+        assertThat(data.enabled).isFalse()
     }
 
     private fun captureCallback(): LocalMediaManager.DeviceCallback {

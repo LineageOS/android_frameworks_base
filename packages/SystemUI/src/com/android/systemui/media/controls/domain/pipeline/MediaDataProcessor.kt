@@ -748,6 +748,8 @@ class MediaDataProcessor(
             }
         val updated =
             data.copy(
+                appIcon = null,
+                device = null,
                 token = null,
                 actions = listOf(),
                 semanticActions = MediaButton(playOrPause = resumeAction),
