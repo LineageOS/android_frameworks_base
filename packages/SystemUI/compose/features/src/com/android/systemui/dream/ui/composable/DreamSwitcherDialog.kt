@@ -58,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -119,6 +121,7 @@ fun DreamSwitcherDialog(
         onDreamSelected = viewModel::onDreamSelected,
         onEditClicked = viewModel::onEditDreamClicked,
         onSettingsClicked = viewModel::onOpenSettingsClicked,
+        onUserInteraction = viewModel::onUserInteraction,
     )
 }
 
@@ -129,6 +132,7 @@ fun DreamSelectionDialog(
     onDreamSelected: (DreamItemUiModel) -> Unit,
     onEditClicked: (DreamItemUiModel) -> Unit,
     onSettingsClicked: () -> Unit,
+    onUserInteraction: () -> Unit,
 ) {
     val paneTitleString = stringResource(R.string.dream_switcher_choose_screensaver)
     Column(
@@ -136,7 +140,15 @@ fun DreamSelectionDialog(
             Modifier.wrapContentSize()
                 .padding(horizontal = Dimensions.DialogPaddingHorizontal)
                 .systemGestureExclusion()
-                .semantics { paneTitle = paneTitleString },
+                .semantics { paneTitle = paneTitleString }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial)
+                            onUserInteraction()
+                        }
+                    }
+                },
         verticalArrangement = Arrangement.spacedBy(Dimensions.DialogSpacing),
     ) {
         if (dreamInfos.isEmpty()) {
@@ -166,6 +178,7 @@ fun DreamSelectionDialog(
                 dreamInfos = dreamInfos,
                 onDreamSelected = onDreamSelected,
                 onSettingsClicked = onSettingsClicked,
+                onUserInteraction = onUserInteraction,
             )
 
             Spacer(modifier = Modifier.height(Dimensions.ContainerSpacerHeight))
@@ -227,12 +240,20 @@ private fun DreamCarousel(
     dreamInfos: List<DreamItemUiModel>,
     onDreamSelected: (DreamItemUiModel) -> Unit,
     onSettingsClicked: () -> Unit,
+    onUserInteraction: () -> Unit,
 ) {
     Box(
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         contentAlignment = Alignment.Center,
     ) {
         val lazyListState = rememberLazyListState()
+
+        LaunchedEffect(lazyListState.isScrollInProgress) {
+            if (lazyListState.isScrollInProgress) {
+                onUserInteraction()
+            }
+        }
+
         val coroutineScope = rememberCoroutineScope()
         val density = LocalDensity.current
         val cardWidthPx = with(density) { Dimensions.CardSize.toPx() }
