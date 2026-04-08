@@ -203,7 +203,7 @@ final class MetricsLogger {
                     mPolicy = POLICY_VERIFIED_DEVICE_STRONG;
                     break;
                 default:
-                    throw new AssertionError("Unknown policy: " + policy);
+                    throw new IllegalStateException("Unknown policy: " + policy);
             }
             return this;
         }
