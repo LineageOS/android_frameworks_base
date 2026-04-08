@@ -273,6 +273,7 @@ java_library_static {
         "textclassifier_flags_lib",
         "lights_flags_lib",
         "android.bpfprogs.flags-aconfig-java",
+        "android.os.binder.flags-aconfig-java",
         "services.signal-collector-manager-internal",
         "android.content.flags-aconfig-java",
         "trust_token",

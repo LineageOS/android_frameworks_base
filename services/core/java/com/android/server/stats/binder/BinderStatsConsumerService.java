@@ -16,6 +16,8 @@
 
 package com.android.server.stats.binder;
 
+import static android.os.binder.flags.Flags.binderStatsV3;
+
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
@@ -182,7 +184,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                 Slog.wtf(TAG, "Interface descriptor or AIDL method too long.");
                 continue;
             }
-            if (stats.durationBinIndices.length > 0) {
+            if (binderStatsV3()) {
                 if (stats.durationBinIndices.length != stats.durationCount) {
                     Slog.wtf(TAG, "Invalid number of duration bin Indices.");
                     continue outerLoop;
@@ -276,7 +278,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     aggregatedStats.mCpuTimeMicrosSum, aggregatedStats.mCpuTimeMicrosSquaredSum,
                     aggregatedStats.mSecondsWithAtLeast125Calls,
                     aggregatedStats.mSecondsWithAtLeast250Calls,
-                    aggregatedStats.mLatencyHistogram.getHistogram());
+                    aggregatedStats.getLatencyHistogram());
         }
     }
 
@@ -335,78 +337,11 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         }
     }
 
-    /**
-     * Efficiently stores histogram counts. Uses a compact byte array for small sample
-     * sizes (< 16) and upgrades to a full bucket array for larger datasets to save memory.
-     */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public static class OptimizedHistogram {
-        // The fixed size of the final, uncompressed histogram. This must be kept in sync with the
-        // native side (see frameworks/native/libs/binder/observer/Histogram.h).
-        private static final int FULL_HISTOGRAM_SIZE = 100;
-        private static final int SMALL_HISTOGRAM_REPRESENTATION_LENGTH = 16;
-
-        private byte[] mSmallRepresentationIndices; // bucket indices or null if not used
-        private int[] mFullHistogramCounts; // full buckets or null if not used
-        private int mSize; // total number of samples
-
-        /**
-         * Adds samples to the histogram from the provided bucket indices.
-         * All data points must be strictly lie between 0 and 100.
-         */
-        public void addSamplesToHistogram(byte[] bucketIndices) {
-            if (bucketIndices.length == 0) {
-                return;
-            }
-
-            if (mFullHistogramCounts == null
-                    && mSize + bucketIndices.length <= SMALL_HISTOGRAM_REPRESENTATION_LENGTH) {
-                if (mSmallRepresentationIndices == null) {
-                    mSmallRepresentationIndices = new byte[SMALL_HISTOGRAM_REPRESENTATION_LENGTH];
-                }
-                for (byte bucketIndex : bucketIndices) {
-                    mSmallRepresentationIndices[mSize++] = bucketIndex;
-                }
-            } else {
-                if (mFullHistogramCounts == null) {
-                    convertToFullHistogram();
-                }
-                incrementBuckets(bucketIndices, bucketIndices.length);
-                mSize += bucketIndices.length;
-            }
-        }
-
-        private void convertToFullHistogram() {
-            mFullHistogramCounts = new int[FULL_HISTOGRAM_SIZE];
-            if (mSmallRepresentationIndices != null) {
-                incrementBuckets(mSmallRepresentationIndices, mSize);
-                mSmallRepresentationIndices = null;
-            }
-        }
-
-        private void incrementBuckets(byte[] bucketIndices, int length) {
-            for (int i = 0; i < length; i++) {
-                int index = bucketIndices[i];
-                mFullHistogramCounts[index]++;
-            }
-        }
-
-        /**
-         * Returns an uncompressed histogram that can be sent statsD.
-         */
-        public int[] getHistogram() {
-            if (mSize == 0) {
-                return EMPTY_HISTOGRAM;
-            }
-            if (mFullHistogramCounts == null) {
-                convertToFullHistogram();
-            }
-            return mFullHistogramCounts;
-        }
-    }
-
     // Mutable container for aggregated stats
     static class AidlTargetStats {
+        private static final int HISTOGRAM_FULL_SIZE = 100;
+        private static final int SMALL_HISTOGRAM_REPRESENTATION_LENGTH = 16;
+
         final long mCreationTimestampMs;
         int mCallCount;
         int mDurationCount;
@@ -421,7 +356,25 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         // For call stats
         int mSecondsWithAtLeast10Calls;
         int mSecondsWithAtLeast50Calls;
-        OptimizedHistogram mLatencyHistogram = new OptimizedHistogram();
+
+        /**
+         * Histogram state inlined to avoid object and array overhead.
+         *
+         * Representation Invariant:
+         *
+         *   {@code mDurationCount} is the number of samples in the histogram after
+         *       addSamplesToHistogram is finished.
+         *   If {@code mLatencyHistogramFullCounts == null}:
+         *       The samples are stored in {@code mLatencyHistogramSamplesLo} (indices 0-7)
+         *           and {@code mLatencyHistogramSamplesHi} (indices 8-15) as 8-bit values.
+         *
+         *   If {@code mLatencyHistogramFullCounts != null}:
+         *       {@code mLatencyHistogramFullCounts} is an int[100] containing bucket counts.
+         *       {@code mLatencyHistogramSamplesLo/Hi} are unused (0).
+         */
+        private long mLatencyHistogramSamplesLo = 0;
+        private long mLatencyHistogramSamplesHi = 0;
+        private int[] mLatencyHistogramFullCounts;
 
         AidlTargetStats(long creationTimestampMs) {
             mCreationTimestampMs = creationTimestampMs;
@@ -429,7 +382,6 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
 
         void add(SingleSecondBinderStats stats) {
             mCallCount += stats.callCount;
-            mDurationCount += stats.durationCount;
             mDurationMicrosSum += stats.durationMicrosSum;
             mDurationMicrosSquaredSum += stats.durationMicrosSquaredSum;
             mCpuTimeCount += stats.cpuTimeCount;
@@ -449,7 +401,76 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                 mSecondsWithAtLeast50Calls++;
             }
 
-            mLatencyHistogram.addSamplesToHistogram(stats.durationBinIndices);
+            if (binderStatsV3()) {
+                addSamplesToHistogram(stats.durationBinIndices);
+            } else {
+                mDurationCount += stats.durationCount;
+            }
+        }
+
+        private void addSamplesToHistogram(byte[] bucketIndices) {
+            if (mLatencyHistogramFullCounts == null
+                && mDurationCount + bucketIndices.length > SMALL_HISTOGRAM_REPRESENTATION_LENGTH) {
+                expandToFullHistogram();
+            }
+
+            if (mLatencyHistogramFullCounts == null) {
+                addToBinIndices(bucketIndices);
+            } else {
+                addToFullHistogram(bucketIndices);
+            }
+        }
+
+        private void addToFullHistogram(byte[] bucketIndices) {
+            for (byte b : bucketIndices) {
+                int bucketIndex = (int) b;
+                mLatencyHistogramFullCounts[bucketIndex]++;
+                mDurationCount++;
+            }
+        }
+
+        private void addToBinIndices(byte[] bucketIndices) {
+            for (int i = 0; i < bucketIndices.length; i++) {
+                setDurationSample(mDurationCount++, bucketIndices[i]);
+            }
+        }
+
+        private byte getDurationSample(int index) {
+            int shift = (index % 8) * 8;
+            long samples = (index < 8) ? mLatencyHistogramSamplesLo : mLatencyHistogramSamplesHi;
+            return (byte) ((samples >> shift) & 0xFF);
+        }
+
+        private void setDurationSample(int index, byte value) {
+            int shift = (index % 8) * 8;
+            long valueLong = (long) (value & 0xFF);
+            long mask = ~(0xFFL << shift);
+            if (index < 8) {
+                mLatencyHistogramSamplesLo = (mLatencyHistogramSamplesLo & mask)
+                        | (valueLong << shift);
+            } else {
+                mLatencyHistogramSamplesHi = (mLatencyHistogramSamplesHi & mask)
+                        | (valueLong << shift);
+            }
+        }
+
+        private void expandToFullHistogram() {
+            mLatencyHistogramFullCounts = new int[HISTOGRAM_FULL_SIZE];
+            for (int i = 0; i < mDurationCount; i++) {
+                mLatencyHistogramFullCounts[(int) getDurationSample(i)]++;
+            }
+            mLatencyHistogramSamplesLo = 0;
+            mLatencyHistogramSamplesHi = 0;
+        }
+
+        int[] getLatencyHistogram() {
+            if (!binderStatsV3()) {
+                return EMPTY_HISTOGRAM;
+            }
+            if (mLatencyHistogramFullCounts == null) {
+                expandToFullHistogram();
+            }
+            return mLatencyHistogramFullCounts;
         }
     }
 }

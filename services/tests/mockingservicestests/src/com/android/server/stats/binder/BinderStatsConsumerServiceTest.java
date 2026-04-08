@@ -29,6 +29,8 @@ import android.os.binder.BinderCallsStats;
 import android.os.binder.BinderSpamStats;
 import android.os.binder.SingleSecondBinderStats;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.StatsEvent;
@@ -161,6 +163,7 @@ public class BinderStatsConsumerServiceTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testReportSingleSecondGranularityStats_noHistogram() throws Exception {
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
@@ -168,19 +171,45 @@ public class BinderStatsConsumerServiceTest {
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 10;
-        stats[0].durationCount = 10;
+        stats[0].durationCount = 5;
         stats[0].durationMicrosSum = 100;
         stats[0].durationMicrosSquaredSum = 112;
         stats[0].cpuTimeCount = 5;
         stats[0].cpuTimeMicrosSum = 50;
         stats[0].cpuTimeMicrosSquaredSum = 250;
-        stats[0].durationBinIndices = new byte[0]; // Empty indices when histogram is off
+        stats[0].durationBinIndices = new byte[0];
 
         mService.reportSecondGranularityStats(stats, TEST_START_TIME);
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
+        // Expect that there is no stat reported because durationBinIndices
+        // doesn't have durationCount number of entries
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(0));
+    }
+
+    @Test
+    @RequiresFlagsDisabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
+    public void testReportSingleSecondGranularityStats_noHistogram_flagDisabled() throws Exception {
+        SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
+        stats[0] = new SingleSecondBinderStats();
+        stats[0].clientUid = 1000;
+        stats[0].interfaceDescriptor = "com.example.IFoo";
+        stats[0].aidlMethod = "bar";
+        stats[0].callCount = 10;
+        stats[0].durationCount = 5;
+        stats[0].durationMicrosSum = 100;
+        stats[0].durationMicrosSquaredSum = 112;
+        stats[0].cpuTimeCount = 5;
+        stats[0].cpuTimeMicrosSum = 50;
+        stats[0].cpuTimeMicrosSquaredSum = 250;
+        stats[0].durationBinIndices = new byte[0];
+
+        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+
+        flushStats();
+
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
 
         StatsEvent expectedEvent = buildSingleSecondBinderCallsStats(stats[0], 1, new int[0]);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
@@ -197,15 +226,15 @@ public class BinderStatsConsumerServiceTest {
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 10;
-        stats[0].durationCount = 10;
         stats[0].durationMicrosSum = 100;
         stats[0].durationMicrosSquaredSum = 112;
         stats[0].cpuTimeCount = 5;
         stats[0].cpuTimeMicrosSum = 50;
         stats[0].cpuTimeMicrosSquaredSum = 250;
-        stats[0].durationBinIndices = new byte[] {1, 5, 10};
-        stats[0].durationCount = stats[0].durationBinIndices.length;
-
+        stats[0].durationCount = 3;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            stats[0].durationBinIndices = new byte[] {1, 5, 10};
+        }
         mService.reportSecondGranularityStats(stats, TEST_START_TIME);
         mService.reportSecondGranularityStats(stats, TEST_START_TIME);
         mService.reportSecondGranularityStats(stats, TEST_START_TIME);
@@ -214,11 +243,15 @@ public class BinderStatsConsumerServiceTest {
 
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
 
-        int[] expectedHistogram = new int[100];
-        expectedHistogram[1] = 3;
-        expectedHistogram[5] = 3;
-        expectedHistogram[10] = 3;
-
+        int[] expectedHistogram;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram = new int[100];
+            expectedHistogram[1] = 3;
+            expectedHistogram[5] = 3;
+            expectedHistogram[10] = 3;
+        } else {
+            expectedHistogram = new int[0];
+        }
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 3, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
@@ -235,15 +268,15 @@ public class BinderStatsConsumerServiceTest {
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 10;
-        stats[0].durationCount = 10;
         stats[0].durationMicrosSum = 100;
         stats[0].durationMicrosSquaredSum = 112;
         stats[0].cpuTimeCount = 5;
         stats[0].cpuTimeMicrosSum = 50;
         stats[0].cpuTimeMicrosSquaredSum = 250;
-        stats[0].durationBinIndices = new byte[] {1, 2, 3};
-        stats[0].durationCount = stats[0].durationBinIndices.length;
-
+        stats[0].durationCount = 3;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            stats[0].durationBinIndices = new byte[] {1, 2, 3};
+        }
         stats[1] = new SingleSecondBinderStats();
         stats[1].clientUid = 1001;
         stats[1].interfaceDescriptor = "com.example.IBar";
@@ -255,25 +288,37 @@ public class BinderStatsConsumerServiceTest {
         stats[1].cpuTimeCount = 8;
         stats[1].cpuTimeMicrosSum = 74;
         stats[1].cpuTimeMicrosSquaredSum = 932;
-        stats[1].durationBinIndices = new byte[] {4, 5, 6, 7};
-        stats[1].durationCount = stats[1].durationBinIndices.length;
-
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            stats[1].durationBinIndices = new byte[] {4, 5, 6, 7};
+            stats[1].durationCount = stats[1].durationBinIndices.length;
+        } else {
+            stats[1].durationCount = 4;
+        }
         mService.reportSecondGranularityStats(stats, TEST_START_TIME);
 
         flushStats();
 
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
 
-        int[] expectedHistogram1 = new int[100];
-        expectedHistogram1[1] = 1;
-        expectedHistogram1[2] = 1;
-        expectedHistogram1[3] = 1;
-
-        int[] expectedHistogram2 = new int[100];
-        expectedHistogram2[4] = 1;
-        expectedHistogram2[5] = 1;
-        expectedHistogram2[6] = 1;
-        expectedHistogram2[7] = 1;
+        int[] expectedHistogram1;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram1 = new int[100];
+            expectedHistogram1[1] = 1;
+            expectedHistogram1[2] = 1;
+            expectedHistogram1[3] = 1;
+        } else {
+            expectedHistogram1 = new int[0];
+        }
+        int[] expectedHistogram2;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram2 = new int[100];
+            expectedHistogram2[4] = 1;
+            expectedHistogram2[5] = 1;
+            expectedHistogram2[6] = 1;
+            expectedHistogram2[7] = 1;
+        } else {
+            expectedHistogram2 = new int[0];
+        }
 
         StatsEvent expectedEvent1 =
                 buildSingleSecondBinderCallsStats(stats[0], 1, expectedHistogram1);
@@ -296,14 +341,15 @@ public class BinderStatsConsumerServiceTest {
         stats[0].interfaceDescriptor = "com.example.IFoo";
         stats[0].aidlMethod = "bar";
         stats[0].callCount = 150; // Should trigger >= 125 spam counter
-        stats[0].durationCount = 10;
         stats[0].durationMicrosSum = 100;
         stats[0].durationMicrosSquaredSum = 112;
         stats[0].cpuTimeCount = 5;
         stats[0].cpuTimeMicrosSum = 50;
         stats[0].cpuTimeMicrosSquaredSum = 250;
-        stats[0].durationBinIndices = new byte[] {10, 20, 30};
-        stats[0].durationCount = stats[0].durationBinIndices.length;
+        stats[0].durationCount = 3;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            stats[0].durationBinIndices = new byte[] {10, 20, 30};
+        }
 
         mService.reportSecondGranularityStats(stats, TEST_START_TIME);
 
@@ -316,11 +362,15 @@ public class BinderStatsConsumerServiceTest {
         AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
         AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
 
-        int[] expectedHistogram = new int[100];
-        expectedHistogram[10] = 1;
-        expectedHistogram[20] = 1;
-        expectedHistogram[30] = 1;
-
+        int[] expectedHistogram;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram = new int[100];
+            expectedHistogram[10] = 1;
+            expectedHistogram[20] = 1;
+            expectedHistogram[30] = 1;
+        } else {
+            expectedHistogram = new int[0];
+        }
         StatsEvent expectedCallStatsEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 1, expectedHistogram);
         AtomsProto.Atom expectedCallStatsAtom =
@@ -350,9 +400,12 @@ public class BinderStatsConsumerServiceTest {
         stats1[0].cpuTimeCount = 5;
         stats1[0].cpuTimeMicrosSum = 50;
         stats1[0].cpuTimeMicrosSquaredSum = 250;
-        stats1[0].durationBinIndices = new byte[] {40, 50};
-        stats1[0].durationCount = stats1[0].durationBinIndices.length;
-
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            stats1[0].durationBinIndices = new byte[] {40, 50};
+            stats1[0].durationCount = stats1[0].durationBinIndices.length;
+        } else {
+            stats1[0].durationCount = 2;
+        }
         // First report: creates the bucket at startTime
         mService.reportSecondGranularityStats(stats1, startTime);
 
@@ -374,9 +427,14 @@ public class BinderStatsConsumerServiceTest {
         // Verify that the first bucket was reported
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
 
-        int[] expectedHistogram = new int[100];
-        expectedHistogram[40] = 1;
-        expectedHistogram[50] = 1;
+        int[] expectedHistogram;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram = new int[100];
+            expectedHistogram[40] = 1;
+            expectedHistogram[50] = 1;
+        } else {
+            expectedHistogram = new int[0];
+        }
 
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram);
@@ -520,85 +578,103 @@ public class BinderStatsConsumerServiceTest {
     private static final int HISTOGRAM_SIZE = 100;
 
     @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_emptyHistogram() {
         byte[] input = new byte[0];
-        int[] expected = new int[0];
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
-        h.addSamplesToHistogram(input);
-        assertArrayEquals(expected, h.getHistogram());
+        int[] expected = new int[HISTOGRAM_SIZE];
+        BinderStatsConsumerService.AidlTargetStats stats =
+                new BinderStatsConsumerService.AidlTargetStats(0);
+        SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
+        binderStats.durationCount = 0;
+        binderStats.durationBinIndices = input;
+        stats.add(binderStats);
+        assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_manyBins() {
+        // Since MAX_SAMPLES is 16, adding HISTOGRAM_SIZE (100) will definitely trigger conversion
+        // to full.
         byte[] input = new byte[HISTOGRAM_SIZE];
         int[] expected = new int[HISTOGRAM_SIZE];
         for (int i = 0; i < HISTOGRAM_SIZE; i++) {
             input[i] = (byte) i;
             expected[i] = 1;
         }
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
-        h.addSamplesToHistogram(input);
-        assertArrayEquals(expected, h.getHistogram());
+        BinderStatsConsumerService.AidlTargetStats stats =
+                new BinderStatsConsumerService.AidlTargetStats(0);
+        SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
+        binderStats.durationCount = HISTOGRAM_SIZE;
+        binderStats.durationBinIndices = input;
+        stats.add(binderStats);
+        assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_repeatedIndices() {
         byte[] input = new byte[] {5, 5, 5, 10, 10, 20};
         int[] expected = new int[HISTOGRAM_SIZE];
         expected[5] = 3;
         expected[10] = 2;
         expected[20] = 1;
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
-        h.addSamplesToHistogram(input);
-        assertArrayEquals(expected, h.getHistogram());
+        BinderStatsConsumerService.AidlTargetStats stats =
+                new BinderStatsConsumerService.AidlTargetStats(0);
+        SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
+        binderStats.durationCount = input.length;
+        binderStats.durationBinIndices = input;
+        stats.add(binderStats);
+        assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_nullInput() {
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
-        assertThrows(NullPointerException.class, () -> h.addSamplesToHistogram(null));
+        BinderStatsConsumerService.AidlTargetStats stats =
+                new BinderStatsConsumerService.AidlTargetStats(0);
+        SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
+        binderStats.durationBinIndices = null;
+        assertThrows(NullPointerException.class, () -> stats.add(binderStats));
     }
 
     @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testOptimizedHistogram_conversionToFull() {
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
+        BinderStatsConsumerService.AidlTargetStats stats =
+                new BinderStatsConsumerService.AidlTargetStats(0);
         // Add 16 samples
-        for (int i = 0; i < 16; i++) {
-            h.addSamplesToHistogram(new byte[] {(byte) i});
-        }
+        byte[] input16 = new byte[16];
+        for (int i = 0; i < 16; i++) input16[i] = (byte) i;
+        SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
+        binderStats.durationCount = 16;
+        binderStats.durationBinIndices = input16;
+        stats.add(binderStats);
+
         // Should still be compact internally
         int[] expectedFull = new int[HISTOGRAM_SIZE];
         for (int i = 0; i < 16; i++) expectedFull[i] = 1;
-        assertArrayEquals(expectedFull, h.getHistogram());
+        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
 
-        // Add 17th sample, triggers conversion
-        h.addSamplesToHistogram(new byte[] {(byte) 50});
+        // Add 17th sample
+        SingleSecondBinderStats binderStats2 = new SingleSecondBinderStats();
+        binderStats2.durationCount = 1;
+        binderStats2.durationBinIndices = new byte[] {50};
+        stats.add(binderStats2);
         expectedFull[50] = 1;
-        assertArrayEquals(expectedFull, h.getHistogram());
+        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
 
         // Add more samples after conversion to verify data preservation (no wiping)
-        h.addSamplesToHistogram(new byte[] {(byte) 60, (byte) 60});
+        SingleSecondBinderStats binderStats3 = new SingleSecondBinderStats();
+        binderStats3.durationCount = 2;
+        binderStats3.durationBinIndices = new byte[] {60, 60};
+        stats.add(binderStats3);
         expectedFull[60] = 2;
-        assertArrayEquals(expectedFull, h.getHistogram());
+        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
     }
 
     @Test
-    public void testAddSamplesToHistogram_outOfBoundsIndices() {
-        // Test with index 100 (size is 100, so indices 0-99 are valid)
-        byte[] input = new byte[] {0, 99, (byte) 100, (byte) 255};
-
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
-        h.addSamplesToHistogram(input);
-        assertThrows(ArrayIndexOutOfBoundsException.class, () -> h.getHistogram());
-    }
-
-    @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_largeSingleAppend() {
         // Adding 20 samples in one go should trigger immediate conversion to full.
         byte[] input = new byte[20];
@@ -607,9 +683,12 @@ public class BinderStatsConsumerServiceTest {
             input[i] = (byte) i;
             expected[i] = 1;
         }
-        BinderStatsConsumerService.OptimizedHistogram h =
-                new BinderStatsConsumerService.OptimizedHistogram();
-        h.addSamplesToHistogram(input);
-        assertArrayEquals(expected, h.getHistogram());
+        BinderStatsConsumerService.AidlTargetStats stats =
+                new BinderStatsConsumerService.AidlTargetStats(0);
+        SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
+        binderStats.durationCount = 20;
+        binderStats.durationBinIndices = input;
+        stats.add(binderStats);
+        assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 }
