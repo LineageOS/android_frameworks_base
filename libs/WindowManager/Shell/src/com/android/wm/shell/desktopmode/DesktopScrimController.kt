@@ -100,6 +100,7 @@ class DesktopScrimController(
         excludeTaskId: Int? = null,
         targetDeskId: Int? = null,
         pendingTaskBounds: Rect? = null,
+        ignoreVisibility: Boolean = false,
     ) {
         val applyLightOutEffect =
             if (Flags.fixWallpaperDimIssues26q2()) {
@@ -109,6 +110,7 @@ class DesktopScrimController(
                     excludeTaskId,
                     targetDeskId,
                     pendingTaskBounds,
+                    ignoreVisibility,
                 )
             } else {
                 desktopTasksController.isAnyTaskMaximizedOrSnapped(displayId, userId, excludeTaskId)
@@ -148,7 +150,20 @@ class DesktopScrimController(
             if (isKeyguardLocked) {
                 updateDesktopScrim(displayId, false)
             } else {
-                updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+                if (
+                    !Flags.ignoreVisWhenUnsecuredAwakeBugfix() || keyguardManager.isKeyguardSecure
+                ) {
+                    updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+                } else {
+                    // When the device without secured lock is awake, the lock state change can
+                    // happen before display restored. Ignore the visibility to avoid
+                    // synchronization issues.
+                    updateDesktopScrimIfNeeded(
+                        displayId,
+                        shellController.currentUserId,
+                        ignoreVisibility = true,
+                    )
+                }
             }
         }
     }
@@ -231,13 +246,7 @@ class DesktopScrimController(
         // already been updated at this point. So, instead of checking the return value,
         // directly check if any task is tiled on `position` to see if the task has been
         // newly tiled and thus the wallpaper dimming effect might need to be updated.
-        if (
-            !desktopTasksController.isAnyTaskTiledAndVisible(
-                taskInfo.displayId,
-                taskInfo.userId,
-                position,
-            )
-        ) {
+        if (!desktopTasksController.isAnyTaskTiled(taskInfo.displayId, taskInfo.userId, position)) {
             return
         }
         val oppositePosition =
@@ -246,7 +255,7 @@ class DesktopScrimController(
                 SnapPosition.RIGHT -> SnapPosition.LEFT
             }
         val isDoubleTiled =
-            desktopTasksController.isAnyTaskTiledAndVisible(
+            desktopTasksController.isAnyTaskTiled(
                 taskInfo.displayId,
                 taskInfo.userId,
                 oppositePosition,

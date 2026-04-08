@@ -3310,12 +3310,13 @@ class DesktopTasksController(
         return doesAnyTaskRequireTaskbarRounding
     }
 
-    private fun isAnyTaskMaximizedAndVisible(
+    private fun isAnyTaskMaximized(
         displayId: Int,
         userId: Int,
         excludeTaskId: Int? = null,
         targetDeskId: Int? = null,
         pendingTaskBounds: Rect? = null,
+        ignoreVisibility: Boolean = false,
     ): Boolean {
         if (
             pendingTaskBounds != null &&
@@ -3328,7 +3329,7 @@ class DesktopTasksController(
             if (targetDeskId != null) {
                 if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
                     logW(
-                        "isAnyTaskMaximizedAndVisible: target desk %d does not belong to display %d",
+                        "isAnyTaskMaximized: target desk %d does not belong to display %d",
                         targetDeskId,
                         displayId,
                     )
@@ -3343,7 +3344,7 @@ class DesktopTasksController(
             .filter { taskId ->
                 // Minimized tasks are already filtered by getExpandedTasksIdsInDeskOrdered().
                 taskId != excludeTaskId &&
-                    repository.isVisibleTaskInDesk(taskId, deskId) &&
+                    (ignoreVisibility || repository.isVisibleTaskInDesk(taskId, deskId)) &&
                     !repository.isClosingTaskInDesk(taskId, deskId)
             }
             .any { taskId ->
@@ -3353,19 +3354,20 @@ class DesktopTasksController(
             }
     }
 
-    fun isAnyTaskTiledAndVisible(
+    fun isAnyTaskTiled(
         displayId: Int,
         userId: Int,
         position: SnapPosition,
         excludeTaskId: Int? = null,
         targetDeskId: Int? = null,
+        ignoreVisibility: Boolean = false,
     ): Boolean {
         val repository = userRepositories.getProfile(userId)
         val deskId =
             if (targetDeskId != null) {
                 if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
                     logW(
-                        "isAnyTaskTiledAndVisible: target desk %d does not belong to display %d",
+                        "isAnyTaskTiled: target desk %d does not belong to display %d",
                         targetDeskId,
                         displayId,
                     )
@@ -3381,7 +3383,7 @@ class DesktopTasksController(
                 SnapPosition.RIGHT -> repository.getRightTiledTask(deskId)
             } ?: return false
         return taskId != excludeTaskId &&
-            repository.isVisibleTaskInDesk(taskId, deskId) &&
+            (ignoreVisibility || repository.isVisibleTaskInDesk(taskId, deskId)) &&
             !repository.isClosingTaskInDesk(taskId, deskId) &&
             !repository.isMinimizedTaskInDesk(taskId, deskId)
     }
@@ -3392,29 +3394,33 @@ class DesktopTasksController(
         excludeTaskId: Int? = null,
         targetDeskId: Int? = null,
         pendingTaskBounds: Rect? = null,
+        ignoreVisibility: Boolean = false,
     ): Boolean {
         val isDoubleTiled =
-            isAnyTaskTiledAndVisible(
+            isAnyTaskTiled(
                 displayId,
                 userId,
                 SnapPosition.LEFT,
                 excludeTaskId,
                 targetDeskId,
+                ignoreVisibility,
             ) &&
-                isAnyTaskTiledAndVisible(
+                isAnyTaskTiled(
                     displayId,
                     userId,
                     SnapPosition.RIGHT,
                     excludeTaskId,
                     targetDeskId,
+                    ignoreVisibility,
                 )
         return isDoubleTiled ||
-            isAnyTaskMaximizedAndVisible(
+            isAnyTaskMaximized(
                 displayId,
                 userId,
                 excludeTaskId,
                 targetDeskId,
                 pendingTaskBounds,
+                ignoreVisibility,
             )
     }
 

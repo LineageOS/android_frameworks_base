@@ -17,6 +17,7 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager
 import android.app.KeyguardManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -34,6 +35,8 @@ import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -158,10 +161,83 @@ class DesktopScrimControllerTest : ShellTestCase() {
         controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         // Set the keyguard to be locked
         whenever(keyguardManager.isKeyguardLocked).thenReturn(true)
+        whenever(keyguardManager.isKeyguardSecure).thenReturn(true)
         controller.onKeyguardLockedStateChanged(true /* isKeyguardLocked */)
         shellExecutor.flushAll()
         // The effect should be gone
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_IGNORE_VIS_WHEN_UNSECURED_AWAKE_BUGFIX,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun updateScrimEffectWhenKeyguardUnlocked_unsecureLockFixEnabled_isSecureFalse() {
+        controller.onInit()
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+
+        whenever(keyguardManager.isKeyguardSecure).thenReturn(false)
+        controller.onKeyguardLockedStateChanged(false /* isKeyguardLocked */)
+
+        verify(desktopTasksController)
+            .isAnyTaskMaximizedOrDoubleTiled(
+                any(),
+                any(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                eq(true),
+            )
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_IGNORE_VIS_WHEN_UNSECURED_AWAKE_BUGFIX,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun updateScrimEffectWhenKeyguardUnlocked_unsecureLockFixEnabled_isSecureTrue() {
+        controller.onInit()
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+
+        whenever(keyguardManager.isKeyguardSecure).thenReturn(true)
+        controller.onKeyguardLockedStateChanged(false /* isKeyguardLocked */)
+
+        verify(desktopTasksController)
+            .isAnyTaskMaximizedOrDoubleTiled(
+                any(),
+                any(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                eq(false),
+            )
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    @DisableFlags(com.android.window.flags.Flags.FLAG_IGNORE_VIS_WHEN_UNSECURED_AWAKE_BUGFIX)
+    fun updateScrimEffectWhenKeyguardUnlocked_unsecureLockFixDisabled() {
+        controller.onInit()
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+
+        whenever(keyguardManager.isKeyguardSecure).thenReturn(false)
+        controller.onKeyguardLockedStateChanged(false /* isKeyguardLocked */)
+
+        verify(desktopTasksController)
+            .isAnyTaskMaximizedOrDoubleTiled(
+                any(),
+                any(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                eq(false),
+            )
     }
 
     @Test

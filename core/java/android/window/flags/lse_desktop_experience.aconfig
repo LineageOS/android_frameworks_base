@@ -1063,6 +1063,17 @@ flag {
 }
 
 flag {
+    name: "ignore_vis_when_unsecured_awake_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "When the device is awake from unsecured lock, ignore visibility when \n"
+                 "calculating the scrim effect."
+    bug: "499280933"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "intercept_touch_event_for_app_header_drag_move"
     namespace: "lse_desktop_experience"
     description: "Use View#onInterceptTouchEvent() to handle drag moves on app headers."
