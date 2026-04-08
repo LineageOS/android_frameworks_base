@@ -93,6 +93,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Pair;
 import android.util.SafetyProtectionUtils;
@@ -112,6 +113,7 @@ import android.widget.Toast;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.LocalServices;
@@ -122,6 +124,8 @@ import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -906,6 +910,90 @@ public class ClipboardService extends SystemService {
                 }
                 return null;
             }
+        }
+
+        @Override
+        public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            if (!DumpUtils.checkDumpPermission(getContext(), TAG, pw)) {
+                return;
+            }
+
+            boolean showContent = false;
+            if (args != null) {
+                for (String arg : args) {
+                    if ("--show-content".equals(arg)) {
+                        showContent = true;
+                    }
+                }
+            }
+
+            IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+            synchronized (mLock) {
+                ipw.println("Clipboard Service State:");
+                ipw.increaseIndent();
+                ipw.println("mShowAccessNotifications: " + mShowAccessNotifications);
+                ipw.println("mAllowVirtualDeviceSilos: " + mAllowVirtualDeviceSilos);
+                ipw.println("mMaxClassificationLength: " + mMaxClassificationLength);
+                dumpPrimaryClipListeners(ipw);
+                dumpClipboardsLocked(ipw, showContent);
+                ipw.decreaseIndent();
+            }
+        }
+
+        private void dumpPrimaryClipListeners(IndentingPrintWriter ipw) {
+            ipw.println("mPrimaryClipListeners:");
+            ipw.increaseIndent();
+            for (int i = 0; i < mPrimaryClipListeners.size(); i++) {
+                ipw.println(mPrimaryClipListeners.valueAt(i));
+            }
+            ipw.decreaseIndent();
+        }
+
+        @GuardedBy("mLock")
+        private void dumpClipboardsLocked(IndentingPrintWriter ipw, boolean showContent) {
+            int currentUserId = mAmInternal.getCurrentUserId();
+            List<UserInfo> relatedProfiles = getRelatedProfiles(currentUserId);
+            IntArray currentAndRelatedUserIds = new IntArray();
+            currentAndRelatedUserIds.add(currentUserId);
+            if (relatedProfiles != null) {
+                for (int i = 0; i < relatedProfiles.size(); i++) {
+                    currentAndRelatedUserIds.add(relatedProfiles.get(i).id);
+                }
+            }
+
+            ipw.println("mClipboards:");
+            ipw.increaseIndent();
+            for (int i = 0; i < mClipboards.numMaps(); i++) {
+                int userId = mClipboards.keyAt(i);
+                for (int j = 0; j < mClipboards.numElementsForKey(userId); j++) {
+                    int deviceId = mClipboards.keyAt(i, j);
+                    Clipboard clipboard = mClipboards.get(userId, deviceId);
+                    ipw.println("User " + userId + " Device " + deviceId + ":");
+                    ipw.increaseIndent();
+
+                    ipw.println("Primary clip listeners:");
+                    ipw.increaseIndent();
+                    clipboard.primaryClipListeners.dump(ipw, "");
+                    ipw.decreaseIndent();
+
+                    if (clipboard.primaryClip != null) {
+                        if (currentAndRelatedUserIds.contains(userId)) {
+                            StringBuilder sb = new StringBuilder("PrimaryClip: ");
+                            clipboard.primaryClip.toShortString(sb, /* redactContent */
+                                    !showContent);
+                            ipw.println(sb);
+                            ipw.println("Primary Clip UID: " + clipboard.primaryClipUid);
+                            ipw.println("Primary Clip Package: " + clipboard.mPrimaryClipPackage);
+                        } else {
+                            ipw.println("Primary Clip: [present]");
+                        }
+                    } else {
+                        ipw.println("Primary Clip: null");
+                    }
+                    ipw.decreaseIndent();
+                }
+            }
+            ipw.decreaseIndent();
         }
 
         private class ClipboardClearHandler extends Handler {
