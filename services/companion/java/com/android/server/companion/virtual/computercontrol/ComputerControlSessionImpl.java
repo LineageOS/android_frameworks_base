@@ -109,6 +109,7 @@ import com.android.server.wm.WindowManagerInternal;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -141,6 +142,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private static final long DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS =
             TimeUnit.MILLISECONDS.convert(60, TimeUnit.MINUTES);
+
+    private static final Duration SCREEN_OFF_TIMEOUT = Duration.ofSeconds(30);
 
     // Timeout for waiting for all windows on the display to be drawn before taking a screenshot.
     private static final int WINDOW_DRAW_TIMEOUT_MS = 1000;
@@ -465,12 +468,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         final VirtualDeviceParams.Builder virtualDeviceParamsBuilder =
                 new VirtualDeviceParams.Builder()
-                    .setName(getName())
-                    .setLocalDeviceOnly(true)
-                    .setDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY, DEVICE_POLICY_CUSTOM)
-                    .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
-                            DEVICE_POLICY_CUSTOM)
-                    .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM);
+                        .setName(getName())
+                        .setLocalDeviceOnly(true)
+                        .setDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY, DEVICE_POLICY_CUSTOM)
+                        .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
+                                DEVICE_POLICY_CUSTOM)
+                        .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM)
+                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT);
         final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
 
         final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(
