@@ -42,7 +42,6 @@ import com.android.systemui.display.shared.model.toRotation
 import com.android.systemui.keyguard.shared.model.DevicePosture
 import com.android.systemui.res.R
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
-import dagger.Lazy
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -97,7 +96,7 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val faceManager: FaceManager?,
     private val cameraManager: CameraManager,
-    private val displayStateRepository: Lazy<DisplayStateRepository>,
+    private val displayStateRepository: DisplayStateRepository,
     configurationRepository: ConfigurationRepository,
 ) : FacePropertyRepository {
 
@@ -213,8 +212,8 @@ constructor(
                 } else {
                     combine(
                         defaultSensorLocation,
-                        displayStateRepository.get().currentRotation,
-                        displayStateRepository.get().currentDisplaySize,
+                        displayStateRepository.currentRotation,
+                        displayStateRepository.currentDisplaySize,
                         configurationRepository.scaleForResolution,
                     ) { defaultLocation, displayRotation, displaySize, scaleForResolution ->
                         computeCurrentFaceLocation(
