@@ -21,6 +21,7 @@ import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY;
+import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
@@ -332,6 +333,10 @@ class ProcessNode extends GraphNode {
     boolean getCachedCompatChangeCameraMicrophoneCapability() {
         return mProc.getCachedCompatChange(
                 CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY);
+    }
+
+    boolean getCachedCompatChangeProcessCapability() {
+        return mProc.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY);
     }
 
     @ProcessState
