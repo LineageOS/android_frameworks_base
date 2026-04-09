@@ -30,6 +30,7 @@ import static android.app.FullscreenRequestHandler.RESULT_FAILED_ALREADY_FULLY_E
 import static android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_IN_FULLSCREEN_WITH_HISTORY;
 import static android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_SUPPORTED;
 import static android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_TOP_FOCUSED;
+import static android.app.FullscreenRequestHandler.RESULT_FAILED_PERMISSION_DENIED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
@@ -65,6 +66,7 @@ import static com.android.server.wm.ActivityTaskManagerService.TAG_SWITCH;
 import static com.android.server.wm.ActivityTaskManagerService.enforceNotIsolatedCaller;
 import static com.android.window.flags.Flags.allowDisableActivityRecordInputSink;
 import static com.android.window.flags.Flags.alwaysMoveTaskToBackOnBackPressedFeatureFlag;
+import static com.android.window.flags.Flags.requestFullscreenApiPermission;
 
 import android.Manifest;
 import android.annotation.ColorInt;
@@ -1372,6 +1374,12 @@ class ActivityClientController extends IActivityClientController.Stub {
     @Override
     public void requestMultiwindowFullscreen(IBinder callingActivity, int fullscreenRequest,
             IRemoteCallback callback) {
+        if (requestFullscreenApiPermission() && mContext.checkCallingPermission(
+                Manifest.permission.REQUEST_FULLSCREEN_MODE) == PERMISSION_DENIED) {
+            reportMultiwindowFullscreenRequestValidatingResult(callback,
+                    RESULT_FAILED_PERMISSION_DENIED);
+            return;
+        }
         final long ident = Binder.clearCallingIdentity();
         try {
             synchronized (mGlobalLock) {
