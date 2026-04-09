@@ -2205,7 +2205,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             synchronized (mGlobalLock) {
                 final DisplayContent dc = mRootWindowContainer.getDisplayContent(displayId);
                 if (dc == null) return;
-                final Task task = dc.getTask((t) -> t.isLeafTask() && t.isTopActivityFocusable(),
+                // TODO(b/493524961): (flag cleanup) consider including "nonAot" in method name.
+                final boolean skipAlwaysOnTop =
+                        com.android.window.flags.Flags.enableRecentsWithAlwaysOnTopTasksBugfix();
+                final Task task = dc.getTask((t) -> t.isLeafTask() && t.isTopActivityFocusable()
+                        && (!skipAlwaysOnTop || !t.isAlwaysOnTop()),
                         true /*  traverseTopToBottom */);
                 if (task == null) return;
                 setFocusedTask(task.mTaskId, null /* touchedActivity */);

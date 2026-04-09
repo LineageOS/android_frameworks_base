@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.ActivityInfo.PERSIST_ACROSS_REBOOTS;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
@@ -37,7 +38,9 @@ import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
+import static com.android.window.flags.Flags.FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX;
 import static com.android.window.flags.Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM;
+
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -1867,6 +1870,34 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
 
         assertTrue(homeActivity.getTask().isFocused());
         assertFalse(pinnedTask.isFocused());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX)
+    public void testFocusTopTask_withSkippingPinnedTasks() {
+        final Task aotTask = new TaskBuilder(mSupervisor).setCreateActivity(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        aotTask.setAlwaysOnTop(true);
+        final Task standardTask = new TaskBuilder(mSupervisor).setCreateActivity(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        mAtm.focusTopTask(mDisplayContent.mDisplayId);
+
+        assertTrue(standardTask.isFocused());
+        assertFalse(aotTask.isFocused());
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX)
+    public void testFocusTopTask_withoutSkippingPinnedTasks() {
+        final Task aotTask = new TaskBuilder(mSupervisor).setCreateActivity(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        aotTask.setAlwaysOnTop(true);
+        final Task standardTask = new TaskBuilder(mSupervisor).setCreateActivity(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        mAtm.focusTopTask(mDisplayContent.mDisplayId);
+
+        assertTrue(aotTask.isFocused());
+        assertFalse(standardTask.isFocused());
     }
 
     @Test
