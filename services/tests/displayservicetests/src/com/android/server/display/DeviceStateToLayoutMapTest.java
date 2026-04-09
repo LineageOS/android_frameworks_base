@@ -384,38 +384,6 @@ public class DeviceStateToLayoutMapTest {
         assertEquals(testLayout, configLayout);
     }
 
-    @Test
-    public void testLeadDisplayPort_portIsCorrect() throws IOException {
-        setupDeviceStateToLayoutMap(getPortAndLeadPortContent());
-        Layout configLayout = mDeviceStateToLayoutMap.get(0);
-
-        // create address as though we only know the port.
-        DisplayAddress leadDisplayAddress =
-                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 123, /* port= */ 123);
-
-        DisplayAddress followerDisplayAddress =
-                DisplayAddress.fromPhysicalDisplayId(/* physicalDisplayId= */ 789, /* port= */ 789);
-
-        Layout testLayout = new Layout();
-        testLayout.createDisplayLocked(leadDisplayAddress,
-                /* isDefault= */ true, /* isEnabled= */ true, /* displayGroupName= */ null,
-                mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
-                /* leadDisplayAddress= */ null, /* brightnessThrottlingMapId= */ null,
-                /* refreshRateZoneId= */ null,
-                /* refreshRateThermalThrottlingMapId= */ null,
-                /* powerThrottlingMapId= */ null);
-        testLayout.createDisplayLocked(
-                followerDisplayAddress,
-                /* isDefault= */ false, /* isEnabled= */ false, /* displayGroupName= */ null,
-                mDisplayIdProducerMock, Layout.Display.POSITION_UNKNOWN,
-                leadDisplayAddress, /* brightnessThrottlingMapId= */ null,
-                /* refreshRateZoneId= */ null,
-                /* refreshRateThermalThrottlingMapId= */ null,
-                /* powerThrottlingMapId= */ null);
-        testLayout.postProcessLocked();
-
-        assertEquals(testLayout, configLayout);
-    }
 
     @Test
     public void testPut() {
@@ -513,22 +481,6 @@ public class DeviceStateToLayoutMapTest {
                 +        "<port>789</port>\n"
                 +        "<address>012</address>\n"
                 +        "<leadDisplayAddress>456</leadDisplayAddress>\n"
-                +      "</display>\n"
-                +    "</layout>\n"
-                +  "</layouts>\n";
-    }
-
-    private String getPortAndLeadPortContent() {
-        return "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
-                +  "<layouts>\n"
-                +    "<layout>\n"
-                +      "<state>0</state> \n"
-                +      "<display enabled=\"true\" defaultDisplay=\"true\">\n"
-                +        "<port>123</port>\n"
-                +      "</display>\n"
-                +      "<display enabled=\"false\">\n"
-                +        "<port>789</port>\n"
-                +        "<leadDisplayPort>123</leadDisplayPort>\n"
                 +      "</display>\n"
                 +    "</layout>\n"
                 +  "</layouts>\n";

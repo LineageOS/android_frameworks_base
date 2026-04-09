@@ -125,24 +125,17 @@ public abstract class DisplayAddress implements Parcelable {
     }
 
     /**
-     * This method compares display addresses from layout config with surface flinger addresses.
-     * For now, we assume they are all internal - and therefore the ports can be matched
-     * (since they are derived from display address).
-     * If we choose to support putting external displays in the layout configuration, then they
-     * must be identified by their physical display id, and this method should prob be renamed -
-     * and check physicaldisplayid, and check ports only if port == displayid.
      * @param one first display address to compare
      * @param two second display address to compare
-     * @return whether the displays are equal. Since displays are internal - the ports can be
-     * derived from display address.
+     * @return whether the displays are equal - match only their physical display ids.
      *
      * @hide
      */
     public static boolean matchInternalDisplays(DisplayAddress one, DisplayAddress two) {
         if (one instanceof StablePhysical oneStable
                 && two instanceof StablePhysical twoStable) {
-            return oneStable.getPhysicalDisplayId() == twoStable.getPhysicalDisplayId()
-                    || oneStable.getPort() == twoStable.getPort();
+            return (oneStable.getPhysicalDisplayId()
+                    == twoStable.getPhysicalDisplayId());
         }
 
         return false;
