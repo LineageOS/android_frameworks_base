@@ -40,15 +40,14 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
 import java.security.UnrecoverableEntryException;
-import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.spec.AlgorithmParameterSpec;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.InvalidParameterSpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
@@ -75,23 +74,16 @@ final class TrustTokenMasterKey {
     private static final String TAG = "TrustTokenMasterKey";
     private static final String ANDROID_KEY_STORE = "AndroidKeyStore";
 
+    @NonNull private final String mKeyPrefix;
     @NonNull private final KeyStoreHelper mHelper;
     @NonNull private final SecretKey mEncryptionKey;
-    @NonNull private final PrivateKey mAttestationKey;
-    @NonNull private final List<Certificate> mAttestationCertificateChain;
+    private AtomicLong mAttestationKeySequence = new AtomicLong(0);
 
     @NonNull
     static TrustTokenMasterKey generateMasterKey(@NonNull String keyPrefix) {
-        // Since AndroidKeyStore overwrites existing key with the same alias, we remove the key
-        // manually to avoid any incompatibility error.
-        try {
-            removeFromKeyStore(keyPrefix);
-        } catch (IllegalStateException e) {
-            Slog.w(TAG, "Failed to delete previous master key: " + e.toString());
-        }
-        KeyStoreHelper.generateEncryptionKey(encryptionKeyAlias(keyPrefix));
-        KeyStoreHelper.generateAttestationKey(attestationKeyAlias(keyPrefix));
-        return fromKeyStore(keyPrefix);
+        var helper = new KeyStoreHelper();
+        var encryptionKey = helper.generateEncryptionKey(encryptionKeyAlias(keyPrefix));
+        return new TrustTokenMasterKey(keyPrefix, helper, encryptionKey);
     }
 
     @Nullable
@@ -99,25 +91,15 @@ final class TrustTokenMasterKey {
         var helper = new KeyStoreHelper();
         var encryptionEntry =
                 (KeyStore.SecretKeyEntry) helper.getEntry(encryptionKeyAlias(keyPrefix));
-        var attestationEntry =
-                (KeyStore.PrivateKeyEntry) helper.getEntry(attestationKeyAlias(keyPrefix));
-        if (encryptionEntry == null || attestationEntry == null) {
+        if (encryptionEntry == null) {
             return null;
         }
-        var certificates =
-                new ArrayList<Certificate>(1 + attestationEntry.getCertificateChain().length);
-        certificates.addAll(Arrays.asList(attestationEntry.getCertificateChain()));
-        return new TrustTokenMasterKey(
-                helper,
-                encryptionEntry.getSecretKey(),
-                attestationEntry.getPrivateKey(),
-                certificates);
+        return new TrustTokenMasterKey(keyPrefix, helper, encryptionEntry.getSecretKey());
     }
 
     static void removeFromKeyStore(@NonNull String keyPrefix) {
         var helper = new KeyStoreHelper();
         helper.deleteEntry(encryptionKeyAlias(keyPrefix));
-        helper.deleteEntry(attestationKeyAlias(keyPrefix));
     }
 
     @NonNull
@@ -152,31 +134,44 @@ final class TrustTokenMasterKey {
             mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
             digest.update(key.getPublicKey());
         }
+        // The attestation certificate chain contains short-lived certificates. Since we have little
+        // insights into their lifecycles, we generate a new attestation key each time.
         byte[] batchHash = digest.digest();
-        return new TrustTokenBatchAttestation(
-                batchHash, mHelper.sign(mAttestationKey, batchHash), mAttestationCertificateChain);
+        var keyAlias = attestationKeyAlias(mKeyPrefix);
+        var attestationKey = mHelper.generateAttestationKey(keyAlias);
+        var attestation =
+                new TrustTokenBatchAttestation(
+                        batchHash,
+                        mHelper.sign(attestationKey.getPrivateKey(), batchHash),
+                        Arrays.asList(attestationKey.getCertificateChain()));
+        try {
+            mHelper.deleteEntry(keyAlias);
+        } catch (IllegalStateException e) {
+            Slog.w(TAG, "Failed to delete attestation key after use: " + e.toString());
+        }
+        return attestation;
     }
 
     private TrustTokenMasterKey(
+            @NonNull String keyPrefix,
             @NonNull KeyStoreHelper helper,
-            @NonNull SecretKey encryptionKey,
-            @NonNull PrivateKey attestationKey,
-            @NonNull List<Certificate> attestationCertificateChain) {
+            @NonNull SecretKey encryptionKey) {
+        mKeyPrefix = keyPrefix;
         mHelper = helper;
         mEncryptionKey = encryptionKey;
-        mAttestationKey = attestationKey;
-        mAttestationCertificateChain = List.copyOf(attestationCertificateChain);
+    }
+
+    @NonNull
+    private String attestationKeyAlias(@NonNull String keyPrefix) {
+        // It's ok if this overflows, since we only use it as a unique ID.
+        long seq = mAttestationKeySequence.addAndGet(1);
+        return keyPrefix + "-attestation-" + String.valueOf(seq);
     }
 
     @NonNull
     private static String encryptionKeyAlias(@NonNull String keyPrefix) {
         // WARNING: Modifying this invalidates all TrustTokens created before.
         return keyPrefix + "-encryption";
-    }
-
-    @NonNull
-    private static String attestationKeyAlias(@NonNull String keyPrefix) {
-        return keyPrefix + "-attestation";
     }
 
     private static class KeyStoreHelper {
@@ -345,7 +340,14 @@ final class TrustTokenMasterKey {
         }
 
         @NonNull
-        static SecretKey generateEncryptionKey(@NonNull String alias) {
+        SecretKey generateEncryptionKey(@NonNull String alias) {
+            // Since AndroidKeyStore overwrites existing key with the same alias, we remove the key
+            // manually to avoid any incompatibility error.
+            try {
+                deleteEntry(alias);
+            } catch (IllegalStateException e) {
+                Slog.w(TAG, "Failed to delete previous encryption key: " + e.toString());
+            }
             try {
                 var keyGenerator =
                         KeyGenerator.getInstance(
@@ -369,7 +371,14 @@ final class TrustTokenMasterKey {
         }
 
         @NonNull
-        static KeyPair generateAttestationKey(@NonNull String alias) {
+        KeyStore.PrivateKeyEntry generateAttestationKey(@NonNull String alias) {
+            // Since AndroidKeyStore overwrites existing key with the same alias, we remove the key
+            // manually to avoid any incompatibility error.
+            try {
+                deleteEntry(alias);
+            } catch (IllegalStateException e) {
+                Slog.w(TAG, "Failed to delete previous attestation key: " + e.toString());
+            }
             // TODO(b/468195017): Change to Ed25519 once the issue with loading Ed25519 keys is
             // resolved.
             try {
@@ -384,7 +393,8 @@ final class TrustTokenMasterKey {
                                 .setDigests(KeyProperties.DIGEST_SHA256)
                                 .setAttestationChallenge(new byte[] {})
                                 .build());
-                return keyPairGenerator.generateKeyPair();
+                keyPairGenerator.generateKeyPair();
+                return (KeyStore.PrivateKeyEntry) getEntry(alias);
             } catch (NoSuchAlgorithmException
                     | NoSuchProviderException
                     | InvalidAlgorithmParameterException impossible) {
