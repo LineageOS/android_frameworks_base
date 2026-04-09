@@ -543,8 +543,9 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             @Nullable ActivityRecord launchingActivity,
             @NonNull Task launchingTask) {
         if (launchingActivity == null) return null;
-        if (sourceTaskActivity != null && shouldInheritExistingTaskBounds(sourceTaskActivity,
-                launchingActivity, launchingTask)) {
+        if (sourceTaskActivity != null && sourceTaskActivity.inFreeformWindowingMode()
+                && shouldInheritExistingTaskBounds(
+                        sourceTaskActivity, launchingActivity, launchingTask)) {
             return sourceTaskActivity.getBounds();
         }
         if (existingVisibleTaskActivity != null && shouldInheritExistingTaskBounds(
