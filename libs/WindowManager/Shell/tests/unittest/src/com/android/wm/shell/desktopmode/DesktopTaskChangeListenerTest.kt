@@ -23,12 +23,15 @@ import android.graphics.Rect
 import android.platform.test.annotations.DesktopTest
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.RequiresFlagsDisabled
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.server.am.Flags.FLAG_PERCEPTIBLE_TASKS
 import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION
+import com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
@@ -552,9 +555,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION,
-    )
+    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun onTaskClosing_desktopModeNotSupportedInDisplay_noOp() {
         val task = createFreeformTask(UNSUPPORTED_DISPLAY_ID).apply { isVisible = true }
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
@@ -609,12 +610,27 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
+    @RequiresFlagsDisabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
     fun onNonTransitionTaskClosing_invisibleFreeformTask_removesTaskFromRepo() {
         val task = createFreeformTask().apply { isVisible = false }
         desktopTaskChangeListener.onTaskOpening(task)
 
         whenever(desktopUserRepositories.current.isVisibleTask(task.taskId)).thenReturn(false)
         desktopTaskChangeListener.onNonTransitionTaskClosing(task)
+
+        verify(desktopUserRepositories.current, times(1)).removeClosingTask(task.taskId)
+        verify(desktopUserRepositories.current, times(1)).removeTask(task.taskId)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    fun onInvisibleTransitionTaskClosing_removesTaskFromRepo() {
+        val task = createFreeformTask().apply { isVisible = false }
+        desktopTaskChangeListener.onTaskOpening(task)
+
+        whenever(desktopUserRepositories.current.isVisibleTask(task.taskId)).thenReturn(false)
+        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
+        desktopTaskChangeListener.onTaskClosing(task)
 
         verify(desktopUserRepositories.current, times(1)).removeClosingTask(task.taskId)
         verify(desktopUserRepositories.current, times(1)).removeTask(task.taskId)

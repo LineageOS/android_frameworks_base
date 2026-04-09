@@ -4212,9 +4212,12 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 return true;
             }
 
-            // If it's invisible and hasn't changed visibility, always return false since even if
-            // something changed, it wouldn't be a visible change.
-            if (currVisible == mVisible && !mVisible) return false;
+            // If it's invisible and hasn't changed visibility, return true only if it's an
+            // existence change. This would create a transition even if it is not be a visible
+            // change.
+            if (currVisible == mVisible && !mVisible) {
+                return Flags.transitInvisibleExistenceChangeV2() && mExistenceChanged;
+            }
             return currVisible != mVisible
                     || mKnownConfigChanges != 0
                     // if mWindowingMode is 0, this container wasn't attached at collect time, so
@@ -4245,7 +4248,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 return TRANSIT_TO_FRONT;
             }
             final boolean nowVisible = wc.isVisibleRequested();
-            if (nowVisible == mVisible) {
+            if (nowVisible == mVisible && nowVisible) {
                 return TRANSIT_CHANGE;
             }
             if (mExistenceChanged) {
