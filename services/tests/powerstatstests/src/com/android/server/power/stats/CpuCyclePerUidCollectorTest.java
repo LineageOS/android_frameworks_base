@@ -125,9 +125,13 @@ public class CpuCyclePerUidCollectorTest {
         CpuCyclePowerStatsLayout layout =
                 new CpuCyclePowerStatsLayout(collector.getPowerStatsDescriptor());
         // Mock voltage is 10 Volt.
-        assertThat(layout.getUidCpuEnergy(mCollectedStats.uidStats.get(UID_1))).isEqualTo(150);
-        assertThat(layout.getUidCpuEnergy(mCollectedStats.uidStats.get(UID_2))).isEqualTo(250);
-        assertThat(layout.getDeviceCpuEnergy(mCollectedStats.stats)).isEqualTo(400);
+        // Energy values are scaled by 1/VOLTAGE_REGULATOR_EFFICIENCY efficiency factor:
+        assertThat(layout.getUidCpuEnergy(mCollectedStats.uidStats.get(UID_1)))
+                .isEqualTo((long) (150 / CpuCyclePerUidCollector.VOLTAGE_REGULATOR_EFFICIENCY));
+        assertThat(layout.getUidCpuEnergy(mCollectedStats.uidStats.get(UID_2)))
+                .isEqualTo((long) (250 / CpuCyclePerUidCollector.VOLTAGE_REGULATOR_EFFICIENCY));
+        assertThat(layout.getDeviceCpuEnergy(mCollectedStats.stats))
+                .isEqualTo((long) (400 / CpuCyclePerUidCollector.VOLTAGE_REGULATOR_EFFICIENCY));
     }
 
     @Test
