@@ -102,6 +102,11 @@ final class SessionLifecycle {
         mLifecycle.addCallback(callbackExecutor, localCallback);
     }
 
+    /** Adds a consumer that should be notified for state changes. */
+    void addStateConsumer(@NonNull Consumer<LifecycleState> stateConsumer) {
+        mLifecycle.addStateConsumer(mCallbackExecutor, stateConsumer);
+    }
+
     /**
      * Atomically updates the session lifecycle by modifying the config via the provided update
      * function, and fires all of the callbacks for the new state.

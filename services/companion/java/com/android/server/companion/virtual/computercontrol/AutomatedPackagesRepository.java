@@ -17,13 +17,17 @@
 package com.android.server.companion.virtual.computercontrol;
 
 import static android.companion.virtual.computercontrol.ComputerControlSession.EXTRA_AUTOMATING_PACKAGE_NAME;
+import static android.companion.virtual.computercontrol.ComputerControlSession.EXTRA_IS_BLOCKED;
+import static android.companion.virtual.computercontrol.ComputerControlSession.EXTRA_PREVIEW_INTENT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.RESULT_STOP_AUTOMATION;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
+import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
@@ -46,6 +50,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** Keeps track of all packages running on computer control sessions and notifies listeners. */
 public final class AutomatedPackagesRepository {
@@ -62,6 +67,7 @@ public final class AutomatedPackagesRepository {
             AUTOMATED_APP_LAUNCH_WARNING_PACKAGE + ".AutomatedAppLaunchWarningActivity");
 
     private final Handler mHandler;
+    private final Function<Integer, PendingIntent> mPreviewIntentProvider;
 
     private final Object mLock = new Object();
 
@@ -84,8 +90,17 @@ public final class AutomatedPackagesRepository {
     @GuardedBy("mLock")
     private final SparseArray<String> mDeviceOwnerPackageNames = new SparseArray<>();
 
-    public AutomatedPackagesRepository(Handler handler) {
+    // Mapping of deviceId to the current lifecycle state of that automation session.
+    // The session is closed if the deviceId is not present.
+    @GuardedBy("mLock")
+    private final SparseArray<LifecycleState> mSessionStates = new SparseArray<>();
+
+    public AutomatedPackagesRepository(Handler handler,
+            Consumer<ComputerControlSessionProcessor.SessionLifecycleListener> registerListener,
+            Function<Integer, PendingIntent> previewIntentProvider) {
         mHandler = handler;
+        mPreviewIntentProvider = previewIntentProvider;
+        registerListener.accept(this::onSessionStateChanged);
     }
 
     /** Watchdog monitor for deadlocks. */
@@ -149,6 +164,7 @@ public final class AutomatedPackagesRepository {
                 final int deviceId = mDevicePackages.keyAt(i);
                 final var resultReceiver = new StopAutomationResultReceiver(
                         deviceId, deviceOwner, () -> closeVirtualDevice.accept(deviceId));
+                final PendingIntent previewIntent = mPreviewIntentProvider.apply(deviceId);
 
                 Slog.d(TAG, "Creating AutomatedAppLaunchWarningIntent for " + packageName);
                 return new Intent()
@@ -157,6 +173,9 @@ public final class AutomatedPackagesRepository {
                         .putExtra(Intent.EXTRA_USER_ID, userId)
                         .putExtra(EXTRA_AUTOMATING_PACKAGE_NAME, deviceOwner)
                         .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver.prepareForIpc())
+                        .putExtra(EXTRA_IS_BLOCKED,
+                                mSessionStates.get(deviceId) instanceof LifecycleState.Blocked)
+                        .putExtra(EXTRA_PREVIEW_INTENT, previewIntent)
                         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
             }
@@ -293,6 +312,16 @@ public final class AutomatedPackagesRepository {
                 });
             }
         });
+    }
+
+    private void onSessionStateChanged(int deviceId, @NonNull LifecycleState state) {
+        synchronized (mLock) {
+            if (state instanceof LifecycleState.Closed) {
+                mSessionStates.remove(deviceId);
+            } else {
+                mSessionStates.put(deviceId, state);
+            }
+        }
     }
 
     private final class StopAutomationResultReceiver extends ResultReceiver {

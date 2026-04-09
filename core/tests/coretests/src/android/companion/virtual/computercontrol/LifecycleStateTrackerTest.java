@@ -20,6 +20,7 @@ import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -34,6 +35,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 @RunWith(AndroidJUnit4.class)
 public class LifecycleStateTrackerTest {
@@ -42,6 +44,8 @@ public class LifecycleStateTrackerTest {
     private ComputerControlSession.LifecycleCallback mMockCallback;
     @Mock
     private Executor mExecutor;
+    @Mock
+    private Consumer<LifecycleState> mMockConsumer;
 
     private LifecycleStateTracker mLifecycle;
     private AutoCloseable mMockitoSession;
@@ -152,5 +156,24 @@ public class LifecycleStateTrackerTest {
         assertThrows(IllegalStateException.class,
                 () -> mLifecycle.onBlocked(ComputerControlSession.BLOCK_REASON_SECURE_CONTENT,
                         "test.package"));
+    }
+
+    @Test
+    public void addStateConsumer_notifiesInitialState() {
+        mLifecycle.onActive();
+
+        mLifecycle.addStateConsumer(mExecutor, mMockConsumer);
+
+        verify(mMockConsumer).accept(any(LifecycleState.Active.class));
+    }
+
+    @Test
+    public void addStateConsumer_notifiesFutureState() {
+        mLifecycle.addStateConsumer(mExecutor, mMockConsumer);
+        verify(mMockConsumer, never()).accept(any());
+
+        mLifecycle.onActive();
+
+        verify(mMockConsumer).accept(any(LifecycleState.Active.class));
     }
 }

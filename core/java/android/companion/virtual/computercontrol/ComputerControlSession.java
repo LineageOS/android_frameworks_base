@@ -95,6 +95,14 @@ public final class ComputerControlSession implements AutoCloseable {
             "android.companion.virtual.computercontrol.extra.AUTOMATING_PACKAGE_NAME";
 
     /** @hide */
+    public static final String EXTRA_IS_BLOCKED =
+            "android.companion.virtual.computercontrol.extra.IS_BLOCKED";
+
+    /** @hide */
+    public static final String EXTRA_PREVIEW_INTENT =
+            "android.companion.virtual.computercontrol.extra.PREVIEW_INTENT";
+
+    /** @hide */
     public static final int RESULT_STOP_AUTOMATION = Activity.RESULT_FIRST_USER;
 
     /**

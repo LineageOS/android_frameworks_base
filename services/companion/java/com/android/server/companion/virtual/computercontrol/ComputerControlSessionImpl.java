@@ -293,10 +293,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @GuardedBy("mNotificationLock")
     @Nullable
     private NotificationInfo mNotificationInfo = null;
-    private final Object mPreviewIntentLock = new Object();
-    @GuardedBy("mPreviewIntentLock")
     @Nullable
-    private PendingIntent mPreviewIntent = null;
+    private volatile PendingIntent mPreviewIntent = null;
 
     @GuardedBy("mInteractiveMirrors")
     // A list of active interactive mirrors. The presence of mirrors indicates foreground
@@ -637,6 +635,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return mVirtualDeviceId;
     }
 
+    @Nullable
+    PendingIntent getPreviewIntent() {
+        return mPreviewIntent;
+    }
+
+    /** Adds a consumer that should be notified for state changes. */
+    public void addLifecycleStateConsumer(@NonNull Consumer<LifecycleState> stateConsumer) {
+        mLifecycle.addStateConsumer(stateConsumer);
+    }
+
     @NonNull
     String getName() {
         return mRequest.name();
@@ -645,6 +653,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @NonNull
     String getOwnerPackageName() {
         return mRequest.ownerPackageName();
+    }
+
+    int getOwnerUid() {
+        return mRequest.ownerUid();
     }
 
     boolean isAutomatingPackage(@NonNull String packageName) {
@@ -678,7 +690,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         synchronized (mAllowlistedPackages) { /* no-op */ }
         synchronized (mAllowedTaskIds) { /* no-op */ }
         synchronized (mNotificationLock) { /* no-op */ }
-        synchronized (mPreviewIntentLock) { /* no-op */ }
         synchronized (mWindowDrawLock) { /* no-op */ }
         synchronized (mInputInteractionLock) { /* no-op */ }
         synchronized (mInteractiveMirrors) {
@@ -1131,9 +1142,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void setPreviewIntent(@Nullable PendingIntent previewIntent) {
-        synchronized (mPreviewIntentLock) {
-            mPreviewIntent = previewIntent;
-        }
+        mPreviewIntent = previewIntent;
     }
 
     @Override

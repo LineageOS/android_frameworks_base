@@ -223,7 +223,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                                                 token, attributionSource, params,
                                                 VirtualDevice.DEVICE_PROFILE_COMPUTER_CONTROL)));
         mComputerControlConsentManager = new ComputerControlConsentManagerImpl();
-        mAutomatedPackagesRepository = new AutomatedPackagesRepository(mHandler);
+        mAutomatedPackagesRepository = new AutomatedPackagesRepository(mHandler,
+                mComputerControlSessionProcessor::addSessionStateListener,
+                mComputerControlSessionProcessor::getPreviewIntent);
         Watchdog.getInstance().addMonitor(this);
     }
 
