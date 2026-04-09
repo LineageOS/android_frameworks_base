@@ -80,12 +80,12 @@ class PermissionListAdapter extends RecyclerView.Adapter<PermissionListAdapter.V
             holder.itemView.setClickable(true);
             holder.itemView.setFocusable(true);
             boolean isExpanded = mExpandedPositions.get(position);
-            // Set listener for keyboard event.
-            holder.itemView.setOnKeyListener((view, keyCode, event) -> {
-                if (event.getAction() == KeyEvent.ACTION_UP
+            // Handle Enter/Center DPAD keys
+            holder.itemView.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
                         && (keyCode == KeyEvent.KEYCODE_ENTER
-                                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER)) {
-                    view.performClick();
+                        || keyCode == KeyEvent.KEYCODE_DPAD_CENTER)) {
+                    v.callOnClick();
                     return true;
                 }
                 return false;
