@@ -16,6 +16,7 @@
 
 package com.android.systemui.decor.dagger
 
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import dagger.Binds
 import dagger.Module
 
@@ -33,4 +34,10 @@ interface PerDisplaySystemDecorationsReferenceModule {
     fun subcomponentFactory(
         factory: ReferenceSystemDecorationsSubcomponent.Factory
     ): SystemDecorationsSubcomponent.Factory
+
+    @Binds
+    @DisplayAware
+    fun referenceSystemDecorationsSubcomponentRepository(
+        impl: ReferenceSystemDecorationsSubcomponentRepositoryImpl
+    ): ReferenceSystemDecorationsSubcomponentRepository
 }

@@ -25,6 +25,9 @@ import com.android.app.displaylib.fakes.FakePerDisplayRepository
 import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.configurationState
+import com.android.systemui.decor.dagger.ReferenceSystemDecorationsSubcomponentRepository
+import com.android.systemui.decor.dagger.SystemDecorationsSubcomponentRepository
+import com.android.systemui.decor.dagger.systemDecorationsSubcomponentRepository
 import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
@@ -131,6 +134,9 @@ fun Kosmos.createFakeDisplaySubcomponent(
     statusBarLongPressGestureDetector: () -> StatusBarLongPressGestureDetector = {
         this.statusBarLongPressGestureDetector
     },
+    systemDecorationsSubcomponentRepo: () -> ReferenceSystemDecorationsSubcomponentRepository = {
+        this.systemDecorationsSubcomponentRepository
+    },
 ): ReferenceSysUIDisplaySubcomponent {
     return object : ReferenceSysUIDisplaySubcomponent {
         override val displayCoroutineScope: CoroutineScope
@@ -215,6 +221,13 @@ fun Kosmos.createFakeDisplaySubcomponent(
 
         override val statusBarWindowStateRepository: StatusBarWindowStatePerDisplayRepository
             get() = statusBarWindowStateRepository()
+
+        override val referenceSystemDecorationsSubcomponentRepository:
+            ReferenceSystemDecorationsSubcomponentRepository
+            get() = systemDecorationsSubcomponentRepo()
+
+        override val systemDecorationsSubcomponentRepo: SystemDecorationsSubcomponentRepository
+            get() = systemDecorationsSubcomponentRepo()
 
         override val avControlsChipInteractor: AvControlsChipInteractor
             get() = avControlsChipInteractor()

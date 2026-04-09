@@ -16,11 +16,29 @@
 
 package com.android.systemui.decor.dagger
 
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import dagger.Binds
 import dagger.Module
+import dagger.multibindings.IntoSet
 
 /**
  * Provides per display system decorations dependencies, including the
  * [SystemDecorationsSubcomponent].
  */
-@Module(subcomponents = [SystemDecorationsSubcomponent::class])
-interface PerDisplaySystemDecorationsModule
+@Module
+interface PerDisplaySystemDecorationsModule {
+
+    @Binds
+    @DisplayAware
+    fun systemDecorationsSubcomponentRepository(
+        impl: SystemDecorationsSubcomponentRepositoryImpl
+    ): SystemDecorationsSubcomponentRepository
+
+    @Binds
+    @IntoSet
+    @DisplayAware
+    fun systemDecorationsSubcomponentRepositoryAsLifecycleListener(
+        impl: SystemDecorationsSubcomponentRepositoryImpl
+    ): SystemUIDisplaySubcomponent.LifecycleListener
+}
