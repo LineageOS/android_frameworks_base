@@ -37,11 +37,11 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.compat.AndroidBuildClassifier;
 import com.android.internal.compat.CompatibilityChangeInfo;
-import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.compat.CompatibilityOverrideConfig;
 import com.android.internal.compat.CompatibilityOverridesByPackageConfig;
 import com.android.internal.compat.CompatibilityOverridesToRemoveByPackageConfig;
 import com.android.internal.compat.CompatibilityOverridesToRemoveConfig;
+import com.android.internal.compat.CompatibilityRules;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -61,6 +61,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 public class CompatConfigTest {
@@ -101,6 +105,49 @@ public class CompatConfigTest {
         ChangeIdStateCache.disable();
         when(mPackageManager.getApplicationInfo(anyString(), anyInt()))
                 .thenThrow(new NameNotFoundException());
+    }
+
+    @Test
+    public void testConcurrentAddAndRemoveOverride() throws Exception {
+        CompatConfig compatConfig = new CompatConfig(mBuildClassifier, mContext);
+        compatConfig.forceNonDebuggableFinalForTest(false);
+
+        CountDownLatch addOverrideStarted = new CountDownLatch(1);
+        CountDownLatch removeOverrideFinished = new CountDownLatch(1);
+
+        when(mPackageManager.getApplicationInfo(eq("com.app"), anyInt())).thenAnswer(invocation -> {
+            addOverrideStarted.countDown();
+            // Block until the other thread finishes removing the override.
+            // If the methods are synchronized, removePackageOverrides will block
+            // until this method returns, causing a timeout or deadlock.
+            removeOverrideFinished.await(5, TimeUnit.SECONDS);
+            return ApplicationInfoBuilder.create().build();
+        });
+
+        when(mPackageManager.getApplicationInfo(eq("com.other.app"), anyInt())).thenReturn(
+                ApplicationInfoBuilder.create().build());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        executor.execute(() -> {
+            compatConfig.addOverride(1234L, "com.app", true);
+        });
+
+        executor.execute(() -> {
+            try {
+                // Wait for the addOverride thread to start and reach getApplicationInfo
+                addOverrideStarted.await(5, TimeUnit.SECONDS);
+                compatConfig.removePackageOverrides("com.other.app");
+                removeOverrideFinished.countDown();
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+        });
+
+        executor.shutdown();
+        // The test will timeout here if the methods are synchronized on the same lock
+        boolean completed = executor.awaitTermination(3, TimeUnit.SECONDS);
+        assertThat(completed).isTrue();
     }
 
     @Test
