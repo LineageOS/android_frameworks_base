@@ -138,6 +138,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createHomeTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler.FULLSCREEN_ANIMATION_DURATION
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
@@ -319,7 +320,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var pipDisconnectHandler: PipDisplayDisconnectHandler
     @Mock private lateinit var pinnedLayerController: PinnedLayerController
     @Mock private lateinit var desktopTasksTransitionObserver: DesktopTasksTransitionObserver
-    @Mock private lateinit var desktopAnimationConfiguration: DesktopAnimationConfiguration
+    @Mock private lateinit var desktopAnimationConfiguration: DesktopModeAnimationConfig
 
     private lateinit var controller: DesktopTasksController
     private lateinit var shellInit: ShellInit
@@ -387,8 +388,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
                     UserInfo(DEFAULT_USER_WORK_PROFILE_ID, "default_work", FLAG_PROFILE),
                 )
             )
-        whenever(desktopAnimationConfiguration.toDesktopAnimationDurationMs)
-            .thenReturn(TO_DESKTOP_ANIM_DURATION)
+        whenever(desktopAnimationConfiguration.toDesktopDuration)
+            .thenReturn(TO_DESKTOP_ANIM_DURATION.toLong())
 
         userRepositories =
             DesktopUserRepositories(
