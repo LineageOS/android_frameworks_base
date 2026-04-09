@@ -43,6 +43,7 @@ object PinnedLayerUtils {
             .reparent(windowContainerToken, null, true)
             .apply { if (bounds != null) setBounds(windowContainerToken, bounds) }
             .setAlwaysOnTop(windowContainerToken, true)
+            .setTaskForceExcludedFromRecents(windowContainerToken, true)
             .setDisablePip(windowContainerToken, true)
     }
 
@@ -61,6 +62,7 @@ object PinnedLayerUtils {
     ): WindowContainerTransaction {
         return WindowContainerTransaction()
             .setAlwaysOnTop(windowContainerToken, /* alwaysOnTop= */ false)
+            .setTaskForceExcludedFromRecents(windowContainerToken, false)
             .apply {
                 if (isMinimizing) {
                     reorder(windowContainerToken, /* onTop= */ false)
@@ -85,6 +87,7 @@ object PinnedLayerUtils {
     ): WindowContainerTransaction {
         return WindowContainerTransaction()
             .setAlwaysOnTop(windowContainerToken, false)
+            .setTaskForceExcludedFromRecents(windowContainerToken, false)
             .setDisablePip(windowContainerToken, false)
     }
 }
