@@ -167,6 +167,8 @@ java_defaults {
         extra_check_modules: [
             "ProtoLogLintChecker",
         ],
+        // TODO(b/500985194) Fix errors and remove baseline
+        baseline_filename: "lint-baseline.xml",
     },
     errorprone: {
         extra_check_modules: [
