@@ -21,6 +21,7 @@ import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
@@ -101,7 +102,10 @@ public sealed interface HeadlineItemContent {
 
     public data class IconItem(val icon: Icon) : HeadlineItemContent
 
-    public data class ImageViewItem(val iconKey: String) : HeadlineItemContent
+    public data class ImageViewItem(
+        val iconKey: String,
+        val contentDescription: ContentDescription,
+    ) : HeadlineItemContent
 }
 
 sealed interface HeadlineItemKey {

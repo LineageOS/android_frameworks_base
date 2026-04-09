@@ -16,6 +16,9 @@
 
 package com.android.systemui.headline.ui.composable
 
+import android.annotation.IdRes
+import android.content.res.ColorStateList
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -49,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.onPlaced
@@ -57,6 +61,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -423,10 +429,12 @@ private fun ContentScope.HeadlineItemContents(
         contents.forEachIndexed { i, content ->
             when (content) {
                 is HeadlineItemContent.IconItem -> {
-                    Icon(content.icon, Modifier.size(22.dp))
+                    Icon(content.icon, Modifier.size(IconSize))
                 }
                 is HeadlineItemContent.ImageViewItem -> {
-                    StatusBarIcon { iconViewStore(content.iconKey) }
+                    StatusBarIcon(content.contentDescription.load()) {
+                        iconViewStore(content.iconKey)
+                    }
                 }
                 is HeadlineItemContent.TextBasedContent -> {
                     TextBasedHeadlineItem(
@@ -531,16 +539,33 @@ private fun HeadlineText(
 }
 
 @Composable
-private fun StatusBarIcon(modifier: Modifier = Modifier, iconFactory: () -> ImageView?) {
+private fun StatusBarIcon(
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    iconFactory: () -> ImageView?,
+) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val iconSizePx = with(density) { IconSize.roundToPx() }
+    val colorTintList = ColorStateList.valueOf(LocalContentColor.current.toArgb())
     AndroidView(
-        modifier = modifier,
+        modifier =
+            modifier.semantics {
+                if (contentDescription != null) {
+                    this.contentDescription = contentDescription
+                }
+            },
         factory = { _ ->
             // Use a wrapper frame layout so that we still return a view even if the icon is null
             val wrapperFrameLayout = FrameLayout(context)
 
             val icon = iconFactory.invoke()
             if (icon != null) {
+                icon.apply {
+                    id = StatusBarIconViewId
+                    layoutParams = ViewGroup.LayoutParams(iconSizePx, iconSizePx)
+                }
+
                 // If needed, remove the icon from its old parent (views can only be attached
                 // to 1 parent at a time)
                 (icon.parent as? ViewGroup)?.apply {
@@ -551,6 +576,11 @@ private fun StatusBarIcon(modifier: Modifier = Modifier, iconFactory: () -> Imag
             }
 
             wrapperFrameLayout
+        },
+        update = { frameLayout ->
+            frameLayout.findViewById<ImageView>(StatusBarIconViewId)?.apply {
+                this.imageTintList = colorTintList
+            }
         },
     )
 }
@@ -595,6 +625,8 @@ private fun Modifier.noResizeContentDuringTransitions(
 }
 
 private val HeadlineHeight: Dp = 36.dp
+private val IconSize: Dp = 20.dp
 private val DotIndicatorSize = 8.dp
 private val DotIndicatorOffset = DotIndicatorSize * 1.5f
 private val GoneSceneSize = 30.dp
+@IdRes private val StatusBarIconViewId = View.generateViewId()

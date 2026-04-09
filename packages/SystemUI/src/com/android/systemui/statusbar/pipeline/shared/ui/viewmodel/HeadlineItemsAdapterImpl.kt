@@ -83,7 +83,7 @@ constructor(
                 }
 
                 is ChipIcon.StatusBarNotificationIcon -> {
-                    HeadlineItemContent.ImageViewItem(notificationKey)
+                    HeadlineItemContent.ImageViewItem(notificationKey, contentDescription)
                 }
             }
         }
