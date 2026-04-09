@@ -107,7 +107,7 @@ constructor(
                         DialogType.TUTORIAL -> {
                             TopRowKeyTutorialDialogContent(
                                 onAddFeaturesClick = viewModel::showEditDialog,
-                                onCancelClick = viewModel::dismissDialog,
+                                onCancelClick = ::dismissDialog,
                             )
                         }
                         DialogType.EDIT_TARGETS -> {
@@ -147,14 +147,14 @@ constructor(
                                 targets = assignedTargets,
                                 showEditButton = isEditButtonVisible,
                                 onEditClick = viewModel::showEditDialog,
-                                onDoneClick = viewModel::dismissDialog,
+                                onDoneClick = ::dismissDialog,
                                 onTargetClick = { target ->
                                     viewModel.performAccessibilityShortcut(
                                         displayId,
                                         shortcutType,
                                         target.targetName,
                                     )
-                                    viewModel.dismissDialog()
+                                    dismissDialog()
                                 },
                             )
                         }
@@ -165,7 +165,7 @@ constructor(
                                     }
                                     .collectAsStateWithLifecycle(emptyList())
                             QuickAccessDialogContent(
-                                onDoneClick = { viewModel.dismissDialog() },
+                                onDoneClick = ::dismissDialog,
                                 onTargetClick = { target ->
                                     if (!viewModel.showWarningDialogIfNeeded(target)) {
                                         viewModel.performAccessibilityShortcut(
@@ -173,7 +173,7 @@ constructor(
                                             shortcutType,
                                             target.targetName,
                                         )
-                                        viewModel.dismissDialog()
+                                        dismissDialog()
                                     }
                                 },
                                 targets = allTargets,
@@ -196,16 +196,20 @@ constructor(
                                         }
                                     }
                                 },
-                                onDoneClick = { viewModel.dismissDialog() },
+                                onDoneClick = ::dismissDialog,
                             )
                         }
                         else -> {}
                     }
                 }
                 .apply {
-                    setOnDismissListener { viewModel.dismissDialog() }
+                    setOnDismissListener { dismissDialog() }
                     show()
                 }
+    }
+
+    private fun dismissDialog() {
+        with(applicationScope) { launchTraced { viewModel.dismissDialog() } }
     }
 
     private fun showWarningDialog(target: AccessibilityTargetModel) {

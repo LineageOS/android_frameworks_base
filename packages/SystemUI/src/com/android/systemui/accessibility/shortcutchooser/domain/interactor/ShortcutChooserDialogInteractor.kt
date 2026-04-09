@@ -136,6 +136,19 @@ constructor(
             ?.toSet()
             ?.let { repository.enableShortcutsForTargets(true, shortcutType, it) }
 
+    /**
+     * Disables (unassigns) shortcuts for all targets on the [shortcutType].
+     *
+     * @param shortcutType The shortcut type.
+     */
+    fun disableAllShortcutTargetsForType(@UserShortcutType shortcutType: Int) =
+        repository
+            .getSelectedAccessibilityTargetsInfo(shortcutType)
+            .takeIf { it.isNotEmpty() }
+            ?.map { it.targetName }
+            ?.toSet()
+            ?.let { repository.enableShortcutsForTargets(false, shortcutType, it) }
+
     fun performAccessibilityShortcut(
         displayId: Int,
         @UserShortcutType shortcutType: Int,
