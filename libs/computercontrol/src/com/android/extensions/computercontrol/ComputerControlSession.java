@@ -60,7 +60,9 @@ import java.util.concurrent.Executor;
  * the Android device.
  *
  * <p>Applications can be launched in the computer control session and can then be controlled by
- * injecting input events into the session.</p>
+ * injecting input events into the session using one of the session's interaction APIs, such as
+ * {@link #tap}. Interactions are all generally asynchronous in nature, and should be called
+ * serially, as concurrent interactions is not supported.</p>
  *
  * <p>When the session is no longer used it should be closed by calling {@link #close()} to clean up
  * resources and reduce the system-wide impact computer control sessions can have.</p>
@@ -535,7 +537,7 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>To avoid misinterpreting the swipe as a fling, the individual touches are throttled, so
      * the entire action will take ~500ms. However, this is done in the background and this method
-     * returns immediately. Any ongoing swipe will be canceled if a new swipe is requested.</p>
+     * returns immediately.</p>
      *
      * @deprecated Instead, use
      * {@link #swipe(int, int, int, int, CancellationSignal, Executor, OutcomeReceiver)}

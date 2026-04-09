@@ -245,7 +245,7 @@ public final class ComputerControlSession implements AutoCloseable {
 
     /**
      * Reason indicating that the session became unstable due to an interaction performed by the
-     * caller, such as {@link #tap(int, int)}.
+     * caller, such as {@link #tap}.
      */
     public static final int UNSTABLE_REASON_CALLER_INTERACTION = 1;
 
@@ -706,7 +706,7 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>To avoid misinterpreting the swipe as a fling, the individual touches are throttled, so
      * the entire action will take ~500ms. However, this is done in the background and this method
-     * returns immediately. Any ongoing swipe will be canceled if a new swipe is requested.</p>
+     * returns immediately.</p>
      *
      * <p>The coordinates are in relative display space, e.g. (0.5, 0.5) is the center of the
      * display.</p>
@@ -1256,7 +1256,7 @@ public final class ComputerControlSession implements AutoCloseable {
          * <p>When the session is active, the following will apply:
          *
          * <ul>
-         *   <li>Interactions with the session (e.g. {@link #tap(int, int)}) are allowed.
+         *   <li>Interactions with the session (e.g. {@link #tap}) are allowed.
          *   <li>Taking screenshots of the content using {@link #getScreenshot()} is allowed.
          *   <li>Getting Accessibility windows for the session using
          *     {@link #getAccessibilityWindows()} is allowed.
