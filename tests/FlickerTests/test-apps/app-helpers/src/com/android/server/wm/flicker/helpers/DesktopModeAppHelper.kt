@@ -223,9 +223,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         when (trigger) {
             MaximizeDesktopAppTrigger.LAYOUT_MENU -> maximizeButton.click()
             MaximizeDesktopAppTrigger.DOUBLE_TAP_APP_HEADER -> {
-                caption.click()
-                Thread.sleep(50)
-                caption.click()
+                val motionEventHelper = MotionEventHelper(getInstrumentation(), TOUCH, displayId)
+                motionEventHelper.doubleClick(
+                    caption.visibleBounds.centerX(),
+                    caption.visibleBounds.centerY()
+                )
             }
 
             MaximizeDesktopAppTrigger.KEYBOARD_SHORTCUT -> {
