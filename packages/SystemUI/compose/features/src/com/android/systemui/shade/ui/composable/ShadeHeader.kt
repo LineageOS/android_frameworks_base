@@ -816,7 +816,11 @@ private fun ContentScope.StatusIcons(
             modifier = modifier,
         )
     } else {
-        val isTransitioning = layoutState.isTransitioningBetween(Scenes.Shade, Scenes.QuickSettings)
+        val isTransitioning: Boolean by remember {
+            derivedStateOf {
+                layoutState.isTransitioningBetween(Scenes.Shade, Scenes.QuickSettings)
+            }
+        }
 
         SystemStatusIconsLegacy(
             iconContainer = iconContainer,
