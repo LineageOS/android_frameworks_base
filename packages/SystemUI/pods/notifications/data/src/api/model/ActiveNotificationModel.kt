@@ -13,14 +13,13 @@
  *
  */
 
-package com.android.systemui.statusbar.notification.shared
+package com.android.systemui.notifications.data.model
 
 import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import com.android.internal.logging.InstanceId
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.notifications.stack.shared.PriorityBucket
-import com.android.systemui.statusbar.StatusBarIconView
 
 /**
  * Model for a top-level "entry" in the notification list, either an
@@ -81,7 +80,7 @@ data class ActiveNotificationModel(
     /** Icon to display in the status bar. */
     val statusBarIcon: Icon?,
     /** Icon to display in the status bar chip. */
-    val statusBarChipIconView: StatusBarIconView?,
+    val statusBarChipIconViewProxy: Any?,
     /** The notifying app's [packageName]'s uid. */
     val uid: Int,
     /** The notifying app's packageName. */

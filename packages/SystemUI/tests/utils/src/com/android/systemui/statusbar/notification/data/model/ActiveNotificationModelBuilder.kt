@@ -20,11 +20,11 @@ import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import com.android.internal.logging.InstanceId
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.CallType
+import com.android.systemui.notifications.data.model.NotifStyle
 import com.android.systemui.notifications.stack.shared.BUCKET_UNKNOWN
 import com.android.systemui.statusbar.StatusBarIconView
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.CallType
-import com.android.systemui.statusbar.notification.shared.NotifStyle
 
 /** Simple ActiveNotificationModel builder for use in tests. */
 fun activeNotificationModel(
@@ -71,7 +71,7 @@ fun activeNotificationModel(
         aodIcon = aodIcon,
         shelfIcon = shelfIcon,
         statusBarIcon = statusBarIcon,
-        statusBarChipIconView = statusBarChipIcon,
+        statusBarChipIconViewProxy = statusBarChipIcon,
         uid = uid,
         packageName = packageName,
         appName = appName,

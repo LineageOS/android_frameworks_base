@@ -16,11 +16,13 @@
 
 package com.android.systemui.statusbar.notification.data.repository
 
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.ActivePipelineEntryModel
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
+import com.android.systemui.notifications.data.repository.get
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.shared.ActiveBundleModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.ActivePipelineEntryModel
 
 /**
  * Make the repository hold [count] active notifications for testing. The keys of the notifications
@@ -28,7 +30,7 @@ import com.android.systemui.statusbar.notification.shared.ActivePipelineEntryMod
  */
 fun ActiveNotificationListRepository.setActiveNotifs(count: Int) {
     this.activeNotifications.value =
-        ActiveNotificationsStore.Builder()
+        ActiveNotificationsStoreImpl.Builder()
             .apply {
                 val rankingsMap = mutableMapOf<String, Int>()
                 repeat(count) { i ->
@@ -49,7 +51,7 @@ fun ActiveNotificationListRepository.setActiveNotifs(count: Int) {
 fun ActiveNotificationListRepository.addNotif(notif: ActiveNotificationModel) {
     val currentNotifications = this.activeNotifications.value.individuals
     this.activeNotifications.value =
-        ActiveNotificationsStore.Builder()
+        ActiveNotificationsStoreImpl.Builder()
             .apply {
                 addIndividualNotif(notif)
                 currentNotifications.forEach {
@@ -69,7 +71,7 @@ fun ActiveNotificationListRepository.addNotifs(notifs: List<ActiveNotificationMo
     val currentNotifications = this.activeNotifications.value.individuals
     val newKeys = notifs.map { it.key }
     this.activeNotifications.value =
-        ActiveNotificationsStore.Builder()
+        ActiveNotificationsStoreImpl.Builder()
             .apply {
                 notifs.forEach { addIndividualNotif(it) }
                 currentNotifications.forEach {
@@ -84,7 +86,7 @@ fun ActiveNotificationListRepository.addNotifs(notifs: List<ActiveNotificationMo
 fun ActiveNotificationListRepository.removeNotif(keyToRemove: String) {
     val currentNotifications = this.activeNotifications.value.individuals
     this.activeNotifications.value =
-        ActiveNotificationsStore.Builder()
+        ActiveNotificationsStoreImpl.Builder()
             .apply {
                 currentNotifications.forEach {
                     if (it.key != keyToRemove) {
@@ -98,4 +100,3 @@ fun ActiveNotificationListRepository.removeNotif(keyToRemove: String) {
 fun ActiveNotificationsStore.getPipelineModels(): List<ActivePipelineEntryModel> {
     return renderList.mapNotNull { key: ActiveNotificationsStore.Key -> get(key) }
 }
-

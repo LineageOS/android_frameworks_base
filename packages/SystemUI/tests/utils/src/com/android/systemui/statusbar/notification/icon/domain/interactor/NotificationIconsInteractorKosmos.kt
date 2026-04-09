@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.notification.icon.domain.interactor
 
-import android.content.applicationContext
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryBypassInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
@@ -49,6 +48,5 @@ val Kosmos.notificationIconsInteractor by Fixture {
         bubbles = bubblesOptional,
         aodPromotedNotificationInteractor = aodPromotedNotificationInteractor,
         keyguardViewStateRepository = notificationsKeyguardViewStateRepository,
-        appContext = applicationContext,
     )
 }

@@ -15,6 +15,10 @@
 
 package com.android.systemui.statusbar.notification.shared
 
+import com.android.systemui.notifications.data.model.ActiveBundleModel
+import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.ActivePipelineEntryModel
 import com.android.systemui.statusbar.notification.icon.domain.interactor.ActiveNotificationIconModel
 import com.google.common.truth.Correspondence
 

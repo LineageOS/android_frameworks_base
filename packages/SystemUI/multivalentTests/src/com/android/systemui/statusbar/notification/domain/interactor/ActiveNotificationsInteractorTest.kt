@@ -21,13 +21,13 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.statusbar.notification.data.model.NotifStats
+import com.android.systemui.notifications.data.model.CallType
+import com.android.systemui.notifications.data.model.NotifStats
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.shared.CallType
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.callPromotedContentBuilder
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -69,7 +69,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
                 )
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply { normalNotifs.forEach(::addIndividualNotif) }
                     .build()
 
@@ -82,7 +82,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
             val latest by collectLastValue(underTest.ongoingCallNotification)
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply {
                         addIndividualNotif(
                             activeNotificationModel(
@@ -102,7 +102,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
             val latest by collectLastValue(underTest.ongoingCallNotification)
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply {
                         addIndividualNotif(
                             activeNotificationModel(
@@ -129,7 +129,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
                 )
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply { addIndividualNotif(ongoingNotif) }
                     .build()
 
@@ -149,7 +149,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
                 )
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply { addIndividualNotif(ongoingNotif) }
                     .build()
 
@@ -175,7 +175,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
                 )
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply { addIndividualNotif(earlierOngoingNotif) }
                     .apply { addIndividualNotif(laterOngoingNotif) }
                     .build()
@@ -189,7 +189,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
             val latest by collectLastValue(underTest.promotedOngoingNotifications)
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply { activeNotificationModel(key = "notif1", promotedContent = null) }
                     .apply { activeNotificationModel(key = "notif2", promotedContent = null) }
                     .apply { activeNotificationModel(key = "notif3", promotedContent = null) }
@@ -217,7 +217,7 @@ class ActiveNotificationsInteractorTest : SysuiTestCase() {
                 )
 
             activeNotificationListRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
+                ActiveNotificationsStoreImpl.Builder()
                     .apply { addIndividualNotif(promoted1) }
                     .apply { addIndividualNotif(notPromoted2) }
                     .apply { addIndividualNotif(notPromoted3) }

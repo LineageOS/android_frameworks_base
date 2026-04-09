@@ -22,8 +22,8 @@ import android.util.IndentingPrintWriter
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.util.printSection
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
 import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
@@ -64,9 +64,11 @@ constructor(
 
     /** Determine if the given notification is the top ongoing notification. */
     fun isTopOngoingNotification(entry: NotificationEntry?): Boolean =
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) false
-        else
+        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) {
+            false
+        } else {
             entry != null && notificationListRepository.topOngoingNotificationKey.value == entry.key
+        }
 
     /** Set the entry that is identified as the top unseen notification. */
     fun setTopUnseenNotification(entry: NotificationEntry?) {
@@ -76,8 +78,11 @@ constructor(
 
     /** Determine if the given notification is the top unseen notification. */
     fun isTopUnseenNotification(entry: NotificationEntry?): Boolean =
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) false
-        else entry != null && notificationListRepository.topUnseenNotificationKey.value == entry.key
+        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) {
+            false
+        } else {
+            entry != null && notificationListRepository.topUnseenNotificationKey.value == entry.key
+        }
 
     fun dump(pw: IndentingPrintWriter) =
         with(pw) {
