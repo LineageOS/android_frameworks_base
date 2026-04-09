@@ -29,6 +29,7 @@ import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE
+import com.android.wm.shell.shared.R
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.google.common.truth.Truth.assertThat
@@ -55,16 +56,27 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
     private val interactionJankMonitor = mock<InteractionJankMonitor>()
     private val desktopTasksTransitionObserver = mock<DesktopTasksTransitionObserver>()
     private val onTaskResizeAnimationListener = mock<OnTaskResizeAnimationListener>()
-    private val transitionHandler =
-        ToggleResizeDesktopTaskTransitionHandler(
-            transitions,
-            transactionSupplier,
-            interactionJankMonitor,
-            Optional.of(desktopTasksTransitionObserver),
-        )
+
+    private lateinit var transitionHandler: ToggleResizeDesktopTaskTransitionHandler
 
     @Before
     fun setUp() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(
+                R.integer.desktop_mode_toggle_resize_duration_ms,
+                DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS,
+            )
+
+        transitionHandler =
+            ToggleResizeDesktopTaskTransitionHandler(
+                mContext,
+                transitions,
+                transactionSupplier,
+                interactionJankMonitor,
+                Optional.of(desktopTasksTransitionObserver),
+            )
+
         onTaskResizeAnimationListener.stub {
             on { onAnimationStart(any(), any(), any()) } doReturn true
             on { onBoundsChange(any(), any(), any()) } doReturn true
@@ -127,4 +139,8 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
             setMode(TRANSIT_CHANGE)
             setTaskInfo(TestRunningTaskInfoBuilder().build())
         }
+
+    companion object {
+        @JvmStatic private val DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS = 300
+    }
 }

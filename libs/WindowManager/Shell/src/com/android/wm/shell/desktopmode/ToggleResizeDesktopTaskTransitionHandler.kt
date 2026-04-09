@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode
 import android.animation.Animator
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
+import android.content.Context
 import android.graphics.Rect
 import android.os.IBinder
 import android.view.Choreographer
@@ -33,6 +34,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.R
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
@@ -41,6 +43,7 @@ import java.util.function.Supplier
 
 /** Handles the animation of quick resizing of desktop tasks. */
 class ToggleResizeDesktopTaskTransitionHandler(
+    private val context: Context,
     private val transitions: Transitions,
     private val transactionSupplier: Supplier<SurfaceControl.Transaction>,
     private val interactionJankMonitor: InteractionJankMonitor,
@@ -54,11 +57,16 @@ class ToggleResizeDesktopTaskTransitionHandler(
     private var initialBounds: Rect? = null
     private var callback: (() -> Unit)? = null
 
+    private val resizeDurationMs: Long =
+        context.resources.getInteger(R.integer.desktop_mode_toggle_resize_duration_ms).toLong()
+
     constructor(
+        context: Context,
         transitions: Transitions,
         interactionJankMonitor: InteractionJankMonitor,
         desktopTasksTransitionObserver: Optional<DesktopTasksTransitionObserver>,
     ) : this(
+        context,
         transitions,
         Supplier { SurfaceControl.Transaction() },
         interactionJankMonitor,
@@ -108,7 +116,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
         boundsAnimator?.cancel()
         boundsAnimator =
             ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds)
-                .setDuration(RESIZE_DURATION_MS)
+                .setDuration(resizeDurationMs)
                 .apply {
                     addListener(
                         onStart = {
@@ -199,7 +207,6 @@ class ToggleResizeDesktopTaskTransitionHandler(
     }
 
     companion object {
-        private const val RESIZE_DURATION_MS = 300L
         private const val TAG = "ToggleResizeDesktopTaskTransitionHandler"
     }
 }
