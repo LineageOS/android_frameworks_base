@@ -58,7 +58,10 @@ import org.mockito.MockitoAnnotations;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** Unit tests for {@link com.android.server.usb.UsbUserPermissionManager}. */
 @RunWith(AndroidJUnit4.class)
@@ -76,6 +79,7 @@ public class UsbUserPermissionManagerTest {
 
     private UsbDevice mUsbDevice;
     private UsbDeviceFingerprint mUsbDeviceFingerprint;
+    private UsbDeviceFingerprint mStaleFingerprint;
 
     private AutoCloseable mMocks;
 
@@ -104,12 +108,23 @@ public class UsbUserPermissionManagerTest {
         }
     }
 
-    void createEmptyFingerprint(UsbDevice device) {
+    // Create a fingerprint with a unique hash. Both device + hashcode must match for a fingerprint
+    // to be considered the same so use this to create multiple fingerprints for a single device.
+    UsbDeviceFingerprint createFingerprint(UsbDevice device, int hashCode, long lastSeen) {
         DeviceFilter df = new DeviceFilter(device);
+        byte[] hashBytes =
+                new byte[] {
+                    (byte) (hashCode >> 24),
+                    (byte) (hashCode >> 16),
+                    (byte) (hashCode >> 8),
+                    (byte) hashCode
+                };
+        UsbDeviceFingerprint.Hashcode descriptorHash =
+                UsbDeviceFingerprint.Hashcode.fromString(
+                        Base64.getEncoder().encodeToString(hashBytes));
         UsbDeviceFingerprint.Hashcode emptyHashcode =
                 UsbDeviceFingerprint.Hashcode.createEmptyHashcode();
-        mUsbDeviceFingerprint =
-                new UsbDeviceFingerprint(df, emptyHashcode, emptyHashcode, 0, false, 0);
+        return new UsbDeviceFingerprint(df, descriptorHash, emptyHashcode, 0, false, lastSeen);
     }
 
     private UsbDevice getDeviceCopy(String serialNumber) {
@@ -156,8 +171,12 @@ public class UsbUserPermissionManagerTest {
                             return null;
                         });
 
+        long now = System.currentTimeMillis() - 1;
+        long stale = now - UsbDeviceFingerprint.PERSIST_DURATION_WITH_SERIAL_MS;
+
         mUsbDevice = spy(getDeviceCopy(null));
-        createEmptyFingerprint(mUsbDevice);
+        mUsbDeviceFingerprint = createFingerprint(mUsbDevice, 12345, now);
+        mStaleFingerprint = createFingerprint(mUsbDevice, 23456, stale);
         mUsbAccessory = new UsbAccessory("man", "model", "desc", "1.0", "uri", "serial");
 
         // Create various packages in lists.
@@ -185,6 +204,12 @@ public class UsbUserPermissionManagerTest {
         TestData temporary = mTestData.get(TEMPORARY_PACKAGE);
         mPermissionManager.grantDevicePermissionInternal(
                 mUsbDevice, mUsbDeviceFingerprint, temporary.packageName, temporary.uid, false);
+    }
+
+    void grantStaleDevicePersisted() {
+        TestData persisted = mTestData.get(PERSISTED_PACKAGE);
+        mPermissionManager.grantDevicePermissionInternal(
+                mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid, true);
     }
 
     void grantAccessoryTemporaryInitial() {
@@ -291,9 +316,15 @@ public class UsbUserPermissionManagerTest {
     }
 
     @Test
-    public void testRemovePackage() {
+    public void testRemovePackage() throws Exception {
         grantAccessoryTemporaryInitial();
         grantDevicePersistedAndTemporaryInitial();
+
+        final CountDownLatch writeQueued = new CountDownLatch(1);
+        Runnable writeCallback = () -> {
+            writeQueued.countDown();
+        };
+        mPermissionManager.setWriteQueuedHandler(writeCallback);
 
         TestData temporary = mTestData.get(TEMPORARY_PACKAGE);
         mPermissionManager.removePackagePermissions(temporary.packageName, temporary.uid);
@@ -309,6 +340,10 @@ public class UsbUserPermissionManagerTest {
         assertFalse(
                 mPermissionManager.hasPermissionInternal(
                         mUsbDevice, mUsbDeviceFingerprint, persisted.packageName, persisted.uid));
+
+        // Removing persisted permissions should result in package being written to file.
+        // Give plenty of time in case IoThread takes a while to schedule.
+        assertTrue(writeQueued.await(5, TimeUnit.SECONDS));
     }
 
     @Test
@@ -373,5 +408,80 @@ public class UsbUserPermissionManagerTest {
         // Expect there not to be any duplicates and to match expected packages
         assertEquals(actualPackages.size(), actualPackagesList.size());
         assertEquals(actualPackages, expectedPackages);
+    }
+
+    @Test
+    public void testUsbDeviceAdded_updatesLastSeen() throws Exception {
+        grantStaleDevicePersisted();
+        TestData persisted = mTestData.get(PERSISTED_PACKAGE);
+
+        assertTrue(
+                mPermissionManager.hasPermissionInternal(
+                        mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid));
+
+        final CountDownLatch setAsActiveWriteQueued = new CountDownLatch(1);
+        Runnable writeCallback =
+                () -> {
+                    setAsActiveWriteQueued.countDown();
+                };
+        mPermissionManager.setWriteQueuedHandler(writeCallback);
+
+        // When a device is added, update when it was last seen so it won't be stale.
+        mPermissionManager.usbDeviceAdded(mUsbDevice, mStaleFingerprint);
+        assertTrue(
+                mPermissionManager.hasPermissionInternal(
+                        mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid));
+        // Make sure we wrote back to the file.
+        assertTrue(setAsActiveWriteQueued.await(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void testStaleFingerprintsRemoved_onSetAsActive() throws Exception {
+        grantStaleDevicePersisted();
+        TestData persisted = mTestData.get(PERSISTED_PACKAGE);
+
+        assertTrue(
+                mPermissionManager.hasPermissionInternal(
+                        mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid));
+
+        final CountDownLatch setAsActiveWriteQueued = new CountDownLatch(1);
+        Runnable writeCallback =
+                () -> {
+                    setAsActiveWriteQueued.countDown();
+                };
+        mPermissionManager.setWriteQueuedHandler(writeCallback);
+
+        // Clear all stale devices when set as active.
+        mPermissionManager.setAsActive();
+        assertFalse(
+                mPermissionManager.hasPermissionInternal(
+                        mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid));
+        // Make sure we wrote back to the file.
+        assertTrue(setAsActiveWriteQueued.await(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void testStaleFingerprintsRemoved_onUsbDeviceAdded() throws Exception {
+        grantStaleDevicePersisted();
+        TestData persisted = mTestData.get(PERSISTED_PACKAGE);
+
+        assertTrue(
+                mPermissionManager.hasPermissionInternal(
+                        mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid));
+
+        final CountDownLatch setAsActiveWriteQueued = new CountDownLatch(1);
+        Runnable writeCallback =
+                () -> {
+                    setAsActiveWriteQueued.countDown();
+                };
+        mPermissionManager.setWriteQueuedHandler(writeCallback);
+
+        // Clear all stale devices when a new USB device is seen.
+        mPermissionManager.usbDeviceAdded(mUsbDevice, mUsbDeviceFingerprint);
+        assertFalse(
+                mPermissionManager.hasPermissionInternal(
+                        mUsbDevice, mStaleFingerprint, persisted.packageName, persisted.uid));
+        // Make sure we wrote back to the file.
+        assertTrue(setAsActiveWriteQueued.await(5, TimeUnit.SECONDS));
     }
 }

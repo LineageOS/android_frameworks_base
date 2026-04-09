@@ -360,6 +360,11 @@ public class UsbService extends IUsbManager.Stub {
         synchronized (mLock) {
             mCurrentUserId = newUserId;
 
+            // Mark the permission instance for this user as active.
+            UsbUserPermissionManager permissions =
+                    mPermissionManager.getPermissionsForUser(newUserId);
+            permissions.setAsActive();
+
             // The following two modules need to know about the current profile group. If they need
             // to distinguish by profile of the user, the id has to be passed in the call to the
             // module.
@@ -367,6 +372,7 @@ public class UsbService extends IUsbManager.Stub {
                     mSettingsManager.getSettingsForProfileGroup(UserHandle.of(newUserId));
             if (mHostManager != null) {
                 mHostManager.setCurrentUserSettings(settings);
+                mHostManager.setCurrentUserPermissions(permissions);
             }
             if (mDeviceManager != null) {
                 mDeviceManager.setCurrentUser(newUserId, settings);

@@ -33,7 +33,6 @@ import android.hardware.SensorPrivacyManagerInternal;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
-import android.os.AsyncTask;
 import android.os.Binder;
 import android.os.Environment;
 import android.os.Process;
@@ -57,6 +56,7 @@ import com.android.internal.util.XmlUtils;
 import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.usb.flags.Flags;
 
@@ -144,11 +144,15 @@ class UsbUserPermissionManager {
     private static final String UID_ATTR = "uid";
 
     /**
-     * If a async task to persist the mPersistentDevicePermissionMap is currently scheduled.
+     * True if a task to persist the mPersistentDevicePermissionMap is currently scheduled.
      */
     @GuardedBy("mLock")
     private boolean mIsCopyPermissionsScheduled;
     private final SensorPrivacyManagerInternal mSensorPrivacyMgrInternal;
+
+    // Runnable for when writing permissions to disk is queued. Used for testing.
+    @GuardedBy("mLock")
+    private Runnable mWriteQueued = () -> {};
 
     UsbUserPermissionManager(
             @NonNull Context context,
@@ -187,7 +191,51 @@ class UsbUserPermissionManager {
     }
 
     /**
-     * Removes access permissions of all packages for the USB accessory.
+     * Set this instance as an active permission manager.
+     */
+    void setAsActive() {
+        if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()) {
+            synchronized (mLock) {
+                // Remove any stale fingerprints for the user when they are switched in.
+                if (removeStaleFingerprintsFromPersistedLocked()) {
+                    scheduleWritePermissionsLocked();
+                }
+            }
+        }
+    }
+
+    /**
+     * Usb device is ready for use by the system.
+     *
+     * @param device that was added
+     * @param fingerprint for added device (if one was generated).
+     */
+    void usbDeviceAdded(@NonNull UsbDevice device, UsbDeviceFingerprint fingerprint) {
+        if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()) {
+            synchronized (mLock) {
+                boolean writeToDisk = false;
+
+                // If we are storing permissions for a device, update last seen value.
+                int index = mPersistentDevicePermissionMap.indexOfKey(fingerprint);
+                if (index >= 0) {
+                    mPersistentDevicePermissionMap.keyAt(index).updateLastSeenToNow();
+                    writeToDisk = true;
+                }
+
+                // Remove any stale fingerprints when a new device is added.
+                if (removeStaleFingerprintsFromPersistedLocked()) {
+                    writeToDisk = true;
+                }
+
+                if (writeToDisk) {
+                    scheduleWritePermissionsLocked();
+                }
+            }
+        }
+    }
+
+    /**
+     * Removes temporary access permissions of all packages for the USB accessory.
      *
      * @param accessory to remove permissions for
      */
@@ -202,7 +250,7 @@ class UsbUserPermissionManager {
     }
 
     /**
-     * Removes access permissions of all packages for the USB device.
+     * Removes temporary access permissions of all packages for the USB device.
      *
      * @param device to remove permissions for
      */
@@ -216,6 +264,7 @@ class UsbUserPermissionManager {
         }
     }
 
+    @VisibleForTesting
     void removePackagePermissions(String packageName, int uid) {
         synchronized (mLock) {
             // Remove this package + uid pair from all permission maps
@@ -229,10 +278,16 @@ class UsbUserPermissionManager {
                     (k, v) -> {
                         v.remove(identifier);
                     });
-            mPersistentDevicePermissionMap.forEach(
-                    (k, v) -> {
-                        v.remove(identifier);
-                    });
+
+            boolean anyPersistentRemovals = false;
+            for (int i = 0; i < mPersistentDevicePermissionMap.size(); ++i) {
+                anyPersistentRemovals |=
+                        mPersistentDevicePermissionMap.valueAt(i).remove(identifier);
+            }
+
+            if (anyPersistentRemovals) {
+                scheduleWritePermissionsLocked();
+            }
         }
     }
 
@@ -608,6 +663,33 @@ class UsbUserPermissionManager {
         }
     }
 
+    // Remove stale fingerprints from the list of persisted device permissions. This does not write
+    // back the resulting devices to disk as it is also called to clear stale fingerprints on read.
+    //
+    // Only call this method while locked.
+    @GuardedBy("mLock")
+    private boolean removeStaleFingerprintsFromPersistedLocked() {
+        int size = mPersistentDevicePermissionMap.size();
+        ArrayList<UsbDeviceFingerprint> stale = new ArrayList<>();
+
+        for (int i = 0; i < size; ++i) {
+            UsbDeviceFingerprint fingerprint = mPersistentDevicePermissionMap.keyAt(i);
+            if (fingerprint != null && fingerprint.isStale()) {
+                stale.add(fingerprint);
+            }
+        }
+
+        boolean removed = mPersistentDevicePermissionMap.removeAll(stale);
+
+        if (removed) {
+            if (DEBUG) {
+                Slog.d(TAG, TextUtils.formatSimple("Removed %d stale fingerprints.", stale.size()));
+            }
+        }
+
+        return removed;
+    }
+
     @GuardedBy("mLock")
     private void readPermissionsLocked() {
         mPersistentDevicePermissionMap.clear();
@@ -615,6 +697,7 @@ class UsbUserPermissionManager {
         try (FileInputStream in = mPermissionsFile.openRead()) {
             TypedXmlPullParser parser = Xml.resolvePullParser(in);
             readPermissions(parser, mPersistentDevicePermissionMap);
+            removeStaleFingerprintsFromPersistedLocked();
         } catch (FileNotFoundException e) {
             if (DEBUG) Slog.d(TAG, "usb permissions file not found");
         } catch (Exception e) {
@@ -646,6 +729,15 @@ class UsbUserPermissionManager {
         serializer.endDocument();
     }
 
+    // Tests should set this runnable to get a callback when the schedule write permissions code
+    // is queued and ready to write to disk.
+    @VisibleForTesting
+    void setWriteQueuedHandler(Runnable runnable) {
+        synchronized (mLock) {
+            mWriteQueued = runnable;
+        }
+    }
+
     @GuardedBy("mLock")
     private void scheduleWritePermissionsLocked() {
         if (mIsCopyPermissionsScheduled) {
@@ -653,54 +745,59 @@ class UsbUserPermissionManager {
         }
         mIsCopyPermissionsScheduled = true;
 
-        AsyncTask.execute(
-                () -> {
-                    int numDevices;
-                    UsbDeviceFingerprint[] devices;
-                    PackageAndUid[][] packageAndUidsForDevices;
+        IoThread.getHandler()
+                .post(
+                        () -> {
+                            int numDevices;
+                            UsbDeviceFingerprint[] devices;
+                            PackageAndUid[][] packageAndUidsForDevices;
 
-                    synchronized (mLock) {
-                        // Copy the permission state so we can write outside of lock
-                        numDevices = mPersistentDevicePermissionMap.size();
-                        devices = new UsbDeviceFingerprint[numDevices];
-                        packageAndUidsForDevices = new PackageAndUid[numDevices][];
+                            synchronized (mLock) {
+                                // Copy the permission state so we can write outside of lock
+                                numDevices = mPersistentDevicePermissionMap.size();
+                                devices = new UsbDeviceFingerprint[numDevices];
+                                packageAndUidsForDevices = new PackageAndUid[numDevices][];
 
-                        for (int deviceIdx = 0; deviceIdx < numDevices; deviceIdx++) {
-                            devices[deviceIdx] =
-                                    new UsbDeviceFingerprint(
-                                            mPersistentDevicePermissionMap.keyAt(deviceIdx));
-                            ArraySet<PackageAndUid> permissions =
-                                    mPersistentDevicePermissionMap.valueAt(deviceIdx);
+                                for (int deviceIdx = 0; deviceIdx < numDevices; deviceIdx++) {
+                                    devices[deviceIdx] =
+                                            new UsbDeviceFingerprint(
+                                                    mPersistentDevicePermissionMap.keyAt(
+                                                            deviceIdx));
+                                    ArraySet<PackageAndUid> permissions =
+                                            mPersistentDevicePermissionMap.valueAt(deviceIdx);
 
-                            int numPermissions = permissions.size();
-                            int permissionIdx = 0;
-                            packageAndUidsForDevices[deviceIdx] = new PackageAndUid[numPermissions];
+                                    int numPermissions = permissions.size();
+                                    int permissionIdx = 0;
+                                    packageAndUidsForDevices[deviceIdx] =
+                                            new PackageAndUid[numPermissions];
 
-                            for (PackageAndUid item : permissions) {
-                                packageAndUidsForDevices[deviceIdx][permissionIdx] =
-                                        new PackageAndUid(item.packageName, item.uid);
-                                permissionIdx++;
+                                    for (PackageAndUid item : permissions) {
+                                        packageAndUidsForDevices[deviceIdx][permissionIdx] =
+                                                new PackageAndUid(item.packageName, item.uid);
+                                        permissionIdx++;
+                                    }
+                                }
+
+                                mIsCopyPermissionsScheduled = false;
+                                mWriteQueued.run();
                             }
-                        }
 
-                        mIsCopyPermissionsScheduled = false;
-                    }
-
-                    synchronized (mPermissionsFile) {
-                        FileOutputStream out = null;
-                        try {
-                            out = mPermissionsFile.startWrite();
-                            TypedXmlSerializer serializer = Xml.resolveSerializer(out);
-                            writeToSerializer(serializer, devices, packageAndUidsForDevices);
-                            mPermissionsFile.finishWrite(out);
-                        } catch (IOException e) {
-                            Slog.e(TAG, "Failed to write permissions", e);
-                            if (out != null) {
-                                mPermissionsFile.failWrite(out);
+                            synchronized (mPermissionsFile) {
+                                FileOutputStream out = null;
+                                try {
+                                    out = mPermissionsFile.startWrite();
+                                    TypedXmlSerializer serializer = Xml.resolveSerializer(out);
+                                    writeToSerializer(
+                                            serializer, devices, packageAndUidsForDevices);
+                                    mPermissionsFile.finishWrite(out);
+                                } catch (IOException e) {
+                                    Slog.e(TAG, "Failed to write permissions", e);
+                                    if (out != null) {
+                                        mPermissionsFile.failWrite(out);
+                                    }
+                                }
                             }
-                        }
-                    }
-                });
+                        });
     }
 
     /**
