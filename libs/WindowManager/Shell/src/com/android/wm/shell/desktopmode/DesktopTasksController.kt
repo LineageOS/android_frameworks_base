@@ -2883,7 +2883,6 @@ class DesktopTasksController(
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         cascadeWindow(
             context,
-            recentTasksController,
             repository,
             shellTaskOrganizer,
             bounds,
@@ -4694,7 +4693,6 @@ class DesktopTasksController(
         val bounds =
             decideDesktopTaskPlacementBounds(
                 context,
-                recentTasksController,
                 repository,
                 shellTaskOrganizer,
                 displayController,
@@ -5240,7 +5238,6 @@ class DesktopTasksController(
         if (!hasLayoutGravityApplied) {
             cascadeWindow(
                 context,
-                recentTasksController,
                 repository,
                 shellTaskOrganizer,
                 bounds,
