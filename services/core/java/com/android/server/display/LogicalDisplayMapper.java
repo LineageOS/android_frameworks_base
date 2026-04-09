@@ -1046,6 +1046,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             mUpdatedDisplayGroups.put(groupId, changeCount);
         }
 
+        // Send the multi-display listener updates, here the order of the events does not matter,
+        // since we have only single event whenever any change like addition/removal/update happens.
         sendDisplaysListenerUpdates();
 
         // Send the display and display group updates in order by message type. This is important
