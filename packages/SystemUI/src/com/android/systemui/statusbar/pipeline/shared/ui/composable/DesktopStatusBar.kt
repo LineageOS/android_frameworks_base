@@ -46,7 +46,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -94,7 +94,8 @@ object DesktopStatusBar {
 
         val ElementSpacing = 12.dp
         val ChipInternalSpacing = 6.dp
-        val ChipHeight = 24.dp
+
+        @Composable fun chipHeight(): Dp = dimensionResource(R.dimen.status_bar_chip_height)
     }
 }
 
@@ -268,8 +269,8 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
         ShadeHighlightChip(
             modifier =
                 modifier
-                    .height(DesktopStatusBar.Dimensions.ChipHeight)
-                    .widthIn(min = DesktopStatusBar.Dimensions.ChipHeight)
+                    .height(DesktopStatusBar.Dimensions.chipHeight())
+                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
                     .semantics { this.contentDescription = contentDescription }
                     .sysuiResTag("notificationIcons"),
             onClick = viewModel::onNotificationIconChipClicked,
@@ -356,7 +357,9 @@ private fun QuickSettingsChip(
 
         ShadeHighlightChip(
             modifier =
-                modifier.height(DesktopStatusBar.Dimensions.ChipHeight).sysuiResTag("statusIcons"),
+                modifier
+                    .height(DesktopStatusBar.Dimensions.chipHeight())
+                    .sysuiResTag("statusIcons"),
             onClick = viewModel::onQuickSettingsChipClicked,
             clickTargetModifier =
                 Modifier.fillMaxHeight()
@@ -417,10 +420,7 @@ private fun QuickSettingsChip(
                 )
             }
 
-            val batteryHeight =
-                with(LocalDensity.current) {
-                    BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
-                }
+            val batteryHeight = BatteryViewModel.getStatusBarBatteryHeight()
 
             val isDarkTheme = isSystemInDarkTheme()
             val batteryDarkProvider: IsAreaDark =
@@ -446,7 +446,7 @@ private fun SignOutButton(onSignOut: () -> Unit) {
     Button(
         onClick = onSignOut,
         contentPadding = PaddingValues(horizontal = DesktopStatusBar.Dimensions.ElementSpacing / 2),
-        modifier = Modifier.heightIn(min = DesktopStatusBar.Dimensions.ChipHeight),
+        modifier = Modifier.heightIn(min = DesktopStatusBar.Dimensions.chipHeight()),
     ) {
         Icon(
             icon =

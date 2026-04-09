@@ -25,8 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
@@ -44,10 +42,7 @@ fun BatteryWithEstimate(
     val viewModel =
         rememberViewModel(traceName = "BatteryWithEstimate") { viewModelFactory.create() }
 
-    val batteryHeight =
-        with(LocalDensity.current) {
-            BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
-        }
+    val batteryHeight = BatteryViewModel.getStatusBarBatteryHeight()
 
     Row(
         modifier = modifier,
@@ -66,7 +61,7 @@ fun BatteryWithEstimate(
                 Text(
                     text = it,
                     color = textColor,
-                    style = BatteryViewModel.getStatusBarBatteryTextStyle(LocalContext.current),
+                    style = BatteryViewModel.getStatusBarBatteryTextStyle(),
                     maxLines = 1,
                     modifier = Modifier.basicMarquee(iterations = 1),
                 )
