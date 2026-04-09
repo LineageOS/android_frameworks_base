@@ -18,6 +18,7 @@ package com.android.systemui.keyguard.domain.interactor
 
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -26,6 +27,7 @@ import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
 import com.android.systemui.keyguard.shared.model.BiometricUnlockModel
+import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.KeyguardState.Companion.deviceIsAsleepInState
 import com.android.systemui.keyguard.shared.model.KeyguardState.Companion.deviceIsAwakeInState
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
@@ -40,7 +42,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
@@ -174,7 +178,7 @@ constructor(
 
     /** Clears the canIgnoreAuthAndReturnToGone value upon waking. */
     private fun listenForWakeToClearCanIgnoreAuth() {
-        scope.launch {
+        val ktfAwakeFlow =
             transitionInteractor
                 .isInTransitionWhere(
                     fromStatePredicate = {
@@ -190,16 +194,43 @@ constructor(
                         )
                     },
                 )
-                .collect {
-                    // This value is reset when the timeout alarm fires, but if the device is woken
-                    // back up before then, it needs to be reset here. The alarm is cancelled
-                    // immediately upon waking up, but since this value is used by keyguard
-                    // transition internals to decide whether we can transition to GONE, wait until
-                    // that decision is made before resetting it.
-                    Log.d(TAG, "can not ignore auth and return to gone - because of waking")
-                    repository.setCanIgnoreAuthAndReturnToGone(false)
-                }
+                .filter { it }
+                .map { "Keyguard transition" }
+
+        // When Scene Container is enabled, transitions between scenes that both
+        // map to KeyguardState.UNDEFINED (like Dream to Occluded) do not
+        // trigger KTF transitions. We need to observe scene transitions directly
+        // to ensure state is cleared correctly.
+        val sceneAwakeFlow =
+            if (SceneContainerFlag.isEnabled) {
+                sceneInteractor
+                    .get()
+                    .transitionStateFlow
+                    .filterIsInstance<ObservableTransitionState.Transition>()
+                    .filter { isWakingUpFromScene(it) }
+                    .map { "Scene transition from ${it.fromContent} to ${it.toContent}" }
+            } else {
+                emptyFlow()
+            }
+
+        scope.launch {
+            merge(ktfAwakeFlow, sceneAwakeFlow).collect { reason ->
+                // This value is reset when the timeout alarm fires, but if the device is woken
+                // back up before then, it needs to be reset here. The alarm is cancelled
+                // immediately upon waking up, but since this value is used by keyguard
+                // transition internals to decide whether we can transition to GONE, wait until
+                // that decision is made before resetting it.
+                Log.d(TAG, "can not ignore auth and return to gone - because of $reason")
+                repository.setCanIgnoreAuthAndReturnToGone(false)
+            }
         }
+    }
+
+    private fun isWakingUpFromScene(transition: ObservableTransitionState.Transition): Boolean {
+        return transition.fromContent != Scenes.Lockscreen &&
+            transition.toContent != Scenes.Lockscreen &&
+            deviceIsAsleepInState(KeyguardState.UNDEFINED, transition.fromContent) &&
+            deviceIsAwakeInState(KeyguardState.UNDEFINED, transition.toContent)
     }
 
     private fun currentScene() = sceneInteractor.get().currentScene.value

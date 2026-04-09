@@ -45,6 +45,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.se
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.setSceneTransition
+import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.Scenes.Gone
@@ -56,6 +57,7 @@ import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -377,6 +379,37 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
 
             fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             assertThat(isDeviceProvisioned).isTrue()
+            assertThat(canWakeDirectlyToGone).isFalse()
+        }
+
+    @Test
+    fun canWakeDirectlyToGone_clearedWhenWakingFromDream() =
+        kosmos.runTest {
+            val canWakeDirectlyToGone by collectLastValue(underTest.canWakeDirectlyToGone)
+
+            kosmos.setTransition(sceneTransition = ObservableTransitionState.Idle(Scenes.Dream))
+            runCurrent()
+
+            // Lock now while dreaming
+            repository.setCanIgnoreAuthAndReturnToGone(true)
+            runCurrent()
+            assertThat(canWakeDirectlyToGone).isTrue()
+
+            // DREAM -> OCCLUDED. Both map to UNDEFINED in KTF.
+            kosmos.setTransition(
+                sceneTransition =
+                    ObservableTransitionState.Transition(
+                        fromScene = Scenes.Dream,
+                        toScene = Scenes.Occluded,
+                        currentScene = flowOf(Scenes.Occluded),
+                        progress = flowOf(0f),
+                        isInitiatedByUserInput = false,
+                        isUserInputOngoing = flowOf(false),
+                    )
+            )
+            runCurrent()
+
+            // The flag should be cleared because we're waking from Dream.
             assertThat(canWakeDirectlyToGone).isFalse()
         }
 }
