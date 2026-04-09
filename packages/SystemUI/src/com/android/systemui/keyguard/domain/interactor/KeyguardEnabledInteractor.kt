@@ -29,6 +29,7 @@ import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.withContext
 
 /**
@@ -84,6 +86,7 @@ constructor(
     authenticationInteractor: AuthenticationInteractor,
     keyguardServiceShowLockscreenInteractor: KeyguardServiceShowLockscreenInteractor,
     private val sceneInteractor: Lazy<SceneInteractor>,
+    private val powerInteractor: PowerInteractor,
 ) : CoreStartable {
 
     /**
@@ -152,6 +155,17 @@ constructor(
                         transitionInfo.to != KeyguardState.GONE && !inLockdown
                     }
                 },
+            // keyguardTimeout events are not sent in this case. Listen directly to isAsleep events
+            // while keyguard is disabled to determine if keyguard needs to show again
+            powerInteractor.isAsleep.transform { isAsleep ->
+                if (
+                    isAsleep &&
+                        !isKeyguardEnabled.value &&
+                        authenticationInteractor.authenticationMethod.value.isSecure
+                ) {
+                    emit(true)
+                }
+            },
             // If we change to an insecure auth method, any pending re-show should be cleared.
             authenticationInteractor.authenticationMethod
                 .map { it.isSecure }

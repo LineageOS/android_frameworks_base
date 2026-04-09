@@ -1143,7 +1143,13 @@ constructor(
                         // forcing the lockscreen scene as this would result in the lockscreen
                         // displaying over the occluding activity.
                         if (!isOccludedOrDreaming) {
-                            switchToScene(Scenes.Lockscreen, "Not dreaming/occluded, and $reason")
+                            // If keyguard was re-enabled, show instantly for security purposes
+                            switchToScene(
+                                Scenes.Lockscreen,
+                                "Not dreaming/occluded, and $reason",
+                                instantlySnapScenes =
+                                    (reason == ShowWhileAwakeReason.KEYGUARD_REENABLED),
+                            )
                         }
                     }
                 }
