@@ -369,6 +369,53 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         verify(finishCallback).onTransitionFinished(null)
     }
 
+    @Test
+    fun startAnimation_unpeeking_usesStoredPeekedBoundsAsStart() {
+        val taskId = 1
+        val taskInfo = createDesktopTask(taskId)
+        val incorrectStartBounds = Rect(200, 200, 400, 400)
+        val storedPeekedBounds = Rect(800, 0, 1000, 200)
+        val endBounds = Rect(100, 100, 300, 300)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(taskId)).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.getPeekedBoundsForTask(taskId))
+            .thenReturn(storedPeekedBounds)
+        val change = createChange(taskInfo, incorrectStartBounds, endBounds)
+        val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(change).build()
+        val startTransaction = mockTransaction()
+        val finishTransaction = mockTransaction()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
+
+        peekTransitionHandler.startAnimation(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            mock(),
+        )
+
+        verify(startTransaction)
+            .setPosition(
+                eq(change.leash),
+                eq(storedPeekedBounds.left.toFloat()),
+                eq(storedPeekedBounds.top.toFloat()),
+            )
+        verify(finishTransaction)
+            .setPosition(
+                eq(change.leash),
+                eq(endBounds.left.toFloat()),
+                eq(endBounds.top.toFloat()),
+            )
+        mainExecutor.flushAll()
+        verify(transaction)
+            .setPosition(
+                eq(change.leash),
+                eq(storedPeekedBounds.left.toFloat()),
+                eq(storedPeekedBounds.top.toFloat()),
+            )
+    }
+
     private fun mockTransaction(): SurfaceControl.Transaction {
         val t = mock<SurfaceControl.Transaction>()
         stubTransaction(t)

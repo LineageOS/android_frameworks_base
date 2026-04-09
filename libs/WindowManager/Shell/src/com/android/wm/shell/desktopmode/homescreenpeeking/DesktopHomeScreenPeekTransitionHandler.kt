@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 
 import android.animation.ValueAnimator
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.graphics.Rect
 import android.os.IBinder
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
@@ -182,7 +183,7 @@ class DesktopHomeScreenPeekTransitionHandler(
                 val fraction = animation.animatedFraction
                 // Translate desktop tasks.
                 desktopChanges.forEach { change ->
-                    val start = change.startAbsBounds
+                    val start = getAnimationStartBoundsForTask(change, isAnimatingToPeek)
                     val end = change.endAbsBounds
                     val x = start.left + (end.left - start.left) * fraction
                     transaction.setPosition(change.leash, x, start.top.toFloat())
@@ -218,7 +219,9 @@ class DesktopHomeScreenPeekTransitionHandler(
         isAnimatingToPeek: Boolean,
     ) {
         desktopChanges.forEach { change ->
-            val start = change.startAbsBounds
+            // Use stored task bounds instead of startAbsBounds to avoid issues where WM Core might
+            // have reset the bounds before the Shell transition starts. (E.g. app restart attempts)
+            val start = getAnimationStartBoundsForTask(change, isAnimatingToPeek)
             val end = change.endAbsBounds
             startTransaction.setPosition(change.leash, start.left.toFloat(), start.top.toFloat())
             finishTransaction.setPosition(change.leash, end.left.toFloat(), end.top.toFloat())
@@ -264,6 +267,23 @@ class DesktopHomeScreenPeekTransitionHandler(
         if (!isPeek) {
             desktopHomeScreenPeekState.clearPeekState()
         }
+    }
+
+    /** Returns the task's starting bounds for animating. */
+    private fun getAnimationStartBoundsForTask(
+        change: TransitionInfo.Change,
+        isAnimatingToPeek: Boolean,
+    ): Rect {
+        val taskId = change.taskInfo?.taskId
+        if (taskId != null && !isAnimatingToPeek) {
+            if (desktopHomeScreenPeekState.isTaskPeeked(taskId)) {
+                val bounds = desktopHomeScreenPeekState.getPeekedBoundsForTask(taskId)
+                if (bounds != null) {
+                    return bounds
+                }
+            }
+        }
+        return change.startAbsBounds
     }
 
     // Currently we only peek the default display, as Launcher is not present on other displays,

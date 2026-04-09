@@ -91,13 +91,16 @@ class DesktopHomeScreenPeekController(
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: peek requested", TAG)
         val wct = WindowContainerTransaction()
         desktopHomeScreenPeekState.isPeeking = true
-        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(
-            desktopTasks.associate { task ->
-                val taskBounds = calculatePeekBounds(task)
-                wct.setBounds(task.token, taskBounds)
-                task.taskId to Rect(task.configuration.windowConfiguration.bounds)
-            }
-        )
+        val beforePeekBounds = mutableMapOf<Int, Rect>()
+        val duringPeekBounds = mutableMapOf<Int, Rect>()
+        desktopTasks.forEach { task ->
+            val taskBounds = calculatePeekBounds(task)
+            wct.setBounds(task.token, taskBounds)
+            beforePeekBounds[task.taskId] = Rect(task.configuration.windowConfiguration.bounds)
+            duringPeekBounds[task.taskId] = taskBounds
+        }
+        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(beforePeekBounds)
+        desktopHomeScreenPeekState.updateTaskBoundsDuringPeek(duringPeekBounds)
         hideDesktopWallpaperActivityIfExists(wct)
         peekTransitionHandler.startTransition(isPeek = true, wct)
     }
