@@ -737,6 +737,25 @@ public class NotificationTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_BRIDGED_NOTIFICATIONS)
+    public void testHasPromotableCharacteristics_optIn_bridged() {
+        Icon icon = Icon.createWithBitmap(
+                Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888));
+        BridgedNotificationMetadata metadata = new BridgedNotificationMetadata(
+                "test_display_name",
+                "test_package", "test_channel_id", icon);
+        Notification n = new Notification.Builder(mContext, "test")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setStyle(new Notification.BigTextStyle().setBigContentTitle("BIG"))
+                .setColor(Color.WHITE)
+                .setOngoing(true)
+                .setRequestPromotedOngoing(true)
+                .setBridgedNotificationMetadata(metadata)
+                .build();
+        assertThat(n.hasPromotableCharacteristics()).isFalse();
+    }
+
+    @Test
     public void testGetShortCriticalText_noneSet() {
         Notification n = new Notification.Builder(mContext, "test")
                 .build();
