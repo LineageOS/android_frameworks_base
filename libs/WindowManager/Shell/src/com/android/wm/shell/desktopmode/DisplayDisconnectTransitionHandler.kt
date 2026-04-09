@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.os.IBinder
 import android.util.Log
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
 import android.view.SurfaceControl
 import android.window.DesktopExperienceFlags
@@ -25,14 +26,16 @@ import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.window.flags.Flags.enableDisplayDisconnectSplitscreen
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
-import com.android.window.flags.Flags
 import java.util.Optional
 
 /**
@@ -49,9 +52,14 @@ class DisplayDisconnectTransitionHandler(
     private val fullscreenDisconnectHandler: Optional<FullscreenDisconnectHandler>,
     private val pinnedLayerController: Optional<PinnedLayerController>,
     private val pipDisplayDisconnectHandler: Optional<PipDisplayDisconnectHandler>,
-) : Transitions.TransitionHandler {
+    private val displayController: DisplayController,
+) : Transitions.TransitionHandler, OnDisplaysChangedListener {
 
     private val pendingTransitions = mutableSetOf<IBinder>()
+
+    // Mapping of display uniqueIds to displayId. Used to match a disconnected
+    // displayId to its uniqueId since we will not be able to fetch it after disconnect.
+    private val uniqueIdByDisplayId = mutableMapOf<Int, String>()
 
     init {
         shellInit.addInitCallback({ onInit() }, this)
@@ -59,6 +67,7 @@ class DisplayDisconnectTransitionHandler(
 
     private fun onInit() {
         transitions.addHandler(this)
+        displayController.addDisplayWindowListener(this)
     }
 
     fun addPendingTransition(transition: IBinder) = pendingTransitions.add(transition)
@@ -82,7 +91,7 @@ class DisplayDisconnectTransitionHandler(
         transition: IBinder,
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? {
-        if (!willHandleDisplayDisconnect(request)) return null;
+        if (!willHandleDisplayDisconnect(request)) return null
 
         if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             // Do not intercept startAnimation, since there could be potentially other display
@@ -110,7 +119,7 @@ class DisplayDisconnectTransitionHandler(
     private fun handleDisplayChange(
         wct: WindowContainerTransaction,
         transition: IBinder,
-        displayChange: TransitionRequestInfo.DisplayChange
+        displayChange: TransitionRequestInfo.DisplayChange,
     ): Boolean {
         var reparentDisplay = displayChange.disconnectReparentDisplay
         if (reparentDisplay == INVALID_DISPLAY) {
@@ -119,6 +128,12 @@ class DisplayDisconnectTransitionHandler(
         }
 
         var handled = false
+
+        // TODO(b/489707090): Use this to distinguish between physical display disconnections vs
+        //  close lid disconnect transitions for animation purposes.
+        val isCloseLidDisconnect =
+            uniqueIdByDisplayId[displayChange.displayId] ==
+                displayController.getDisplay(DEFAULT_DISPLAY).uniqueId
 
         if (splitScreenController.isPresent && enableDisplayDisconnectSplitscreen()) {
             Log.w(
@@ -180,13 +195,25 @@ class DisplayDisconnectTransitionHandler(
         return handled
     }
 
+    override fun onDisplayAdded(displayId: Int) {
+        displayController.getDisplay(displayId)?.uniqueId?.let { uniqueId ->
+            Log.v(TAG, "onDisplayAdded: displayId=$displayId, uniqueId=$uniqueId")
+            uniqueIdByDisplayId[displayId] = uniqueId
+        }
+    }
+
+    override fun onDisplayRemoved(displayId: Int) {
+        val uniqueId = uniqueIdByDisplayId.remove(displayId)
+        Log.v(TAG, "onDisplayRemoved: displayId=$displayId, uniqueId=$uniqueId")
+    }
+
     companion object {
         private const val TAG = "DisconnectHandler"
 
         @JvmStatic
         fun willHandleDisplayDisconnect(request: TransitionRequestInfo): Boolean =
-            DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue
-                    && request.displayChanges
-                ?.any { it.disconnectReparentDisplay != INVALID_DISPLAY } ?: false
+            DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue &&
+                request.displayChanges?.any { it.disconnectReparentDisplay != INVALID_DISPLAY }
+                    ?: false
     }
 }

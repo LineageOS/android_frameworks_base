@@ -1153,7 +1153,9 @@ public abstract class WMShellModule {
             Optional<DesktopTasksController> desktopTasksController,
             Optional<FullscreenDisconnectHandler> fullscreenDisconnectHandler,
             Optional<PinnedLayerController> pinnedLayerController,
-            Optional<PipDisplayDisconnectHandler> pipDisplayDisconnectHandler) {
+            Optional<PipDisplayDisconnectHandler> pipDisplayDisconnectHandler,
+            DisplayController displayController
+    ) {
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue()) {
             return Optional.empty();
         } else {
@@ -1161,7 +1163,7 @@ public abstract class WMShellModule {
                     new DisplayDisconnectTransitionHandler(transitions, shellInit,
                             splitScreenOptional, desktopTasksController,
                             fullscreenDisconnectHandler, pinnedLayerController,
-                            pipDisplayDisconnectHandler
+                            pipDisplayDisconnectHandler, displayController
                     )
             );
         }
