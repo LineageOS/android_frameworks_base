@@ -1809,18 +1809,6 @@ public class MagnificationControllerTest {
         verify(mScreenMagnificationController).setMagnificationFollowTypingEnabled(eq(false));
     }
 
-    @DisableFlags(com.android.server.accessibility.Flags
-            .FLAG_ENABLE_MAGNIFICATION_VIEWPORT_PRIORITIZATION)
-    @Test
-    public void setPreferenceMagnificationFollowKeyboardDisabled_setPrefEnabled_disableAll() {
-        mMagnificationController.setMagnificationFollowKeyboardEnabled(true);
-
-        verify(mMagnificationConnectionManager).setMagnificationFollowKeyboardEnabled(eq(true));
-        verify(mScreenMagnificationController).setMagnificationFollowKeyboardEnabled(eq(true));
-    }
-
-    @EnableFlags(com.android.server.accessibility.Flags
-            .FLAG_ENABLE_MAGNIFICATION_VIEWPORT_PRIORITIZATION)
     @Test
     public void setPreferenceMagnificationFollowKeyboardEnabled_setPrefDisabled_disableAll() {
         mMagnificationController.setMagnificationFollowKeyboardEnabled(false);

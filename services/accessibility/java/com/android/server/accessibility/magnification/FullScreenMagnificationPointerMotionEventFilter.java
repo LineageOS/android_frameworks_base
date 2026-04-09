@@ -83,10 +83,7 @@ public class FullScreenMagnificationPointerMotionEventFilter implements
             return new float[]{dx, dy};
         }
 
-        if (com.android.server.accessibility.Flags
-                .enableMagnificationViewportPrioritization()) {
-            mController.onCursorMoveViewport();
-        }
+        mController.onCursorMoveViewport();
 
         final int currentMode = mMode.get();
         final boolean continuousMode =
