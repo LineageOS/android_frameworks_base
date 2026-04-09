@@ -23,6 +23,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.Flags.uprightChargingDreamsSetup
 import com.android.systemui.communal.domain.definition.SetupTarget
 import com.android.systemui.communal.domain.interactor.ContextualSetupInteractor
+import com.android.systemui.communal.shell.ContextualSetupAdbShellCommand
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -44,6 +45,7 @@ constructor(
     @Application private val context: Context,
     private val activityStarter: ActivityStarter,
     private val contextualSetupInteractor: ContextualSetupInteractor,
+    private val contextualSetupAdbShellCommand: ContextualSetupAdbShellCommand,
     @Background private val bgScope: CoroutineScope,
 ) : CoreStartable {
 
@@ -51,6 +53,7 @@ constructor(
         if (!uprightChargingDreamsSetup()) {
             return
         }
+        contextualSetupAdbShellCommand.register()
         bgScope.launch {
             contextualSetupInteractor.launchRequest.collect { definition ->
                 val target = definition.target
