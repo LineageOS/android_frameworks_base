@@ -166,14 +166,6 @@ flag {
 }
 
 flag {
-    name: "enable_route_visibility_control_api"
-    namespace: "media_better_together"
-    description: "API changes to allow more control over route visibility by route providers"
-    bug: "367799834"
-    is_exported: true
-}
-
-flag {
     name: "enable_suggested_device_api"
     is_exported: true
     namespace: "media_better_together"
@@ -296,6 +288,14 @@ flag {
     namespace: "media_solutions"
     description: "Allows clients of privileged MediaRouter2 that hold INTERACT_ACROSS_USERS_FULL to control routing across users."
     bug: "288580225"
+}
+
+flag {
+    name: "enable_route_visibility_control_api"
+    namespace: "media_better_together"
+    description: "API changes to allow more control over route visibility by route providers"
+    bug: "367799834"
+    is_exported: true
 }
 
 flag {

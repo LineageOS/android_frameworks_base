@@ -17,7 +17,6 @@
 package android.media;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
-import static com.android.media.flags.Flags.FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API;
 
 import static java.util.Objects.requireNonNull;
 
@@ -605,7 +604,6 @@ public abstract class MediaRoute2ProviderService extends Service {
      *                            {@link Manifest.permission#MEDIA_CONTENT_CONTROL
      *                            MEDIA_CONTENT_CONTROL} permission.
      */
-    @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
     @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
     public void onDiscoveryPreferenceChanged(@NonNull RouteDiscoveryPreference compositePreference,
             @NonNull Map<String, RouteDiscoveryPreference> perAppPreferences) {
