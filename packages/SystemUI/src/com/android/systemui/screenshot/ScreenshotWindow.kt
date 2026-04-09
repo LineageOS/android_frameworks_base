@@ -23,6 +23,7 @@ import android.graphics.PixelFormat
 import android.os.IBinder
 import android.util.Log
 import android.view.Display
+import android.view.SurfaceControl.Transaction
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewRootImpl
@@ -30,6 +31,7 @@ import android.view.ViewTreeObserver.OnWindowAttachListener
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
 import android.window.WindowContext
 import com.android.internal.policy.PhoneWindow
 import dagger.assisted.Assisted
@@ -101,6 +103,13 @@ constructor(context: Context, @Assisted private val display: Display) {
             clipToPadding = false
             // ignore system bar insets for the purpose of window layout
             setOnApplyWindowInsetsListener { _, _ -> WindowInsets.CONSUMED }
+        }
+        whenWindowAttached {
+            decorView.post {
+                decorView.viewRootImpl.surfaceControl?.let {
+                    Transaction().setCompositionFilterFlag(it, FLAG_SCREENSHOT_UI).apply()
+                }
+            }
         }
     }
 

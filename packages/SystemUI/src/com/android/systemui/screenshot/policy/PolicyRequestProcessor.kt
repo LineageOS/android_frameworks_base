@@ -26,7 +26,10 @@ import android.os.UserHandle
 import android.util.Log
 import android.view.WindowManager.TAKE_SCREENSHOT_FULLSCREEN
 import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
 import com.android.systemui.Flags.screenshotDisableLongScreenshotForSystemShade
+import com.android.systemui.Flags.screenshotExcludeLayers
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenshot.ImageCapture
@@ -196,6 +199,14 @@ class PolicyRequestProcessor(
 
     /** TODO: Move to ImageCapture (existing function is non-suspending) */
     private suspend fun captureDisplay(displayId: Int): Bitmap? {
-        return withContext(background) { capture.captureDisplay(displayId) }
+        val exclusionMask =
+            if (screenshotExcludeLayers()) {
+                FLAG_SCREENSHOT_UI or FLAG_MOUSE_CURSOR
+            } else {
+                0
+            }
+        return withContext(background) {
+            capture.captureDisplay(displayId, exclusionMask = exclusionMask)
+        }
     }
 }

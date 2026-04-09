@@ -16,9 +16,11 @@
 
 package com.android.systemui.screencapture.common.domain.interactor
 
+import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_SCREENSHOT_EXCLUDE_LAYERS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -79,12 +81,13 @@ class ScreenCaptureThumbnailInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
     fun loadThumbnail_display_returnsCapturedThumbnail() =
         kosmos.runTest {
             // Arrange
             val fakeThumbnail = createBitmap(200, 100)
             mockImageCapture.stub {
-                on { captureDisplay(any(), anyOrNull()) } doReturn fakeThumbnail
+                on { captureDisplay(any(), anyOrNull(), any()) } doReturn fakeThumbnail
             }
             val fakeDisplay = ScreenCaptureDisplay(displayId = 1, label = "FakeLabel")
 
@@ -92,7 +95,7 @@ class ScreenCaptureThumbnailInteractorTest : SysuiTestCase() {
             val result = interactor.loadThumbnail(fakeDisplay)
 
             // Assert
-            verify(mockImageCapture).captureDisplay(eq(1), isNull())
+            verify(mockImageCapture).captureDisplay(eq(1), isNull(), eq(0))
             assertThat(result.getOrNull()?.sameAs(fakeThumbnail))
         }
 }

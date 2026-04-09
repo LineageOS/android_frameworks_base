@@ -21,9 +21,12 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Handler
 import android.view.WindowManager
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.util.ScreenshotHelper
 import com.android.internal.util.ScreenshotRequest
+import com.android.systemui.Flags.screenshotExcludeLayers
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.data.repository.FocusedDisplayRepository
@@ -68,9 +71,15 @@ constructor(
     }
 
     suspend fun requestPartialScreenshot(regionBounds: Rect, displayId: Int, customSaveUri: Uri?) {
+        val exclusionMask =
+            if (screenshotExcludeLayers()) {
+                FLAG_SCREENSHOT_UI or FLAG_MOUSE_CURSOR
+            } else {
+                0
+            }
         val bitmap =
             withContext(backgroundContext) {
-                requireNotNull(imageCapture.captureDisplay(displayId, regionBounds))
+                requireNotNull(imageCapture.captureDisplay(displayId, regionBounds, exclusionMask))
             }
         val request =
             ScreenshotRequest.Builder(

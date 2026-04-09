@@ -40,8 +40,9 @@ constructor(
     @Background private val bgContext: CoroutineDispatcher,
 ) : ImageCapture {
 
-    override fun captureDisplay(displayId: Int, crop: Rect?): Bitmap? {
-        val captureArgs = CaptureArgs.Builder().setSourceCrop(crop).build()
+    override fun captureDisplay(displayId: Int, crop: Rect?, exclusionMask: Int): Bitmap? {
+        val captureArgs =
+            CaptureArgs.Builder().setSourceCrop(crop).setExclusionMask(exclusionMask).build()
         val syncScreenCapture = ScreenCaptureInternal.createSyncCaptureListener()
         windowManager.captureDisplay(displayId, captureArgs, syncScreenCapture)
         val buffer = syncScreenCapture.getBuffer()

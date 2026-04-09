@@ -38,10 +38,12 @@ import android.view.ScrollCaptureResponse
 import android.view.ViewRootImpl.ActivityConfigCallback
 import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
 import android.widget.Toast
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
 import android.window.WindowContext
 import androidx.core.animation.doOnEnd
 import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.applications.InterestingConfigChanges
+import com.android.systemui.Flags.screenshotExcludeLayers
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.broadcast.BroadcastSender
 import com.android.systemui.clipboardoverlay.ClipboardOverlayController
@@ -404,7 +406,12 @@ internal constructor(
             0,
             response.packageName,
         )
-        val newScreenshot = imageCapture.captureDisplay(display.displayId, null)
+        val newScreenshot =
+            if (screenshotExcludeLayers()) {
+                imageCapture.captureDisplay(display.displayId, null, FLAG_MOUSE_CURSOR)
+            } else {
+                imageCapture.captureDisplay(display.displayId, null)
+            }
         if (newScreenshot == null) {
             Log.e(TAG, "Failed to capture current screenshot for scroll transition!")
             return

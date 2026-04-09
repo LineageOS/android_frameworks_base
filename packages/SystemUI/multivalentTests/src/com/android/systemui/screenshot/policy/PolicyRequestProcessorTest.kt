@@ -344,7 +344,7 @@ class PolicyRequestProcessorTest : SysuiTestCase() {
         task: Bitmap? = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888),
     ) =
         object : ImageCapture {
-            override fun captureDisplay(displayId: Int, crop: Rect?) = display
+            override fun captureDisplay(displayId: Int, crop: Rect?, exclusionMask: Int) = display
 
             override suspend fun captureTask(taskId: Int) = task
         }

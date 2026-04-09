@@ -1515,6 +1515,16 @@ flag {
 }
 
 flag {
+    name: "screenshot_exclude_layers"
+    namespace: "systemui"
+    description: "Exclude undesired layers from subsequent screenshots"
+    bug: "479721598"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "screenshot_multidisplay_focus_change"
     namespace: "systemui"
     description: "Only capture a single display when screenshotting"

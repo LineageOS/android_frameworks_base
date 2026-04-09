@@ -75,7 +75,7 @@ class DisplayViewModelTest : SysuiTestCase() {
             // Arrange
             val fakeThumbnail = createBitmap(200, 100)
             mockImageCapture.stub {
-                on { captureDisplay(any(), anyOrNull()) } doReturn fakeThumbnail
+                on { captureDisplay(any(), anyOrNull(), any()) } doReturn fakeThumbnail
             }
             with(viewModel) {
                 assertThat(model).isEqualTo(fakeDisplay)
