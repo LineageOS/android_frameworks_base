@@ -308,8 +308,8 @@ class MobileIconInteractorImpl(
 
     override val isAllowedDuringAirplaneMode = connectionRepository.isAllowedDuringAirplaneMode
 
-    /** Whether or not to show the error state of [SignalDrawable] for cellular connections */
-    private val showExclamationMarkForCellular: StateFlow<Boolean> =
+    /** Whether or not to show the error state of [SignalDrawable] */
+    private val showExclamationMark: StateFlow<Boolean> =
         combine(defaultSubscriptionHasDataEnabled, isDefaultConnectionFailed, isInService) {
                 isDefaultDataEnabled,
                 isDefaultConnectionFailed,
@@ -317,10 +317,6 @@ class MobileIconInteractorImpl(
                 !isDefaultDataEnabled || isDefaultConnectionFailed || !isInService
             }
             .stateIn(scope, SharingStarted.WhileSubscribed(), true)
-
-    /** Whether or not to show the error state of [SignalDrawable] for satellite connection */
-    private val showExclamationMarkForSatellite: StateFlow<Boolean> =
-        isInService.map { !it }.stateIn(scope, SharingStarted.WhileSubscribed(), true)
 
     private val cellularShownLevel: StateFlow<Int> =
         combine(level, isInService, connectionRepository.inflateSignalStrength) {
@@ -356,7 +352,7 @@ class MobileIconInteractorImpl(
         combine(
             cellularShownLevel,
             numberOfLevels,
-            showExclamationMarkForCellular,
+            showExclamationMark,
             carrierNetworkChangeActive,
         ) { cellularShownLevel, numberOfLevels, showExclamationMark, carrierNetworkChange ->
             SignalIconModel.CellularTypeIconModel.Cellular(
@@ -378,7 +374,7 @@ class MobileIconInteractorImpl(
         }
 
     private val satelliteIconV2: Flow<SignalIconModel.CellularTypeIconModel.SatelliteV2> =
-        combine(satelliteShownLevelV2, numberOfLevels, showExclamationMarkForSatellite) {
+        combine(satelliteShownLevelV2, numberOfLevels, showExclamationMark) {
             shownLevel,
             numberOfLevels,
             showExclamationMark ->
@@ -394,7 +390,7 @@ class MobileIconInteractorImpl(
             SignalIconModel.CellularTypeIconModel.Cellular(
                 cellularShownLevel.value,
                 numberOfLevels.value,
-                showExclamationMarkForCellular.value,
+                showExclamationMark.value,
                 carrierNetworkChangeActive.value,
             )
         isNonTerrestrial

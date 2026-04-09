@@ -46,6 +46,7 @@ import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
 import com.android.systemui.statusbar.pipeline.dagger.MobileSummaryLog
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.MobileInputLogger
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
@@ -360,7 +361,11 @@ constructor(
         }
 
     override val mobileIsDefault: StateFlow<Boolean> =
-        connectivityRepository.defaultConnections
+        (if (NewSatelliteIcon.isEnabled) {
+                connectivityRepository.resolvedConnections
+            } else {
+                connectivityRepository.defaultConnections
+            })
             .map { it.mobile.isDefault }
             .distinctUntilChanged()
             .logDiffsForTable(
@@ -384,7 +389,11 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     override val defaultConnectionIsValidated: StateFlow<Boolean> =
-        connectivityRepository.defaultConnections
+        (if (NewSatelliteIcon.isEnabled) {
+                connectivityRepository.resolvedConnections
+            } else {
+                connectivityRepository.defaultConnections
+            })
             .map { it.isValidated }
             .distinctUntilChanged()
             .logDiffsForTable(

@@ -120,6 +120,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
             }
         connectionsRepository.activeMobileDataRepository.value = repository
         connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
 
         airplaneModeInteractor = kosmos.airplaneModeInteractor
         airplaneModeRepository = kosmos.airplaneModeRepository
