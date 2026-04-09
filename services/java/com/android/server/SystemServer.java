@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import static android.app.AppCompatCallbacks.CHANGES_DISABLED_FOR_SYSTEM_UID;
 import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
@@ -1228,7 +1229,7 @@ public final class SystemServer implements Dumpable {
         ServiceManager.addService(Context.PLATFORM_COMPAT_SERVICE, platformCompat);
         ServiceManager.addService(Context.PLATFORM_COMPAT_NATIVE_SERVICE,
                 new PlatformCompatNative(platformCompat));
-        AppCompatCallbacks.install(new long[0], new long[0], false);
+        AppCompatCallbacks.install(CHANGES_DISABLED_FOR_SYSTEM_UID, new long[0], false);
         t.traceEnd();
 
         // FileIntegrityService responds to requests from apps and the system. It needs to run after

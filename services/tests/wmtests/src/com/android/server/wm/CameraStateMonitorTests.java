@@ -29,7 +29,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 
 import android.app.IApplicationThread;
@@ -139,7 +139,7 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
                     SCALER_ROTATE_AND_CROP_NONE,
                     SCALER_ROTATE_AND_CROP_AUTO,
                     SCALER_ROTATE_AND_CROP_90};
-            robot.setupSupportedRotateAndCropModes(supportedCameraCompatModes);
+            robot.setupCameraCharacteristics(CAMERA_ID_1, supportedCameraCompatModes, 90);
             robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
 
             robot.checkIsRotateAndCropModeSupported(SCALER_ROTATE_AND_CROP_NONE, true);
@@ -228,21 +228,26 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
 
             doReturn(mMockCameraManager).when(mWindowTestsBase.mWm.mContext).getSystemService(
                     CameraManager.class);
-            setupSupportedRotateAndCropModes(new int[]{
+            final int[] supportedRotateAndCropModes = new int[]{
                     SCALER_ROTATE_AND_CROP_NONE,
                     SCALER_ROTATE_AND_CROP_90,
                     SCALER_ROTATE_AND_CROP_180,
                     SCALER_ROTATE_AND_CROP_270,
-                    SCALER_ROTATE_AND_CROP_AUTO});
+                    SCALER_ROTATE_AND_CROP_AUTO};
+            setupCameraCharacteristics(CAMERA_ID_1, supportedRotateAndCropModes, 90);
+            setupCameraCharacteristics(CAMERA_ID_2, supportedRotateAndCropModes, 270);
         }
 
-        private void setupSupportedRotateAndCropModes(int[] rotateAndCropModes) {
+        private void setupCameraCharacteristics(String cameraId, int[] rotateAndCropModes,
+                int sensorOrientation) {
             final CameraCharacteristics cameraCharacteristics = mock(CameraCharacteristics.class);
             doReturn(rotateAndCropModes).when(cameraCharacteristics).get(
                     CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES);
+            doReturn(sensorOrientation).when(cameraCharacteristics).get(
+                    CameraCharacteristics.SENSOR_ORIENTATION);
             try {
                 doReturn(cameraCharacteristics).when(mMockCameraManager)
-                        .getCameraCharacteristics(anyString());
+                        .getCameraCharacteristics(eq(cameraId));
             } catch (Exception e) {
                 throw new AssertionError("Unable to setup supported camera compat modes.", e);
             }

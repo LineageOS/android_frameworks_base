@@ -17,10 +17,11 @@
 package android.app;
 
 import android.compat.Compatibility;
+import android.hardware.camera2.CameraManager;
 import android.os.Process;
 
-import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.compat.ChangeReporter;
+import com.android.internal.compat.CompatibilityRules;
 
 import java.util.Arrays;
 
@@ -37,6 +38,11 @@ public final class AppCompatCallbacks implements Compatibility.BehaviorChangeDel
     private final int mTargetSdkVersion;
     private final ChangeReporter mChangeReporter;
     private boolean mLogChangeChecksToStatsD = false;
+
+    public static final long[] CHANGES_DISABLED_FOR_SYSTEM_UID = new long[]{
+            // Disable sandboxing landscape camera sensors when called from the system.
+            CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT
+    };
 
     /**
      * Install this class into the current process using the disabled and loggable changes lists.
