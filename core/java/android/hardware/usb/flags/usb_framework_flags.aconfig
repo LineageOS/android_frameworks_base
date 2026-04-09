@@ -89,6 +89,13 @@ flag {
 }
 
 flag {
+    name: "enable_uaoa_p11"
+    namespace: "usb"
+    description: "Enables AOA userspace implementation only for p11 series devices"
+    bug: "501092669"
+}
+
+flag {
     name: "mtp_ffs_handle_close_concurrency_fix"
     namespace: "usb"
     description: "Fix a race condition when shutting down MtpFfsHandle while new events are being added."
