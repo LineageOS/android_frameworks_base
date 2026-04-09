@@ -577,6 +577,9 @@ android_library {
     annotation_processor_flags: [
         "room.schemaLocation=frameworks/base/packages/SystemUI/schemas",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
 
 platform_compat_config {
