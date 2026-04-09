@@ -68,6 +68,7 @@ import android.hardware.input.VirtualTouchscreen;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.PowerManager;
@@ -331,6 +332,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ComputerControlPowerSynchronizer.Callback mPowerSyncCallback =
             new ComputerControlPowerSynchronizer.Callback() {
                 @Override
+                public boolean forceWindowDraw() {
+                    return requestScreenshotInternal(/* waitForClientResult= */false);
+                }
+
+                @Override
                 public void turnDisplayOn() {
                     mVirtualDevice.wakeUp();
                 }
@@ -483,7 +489,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             // Create the display with a clean identity so it can be trusted. The virtual display's
             // token must not be leaked to the client.
             mVirtualDisplay = mVirtualDevice.createVirtualDisplay(
-                    virtualDisplayConfig, null, null);
+                    virtualDisplayConfig, mScheduler, new VirtualDisplay.Callback() {
+                        @Override
+                        public void onPaused() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(false);
+                        }
+
+                        @Override
+                        public void onResumed() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(true);
+                        }
+
+                        @Override
+                        public void onStopped() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(false);
+                        }
+                    });
             mVirtualDisplayId = mVirtualDisplay.getDisplay().getDisplayId();
             mDisplayUiContext = context.createDisplayContext(mVirtualDisplay.getDisplay());
             mWindowManagerInternal.setAnimationsDisabledForDisplay(mVirtualDisplayId, true);
@@ -498,7 +519,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     PowerManager.FULL_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE
                             | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                     TAG + ":powerSynchronizer", mVirtualDisplayId);
-            mPowerSync = new ComputerControlPowerSynchronizer(wakeLock, mPowerSyncCallback);
+            mPowerSync = new ComputerControlPowerSynchronizer(wakeLock, mPowerSyncCallback,
+                    mScheduler);
 
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
@@ -1130,6 +1152,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
         }
 
+        // TODO: b/448307563 - Convert screenshot request to be async.
+        try (InteractionHandle handle = mPowerSync.obtainInteractionHandleSync()) {
+            return requestScreenshotInternal(/* waitForClientResult= */true);
+        }
+    }
+
+    private boolean requestScreenshotInternal(boolean waitForClientResult) {
         synchronized (mWindowDrawLock) {
             if (mIsWaitingForWindowDraw) {
                 Slog.w(TAG, "Cannot request screenshot: Window draw is already in progress");
@@ -1150,7 +1179,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 return false;
             }
             mIsWaitingForWindowDraw = true;
-            mIsWaitingForScreenshotResult = true;
+            mIsWaitingForScreenshotResult = waitForClientResult;
             mScreenshotInteractionHandle = mPowerSync.obtainInteractionHandle();
             Trace.asyncTraceForTrackBegin(mTraceTrack, "isWaitingForWindowDraw",
                     TRACE_COOKIE_WINDOW_DRAW);
@@ -1207,6 +1236,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 mWindowManagerInternal.requestHardwareRendererOutputDisabled(
                         mVirtualDisplayId);
             }
+            mPowerSync.notifyWindowDrawComplete();
             Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_WINDOW_DRAW);
         }
     }
@@ -1689,41 +1719,55 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private ICancellationSignal performAsyncInteraction(
             IInteractionResultReceiver clientReceiver,
             Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder) {
-        AtomicReference<AsyncInteraction> currentInteractionRef = new AtomicReference<>();
-        AsyncInteractionResultSender sender = (result) -> {
-            AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
-            if (interaction == null) {
-                throw new IllegalStateException("Interaction result callback fired more than"
-                        + " once");
+        var displayOnCanceller = new CancellationSignal();
+        var currentInteractionRef = new AtomicReference<AsyncInteraction>();
+        mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
+            if (!displayOnSuccess) {
+                Slog.w(TAG, "Failed to ensure display is on for input interaction");
+                deliverResult(clientReceiver, IInteractionResultReceiver.Result.FAILED);
+                return;
             }
-            // Clean up the ongoing interaction, since it is now complete.
-            synchronized (mInputInteractionLock) {
-                if (mInputInteraction == interaction) {
-                    mInputInteraction = null;
+
+            AsyncInteractionResultSender sender = (result) -> {
+                AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
+                if (interaction == null) {
+                    throw new IllegalStateException("Interaction result callback fired more than"
+                            + " once");
                 }
+                // Clean up the ongoing interaction, since it is now complete.
+                synchronized (mInputInteractionLock) {
+                    if (mInputInteraction == interaction) {
+                        mInputInteraction = null;
+                    }
+                }
+
+                deliverResult(clientReceiver, result);
+            };
+
+            AsyncInteraction interaction = interactionBuilder.apply(sender);
+            currentInteractionRef.set(interaction);
+
+            synchronized (mInputInteractionLock) {
+                var ongoingInteraction = mInputInteraction;
+                mInputInteraction = interaction;
+                if (ongoingInteraction != null) {
+                    Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                    ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                }
+                interaction.run();
             }
+        });
 
-            deliverResult(clientReceiver, result);
-        };
-
-        AsyncInteraction interaction = interactionBuilder.apply(sender);
-        currentInteractionRef.set(interaction);
-
-        synchronized (mInputInteractionLock) {
-            var ongoingInteraction = mInputInteraction;
-            mInputInteraction = interaction;
-            if (ongoingInteraction != null) {
-                Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
-                ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
-            }
-            interaction.run();
-        }
         return new ICancellationSignal.Stub() {
             @Override
             @RequiresNoPermission
             public void cancel() {
-                Slog.d(TAG, "Canceling input interaction: remote cancel request");
-                interaction.cancel(/* isRemoteCancelRequest= */true);
+                displayOnCanceller.cancel();
+                var interaction = currentInteractionRef.get();
+                if (interaction != null) {
+                    Slog.d(TAG, "Canceling input interaction: remote cancel request");
+                    interaction.cancel(/* isRemoteCancelRequest= */true);
+                }
             }
         };
     }
