@@ -147,10 +147,10 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
     interface Callback {
 
         /**
-         * Force a new frame to be drawn on the display. This must be followed by a
-         * {@link #notifyWindowDrawComplete()} call.
+         * Force a new frame to be drawn on the display.
+         * The callback will be invoked with the result of the operation.
          */
-        boolean forceWindowDraw();
+        void forceWindowDraw(Consumer<Boolean> callback);
 
         /** Turn on the display. */
         void turnDisplayOn();
@@ -215,11 +215,7 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
                     synchronized (mLock) {
                         if (mWakeupState == STATE_WAITING_FOR_DELAY) {
                             mWakeupState = STATE_WAITING_FOR_DRAW;
-                            if (!mCallback.forceWindowDraw()) {
-                                Slog.w(TAG, "forceWindowDraw failed, aborting wakeup sequence");
-                                fireWakeupListenersLocked(false);
-                                resetWakeupStateLocked();
-                            }
+                            mCallback.forceWindowDraw(this::onWindowDrawComplete);
                         }
                     }
                 }, 1, TimeUnit.SECONDS);
@@ -227,10 +223,13 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
         }
     }
 
-    void notifyWindowDrawComplete() {
+    private void onWindowDrawComplete(boolean success) {
         synchronized (mLock) {
             if (mWakeupState == STATE_WAITING_FOR_DRAW) {
-                fireWakeupListenersLocked(true);
+                if (!success) {
+                    Slog.w(TAG, "forceWindowDraw failed, aborting wakeup sequence");
+                }
+                fireWakeupListenersLocked(success);
                 resetWakeupStateLocked();
             }
         }
@@ -295,6 +294,7 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
                 // Start the wakeup sequence.
                 mWakeupState = STATE_WAITING_FOR_DISPLAY_ON;
                 mPendingWakeupListeners.add(listener);
+                Slog.i(TAG, "Starting display wakeup sequence");
 
                 mTimeoutFuture = mScheduler.schedule(() -> {
                     synchronized (mLock) {

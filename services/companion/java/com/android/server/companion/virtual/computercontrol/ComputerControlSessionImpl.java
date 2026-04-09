@@ -335,8 +335,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ComputerControlPowerSynchronizer.Callback mPowerSyncCallback =
             new ComputerControlPowerSynchronizer.Callback() {
                 @Override
-                public boolean forceWindowDraw() {
-                    return requestScreenshotInternal(null, /* waitForClientResult= */false);
+                public void forceWindowDraw(Consumer<Boolean> callback) {
+                    requestScreenshotInternal(callback, /* waitForClientResult= */false);
                 }
 
                 @Override
@@ -1165,22 +1165,27 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 }
             }
 
-            requestScreenshotInternal(receiver, /* waitForClientResult= */true);
+            requestScreenshotInternal((screenshotSuccess) -> {
+                deliverResult(receiver,
+                        screenshotSuccess
+                                ? IInteractionResultReceiver.Result.SUCCESS
+                                : IInteractionResultReceiver.Result.FAILED);
+            }, /* waitForClientResult= */true);
         });
     }
 
-    private boolean requestScreenshotInternal(@Nullable IInteractionResultReceiver receiver,
+    private void requestScreenshotInternal(@NonNull Consumer<Boolean> callback,
             boolean waitForClientResult) {
         synchronized (mWindowDrawLock) {
             if (mIsWaitingForWindowDraw) {
                 Slog.w(TAG, "Cannot request screenshot: Window draw is already in progress");
-                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-                return false;
+                callback.accept(false);
+                return;
             }
             if (mIsWaitingForScreenshotResult) {
                 Slog.w(TAG, "Cannot request screenshot: Awaiting result for previous request");
-                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-                return false;
+                callback.accept(false);
+                return;
             }
             if (mScreenshotInteractionHandle != null) {
                 throw new IllegalStateException(
@@ -1189,17 +1194,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
             final boolean success = mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                     mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS,
-                    (drawSuccess) -> onWindowsDrawnCallback(drawSuccess, receiver), mScheduler);
+                    (drawSuccess) -> onWindowsDrawnCallback(drawSuccess, callback), mScheduler);
             if (!success) {
-                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-                return false;
+                callback.accept(false);
+                return;
             }
             mIsWaitingForWindowDraw = true;
             mIsWaitingForScreenshotResult = waitForClientResult;
             mScreenshotInteractionHandle = mPowerSync.obtainInteractionHandle();
             Trace.asyncTraceForTrackBegin(mTraceTrack, "isWaitingForWindowDraw",
                     TRACE_COOKIE_WINDOW_DRAW);
-            return true;
         }
     }
 
@@ -1227,7 +1231,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     private void onWindowsDrawnCallback(boolean success,
-            @Nullable IInteractionResultReceiver receiver) {
+            @NonNull Consumer<Boolean> callback) {
         if (!success) {
             Slog.w(TAG, "Timed out waiting for windows to be drawn!");
         }
@@ -1237,9 +1241,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 trackWindowDrawFinishLocked();
             }
         }
-        deliverResult(receiver,
-                success ? IInteractionResultReceiver.Result.SUCCESS
-                        : IInteractionResultReceiver.Result.FAILED);
+        callback.accept(success);
     }
 
     @GuardedBy({"mInteractiveMirrors", "mWindowDrawLock"})
@@ -1256,7 +1258,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 mWindowManagerInternal.requestHardwareRendererOutputDisabled(
                         mVirtualDisplayId);
             }
-            mPowerSync.notifyWindowDrawComplete();
             Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_WINDOW_DRAW);
         }
     }

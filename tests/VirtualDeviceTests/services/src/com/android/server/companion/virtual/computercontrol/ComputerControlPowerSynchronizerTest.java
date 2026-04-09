@@ -17,23 +17,15 @@ package com.android.server.companion.virtual.computercontrol;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import android.os.CancellationSignal;
-
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-
-import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
-
 import android.os.PowerManager;
 import android.platform.test.annotations.Presubmit;
 
@@ -43,10 +35,14 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 
 /**
@@ -65,6 +61,8 @@ public class ComputerControlPowerSynchronizerTest {
     private ScheduledExecutorService mScheduler;
     @Captor
     private ArgumentCaptor<Runnable> mRunnableCaptor;
+    @Captor
+    private ArgumentCaptor<Consumer<Boolean>> mWindowsDrawnCallbackCaptor;
     private ComputerControlPowerSynchronizer mPowerSync;
     private AutoCloseable mMockitoSession;
 
@@ -188,7 +186,6 @@ public class ComputerControlPowerSynchronizerTest {
     @Test
     public void ensureDisplayOn_successSequence() {
         mPowerSync.notifyDisplayState(false);
-        when(mCallback.forceWindowDraw()).thenReturn(true);
         Consumer<Boolean> listener = mock(Consumer.class);
 
         mPowerSync.ensureDisplayOn(null, listener);
@@ -203,11 +200,9 @@ public class ComputerControlPowerSynchronizerTest {
         verify(mScheduler).schedule(mRunnableCaptor.capture(), eq(1L), eq(TimeUnit.SECONDS));
         mRunnableCaptor.getValue().run();
 
-        // Verify forceWindowDraw was called
-        verify(mCallback).forceWindowDraw();
-
-        // Simulate draw complete
-        mPowerSync.notifyWindowDrawComplete();
+        // Verify forceWindowDraw was called and simulate completion
+        verify(mCallback).forceWindowDraw(mWindowsDrawnCallbackCaptor.capture());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
 
         // Verify listener was notified with true
         verify(listener).accept(true);
@@ -225,7 +220,6 @@ public class ComputerControlPowerSynchronizerTest {
     @Test
     public void ensureDisplayOn_concurrentJoining() {
         mPowerSync.notifyDisplayState(false);
-        when(mCallback.forceWindowDraw()).thenReturn(true);
         Consumer<Boolean> listener1 = mock(Consumer.class);
         Consumer<Boolean> listener2 = mock(Consumer.class);
 
@@ -243,7 +237,9 @@ public class ComputerControlPowerSynchronizerTest {
         verify(mScheduler).schedule(mRunnableCaptor.capture(), eq(1L), eq(TimeUnit.SECONDS));
         mRunnableCaptor.getValue().run();
 
-        mPowerSync.notifyWindowDrawComplete();
+        // Verify forceWindowDraw was called and simulate completion
+        verify(mCallback).forceWindowDraw(mWindowsDrawnCallbackCaptor.capture());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
 
         // Verify both listeners were notified
         verify(listener1).accept(true);
@@ -272,7 +268,6 @@ public class ComputerControlPowerSynchronizerTest {
     @Test
     public void ensureDisplayOn_forceWindowDrawFailure() {
         mPowerSync.notifyDisplayState(false);
-        when(mCallback.forceWindowDraw()).thenReturn(false);
         Consumer<Boolean> listener = mock(Consumer.class);
 
         mPowerSync.ensureDisplayOn(null, listener);
@@ -285,8 +280,9 @@ public class ComputerControlPowerSynchronizerTest {
         verify(mScheduler).schedule(mRunnableCaptor.capture(), eq(1L), eq(TimeUnit.SECONDS));
         mRunnableCaptor.getValue().run();
 
-        // Verify forceWindowDraw was called and failed
-        verify(mCallback).forceWindowDraw();
+        // Verify forceWindowDraw was called and simulate failure
+        verify(mCallback).forceWindowDraw(mWindowsDrawnCallbackCaptor.capture());
+        mWindowsDrawnCallbackCaptor.getValue().accept(false);
 
         // Verify listener failed
         verify(listener).accept(false);
@@ -315,7 +311,6 @@ public class ComputerControlPowerSynchronizerTest {
     @Test
     public void ensureDisplayOn_partialCancellation() {
         mPowerSync.notifyDisplayState(false);
-        when(mCallback.forceWindowDraw()).thenReturn(true);
         CancellationSignal signal1 = new CancellationSignal();
         Consumer<Boolean> listener1 = mock(Consumer.class);
         Consumer<Boolean> listener2 = mock(Consumer.class);
@@ -333,7 +328,8 @@ public class ComputerControlPowerSynchronizerTest {
         verify(mScheduler).schedule(mRunnableCaptor.capture(), eq(1L), eq(TimeUnit.SECONDS));
         mRunnableCaptor.getValue().run();
 
-        mPowerSync.notifyWindowDrawComplete();
+        verify(mCallback).forceWindowDraw(mWindowsDrawnCallbackCaptor.capture());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
 
         verify(listener1, never()).accept(org.mockito.ArgumentMatchers.anyBoolean());
         verify(listener2).accept(true);
