@@ -547,6 +547,13 @@ flag {
 }
 
 flag {
+    name: "enable_display_disconnect_merge"
+    namespace: "lse_desktop_experience"
+    description: "Support active desks merging tasks on display disconnect."
+    bug: "495354558"
+}
+
+flag {
     name: "enable_display_disconnect_pip"
     namespace: "lse_desktop_experience"
     description: "Enables shell-handled disconnect transition for pip tasks"
