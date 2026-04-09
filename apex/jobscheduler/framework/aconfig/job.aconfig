@@ -17,14 +17,6 @@ flag {
 }
 
 flag {
-   name: "handle_abandoned_jobs"
-   namespace: "backstage_power"
-   description: "Detect, report and take action on jobs that maybe abandoned by the app without calling jobFinished."
-   bug: "372529068"
-   is_exported: true
-}
-
-flag {
     name: "ignore_important_while_foreground"
     namespace: "backstage_power"
     description: "Ignore the important_while_foreground flag and change the related APIs to be not effective"
@@ -62,4 +54,20 @@ flag {
     namespace: "backstage_power"
     description: "Introduce new enhanced job pending and stop reasons to improve readability and debuggability"
     bug: "430347691"
+}
+
+# Removed exported flags below this line.
+# ###############################
+# These are exported flags that:
+# - Have reached nextfood.
+# - Their references in code have been removed.
+# - Their declarations cannot be removed due to them being exported.
+# See go/exported-flag-deletion-checker.
+
+flag {
+    name: "handle_abandoned_jobs"
+    namespace: "backstage_power"
+    description: "Detect, report and take action on jobs that maybe abandoned by the app without calling jobFinished."
+    bug: "372529068"
+    is_exported: true
 }

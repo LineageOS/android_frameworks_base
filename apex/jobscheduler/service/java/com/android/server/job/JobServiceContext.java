@@ -1540,8 +1540,7 @@ public final class JobServiceContext implements ServiceConnection {
                     final StringBuilder stopMessage = new StringBuilder("timeout while executing");
                     final StringBuilder debugStopReason = new StringBuilder("client timed out");
 
-                    if (android.app.job.Flags.handleAbandonedJobs()
-                            && executing != null
+                    if (executing != null
                             && !CompatChanges.isChangeEnabled(
                                     OVERRIDE_HANDLE_ABANDONED_JOBS, executing.getSourceUid())
                             && executing.isAbandoned()) {

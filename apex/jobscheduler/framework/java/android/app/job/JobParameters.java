@@ -316,7 +316,6 @@ public class JobParameters implements Parcelable {
      * case for this stop reason is to report a probable case of a job being abandoned.
      * <p>
      */
-    @FlaggedApi(Flags.FLAG_HANDLE_ABANDONED_JOBS)
     public static final int STOP_REASON_TIMEOUT_ABANDONED = 16;
 
     /**
@@ -724,8 +723,7 @@ public class JobParameters implements Parcelable {
      * @hide
      */
     public void enableCleaner() {
-        if (!Flags.handleAbandonedJobs()
-                || Compatibility.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS)) {
+        if (Compatibility.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS)) {
             return;
         }
         // JobParameters objects are passed by reference in local Binder
@@ -746,8 +744,7 @@ public class JobParameters implements Parcelable {
      * @hide
      */
     public void disableCleaner() {
-        if (!Flags.handleAbandonedJobs()
-                || Compatibility.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS)) {
+        if (Compatibility.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS)) {
             return;
         }
         if (mJobCleanupCallback != null) {

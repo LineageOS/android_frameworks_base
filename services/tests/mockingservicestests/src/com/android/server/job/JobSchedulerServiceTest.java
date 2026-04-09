@@ -16,7 +16,6 @@
 
 package com.android.server.job;
 
-import static android.app.job.Flags.FLAG_HANDLE_ABANDONED_JOBS;
 import static android.app.usage.UsageStatsManager.REASON_MAIN_TIMEOUT;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.BACK_OFF_POLICY_TYPE;
 import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidJobSchedulerJob.DEADLINE_MS;
@@ -1182,7 +1181,6 @@ public class JobSchedulerServiceTest {
      * returns a job with the correct delay for abandoned jobs.
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
     public void testGetRescheduleJobForFailure_abandonedJob() {
         final long nowElapsed = sElapsedRealtimeClock.millis();
         final long initialBackoffMs = MINUTE_IN_MILLIS;
@@ -1259,8 +1257,7 @@ public class JobSchedulerServiceTest {
      * when the number of abandoned jobs is greater than the threshold.
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
-    public void testGetRescheduleJobForFailure_EnableFlagDisableCompatCheckAggressiveBackoff() {
+    public void testGetRescheduleJobForFailure_DisableCompatCheckAggressiveBackoff() {
         // Mock the OVERRIDE_HANDLE_ABANDONED_JOBS compat change overrides.
         when(CompatChanges.isChangeEnabled(
                 eq(JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS), anyInt())).thenReturn(false);
@@ -1277,11 +1274,10 @@ public class JobSchedulerServiceTest {
 
     /**
      * Confirm that {@link JobSchedulerService#shouldUseAggressiveBackoff(int, int)} returns false
-     * always when the compat change is enabled and the flag is enabled.
+     * always when the compat change is enabled.
      */
     @Test
-    @EnableFlags(FLAG_HANDLE_ABANDONED_JOBS)
-    public void testGetRescheduleJobForFailure_EnableFlagEnableCompatCheckAggressiveBackoff() {
+    public void testGetRescheduleJobForFailure_EnableCompatCheckAggressiveBackoff() {
         // Mock the OVERRIDE_HANDLE_ABANDONED_JOBS compat change overrides.
         when(CompatChanges.isChangeEnabled(
                 eq(JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS), anyInt())).thenReturn(true);
