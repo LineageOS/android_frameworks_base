@@ -63,6 +63,7 @@ public final class Constants {
     @Retention(RetentionPolicy.SOURCE)
     public @interface OomAdjust {}
 
+    // LINT.IfChange(oom_scores)
     // Uninitialized value for any major or minor adj fields
     public static final int INVALID_ADJ = -10000;
 
@@ -168,6 +169,7 @@ public final class Constants {
     // This is a system persistent process, such as telephony.  Definitely
     // don't want to kill it, but doing so is not completely fatal.
     public static final int PERSISTENT_PROC_ADJ = -800;
+    // LINT.ThenChange(development/guides/memory/service-bindings.md:oom_scores)
 
     // The system process runs at the default adjustment.
     public static final int SYSTEM_ADJ = -900;
