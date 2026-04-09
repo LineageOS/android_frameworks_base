@@ -26,6 +26,13 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.BucketPriorityQueue;
 import android.util.Slog;
 
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.GraphNode;
+import com.android.server.am.psc.ProcessGraph.ProcessEdge;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
+import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
+import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
+
 import java.util.List;
 import java.util.function.Consumer;
 

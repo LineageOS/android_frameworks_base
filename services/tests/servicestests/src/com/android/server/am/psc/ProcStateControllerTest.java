@@ -24,6 +24,8 @@ import android.annotation.NonNull;
 import android.platform.test.annotations.Presubmit;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
+import com.android.server.am.psc.ProcessGraph.GraphNode;
+import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.TestGraphElements.TestEdge;
 import com.android.server.am.psc.TestGraphElements.TestProcessNode;
 import com.android.server.am.psc.TestGraphElements.TestSystemNode;

@@ -74,6 +74,10 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.server.am.Flags;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.GraphNode;
+import com.android.server.am.psc.ProcessGraph.ProcessEdge;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
 import com.android.server.am.psc.TestGraphElements.TestEdge;
 import com.android.server.am.psc.TestGraphElements.TestProcessNode;
 import com.android.server.am.psc.TestGraphElements.TestProviderBindingEdge;

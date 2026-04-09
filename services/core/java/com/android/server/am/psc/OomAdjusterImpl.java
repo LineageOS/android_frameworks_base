@@ -110,6 +110,9 @@ import com.android.server.am.Flags;
 import com.android.server.am.ProcessList;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
+import com.android.server.am.psc.ProcessGraph.SystemNode;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 
 import java.lang.annotation.Retention;
@@ -1086,8 +1089,8 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
     }
     // LINT.ThenChange(
-    //     ProcessNode.java:forEachOutgoingEdge|
-    //     ServiceBindingEdge.java:getServiceHost
+    //     ProcessGraph.java:ProcessNode_forEachOutgoingEdge|
+    //     ProcessGraph.java:ServiceBindingEdge_getServiceHost
     // )
 
     /**
@@ -1163,8 +1166,8 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
     }
     // LINT.ThenChange(
-    //     ProcessNode.java:forEachIncomingEdge|
-    //     ServiceBindingEdge.java:getServiceClient
+    //     ProcessGraph.java:ProcessNode_forEachIncomingEdge|
+    //     ProcessGraph.java:ServiceBindingEdge_getServiceClient
     // )
 
     /**
