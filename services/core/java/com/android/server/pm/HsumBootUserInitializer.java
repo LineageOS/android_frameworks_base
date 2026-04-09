@@ -480,12 +480,6 @@ public final class HsumBootUserInitializer {
                     res.getBoolean(R.bool.config_experimental_designateMainUser),
                     res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
         }
-        if (res.getBoolean(R.bool.config_createInitialAdminUserOnHsum) && !defaultValue) {
-            Slogf.i(TAG, "designateMainUserOnBoot(): overriding defaultValue to true (because "
-                    + "config_createInitialAdminUserOnHsum=%b)",
-                    res.getBoolean(R.bool.config_createInitialAdminUserOnHsum));
-            defaultValue = true;
-        }
         if (!Build.isDebuggable()) {
             return defaultValue;
         }
