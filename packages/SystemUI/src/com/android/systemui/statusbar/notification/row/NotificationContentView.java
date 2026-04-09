@@ -208,8 +208,24 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     private boolean mIsHUNCompact;
 
+    private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
+        @Override
+        public void sendAccessibilityEvent(@NonNull View host, int eventType) {
+            super.sendAccessibilityEvent(host, eventType);
+            if (mContainingNotification == null) {
+                return;
+            }
+            if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+                mContainingNotification.onAccessibilityFocusChanged(true);
+            } else if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) {
+                mContainingNotification.onAccessibilityFocusChanged(false);
+            }
+        }
+    };
+
     public NotificationContentView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        setAccessibilityDelegate(mAccessibilityDelegate);
         mHybridGroupManager = new HybridGroupManager(getContext());
         reinflate();
     }
@@ -255,6 +271,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         // its pixel height changes with the system's font scaling factor.
         mMinSingleLineHeight = getResources().getDimensionPixelSize(
                 R.dimen.conversation_single_line_face_pile_size);
+        setAccessibilityDelegate(mAccessibilityDelegate);
     }
 
     public void setHeights(int smallHeight, int headsUpMaxHeight, int maxHeight) {

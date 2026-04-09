@@ -322,6 +322,21 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     private boolean mGroupExpansionChanging;
 
+    private boolean mContainsAccessibilityFocus;
+    private boolean mIsDismissButtonVisibleFromHover;
+
+    private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
+        @Override
+        public void sendAccessibilityEvent(View host, int eventType) {
+            super.sendAccessibilityEvent(host, eventType);
+            if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+                onAccessibilityFocusChanged(true);
+            } else if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) {
+                onAccessibilityFocusChanged(false);
+            }
+        }
+    };
+
     /**
      * A supplier that returns true if keyguard is secure.
      */
@@ -821,20 +836,29 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             return super.onInterceptHoverEvent(event);
         }
 
-        // Do not bother checking the dismiss button's target visibility if the notification cannot
+        // Do not bother checking the dismiss button's visibility if the notification cannot
         // be dismissed.
         if (!canExpandableViewBeDismissed()) {
             return false;
         }
 
-        final Boolean targetVisible = getDismissButtonTargetVisibilityIfAny(event);
-        if (targetVisible != null) {
+        final Boolean targetVisibilityFromEvent = shouldDismissButtonBeVisible(event);
+
+        if (targetVisibilityFromEvent != null) {
             if (NotificationXButtonClipFix.isEnabled()) {
-                mDismissButton.setVisibility(targetVisible ? VISIBLE : GONE);
+                if (Flags.notificationAccessibleDismissButton()) {
+                    if (mIsDismissButtonVisibleFromHover != targetVisibilityFromEvent) {
+                        mIsDismissButtonVisibleFromHover = targetVisibilityFromEvent;
+                        updateDismissButtonVisibility();
+                    }
+                } else {
+                    mDismissButton.setVisibility(targetVisibilityFromEvent ? VISIBLE : GONE);
+                }
+
             } else {
                 for (DismissButtonTargetVisibilityListener listener :
                         mDismissButtonTargetVisibilityListeners) {
-                    listener.onTargetVisibilityChanged(targetVisible);
+                    listener.onTargetVisibilityChanged(targetVisibilityFromEvent);
                 }
             }
         }
@@ -843,10 +867,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         return false;
     }
 
-    private @Nullable Boolean getDismissButtonTargetVisibilityIfAny(MotionEvent event) {
-        // Returns the dismiss button's target visibility resulted by `event`. Returns null if the
-        // target visibility should not change.
-
+    // Returns true if the MotionEvent indicates the notification is currently hovered. Returns
+    // false if the MotionEvent indicates the notification is not currently hovered. Returns null if
+    // the MotionEvent has not changed the hover state of the notification.
+    private @Nullable Boolean shouldDismissButtonBeVisible(MotionEvent event) {
         if (event.getAction() == MotionEvent.ACTION_HOVER_EXIT) {
             // The notification dismiss button should be hidden when the hover exit event is located
             // outside of the notification. NOTE: The hover exit event can be inside the
@@ -861,6 +885,60 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
 
         return null;
+    }
+
+    private void updateDismissButtonVisibility() {
+        if (mDismissButton == null) {
+            return;
+        }
+
+        boolean shouldShow = hasAccessibilityFocus() || mIsDismissButtonVisibleFromHover;
+        mDismissButton.setVisibility(shouldShow ? VISIBLE : GONE);
+    }
+
+    private boolean hasAccessibilityFocus() {
+        return (mContainsAccessibilityFocus || isAccessibilityFocused()
+                || isViewOrChildAccessibilityFocused(this));
+    }
+
+    private final Runnable mUpdateDismissButtonRunnable = () -> {
+        mContainsAccessibilityFocus = isViewOrChildAccessibilityFocused(this);
+        updateDismissButtonVisibility();
+    };
+
+    /**
+     * Called when the row or one of its children's accessibility focus state changes.
+     * @param focused whether focus was gained (true) or cleared (false).
+     */
+    public void onAccessibilityFocusChanged(boolean focused) {
+        if (!Flags.notificationAccessibleDismissButton()) {
+            return;
+        }
+
+        removeCallbacks(mUpdateDismissButtonRunnable);
+        if (focused) {
+            mContainsAccessibilityFocus = true;
+            updateDismissButtonVisibility();
+        } else {
+            // There is a slight delay between the content view losing accessibility focus and the
+            // dismiss button receiving focus. Post the runnable to allow the dismiss button to gain
+            // focus if necessary before hiding the dismiss button.
+            post(mUpdateDismissButtonRunnable);
+        }
+    }
+
+    private boolean isViewOrChildAccessibilityFocused(View view) {
+        if (view.isAccessibilityFocused()) {
+            return true;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (isViewOrChildAccessibilityFocused(vg.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void updateLimitsForView(NotificationContentView layout) {
@@ -2356,6 +2434,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
+        setAccessibilityDelegate(mAccessibilityDelegate);
         mPublicLayout = findViewById(R.id.expandedPublic);
         mPrivateLayout = findViewById(R.id.expanded);
         mLayouts = new NotificationContentView[]{mPrivateLayout, mPublicLayout};
@@ -2382,13 +2461,16 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mChildrenContainer.onNotificationUpdated();
             mChildrenContainer.setLogger(mChildrenContainerLogger);
 
+            mChildrenContainer.setAccessibilityDelegate(mAccessibilityDelegate);
             mTranslateableViews.add(mChildrenContainer);
         });
 
         // Add the views that we translate to reveal the menu
         mTranslateableViews = new ArrayList<>();
         for (int i = 0; i < getChildCount(); i++) {
-            mTranslateableViews.add(getChildAt(i));
+            View child = getChildAt(i);
+            mTranslateableViews.add(child);
+            child.setAccessibilityDelegate(mAccessibilityDelegate);
         }
         // Remove views that don't translate
         mTranslateableViews.remove(mChildrenContainerStub);
@@ -2771,6 +2853,12 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public boolean onRequestSendAccessibilityEventInternal(View child, AccessibilityEvent event) {
+        if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+            onAccessibilityFocusChanged(true);
+        } else if (event.getEventType()
+                == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) {
+            onAccessibilityFocusChanged(false);
+        }
         if (super.onRequestSendAccessibilityEventInternal(child, event)) {
             try {
                 // Add a record for the entire layout since its content is somehow small.
