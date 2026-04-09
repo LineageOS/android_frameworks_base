@@ -2361,6 +2361,7 @@ void NativeInputManager::setInputMethodConnectionIsActive(bool isActive) {
     } // release lock
 
     mInputManager->getDispatcher().setInputMethodConnectionIsActive(isActive);
+    mInputManager->getReader().setInputMethodConnectionIsActive(isActive);
 }
 
 void NativeInputManager::setKeyRemapping(const std::unordered_map<int32_t, int32_t>& keyRemapping) {
