@@ -1838,6 +1838,16 @@ flag {
 }
 
 flag {
+    name: "stl_remove_canceled_transition_filtration"
+    namespace: "systemui"
+    description: "Removing unneeded STL filtering for canceled transitions"
+    bug: "490383200"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "stl_user_action_gesture"
     namespace: "systemui"
     description: "Enables internal support for the UserActionGesture interface in STL"
