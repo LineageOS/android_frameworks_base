@@ -35,11 +35,9 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.os.Looper;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.internal.R;
-import com.android.media.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -99,7 +97,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void start_doesNotHoldLockWhileCallingBluetoothStack() {
         AtomicBoolean getBondedDevicesLockHeld = new AtomicBoolean(false);
         doAnswer(
@@ -157,7 +154,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void getNameForBluetoothAddress_doesNotCallBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothDevice);
@@ -169,7 +165,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void activateBluetoothDeviceWithAddress_doesNotHoldLockWhileCallingBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothAdapter);
@@ -189,7 +184,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void isMediaOnlyRouteInBroadcast_doesNotHoldLockWhileCallingBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothProfileMonitor);
@@ -209,7 +203,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void setRouteVolume_doesNotHoldLockWhileCallingBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothProfileMonitor);
@@ -230,7 +223,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void getRouteIdForBluetoothAddress_doesNotHoldLockWhileCallingBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothProfileMonitor);
@@ -251,7 +243,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void getAvailableBluetoothRoutes_doesNotCallBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothAdapter);
@@ -266,7 +257,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void getBroadcastingDeviceRoutes_doesNotHoldLockWhileCallingBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothProfileMonitor);
@@ -297,7 +287,6 @@ public class BluetoothDeviceRoutesManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FIX_MR2_DEADLOCK_ON_BT_GET_ALIAS)
     public void isLEAudioBroadcastSupported_doesNotHoldLockWhileCallingBluetoothStack() {
         mManager.start(UserHandle.ALL, mMockListener);
         clearInvocations(mMockBluetoothAdapter);
