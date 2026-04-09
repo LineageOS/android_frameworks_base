@@ -52,6 +52,7 @@ import android.app.ActivityTaskManager;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.ContentObserver;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -1772,6 +1773,16 @@ public class Transitions implements RemoteCallable<Transitions>,
             mInfo = info;
             mFinishCB = onFinished;
             mMixpatchAnimations.add(this);
+            if (com.android.window.flags.Flags.updateStartBoundsLegacyTransitionAnimation()) {
+                for (int i = 0; i < info.getChanges().size(); ++i) {
+                    TransitionInfo.Change change = info.getChanges().get(i);
+                    if (change.getContainer() != null && from.get(i).bounds != null) {
+                        Rect startBounds = new Rect();
+                        from.get(i).bounds.round(startBounds);
+                        change.setStartAbsBounds(startBounds);
+                    }
+                }
+            }
             // Remove the proxy (for compatibility)
             info.getChanges().removeIf(change -> change.getContainer() == mSleepOrKeyguardProxy);
             onTransitionReadyInner(mTransition, info, mStartT, mFinishT);
