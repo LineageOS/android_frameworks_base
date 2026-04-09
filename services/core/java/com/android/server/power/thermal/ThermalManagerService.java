@@ -22,6 +22,9 @@ import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_CALLE
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_CALLED__API_STATUS__NO_TEMPERATURE;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_CALLED__API_STATUS__NO_TEMPERATURE_THRESHOLD;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_CALLED__API_STATUS__SUCCESS;
+import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_DATA_REPORTED__CALLBACK_TYPE__LISTENER_REGISTRATION;
+import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_DATA_REPORTED__CALLBACK_TYPE__TEMP_CHANGED;
+import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_DATA_REPORTED__CALLBACK_TYPE__THRESHOLD_CHANGED;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_INFO;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_THRESHOLDS;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_THRESHOLDS_CALLED__API_STATUS__FEATURE_NOT_SUPPORTED;
@@ -29,9 +32,6 @@ import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_THRES
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_THRESHOLDS_CALLED__API_STATUS__SUCCESS;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_STATUS_CALLED__API_STATUS__HAL_NOT_READY;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_STATUS_CALLED__API_STATUS__SUCCESS;
-import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_DATA_REPORTED__CALLBACK_TYPE__TEMP_CHANGED;
-import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_DATA_REPORTED__CALLBACK_TYPE__THRESHOLD_CHANGED;
-import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_LISTENER_DATA_REPORTED__CALLBACK_TYPE__LISTENER_REGISTRATION;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -80,7 +80,6 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.EventLogTags;
 import com.android.server.FgThread;
-import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
 import java.io.FileDescriptor;
@@ -2288,16 +2287,17 @@ public class ThermalManagerService extends SystemService {
                 }
                 if (threshold > 0) {
                     try {
-                        final float forecastTemperature =
-                                mHalWrapper.forecastSkinTemperature(forecastSeconds);
+                        final float normalizedForecastTemperature = normalizeTemperature(
+                                        mHalWrapper.forecastSkinTemperature(forecastSeconds),
+                                        threshold);
                         FrameworkStatsLog.write(THERMAL_HEADROOM_CALLED,
                                 /* uid= */ Binder.getCallingUid(),
                                 /* status= */ THERMAL_HEADROOM_CALLED__API_STATUS__SUCCESS,
-                                /* value= */ Float.NaN,
+                                /* value= */ normalizedForecastTemperature,
                                 /* forecastSeconds= */ forecastSeconds,
                                 /* isFromCache= */ false,
                                 /* isHalSkinForecastSupported= */ true);
-                        return normalizeTemperature(forecastTemperature, threshold);
+                        return normalizedForecastTemperature;
                     } catch (UnsupportedOperationException e) {
                         Slog.wtf(TAG, "forecastSkinTemperature returns unsupported");
                     } catch (Exception e) {
