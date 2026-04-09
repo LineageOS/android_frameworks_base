@@ -1274,6 +1274,30 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
                 anyInt(), any());
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void hideBackground_automationBgFlagOn_automationBgPresent_returnsTrue() {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAutomationBackgroundEnabled(true);
+
+        assertThat(row.hideBackground()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void hideBackground_automationBgFlagOn_automationBgNotPresent_returnsFalse() {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAutomationBackgroundEnabled(false);
+
+        assertThat(row.hideBackground()).isFalse();
+    }
+
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
             Drawable rightIconDrawable) {
         ImageView iconView = mock(ImageView.class);
