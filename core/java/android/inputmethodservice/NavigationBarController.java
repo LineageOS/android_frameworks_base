@@ -48,6 +48,7 @@ import android.view.animation.PathInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.inputmethod.InputMethodNavButtonFlags;
 
 import java.util.Objects;
@@ -55,8 +56,11 @@ import java.util.Objects;
 /**
  * The IME navigation bar, used when {@code config_imeDrawsImeNavBar} is set. This does not replace,
  * but rather complements the system navigation bar.
+ *
+ * @hide
  */
-final class NavigationBarController implements Window.DecorCallback,
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+public final class NavigationBarController implements Window.DecorCallback,
         NavigationBarView.ButtonClickListener {
 
     private static final int DEFAULT_COLOR_ADAPT_TRANSITION_TIME = 1700;
@@ -105,7 +109,9 @@ final class NavigationBarController implements Window.DecorCallback,
     private final Rect mTempRect = new Rect();
     private final int[] mTempPos = new int[2];
 
-    NavigationBarController(@NonNull Delegate delegate) {
+    /** @hide */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public NavigationBarController(@NonNull Delegate delegate) {
         mDelegate = delegate;
     }
 
@@ -115,7 +121,8 @@ final class NavigationBarController implements Window.DecorCallback,
      *
      * @hide
      */
-    interface Delegate {
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public interface Delegate {
         /**
          * Returns the {@link Context} of the delegate.
          */
@@ -474,7 +481,8 @@ final class NavigationBarController implements Window.DecorCallback,
         return mImeSwitcherButtonEnabled && mShowImeSwitcherButton;
     }
 
-    void onNavButtonFlagsChanged(@InputMethodNavButtonFlags int navButtonFlags) {
+    /** @hide */
+    public void onNavButtonFlagsChanged(@InputMethodNavButtonFlags int navButtonFlags) {
         if (mDestroyed) {
             return;
         }
@@ -634,6 +642,19 @@ final class NavigationBarController implements Window.DecorCallback,
             mCustomImeSwitcherButtonRequestedVisible = visible;
             mDelegate.onCustomImeSwitcherButtonRequestedVisible(visible);
         }
+    }
+
+    /**
+     * Sets the navigation bar frame.
+     *
+     * <p>This method should only ever be used in tests.</p>
+     *
+     * @param frame the navigation bar frame to set
+     * @hide
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void setNavigationBarFrameForTesting(NavigationBarFrame frame) {
+        mNavigationBarFrame = frame;
     }
 
     String toDebugString() {
