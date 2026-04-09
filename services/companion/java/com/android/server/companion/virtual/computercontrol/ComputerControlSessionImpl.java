@@ -322,6 +322,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private boolean mIsWaitingForWindowDraw = false;
     @GuardedBy("mWindowDrawLock")
     private boolean mIsWaitingForScreenshotResult = false;
+    @GuardedBy("mWindowDrawLock")
+    @Nullable
+    private InteractionHandle mScreenshotInteractionHandle;
 
     private final ComputerControlPowerSynchronizer mPowerSync;
     private final ComputerControlPowerSynchronizer.Callback mPowerSyncCallback =
@@ -1130,6 +1133,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 Slog.w(TAG, "Cannot request screenshot: Awaiting result for previous request");
                 return false;
             }
+            if (mScreenshotInteractionHandle != null) {
+                throw new IllegalStateException(
+                        "Screenshot interaction handle already held when requesting screenshot");
+            }
             final boolean success = mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                     mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS, this::onWindowsDrawnCallback,
                     mScheduler);
@@ -1138,6 +1145,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
             mIsWaitingForWindowDraw = true;
             mIsWaitingForScreenshotResult = true;
+            mScreenshotInteractionHandle = mPowerSync.obtainInteractionHandle();
             Trace.asyncTraceForTrackBegin(mTraceTrack, "isWaitingForWindowDraw",
                     TRACE_COOKIE_WINDOW_DRAW);
             return true;
@@ -1184,11 +1192,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (mIsWaitingForWindowDraw || mIsWaitingForScreenshotResult) {
             return;
         }
-        if (mInteractiveMirrors.isEmpty()) {
-            mWindowManagerInternal.requestHardwareRendererOutputDisabled(
-                    mVirtualDisplayId);
+        try (InteractionHandle handle = mScreenshotInteractionHandle) {
+            Objects.requireNonNull(handle,
+                    "Screenshot interaction handle is null for screenshot request");
+            mScreenshotInteractionHandle = null;
+
+            if (mInteractiveMirrors.isEmpty()) {
+                mWindowManagerInternal.requestHardwareRendererOutputDisabled(
+                        mVirtualDisplayId);
+            }
+            Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_WINDOW_DRAW);
         }
-        Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_WINDOW_DRAW);
     }
 
     @Override
