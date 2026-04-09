@@ -26,7 +26,6 @@ import com.android.internal.annotations.GuardedBy;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -187,31 +186,6 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
             }
         });
         return mInteractionHandleImpl;
-    }
-
-    /**
-     * Obtains an interaction handle and waits for the display to be ready.
-     *
-     * <p>This method resets the inactivity timer. If the device was previously sleeping, this
-     * method wakes it up and waits until the display state transition is complete.
-     *
-     * <p><strong>Note:</strong> This is a blocking call and should only be called from auxiliary
-     * threads (e.g. binder threads).
-     *
-     * @return a {@link InteractionHandle} that must be closed when the interaction is finished.
-     */
-    // TODO: b/448307563 - Convert screenshot request to be async and remove.
-    InteractionHandle obtainInteractionHandleSync() {
-        final CompletableFuture<Boolean> future = new CompletableFuture<>();
-        awaitDisplayOnAsync(null, future::complete);
-        final InteractionHandle wakeLock = obtainInteractionHandle();
-        try {
-            future.get(DISPLAY_STATE_SYNC_TIMEOUT_MS * 2, TimeUnit.MILLISECONDS);
-            return wakeLock;
-        } catch (Exception e) {
-            wakeLock.close();
-            throw new RuntimeException("Timeout or error waiting for display state sync", e);
-        }
     }
 
     /**

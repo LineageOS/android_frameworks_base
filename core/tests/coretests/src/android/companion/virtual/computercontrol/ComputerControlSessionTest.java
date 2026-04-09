@@ -28,6 +28,8 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
@@ -709,12 +711,14 @@ public class ComputerControlSessionTest {
         var callback = Mockito.mock(ScreenshotCallback.class);
         mLifecycle.onActive();
 
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
         verify(mMockSession, never()).notifyScreenshotResult();
-        verify(callback, never()).onError(any());
+        verifyNoInteractions(callback);
     }
 
     @Test
@@ -722,12 +726,16 @@ public class ComputerControlSessionTest {
         var callback = Mockito.mock(ScreenshotCallback.class);
         mLifecycle.onBlocked(ComputerControlSession.BLOCK_REASON_UNKNOWN, "ABC");
 
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
-        verify(mMockSession, never()).notifyScreenshotResult();
-        verify(callback, never()).onError(any());
+        verify(mMockSession).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+
+        drawFrame(mSurface);
+
+        verify(callback, timeout(FRAME_PROCESSING_DELAY_MS)).onResult(notNull());
+        verify(mMockSession).notifyScreenshotResult();
     }
 
     @Test
@@ -736,10 +744,9 @@ public class ComputerControlSessionTest {
         mSession.close();
         mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
 
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession, never()).requestScreenshot();
+        verify(mMockSession, never()).requestScreenshot(any());
         verify(mMockSession, never()).notifyScreenshotResult();
         verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
     }
@@ -747,12 +754,13 @@ public class ComputerControlSessionTest {
     @Test
     public void requestScreenshot_remoteRequestFails_fails() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(false);
 
         var callback = Mockito.mock(ScreenshotCallback.class);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.FAILED);
         verify(mMockSession, never()).notifyScreenshotResult();
         verify(callback).onError(withCode(ScreenshotException.ERROR_INTERNAL));
     }
@@ -760,12 +768,11 @@ public class ComputerControlSessionTest {
     @Test
     public void requestScreenshot_remoteRequestSucceeds_callbackPending() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(true);
 
         var callback = Mockito.mock(ScreenshotCallback.class);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(any());
         verify(mMockSession, never()).notifyScreenshotResult();
         verifyNoInteractions(callback);
     }
@@ -773,7 +780,6 @@ public class ComputerControlSessionTest {
     @Test
     public void requestScreenshot_concurrentRequests_fails() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(true);
 
         var callback1 = Mockito.mock(ScreenshotCallback.class);
         mSession.requestScreenshot(mExecutor, callback1, null);
@@ -783,14 +789,14 @@ public class ComputerControlSessionTest {
 
         verifyNoInteractions(callback1);
         verify(callback2).onError(withCode(ScreenshotException.ERROR_DUPLICATE_REQUEST));
-        verify(mMockSession, times(1)).requestScreenshot();
+        verify(mMockSession, times(1)).requestScreenshot(any());
         verify(mMockSession, never()).notifyScreenshotResult();
     }
 
     @Test
     public void requestScreenshot_remoteException_fails() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenThrow(new RemoteException());
+        doThrow(new RemoteException()).when(mMockSession).requestScreenshot(any());
         var callback = Mockito.mock(ScreenshotCallback.class);
 
         mSession.requestScreenshot(mExecutor, callback, null);
@@ -802,10 +808,13 @@ public class ComputerControlSessionTest {
     @Test
     public void requestScreenshot_imageAvailable_succeeds() throws Exception {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         var callback = Mockito.mock(ScreenshotCallback.class);
 
         mSession.requestScreenshot(mExecutor, callback, null);
+
+        verify(mMockSession).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
 
         drawFrame(mSurface);
 
@@ -817,16 +826,19 @@ public class ComputerControlSessionTest {
     public void requestScreenshot_remoteRequestRacesImageAvailable_succeeds()
             throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenAnswer((inv) -> {
+        doAnswer((inv) -> {
+            IComputerControlSession.IInteractionResultReceiver receiver = inv.getArgument(0);
             drawFrame(mSurface);
             SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-            return true;
-        });
+            receiver.onInteractionResult(
+                    IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+            return null;
+        }).when(mMockSession).requestScreenshot(any());
 
         var callback = Mockito.mock(ScreenshotCallback.class);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(any());
         verify(mMockSession).notifyScreenshotResult();
         verify(callback).onResult(notNull());
     }
@@ -834,19 +846,22 @@ public class ComputerControlSessionTest {
     @Test
     public void requestScreenshot_multipleFramesDrawn_usesLatestImage() throws Exception {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenAnswer((inv) -> {
+        doAnswer((inv) -> {
+            IComputerControlSession.IInteractionResultReceiver receiver = inv.getArgument(0);
             // Draw multiple frames before the remote request completes
             drawFrame(mSurface);
             SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
             drawFrame(mSurface);
             SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-            return true;
-        });
+            receiver.onInteractionResult(
+                    IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+            return null;
+        }).when(mMockSession).requestScreenshot(any());
 
         var callback = Mockito.mock(ScreenshotCallback.class);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(any());
         verify(mMockSession).notifyScreenshotResult();
         verify(callback).onResult(notNull());
     }
@@ -857,16 +872,19 @@ public class ComputerControlSessionTest {
         mLifecycle.onActive();
         // Set up a situation where the remote request will fail and return false, but the
         // ImageReader still happens to get a new frame within that time.
-        when(mMockSession.requestScreenshot()).thenAnswer((inv) -> {
+        doAnswer((inv) -> {
+            IComputerControlSession.IInteractionResultReceiver receiver = inv.getArgument(0);
             drawFrame(mSurface);
             SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-            return false;
-        });
+            receiver.onInteractionResult(
+                    IComputerControlSession.IInteractionResultReceiver.Result.FAILED);
+            return null;
+        }).when(mMockSession).requestScreenshot(any());
 
         var callback = Mockito.mock(ScreenshotCallback.class);
         mSession.requestScreenshot(mExecutor, callback, null);
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(any());
         verify(mMockSession, never()).notifyScreenshotResult();
         verify(callback).onResult(notNull());
     }
@@ -874,10 +892,13 @@ public class ComputerControlSessionTest {
     @Test
     public void getScreenshot_returnsImage() throws Exception {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
+            IComputerControlSession.IInteractionResultReceiver receiver = invocation.getArgument(0);
             drawFrame(mSurface);
-            return true;
-        });
+            receiver.onInteractionResult(
+                    IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+            return null;
+        }).when(mMockSession).requestScreenshot(any());
 
         Image image = mSession.getScreenshot();
         assertThat(image).isNotNull();
@@ -887,7 +908,12 @@ public class ComputerControlSessionTest {
     @Test
     public void getScreenshot_requestReturnsFalse_returnsNull() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(false);
+        doAnswer(invocation -> {
+            IComputerControlSession.IInteractionResultReceiver receiver = invocation.getArgument(0);
+            receiver.onInteractionResult(
+                    IComputerControlSession.IInteractionResultReceiver.Result.FAILED);
+            return null;
+        }).when(mMockSession).requestScreenshot(any());
 
         Image image = mSession.getScreenshot();
         assertThat(image).isNull();
@@ -896,22 +922,23 @@ public class ComputerControlSessionTest {
     @Test
     public void requestScreenshot_canBeCancelled() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         var callback = Mockito.mock(ScreenshotCallback.class);
         var canceller = new CancellationSignal();
 
         mSession.requestScreenshot(mExecutor, callback, canceller);
         canceller.cancel();
 
-        verify(mMockSession).requestScreenshot();
+        verify(mMockSession).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.CANCELLED);
+
         verify(callback, timeout(100)).onError(withCode(ScreenshotException.ERROR_CANCELED));
-        verify(mMockSession).notifyScreenshotResult();
+        verify(mMockSession, never()).notifyScreenshotResult();
     }
 
     @Test
     public void requestScreenshot_afterCancelledRequest_succeeds() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         var callback = Mockito.mock(ScreenshotCallback.class);
         var canceller = new CancellationSignal();
 
@@ -920,29 +947,33 @@ public class ComputerControlSessionTest {
         verify(callback, timeout(100)).onError(withCode(ScreenshotException.ERROR_CANCELED));
         clearInvocations(callback);
 
-        mSession.requestScreenshot(mExecutor, callback, null);
+        var callback2 = Mockito.mock(ScreenshotCallback.class);
+        mSession.requestScreenshot(mExecutor, callback2, null);
 
+        verify(mMockSession, times(2)).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getAllValues().get(1).onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
         drawFrame(mSurface);
 
-        verify(callback, timeout(100)).onResult(notNull());
+        verify(callback2, timeout(100)).onResult(notNull());
     }
 
     @Test
     public void requestScreenshot_withCancelledRequest_fails() throws RemoteException {
         mLifecycle.onActive();
-        when(mMockSession.requestScreenshot()).thenReturn(true);
         var callback = Mockito.mock(ScreenshotCallback.class);
         var canceller = new CancellationSignal();
 
-        // Use an already-cancelled signal, and let the cancellation race the frame draw.
         canceller.cancel();
         mSession.requestScreenshot(mExecutor, callback, canceller);
         drawFrame(mSurface);
 
-        verify(mMockSession).requestScreenshot();
-        verify(mMockSession).notifyScreenshotResult();
+        verify(mMockSession).requestScreenshot(mResultReceiverCaptor.capture());
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.CANCELLED);
+
         verify(callback, timeout(100)).onError(withCode(ScreenshotException.ERROR_CANCELED));
-        clearInvocations(callback);
+        verify(mMockSession, never()).notifyScreenshotResult();
     }
 
     private static void drawFrame(Surface surface) {

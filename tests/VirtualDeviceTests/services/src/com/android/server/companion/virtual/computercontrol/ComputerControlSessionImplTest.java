@@ -1694,11 +1694,14 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
-        assertThat(result).isTrue();
         verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(eq(VIRTUAL_DISPLAY_ID),
-                eq(1000L), any(), any());
+                eq(1000L), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -1710,10 +1713,14 @@ public class ComputerControlSessionImplTest {
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
         try (InBlockedState inBlockedState = new InBlockedState()) {
-            boolean result = mSession.requestScreenshot();
-            assertThat(result).isTrue();
+            mSession.requestScreenshot(mInteractionResultReceiver);
+            waitForIdle();
             verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
-                    eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any());
+                    eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(),
+                    any());
+            mWindowsDrawnCallbackCaptor.getValue().accept(true);
+            verify(mInteractionResultReceiver).onInteractionResult(
+                    IInteractionResultReceiver.Result.SUCCESS);
         }
     }
 
@@ -1729,7 +1736,8 @@ public class ComputerControlSessionImplTest {
         try (InBlockedState inBlockedState = new InBlockedState()) {
             clearInvocations(mVirtualDevice);
 
-            mSession.requestScreenshot();
+            mSession.requestScreenshot(mInteractionResultReceiver);
+            waitForIdle();
 
             verify(mPowerManagerWakeLock).acquire();
             verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
@@ -1751,13 +1759,14 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         mSession.notifyScreenshotResult();
-        boolean result = mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
-        assertThat(result).isFalse();
-        verify(mWindowManagerInternal, times(1)).requestHardwareRendererOutputEnabled(
-                anyInt(), anyLong(), any(), any());
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -1768,16 +1777,13 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        mSession.requestScreenshot();
-        boolean result = mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
-        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
-                mWindowsDrawnCallbackCaptor.capture(), any());
-
-        Consumer<Boolean> callback = mWindowsDrawnCallbackCaptor.getValue();
-        callback.accept(true);
-
-        assertThat(result).isFalse();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -1788,7 +1794,8 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
         verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
                 mWindowsDrawnCallbackCaptor.capture(), any());
@@ -1801,7 +1808,8 @@ public class ComputerControlSessionImplTest {
                 .requestHardwareRendererOutputDisabled(eq(VIRTUAL_DISPLAY_ID));
 
         // Should be able to request again
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         verify(mWindowManagerInternal, times(2)).requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any());
     }
@@ -1819,7 +1827,8 @@ public class ComputerControlSessionImplTest {
                 mA11yEmbeddedConnectionReceiver, new SurfaceControl());
         assertThat(mirror).isNotNull();
 
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         verify(mWindowManagerInternal, times(2)).requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
 
@@ -1866,7 +1875,8 @@ public class ComputerControlSessionImplTest {
 
         IInteractiveMirror mirror = mSession.createInteractiveMirror(
                 mA11yEmbeddedConnectionReceiver, new SurfaceControl());
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         clearInvocations(mWindowManagerInternal);
 
         mirror.close();
@@ -2089,8 +2099,10 @@ public class ComputerControlSessionImplTest {
         doReturn(List.of()).when(mActivityTaskManagerInternal)
                 .getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isFalse();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -2104,8 +2116,10 @@ public class ComputerControlSessionImplTest {
         doReturn(List.of(mockActivityAssistInfo(ALLOWED_TASK_ID)))
                 .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isFalse();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -2116,10 +2130,13 @@ public class ComputerControlSessionImplTest {
                 eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any()))
                 .thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isTrue();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
-                eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any());
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -2137,8 +2154,13 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isTrue();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -2160,8 +2182,13 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isTrue();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -2185,8 +2212,10 @@ public class ComputerControlSessionImplTest {
                 eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any()))
                 .thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isFalse();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.NOT_PERMITTED);
         verify(mWindowManagerInternal, never()).requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any());
     }

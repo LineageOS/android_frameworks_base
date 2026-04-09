@@ -620,29 +620,33 @@ public final class ComputerControlSession implements AutoCloseable {
             // This remote call will trigger a new frame to be drawn, which will in turn trigger
             // onImageAvailable(). We assume that the next image that becomes available was the
             // result of this request.
-            if (!mSession.requestScreenshot()) {
-                onScreenshotError(callback, ScreenshotException.ERROR_INTERNAL, "Server error");
-                return;
-            }
-
+            mSession.requestScreenshot(new IInteractionResultReceiver.Stub() {
+                @Override
+                public void onInteractionResult(int result) {
+                    if (result == IInteractionResultReceiver.Result.SUCCESS) {
+                        synchronized (mImageReaderLock) {
+                            callback.isRequestSuccess.set(true);
+                            fireScreenshotCallbackIfReady(callback);
+                        }
+                    } else {
+                        onScreenshotError(callback, translateResultToScreenshotError(result),
+                                "Server error: " + result);
+                    }
+                }
+            });
         } catch (RemoteException e) {
             onScreenshotError(callback, ScreenshotException.ERROR_REMOTE, "Remote exception");
             return;
         }
+    }
 
-        synchronized (mImageReaderLock) {
-            callback.isRequestSuccess.set(true);
-            // If the callback has already been fired, ensure we notify the server that the request
-            // is complete.
-            if (mOneShotPendingScreenshotCallback != callback) {
-                try {
-                    mSession.notifyScreenshotResult();
-                } catch (RemoteException e) {
-                    e.rethrowFromSystemServer();
-                }
-            }
-            fireScreenshotCallbackIfReady(callback);
-        }
+    private static int translateResultToScreenshotError(int result) {
+        return switch (result) {
+            case IInteractionResultReceiver.Result.NOT_PERMITTED ->
+                    ScreenshotException.ERROR_PROHIBITED;
+            case IInteractionResultReceiver.Result.CANCELLED -> ScreenshotException.ERROR_CANCELED;
+            default -> ScreenshotException.ERROR_INTERNAL;
+        };
     }
 
     /** Local adapter for making screenshot requests synchronous. */

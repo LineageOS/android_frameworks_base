@@ -336,7 +336,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             new ComputerControlPowerSynchronizer.Callback() {
                 @Override
                 public boolean forceWindowDraw() {
-                    return requestScreenshotInternal(/* waitForClientResult= */false);
+                    return requestScreenshotInternal(null, /* waitForClientResult= */false);
                 }
 
                 @Override
@@ -1137,49 +1137,61 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
-    public boolean requestScreenshot() {
+    public void requestScreenshot(IInteractionResultReceiver receiver) {
+        Objects.requireNonNull(receiver);
         if (mLifecycle.getCurrentState() instanceof LifecycleState.Closed) {
             Slog.e(TAG, "Cannot request screenshot: Session is closed");
-            return false;
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return;
         }
 
-        // Limit screenshots to the task of allowlisted packages of the automated apps.
-        // In the Blocked state, this check ensures the agent only sees authorized content.
-        synchronized (mAllowedTaskIds) {
-            if (mIsTopActivityScreenshotAllowed == null) {
-                Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
-                return false;
+        mPowerSync.ensureDisplayOn(null, (success) -> {
+            if (!success) {
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                return;
             }
-            if (Boolean.FALSE.equals(mIsTopActivityScreenshotAllowed)) {
-                Slog.w(TAG, "Screenshot blocked: Top task not part of the initial automated set.");
-                return false;
-            }
-        }
 
-        // TODO: b/448307563 - Convert screenshot request to be async.
-        try (InteractionHandle handle = mPowerSync.obtainInteractionHandleSync()) {
-            return requestScreenshotInternal(/* waitForClientResult= */true);
-        }
+            synchronized (mAllowedTaskIds) {
+                if (mIsTopActivityScreenshotAllowed == null) {
+                    Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
+                    deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                    return;
+                }
+                if (!mIsTopActivityScreenshotAllowed) {
+                    Slog.w(TAG,
+                            "Screenshot blocked: Top task not part of the initial automated set.");
+                    deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+                    return;
+                }
+            }
+
+            requestScreenshotInternal(receiver, /* waitForClientResult= */true);
+        });
     }
 
-    private boolean requestScreenshotInternal(boolean waitForClientResult) {
+    private boolean requestScreenshotInternal(@Nullable IInteractionResultReceiver receiver,
+            boolean waitForClientResult) {
         synchronized (mWindowDrawLock) {
             if (mIsWaitingForWindowDraw) {
                 Slog.w(TAG, "Cannot request screenshot: Window draw is already in progress");
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
                 return false;
             }
             if (mIsWaitingForScreenshotResult) {
                 Slog.w(TAG, "Cannot request screenshot: Awaiting result for previous request");
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
                 return false;
             }
             if (mScreenshotInteractionHandle != null) {
                 throw new IllegalStateException(
                         "Screenshot interaction handle already held when requesting screenshot");
             }
+
             final boolean success = mWindowManagerInternal.requestHardwareRendererOutputEnabled(
-                    mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS, this::onWindowsDrawnCallback,
-                    mScheduler);
+                    mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS,
+                    (drawSuccess) -> onWindowsDrawnCallback(drawSuccess, receiver), mScheduler);
             if (!success) {
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
                 return false;
             }
             mIsWaitingForWindowDraw = true;
@@ -1214,7 +1226,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return -1;
     }
 
-    private void onWindowsDrawnCallback(boolean success) {
+    private void onWindowsDrawnCallback(boolean success,
+            @Nullable IInteractionResultReceiver receiver) {
         if (!success) {
             Slog.w(TAG, "Timed out waiting for windows to be drawn!");
         }
@@ -1224,6 +1237,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 trackWindowDrawFinishLocked();
             }
         }
+        deliverResult(receiver,
+                success ? IInteractionResultReceiver.Result.SUCCESS
+                        : IInteractionResultReceiver.Result.FAILED);
     }
 
     @GuardedBy({"mInteractiveMirrors", "mWindowDrawLock"})
