@@ -20,6 +20,7 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREG
 import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
 import static android.media.MediaRoute2ProviderService.REASON_UNKNOWN_ERROR;
+import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
 import static android.media.MediaRouter2.SCANNING_STATE_SCANNING_FULL;
 import static android.media.MediaRouter2.SCANNING_STATE_WHILE_INTERACTIVE;
@@ -68,7 +69,6 @@ import android.media.IMediaRouter2;
 import android.media.IMediaRouter2Manager;
 import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
-import android.media.MediaRoute2ProviderService;
 import android.media.MediaRouter2.ScanningState;
 import android.media.MediaRouter2Manager;
 import android.media.RouteDiscoveryPreference;
@@ -1636,7 +1636,7 @@ class MediaRouter2ServiceImpl {
                         requestId));
 
         UserHandler userHandler = routerRecord.mUserRecord.mHandler;
-        if (managerRequestId != MediaRouter2Manager.REQUEST_ID_NONE) {
+        if (managerRequestId != REQUEST_ID_NONE) {
             ManagerRecord manager = userHandler.findManagerWithId(toRequesterId(managerRequestId));
             if (manager == null || manager.mLastSessionCreationRequest == null) {
                 Slog.w(TAG, "requestCreateSessionWithRouter2Locked: Ignoring unknown request.");
@@ -2205,9 +2205,9 @@ class MediaRouter2ServiceImpl {
             managerRecord.notifyRequestFailed(
                     toOriginalRequestId(lastRequest.mManagerRequestId), REASON_UNKNOWN_ERROR);
         }
-        managerRecord.mLastSessionCreationRequest = new SessionCreationRequest(routerRecord,
-                MediaRoute2ProviderService.REQUEST_ID_NONE, uniqueRequestId,
-                oldSession, route);
+        managerRecord.mLastSessionCreationRequest =
+                new SessionCreationRequest(
+                        routerRecord, REQUEST_ID_NONE, uniqueRequestId, oldSession, route);
 
         // Before requesting to the provider, get session hints from the media router.
         // As a return, media router will request to create a session.
@@ -3888,7 +3888,7 @@ class MediaRouter2ServiceImpl {
             mSessionCreationRequests.add(request);
 
             int transferReason =
-                    managerRequestId != MediaRouter2Manager.REQUEST_ID_NONE
+                    managerRequestId != REQUEST_ID_NONE
                             ? RoutingSessionInfo.TRANSFER_REASON_SYSTEM_REQUEST
                             : RoutingSessionInfo.TRANSFER_REASON_APP;
 
@@ -4115,9 +4115,7 @@ class MediaRouter2ServiceImpl {
             }
 
             long managerRequestId =
-                    (matchingRequest == null)
-                            ? MediaRouter2Manager.REQUEST_ID_NONE
-                            : matchingRequest.mManagerRequestId;
+                    (matchingRequest == null) ? REQUEST_ID_NONE : matchingRequest.mManagerRequestId;
             notifySessionCreatedToManagers(managerRequestId, sessionInfo);
 
             if (matchingRequest == null) {
@@ -4311,7 +4309,7 @@ class MediaRouter2ServiceImpl {
 
             // Notify the requester about the failure.
             // The call should be made by either MediaRouter2 or MediaRouter2Manager.
-            if (matchingRequest.mManagerRequestId == MediaRouter2Manager.REQUEST_ID_NONE) {
+            if (matchingRequest.mManagerRequestId == REQUEST_ID_NONE) {
                 matchingRequest.mRouterRecord.notifySessionCreationFailed(
                         toOriginalRequestId(uniqueRequestId));
             } else {
@@ -4409,7 +4407,7 @@ class MediaRouter2ServiceImpl {
                 int requestId =
                         manager.mManagerId == requesterId
                                 ? originalRequestId
-                                : MediaRouter2Manager.REQUEST_ID_NONE;
+                                : (int) REQUEST_ID_NONE;
                 manager.notifySessionCreated(requestId, session);
             }
         }

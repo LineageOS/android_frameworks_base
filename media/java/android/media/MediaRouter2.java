@@ -16,6 +16,7 @@
 
 package android.media;
 
+import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_LOCAL_ROUTER_UNSPECIFIED;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED;
 
@@ -136,8 +137,6 @@ public final class MediaRouter2 {
 
     // The maximum time for the old routing controller available after transfer.
     private static final int TRANSFER_TIMEOUT_MS = 30_000;
-    // The manager request ID representing that no manager is involved.
-    private static final long MANAGER_REQUEST_ID_NONE = MediaRouter2Manager.REQUEST_ID_NONE;
 
     private record InstanceInvalidatedCallbackRecord(Executor executor, Runnable runnable) {}
 
@@ -1276,7 +1275,7 @@ public final class MediaRouter2 {
                                 + "Failed to request for creating a controller.",
                         ex);
                 mControllerCreationRequests.remove(request);
-                if (managerRequestId == MANAGER_REQUEST_ID_NONE) {
+                if (managerRequestId == REQUEST_ID_NONE) {
                     notifyTransferFailure(route);
                 }
             }
@@ -3512,7 +3511,7 @@ public final class MediaRouter2 {
                 requestId = mNextRequestId.getAndIncrement();
                 ControllerCreationRequest request =
                         new ControllerCreationRequest(
-                                requestId, MANAGER_REQUEST_ID_NONE, route, controller);
+                                requestId, REQUEST_ID_NONE, route, controller);
                 mLog.i("transfer request with ID = " + request.mRequestId + " tracking starts");
                 mTransferRequestTracker.track(request);
             } else {
@@ -4475,8 +4474,7 @@ public final class MediaRouter2 {
                             : routingChangeInfo;
             RoutingController controller = getCurrentController();
             if (!controller.tryTransferWithinProvider(route, routingChangeInfo)) {
-                requestCreateController(
-                        controller, route, MANAGER_REQUEST_ID_NONE, routingChangeInfo);
+                requestCreateController(controller, route, REQUEST_ID_NONE, routingChangeInfo);
             }
         }
 
