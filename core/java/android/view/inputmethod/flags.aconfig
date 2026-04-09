@@ -241,6 +241,16 @@ flag {
 }
 
 flag {
+  name: "remove_ims_window_with_no_delay"
+  namespace: "input_method"
+  description: "Remove IMS surface as soon as the hide soft input was triggered."
+  bug: "496346701"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "remove_navbar_dead_zone"
   namespace: "input_method"
   description: "Remove DeadZone from IME navbar"
