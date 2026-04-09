@@ -1083,7 +1083,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         if (!mPowerKeyHandled) {
             if (!interactive) {
-                wakeUpFromWakeKey(event);
+                wakeUpFromWakeKey(event, event.getDisplayId());
             }
         } else {
             // handled by another power key policy.
@@ -4390,12 +4390,19 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
                 || event.isWakeKey();
         boolean isKeyGestureTriggered = (policyFlags & FLAG_KEY_GESTURE_TRIGGERED) != 0;
+        // Use top focused display as fallback, if the event is not associated with a display except
+        // for power keys, which are always targeted to event's associated or default display.
+        final int eventDisplayId = event.getDisplayId();
+        final boolean isPowerKeyCode = keyCode == KeyEvent.KEYCODE_POWER
+                    || keyCode == KeyEvent.KEYCODE_SLEEP || keyCode == KeyEvent.KEYCODE_WAKEUP;
+        final int targetDisplayId = isPowerKeyCode || eventDisplayId != INVALID_DISPLAY
+                ? eventDisplayId : mTopFocusedDisplayId;
 
         // There are key events that perform the operation as the current user,
         // and these should be ignored for visible background users.
         if (mVisibleBackgroundUsersEnabled
                 && !KeyEvent.isVisibleBackgroundUserAllowedKey(keyCode)
-                && !isKeyEventForCurrentUser(event.getDisplayId(), keyCode, null)) {
+                && !isKeyEventForCurrentUser(targetDisplayId, keyCode, null)) {
             return 0;
         }
 
@@ -4407,11 +4414,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             boolean shouldTurnOnTv = false;
             if (down && (keyCode == KeyEvent.KEYCODE_POWER
                     || keyCode == KeyEvent.KEYCODE_TV_POWER)) {
-                wakeUpFromWakeKey(event);
+                wakeUpFromWakeKey(event, targetDisplayId);
                 shouldTurnOnTv = true;
             } else if (down && (isWakeKey || keyCode == KeyEvent.KEYCODE_WAKEUP)
                     && isWakeKeyWhenScreenOff(keyCode)) {
-                wakeUpFromWakeKey(event);
+                wakeUpFromWakeKey(event, targetDisplayId);
                 shouldTurnOnTv = true;
             }
             if (shouldTurnOnTv) {
@@ -4425,9 +4432,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         final boolean interactive = (policyFlags & FLAG_INTERACTIVE) != 0;
         final boolean canceled = event.isCanceled();
-        final int displayId = event.getDisplayId();
         final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
-
         if (DEBUG_INPUT) {
             // If screen is off then we treat the case where the keyguard is open but hidden
             // the same as if it were open and in front.
@@ -4447,17 +4452,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             // key to the application.
             result = ACTION_PASS_TO_USER;
             isWakeKey = false;
-
             if (interactive) {
                 // If the screen is awake, but the button pressed was the one that woke the device
-                // then don't pass it to the application
+                // then don't pass it to the application.
                 if (keyCode == mPendingWakeKey && !down) {
                     result = 0;
                 }
                 // Reset the pending key
                 mPendingWakeKey = PENDING_KEY_NULL;
             }
-        } else if (shouldDispatchInputWhenNonInteractive(displayId, keyCode)) {
+        }
+        else if (shouldDispatchInputWhenNonInteractive(targetDisplayId, keyCode)) {
             // If we're currently dozing with the screen on and the keyguard showing, pass the key
             // to the application but preserve its wake key status to make sure we still move
             // from dozing to fully interactive if we would normally go from off to fully
@@ -4492,7 +4497,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             }
 
             if (isWakeKey) {
-                wakeUpFromWakeKey(event);
+                wakeUpFromWakeKey(event, targetDisplayId);
             }
             return result;
         }
@@ -4515,8 +4520,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         final int defaultDisplayState = mDefaultDisplay.getState();
         final boolean isDefaultDisplayAwake = mDefaultDisplayPolicy.isAwake();
         final boolean interactiveAndAwake = interactive && isDefaultDisplayAwake;
+
         if (isKeyGestureTriggered) {
-            // If key gesture is triggered outside policy, reset gesture handlers here
+            // If key gesture is triggered outside policy, reset gesture handlers here.
             mSingleKeyGestureDetector.reset();
         } else {
             if ((event.getFlags() & KeyEvent.FLAG_FALLBACK) == 0) {
@@ -4544,7 +4550,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     mBackKeyHandled = false;
                 } else {
                     if (!hasLongPressOnBackBehavior()) {
-                        mBackKeyHandled |= backKeyPress(event.getDisplayId());
+                        mBackKeyHandled |= backKeyPress(targetDisplayId);
                     }
                     // Don't pass back press to app if we've already handled it via long press
                     if (mBackKeyHandled) {
@@ -4892,23 +4898,23 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
 
         if (isWakeKey) {
-            wakeUpFromWakeKey(event);
+            wakeUpFromWakeKey(event, targetDisplayId);
         }
 
         // If the key event is targeted to a specific display, then the user is interacting with
         // that display. Therefore, try to give focus to the display that the user is interacting
         // with.
-        if ((result & ACTION_PASS_TO_USER) != 0 && displayId != INVALID_DISPLAY
-                && displayId != mTopFocusedDisplayId) {
+        if ((result & ACTION_PASS_TO_USER) != 0 && eventDisplayId != INVALID_DISPLAY
+                && eventDisplayId != mTopFocusedDisplayId) {
             // An event is targeting a non-focused display. Move the display to top so that
             // it can become the focused display to interact with the user.
             // This should be done asynchronously, once the focus logic is fully moved to input
             // from windowmanager. Currently, we need to ensure the setInputWindows completes,
             // which would force the focus event to be queued before the current key event.
             // TODO(b/70668286): post call to 'moveDisplayToTop' to mHandler instead
-            Log.i(TAG, "Attempting to move non-focused display " + displayId + " to top "
+            Log.i(TAG, "Attempting to move non-focused display " + eventDisplayId + " to top "
                     + "because a key is targeting it");
-            mWindowManagerFuncs.moveDisplayToTopIfAllowed(displayId);
+            mWindowManagerFuncs.moveDisplayToTopIfAllowed(eventDisplayId);
         }
 
         return result;
@@ -5071,16 +5077,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 : mDisplayManager.getDisplay(displayId);
         final boolean displayOff = (display == null
                 || display.getState() == STATE_OFF);
-
         if (displayOff) {
             return false;
         }
-
+        // Send events to non-default displays in an extended display setup if they are on.
+        if (!isDefaultDisplay && !displayOff) {
+            return true;
+        }
         // Send events to keyguard while the screen is on and it's showing.
         if (isKeyguardShowingAndNotOccluded()) {
             return true;
         }
-
         // TODO(b/123372519): Refine when dream can support multi display.
         if (isDefaultDisplay) {
             // Send events to a dozing dream since the dream is in control of the state of the
@@ -5095,7 +5102,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 Slog.e(TAG, "RemoteException when checking if dreaming", e);
             }
         }
-
         // Otherwise, consume events since the user can't see what is being
         // interacted with.
         return false;
@@ -5491,13 +5497,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         return sleepDurationRealtime > mWakeUpToLastStateTimeout;
     }
 
-    private void wakeUpFromWakeKey(KeyEvent event) {
+    private void wakeUpFromWakeKey(KeyEvent event, int targetDisplayId) {
         if (!isKeyEventForCurrentUser(
-                event.getDisplayId(), event.getKeyCode(), "wakeUpFromWakeKey")) {
+                targetDisplayId, event.getKeyCode(), "wakeUpFromWakeKey")) {
             return;
         }
         wakeUpFromWakeKey(
-                event.getDisplayId(),
+                targetDisplayId,
                 event.getEventTime(),
                 event.getKeyCode(),
                 event.getAction() == KeyEvent.ACTION_DOWN,
