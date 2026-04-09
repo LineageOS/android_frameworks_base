@@ -19,6 +19,7 @@ package com.android.systemui.bundle.phone;
 import com.android.systemui.brightness.BrightnessModule;
 import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
+import com.android.systemui.notifications.content.icon.IconModule;
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryModule;
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractorModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
@@ -34,22 +35,24 @@ import dagger.Module;
 // Do not convert this file to kotlin. For build speed purposes it should remain Java so we can
 // skip the slower kotlin compilation process for this module.
 
-@Module(includes = {
-        // go/keep-sorted start
-        ActiveNotificationListRepositoryModule.class,
-        AirplaneModeDataLayerModule.class,
-        AirplaneModeSharedModule.class,
-        BrightnessModule.class,
-        HeadlineModule.class,
-        ImageLoaderModule.class,
-        NotificationBriefsInteractorModule.class,
-        PanelsUIModule.class,
-        PolicyRestrictionModule.class,
-        RetailModeModule.class,
-        SelectedUserInteractorModule.class,
-        SettingsUtilModule.class,
-        // go/keep-sorted end
-})
+@Module(
+        includes = {
+            // go/keep-sorted start
+            ActiveNotificationListRepositoryModule.class,
+            AirplaneModeDataLayerModule.class,
+            AirplaneModeSharedModule.class,
+            BrightnessModule.class,
+            HeadlineModule.class,
+            IconModule.class,
+            ImageLoaderModule.class,
+            NotificationBriefsInteractorModule.class,
+            PanelsUIModule.class,
+            PolicyRestrictionModule.class,
+            RetailModeModule.class,
+            SelectedUserInteractorModule.class,
+            SettingsUtilModule.class,
+            // go/keep-sorted end
+        })
 public interface PodModulePhone {
     // Leave this empty
 }

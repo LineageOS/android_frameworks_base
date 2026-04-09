@@ -84,6 +84,7 @@ java_library {
         "com.android.systemui.brightness_testlib",
         "com.android.systemui.dump_testlib",
         "com.android.systemui.headline.ui_testlib",
+        "com.android.systemui.notifications.content.icon_testlib",
         "com.android.systemui.notifications.content.ui_testlib",
         "com.android.systemui.notifications.intelligence.rules_testlib",
         "com.android.systemui.notifications.intelligence.rules.ui_testlib",
