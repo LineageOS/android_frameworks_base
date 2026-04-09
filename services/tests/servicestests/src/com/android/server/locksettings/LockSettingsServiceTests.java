@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings;
 
+import static android.Manifest.permission.ACCESS_KEYGUARD_SECURE_STORAGE;
 import static android.Manifest.permission.CONFIGURE_FACTORY_RESET_PROTECTION;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.security.Flags.FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING;
@@ -305,6 +306,57 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     public void testSetLockCredential_forPrimaryUser_sendsFrpNotification() throws Exception {
         setCredential(PRIMARY_USER_ID, newPassword("password"));
         checkRecordedFrpNotificationIntent();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testSetLockCredential_sendsLockCredentialChangedBroadcast() throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        Intent intent = mService.getSavedUserLockscreenKnowledgeFactorChangedIntent();
+        assertNotNull(intent);
+        assertEquals(Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED, intent.getAction());
+        assertEquals(UserHandle.of(PRIMARY_USER_ID),
+                mService.getSavedUserLockscreenKnowledgeFactorChangedUserHandle());
+        assertEquals(ACCESS_KEYGUARD_SECURE_STORAGE,
+                mService.getSavedUserLockscreenKnowledgeFactorChangedPermission());
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testClearLockCredential_sendsLockCredentialChangedBroadcast() throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+        mService.clearRecordedLockCredentialChangedData();
+
+        clearCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        Intent intent = mService.getSavedUserLockscreenKnowledgeFactorChangedIntent();
+        assertNotNull(intent);
+        assertEquals(Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED, intent.getAction());
+        assertEquals(UserHandle.of(PRIMARY_USER_ID),
+                mService.getSavedUserLockscreenKnowledgeFactorChangedUserHandle());
+        assertEquals(ACCESS_KEYGUARD_SECURE_STORAGE,
+                mService.getSavedUserLockscreenKnowledgeFactorChangedPermission());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testSetLockCredential_doesNotSendLockCredentialChangedBroadcast() throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        assertNull(mService.getSavedUserLockscreenKnowledgeFactorChangedIntent());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testClearLockCredential_doesNotSendLockCredentialChangedBroadcast()
+            throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+        mService.clearRecordedLockCredentialChangedData();
+
+        clearCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        assertNull(mService.getSavedUserLockscreenKnowledgeFactorChangedIntent());
     }
 
     @Test

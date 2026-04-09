@@ -40,11 +40,24 @@ import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceI
 
 import java.security.KeyStore;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 public class LockSettingsServiceTestable extends LockSettingsService {
-    private Intent mSavedFrpNotificationIntent = null;
-    private UserHandle mSavedFrpNotificationUserHandle = null;
-    private String mSavedFrpNotificationPermission = null;
+
+    private static class BroadcastRecord {
+        public final Intent intent;
+        public final UserHandle userHandle;
+        public final String permission;
+
+        BroadcastRecord(Intent intent, UserHandle userHandle, String permission) {
+            this.intent = intent;
+            this.userHandle = userHandle;
+            this.permission = permission;
+        }
+    }
+
+    private final List<BroadcastRecord> mBroadcastRecords = new ArrayList<>();
 
     public static class MockInjector extends LockSettingsService.Injector {
 
@@ -238,26 +251,63 @@ public class LockSettingsServiceTestable extends LockSettingsService {
 
     @Override
     void sendBroadcast(Intent intent, UserHandle userHandle, String permission) {
-        mSavedFrpNotificationIntent = intent;
-        mSavedFrpNotificationUserHandle = userHandle;
-        mSavedFrpNotificationPermission = permission;
+        mBroadcastRecords.add(new BroadcastRecord(intent, userHandle, permission));
     }
 
+    private BroadcastRecord getLastBroadcast(String action) {
+        for (int i = mBroadcastRecords.size() - 1; i >= 0; i--) {
+            BroadcastRecord record = mBroadcastRecords.get(i);
+            if (action.equals(record.intent.getAction())) {
+                return record;
+            }
+        }
+        return null;
+    }
+
+
     String getSavedFrpNotificationPermission() {
-        return mSavedFrpNotificationPermission;
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.permission : null;
     }
 
     UserHandle getSavedFrpNotificationUserHandle() {
-        return mSavedFrpNotificationUserHandle;
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.userHandle : null;
     }
 
     Intent getSavedFrpNotificationIntent() {
-        return mSavedFrpNotificationIntent;
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.intent : null;
     }
 
     void clearRecordedFrpNotificationData() {
-        mSavedFrpNotificationIntent = null;
-        mSavedFrpNotificationPermission = null;
-        mSavedFrpNotificationUserHandle = null;
+        // Clear all broadcasts for simplicity in testing.
+        mBroadcastRecords.clear();
+    }
+
+    String getSavedUserLockscreenKnowledgeFactorChangedPermission() {
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.permission : null;
+    }
+
+    UserHandle getSavedUserLockscreenKnowledgeFactorChangedUserHandle() {
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.userHandle : null;
+    }
+
+    Intent getSavedUserLockscreenKnowledgeFactorChangedIntent() {
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.intent : null;
+    }
+
+    void clearRecordedLockCredentialChangedData() {
+        // Clear all broadcasts for simplicity in testing.
+        mBroadcastRecords.clear();
     }
 }

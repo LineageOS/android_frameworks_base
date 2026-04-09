@@ -2230,6 +2230,12 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
         updatePasswordHistory(newCredential, userId);
         mContext.getSystemService(TrustManager.class).reportEnabledTrustAgentsChanged(userId);
+        if (android.security.Flags.userLockscreenKnowledgeFactorChangedBroadcast()) {
+            sendBroadcast(
+                    new Intent(Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED),
+                    UserHandle.of(userId),
+                    ACCESS_KEYGUARD_SECURE_STORAGE);
+        }
         sendMainUserCredentialChangedNotificationIfNeeded(userId);
     }
 

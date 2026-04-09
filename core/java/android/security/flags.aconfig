@@ -278,3 +278,13 @@ flag {
     description: "Feature flag for Secure Lock Device feature on Flexiglass"
     bug: "427071498"
 }
+
+flag {
+    name: "user_lockscreen_knowledge_factor_changed_broadcast"
+    namespace: "users_and_accounts"
+    description: "Send a broadcast when the user's lockscreen knowledge factor is changed."
+    bug: "498922173"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

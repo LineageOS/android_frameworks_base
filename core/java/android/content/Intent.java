@@ -4107,7 +4107,7 @@ public class Intent implements Parcelable, Cloneable {
      * they added or removed it.
      *
      * <p class="note">At present, this intent is only broadcast to listeners with the
-     * CONFIGURE_FACTORY_RESET_PROTECTION signature|privileged permiession.</p>
+     * CONFIGURE_FACTORY_RESET_PROTECTION signature|privileged permission.</p>
      *
      * <p class="note">This is a protected intent that can only be sent by the system.</p>
      *
@@ -4119,6 +4119,16 @@ public class Intent implements Parcelable, Cloneable {
     public static final String
             ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED =
             "android.intent.action.MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED";
+
+    /**
+     * Broadcast action sent to the user when their lock credential is changed.
+     *
+     * <p class="note">At present, this intent is only broadcast to listeners with the
+     * ACCESS_KEYGUARD_SECURE_STORAGE signature|setup permission.</p>
+     * @hide
+     */
+    public static final String ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED =
+            "android.intent.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED";
 
     /**
      * Broadcast Action: a remote intent is to be broadcasted.
