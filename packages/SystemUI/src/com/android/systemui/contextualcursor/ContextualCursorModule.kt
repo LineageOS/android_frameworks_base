@@ -18,9 +18,7 @@ package com.android.systemui.contextualcursor
 
 import com.android.systemui.CoreStartable
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
-import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorLauncher
 import dagger.Binds
-import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
@@ -33,6 +31,4 @@ abstract class ContextualCursorModule {
     abstract fun bindContextualCursorInteractorStartable(
         interactor: ContextualCursorInteractor
     ): CoreStartable
-
-    @BindsOptionalOf abstract fun bindContextualCursorLauncher(): ContextualCursorLauncher
 }
