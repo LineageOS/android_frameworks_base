@@ -21,10 +21,10 @@ import androidx.compose.ui.Modifier
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
 
 /** Interface for the Layout tab composer. */
-public interface EditModeLayoutTab {
+interface EditModeLayoutTab {
     /** Renders the edit mode Layout tab UI. */
     @Composable
-    public fun Content(
+    fun Content(
         viewmodel: EditModeLayoutTabViewModel,
         brightness: @Composable () -> Unit,
         tilesGrid: @Composable () -> Unit,
@@ -42,7 +42,7 @@ public interface EditModeLayoutTab {
      * For the offset to be accurate, this needs to share the same root composable as [Content]
      */
     @Composable
-    public fun DragShadow(
+    fun DragShadow(
         viewmodel: EditModeLayoutTabViewModel,
         brightness: @Composable () -> Unit,
         tilesGrid: @Composable () -> Unit,
