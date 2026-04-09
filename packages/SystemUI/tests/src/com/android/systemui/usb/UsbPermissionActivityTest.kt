@@ -77,7 +77,7 @@ class UsbPermissionActivityTest :
             .putExtra(
                 Intent.EXTRA_INTENT,
                 PendingIntent.getBroadcast(
-                    mContext,
+                    context,
                     REQUEST_CODE,
                     Intent(INTENT_ACTION).apply { setPackage(PACKAGE) },
                     PendingIntent.FLAG_MUTABLE,

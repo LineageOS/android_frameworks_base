@@ -104,7 +104,7 @@ abstract class UsbDialogActivityTest<T> : SysuiTestCase()
     protected abstract fun getTitleResId(): Int
 
     protected open fun createIntent(canBeDefault: Boolean): Intent {
-        return Intent(mContext, getActivityClass()).apply {
+        return Intent(context, getActivityClass()).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
             putExtra(UsbManager.EXTRA_CAN_BE_DEFAULT, canBeDefault)
         }
@@ -249,22 +249,30 @@ abstract class UsbDialogActivityTest<T> : SysuiTestCase()
 
     protected fun getTitle(): String {
         return Html.fromHtml(
-                context.getString(getTitleResId(), mAppName, getDeviceName()),
+                activityRule.activity.getString(getTitleResId(), mAppName, getDeviceName()),
                 Html.FROM_HTML_MODE_LEGACY,
             )
             .toString()
     }
 
     protected fun getMessage(resId: Int): String {
-        return context.getString(resId, mAppName, getDeviceName())
+        return activityRule.activity.getString(resId, mAppName, getDeviceName())
     }
 
     protected fun getAlwaysUseCheckboxMessage(): String {
         if (mUsbDevice != null) {
-            return context.getString(R.string.always_use_device, mAppName, USB_DEVICE_PRODUCT_NAME)
+            return activityRule.activity.getString(
+                R.string.always_use_device,
+                mAppName,
+                USB_DEVICE_PRODUCT_NAME,
+            )
         }
 
-        return context.getString(R.string.always_use_accessory, mAppName, USB_ACCESSORY_DESCRIPTION)
+        return activityRule.activity.getString(
+            R.string.always_use_accessory,
+            mAppName,
+            USB_ACCESSORY_DESCRIPTION,
+        )
     }
 
     protected fun prepareNewDialogCancel(isUsbDevice: Boolean) {
