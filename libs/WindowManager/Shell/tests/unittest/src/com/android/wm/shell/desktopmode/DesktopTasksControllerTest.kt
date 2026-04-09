@@ -1644,21 +1644,102 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
-    fun getInitialBounds_withRememberedBounds_anotherInstanceActive_returnsNull() {
+    fun getInitialBounds_withRememberedBounds_existingVisibleNonMultiTaskInstance_inheritsBounds() {
         setUpLandscapeDisplay()
         val packageName = "com.test.app"
-        val rememberedTask =
-            setUpFreeformTask().apply { baseActivity = ComponentName(packageName, "") }
+        val componentName = ComponentName(packageName, "")
+        val rememberedVisibleTask =
+            setUpFreeformTask().apply {
+                baseActivity = componentName
+                isVisible = true
+            }
+        whenever(shellTaskOrganizer.getRunningTasks())
+            .thenReturn(arrayListOf(rememberedVisibleTask))
         val rememberedTaskButDifferentInstance =
-            setUpFreeformTask().apply { baseActivity = ComponentName(packageName, "") }
+            setUpFreeformTask().apply { baseActivity = componentName }
         val nonRememberedTask = setUpFreeformTask()
         val boundsRatio = RectF(0.1f, 0.2f, 0.8f, 0.9f)
         val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
 
         taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
 
-        assertThat(controller.getInitialBounds(displayLayout, rememberedTask, 0))
-            .isEqualTo(controller.getInitialBounds(displayLayout, nonRememberedTask, 0))
+        val resultBounds =
+            controller.getInitialBounds(
+                displayLayout,
+                rememberedTaskButDifferentInstance, /* deskId */
+                0,
+            )
+        val existingBounds =
+            controller.getInitialBounds(displayLayout, rememberedVisibleTask, /* deskId */ 0)
+
+        assertThat(resultBounds).isEqualTo(existingBounds)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
+    fun getInitialBounds_withRememberedBounds_existingVisibleMultiTaskInstance_returnsNull() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val componentName = ComponentName(packageName, "")
+        val rememberedVisibleTask =
+            setUpFreeformTask().apply {
+                baseActivity = componentName
+                isVisible = true
+            }
+        whenever(shellTaskOrganizer.getRunningTasks())
+            .thenReturn(arrayListOf(rememberedVisibleTask))
+        val rememberedTaskButDifferentInstance =
+            setUpFreeformTask().apply {
+                baseActivity = componentName
+                baseIntent = Intent().apply { flags = Intent.FLAG_ACTIVITY_MULTIPLE_TASK }
+            }
+        val nonRememberedTask = setUpFreeformTask()
+        val boundsRatio = RectF(0.1f, 0.2f, 0.8f, 0.9f)
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        val resultBounds =
+            controller.getInitialBounds(
+                displayLayout,
+                rememberedTaskButDifferentInstance, /* deskId */
+                0,
+            )
+        val defaultBounds =
+            controller.getInitialBounds(displayLayout, nonRememberedTask, /* deskId */ 0)
+
+        assertThat(resultBounds).isEqualTo(defaultBounds)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
+    fun getInitialBounds_withRememberedBounds_hasExistingHiddenInstance_inheritsBounds() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val componentName = ComponentName(packageName, "")
+        val rememberedHiddenTask = setUpFreeformTask().apply { baseActivity = componentName }
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(rememberedHiddenTask))
+        val rememberedTaskButDifferentInstance =
+            setUpFreeformTask().apply {
+                baseActivity = componentName
+                baseIntent = Intent().apply { flags = Intent.FLAG_ACTIVITY_MULTIPLE_TASK }
+            }
+        val nonRememberedTask = setUpFreeformTask()
+        val boundsRatio = RectF(0.1f, 0.2f, 0.8f, 0.9f)
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        val resultBounds =
+            controller.getInitialBounds(
+                displayLayout,
+                rememberedTaskButDifferentInstance, /* deskId */
+                0,
+            )
+        val existingBounds =
+            controller.getInitialBounds(displayLayout, rememberedHiddenTask, /* deskId */ 0)
+
+        assertThat(resultBounds).isEqualTo(existingBounds)
     }
 
     @Test
