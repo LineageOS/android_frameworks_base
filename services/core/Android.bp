@@ -136,6 +136,7 @@ java_library_static {
         ":android.hardware.tv.hdmi.connection-V1-java-source",
         ":android.hardware.tv.hdmi.earc-V1-java-source",
         ":android.hardware.tv.mediaquality-V3-java-source",
+        ":android.security.authorization-java-source",
         ":android.security.metrics-java-source",
         ":statslog-art-java-gen",
         ":statslog-contexthub-java-gen",

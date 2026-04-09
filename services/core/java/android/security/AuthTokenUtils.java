@@ -28,8 +28,7 @@ import java.nio.ByteOrder;
  */
 public class AuthTokenUtils {
 
-    private AuthTokenUtils(){
-    }
+    private AuthTokenUtils() {}
 
     /**
      * Build a HardwareAuthToken from a byte array
