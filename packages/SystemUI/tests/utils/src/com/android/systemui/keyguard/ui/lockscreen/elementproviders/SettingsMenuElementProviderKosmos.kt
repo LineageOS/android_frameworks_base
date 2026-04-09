@@ -18,6 +18,7 @@ package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 
 import android.content.testableContext
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
+import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.keyguard.domain.interactor.keyguardTouchHandlingInteractor
@@ -40,5 +41,6 @@ val Kosmos.settingsMenuElementProvider by
             touchHandlingViewModelFactory = keyguardTouchHandlingViewModelFactory,
             vibratorHelper = vibratorHelper,
             activityStarter = activityStarter,
+            falsingInteractor = falsingInteractor,
         )
     }

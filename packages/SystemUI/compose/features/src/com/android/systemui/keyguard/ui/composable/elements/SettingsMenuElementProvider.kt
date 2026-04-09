@@ -27,6 +27,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.isVisible
 import com.android.compose.animation.scene.ElementContentScope
+import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.binder.KeyguardSettingsViewBinder
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSettingsMenuViewModel
@@ -53,6 +54,7 @@ constructor(
     private val touchHandlingViewModelFactory: KeyguardTouchHandlingViewModel.Factory,
     private val vibratorHelper: VibratorHelper,
     private val activityStarter: ActivityStarter,
+    private val falsingInteractor: FalsingInteractor,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(SettingsMenuElement()) }
 
@@ -88,6 +90,7 @@ constructor(
                                 rootViewModel = null,
                                 vibratorHelper = vibratorHelper,
                                 activityStarter = activityStarter,
+                                falsingInteractor = falsingInteractor,
                             )
                         )
                     }

@@ -28,6 +28,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
 import com.android.systemui.animation.ActivityTransitionAnimator
+import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.common.ui.binder.IconViewBinder
 import com.android.systemui.common.ui.binder.TextViewBinder
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardRootViewModel
@@ -53,6 +54,7 @@ object KeyguardSettingsViewBinder {
         rootViewModel: KeyguardRootViewModel?,
         vibratorHelper: VibratorHelper,
         activityStarter: ActivityStarter,
+        falsingInteractor: FalsingInteractor,
     ): DisposableHandle {
         val disposableHandle =
             view.repeatWhenAttached {
@@ -77,7 +79,10 @@ object KeyguardSettingsViewBinder {
                                     }
                                     val textView = view.requireViewById(R.id.text) as TextView
                                     view.setOnTouchListener(
-                                        KeyguardSettingsButtonOnTouchListener(viewModel = viewModel)
+                                        KeyguardSettingsButtonOnTouchListener(
+                                            viewModel = viewModel,
+                                            falsingInteractor = falsingInteractor,
+                                        )
                                     )
                                     if (addA11yClickListener) {
                                         textView.setOnClickListener {
