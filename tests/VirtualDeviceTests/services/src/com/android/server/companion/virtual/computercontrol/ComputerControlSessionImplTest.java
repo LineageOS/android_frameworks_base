@@ -107,6 +107,7 @@ import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -258,6 +259,10 @@ public class ComputerControlSessionImplTest {
     @Mock
     private Surface mClientSurface;
     @Mock
+    private PowerManager mPowerManager;
+    @Mock
+    private PowerManager.WakeLock mPowerManagerWakeLock;
+    @Mock
     private Consumer<ComputerControlSessionImpl> mOnClosedListener;
     @Mock
     private VirtualDevice mVirtualDevice;
@@ -353,6 +358,9 @@ public class ComputerControlSessionImplTest {
                 InstrumentationRegistry.getInstrumentation().getTargetContext()));
         doReturn(displayContext).when(mContext).createDisplayContext(any());
         doReturn(mWindowManager).when(displayContext).getSystemService(WindowManager.class);
+        doReturn(mPowerManager).when(mContext).getSystemService(PowerManager.class);
+        doReturn(mPowerManagerWakeLock)
+                .when(mPowerManager).newWakeLock(anyInt(), anyString(), anyInt());
 
         LocalServices.removeAllServicesForTest();
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
@@ -1700,7 +1708,7 @@ public class ComputerControlSessionImplTest {
 
             mSession.requestScreenshot();
 
-            verify(mVirtualDevice).wakeUp();
+            verify(mPowerManagerWakeLock).acquire();
             verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
                     mWindowsDrawnCallbackCaptor.capture(), any());
 
@@ -2010,7 +2018,7 @@ public class ComputerControlSessionImplTest {
         mSession.createInteractiveMirror(mA11yEmbeddedConnectionReceiver, new SurfaceControl());
         waitForIdle();
 
-        verify(mVirtualDevice).wakeUp();
+        verify(mPowerManagerWakeLock).acquire();
     }
 
     @Test
@@ -2047,7 +2055,7 @@ public class ComputerControlSessionImplTest {
         mSession.close();
         waitForIdle();
 
-        verify(mVirtualDevice, never()).wakeUp();
+        verify(mPowerManagerWakeLock, never()).acquire();
         verify(mVirtualDevice, never()).goToSleep();
     }
 

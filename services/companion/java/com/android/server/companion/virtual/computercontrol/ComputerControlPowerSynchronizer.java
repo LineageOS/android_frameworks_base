@@ -18,6 +18,7 @@ package com.android.server.companion.virtual.computercontrol;
 
 import android.annotation.NonNull;
 import android.os.Binder;
+import android.os.PowerManager;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -37,6 +38,8 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
     @GuardedBy("mLock")
     private int mActiveHandles = 0;
 
+    private final PowerManager.WakeLock mPowerManagerWakeLock;
+
     private final InteractionHandle mInteractionHandleImpl = new InteractionHandle() {
         @Override
         public void close() {
@@ -51,6 +54,7 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
                     }
                     mActiveHandles--;
                     if (mActiveHandles == 0) {
+                        mPowerManagerWakeLock.release();
                         if (mShouldTurnOffWhenInactive) {
                             mCallback.turnDisplayOff();
                         }
@@ -87,7 +91,9 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
     }
 
     ComputerControlPowerSynchronizer(
+            @NonNull PowerManager.WakeLock wakeLock,
             @NonNull Callback callback) {
+        mPowerManagerWakeLock = wakeLock;
         mCallback = callback;
     }
 
@@ -103,7 +109,7 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
         Binder.withCleanCallingIdentity(() -> {
             synchronized (mLock) {
                 if (mActiveHandles == 0) {
-                    mCallback.turnDisplayOn();
+                    mPowerManagerWakeLock.acquire();
                 }
                 mActiveHandles++;
             }

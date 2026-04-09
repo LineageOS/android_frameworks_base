@@ -21,6 +21,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.os.PowerManager;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.runner.AndroidJUnit4;
@@ -32,7 +33,6 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-
 /**
  * Tests for {@link ComputerControlPowerSynchronizer}.
  *
@@ -43,13 +43,15 @@ import org.mockito.MockitoAnnotations;
 public class ComputerControlPowerSynchronizerTest {
     @Mock
     private ComputerControlPowerSynchronizer.Callback mCallback;
+    @Mock
+    private PowerManager.WakeLock mPowerManagerWakeLock;
     private ComputerControlPowerSynchronizer mPowerSync;
     private AutoCloseable mMockitoSession;
 
     @Before
     public void setUp() {
         mMockitoSession = MockitoAnnotations.openMocks(this);
-        mPowerSync = new ComputerControlPowerSynchronizer(mCallback);
+        mPowerSync = new ComputerControlPowerSynchronizer(mPowerManagerWakeLock, mCallback);
     }
 
     @After
@@ -63,14 +65,14 @@ public class ComputerControlPowerSynchronizerTest {
     @Test
     public void obtainInteractionHandle_callsTurnDisplayOn() {
         mPowerSync.obtainInteractionHandle();
-        verify(mCallback).turnDisplayOn();
+        verify(mPowerManagerWakeLock).acquire();
     }
 
     @Test
     public void obtainInteractionHandle_secondCallDoesNotCallTurnDisplayOnAgain() {
         mPowerSync.obtainInteractionHandle();
         mPowerSync.obtainInteractionHandle();
-        verify(mCallback, times(1)).turnDisplayOn();
+        verify(mPowerManagerWakeLock, times(1)).acquire();
     }
 
     @Test
@@ -78,6 +80,7 @@ public class ComputerControlPowerSynchronizerTest {
         var interactionHandle = mPowerSync.obtainInteractionHandle();
         clearInvocations(mCallback);
         interactionHandle.close();
+        verify(mPowerManagerWakeLock).release();
         verify(mCallback, never()).turnDisplayOff();
     }
 
@@ -86,10 +89,12 @@ public class ComputerControlPowerSynchronizerTest {
         mPowerSync.setShouldTurnOffWhenInactive(true);
         var handle1 = mPowerSync.obtainInteractionHandle();
         var handle2 = mPowerSync.obtainInteractionHandle();
-        clearInvocations(mCallback);
+        clearInvocations(mPowerManagerWakeLock, mCallback);
         handle1.close();
+        verify(mPowerManagerWakeLock, never()).release();
         verify(mCallback, never()).turnDisplayOff();
         handle2.close();
+        verify(mPowerManagerWakeLock).release();
         verify(mCallback).turnDisplayOff();
     }
 
@@ -114,6 +119,25 @@ public class ComputerControlPowerSynchronizerTest {
     }
 
     @Test
+    public void setShouldTurnOffWhenInactive_false_noHandle_callsTurnOnDisplay() {
+        mPowerSync.setShouldTurnOffWhenInactive(true); // Transition to true first
+        clearInvocations(mCallback);
+
+        mPowerSync.setShouldTurnOffWhenInactive(false);
+        verify(mCallback).turnDisplayOn();
+    }
+
+    @Test
+    public void setShouldTurnOffWhenInactive_false_withHandle_doesNotCallTurnOnDisplay() {
+        mPowerSync.setShouldTurnOffWhenInactive(true); // Transition to true first
+        mPowerSync.obtainInteractionHandle();
+        clearInvocations(mCallback);
+
+        mPowerSync.setShouldTurnOffWhenInactive(false);
+        verify(mCallback, never()).turnDisplayOn();
+    }
+
+    @Test
     public void handleClose_withShouldTurnOffWhenInactive_callsTurnDisplayOff() {
         mPowerSync.setShouldTurnOffWhenInactive(true);
         var handle = mPowerSync.obtainInteractionHandle();
@@ -126,11 +150,13 @@ public class ComputerControlPowerSynchronizerTest {
     public void close_afterCloseInteractionHandleCloseDoesNothing() {
         mPowerSync.setShouldTurnOffWhenInactive(true);
         var handle = mPowerSync.obtainInteractionHandle();
+        clearInvocations(mPowerManagerWakeLock);
         clearInvocations(mCallback);
 
         mPowerSync.close();
 
         handle.close();
+        verify(mPowerManagerWakeLock, never()).release();
         verify(mCallback, never()).turnDisplayOff();
     }
 }
