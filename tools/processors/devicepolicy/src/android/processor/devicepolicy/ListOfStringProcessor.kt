@@ -86,11 +86,18 @@ class ListOfStringProcessor(processingEnv: ProcessingEnvironment) :
         return Pair(typeSpecificMetadata, listOfStringDefinition.base)
     }
 
-    private fun getStringMetadata(annotation: ListOfStringPolicyDefinition) =
-        TypeSpecificPolicyMetadata.StringPolicyMetadata.newBuilder()
-            .setEmptyStringAllowed(annotation.emptyStringAllowed)
-            .setUnprintableCharactersAllowed(annotation.unprintableCharactersAllowed)
-            .build()
+    private fun getStringMetadata(
+        annotation: ListOfStringPolicyDefinition
+    ): TypeSpecificPolicyMetadata.StringPolicyMetadata {
+        val builder =
+            TypeSpecificPolicyMetadata.StringPolicyMetadata.newBuilder()
+                .setEmptyStringAllowed(annotation.emptyStringAllowed)
+                .setUnprintableCharactersAllowed(annotation.unprintableCharactersAllowed)
+        if (annotation.maxStringLength != Integer.MAX_VALUE) {
+            builder.setMaxLength(annotation.maxStringLength)
+        }
+        return builder.build()
+    }
 
     private fun getResolutionMechanism(annotation: ListOfStringPolicyDefinition, element: Element) =
         ListResolutionMechanismProcessor(errorPrinter = { message -> printError(element, message) })

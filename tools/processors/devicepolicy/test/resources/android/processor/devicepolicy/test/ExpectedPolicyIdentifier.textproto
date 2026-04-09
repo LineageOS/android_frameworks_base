@@ -678,6 +678,30 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "STRING_LIST_POLICY_WITH_MAX_LENGTH"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "List<java.lang.String>"
+    package_name: "java.util"
+  }
+  documentation: "Test policy verifying a string list policy with max length."
+  type_specific_metadata {
+    list_metadata {
+      string_metadata {
+        max_length: 10
+      }
+      resolution_mechanism {
+        union: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_DEVICE_WIDE
+}
+policy_metadata {
+  identifier {
     field_name: "SIMPLE_PACKAGE_POLICY"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
