@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
@@ -27,12 +27,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,7 +63,9 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.common.ui.icons.MoreVert
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.editModeTopAppBarColors
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.menuItemColors
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.roundBorderOnFocus
 import com.android.systemui.qs.panels.ui.viewmodel.EditTopBarActionViewModel
+import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 
 /**
@@ -122,7 +124,7 @@ private fun NavigationArrow(
     containerColor: Color = Color.Transparent,
 ) {
     IconButton(
-        modifier = modifier,
+        modifier = modifier.roundBorderOnFocus(),
         onClick = onStopEditing,
         colors =
             IconButtonDefaults.iconButtonColors(
@@ -162,7 +164,7 @@ private fun SingleTopBarAction(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-        modifier = modifier,
+        modifier = modifier.roundBorderOnFocus(),
     ) {
         Icon(
             editTopBarActionViewModel.icon,
@@ -180,6 +182,7 @@ private fun TopBarActionOverflow(
 
     Box(modifier = modifier) {
         IconButton(
+            modifier = Modifier.roundBorderOnFocus(),
             onClick = { showMenu = !showMenu },
             colors =
                 IconButtonDefaults.iconButtonColors(
@@ -258,6 +261,12 @@ private object EditModeTopBarDefaults {
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             subtitleContentColor = MaterialTheme.colorScheme.onSurface,
         )
+    }
+
+    @ReadOnlyComposable
+    @Composable
+    fun Modifier.roundBorderOnFocus(): Modifier {
+        return this.borderOnFocus(MaterialTheme.colorScheme.secondary, CornerSize(percent = 50))
     }
 }
 
