@@ -43,6 +43,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.plugins.BcSmartspaceDataPlugin
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shared.recents.utilities.Utilities
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.shared.system.smartspace.ILauncherUnlockAnimationController
@@ -451,7 +452,7 @@ constructor(
      */
     fun canPerformInWindowLauncherAnimations(): Boolean {
         // TODO(b/278086361): Refactor in-window animations.
-        return !KeyguardWmStateRefactor.isEnabled &&
+        return !SceneContainerFlag.isEnabled &&
             isSupportedLauncherUnderneath() &&
             // If the launcher is underneath, but we're about to launch an activity, don't do
             // the animations since they won't be visible.
@@ -958,7 +959,7 @@ constructor(
             }
 
         surfacesBehind?.forEach { surface ->
-            if (!KeyguardWmStateRefactor.isEnabled) {
+            if (!SceneContainerFlag.isEnabled) {
                 val surfaceHeight: Int = surface.endState.bounds.height().toInt()
 
                 var scaleFactor =
@@ -1113,7 +1114,7 @@ constructor(
         if (keyguardStateController.isShowing) {
             // Hide the keyguard, with no fade out since we animated it away during the unlock.
 
-            if (!KeyguardWmStateRefactor.isEnabled) {
+            if (!SceneContainerFlag.isEnabled) {
                 keyguardViewController.hide(
                     surfaceBehindRemoteAnimationStartTime,
                     0, /* fadeOutDuration */

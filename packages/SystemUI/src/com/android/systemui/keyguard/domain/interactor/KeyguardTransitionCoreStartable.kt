@@ -27,7 +27,6 @@ class KeyguardTransitionCoreStartable
 constructor(
     private val interactors: Set<TransitionInteractor>,
     private val auditLogger: KeyguardTransitionAuditLogger,
-    private val statusBarDisableFlagsInteractor: StatusBarDisableFlagsInteractor,
     private val keyguardStateCallbackInteractor: KeyguardStateCallbackInteractor,
     private val keyguardServiceShowLockscreenInteractor: KeyguardServiceShowLockscreenInteractor,
 ) : CoreStartable {
@@ -53,7 +52,6 @@ constructor(
             it.start()
         }
         auditLogger.start()
-        statusBarDisableFlagsInteractor.start()
         keyguardStateCallbackInteractor.start()
         keyguardServiceShowLockscreenInteractor.start()
     }

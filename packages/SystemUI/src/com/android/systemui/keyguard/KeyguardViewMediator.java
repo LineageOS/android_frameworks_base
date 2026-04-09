@@ -1258,7 +1258,7 @@ public class KeyguardViewMediator implements CoreStartable,
                             0 /* startTime */, 0 /* fadeoutDuration */, transit, apps, wallpapers,
                             nonApps, finishedCallback);
             startKeyguardExitAnimation(params);
-            if (KeyguardWmStateRefactor.isEnabled()) {
+            if (SceneContainerFlag.isEnabled()) {
                 mWmLockscreenVisibilityManager.get()
                         .onKeyguardGoingAwayRemoteAnimationStart(params);
             }
@@ -1268,7 +1268,7 @@ public class KeyguardViewMediator implements CoreStartable,
         @Override // Binder interface
         public void onAnimationCancelled() {
             cancelKeyguardExitAnimation();
-            if (KeyguardWmStateRefactor.isEnabled()) {
+            if (SceneContainerFlag.isEnabled()) {
                 mWmLockscreenVisibilityManager.get().onKeyguardGoingAwayRemoteAnimationCancelled();
             }
         }
@@ -2420,7 +2420,7 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     public IRemoteTransition getOccludeTransition() {
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             return validatingRemoteTransition(mWmOcclusionManager.getOccludeTransition());
         } else {
             return validatingRemoteTransition(mOccludeTransition);
@@ -2428,7 +2428,7 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     public IRemoteAnimationRunner getOccludeAnimationRunner() {
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             return validatingRemoteAnimationRunner(mWmOcclusionManager.getOccludeAnimationRunner());
         } else {
             return validatingRemoteAnimationRunner(mOccludeAnimationRunner);
@@ -2436,7 +2436,7 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     public IRemoteAnimationRunner getOccludeByDreamAnimationRunner() {
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             return validatingRemoteAnimationRunner(
                     mWmOcclusionManager.getOccludeByDreamAnimationRunner());
         }
@@ -2444,7 +2444,7 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     public IRemoteAnimationRunner getUnoccludeAnimationRunner() {
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             return validatingRemoteAnimationRunner(
                     mWmOcclusionManager.getUnoccludeAnimationRunner());
         } else {
@@ -2476,7 +2476,7 @@ public class KeyguardViewMediator implements CoreStartable,
 
             if (mOccluded != isOccluded) {
                 mOccluded = isOccluded;
-                if (!KeyguardWmStateRefactor.isEnabled()) {
+                if (!SceneContainerFlag.isEnabled()) {
                     mKeyguardViewControllerLazy.get().setOccluded(isOccluded);
                 }
                 adjustStatusBarLocked();
@@ -2535,7 +2535,7 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void updateInputRestrictedLocked() {
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             return;
         }
 
@@ -2617,7 +2617,7 @@ public class KeyguardViewMediator implements CoreStartable,
                 } else {
                     // We're removing "reset" in the refactor - "resetting" the views will happen
                     // as a reaction to the root cause of the "reset" signal.
-                    if (KeyguardWmStateRefactor.isEnabled()) {
+                    if (SceneContainerFlag.isEnabled()) {
                         notifyLockNowCallback();
                         return;
                     }
@@ -2693,7 +2693,7 @@ public class KeyguardViewMediator implements CoreStartable,
      */
     private void handleDismiss(IKeyguardDismissCallback callback, CharSequence message) {
         if (mShowing) {
-            if (KeyguardWmStateRefactor.isEnabled()) {
+            if (SceneContainerFlag.isEnabled()) {
                 Log.d(TAG, "Dismissing keyguard with keyguard_wm_refactor_enabled: "
                         + "cancelDoKeyguardLaterLocked");
 
@@ -3282,7 +3282,7 @@ public class KeyguardViewMediator implements CoreStartable,
             mShadeController.get().instantCollapseShade();
             mKeyguardStateController.notifyKeyguardGoingAway(false);
 
-            if (!KeyguardWmStateRefactor.isEnabled()) {
+            if (!SceneContainerFlag.isEnabled()) {
                 // Handled directly in StatusBarKeyguardViewManager if enabled.
                 mKeyguardViewControllerLazy.get().show(options);
             }
@@ -3357,7 +3357,7 @@ public class KeyguardViewMediator implements CoreStartable,
             mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(true);
 
             // Handled in WmLockscreenVisibilityManager if flag is enabled.
-            if (!KeyguardWmStateRefactor.isEnabled()) {
+            if (!SceneContainerFlag.isEnabled()) {
                 mGoingAwayRequestedForUserId = mSelectedUserInteractor.getSelectedUserId();
                 Log.d(TAG, "keyguardGoingAway requested for userId: "
                         + mGoingAwayRequestedForUserId);
@@ -3468,7 +3468,7 @@ public class KeyguardViewMediator implements CoreStartable,
                 mLastHideRequest = mLastShowRequest;
                 mKeyguardGoingAwayRunnable.run();
             } else {
-                if (!KeyguardWmStateRefactor.isEnabled()) {
+                if (!SceneContainerFlag.isEnabled()) {
                     mKeyguardViewControllerLazy.get().hide(
                             mSystemClock.uptimeMillis() + mHideAnimation.getStartOffset(),
                             mHideAnimation.getDuration());
@@ -3515,7 +3515,7 @@ public class KeyguardViewMediator implements CoreStartable,
         } else if (mLastHideRequest != mLastShowRequest) {
             error = "Show requested after hide, cancel animation";
         }
-        if (!KeyguardWmStateRefactor.isEnabled() && error != null) {
+        if (!SceneContainerFlag.isEnabled() && error != null) {
             Log.e(TAG, error);
             if (params.hasFinishedCallback()) {
                 // There will not execute animation, send a finish callback to ensure the remote
@@ -3550,7 +3550,7 @@ public class KeyguardViewMediator implements CoreStartable,
                     && !mKeyguardStateController.isFlingingToDismissKeyguardDuringSwipeGesture()) {
                 // If the flag is enabled, remote animation state is handled in
                 // WmLockscreenVisibilityManager.
-                if (params.hasFinishedCallback() && !KeyguardWmStateRefactor.isEnabled()) {
+                if (params.hasFinishedCallback() && !SceneContainerFlag.isEnabled()) {
                     // There will not execute animation, send a finish callback to ensure the remote
                     // animation won't hang there.
                     try {
@@ -3574,7 +3574,7 @@ public class KeyguardViewMediator implements CoreStartable,
                 // Wrap finishedCallback to clean up the keyguard state once the animation is done.
                 SurfaceTransition.ThrowingCallback callback =
                         (transaction) -> {
-                            if (!KeyguardWmStateRefactor.isEnabled()) {
+                            if (!SceneContainerFlag.isEnabled()) {
                                 try {
                                     params.invokeCallback();
                                 } catch (RemoteException e) {
@@ -3601,7 +3601,7 @@ public class KeyguardViewMediator implements CoreStartable,
             // it will dismiss the panel in that case.
             } else if (!mStatusBarStateController.leaveOpenOnKeyguardHide()
                     && params.getApps() != null && params.getApps().length > 0) {
-                if (!KeyguardWmStateRefactor.isEnabled()) {
+                if (!SceneContainerFlag.isEnabled()) {
                     // Handled in WmLockscreenVisibilityManager. Other logic in this class will
                     // short circuit when this is null.
                     mSurfaceBehindRemoteParams = params;
@@ -3640,7 +3640,7 @@ public class KeyguardViewMediator implements CoreStartable,
                         createInteractionJankMonitorConf(
                                 CUJ_LOCKSCREEN_UNLOCK_ANIMATION, "RemoteAnimationDisabled"));
 
-                if (!KeyguardWmStateRefactor.isEnabled()) {
+                if (!SceneContainerFlag.isEnabled()) {
                     // Handled directly in StatusBarKeyguardViewManager if enabled.
                     mKeyguardViewControllerLazy.get()
                             .hide(params.startTime, params.fadeoutDuration);
@@ -3661,7 +3661,7 @@ public class KeyguardViewMediator implements CoreStartable,
 
                         try {
                             if (ENABLE_NEW_KEYGUARD_SHELL_TRANSITIONS
-                                    || !KeyguardWmStateRefactor.isEnabled()) {
+                                    || !SceneContainerFlag.isEnabled()) {
                                 params.invokeCallback(params.getStartTransaction());
                             }
                         } catch (RemoteException e) {
@@ -3693,7 +3693,7 @@ public class KeyguardViewMediator implements CoreStartable,
                         @Override
                         public void onAnimationEnd(Animator animation) {
                             try {
-                                if (!KeyguardWmStateRefactor.isEnabled()) {
+                                if (!SceneContainerFlag.isEnabled()) {
                                     params.invokeCallback();
                                 }
                             } catch (RemoteException e) {
@@ -3706,7 +3706,7 @@ public class KeyguardViewMediator implements CoreStartable,
                         @Override
                         public void onAnimationCancel(Animator animation) {
                             try {
-                                if (!KeyguardWmStateRefactor.isEnabled()) {
+                                if (!SceneContainerFlag.isEnabled()) {
                                     params.invokeCallback();
                                 }
                             } catch (RemoteException e) {
@@ -3739,7 +3739,7 @@ public class KeyguardViewMediator implements CoreStartable,
         }
         mWakeAndUnlocking = false;
 
-        if (!KeyguardWmStateRefactor.isEnabled()) {
+        if (!SceneContainerFlag.isEnabled()) {
             mDismissCallbackRegistry.notifyDismissSucceeded();
         }
 
@@ -3748,7 +3748,7 @@ public class KeyguardViewMediator implements CoreStartable,
         adjustStatusBarLocked();
         sendUserPresentBroadcast();
 
-        if (!KeyguardWmStateRefactor.isEnabled()) {
+        if (!SceneContainerFlag.isEnabled()) {
             mKeyguardInteractor.dismissKeyguard();
         }
     }
@@ -3780,7 +3780,7 @@ public class KeyguardViewMediator implements CoreStartable,
      * app transition before finishing the current RemoteAnimation, or the keyguard being re-shown).
      */
     private void handleCancelKeyguardExitAnimation() {
-        if (!KeyguardWmStateRefactor.isEnabled()
+        if (!SceneContainerFlag.isEnabled()
                 && mGoingAwayRequestedForUserId != mSelectedUserInteractor.getSelectedUserId()) {
             Log.e(TAG, "Setting pendingLock = true due to userId mismatch. Requested: "
                     + mGoingAwayRequestedForUserId + ", current: "
@@ -3893,7 +3893,7 @@ public class KeyguardViewMediator implements CoreStartable,
     public void showSurfaceBehindKeyguard() {
         mSurfaceBehindRemoteAnimationRequested = true;
 
-        if (ENABLE_NEW_KEYGUARD_SHELL_TRANSITIONS && !KeyguardWmStateRefactor.isEnabled()) {
+        if (ENABLE_NEW_KEYGUARD_SHELL_TRANSITIONS && !SceneContainerFlag.isEnabled()) {
             mGoingAwayRequestedForUserId = mSelectedUserInteractor.getSelectedUserId();
             startKeyguardTransition(false /* keyguardShowing */, false /* aodShowing */);
             return;
@@ -3915,7 +3915,7 @@ public class KeyguardViewMediator implements CoreStartable,
         mKeyguardStateController.notifyKeyguardGoingAway(true);
         mUpdateMonitor.setKeyguardGoingAway(true);
 
-        if (!KeyguardWmStateRefactor.isEnabled()) {
+        if (!SceneContainerFlag.isEnabled()) {
             // Handled in WmLockscreenVisibilityManager.
             mGoingAwayRequestedForUserId = mSelectedUserInteractor.getSelectedUserId();
             final int goingAwayFlags = flags;
@@ -3984,7 +3984,7 @@ public class KeyguardViewMediator implements CoreStartable,
         }
 
         // Ensure that keyguard becomes visible if the going away animation is canceled
-        if (showKeyguard && !KeyguardWmStateRefactor.isEnabled()) {
+        if (showKeyguard && !SceneContainerFlag.isEnabled()) {
             mKeyguardInteractor.showKeyguard();
         }
     }
@@ -4053,8 +4053,8 @@ public class KeyguardViewMediator implements CoreStartable,
                     return;
                 }
 
-                // Handled in StatusBarDisableFlagsInteractor.
-                if (!KeyguardWmStateRefactor.isEnabled()) {
+                // Handled in SceneContainerStartable.
+                if (!SceneContainerFlag.isEnabled()) {
                     statusBarServiceDisableForUser(flags, "Failed to set disable flags: ");
                 }
             }
@@ -4501,7 +4501,7 @@ public class KeyguardViewMediator implements CoreStartable,
                             });
 
             boolean startAnimation = true;
-            if (KeyguardWmStateRefactor.isEnabled()) {
+            if (SceneContainerFlag.isEnabled()) {
                 startAnimation = mWmLockscreenVisibilityManager.get()
                         .onKeyguardGoingAwayRemoteAnimationStart(params);
             }
@@ -4516,7 +4516,7 @@ public class KeyguardViewMediator implements CoreStartable,
         public void mergeAnimation(IBinder token, TransitionInfo info, Transaction transaction,
                 IBinder mergeTarget, IRemoteTransitionFinishedCallback finishedCallback) {
             cancelKeyguardExitAnimation();
-            if (KeyguardWmStateRefactor.isEnabled()) {
+            if (SceneContainerFlag.isEnabled()) {
                 mWmLockscreenVisibilityManager.get().onKeyguardGoingAwayRemoteAnimationCancelled();
             }
             mHelper.mergeAnimation(info, transaction, mergeTarget);

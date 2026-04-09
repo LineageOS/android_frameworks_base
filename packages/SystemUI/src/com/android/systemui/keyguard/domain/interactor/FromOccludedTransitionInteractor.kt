@@ -27,7 +27,6 @@ import com.android.systemui.communal.shared.model.CommunalTransitionKeys
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -93,44 +92,24 @@ constructor(
 
     private fun listenForOccludedToLockscreenOrHub() {
         if (SceneContainerFlag.isEnabled) return
-        if (KeyguardWmStateRefactor.isEnabled) {
-            scope.launch {
-                keyguardOcclusionInteractor.isShowWhenLockedActivityOnTop
-                    .filterRelevantKeyguardStateAnd { onTop -> !onTop }
-                    .sample(
-                        communalInteractor.isIdleOnCommunal,
-                        communalInteractor.showCommunalFromOccluded,
-                        communalInteractor.dreamFromOccluded,
+        scope.launch {
+            keyguardInteractor.isKeyguardOccluded
+                .sample(
+                    keyguardInteractor.isKeyguardShowing,
+                    communalInteractor.isIdleOnCommunal,
+                    communalInteractor.showCommunalFromOccluded,
+                    communalInteractor.dreamFromOccluded,
+                )
+                .filterRelevantKeyguardStateAnd { (isOccluded, isShowing, _, _, _) ->
+                    !isOccluded && isShowing
+                }
+                .collect { (_, _, isIdleOnCommunal, showCommunalFromOccluded, dreamFromOccluded) ->
+                    startTransitionToLockscreenOrHub(
+                        isIdleOnCommunal,
+                        showCommunalFromOccluded,
+                        dreamFromOccluded,
                     )
-                    .collect { (_, isIdleOnCommunal, showCommunalFromOccluded, dreamFromOccluded) ->
-                        startTransitionToLockscreenOrHub(
-                            isIdleOnCommunal,
-                            showCommunalFromOccluded,
-                            dreamFromOccluded,
-                        )
-                    }
-            }
-        } else {
-            scope.launch {
-                keyguardInteractor.isKeyguardOccluded
-                    .sample(
-                        keyguardInteractor.isKeyguardShowing,
-                        communalInteractor.isIdleOnCommunal,
-                        communalInteractor.showCommunalFromOccluded,
-                        communalInteractor.dreamFromOccluded,
-                    )
-                    .filterRelevantKeyguardStateAnd { (isOccluded, isShowing, _, _, _) ->
-                        !isOccluded && isShowing
-                    }
-                    .collect { (_, _, isIdleOnCommunal, showCommunalFromOccluded, dreamFromOccluded)
-                        ->
-                        startTransitionToLockscreenOrHub(
-                            isIdleOnCommunal,
-                            showCommunalFromOccluded,
-                            dreamFromOccluded,
-                        )
-                    }
-            }
+                }
         }
     }
 
@@ -162,13 +141,6 @@ constructor(
     }
 
     private fun listenForOccludedToGone() {
-        if (KeyguardWmStateRefactor.isEnabled) {
-            // We don't think OCCLUDED to GONE is possible. You should always have to go via a
-            // *_BOUNCER state to end up GONE. Launching an activity over a dismissable keyguard
-            // dismisses it, and even "extend unlock" doesn't unlock the device in the background.
-            // If we're wrong - sorry, add it back here.
-            return
-        }
         // TODO(b/353545202): Adaptation for scene framework is needed
         if (SceneContainerFlag.isEnabled) return
         scope.launch {

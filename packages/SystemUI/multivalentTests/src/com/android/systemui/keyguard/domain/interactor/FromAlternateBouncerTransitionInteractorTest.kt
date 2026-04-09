@@ -32,11 +32,9 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
@@ -109,7 +107,6 @@ class FromAlternateBouncerTransitionInteractorTest(flags: FlagsParameterization)
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
     @DisableSceneContainer
     fun transitionToGone_keyguardOccluded_biometricAuthenticated() =
         testScope.runTest {
@@ -135,27 +132,6 @@ class FromAlternateBouncerTransitionInteractorTest(flags: FlagsParameterization)
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
-    @DisableSceneContainer // KeyguardDismissTransitionInteractor is not used in flexi.
-    fun transitionToGone_keyguardOccludedThenAltBouncer_authed_wmStateRefactor() =
-        testScope.runTest {
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.OCCLUDED,
-                to = KeyguardState.ALTERNATE_BOUNCER,
-                testScope,
-            )
-            reset(transitionRepository)
-
-            // Authentication results in calling startDismissKeyguardTransition.
-            kosmos.keyguardDismissTransitionInteractor.startDismissKeyguardTransition()
-            runCurrent()
-
-            assertThat(transitionRepository)
-                .startedTransition(from = KeyguardState.ALTERNATE_BOUNCER, to = KeyguardState.GONE)
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
     @DisableSceneContainer
     fun transitionToGone_whenEnteringHubEditMode_doNothing() =
         kosmos.runTest {
@@ -301,7 +277,6 @@ class FromAlternateBouncerTransitionInteractorTest(flags: FlagsParameterization)
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
     @DisableSceneContainer
     fun transitionToGone_whenOpeningGlanceableHubEditMode() =
         testScope.runTest {

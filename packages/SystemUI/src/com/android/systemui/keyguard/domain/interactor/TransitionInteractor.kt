@@ -19,7 +19,6 @@ package com.android.systemui.keyguard.domain.interactor
 import android.animation.ValueAnimator
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionInfo
@@ -105,14 +104,13 @@ sealed class TransitionInteractor(
     suspend fun maybeStartTransitionToOccludedOrInsecureCamera(
         startTransition: suspend (state: KeyguardState, reason: String) -> UUID?
     ): Boolean {
-        // The refactor is required for the occlusion interactor to work.
-        KeyguardWmStateRefactor.isUnexpectedlyInLegacyMode()
+        SceneContainerFlag.isUnexpectedlyInLegacyMode()
 
         // Check if we should start a transition from the power gesture.
         if (keyguardOcclusionInteractor.shouldTransitionFromPowerButtonGesture()) {
             // See if we handled the insecure power gesture. If not, then we'll be launching the
-            // secure camera. Once KeyguardWmStateRefactor is fully enabled, we can clean up this
-            // code path by pulling maybeHandleInsecurePowerGesture() into this conditional.
+            // secure camera. Once Flexiglass is fully enabled, we can clean up this code path by
+            // pulling maybeHandleInsecurePowerGesture() into this conditional.
             if (!maybeHandleInsecurePowerGesture()) {
                 // Otherwise, the double tap gesture occurred while not GONE and not dismissable,
                 // which means we will launch the secure camera, which OCCLUDES the keyguard.
@@ -149,7 +147,7 @@ sealed class TransitionInteractor(
      * Transition to [KeyguardState.GONE] for the insecure power button launch gesture, if the
      * conditions to do so are met.
      *
-     * Called from [FromAodTransitionInteractor] if [KeyguardWmStateRefactor] is not enabled, or
+     * Called from [FromAodTransitionInteractor] if [SceneContainerFlag] is not enabled, or
      * [maybeStartTransitionToOccludedOrInsecureCamera] if it's enabled.
      */
     @Deprecated("Will be merged into maybeStartTransitionToOccludedOrInsecureCamera")
@@ -210,7 +208,7 @@ sealed class TransitionInteractor(
 
     /** This signal may come in before the occlusion signal, and can provide a custom transition */
     fun listenForTransitionToCamera(scope: CoroutineScope, keyguardInteractor: KeyguardInteractor) {
-        if (!KeyguardWmStateRefactor.isEnabled) {
+        if (!SceneContainerFlag.isEnabled) {
             scope.launch {
                 keyguardInteractor.onCameraLaunchDetected.filterRelevantKeyguardState().collect {
                     if (!maybeHandleInsecurePowerGesture()) {

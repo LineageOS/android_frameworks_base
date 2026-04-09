@@ -29,14 +29,12 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.deviceentry.data.repository.DeviceEntryRepository
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode.Companion.isWakeAndDismiss
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionModeOnCanceled
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
-import com.android.systemui.util.kotlin.sample
 import com.android.systemui.util.kotlin.Utils.Companion.sample as sampleCombine
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -97,7 +95,7 @@ constructor(
         scope.launch("$TAG#listenForAodToAwake") {
             powerInteractor.detailedWakefulness
                 .let { flow ->
-                    if (!Flags.wakefulnessForAnimations() && !KeyguardWmStateRefactor.isEnabled) {
+                    if (!Flags.wakefulnessForAnimations() && !SceneContainerFlag.isEnabled) {
                         // This works around some timing issues pre-refactor that are no longer an
                         // issue (and this causes problems with the flag enabled).
                         flow.debounce(50L)
@@ -126,7 +124,7 @@ constructor(
                     }
                     if (!maybeHandleInsecurePowerGesture()) {
                         val shouldTransitionToLockscreen =
-                            if (KeyguardWmStateRefactor.isEnabled) {
+                            if (SceneContainerFlag.isEnabled) {
                                 // Check with the superclass to see if an occlusion transition is
                                 // needed. Also, don't react to wake and unlock events, as we'll be
                                 // receiving a call to #dismissAod() shortly when the authentication
@@ -145,11 +143,11 @@ constructor(
                         // With the refactor enabled, maybeStartTransitionToOccludedOrInsecureCamera
                         // handles transitioning to OCCLUDED.
                         val shouldTransitionToOccluded =
-                            !KeyguardWmStateRefactor.isEnabled && isKeyguardOccludedLegacy
+                            !SceneContainerFlag.isEnabled && isKeyguardOccludedLegacy
 
                         val shouldTransitionToGone =
-                            (!KeyguardWmStateRefactor.isEnabled && canDismissLockscreen()) ||
-                                (KeyguardWmStateRefactor.isEnabled && canWakeDirectlyToGone)
+                            (!SceneContainerFlag.isEnabled && canDismissLockscreen()) ||
+                                (SceneContainerFlag.isEnabled && canWakeDirectlyToGone)
 
                         // Avoid transitioning to communal automatically if the device is waking
                         // up due to motion.
@@ -208,7 +206,7 @@ constructor(
      * run AOD->OCCLUDED.
      */
     private fun listenForAodToOccluded() {
-        if (KeyguardWmStateRefactor.isEnabled) {
+        if (SceneContainerFlag.isEnabled) {
             // Handled by calls to maybeStartTransitionToOccludedOrInsecureCamera on waking.
             return
         }

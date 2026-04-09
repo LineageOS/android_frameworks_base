@@ -26,7 +26,6 @@ import android.service.dream.dreamManager
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
-import com.android.systemui.Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.Flags.FLAG_WAKEFULNESS_FOR_ANIMATIONS
 import com.android.systemui.Flags.glanceableHubV2
@@ -126,7 +125,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
     }
 
     @Test
-    @EnableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @EnableSceneContainer
     fun testTransitionToLockscreen_onWakeup() =
         kosmos.runTest {
             powerInteractor.setAwakeForTest()
@@ -138,7 +137,6 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
     fun testTransitionToLockscreen_onWake_whenOccludedByDream() =
         kosmos.runTest {
             val taskInfo =
@@ -176,7 +174,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @EnableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @EnableSceneContainer
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionToLockscreen_onWake_canNotDream_glanceableHubAvailable() =
         kosmos.runTest {
@@ -191,7 +189,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @EnableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @EnableSceneContainer
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionToLockscreen_onWake_canDream_glanceableHubNotAvailable() =
         kosmos.runTest {
@@ -207,7 +205,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR, FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionToGlanceableHub_onWakeup_ifAvailable() =
         kosmos.runTest {
             setCommunalAvailable(true)
@@ -227,7 +225,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR, FLAG_SCENE_CONTAINER)
+    @DisableFlags(FLAG_SCENE_CONTAINER)
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionToLockscreen_onWakeupFromLift() =
         kosmos.runTest {
@@ -244,7 +242,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR, FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionOccluded_onWakeup_ifGlanceableHubAvailableAndOccluded() =
         kosmos.runTest {
             setCommunalAvailable(true)
@@ -264,7 +262,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR, FLAG_SCENE_CONTAINER)
+    @DisableFlags(FLAG_SCENE_CONTAINER)
     fun testTransitionToPrimaryBouncer_onWakeup_withLockscreenNotEnabledButLockscreenIsNotDismissible() =
         kosmos.runTest {
             val primaryBouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
@@ -284,7 +282,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @EnableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR, FLAG_GLANCEABLE_HUB_V2)
+    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionToLockscreen_onWake_glanceableHubAvailable_glanceableHubV2Enabled() =
         kosmos.runTest {
             whenever(dreamManager.canStartDreaming(anyBoolean())).thenReturn(false)
@@ -299,7 +297,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
 
     @Test
     @EnableFlags(FLAG_WAKEFULNESS_FOR_ANIMATIONS)
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR) // Test the legacy path
+    @DisableSceneContainer
     fun testTransition_flagOn_onlyTriggersOnAwake_notOnStartingToWake() =
         kosmos.runTest {
             // We start in AOD and asleep (from setup())
@@ -322,10 +320,8 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @DisableFlags(
-        FLAG_WAKEFULNESS_FOR_ANIMATIONS,
-        FLAG_KEYGUARD_WM_STATE_REFACTOR,
-    ) // Test legacy path
+    @DisableFlags(FLAG_WAKEFULNESS_FOR_ANIMATIONS) // Test legacy path
+    @DisableSceneContainer
     fun testTransition_flagOff_triggersOnStartingToWake() =
         kosmos.runTest {
             // We start in AOD and asleep (from setup())

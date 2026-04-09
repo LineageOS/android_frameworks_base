@@ -21,9 +21,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
-import com.android.systemui.Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR
 import com.android.systemui.Flags.FLAG_WAKEFULNESS_FOR_ANIMATIONS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.FakeKeyguardBouncerRepository
@@ -34,6 +32,7 @@ import com.android.systemui.communal.domain.interactor.setCommunalV2Available
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
@@ -123,7 +122,7 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @EnableSceneContainer
     fun testTransitionToLockscreen_onWakeup() =
         testScope.runTest {
             powerInteractor.setAwakeForTest()
@@ -135,65 +134,6 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
-    @DisableSceneContainer
-    fun testTransitionToGone_onWakeUp_ifPowerButtonGestureDetected_fromAod_dismissibleKeyguard() =
-        testScope.runTest {
-            kosmos.fakeKeyguardRepository.setKeyguardDismissible(true)
-            powerInteractor.onCameraLaunchGestureDetected()
-            powerInteractor.setAwakeForTest()
-            advanceTimeBy(100) // account for debouncing
-
-            // We should head back to GONE since we started there.
-            assertThat(transitionRepository)
-                .startedTransition(from = KeyguardState.AOD, to = KeyguardState.GONE)
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
-    @DisableSceneContainer
-    fun testTransitionToGone_onWakeUp_ifPowerButtonGestureDetected_fromGone() =
-        testScope.runTest {
-            val isGone by
-                collectLastValue(
-                    kosmos.keyguardTransitionInteractor.isFinishedIn(Scenes.Gone, GONE)
-                )
-            powerInteractor.setAwakeForTest()
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.AOD,
-                to = KeyguardState.GONE,
-                testScope,
-            )
-            runCurrent()
-
-            // Make sure we're GONE.
-            assertEquals(true, isGone)
-
-            // Get part way to AOD.
-            powerInteractor.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_MIN)
-            runCurrent()
-
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.GONE,
-                to = KeyguardState.AOD,
-                testScope = testScope,
-                throughTransitionState = TransitionState.RUNNING,
-            )
-
-            // Detect a power gesture and then wake up.
-            kosmos.fakeKeyguardRepository.setKeyguardDismissible(true)
-            reset(transitionRepository)
-            powerInteractor.onCameraLaunchGestureDetected()
-            powerInteractor.setAwakeForTest()
-            advanceTimeBy(100) // account for debouncing
-
-            // We should head back to GONE since we started there.
-            assertThat(transitionRepository)
-                .startedTransition(from = KeyguardState.AOD, to = KeyguardState.GONE)
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
     @DisableSceneContainer
     fun testWakeAndUnlock_transitionsToGone_evenIfBouncerShows() =
         testScope.runTest {
@@ -247,7 +187,6 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
     @DisableSceneContainer
     fun testTransitionToGone_onWakeUp_ifPowerButtonGestureDetectedInAod_fromGone() =
         testScope.runTest {
@@ -352,7 +291,6 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
     @DisableSceneContainer
     fun testTransitionToOccluded_onWakeUpFromAod_whenGlanceableHubEnabled() =
         kosmos.runTest {
@@ -452,7 +390,7 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
 
     @Test
     @EnableFlags(FLAG_WAKEFULNESS_FOR_ANIMATIONS)
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR) // Test the legacy path
+    @DisableSceneContainer
     fun testTransition_flagOn_onlyTriggersOnAwake_notOnStartingToWake() =
         testScope.runTest {
             // We start in AOD and asleep (from setup())
@@ -477,10 +415,8 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @DisableFlags(
-        FLAG_WAKEFULNESS_FOR_ANIMATIONS,
-        FLAG_KEYGUARD_WM_STATE_REFACTOR,
-    ) // Test legacy path
+    @DisableFlags(FLAG_WAKEFULNESS_FOR_ANIMATIONS) // Test legacy path
+    @DisableSceneContainer
     fun testTransition_flagOff_triggersOnStartingToWake() =
         testScope.runTest {
             // We start in AOD and asleep (from setup())

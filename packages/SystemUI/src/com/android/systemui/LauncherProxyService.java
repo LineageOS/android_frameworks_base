@@ -97,7 +97,6 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.display.data.repository.DisplayRepository;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.keyguard.KeyguardUnlockAnimationController;
-import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
 import com.android.systemui.keyguard.ui.view.InWindowLauncherUnlockAnimationManager;
 import com.android.systemui.model.SysUiState;
@@ -799,7 +798,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         mDesktopState = desktopState;
         mShadeModeInteractor = shadeModeInteractor;
 
-        if (!KeyguardWmStateRefactor.isEnabled()) {
+        if (!SceneContainerFlag.isEnabled()) {
             mSysuiUnlockAnimationController = sysuiUnlockAnimationController;
         } else {
             mSysuiUnlockAnimationController = inWindowLauncherUnlockAnimationManager;

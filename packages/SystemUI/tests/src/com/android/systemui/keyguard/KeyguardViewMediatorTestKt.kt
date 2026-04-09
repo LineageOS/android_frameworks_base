@@ -49,7 +49,7 @@ import com.android.keyguard.keyguardUpdateMonitor
 import com.android.keyguard.mediator.ScreenOnCoordinator
 import com.android.keyguard.trustManager
 import com.android.systemui.Flags.FLAG_ANIMATION_LIBRARY_SHELL_MIGRATION
-import com.android.systemui.Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR
+import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.RemoteTransitionHelper
@@ -302,7 +302,7 @@ class KeyguardViewMediatorTestKt : SysuiTestCase() {
             assertThat(communalSceneRepository.currentScene.value).isEqualTo(CommunalScenes.Blank)
         }
 
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(FLAG_SCENE_CONTAINER)
     @EnableFlags(FLAG_ANIMATION_LIBRARY_SHELL_MIGRATION)
     @Test
     fun occludeTransition_occludesKeyguard() =
@@ -328,7 +328,7 @@ class KeyguardViewMediatorTestKt : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(FLAG_SCENE_CONTAINER)
     fun unoccludeAnimationRunner_transitionsAwayFromDreamEvenWithEmptyApps() =
         kosmos.runTest {
             setCommunalV2Enabled(false)
@@ -362,7 +362,7 @@ class KeyguardViewMediatorTestKt : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableFlags(FLAG_SCENE_CONTAINER)
     fun unoccludeAnimation_callsFinishedCallback_whenStartedAfterFromDreamingTransitionFinished() =
         kosmos.runTest {
             underTest.onSystemReady()

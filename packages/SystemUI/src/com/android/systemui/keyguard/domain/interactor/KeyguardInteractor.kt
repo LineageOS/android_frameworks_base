@@ -582,12 +582,12 @@ constructor(
         repository.setDreaming(isDreaming)
     }
 
-    /** Temporary shim, until [KeyguardWmStateRefactor] is enabled */
+    /** Temporary shim, until [SceneContainerFlag] is enabled */
     fun showKeyguard() {
         fromGoneTransitionInteractor.get().showKeyguard()
     }
 
-    /** Temporary shim, until [KeyguardWmStateRefactor] is enabled */
+    /** Temporary shim, until [SceneContainerFlag] is enabled */
     fun dismissKeyguard() {
         when (keyguardTransitionInteractor.transitionState.value.to) {
             LOCKSCREEN -> fromLockscreenTransitionInteractor.get().dismissKeyguard()

@@ -26,7 +26,6 @@ import com.android.systemui.communal.shared.model.CommunalTransitionKeys
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -157,7 +156,7 @@ constructor(
     }
 
     private fun listenForHubToOccluded() {
-        if (KeyguardWmStateRefactor.isEnabled) {
+        if (SceneContainerFlag.isEnabled) {
             scope.launch {
                 keyguardOcclusionInteractor.isShowWhenLockedActivityOnTop
                     .filterRelevantKeyguardStateAnd { onTop -> onTop }
@@ -165,7 +164,7 @@ constructor(
                         maybeStartTransitionToOccludedOrInsecureCamera { state, reason ->
                             communalSceneInteractor.changeScene(
                                 newScene = CommunalScenes.Blank,
-                                loggingReason = "hub to occluded (KeyguardWmStateRefactor)",
+                                loggingReason = "hub to occluded (flexi)",
                                 transitionKey = CommunalTransitionKeys.SimpleFade,
                                 keyguardState = state,
                             )
