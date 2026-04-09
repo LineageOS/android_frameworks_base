@@ -22,6 +22,7 @@ import android.hardware.biometrics.BiometricSourceType
 import android.os.PowerManager
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import android.service.dreams.Flags.FLAG_DREAMS_V2
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -962,6 +963,20 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.onSecureLockDeviceTryAgainButtonShowingChanged(false)
             underTest.start()
+            underTest.onSwipeUpOnBouncer()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNotNull()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    @Test
+    fun faceAuthIsRequestedAfterSecureLockDeviceBiometricAuthHidden() =
+        kosmos.runTest {
+            underTest.onSecureLockDeviceTryAgainButtonShowingChanged(true)
+            underTest.onSecureLockDeviceConfirmButtonShowingChanged(true)
+            underTest.start()
+            underTest.onSecureLockDeviceBiometricAuthHidden()
             underTest.onSwipeUpOnBouncer()
 
             runCurrent()

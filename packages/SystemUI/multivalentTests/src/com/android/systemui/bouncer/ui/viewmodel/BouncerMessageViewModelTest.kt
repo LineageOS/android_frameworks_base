@@ -24,6 +24,7 @@ import android.hardware.fingerprint.FingerprintManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import androidx.test.filters.SmallTest
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
@@ -48,6 +49,7 @@ import com.android.systemui.biometrics.data.repository.fakeFacePropertyRepositor
 import com.android.systemui.biometrics.data.repository.fakeFingerprintPropertyRepository
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.biometrics.shared.model.SensorStrength
+import com.android.systemui.biometrics.ui.viewmodel.PromptAuthState
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
 import com.android.systemui.bouncer.ui.viewmodel.BouncerMessageViewModel.Companion.DEFAULT_MESSAGE_DURATION
 import com.android.systemui.coroutines.collectLastValue
@@ -72,6 +74,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
+import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.data.repository.userSwitcherRepository
@@ -725,6 +728,29 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
                     .that(bouncerMessage?.secondaryText)
                     .isEqualTo(case.expectedSubtitle)
             }
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    @Test
+    fun message_showConfirmButton_showsPendingConfirmationMessage() =
+        testScope.runTest {
+            val bouncerMessage by collectLastValue(underTest.message)
+
+            setupSecureLockDeviceState(
+                secureLockDeviceEnabled = true,
+                secureLockDeviceBiometricAuthActive = true,
+            )
+            runCurrent()
+
+            kosmos.secureLockDeviceInteractor.onBiometricAuthenticatedStateUpdated(
+                PromptAuthState(isAuthenticated = true, needsUserConfirmation = true)
+            )
+            runCurrent()
+
+            assertThat(bouncerMessage?.text)
+                .isEqualTo(resString(R.string.kg_prompt_title_after_secure_lock_device))
+            assertThat(bouncerMessage?.secondaryText)
+                .isEqualTo(resString(R.string.keyguard_face_successful_unlock_confirm_button))
         }
 
     private fun resString(msgResId: Int): String = context.resources.getString(msgResId)

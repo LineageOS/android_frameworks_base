@@ -19,6 +19,7 @@ package com.android.systemui.bouncer.ui.viewmodel
 import android.content.Context
 import android.security.Flags.lockscreenLargerTimeoutTimeUnits
 import android.security.Flags.secureLockDevice
+import android.security.Flags.secureLockDeviceFlexiglass
 import android.util.PluralsMessageFormatter
 import android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -171,6 +172,7 @@ constructor(
                             .isFingerprintCurrentlyAllowedOnBouncer,
                         deviceEntryBiometricsAllowedInteractor.isFaceCurrentlyAllowedOnBouncer,
                         secureLockDeviceInteractor.enrolledStrongBiometricModalities,
+                        secureLockDeviceInteractor.showConfirmBiometricAuthButton,
                         resetToDefault,
                     ) {
                         deviceEntryRestrictedReason,
@@ -178,13 +180,21 @@ constructor(
                         isFpAllowedOnBouncer,
                         isFaceAllowedOnBouncer,
                         enrolledStrongBiometricModalities,
+                        showConfirmButton,
                         _ ->
-                        lockoutMsg
-                            ?: deviceEntryRestrictedReason.toMessage(
-                                authMethod,
-                                isFpAllowedOnBouncer,
-                                enrolledStrongBiometricModalities,
-                            )
+                        when {
+                            lockoutMsg != null -> lockoutMsg
+                            showConfirmButton && secureLockDeviceFlexiglass() ->
+                                BouncerMessageStrings
+                                    .pendingFaceAuthConfirmationForSecureLockDevice()
+                                    .toMessage()
+                            else ->
+                                deviceEntryRestrictedReason.toMessage(
+                                    authMethod,
+                                    isFpAllowedOnBouncer,
+                                    enrolledStrongBiometricModalities,
+                                )
+                        }
                     }
                 } else {
                     emptyFlow()
