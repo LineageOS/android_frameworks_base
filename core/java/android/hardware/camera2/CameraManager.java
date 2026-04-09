@@ -40,6 +40,7 @@ import android.app.compat.CompatChanges;
 import android.companion.virtual.VirtualDeviceManager;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
+import android.compat.annotation.Disabled;
 import android.compat.annotation.Overridable;
 import android.content.AttributionSource;
 import android.content.AttributionSourceState;
@@ -172,6 +173,18 @@ public final class CameraManager {
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.BASE)
     @TestApi
     public static final long OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT = 250678880L;
+
+    /**
+     * Override the lens facing of front camera to back camera.
+     *
+     * <p>Some devices only have a single front camera, which does not sit well with apps that
+     * expect to find a back camera.</p>
+     * @hide
+     */
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long OVERRIDE_CAMERA_LENS_FACING_FRONT = 490021436L;
 
     /**
      * System property for allowing the above
@@ -714,7 +727,7 @@ public final class CameraManager {
     @NonNull
     public CameraCharacteristics getCameraCharacteristics(@NonNull String cameraId)
             throws CameraAccessException {
-        return getCameraCharacteristics(cameraId, getRotationOverride(mContext));
+        return getCameraCharacteristics(cameraId, getCameraCompatibilityInfo(mContext));
     }
 
     /**
@@ -1239,7 +1252,7 @@ public final class CameraManager {
             throws CameraAccessException {
 
         openCameraImpl(cameraId, callback, CameraDeviceImpl.checkAndWrapHandler(handler),
-                /*oomScoreOffset*/0, getRotationOverride(mContext), /*sharedMode*/false);
+                /*oomScoreOffset*/0, getCameraCompatibilityInfo(mContext), /*sharedMode*/false);
     }
 
     /**
@@ -1324,7 +1337,7 @@ public final class CameraManager {
             throw new IllegalArgumentException("executor was null");
         }
         openCameraImpl(cameraId, callback, executor, /*oomScoreOffset*/0,
-                getRotationOverride(mContext), /*sharedMode*/false);
+                getCameraCompatibilityInfo(mContext), /*sharedMode*/false);
     }
 
     /**
@@ -1375,7 +1388,7 @@ public final class CameraManager {
                     "CameraDevice sharing is not supported for Camera ID: " + cameraId);
         }
         openCameraImpl(cameraId, callback, executor, /*oomScoreOffset*/0,
-                getRotationOverride(mContext), /*sharedMode*/true);
+                getCameraCompatibilityInfo(mContext), /*sharedMode*/true);
     }
 
 
@@ -1445,7 +1458,7 @@ public final class CameraManager {
                     "oomScoreOffset < 0, cannot increase priority of camera client");
         }
         openCameraImpl(cameraId, callback, executor, oomScoreOffset,
-                getRotationOverride(mContext), /*sharedMode*/false);
+                getCameraCompatibilityInfo(mContext), /*sharedMode*/false);
     }
 
     /**
@@ -1642,7 +1655,7 @@ public final class CameraManager {
     /**
      * @hide
      */
-    public static CameraCompatibilityInfo getRotationOverride(@Nullable Context context) {
+    public static CameraCompatibilityInfo getCameraCompatibilityInfo(@Nullable Context context) {
         PackageManager packageManager = null;
         String packageName = null;
 
@@ -1660,33 +1673,78 @@ public final class CameraManager {
     @TestApi
     public static CameraCompatibilityInfo getRotationOverride(@Nullable Context context,
             @Nullable PackageManager packageManager, @Nullable String packageName) {
+
+        // Disabled by default
+        boolean lensFacingFrontToBackOverride = CompatChanges.isChangeEnabled(
+                OVERRIDE_CAMERA_LENS_FACING_FRONT) &&
+                        com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment();
         if (isCameraCompatibilityInfoRequested()) {
-            return CompatibilityInfo.getCameraCompatibilityInfo();
+            // Keep the WindowManagers requested camera compatibility info intact.
+            return getRequestedCameraCompatibilityInfo(
+                    CompatibilityInfo.getCameraCompatibilityInfo(),
+                    lensFacingFrontToBackOverride);
         }
+
         if (!CameraManagerGlobal.sLandscapeToPortrait) {
             // No override and crop, and no change to sensor orientation.
-            return new CameraCompatibilityInfo.Builder().build();
+            return getCameraCompatibilityInfo(/*shouldOverrideRotation= */false,
+                    lensFacingFrontToBackOverride);
         }
 
         if (packageManager != null && packageName != null) {
             try {
-                return getLandscapeToPortraitOverride(packageManager.getProperty(
+                return getCameraCompatibilityInfo(packageManager.getProperty(
                         PackageManager.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT, packageName)
-                        .getBoolean());
+                        .getBoolean(), lensFacingFrontToBackOverride);
             } catch (PackageManager.NameNotFoundException e) {
                 // No such property
             }
         }
+        boolean landscapeToPortraitOverride = CompatChanges.isChangeEnabled(
+                OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT);
 
-        return getLandscapeToPortraitOverride(CompatChanges.isChangeEnabled(
-                OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
+        return getCameraCompatibilityInfo(landscapeToPortraitOverride,
+                lensFacingFrontToBackOverride);
     }
 
-    private static CameraCompatibilityInfo getLandscapeToPortraitOverride(boolean shouldOverride) {
-        return new CameraCompatibilityInfo.Builder()
-                .setRotateAndCropRotation(shouldOverride ? ROTATION_90 : ROTATION_UNDEFINED)
-                .setShouldOverrideSensorOrientation(shouldOverride)
-                .build();
+    private static CameraCompatibilityInfo getRequestedCameraCompatibilityInfo(
+            @NonNull CameraCompatibilityInfo compatInfo,
+            boolean shouldOverrideLensFacingFrontToBack) {
+        CameraCompatibilityInfo.Builder builder = new CameraCompatibilityInfo.Builder()
+                .setRotateAndCropRotation(compatInfo.getRotateAndCropRotation())
+                .setShouldOverrideSensorOrientation(compatInfo.shouldOverrideSensorOrientation())
+                .setShouldLetterboxForCameraCompat(compatInfo.shouldLetterboxForCameraCompat())
+                .setDisplayRotationSandbox(compatInfo.getDisplayRotationSandbox())
+                .setShouldAllowTransformInverseDisplay(
+                        compatInfo.shouldAllowTransformInverseDisplay());
+
+        if (com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
+            builder.setShouldOverrideLensFacingFrontToBack(shouldOverrideLensFacingFrontToBack);
+        }
+        return builder.build();
+    }
+
+    private static CameraCompatibilityInfo getLandscapeToPortraitOverride(
+            boolean shouldOverrideRotation) {
+        boolean shouldOverrideLensFacingFrontToBack =
+                CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LENS_FACING_FRONT) &&
+                        com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment();
+        return getCameraCompatibilityInfo(
+                shouldOverrideRotation,
+                shouldOverrideLensFacingFrontToBack);
+    }
+
+    private static CameraCompatibilityInfo getCameraCompatibilityInfo(
+            boolean shouldOverrideRotation,
+            boolean shouldOverrideLensFacingFrontToBack) {
+        CameraCompatibilityInfo.Builder builder =  new CameraCompatibilityInfo.Builder()
+                .setRotateAndCropRotation(shouldOverrideRotation ? ROTATION_90 : ROTATION_UNDEFINED)
+                .setShouldOverrideSensorOrientation(shouldOverrideRotation);
+
+        if (com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
+            builder.setShouldOverrideLensFacingFrontToBack(shouldOverrideLensFacingFrontToBack);
+        }
+        return builder.build();
     }
 
     private static boolean isCameraCompatibilityInfoRequested() {

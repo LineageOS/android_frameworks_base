@@ -36,6 +36,7 @@ private:
     bool mShouldLetterboxForCameraCompat = false;
     std::optional<ui::Rotation> mDisplayRotationSandbox = std::nullopt;
     bool mShouldAllowTransformInverseDisplay = true;
+    bool mShouldOverrideLensFacingFrontToBack = false;
 
 public:
     virtual status_t writeToParcel(Parcel* parcel) const;
@@ -62,6 +63,10 @@ public:
     bool shouldAllowTransformInverseDisplay() const;
 
     void setShouldAllowTransformInverseDisplay(bool shouldAllowTransformInverseDisplay);
+
+    bool shouldOverrideLensFacingFrontToBack() const;
+
+    void setShouldOverrideLensFacingFrontToBack(bool shouldOverrideLensFacingFrontToBack);
 };
 
 } // namespace res

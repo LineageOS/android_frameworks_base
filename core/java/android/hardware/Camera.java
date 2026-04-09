@@ -317,7 +317,8 @@ public class Camera {
      */
     public static void getCameraInfo(int cameraId, CameraInfo cameraInfo) {
         Context context = ActivityThread.currentApplication().getApplicationContext();
-        final CameraCompatibilityInfo compatInfo = CameraManager.getRotationOverride(context);
+        final CameraCompatibilityInfo compatInfo =
+                CameraManager.getCameraCompatibilityInfo(context);
         getCameraInfo(cameraId, context, compatInfo, cameraInfo);
     }
 
@@ -463,7 +464,8 @@ public class Camera {
      */
     public static Camera open(int cameraId) {
         Context context = ActivityThread.currentApplication().getApplicationContext();
-        final CameraCompatibilityInfo compatInfo = CameraManager.getRotationOverride(context);
+        final CameraCompatibilityInfo compatInfo =
+                CameraManager.getCameraCompatibilityInfo(context);
         return open(cameraId, context, compatInfo);
     }
 

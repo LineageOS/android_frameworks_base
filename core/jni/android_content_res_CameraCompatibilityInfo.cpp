@@ -33,6 +33,8 @@ static struct {
     jfieldID mDisplayRotationSandbox;
     // CameraCompatibilityInfo.mShouldAllowTransformInverseDisplay
     jfieldID mShouldAllowTransformInverseDisplay;
+    // CameraCompatibilityInfo.mShouldOverrideLensFacingFrontToBack
+    jfieldID mShouldOverrideLensFacingFrontToBack;
 } gCameraCompatibilityInfoClassInfo;
 
 using content::res::CameraCompatibilityInfo;
@@ -53,7 +55,8 @@ jobject android_content_res_CameraCompatibilityInfo_fromNative(JNIEnv *env,
                           cci.shouldOverrideSensorOrientation(),
                           cci.shouldLetterboxForCameraCompat(),
                           tmpIntDisplayRotationSandbox,
-                          cci.shouldAllowTransformInverseDisplay());
+                          cci.shouldAllowTransformInverseDisplay(),
+                          cci.shouldOverrideLensFacingFrontToBack());
 }
 
  status_t android_content_res_CameraCompatibilityInfo_toNative(JNIEnv *env,
@@ -88,6 +91,8 @@ jobject android_content_res_CameraCompatibilityInfo_fromNative(JNIEnv *env,
     }
     compatInfo->setShouldAllowTransformInverseDisplay(env->GetBooleanField(cciObject,
                 gCameraCompatibilityInfoClassInfo.mShouldAllowTransformInverseDisplay));
+    compatInfo->setShouldOverrideLensFacingFrontToBack(env->GetBooleanField(cciObject,
+                gCameraCompatibilityInfoClassInfo.mShouldOverrideLensFacingFrontToBack));
     return OK;
 }
 
@@ -104,6 +109,8 @@ int register_android_content_res_CameraCompatibilityInfo(JNIEnv* env) {
             "mDisplayRotationSandbox", "I");
     gCameraCompatibilityInfoClassInfo.mShouldAllowTransformInverseDisplay = GetFieldIDOrDie(env,
             clazz, "mShouldAllowTransformInverseDisplay", "Z");
+    gCameraCompatibilityInfoClassInfo.mShouldOverrideLensFacingFrontToBack =
+            GetFieldIDOrDie(env, clazz, "mShouldOverrideLensFacingFrontToBack", "Z");
     gCameraCompatibilityInfoClassInfo.clazz = MakeGlobalRefOrDie(env, clazz);
     gCameraCompatibilityInfoClassInfo.ctor = env->GetMethodID(
             gCameraCompatibilityInfoClassInfo.clazz, "<init>", "()V");
