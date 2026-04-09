@@ -19,9 +19,9 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.statusbar.notification.data.model.summarizationIconViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.summarizationInteractor
 import com.android.systemui.statusbar.notification.summarizationOnboardingAffordanceManager
-import summarizationIconViewModel
 
 val Kosmos.summarizationCoordinator by
     Kosmos.Fixture {

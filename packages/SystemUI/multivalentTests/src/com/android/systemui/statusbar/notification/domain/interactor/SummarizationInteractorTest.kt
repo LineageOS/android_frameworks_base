@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+package com.android.systemui.statusbar.notification.domain.interactor
+
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,7 +33,6 @@ import com.android.systemui.statusbar.notification.data.repository.AnimationStat
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.data.repository.summarizationAnimationRepository
-import com.android.systemui.statusbar.notification.domain.interactor.summarizationInteractor
 import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertNotNull
