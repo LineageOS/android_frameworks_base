@@ -3969,7 +3969,8 @@ public class StatsPullAtomService extends SystemService {
                     metricsState.isTelephonyTimeZoneFallbackSupported(),
                     metricsState.getDeviceTimeZoneId(),
                     metricsState.isEnhancedMetricsCollectionEnabled(),
-                    metricsState.getGeoDetectionRunInBackgroundEnabled()
+                    metricsState.getGeoDetectionRunInBackgroundEnabled(),
+                    metricsState.getLocationTimeZoneProviderUid()
             ));
         } catch (RuntimeException e) {
             Slog.e(TAG, "Getting time zone detection state failed: ", e);

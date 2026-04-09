@@ -17,6 +17,8 @@
 package com.android.server.timezonedetector;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.timezonedetector.ManualTimeZoneSuggestion;
 import android.app.timezonedetector.TelephonyTimeZoneSuggestion;
 
 import com.android.server.timezonedetector.TimeZoneDetectorStrategy.Origin;
@@ -67,4 +69,13 @@ interface TimeZoneDetectorTelemetry {
             @NonNull String oldZoneId,
             @NonNull String rejectedZoneId,
             @NonNull String newZoneId);
+
+    /**
+     * Generates a state service snapshot for Statsd pull telemetry metric.
+     *
+     * @return The state snapshot for metrics.
+     */
+    public MetricsTimeZoneDetectorState generateMetricsState(
+            @NonNull ConfigurationInternal configurationInternal,
+            @Nullable ManualTimeZoneSuggestion latestManualSuggestion);
 }

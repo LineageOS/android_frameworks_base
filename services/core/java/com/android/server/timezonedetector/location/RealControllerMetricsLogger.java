@@ -55,10 +55,7 @@ final class RealControllerMetricsLogger
     private static int metricsState(@State String state) {
         return switch (state) {
             case STATE_PROVIDERS_INITIALIZING ->
-                    // Disable lint check (line length) for generated long constant name.
-                    // CHECKSTYLE:OFF Generated code
                     LOCATION_TIME_ZONE_PROVIDER_CONTROLLER_STATE_CHANGED__STATE__PROVIDERS_INITIALIZING;
-                    // CHECKSTYLE:ON
             case STATE_STOPPED ->
                     LOCATION_TIME_ZONE_PROVIDER_CONTROLLER_STATE_CHANGED__STATE__STOPPED;
             case STATE_INITIALIZING ->

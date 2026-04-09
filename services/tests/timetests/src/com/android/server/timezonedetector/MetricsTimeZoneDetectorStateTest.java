@@ -52,6 +52,7 @@ public class MetricsTimeZoneDetectorStateTest {
                     PROVIDER_STATUS_NOT_PRESENT,
                     null);
     private static final String DEVICE_TIME_ZONE_ID = "DeviceTimeZoneId";
+    private static final int LOCATION_TIME_ZONE_PROVIDER_UID = 10;
 
     private static final ManualTimeZoneSuggestion MANUAL_TIME_ZONE_SUGGESTION =
             new ManualTimeZoneSuggestion("ManualTimeZoneId");
@@ -67,9 +68,6 @@ public class MetricsTimeZoneDetectorStateTest {
             GeolocationTimeZoneSuggestion.createCertainSuggestion(
                     ARBITRARY_ELAPSED_REALTIME_MILLIS,
                     Arrays.asList("GeoTimeZoneId1", "GeoTimeZoneId2"));
-
-    private static final LocationAlgorithmEvent LOCATION_ALGORITHM_EVENT =
-            new LocationAlgorithmEvent(ARBITRARY_CERTAIN_STATUS, GEOLOCATION_SUGGESTION_CERTAIN);
 
     private final OrdinalGenerator<String> mOrdinalGenerator =
             new OrdinalGenerator<>(Function.identity());
@@ -88,7 +86,8 @@ public class MetricsTimeZoneDetectorStateTest {
                         DEVICE_TIME_ZONE_ID,
                         MANUAL_TIME_ZONE_SUGGESTION,
                         TELEPHONY_TIME_ZONE_SUGGESTION,
-                        LOCATION_ALGORITHM_EVENT);
+                        GEOLOCATION_SUGGESTION_CERTAIN,
+                        LOCATION_TIME_ZONE_PROVIDER_UID);
 
         // Assert the content.
         assertCommonConfiguration(configurationInternal, metricsTimeZoneDetectorState);
@@ -107,7 +106,7 @@ public class MetricsTimeZoneDetectorStateTest {
                 expectedTelephonySuggestion,
                 metricsTimeZoneDetectorState.getLatestTelephonySuggestion());
 
-        List<String> expectedZoneIds = LOCATION_ALGORITHM_EVENT.getSuggestion().getZoneIds();
+        List<String> expectedZoneIds = GEOLOCATION_SUGGESTION_CERTAIN.getZoneIds();
         MetricsTimeZoneSuggestion expectedGeoSuggestion =
                 MetricsTimeZoneSuggestion.createCertain(
                         expectedZoneIds.toArray(new String[0]), new int[] {3, 4});
@@ -130,7 +129,8 @@ public class MetricsTimeZoneDetectorStateTest {
                         DEVICE_TIME_ZONE_ID,
                         MANUAL_TIME_ZONE_SUGGESTION,
                         TELEPHONY_TIME_ZONE_SUGGESTION,
-                        LOCATION_ALGORITHM_EVENT);
+                        GEOLOCATION_SUGGESTION_CERTAIN,
+                        LOCATION_TIME_ZONE_PROVIDER_UID);
 
         // Assert the content.
         assertCommonConfiguration(configurationInternal, metricsTimeZoneDetectorState);
@@ -155,6 +155,9 @@ public class MetricsTimeZoneDetectorStateTest {
         assertEquals(
                 expectedGeoSuggestion,
                 metricsTimeZoneDetectorState.getLatestGeolocationSuggestion());
+        assertEquals(
+                LOCATION_TIME_ZONE_PROVIDER_UID,
+                metricsTimeZoneDetectorState.getLocationTimeZoneProviderUid());
     }
 
     private static void assertCommonConfiguration(

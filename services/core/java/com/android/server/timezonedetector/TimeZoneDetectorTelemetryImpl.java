@@ -25,6 +25,8 @@ import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGI
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_TELEPHONY;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.timezonedetector.ManualTimeZoneSuggestion;
 import android.app.timezonedetector.TelephonyTimeZoneSuggestion;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -429,6 +431,26 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
         } catch (Resources.NotFoundException | PackageManager.NameNotFoundException e) {
             return -1;
         }
+    }
+
+    @Override
+    @NonNull
+    public synchronized MetricsTimeZoneDetectorState generateMetricsState(
+            @NonNull ConfigurationInternal configurationInternal,
+            @Nullable ManualTimeZoneSuggestion latestManualSuggestion) {
+        // A new generator is created each time: we don't want / require consistency.
+        OrdinalGenerator<String> tzIdOrdinalGenerator =
+                new OrdinalGenerator<>(new TimeZoneCanonicalizer());
+        return MetricsTimeZoneDetectorState.create(
+                tzIdOrdinalGenerator,
+                configurationInternal,
+                mEnvironment.getDeviceTimeZone(),
+                latestManualSuggestion,
+                mLastTelephonyTimeZoneSuggestion,
+                mLastGeolocationTimeZoneSuggestion,
+                Flags.addLtzpUidToDetectorState()
+                        ? getPrimaryLocationTimeZoneProviderPackageUid(mContext, mPackageManager)
+                        : 0);
     }
 
     /**
