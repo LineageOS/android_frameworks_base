@@ -212,6 +212,7 @@ class ReceiverRestrictedContext extends ContextWrapper {
 @RavenwoodRedirectionClass("ContextImpl_ravenwood")
 @RavenwoodProvidingImplementation(target = Context.class)
 class ContextImpl extends Context {
+    private static final String CACHE_DIR = "cache";
     private static final String TAG = "ContextImpl";
     private static final boolean DEBUG = false; // Should never be merged as true
 
@@ -1022,10 +1023,18 @@ class ContextImpl extends Context {
     public File getCacheDir() {
         synchronized (mCacheDirLock) {
             if (mCacheDir == null) {
-                mCacheDir = new File(getDataDir(), "cache");
+                mCacheDir = new File(getDataDir(), CACHE_DIR);
             }
             return ensurePrivateCacheDirExists(mCacheDir, XATTR_INODE_CACHE);
         }
+    }
+
+    @Override
+    public String getCachePathNoCheck() {
+        if (!Flags.improveMessageOnInvalidContextStorageAccess()) {
+            throw new UnsupportedOperationException("flag report_context_user_errors is disabled");
+        }
+        return new File(getDataDir(), CACHE_DIR).getAbsolutePath();
     }
 
     @Override

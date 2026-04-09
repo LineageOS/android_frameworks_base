@@ -32,6 +32,8 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
+import static org.junit.Assert.assertThrows;
+
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.Context;
@@ -158,6 +160,29 @@ public final class ContextImplTest {
         verifyExceptionNotLogged(e);
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCachePathNoCheck() throws Exception {
+        mockUserUnlockingOrUnlocked(false); // to make sure it doesn't log a warning
+        File dataDir = mockGetDataDir("whatever");
+        // NOTE: ideally it shouldn't hardcode "cache" and call getCacheDir() instead, but that
+        // would log an exception, which is one of the things we're asserting the method under test
+        // doesn't do...
+        File cacheDir = new File(dataDir, "cache");
+
+        String path = mSpiedContext.getCachePathNoCheck();
+
+        assertWithMessage("getCachePathNoCheck()").that(path).isEqualTo(cacheDir.getAbsolutePath());
+        verifyNoExceptionLogged();
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCachPathNoCheck_flagDisabled() throws Exception {
+        assertThrows(UnsupportedOperationException.class,
+                () -> mSpiedContext.getCachePathNoCheck());
+    }
+
     private File mockGetDataDir(String path) {
         File dir = new File(path);
         doReturn(dir).when(mSpiedContext).getDataDir();
@@ -205,4 +230,15 @@ public final class ContextImplTest {
         verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), /* msg= */ any(), same(exception)), never());
         verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), same(exception)), never());
     }
+
+    private void verifyNoExceptionLogged() {
+        verify(() -> Log.w(eq(CONTEXT_IMPL_TAG), any(), any()), never());
+        verify(() -> Log.w(eq(CONTEXT_IMPL_TAG), any(Exception.class)), never());
+
+        verify(() -> Log.e(eq(CONTEXT_IMPL_TAG), any(), any()), never());
+
+        verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), any(), any()), never());
+        verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), any(Exception.class)), never());
+    }
+
 }

@@ -28,6 +28,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -44,7 +45,9 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.ImageReader;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
@@ -62,6 +65,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 
 /**
@@ -333,5 +337,34 @@ public class ContextTest {
         verify(mockController).detachIfNeeded(eq(token));
 
         WindowTokenClientController.overrideForTesting(origController);
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = Context.class)
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCachePathNoCheck() {
+        Context testContext =
+                InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File cacheDir = testContext.getCacheDir();
+
+        String path = testContext.getCachePathNoCheck();
+
+        if (cacheDir == null) {
+            assertWithMessage("getCachePath() when cache dir is null")
+                    .that(path).isNull();
+        } else {
+            assertWithMessage("getCachePath() when cache dir is not null")
+                    .that(path).isEqualTo(cacheDir.getAbsolutePath());
+        }
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = Context.class)
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCachePathNoCheck_flagDisabled() {
+        Context testContext =
+                InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        assertThrows(UnsupportedOperationException.class, () -> testContext.getCachePathNoCheck());
     }
 }

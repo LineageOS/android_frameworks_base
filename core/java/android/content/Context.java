@@ -2022,6 +2022,17 @@ public abstract class Context {
     public abstract File getCacheDir();
 
     /**
+     * Gets the path of the {@link #getCacheDir() cache dir}, but without checking if the directory
+     * exists.
+     *
+     * @hide
+     */
+    @Nullable
+    public String getCachePathNoCheck() {
+        throw new RuntimeException("Not implemented. Must override in a subclass.");
+    }
+
+    /**
      * Returns the absolute path to the application specific cache directory on
      * the filesystem designed for storing cached code.
      * <p>

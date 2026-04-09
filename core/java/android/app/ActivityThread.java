@@ -7903,13 +7903,19 @@ public final class ActivityThread extends ClientTransactionHandler
             // This cache location probably points at credential-encrypted
             // storage which may not be accessible yet; assign it anyway instead
             // of pointing at device-encrypted storage.
-            final File cacheDir = context.getCacheDir();
-            if (cacheDir != null) {
+            String tmpDir;
+            if (Flags.improveMessageOnInvalidContextStorageAccess()) {
+                tmpDir = context.getCachePathNoCheck();
+            } else {
+                File cacheDir = context.getCacheDir();
+                tmpDir = cacheDir != null ? cacheDir.getAbsolutePath() : null;
+            }
+            if (tmpDir != null) {
                 // Provide a usable directory for temporary files
-                String tmpdir = cacheDir.getAbsolutePath();
-                System.setProperty("java.io.tmpdir", tmpdir);
+                System.setProperty("java.io.tmpdir", tmpDir);
                 try {
-                    android.system.Os.setenv("TMPDIR", tmpdir, true);
+                    android.system.Os.setenv("TMPDIR", tmpDir, true);
+                    Slog.d(TAG, "Set OS env TMPDIR to " + tmpDir);
                 } catch (ErrnoException ex) {
                     Log.w(TAG, "Unable to initialize $TMPDIR", ex);
                 }
