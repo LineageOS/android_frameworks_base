@@ -17,8 +17,8 @@
 package com.android.server.devicepolicy
 
 import android.app.admin.BooleanPolicyValue
-import android.app.admin.ListOfStringPolicyValue
 import android.app.admin.IntegerPolicyValue
+import android.app.admin.ListOfStringPolicyValue
 import android.app.admin.PackageSetPolicyValue
 import android.app.admin.PolicyValue
 import android.content.ComponentName
@@ -33,10 +33,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ResolutionMechanismTest {
     private class ResolutionMechanismTestImpl : ResolutionMechanism<Int>() {
-        override fun resolve(adminPolicies: java.util.LinkedHashMap<EnforcingAdmin?,
-                PolicyValue<Int?>?>?): ResolvedPolicy<Int?>? = null
-        override fun getParcelableResolutionMechanism(): android.app.admin
-            .ResolutionMechanism<Int?>? = null
+        override fun resolve(
+            adminPolicies: java.util.LinkedHashMap<EnforcingAdmin?, PolicyValue<Int?>?>?
+        ): ResolvedPolicy<Int?>? = null
+
+        override fun getParcelableResolutionMechanism():
+            android.app.admin.ResolutionMechanism<Int?>? = null
     }
 
     @Test
@@ -107,8 +109,7 @@ class ResolutionMechanismTest {
 
         assertThat(resolvedPolicy).isNotNull()
         resolvedPolicy?.resolvedPolicyValue?.value?.let { assertFalse(it) }
-        assertThat(resolvedPolicy?.contributingAdmins)
-            .containsExactly(SYSTEM_ADMIN, DEVICE_ADMIN)
+        assertThat(resolvedPolicy?.contributingAdmins).containsExactly(SYSTEM_ADMIN, DEVICE_ADMIN)
     }
 
     @Test
@@ -154,7 +155,8 @@ class ResolutionMechanismTest {
 
     @Test
     fun resolve_listUnion() {
-        val adminPolicies: LinkedHashMap<EnforcingAdmin, PolicyValue<List<String>>> = LinkedHashMap()
+        val adminPolicies: LinkedHashMap<EnforcingAdmin, PolicyValue<List<String>>> =
+            LinkedHashMap()
         adminPolicies.put(
             SYSTEM_ADMIN,
             ListOfStringPolicyValue(listOf("package1", "package2")) as PolicyValue<List<String>>,
@@ -191,42 +193,35 @@ class ResolutionMechanismTest {
     fun isPolicyApplied_defaultImplementation_sameValues_returnsTrue() {
         val resolutionMechanism = ResolutionMechanismTestImpl()
 
-        assertTrue {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A)
-        }
+        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A) }
     }
 
     @Test
     fun isPolicyApplied_defaultImplementation_differentValues_returnsFalse() {
         val resolutionMechanism = ResolutionMechanismTestImpl()
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB) }
     }
 
     @Test
     fun isPolicyApplied_flagUnion_flagSet_returnTrue() {
         val resolutionMechanism = FlagUnion()
 
-        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A,
-            INT_POLICY_AB) }
+        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB) }
     }
 
     @Test
     fun isPolicyApplied_flagUnion_flagNotSet_returnFalse() {
         val resolutionMechanism = FlagUnion()
 
-        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_C,
-            INT_POLICY_AB) }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_C, INT_POLICY_AB) }
     }
 
     @Test
     fun isPolicyApplied_flagUnion_someFlagsNotSet_returnFalse() {
         val resolutionMechanism = FlagUnion()
 
-        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_AB,
-            INT_POLICY_A) }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_AB, INT_POLICY_A) }
     }
 
     @Test
@@ -234,8 +229,10 @@ class ResolutionMechanismTest {
         val resolutionMechanism = PackageSetUnion()
 
         assertTrue {
-            resolutionMechanism.isPolicyApplied(PackageSetPolicyValue(setOf("package1")),
-                PackageSetPolicyValue(setOf("package1", "package2")))
+            resolutionMechanism.isPolicyApplied(
+                PackageSetPolicyValue(setOf("package1")),
+                PackageSetPolicyValue(setOf("package1", "package2")),
+            )
         }
     }
 
@@ -244,8 +241,10 @@ class ResolutionMechanismTest {
         val resolutionMechanism = PackageSetUnion()
 
         assertFalse {
-            resolutionMechanism.isPolicyApplied(PackageSetPolicyValue(setOf("package3")),
-                PackageSetPolicyValue(setOf("package1", "package2")))
+            resolutionMechanism.isPolicyApplied(
+                PackageSetPolicyValue(setOf("package3")),
+                PackageSetPolicyValue(setOf("package1", "package2")),
+            )
         }
     }
 
@@ -256,7 +255,8 @@ class ResolutionMechanismTest {
         assertFalse {
             resolutionMechanism.isPolicyApplied(
                 PackageSetPolicyValue(setOf("package1", "package3")),
-                PackageSetPolicyValue(setOf("package1", "package2")))
+                PackageSetPolicyValue(setOf("package1", "package2")),
+            )
         }
     }
 
@@ -265,8 +265,10 @@ class ResolutionMechanismTest {
         val resolutionMechanism = ListUnion.PACKAGE
 
         assertTrue {
-            resolutionMechanism.isPolicyApplied(ListOfStringPolicyValue(listOf("package1")),
-                ListOfStringPolicyValue(listOf("package1", "package2")))
+            resolutionMechanism.isPolicyApplied(
+                ListOfStringPolicyValue(listOf("package1")),
+                ListOfStringPolicyValue(listOf("package1", "package2")),
+            )
         }
     }
 
@@ -275,8 +277,10 @@ class ResolutionMechanismTest {
         val resolutionMechanism = ListUnion.PACKAGE
 
         assertFalse {
-            resolutionMechanism.isPolicyApplied(ListOfStringPolicyValue(listOf("package3")),
-                ListOfStringPolicyValue(listOf("package1", "package2")))
+            resolutionMechanism.isPolicyApplied(
+                ListOfStringPolicyValue(listOf("package3")),
+                ListOfStringPolicyValue(listOf("package1", "package2")),
+            )
         }
     }
 
@@ -287,7 +291,8 @@ class ResolutionMechanismTest {
         assertFalse {
             resolutionMechanism.isPolicyApplied(
                 ListOfStringPolicyValue(listOf("package1", "package3")),
-                ListOfStringPolicyValue(listOf("package1", "package2")))
+                ListOfStringPolicyValue(listOf("package1", "package2")),
+            )
         }
     }
 
@@ -295,54 +300,42 @@ class ResolutionMechanismTest {
     fun isPolicyApplied_mostRecent_sameValues_returnsTrue() {
         val resolutionMechanism = MostRecent<Int>()
 
-        assertTrue {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A)
-        }
+        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A) }
     }
 
     @Test
     fun isPolicyApplied_mostRecent_differentValues_returnsFalse() {
         val resolutionMechanism = MostRecent<Int>()
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB) }
     }
 
     @Test
     fun isPolicyApplied_leastRecent_sameValues_returnsTrue() {
         val resolutionMechanism = LeastRecent<Int>()
 
-        assertTrue {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A)
-        }
+        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A) }
     }
 
     @Test
     fun isPolicyApplied_leastRecent_differentValues_returnsFalse() {
         val resolutionMechanism = LeastRecent<Int>()
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB) }
     }
 
     @Test
     fun isPolicyApplied_mostRestrictive_sameValues_returnsTrue() {
         val resolutionMechanism = MostRestrictive<Int>(listOf())
 
-        assertTrue {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A)
-        }
+        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A) }
     }
 
     @Test
     fun isPolicyApplied_mostRestrictive_differentValues_returnsFalse() {
         val resolutionMechanism = MostRestrictive<Int>(listOf())
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB )
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB) }
     }
 
     @Test
@@ -351,9 +344,7 @@ class ResolutionMechanismTest {
         val policyA = PackageSetPolicyValue(setOf("package1", "package2"))
         val policyB = PackageSetPolicyValue(setOf("package2", "package1"))
 
-        assertTrue {
-            resolutionMechanism.isPolicyApplied(policyA, policyB)
-        }
+        assertTrue { resolutionMechanism.isPolicyApplied(policyA, policyB) }
     }
 
     @Test
@@ -362,9 +353,7 @@ class ResolutionMechanismTest {
         val policyA = PackageSetPolicyValue(setOf("package1"))
         val policyB = PackageSetPolicyValue(setOf("package2"))
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(policyA, policyB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(policyA, policyB) }
     }
 
     @Test
@@ -373,9 +362,7 @@ class ResolutionMechanismTest {
         val policyA = PackageSetPolicyValue(setOf("package1"))
         val policyB = PackageSetPolicyValue(setOf("package1", "package2"))
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(policyA, policyB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(policyA, policyB) }
     }
 
     @Test
@@ -384,29 +371,22 @@ class ResolutionMechanismTest {
         val policyA = PackageSetPolicyValue(setOf("package1", "package2"))
         val policyB = PackageSetPolicyValue(setOf("package1"))
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(policyA, policyB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(policyA, policyB) }
     }
 
     @Test
     fun isPolicyApplied_topPriority_sameValues_returnsTrue() {
         val resolutionMechanism = TopPriority<Int>(listOf())
 
-        assertTrue {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A)
-        }
+        assertTrue { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_A) }
     }
 
     @Test
     fun isPolicyApplied_topPriority_differentValues_returnsFalse() {
         val resolutionMechanism = TopPriority<Int>(listOf())
 
-        assertFalse {
-            resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB)
-        }
+        assertFalse { resolutionMechanism.isPolicyApplied(INT_POLICY_A, INT_POLICY_AB) }
     }
-
 
     companion object {
         private const val SYSTEM_USER_ID = UserHandle.USER_SYSTEM
