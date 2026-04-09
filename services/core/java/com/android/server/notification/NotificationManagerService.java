@@ -1431,7 +1431,9 @@ public class NotificationManagerService extends SystemService {
                 // We re-load the default dnd packages to allow the newly added and denined.
                 final boolean isWatch = mPackageManagerClient.hasSystemFeature(
                         PackageManager.FEATURE_WATCH);
-                if (isWatch) {
+                final boolean isTv = mPackageManagerClient.hasSystemFeature(
+                        PackageManager.FEATURE_LEANBACK);
+                if (isWatch || isTv) {
                     resetDefaultDndIfNecessary();
                 }
             } catch (FileNotFoundException e) {
