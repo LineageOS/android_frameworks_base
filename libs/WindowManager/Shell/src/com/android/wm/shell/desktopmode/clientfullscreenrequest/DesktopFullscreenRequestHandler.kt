@@ -23,7 +23,6 @@ import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
 import android.window.TransitionRequestInfo
@@ -399,12 +398,7 @@ open class DesktopFullscreenRequestHandler(
             requireNotNull(info.changes.firstOrNull { c -> c.taskInfo?.taskId == taskId }) {
                 "The task moving to fullscreen must exist in the transition"
             }
-        DesktopToFullscreenTaskAnimator(
-                context,
-                transactionSupplier,
-                displayController,
-                onTaskResizeAnimationListener,
-            )
+        DesktopToFullscreenTaskAnimator(context, transactionSupplier, onTaskResizeAnimationListener)
             .animate(
                 change = change,
                 startTransaction = startTransaction,

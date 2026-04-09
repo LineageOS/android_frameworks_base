@@ -176,8 +176,14 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
             // This Transition animates a task to fullscreen after being dragged to status bar
             mInteractionJankMonitor
                     .begin(change.getLeash(), mContext, mHandler, Cuj.CUJ_DESKTOP_MODE_EXIT_MODE);
-            new DesktopToFullscreenTaskAnimator(mContext, mTransactionSupplier::get,
-                    mDisplayController, mOnTaskResizeAnimationListener)
+            // Use the display-specific context if available to get the correct resources
+            // and metrics for the target display. Fallback to the default context if not.
+            Context displayContext = mDisplayController.getDisplayContext(taskInfo.displayId);
+            if (displayContext == null) {
+                displayContext = mContext;
+            }
+            new DesktopToFullscreenTaskAnimator(displayContext, mTransactionSupplier::get,
+                    mOnTaskResizeAnimationListener)
                     .animate(
                             /* change = */ change,
                             /* startTransaction = */ startT,

@@ -16,5 +16,8 @@
 -->
 <resources>
     <!-- The time duration for animating a fullscreen task to a desktop. -->
-    <integer name="to_desktop_animation_duration_ms">336</integer>
+    <integer name="to_desktop_animation_duration_ms">300</integer>
+
+    <!-- The time duration for animating a desktop task to a fullscreen. -->
+    <integer name="to_fullscreen_animation_duration_ms">300</integer>
 </resources>
