@@ -1401,6 +1401,16 @@ flag {
 }
 
 flag {
+    name: "use_task_description_background_color_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Use taskDescription background color for free resizing."
+    bug: "404074325"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "use_top_opaque_background_color_for_caption"
     namespace: "lse_desktop_experience"
     description: "Use top opaque background color for the caption theme."

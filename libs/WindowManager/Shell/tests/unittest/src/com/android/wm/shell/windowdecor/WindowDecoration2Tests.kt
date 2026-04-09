@@ -85,6 +85,7 @@ class WindowDecoration2Tests : ShellTestCase() {
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(mockDisplay)
         whenever(mockCaptionController.relayout(any(), any(), any(), any(), any(), any(), any()))
             .thenReturn(mockCaptionRelayoutResult)
+        whenever(mockTaskSurface.isValid).thenReturn(true)
         doReturn(mockSurfaceControl).whenever(mockViewHost).surfaceControl
         doReturn(mockViewHost).whenever(mockViewHostSupplier).acquire(any(), any())
     }
