@@ -38,8 +38,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * Important: This cache does NOT have a maximum size, cleaning it up (via [purge]) is the
  * responsibility of the caller, to avoid keeping things in memory unnecessarily.
  */
-// TODO: b/498962666 - Move this to main/ once NotificationIconStyleProviderImpl is moved to this
-// pod.
 @SuppressLint("DumpableNotRegistered") // this will be dumped by container classes
 class NotifCollectionCache<V>(
     private val retainCount: Int = 1,

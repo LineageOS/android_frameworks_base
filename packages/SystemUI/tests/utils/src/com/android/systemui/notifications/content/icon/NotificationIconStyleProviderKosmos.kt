@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row.icon
+package com.android.systemui.notifications.content.icon
 
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.util.time.fakeSystemClock
 import org.mockito.kotlin.mock
 

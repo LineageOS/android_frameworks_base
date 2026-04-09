@@ -25,9 +25,6 @@ java_library {
     defaults: ["sysui_api"],
     static_libs: [
         "androidx.annotation_annotation",
-        "com.android.systemui.util.time_api",
-        "SystemUILogLib",
-        "com.android.systemui.dump.util_api",
     ],
 }
 

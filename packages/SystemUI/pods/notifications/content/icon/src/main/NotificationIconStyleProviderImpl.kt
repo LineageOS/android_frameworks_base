@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row.icon
+package com.android.systemui.notifications.content.icon
 
 import android.annotation.WorkerThread
 import android.app.Notification
@@ -26,8 +26,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.dump.util.asIndenting
 import com.android.systemui.dump.util.withIncreasedIndent
-import com.android.systemui.notifications.content.icon.NotifCollectionCache
-import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
 import javax.inject.Inject
