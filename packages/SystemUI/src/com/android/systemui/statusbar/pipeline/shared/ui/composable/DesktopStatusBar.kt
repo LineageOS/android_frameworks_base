@@ -164,7 +164,6 @@ private fun StartSide(
             horizontalArrangement =
                 Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable(onClick = viewModel::onClockClicked),
         ) {
             val clockViewModel =
                 rememberViewModel("HomeStatusBar.Clock") {
