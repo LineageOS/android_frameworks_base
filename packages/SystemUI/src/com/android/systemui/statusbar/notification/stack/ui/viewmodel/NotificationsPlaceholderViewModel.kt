@@ -70,6 +70,7 @@ constructor(
     remoteInputInteractor: RemoteInputInteractor,
     dumpManager: DumpManager,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
+    val scrimBoundsTracker: NotificationScrimBoundsTracker,
 ) :
     HydratedActivatable(),
     ActivatableFlowDumper by ActivatableFlowDumperImpl(

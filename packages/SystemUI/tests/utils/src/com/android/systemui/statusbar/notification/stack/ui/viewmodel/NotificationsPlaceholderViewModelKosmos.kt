@@ -44,6 +44,7 @@ val Kosmos.notificationsPlaceholderViewModelFactory by Fixture {
                 remoteInputInteractor = remoteInputInteractor,
                 dumpManager = dumpManager,
                 wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
+                scrimBoundsTracker = NotificationScrimBoundsTracker(),
             )
         }
     }

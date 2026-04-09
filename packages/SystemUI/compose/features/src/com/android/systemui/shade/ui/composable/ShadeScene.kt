@@ -98,6 +98,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.notificationHoleClip
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.ui.compose.EditMode
@@ -297,13 +298,6 @@ private fun ContentScope.SingleShade(
 
     LaunchedEffectWithLifecycle(Unit) { viewModel.detectShadeModeChanges() }
 
-    val onlyPunchHolesInThisScene: Boolean by
-        remember(layoutState) {
-            derivedStateOf {
-                layoutState.isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
-                    layoutState.isTransitioningBetween(Scenes.Lockscreen, Scenes.Shade)
-            }
-        }
     val mediaInRow = viewModel.showMediaInRow
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_single)
 
@@ -313,14 +307,7 @@ private fun ContentScope.SingleShade(
     val shadeHorizontalPadding =
         dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
 
-    Box(
-        modifier =
-            modifier.graphicsLayer {
-                if (onlyPunchHolesInThisScene) {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                }
-            }
-    ) {
+    Box(modifier = modifier) {
         val scrollState = remember(isAlwaysComposedContentVisible()) { ScrollState(initial = 0) }
         val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
         val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
@@ -337,7 +324,11 @@ private fun ContentScope.SingleShade(
             OffsetOverscrollEffect.computeOffset(density = this, totalOverscroll)
         }
 
-        ShadePanelScrim(viewModel.isTransparencyEnabled)
+        ShadePanelScrim(
+            viewModel.isTransparencyEnabled,
+            modifier =
+                Modifier.notificationHoleClip(notificationsPlaceholderViewModel.scrimBoundsTracker),
+        )
         SingleShadeNestedScrollLayout(
             modifier =
                 Modifier.thenIf(onEmptySpaceClick != null) {
@@ -364,6 +355,9 @@ private fun ContentScope.SingleShade(
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
+                            .notificationHoleClip(
+                                notificationsPlaceholderViewModel.scrimBoundsTracker
+                            )
                             .offset {
                                 // Centering offset when the shade is being dragged down.
                                 val down = visualOffsetProvider().fastCoerceAtLeast(0)
@@ -586,7 +580,11 @@ private fun ContentScope.SplitShade(
                 }
                 .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() }
     ) {
-        ShadePanelScrim(viewModel.isTransparencyEnabled)
+        ShadePanelScrim(
+            viewModel.isTransparencyEnabled,
+            modifier =
+                Modifier.notificationHoleClip(notificationsPlaceholderViewModel.scrimBoundsTracker),
+        )
 
         Column(modifier = Modifier.fillMaxSize()) {
             CollapsedShadeHeader(
