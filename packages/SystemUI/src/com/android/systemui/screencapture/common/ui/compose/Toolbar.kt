@@ -28,6 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformIconButton
@@ -47,7 +50,7 @@ fun Toolbar(
 ) {
     HorizontalFloatingToolbar(
         expanded = expanded,
-        modifier = modifier,
+        modifier = modifier.semantics { isTraversalGroup = true },
         colors = colors,
         shape = FloatingToolbarDefaults.ContainerShape,
         expandedShadowElevation = elevation,
@@ -57,6 +60,7 @@ fun Toolbar(
                     iconResource = R.drawable.ic_close,
                     colors = IconButtonDefaults.iconButtonColors(),
                     shape = IconButtonDefaults.smallSquareShape,
+                    modifier = Modifier.semantics { traversalIndex = -1f },
                     contentDescription = closeButtonDescription,
                     onClick = onCloseClick,
                 )
