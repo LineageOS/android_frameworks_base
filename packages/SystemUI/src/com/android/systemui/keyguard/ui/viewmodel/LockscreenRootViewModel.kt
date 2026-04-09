@@ -19,12 +19,15 @@ package com.android.systemui.keyguard.ui.viewmodel
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBypassInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryUdfpsInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
+import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.map
 
 class LockscreenRootViewModel
 @AssistedInject
@@ -33,8 +36,9 @@ constructor(
     shadeModeInteractor: ShadeModeInteractor,
     deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
     deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
-    private val burnInMovementFactory: BurnInMovementState.Factory,
+    burnInMovementFactory: BurnInMovementState.Factory,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
+    keyguardTransitionInteractor: KeyguardTransitionInteractor,
 ) : HydratedActivatable() {
     val burnIn: BurnInMovementState = burnInMovementFactory.create()
 
@@ -44,9 +48,15 @@ constructor(
     /** @see DeviceEntryBypassInteractor.isBypassEnabled */
     val isBypassEnabled: Boolean by deviceEntryBypassInteractor.isBypassEnabled.hydratedStateOf()
 
+    /** Whether currently on AOD */
+    val isOnAod: Boolean by
+        keyguardTransitionInteractor
+            .transitionValue(KeyguardState.AOD)
+            .map { it > 0f }
+            .hydratedStateOf(false)
+
     /** Whether udfps is supported. */
-    val isUdfpsSupported: Boolean by
-        deviceEntryUdfpsInteractor.isUdfpsSupported.hydratedStateOf()
+    val isUdfpsSupported: Boolean by deviceEntryUdfpsInteractor.isUdfpsSupported.hydratedStateOf()
 
     override suspend fun onActivated() {
         coroutineScope { launch("BurnIn") { burnIn.activate() } }

@@ -93,11 +93,15 @@ constructor(
                         onElementPositioned = { key, rect ->
                             when (key) {
                                 Clock.Small -> {
-                                    burnInTracker.onSmallClockTopChanged(rect.top)
+                                    if (viewModel.isOnAod) {
+                                        burnInTracker.onSmallClockTopChanged(rect.top)
+                                    }
                                     viewModel.setSmallClockBottom(rect.bottom)
                                 }
                                 Smartspace.Cards -> {
-                                    burnInTracker.onSmartspaceTopChanged(rect.top)
+                                    if (viewModel.isOnAod) {
+                                        burnInTracker.onSmartspaceTopChanged(rect.top)
+                                    }
                                     viewModel.setSmartspaceCardBottom(rect.bottom)
                                 }
                                 MediaCarousel -> viewModel.setMediaPlayerBottom(rect.bottom)

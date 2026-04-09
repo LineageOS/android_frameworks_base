@@ -22,11 +22,16 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.fingerprintPropertyRepository
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
+import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -73,6 +78,75 @@ class LockscreenRootViewModelTest(flags: FlagsParameterization) : SysuiTestCase(
             fingerprintPropertyRepository.supportsRearFps()
             assertThat(isUdfpsSupported).isFalse()
             assertThat(underTest.isUdfpsSupported).isFalse()
+        }
+
+    @Test
+    fun isOnAod_finishedInAod_true() =
+        kosmos.runTest {
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.AOD,
+                kosmos.testScope,
+            )
+            runCurrent()
+
+            assertThat(underTest.isOnAod).isTrue()
+        }
+
+    @Test
+    fun isOnAod_transitioningToAod_true() =
+        kosmos.runTest {
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.AOD,
+                throughValue = 0.5f,
+                testScope = kosmos.testScope,
+            )
+            runCurrent()
+            assertThat(underTest.isOnAod).isTrue()
+        }
+
+    @Test
+    fun isOnAod_transitioningAwayFromAod_true() =
+        kosmos.runTest {
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = KeyguardState.AOD,
+                to = KeyguardState.LOCKSCREEN,
+                throughValue = 0.5f,
+                testScope = kosmos.testScope,
+            )
+            runCurrent()
+
+            assertThat(underTest.isOnAod).isTrue()
+        }
+
+    @Test
+    fun isOnAod_whileDozing_false() =
+        kosmos.runTest {
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+                to = KeyguardState.LOCKSCREEN,
+                from = KeyguardState.DOZING,
+                testScope = kosmos.testScope,
+            )
+            runCurrent()
+            assertThat(underTest.isOnAod).isFalse()
+        }
+
+    @Test
+    fun isOnAod_whileOnLockscreen_false() =
+        kosmos.runTest {
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.AOD,
+                to = KeyguardState.LOCKSCREEN,
+                testScope = kosmos.testScope,
+            )
+            runCurrent()
+            assertThat(underTest.isOnAod).isFalse()
         }
 
     @Test
