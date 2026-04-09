@@ -18,9 +18,11 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import android.annotation.NonNull;
+import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.BucketPriorityQueue;
@@ -44,10 +46,10 @@ import java.util.function.Consumer;
  *
  * <p>During calculation:
  * <ul>
- *   <li>{@link android.app.ActivityManager#PROCESS_STATE_UNKNOWN} represents the <b>null state</b>.
+ *   <li>{@link ActivityManager#PROCESS_STATE_UNKNOWN} represents the <b>null state</b>.
  *   It indicates that a node's or edge's value hasn't been calculated or has been cleared
  *   before calculation.</li>
- *   <li>{@link android.app.ActivityManager#MAX_PROCESS_STATE} represents the <b>identity
+ *   <li>{@link ActivityManager#MAX_PROCESS_STATE} represents the <b>identity
  *   element</b> for value aggregation via {@link Math#min(int, int)}. A node's process state is
  *   determined by the smallest value (highest priority) among its incoming edges.</li>
  * </ul>
@@ -207,8 +209,12 @@ final class ProcStateController {
 
         // Evaluate all the policies and return the minimum result.
         // TODO: b/479360024 - Implement other policies.
-        int result = evaluateTopPolicy(edge, globalArgs);
+        @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
         result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
+
+        // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
+        result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
         return result;
     }
 
@@ -218,8 +224,8 @@ final class ProcStateController {
      *
      * @param edge The process edge being evaluated.
      * @param globalArgs The global arguments containing the current top app and process state.
-     * @return The process state corresponding to the top application, or {@link #MAX_PROCESS_STATE}
-     *         if the target is not the top application.
+     * @return The process state corresponding to the top application, or
+     *         {@link ActivityManager#MAX_PROCESS_STATE} if the target is not the top application.
      */
     @VisibleForTesting
     // LINT.IfChange(ProcessEdge_evaluateTopPolicy)
@@ -250,6 +256,23 @@ final class ProcStateController {
         return MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process has active
+     * instrumentation.
+     *
+     * @param edge The process edge being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_FOREGROUND_SERVICE} if the process has active
+     *         instrumentation, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateActiveInstrumentationPolicy)
+    static @ProcessState int evaluateActiveInstrumentationPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasActiveInstrumentation()
+                ? PROCESS_STATE_FOREGROUND_SERVICE
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasActiveInstrumentation)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to

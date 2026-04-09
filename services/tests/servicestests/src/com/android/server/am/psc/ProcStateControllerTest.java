@@ -18,6 +18,7 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 
@@ -287,6 +288,31 @@ public class ProcStateControllerTest {
 
         mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
         assertThat(ProcStateController.evaluateRunningRemoteAnimationPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateActiveInstrumentationPolicy_Active() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActiveInstrumentation(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActiveInstrumentationPolicy(edge))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+    }
+
+    @Test
+    public void testEvaluateActiveInstrumentationPolicy_Inactive() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActiveInstrumentation(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateActiveInstrumentationPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 }
