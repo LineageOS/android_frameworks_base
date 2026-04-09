@@ -24,7 +24,6 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
-import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
 import com.android.internal.policy.SystemBarUtils
@@ -269,18 +268,18 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     @Test
     fun testDefaultIndicators() {
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
-        var result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(-10000f, 500f))
+        var result = visualIndicator.updateIndicatorType(PointF(-10000f, 500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(10000f, 500f))
+        result = visualIndicator.updateIndicatorType(PointF(10000f, 500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.DRAGGED_INTENT)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(500f, 10000f))
+        result = visualIndicator.updateIndicatorType(PointF(500f, 10000f))
         assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FREEFORM)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(500f, 10000f))
+        result = visualIndicator.updateIndicatorType(PointF(500f, 10000f))
         assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
     }
 
@@ -291,28 +290,28 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     )
     fun testDefaultIndicators_enableBubbleToFullscreen() {
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
-        var result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(10f, 1500f))
+        var result = visualIndicator.updateIndicatorType(PointF(10f, 1500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_LEFT_INDICATOR)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(2390f, 1500f))
+        result = visualIndicator.updateIndicatorType(PointF(2390f, 1500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR)
 
         // Check that bubble zones are not available from split
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(10f, 1500f))
+        result = visualIndicator.updateIndicatorType(PointF(10f, 1500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(2390f, 1500f))
+        result = visualIndicator.updateIndicatorType(PointF(2390f, 1500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
 
         // Check that bubble zones are not available from desktop
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FREEFORM)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(10f, 1500f))
+        result = visualIndicator.updateIndicatorType(PointF(10f, 1500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(2390f, 1500f))
+        result = visualIndicator.updateIndicatorType(PointF(2390f, 1500f))
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
     }
@@ -330,23 +329,23 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
             isSmallTablet = true,
             isLeftRightSplit = true,
         )
-        var result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldCenter())
+        var result = visualIndicator.updateIndicatorType(foldCenter())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftEdge())
+        result = visualIndicator.updateIndicatorType(foldLeftEdge())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldRightEdge())
+        result = visualIndicator.updateIndicatorType(foldRightEdge())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftBottom())
+        result = visualIndicator.updateIndicatorType(foldLeftBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_LEFT_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldRightBottom())
+        result = visualIndicator.updateIndicatorType(foldRightBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR)
     }
@@ -365,16 +364,16 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
             isSmallTablet = true,
             isLeftRightSplit = true,
         )
-        var result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldCenter())
+        var result = visualIndicator.updateIndicatorType(foldCenter())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
 
         // Check that bubbles are not available from split
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftBottom())
+        result = visualIndicator.updateIndicatorType(foldLeftBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldRightBottom())
+        result = visualIndicator.updateIndicatorType(foldRightBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
     }
@@ -389,15 +388,15 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
             isSmallTablet = true,
             isLeftRightSplit = true,
         )
-        var result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldCenter())
+        var result = visualIndicator.updateIndicatorType(foldCenter())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftBottom())
+        result = visualIndicator.updateIndicatorType(foldLeftBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_LEFT_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldRightBottom())
+        result = visualIndicator.updateIndicatorType(foldRightBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR)
     }
@@ -415,19 +414,19 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
             isSmallTablet = true,
             isLeftRightSplit = false,
         )
-        var result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldCenter())
+        var result = visualIndicator.updateIndicatorType(foldCenter())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftEdge())
+        result = visualIndicator.updateIndicatorType(foldLeftEdge())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftBottom())
+        result = visualIndicator.updateIndicatorType(foldLeftBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_LEFT_INDICATOR)
 
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldRightBottom())
+        result = visualIndicator.updateIndicatorType(foldRightBottom())
         assertThat(result)
             .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR)
 
@@ -437,24 +436,367 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
             isLeftRightSplit = false,
         )
         // No indicator as top/bottom split apps should not be dragged
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldCenter())
+        result = visualIndicator.updateIndicatorType(foldCenter())
         assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldLeftBottom())
+        result = visualIndicator.updateIndicatorType(foldLeftBottom())
         assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
-        result = visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, foldRightBottom())
+        result = visualIndicator.updateIndicatorType(foldRightBottom())
         assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
     }
 
     @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
     fun testDefaultIndicators_crossDisplayDrag_noIndicator() {
-        createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
 
         // Simulate dragging to a point on a different display.
-        // Even though this point (-10000f, 500f) would trigger TO_SPLIT_LEFT_INDICATOR
-        // on the original display, dragging across displays should show no indicator.
-        val result = visualIndicator.updateIndicatorType(/* displayId= */ 10, PointF(-10000f, 500f))
+        val result = visualIndicator.updateIndicatorType(PointF(500f, 500f))
 
         assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun testDefaultIndicators_crossDisplayDrag_showsIndicator_whenFlagEnabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        // Simulate dragging to the left edge of the different display.
+        val result = visualIndicator.updateIndicatorType(PointF(-10f, 500f))
+
+        assertThat(result)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun calculateIndicatorType_crossDisplayDrag_noIndicator_whenFlagDisabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        val result = visualIndicator.calculateIndicatorType(PointF(-10f, 500f))
+
+        assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun calculateIndicatorType_crossDisplayDrag_showsIndicator_whenFlagEnabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        val result = visualIndicator.calculateIndicatorType(PointF(-10f, 500f))
+
+        assertThat(result)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
+    }
+
+    @Test
+    fun testGetCurrentType() {
+        createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
+        visualIndicator.updateIndicatorWithType(
+            DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR
+        )
+        assertThat(visualIndicator.currentType)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun calculateIndicatorType_crossDisplayDrag_smallTablet_showsIndicator_whenFlagEnabled() {
+        setUpFoldable()
+        taskInfo.displayId = 1
+        val crossDisplayId = 0
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ true,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        val result = visualIndicator.calculateIndicatorType(foldLeftEdge())
+
+        assertThat(result).isNotEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun calculateIndicatorType_crossDisplayDrag_smallTablet_fromSplit_showsIndicator() {
+        setUpFoldable()
+        taskInfo.displayId = 1
+        val crossDisplayId = 0
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_SPLIT,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ true,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        val result = visualIndicator.calculateIndicatorType(foldLeftEdge())
+
+        assertThat(result).isNotEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun updateIndicatorWithType_crossDisplayDrag_flagDisabled_transitionsToNoIndicator() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        visualIndicator.updateIndicatorWithType(
+            DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR
+        )
+
+        assertThat(visualIndicator.currentType)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun updateIndicatorWithType_crossDisplayDrag_flagEnabled_transitionsToType() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        visualIndicator.updateIndicatorWithType(
+            DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR
+        )
+
+        assertThat(visualIndicator.currentType)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun updateIndicatorType_crossDisplayDrag_noIndicator_whenFlagDisabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        val result = visualIndicator.updateIndicatorType(PointF(-10f, 500f))
+
+        assertThat(result).isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun updateIndicatorType_crossDisplayDrag_showsIndicator_whenFlagEnabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        val result = visualIndicator.updateIndicatorType(PointF(-10f, 500f))
+
+        assertThat(result)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun updateIndicatorWithType_crossDisplayDrag_noIndicator_whenFlagDisabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        visualIndicator.updateIndicatorWithType(
+            DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR
+        )
+
+        assertThat(visualIndicator.currentType)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
+    fun updateIndicatorWithType_crossDisplayDrag_showsIndicator_whenFlagEnabled() {
+        val crossDisplayId = taskInfo.displayId + 1
+        visualIndicator =
+            DesktopModeVisualIndicator(
+                desktopExecutor,
+                mainExecutor,
+                syncQueue,
+                taskInfo,
+                displayController,
+                context,
+                taskSurface,
+                taskDisplayAreaOrganizer,
+                DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN,
+                bubbleBoundsProvider,
+                snapEventHandler,
+                /* isSmallTablet= */ false,
+                /* isLeftRightSplit= */ true,
+                crossDisplayId,
+            )
+
+        visualIndicator.updateIndicatorWithType(
+            DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR
+        )
+
+        assertThat(visualIndicator.currentType)
+            .isEqualTo(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
     }
 
     @Test
@@ -469,7 +811,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
         desktopExecutor.flushAll()
         mainExecutor.flushAll()
-        visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(100f, 1500f))
+        visualIndicator.updateIndicatorType(PointF(100f, 1500f))
         desktopExecutor.flushAll()
         mainExecutor.flushAll()
 
@@ -490,7 +832,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
         desktopExecutor.flushAll()
         mainExecutor.flushAll()
-        visualIndicator.updateIndicatorType(DEFAULT_DISPLAY, PointF(2300f, 1500f))
+        visualIndicator.updateIndicatorType(PointF(2300f, 1500f))
         desktopExecutor.flushAll()
         mainExecutor.flushAll()
 
