@@ -19,7 +19,7 @@ package com.google.android.apps.ai.icons.clockwalk.aidl.generator;
 parcelable GenerationError {
   enum ErrorType { Unknown }
 
-  String requestId;
+  String generationId;
   ErrorType type;
   @nullable String message;
 }

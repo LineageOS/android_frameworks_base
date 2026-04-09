@@ -30,8 +30,8 @@ interface IAssetManager {
   /**
    * Stores the assets for use by the ai clock.
    *
-   * Does not refresh the current clock. That must be triggered separately
+   * Does **not** refresh the current clock. That must be triggered separately
    * by updating the relevant system setting.
    */
-  void storeAssets(in String assetId, in List<AtlasData> request);
+  void storeAssets(in @nullable String assetId, in List<AtlasData> request);
 }
