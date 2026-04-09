@@ -708,6 +708,16 @@ flag {
 }
 
 flag {
+    name: "enable_interactive_pip_float_over_fullscreen_bugfix"
+    namespace: "web_apps_on_chromeos_and_android"
+    description: "Enables the Interactive Picture-in-Picture window to float over fullscreen apps"
+    bug: "488007558"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_launcher_handle_go_home_keyboard_shortcut"
     namespace: "lse_desktop_experience"
     description: "Enables handling the go home keyboard shortcut on the Launcher side."

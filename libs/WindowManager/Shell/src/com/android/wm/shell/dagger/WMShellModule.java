@@ -1464,9 +1464,11 @@ public abstract class WMShellModule {
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             FocusTransitionObserver focusTransitionObserver,
             ShellController shellController,
-            ShellTaskOrganizer shellTaskOrganizer) {
+            ShellTaskOrganizer shellTaskOrganizer,
+            Lazy<Optional<PinnedLayerController>> pinnedLayerController) {
         return new ShellDesktopStateImpl(desktopState, desktopUserRepositories,
-                focusTransitionObserver, shellController, shellTaskOrganizer);
+                focusTransitionObserver, shellController, shellTaskOrganizer,
+                pinnedLayerController);
     }
 
     @WMSingleton
@@ -2129,13 +2131,14 @@ public abstract class WMShellModule {
             Optional<DesktopTasksController> desktopTasksController,
             Optional<DesktopUserRepositories> desktopUserRepositoriesOptional,
             Optional<PinnedLayerController> pinnedLayerController,
-            DesktopState desktopState) {
+            ShellDesktopState desktopState,
+            RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer) {
         if (PinnedLayerFlags.isPinnedLayerEnabled()) {
             return Optional.of(
                     new NormalAppLayerController(
                             shellInit, transitions, desktopUserRepositoriesOptional.orElse(null),
                             desktopTasksController.orElse(null), pinnedLayerController.get(),
-                            desktopState));
+                            desktopState, rootTaskDisplayAreaOrganizer));
         }
         return Optional.empty();
     }

@@ -118,7 +118,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
 
         boolean hasLaunchWindowingMode = false;
         final boolean inDesktopMode = suggestedDisplayArea.inFreeformWindowingMode()
-                || suggestedDisplayArea.getTopMostVisibleFreeformActivity() != null;
+                || suggestedDisplayArea.getTopMostVisibleNonAotFreeformActivity() != null;
         appendLog("inDesktopMode=" + inDesktopMode);
         if (task == null && (isRequestingFreeformWindowMode(null, options) || inDesktopMode)) {
             if (activity != null) {
@@ -297,7 +297,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         }
 
         ActivityRecord topVisibleFreeformActivity =
-                task.getDisplayContent().getTopMostVisibleFreeformActivity();
+                task.getDisplayContent().getTopMostVisibleNonAotFreeformActivity();
         final Rect inheritedBounds = getInheritedExistingTaskBounds(source,
                 topVisibleFreeformActivity, targetActivity, task);
         if (inheritedBounds != null) {
@@ -358,13 +358,14 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return false;
         }
 
-        //  As freeform tasks cannot exist outside of desktop mode, it is safe to assume if
+        //  As freeform non-AoT tasks cannot exist outside of desktop mode, it is safe to assume if
         //  freeform tasks are visible we are in desktop mode and as a result any launching
         //  activity will also enter desktop mode. On this same relationship, we can also assume
         //  if there are not visible freeform tasks but a freeform activity is now launching, it
-        //  will force the device into desktop mode.
+        //  will force the device into desktop mode. Always-on-Top freeform tasks are not considered
+        //  because they can be visible without impacting the desktop mode.
         final Task visibleFreeformTask = task.getDisplayContent().getTask(
-                t -> t.inFreeformWindowingMode() && t.isVisibleRequested());
+                t -> t.inFreeformWindowingMode() && t.isVisibleRequested() && !t.isAlwaysOnTop());
         return visibleFreeformTask != null;
     }
 

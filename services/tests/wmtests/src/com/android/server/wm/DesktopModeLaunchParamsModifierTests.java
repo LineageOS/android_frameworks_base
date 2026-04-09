@@ -785,7 +785,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 /* right */ 500,
                 /* bottom */ 500);
         doReturn(existingFreeformTask.getTopMostActivity()).when(dc)
-                .getTopMostVisibleFreeformActivity();
+                .getTopMostVisibleNonAotFreeformActivity();
         // Set up new instance of already existing task. By default multi instance is not supported
         // so first instance will close.
         final Task launchingTask = createStandardTaskWithActivity(packageName, TEST_USER_ID);
@@ -816,7 +816,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 /* right */ 500,
                 /* bottom */ 500);
         doReturn(existingFreeformTask.getTopMostActivity()).when(dc)
-                .getTopMostVisibleFreeformActivity();
+                .getTopMostVisibleNonAotFreeformActivity();
         // Set up new instance of already existing task.
         final Task launchingTask = createStandardTaskWithActivity(packageName, /* userId */ 100);
         launchingTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
@@ -848,7 +848,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 /* right */ 500,
                 /* bottom */ 500);
         doReturn(existingFreeformTask.getTopMostActivity()).when(dc)
-                .getTopMostVisibleFreeformActivity();
+                .getTopMostVisibleNonAotFreeformActivity();
         // Set up new instance of a task from a different package.
         final Task launchingTask = createStandardTaskWithActivity(packageName2, TEST_USER_ID);
         launchingTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
@@ -880,7 +880,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 /* right */ 500,
                 /* bottom */ 500);
         doReturn(existingFreeformTask.getTopMostActivity()).when(dc)
-                .getTopMostVisibleFreeformActivity();
+                .getTopMostVisibleNonAotFreeformActivity();
         // Set up new instance of a task with an activity from the existing tasks package.
         final Task launchingTask = spy(createFreeformTask(/* createActivity */ true, packageName1));
         // Now mock task to belong to a different base package.
@@ -913,7 +913,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 /* right */ 500,
                 /* bottom */ 500);
         doReturn(existingFreeformTask.getTopMostActivity()).when(dc)
-                .getTopMostVisibleFreeformActivity();
+                .getTopMostVisibleNonAotFreeformActivity();
         existingFreeformTask.onDisplayChanged(dc);
         // Mock task to not trigger override bounds logic.
         doReturn(false).when(existingFreeformTask).hasOverrideBounds();

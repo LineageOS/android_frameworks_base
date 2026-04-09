@@ -22,6 +22,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Rect
 import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.util.DisplayMetrics
@@ -400,6 +401,7 @@ class PinnedLayerControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
     fun checkFullscreenTaskOpened_closesPinnedTask() {
         val pinnedTask = setupTask(displayId = DEFAULT_DISPLAY)
         pinTask(pinnedTask)
@@ -420,6 +422,7 @@ class PinnedLayerControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
     fun checkFullscreenTaskToFront_closesPinnedTask() {
         val pinnedTask = setupTask(displayId = DEFAULT_DISPLAY)
         pinTask(pinnedTask)
@@ -440,6 +443,7 @@ class PinnedLayerControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
     fun checkFullscreenTaskChanged_closesPinnedTask() {
         val pinnedTask = setupTask(displayId = DEFAULT_DISPLAY)
         pinTask(pinnedTask)
@@ -457,6 +461,69 @@ class PinnedLayerControllerTest : ShellTestCase() {
         pinnedLayerController.onTransitionReady(mock(), info, startTransaction, finishTransaction)
 
         verify(transitions).startTransition(eq(TRANSIT_CLOSE), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
+    fun checkFullscreenTaskOpened_doesNotClosePinnedTask() {
+        val pinnedTask = setupTask(displayId = DEFAULT_DISPLAY)
+        pinTask(pinnedTask)
+
+        val fullscreenTask = setupTask(displayId = DEFAULT_DISPLAY, taskId = 100)
+        fullscreenTask.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+
+        val change = TransitionInfo.Change(MockToken.token(), mock())
+        change.taskInfo = fullscreenTask
+        change.mode = TRANSIT_OPEN
+
+        val info = TransitionInfo(TRANSIT_OPEN, FLAG_NONE)
+        info.addChange(change)
+
+        pinnedLayerController.onTransitionReady(mock(), info, startTransaction, finishTransaction)
+
+        verify(transitions, never()).startTransition(eq(TRANSIT_CLOSE), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
+    fun checkFullscreenTaskToFront_doesNotClosePinnedTask() {
+        val pinnedTask = setupTask(displayId = DEFAULT_DISPLAY)
+        pinTask(pinnedTask)
+
+        val fullscreenTask = setupTask(displayId = DEFAULT_DISPLAY, taskId = 100)
+        fullscreenTask.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+
+        val change = TransitionInfo.Change(MockToken.token(), mock())
+        change.taskInfo = fullscreenTask
+        change.mode = TRANSIT_TO_FRONT
+
+        val info = TransitionInfo(TRANSIT_TO_FRONT, FLAG_NONE)
+        info.addChange(change)
+
+        pinnedLayerController.onTransitionReady(mock(), info, startTransaction, finishTransaction)
+
+        verify(transitions, never()).startTransition(eq(TRANSIT_CLOSE), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
+    fun checkFullscreenTaskChanged_doesNotClosePinnedTask() {
+        val pinnedTask = setupTask(displayId = DEFAULT_DISPLAY)
+        pinTask(pinnedTask)
+
+        val fullscreenTask = setupTask(displayId = DEFAULT_DISPLAY, taskId = 100)
+        fullscreenTask.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+
+        val change = TransitionInfo.Change(MockToken.token(), mock())
+        change.taskInfo = fullscreenTask
+        change.mode = TRANSIT_CHANGE
+
+        val info = TransitionInfo(TRANSIT_CHANGE, FLAG_NONE)
+        info.addChange(change)
+
+        pinnedLayerController.onTransitionReady(mock(), info, startTransaction, finishTransaction)
+
+        verify(transitions, never()).startTransition(eq(TRANSIT_CLOSE), any(), anyOrNull())
     }
 
     @Test
