@@ -1449,13 +1449,11 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
         }
 
         // TODO(b/419317335): Fully migrate to PermissionManager behind additional flags
-        if (com.android.media.projection.flags.Flags.recordingOverlay()) {
-            if (ignoreTargetSecurity || getPermissionManager().checkPermissionForDataDelivery(
-                    activityInfo.permission,
-                    new AttributionSource(callingUid, callingPackage, callingFeatureId), "")
-                    == PermissionManager.PERMISSION_GRANTED) {
-                return ACTIVITY_RESTRICTION_NONE;
-            }
+        if (ignoreTargetSecurity || getPermissionManager().checkPermissionForDataDelivery(
+                activityInfo.permission,
+                new AttributionSource(callingUid, callingPackage, callingFeatureId), "")
+                == PermissionManager.PERMISSION_GRANTED) {
+            return ACTIVITY_RESTRICTION_NONE;
         }
 
         final int opCode = AppOpsManager.permissionToOpCode(activityInfo.permission);

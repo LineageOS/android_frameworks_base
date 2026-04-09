@@ -206,19 +206,13 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     }
 
     void updateCanCreateSystemApplicationOverlay(PermissionManager permissionManager) {
-        if (com.android.media.projection.flags.Flags.recordingOverlay()) {
-            mCanCreateSystemApplicationOverlay = permissionManager.checkPermissionForPreflight(
-                    Manifest.permission.SYSTEM_APPLICATION_OVERLAY,
-                    new AttributionSource(mUid, mPackageName, null))
-                    == PermissionManager.PERMISSION_GRANTED;
+        mCanCreateSystemApplicationOverlay = permissionManager.checkPermissionForPreflight(
+                Manifest.permission.SYSTEM_APPLICATION_OVERLAY,
+                new AttributionSource(mUid, mPackageName, null))
+                == PermissionManager.PERMISSION_GRANTED;
 
-            for (int i = 0; i < mAddedWindows.size(); i++) {
-                mAddedWindows.get(i).updateTrustedOverlay();
-            }
-        } else {
-            mCanCreateSystemApplicationOverlay = mService.mContext.checkCallingOrSelfPermission(
-                    SYSTEM_APPLICATION_OVERLAY)
-                    == PERMISSION_GRANTED;
+        for (int i = 0; i < mAddedWindows.size(); i++) {
+            mAddedWindows.get(i).updateTrustedOverlay();
         }
     }
 

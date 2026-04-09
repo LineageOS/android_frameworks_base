@@ -1450,10 +1450,6 @@ public final class MediaProjectionManagerService extends SystemService
         @Override // Binder call
         public void setRecordingOverlay(boolean isRecordingOverlay) {
             setRecordingOverlay_enforcePermission();
-            if (!Flags.recordingOverlay()) {
-                return;
-            }
-
             mIsRecordingOverlay = isRecordingOverlay;
 
         }

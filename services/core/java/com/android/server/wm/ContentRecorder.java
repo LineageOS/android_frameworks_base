@@ -420,11 +420,7 @@ final class ContentRecorder implements WindowContainerListener {
                 mDisplayContent.getDisplayId(), mDisplayContent.getDisplayInfo().state);
 
         // Create a mirrored hierarchy for the SurfaceControl of the DisplayArea to capture.
-        if (com.android.media.projection.flags.Flags.recordingOverlay()) {
-            mRecordedSurface = SurfaceControl.mirrorSurface(sourceSurface, stopAt);
-        } else {
-            mRecordedSurface = SurfaceControl.mirrorSurface(sourceSurface);
-        }
+        mRecordedSurface = SurfaceControl.mirrorSurface(sourceSurface, stopAt);
         SurfaceControl.Transaction transaction =
                 mDisplayContent.mWmService.mTransactionFactory.get()
                         // Set the mMirroredSurface's parent to the root SurfaceControl for this
@@ -469,9 +465,6 @@ final class ContentRecorder implements WindowContainerListener {
 
     @Nullable
     private SurfaceControl findOwnerTopOverlayWindow(WindowContainer<?> recordedWindowContainer) {
-        if (!com.android.media.projection.flags.Flags.recordingOverlay()) {
-            return null;
-        }
         if (mContentRecordingSession.getContentToRecord() != RECORD_CONTENT_BELOW_OVERLAY) {
             return null;
         }

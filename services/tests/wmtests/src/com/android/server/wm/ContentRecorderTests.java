@@ -62,7 +62,6 @@ import android.view.SurfaceControl;
 
 import androidx.test.filters.SmallTest;
 
-import com.android.media.projection.flags.Flags;
 import com.android.server.wm.ContentRecorder.MediaProjectionManagerWrapper;
 
 import org.junit.Before;
@@ -522,7 +521,6 @@ public class ContentRecorderTests extends WindowTestsBase {
                         mDisplaySession.getTargetUid(), mRootWindowContainer.getWindowingMode());
     }
 
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     @Test
     public void testStartRecording_notifiesCallback_overlaySession() {
         defaultInit();
@@ -581,7 +579,6 @@ public class ContentRecorderTests extends WindowTestsBase {
         assertThat(mContentRecorder.isCurrentlyRecording()).isTrue();
     }
 
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     @Test
     public void testStartRecording_overlayRecording_recordingStarted() {
         defaultInit();
