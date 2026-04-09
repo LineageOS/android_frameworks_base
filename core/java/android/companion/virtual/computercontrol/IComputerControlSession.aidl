@@ -112,6 +112,12 @@ interface IComputerControlSession {
     void notifyBlocked();
 
     /**
+     * Notifies the system that the caller has completed the task successfully and is waiting for
+     * additional commands from the user, so the caller is suspending the session.
+     */
+    void notifySuspend();
+
+    /**
      * Attempts to exit the blocked state when the session is blocked for any reason. This should
      * be called when the user explicitly chooses to end their control of the session.
      */

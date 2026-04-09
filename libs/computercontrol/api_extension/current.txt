@@ -27,6 +27,7 @@ package com.android.extensions.computercontrol {
     method @Deprecated public void longPress(@IntRange(from=0) int, @IntRange(from=0) int);
     method public void longPress(@IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void notifyBlocked();
+    method public void notifySuspend();
     method @Deprecated public void performAction(int);
     method public void performAction(int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void requestScreenshot(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.media.Image, com.android.extensions.computercontrol.ComputerControlSession.ScreenshotException>, @Nullable android.os.CancellationSignal);
@@ -40,9 +41,11 @@ package com.android.extensions.computercontrol {
     method @Deprecated public void tap(@IntRange(from=0) int, @IntRange(from=0) int);
     method public void tap(@IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     field public static final int ACTION_GO_BACK = 1; // 0x1
+    field public static final int BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED = 4; // 0x4
     field public static final int BLOCK_REASON_CALLER_INITIATED = 3; // 0x3
     field public static final int BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH = 2; // 0x2
     field public static final int BLOCK_REASON_SECURE_CONTENT = 1; // 0x1
+    field public static final int BLOCK_REASON_SUSPENDED = 5; // 0x5
     field public static final int BLOCK_REASON_UNKNOWN = 0; // 0x0
     field public static final int CLOSE_REASON_CALLER_INITIATED = 1; // 0x1
     field public static final int CLOSE_REASON_SESSION_EMPTY = 4; // 0x4
