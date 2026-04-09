@@ -470,7 +470,7 @@ flag {
   name: "enforcing_admin_get_component_name_enabled"
   namespace: "enterprise"
   description: "Enables the getter API for componentName field of EnforcingAdmin"
-  bug: "414733570"
+  bug: "437318244"
   is_exported: true
 }
 
@@ -478,7 +478,7 @@ flag {
   name: "enforcing_admin_extra_enabled"
   namespace: "enterprise"
   description: "Adds a new API for extra that contains EnforcingAdmin"
-  bug: "414733570"
+  bug: "437318239"
   is_exported: true
 }
 
