@@ -56,6 +56,18 @@
     <!-- Label for the wait button for automated app launch warning dialog. [CHAR LIMIT=40] -->
     <string name="automated_app_launch_warning_dialog_wait">Close</string>
 
+    <!-- Label for the title of action needed dialog [CHAR LIMIT=70] -->
+    <string name="automated_app_launch_action_needed_title">Action needed</string>
+
+    <!-- Label for the description of action needed dialog [CHAR LIMIT=NONE] -->
+    <string name="automated_app_launch_action_needed_description">Your task is not able to continue, because <xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g> needs your input.</string>
+
+    <!-- Label for the button to open the agent app [CHAR LIMIT=40] -->
+    <string name="automated_app_launch_action_needed_open_button">Open <xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g></string>
+
+    <!-- Label for the stop task button for action needed dialog. [CHAR LIMIT=40] -->
+    <string name="automated_app_launch_action_needed_stop_task_button">Stop task &amp; open app</string>
+
     <!-- END AUTOMATED APP LAUNCH WARNING ACTIVITY DIALOG -->
 
 </resources>
