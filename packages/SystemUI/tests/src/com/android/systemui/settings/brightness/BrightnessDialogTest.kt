@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KEY
@@ -170,15 +171,71 @@ class BrightnessDialogTest : SysuiTestCase() {
 
         assertThat(activityRule.activity.isFinishing()).isFalse()
 
-        clock.advanceTime(BrightnessDialog.DIALOG_TIMEOUT_MILLIS.toLong() / 2)
+        val timeout = BrightnessDialog.DIALOG_TIMEOUT_MILLIS.toLong()
+        val halfTimeout = timeout / 2
+        val remainingTimeout = timeout - halfTimeout
+
+        clock.advanceTime(halfTimeout)
         // Restart the timeout
         activityRule.runOnUiThread { activityRule.activity.onResume() }
 
-        clock.advanceTime(BrightnessDialog.DIALOG_TIMEOUT_MILLIS.toLong() / 2)
+        clock.advanceTime(remainingTimeout)
         // The dialog should not have disappeared yet
         assertThat(activityRule.activity.isFinishing()).isFalse()
 
-        clock.advanceTime(BrightnessDialog.DIALOG_TIMEOUT_MILLIS.toLong() / 2)
+        clock.advanceTime(halfTimeout)
+        assertThat(activityRule.activity.isFinishing()).isTrue()
+    }
+
+    @Test
+    fun testRestartTimeoutOnArrowKey() {
+        `when`(
+                accessibilityMgr.getRecommendedTimeoutMillis(
+                    eq(BrightnessDialog.DIALOG_TIMEOUT_MILLIS),
+                    anyInt(),
+                )
+            )
+            .thenReturn(BrightnessDialog.DIALOG_TIMEOUT_MILLIS)
+        val intent = Intent(Intent.ACTION_SHOW_BRIGHTNESS_DIALOG)
+        intent.putExtra(EXTRA_FROM_BRIGHTNESS_KEY, true)
+        activityRule.launchActivity(intent)
+
+        assertThat(activityRule.activity.isFinishing()).isFalse()
+
+        val timeout = BrightnessDialog.DIALOG_TIMEOUT_MILLIS.toLong()
+        val halfTimeout = timeout / 2
+        val remainingTimeout = timeout - halfTimeout
+
+        clock.advanceTime(halfTimeout)
+        // Restart the timeout by simulating a right arrow key
+        activityRule.runOnUiThread {
+            activityRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+            )
+            activityRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
+            )
+        }
+
+        clock.advanceTime(remainingTimeout)
+        // The dialog should not have disappeared yet
+        assertThat(activityRule.activity.isFinishing()).isFalse()
+
+        // Restart the timeout by simulating a left arrow key
+        activityRule.runOnUiThread {
+            activityRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+            )
+            activityRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT)
+            )
+        }
+
+        clock.advanceTime(halfTimeout)
+        // The dialog should not have disappeared yet
+        assertThat(activityRule.activity.isFinishing()).isFalse()
+
+        clock.advanceTime(remainingTimeout)
         assertThat(activityRule.activity.isFinishing()).isTrue()
     }
 
