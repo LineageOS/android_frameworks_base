@@ -1142,6 +1142,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void setPreviewIntent(@Nullable PendingIntent previewIntent) {
+        if (mRequest.params().getTargetComputerControlVersion()
+                >= ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17
+                && previewIntent == null) {
+            throw new IllegalArgumentException("Preview intent must not be null");
+        }
         mPreviewIntent = previewIntent;
     }
 
