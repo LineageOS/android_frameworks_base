@@ -22,10 +22,10 @@ import com.google.android.apps.ai.icons.clockwalk.aidl.assets.AssetError;
 /** Callbacks for IAssetManager */
 oneway interface IClockAssetCallback {
   /** Called when assets have been successfully stored */
-  void onStoreComplete(in String assetId);
+  void onStoreComplete(in @nullable String assetId);
 
   /** Called when assets are ready to be read */
-  void onFetchComplete(in String assetId, in List<AtlasData> result);
+  void onFetchComplete(in @nullable String assetId, in List<AtlasData> result);
 
   /** Called when an error with an asset management request occurs */
   void onError(in AssetError error);
