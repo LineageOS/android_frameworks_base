@@ -265,7 +265,7 @@ public class AmbientState implements Dumpable {
      */
     public void setFlinging(boolean isFlinging) {
         SceneContainerFlag.assertInLegacyMode();
-        if (isOnKeyguard() && !isFlinging && mIsFlinging) {
+        if (!isFlinging && mIsFlinging) {
             // Just stopped flinging.
             mIsFlingRequiredAfterLockScreenSwipeUp = false;
         }
@@ -703,7 +703,7 @@ public class AmbientState implements Dumpable {
     }
 
     public void setStatusBarState(int statusBarState) {
-        if (mStatusBarState != StatusBarState.KEYGUARD) {
+        if (statusBarState != StatusBarState.KEYGUARD) {
             mIsFlingRequiredAfterLockScreenSwipeUp = false;
         }
         mStatusBarState = statusBarState;
