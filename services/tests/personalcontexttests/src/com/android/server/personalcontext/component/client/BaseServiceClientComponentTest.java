@@ -193,6 +193,80 @@ public class BaseServiceClientComponentTest {
                 .isEqualTo(serviceInfo.getComponentName());
     }
 
+
+    @Test
+    public void startAgainAfterExceptionInOnServiceConnected() throws RemoteException {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler) {
+            @Override
+            protected void initializeClient(ITestService client) throws RemoteException {
+                throw new RemoteException("Test exception");
+            }
+        };
+
+        // First attempt, opening the connection.
+        component.runOp();
+        mFakeExecutor.runAll();
+        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
+                ServiceConnection.class);
+        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
+
+        // Simulate connection and exception in initializeClient
+        connectionCaptor.getValue().onServiceConnected(mock(ComponentName.class),
+                mock(IBinder.class));
+        mFakeExecutor.runAll();
+
+        // Second attempt
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // bindServiceAsUser should be called again
+        verify(mContext, org.mockito.Mockito.times(2))
+                .bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @Test
+    public void startAgainAfterExceptionInBindServiceAsUser() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        org.mockito.Mockito.when(mContext.bindServiceAsUser(any(), any(), anyInt(), any()))
+                .thenThrow(new SecurityException("Test exception"))
+                .thenReturn(true);
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // First attempt
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Second attempt
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // bindServiceAsUser should be called twice
+        verify(mContext, org.mockito.Mockito.times(2))
+                .bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
     private static class FakeExecutor implements Executor {
         private final Queue<Runnable> mQueue = new ArrayDeque<>();
 

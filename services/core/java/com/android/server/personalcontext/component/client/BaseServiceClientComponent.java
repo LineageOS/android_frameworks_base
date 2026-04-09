@@ -85,13 +85,20 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 Slog.d(TAG, BaseServiceClientComponent.this + " is online");
             }
 
+            final C client;
             try {
-                C client = getServiceWrapper(binder);
+                client = getServiceWrapper(binder);
                 initializeClient(client);
-                onStarted(client);
             } catch (Exception e) {
                 Slog.w(TAG, BaseServiceClientComponent.this + " failed", e);
+                mExecutor.execute(() -> {
+                    mServiceStarted = false;
+                    mClient = null;
+                });
+                return;
             }
+
+            onStarted(client);
         }
 
         @Override
@@ -274,15 +281,20 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 Slog.d(TAG, this + " service is starting");
             }
 
-            mContext.bindServiceAsUser(
-                    mServiceIntent,
-                    mServiceConnection,
-                    Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
-                    mUserHandle);
+            try {
+                mContext.bindServiceAsUser(
+                        mServiceIntent,
+                        mServiceConnection,
+                        Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
+                        mUserHandle);
+            } catch (Exception e) {
+                Slog.w(TAG, "Failed to bind to " + mComponentName, e);
+                mServiceStarted = false;
+            }
         });
     }
 
-    protected final void onStarted(C client) throws RemoteException {
+    protected final void onStarted(C client) {
         mExecutor.execute(() -> {
             if (!mServiceStarted) return;
             mClient = client;
