@@ -2974,12 +2974,8 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
     }
 
     boolean okToAnimate() {
-        return okToAnimate(false /* ignoreFrozen */, false /* ignoreScreenOn */);
-    }
-
-    boolean okToAnimate(boolean ignoreFrozen, boolean ignoreScreenOn) {
         final DisplayContent dc = getDisplayContent();
-        return dc != null && dc.okToAnimate(ignoreFrozen, ignoreScreenOn);
+        return dc != null && dc.okToAnimate();
     }
 
     @Override

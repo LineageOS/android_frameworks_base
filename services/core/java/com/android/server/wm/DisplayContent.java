@@ -5778,22 +5778,18 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     @Override
     boolean okToDisplay() {
-        return okToDisplay(false /* ignoreFrozen */, false /* ignoreScreenOn */);
-    }
-
-    boolean okToDisplay(boolean ignoreFrozen, boolean ignoreScreenOn) {
         if (mDisplayId == DEFAULT_DISPLAY) {
-            return mWmService.mDisplayEnabled
-                    && (ignoreScreenOn || mWmService.mPolicy.isScreenOn());
+            return mWmService.mDisplayEnabled && mWmService.mPolicy.isScreenOn();
         }
         return mDisplayInfo.state == Display.STATE_ON;
     }
 
     @Override
-    boolean okToAnimate(boolean ignoreFrozen, boolean ignoreScreenOn) {
-        return okToDisplay(ignoreFrozen, ignoreScreenOn)
-                && (mDisplayId != DEFAULT_DISPLAY || mWmService.mPolicy.okToAnimate(ignoreScreenOn))
-                && (ignoreFrozen || mDisplayPolicy.isScreenOnFully());
+    boolean okToAnimate() {
+        return okToDisplay()
+                && (mDisplayId != DEFAULT_DISPLAY
+                        || mWmService.mPolicy.okToAnimate(false /* ignoreScreenOn */))
+                && mDisplayPolicy.isScreenOnFully();
     }
 
     private static final class ApplySurfaceChangesTransactionState {
