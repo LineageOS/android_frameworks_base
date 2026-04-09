@@ -23,9 +23,13 @@ import android.content.pm.PackageManager.ApplicationInfoFlags
 import android.hardware.input.InputSettings
 import android.os.UserHandle
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -38,6 +42,7 @@ import com.android.systemui.notetask.LockscreenNoteTakingAvailability
 import com.android.systemui.notetask.NoteTaskController
 import com.android.systemui.notetask.NoteTaskEntryPoint
 import com.android.systemui.notetask.NoteTaskInfoResolver
+import com.android.systemui.notetask.NoteTaskSetConsentActivity
 import com.android.systemui.notetask.NoteTaskUserResolver
 import com.android.systemui.res.R
 import com.android.systemui.stylus.StylusManager
@@ -49,6 +54,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
@@ -65,6 +71,8 @@ import org.mockito.quality.Strictness
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 internal class NoteTaskQuickAffordanceConfigTest : SysuiTestCase() {
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Mock lateinit var controller: NoteTaskController
     @Mock lateinit var stylusManager: StylusManager
@@ -481,12 +489,52 @@ internal class NoteTaskQuickAffordanceConfigTest : SysuiTestCase() {
     }
 
     @Test
-    fun getPickerScreenState_defaultNoteAppSet_shouldReturnDefault() = runTest {
+    @DisableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun getPickerScreenState_defaultNoteAppSet_consentFlowDisabled_shouldReturnDefault() = runTest {
         val underTest = createUnderTest(isEnabled = true)
 
         assertThat(underTest.getPickerScreenState())
             .isEqualTo(KeyguardQuickAffordanceConfig.PickerScreenState.Default())
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun getPickerScreenState_defaultNoteAppSet_consentFlowEnabled_consentNotGranted_shouldReturnDisabled() =
+        runTest {
+            val underTest = createUnderTest(isEnabled = true)
+            whenever(lockscreenNoteTakingAvailability.isLockscreenNoteTakingEnabled())
+                .thenReturn(false)
+
+            val pickerScreenState = underTest.getPickerScreenState()
+
+            assertThat(
+                    pickerScreenState is KeyguardQuickAffordanceConfig.PickerScreenState.Disabled
+                )
+                .isTrue()
+            val disabled =
+                pickerScreenState as KeyguardQuickAffordanceConfig.PickerScreenState.Disabled
+            assertThat(disabled.explanation)
+                .isEqualTo(
+                    context.getString(R.string.notes_lockscreen_shortcut_consent_description)
+                )
+            assertThat(disabled.actionText)
+                .isEqualTo(context.getString(R.string.notes_lockscreen_shortcut_consent_action))
+            assertThat(disabled.actionIntent?.component?.className)
+                .isEqualTo(NoteTaskSetConsentActivity::class.java.name)
+            assertThat(disabled.actionIntent?.`package`).isEqualTo(context.packageName)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLED_NOTES_LOCKSCREEN_CONSENT_FLOW)
+    fun getPickerScreenState_defaultNoteAppSet_consentFlowEnabled_consentGranted_shouldReturnDefault() =
+        runTest {
+            val underTest = createUnderTest(isEnabled = true)
+            whenever(lockscreenNoteTakingAvailability.isLockscreenNoteTakingEnabled())
+                .thenReturn(true)
+
+            assertThat(underTest.getPickerScreenState())
+                .isEqualTo(KeyguardQuickAffordanceConfig.PickerScreenState.Default())
+        }
 
     // endregion
 

@@ -4299,6 +4299,19 @@
     <string name="keyguard_affordance_enablement_dialog_notes_app_action">Select app</string>
 
     <!--
+    Explains the privacy implications of allowing note taking from the lock screen.
+    This is shown as part of the lock screen shortcut picker in settings as an explanation for why
+    the notes shortcut is disabled. [CHAR LIMIT=NONE]
+    -->
+    <string name="notes_lockscreen_shortcut_consent_description">Notes may be visible when device is locked\n\nSome apps may show notes, allow editing or deleting when your device is locked. Be mindful of the information you include in your notes.\n\nYou can turn off this feature at any time in Settings.</string>
+
+    <!--
+    The action button text to allow the user to grant consent for the notes app to be opened
+    from the lock screen. This is shown as part of the lock screen shortcut picker in settings.
+    [CHAR LIMIT=NONE] -->
+    <string name="notes_lockscreen_shortcut_consent_action">Consent</string>
+
+    <!--
     Error message shown when a shortcut must be pressed and held to activate it, usually shown when
     the user tried to tap the shortcut or held it for too short a time. [CHAR LIMIT=32].
     -->

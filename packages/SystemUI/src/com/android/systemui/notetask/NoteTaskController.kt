@@ -38,6 +38,7 @@ import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.TraceUtils.trace
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -278,6 +279,39 @@ constructor(
     }
 
     /**
+     * Set `android:enabled` property in the `AndroidManifest` associated with
+     * [NoteTaskSetConsentActivity] component to [value].
+     */
+    suspend fun setNoteTaskSetConsentActivityEnabled(
+        user: UserHandle,
+        hasNotesRoleHolder: Boolean,
+    ) {
+        if (!userManager.isUserUnlocked(user)) {
+            debugLog { "setNoteTaskSetConsentActivityEnabled call but user locked: user=$user" }
+            return
+        }
+
+        val componentName = ComponentName(context, NoteTaskSetConsentActivity::class.java)
+
+        val enabledState =
+            if (Flags.enabledNotesLockscreenConsentFlow() && hasNotesRoleHolder) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+
+        val userContext = context.createContextAsUser(user, /* flags= */ 0)
+
+        userContext.packageManager.setComponentEnabledSetting(
+            componentName,
+            enabledState,
+            PackageManager.DONT_KILL_APP,
+        )
+
+        debugLog { "setNoteTaskSetConsentActivityEnabled for user $user- completed: $enabledState" }
+    }
+
+    /**
      * Like [updateNoteTaskAsUser] but automatically apply to the current user and all its work
      * profiles.
      *
@@ -346,6 +380,7 @@ constructor(
             val hasNotesRoleHolder = isEnabled && !packageName.isNullOrEmpty()
 
             setNoteTaskShortcutEnabled(hasNotesRoleHolder, user)
+            setNoteTaskSetConsentActivityEnabled(user, hasNotesRoleHolder)
 
             if (hasNotesRoleHolder) {
                 shortcutManager.enableShortcuts(listOf(SHORTCUT_ID))

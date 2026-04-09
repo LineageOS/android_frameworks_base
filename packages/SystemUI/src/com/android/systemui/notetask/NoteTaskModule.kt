@@ -69,6 +69,9 @@ interface NoteTaskModule {
         activity: LaunchNotesRoleSettingsTrampolineActivity
     ): Activity
 
+    @[Binds IntoMap ClassKey(NoteTaskSetConsentActivity::class)]
+    fun bindNoteTaskSetConsentActivity(activity: NoteTaskSetConsentActivity): Activity
+
     @[Binds IntoMap ClassKey(CreateNoteTaskShortcutActivity::class)]
     fun bindNoteTaskShortcutActivity(activity: CreateNoteTaskShortcutActivity): Activity
 

@@ -24,6 +24,8 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.notetask.NoteTaskEntryPoint.QUICK_AFFORDANCE
 import com.android.systemui.res.R
+import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
+import com.android.systemui.util.settings.SecureSettings
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -35,6 +37,7 @@ class LockscreenNoteTakingAvailability
 constructor(
     private val context: Context,
     @Background private val bgDispatcher: CoroutineDispatcher,
+    private val secureSettings: SecureSettings,
     private val userResolver: NoteTaskUserResolver,
 ) {
 
@@ -72,6 +75,29 @@ constructor(
             CONSENT_NOT_GRANTED,
             user.identifier,
         ) == CONSENT_GRANTED
+    }
+
+    /**
+     * Updates the user consent for note-taking on the lock screen.
+     *
+     * When [accepted] is true, the user has granted consent to allow notes to be visible on the
+     * lock screen. This will update the secure settings and notify content resolver of the change
+     * in affordances.
+     */
+    suspend fun setLockscreenNoteTakingAccepted(accepted: Boolean) {
+        withContext(bgDispatcher) {
+            val user = userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE)
+            secureSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_NOTE_TAKING_CONSENT,
+                if (accepted) CONSENT_GRANTED else CONSENT_NOT_GRANTED,
+                user.identifier,
+            )
+            val targetContext = context.createContextAsUser(user, 0)
+            targetContext.contentResolver.notifyChange(
+                Contract.LockScreenQuickAffordances.AffordanceTable.URI,
+                /* observer= */ null,
+            )
+        }
     }
 
     companion object {
