@@ -26,6 +26,7 @@ import com.android.internal.os.CpuScalingPolicies;
 import com.android.internal.os.PowerProfile;
 import com.android.internal.os.PowerStats;
 import com.android.server.power.stats.format.CpuPowerStatsLayout;
+import com.android.server.power.stats.format.PowerStatsLayout;
 import com.android.server.power.stats.format.WakelockPowerStatsLayout;
 
 import java.util.Arrays;
@@ -68,6 +69,7 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
     // Cached results of parsing of current PowerStats.Descriptor. Only refreshed when
     // mLastUsedDescriptor changes
     private CpuPowerStatsLayout mStatsLayout;
+    private boolean mIsFastPath;
     // Sequence of steps for power estimation and intermediate results.
     private PowerEstimationPlan mPlan;
 
@@ -114,13 +116,24 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
 
         mLastUsedDescriptor = descriptor;
         mStatsLayout = new CpuPowerStatsLayout(descriptor);
+        mIsFastPath = isFastPathToProvideDirectEnergy(mStatsLayout, descriptor);
 
         mTmpDeviceStatsArray = new long[descriptor.statsArrayLength];
         mTmpUidStatsArray = new long[descriptor.uidStatsArrayLength];
 
         mWakelockDescriptor = null;
+        mEnergyConsumerToCombinedEnergyConsumerMap = null;
+        mCombinedEnergyConsumerToPowerBracketMap = null;
 
-        initEnergyConsumerToPowerBracketMaps();
+        if (verifyCpuCounts(mStatsLayout)) {
+            initEnergyConsumerToPowerBracketMaps();
+        } else if (!mIsFastPath) {
+            Log.e(TAG, "Skipping map-creation for power rail data due to mismatched CPU counts."
+                    + " CPU scaling step count: " + mStatsLayout.getCpuScalingStepCount()
+                    + ", expected: " + mCpuScalingStepCount
+                    + ". CPU cluster count: " + mStatsLayout.getCpuClusterCount()
+                    + ", expected: " + mCpuClusterCount);
+        }
     }
 
     /**
@@ -149,6 +162,26 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
         public double[] powerByBracket;
     }
 
+    /**
+     * Returns true if this case is eligible for the fast path for CpuCyclePerUidCollector
+     * which provides energy directly in uC, false otherwise.
+     */
+    private boolean isFastPathToProvideDirectEnergy(CpuPowerStatsLayout statsLayout,
+            PowerStats.Descriptor descriptor) {
+        return statsLayout.getCpuScalingStepCount() == 0
+                && descriptor.extras.containsKey(
+                    PowerStatsLayout.EXTRA_DEVICE_ENERGY_CONSUMERS_POSITION);
+    }
+
+    /**
+     * Returns true if CPU counts for the passed in statsLayout match the counts with
+     * which the Processor was initialized, false otherwise.
+     */
+    private boolean verifyCpuCounts(CpuPowerStatsLayout statsLayout) {
+        return (statsLayout.getCpuScalingStepCount() == mCpuScalingStepCount)
+                && (statsLayout.getCpuClusterCount() == mCpuClusterCount);
+    }
+
     @Override
     void finish(PowerComponentAggregatedPowerStats stats, long timestampMs) {
         if (stats.getPowerStatsDescriptor() == null) {
@@ -161,29 +194,17 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
             mPlan = new PowerEstimationPlan(stats.getConfig());
         }
 
-        if (mStatsLayout.getCpuScalingStepCount() == 0
-                && stats.getPowerStatsDescriptor().extras.containsKey("de")) {
+        if (mIsFastPath) {
             // Fast path for CpuCyclePerUidCollector which provides energy directly in uC
             computePowerFromEnergyConsumers(stats);
             return;
         }
 
+        if (!verifyCpuCounts(mStatsLayout)) {
+            return;
+        }
+
         Intermediates intermediates = new Intermediates();
-
-        int cpuScalingStepCount = mStatsLayout.getCpuScalingStepCount();
-        if (cpuScalingStepCount != mCpuScalingStepCount) {
-            Log.e(TAG, "Mismatched CPU scaling step count in PowerStats: " + cpuScalingStepCount
-                       + ", expected: " + mCpuScalingStepCount);
-            return;
-        }
-
-        int clusterCount = mStatsLayout.getCpuClusterCount();
-        if (clusterCount != mCpuClusterCount) {
-            Log.e(TAG, "Mismatched CPU cluster count in PowerStats: " + clusterCount
-                       + ", expected: " + mCpuClusterCount);
-            return;
-        }
-
         computeTotals(stats, intermediates);
         if (intermediates.cumulativeTime == 0) {
             return;

@@ -58,6 +58,8 @@ import java.util.Map;
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class CpuPowerStatsProcessorTest {
+    private static final int TIMESTAMP_MSEC = 10_000;
+
     @Rule(order = 0)
     public final BatteryUsageStatsRule mStatsRule = new BatteryUsageStatsRule()
             .setAveragePower(PowerProfile.POWER_CPU_ACTIVE, 720)
@@ -103,7 +105,7 @@ public class CpuPowerStatsProcessorTest {
     @Test
     public void powerProfileModel() {
         mStats = new MockPowerComponentAggregatedPowerStats(mAggregatedPowerStats,
-                mCpuPowerComponentConfig, false);
+                mCpuPowerComponentConfig, /* useEnergyConsumers= */false, /* useFastPath= */false);
         mStats.start(0);
 
         mStats.setDeviceStats(
@@ -163,7 +165,7 @@ public class CpuPowerStatsProcessorTest {
                 wakelockUidStats);
 
         mStats = new MockPowerComponentAggregatedPowerStats(mAggregatedPowerStats,
-                mCpuPowerComponentConfig, true);
+                mCpuPowerComponentConfig, /* useEnergyConsumers= */true, /* useFastPath= */false);
         mStats.start(0);
 
         mStats.setDeviceStats(
@@ -209,6 +211,73 @@ public class CpuPowerStatsProcessorTest {
         mStats.verifyPowerEstimates();
     }
 
+    @Test
+    public void mismatchedDescriptor_skipsPowerAttribution() {
+        mStats = new MockPowerComponentAggregatedPowerStats(mAggregatedPowerStats,
+                mCpuPowerComponentConfig, /*useEnergyConsumers=*/ true, /*useFastPath=*/false);
+
+        // Create a mismatched descriptor:-
+        // 10 clusters instead of 2, and 1 scaling step instead of 3.
+        CpuPowerStatsLayout mismatchedLayout = new CpuPowerStatsLayout(
+                /*energyConsumerCount=*/ 2,
+                /*cpuScalingPolicyCount=*/ 10,
+                /*scalingStepToPowerBracketMap=*/ new int[]{0});
+        PersistableBundle extras = new PersistableBundle();
+        mismatchedLayout.toExtras(extras);
+        PowerStats.Descriptor mismatchedDescriptor = new PowerStats.Descriptor(
+                BatteryConsumer.POWER_COMPONENT_CPU,
+                mismatchedLayout.getDeviceStatsArrayLength(),
+                /*stateLabels=*/ null,
+                /*stateStatsArrayLength=*/ 0,
+                mismatchedLayout.getUidStatsArrayLength(),
+                extras);
+
+        mStats.setPowerStatsDescriptor(mismatchedDescriptor);
+
+        // Provide data that would normally result in a power estimate
+        mStats.start(/*timestampMs=*/ 0);
+        long[] dummyStats = new long[mismatchedDescriptor.statsArrayLength];
+        // Fill with non-zero values to ensure we aren't just getting 0 from 0 inputs
+        Arrays.fill(dummyStats, 1000);
+
+        // Set expected power to 0.0
+        mStats.setDeviceStats(states(POWER_STATE_BATTERY, SCREEN_STATE_ON),
+                dummyStats,
+                /*expectedPowerEstimate=*/ 0.0);
+
+        mStats.finish(TIMESTAMP_MSEC);
+
+        mStats.verifyPowerEstimates();
+    }
+
+    @Test
+    public void fastPath_providesDirectEnergy() {
+        mStats = new MockPowerComponentAggregatedPowerStats(mAggregatedPowerStats,
+                mCpuPowerComponentConfig, /*useEnergyConsumers=*/ true, /*useFastPath=*/ true);
+
+        mStats.start(0);
+
+        // Device stats with only energy consumer data
+        final long deviceEnergy = 4_500_000L;
+        final double devicePower = PowerStatsProcessor.uCtoMah(deviceEnergy);
+        mStats.setDeviceStats(
+                states(POWER_STATE_BATTERY, SCREEN_STATE_ON),
+                values(3_500L /* dummy value */, deviceEnergy),
+                devicePower);
+
+        // UID stats with only energy consumer data
+        final long uidEnergy = 1_800_000L;
+        final double uidPower = PowerStatsProcessor.uCtoMah(uidEnergy);
+        mStats.setUidStats(/*uid=*/ 24,
+                states(POWER_STATE_BATTERY, SCREEN_STATE_ON, PROCESS_STATE_FOREGROUND),
+                values(4_000L /* dummy value */, 1_500L /* dummy value */, uidEnergy),
+                uidPower);
+
+        mStats.finish(TIMESTAMP_MSEC);
+
+        mStats.verifyPowerEstimates();
+    }
+
     private int[] states(int... states) {
         return states;
     }
@@ -227,10 +296,18 @@ public class CpuPowerStatsProcessorTest {
         return all.toArray();
     }
 
+    private static class FastPathCpuPowerStatsLayout extends CpuPowerStatsLayout {
+        FastPathCpuPowerStatsLayout() {
+            super(1, 0, new int[0]);
+            addUidSectionEnergyConsumers(1);
+        }
+    }
+
     private static class MockPowerComponentAggregatedPowerStats extends
             PowerComponentAggregatedPowerStats {
         private final CpuPowerStatsLayout mStatsLayout;
         private final PowerStats.Descriptor mDescriptor;
+        private PowerStats.Descriptor mCustomDescriptor;
         private final HashMap<String, long[]> mDeviceStats = new HashMap<>();
         private final HashMap<String, long[]> mUidStats = new HashMap<>();
         private final HashSet<Integer> mUids = new HashSet<>();
@@ -239,10 +316,12 @@ public class CpuPowerStatsProcessorTest {
 
         MockPowerComponentAggregatedPowerStats(AggregatedPowerStats aggregatedPowerStats,
                 AggregatedPowerStatsConfig.PowerComponent powerComponent,
-                boolean useEnergyConsumers) {
+                boolean useEnergyConsumers, boolean useFastPath) {
             super(aggregatedPowerStats, powerComponent);
-            mStatsLayout = new CpuPowerStatsLayout(useEnergyConsumers ? 2 : 0, 2,
-                    new int[]{0, 1, 2});
+            mStatsLayout = useFastPath
+                    ? new FastPathCpuPowerStatsLayout()
+                    : new CpuPowerStatsLayout(
+                            useEnergyConsumers ? 2 : 0, 2, new int[]{0, 1, 2});
             PersistableBundle extras = new PersistableBundle();
             mStatsLayout.toExtras(extras);
             mDescriptor = new PowerStats.Descriptor(BatteryConsumer.POWER_COMPONENT_CPU,
@@ -251,8 +330,13 @@ public class CpuPowerStatsProcessorTest {
         }
 
         @Override
+        public void setPowerStatsDescriptor(PowerStats.Descriptor descriptor) {
+            mCustomDescriptor = descriptor;
+        }
+
+        @Override
         public PowerStats.Descriptor getPowerStatsDescriptor() {
-            return mDescriptor;
+            return mCustomDescriptor != null ? mCustomDescriptor : mDescriptor;
         }
 
         @Override
