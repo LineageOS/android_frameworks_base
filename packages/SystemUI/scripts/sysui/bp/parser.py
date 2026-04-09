@@ -1,0 +1,293 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import re
+import os
+from enum import Enum, auto
+
+class TokenKind(Enum):
+    STRING = auto()
+    BOOL = auto()
+    INT = auto()
+    ASSIGN_PLUS = auto()
+    ASSIGN = auto()
+    PLUS = auto()
+    COLON = auto()
+    COMMA = auto()
+    LBRACE = auto()
+    RBRACE = auto()
+    LBRACK = auto()
+    RBRACK = auto()
+    LPAR = auto()
+    RPAR = auto()
+    ID = auto()
+    COMMENT = auto()
+    MULTILINE_COMMENT = auto()
+    SKIP = auto()
+    MISMATCH = auto()
+
+class UnresolvedVariable:
+    def __init__(self, name):
+        self.name = name
+    def __repr__(self):
+        return f"Variable({self.name})"
+    def to_dict(self):
+        return {"@type": "variable_reference", "name": self.name}
+
+def tokenize(s):
+    _TOKEN_SPECIFICATION = [
+        (TokenKind.STRING,            r'"(?:[^"\\]|\\.)*"'),
+        (TokenKind.BOOL,              r'\b(?:true|false)\b'),
+        (TokenKind.INT,               r'\d+'),
+        (TokenKind.ASSIGN_PLUS,       r'\+='),
+        (TokenKind.ASSIGN,            r'='),
+        (TokenKind.PLUS,              r'\+'),
+        (TokenKind.COLON,             r':'),
+        (TokenKind.COMMA,             r','),
+        (TokenKind.LBRACE,            r'\{'),
+        (TokenKind.RBRACE,            r'\}'),
+        (TokenKind.LBRACK,            r'\['),
+        (TokenKind.RBRACK,            r'\]'),
+        (TokenKind.LPAR,              r'\('),
+        (TokenKind.RPAR,              r'\)'),
+        (TokenKind.ID,                r'[a-zA-Z_][a-zA-Z0-9_]*'),
+        (TokenKind.COMMENT,           r'//.*'),
+        (TokenKind.MULTILINE_COMMENT, r'/\*(?:.|\n)*?\*/'),
+        (TokenKind.SKIP,              r'[ \t\n\r]+'),
+        (TokenKind.MISMATCH,          r'.'),
+    ]
+    
+    # We use strings for group names because re doesn't support Enum members as group names
+    kind_map = {f"KIND_{i}": kind for i, (kind, _) in enumerate(_TOKEN_SPECIFICATION)}
+    tok_regex = '|'.join('(?P<KIND_%d>%s)' % (i, spec[1]) for i, spec in enumerate(_TOKEN_SPECIFICATION))
+    
+    for mo in re.finditer(tok_regex, s):
+        group_name = mo.lastgroup
+        kind = kind_map[group_name]
+        value = mo.group()
+        if kind in (TokenKind.SKIP, TokenKind.COMMENT, TokenKind.MULTILINE_COMMENT):
+            continue
+        elif kind == TokenKind.MISMATCH:
+            raise RuntimeError(f'Unexpected character: {value!r}')
+        yield kind, value
+
+class Parser:
+    def __init__(self, tokens):
+        self.tokens = list(tokens)
+        self.pos = 0
+        self.variables = {}
+
+    def parse(self):
+        result = {}
+        while self.pos < len(self.tokens):
+            kind, value = self._peek()
+            if kind == TokenKind.ID:
+                id_val = self._eat(TokenKind.ID)
+                next_kind, _ = self._peek()
+                if next_kind == TokenKind.ASSIGN:
+                    self._eat(TokenKind.ASSIGN)
+                    val = self._parse_expression()
+                    self.variables[id_val] = val
+                elif next_kind == TokenKind.ASSIGN_PLUS:
+                    self._eat(TokenKind.ASSIGN_PLUS)
+                    val = self._parse_expression()
+                    if id_val in self.variables:
+                        self.variables[id_val] = self._apply_plus(self.variables[id_val], val)
+                    else:
+                        self.variables[id_val] = val
+                elif next_kind == TokenKind.LBRACE:
+                    module_type = id_val
+                    module_props = self._parse_map()
+                    module_props['module_type'] = module_type
+                    if module_type not in result:
+                        result[module_type] = []
+                    result[module_type].append(module_props)
+                else:
+                    raise RuntimeError(f'Unexpected token after ID {id_val}: {next_kind}')
+            else:
+                raise RuntimeError(f'Unexpected token at top level: {kind} ({value})')
+        return self._finalize(result)
+
+    def _peek(self):
+        if self.pos < len(self.tokens):
+            return self.tokens[self.pos]
+        return None, None
+
+    def _eat(self, expected_kind=None):
+        kind, value = self._peek()
+        if expected_kind and kind != expected_kind:
+            raise RuntimeError(f'Expected {expected_kind}, got {kind} ({value}) at token {self.pos}')
+        self.pos += 1
+        return value
+
+    def _finalize(self, data):
+        """Recursively convert internal objects to simple dicts/lists if needed."""
+        if isinstance(data, dict):
+            return {k: self._finalize(v) for k, v in data.items()}
+        if isinstance(data, list):
+            return [self._finalize(v) for v in data]
+        if isinstance(data, UnresolvedVariable):
+            return data.to_dict()
+        return data
+
+    def _parse_expression(self):
+        left = self._parse_primary()
+        while True:
+            kind, value = self._peek()
+            if kind == TokenKind.PLUS:
+                self._eat(TokenKind.PLUS)
+                right = self._parse_primary()
+                left = self._apply_plus(left, right)
+            else:
+                break
+        return left
+
+    def _parse_primary(self):
+        kind, value = self._peek()
+        if kind == TokenKind.STRING:
+            s = self._eat(TokenKind.STRING)
+            # Unquote and handle escapes (at least \")
+            return s[1:-1].replace('\\"', '"').replace('\\\\', '\\')
+        elif kind == TokenKind.BOOL:
+            b = self._eat(TokenKind.BOOL)
+            return b == 'true'
+        elif kind == TokenKind.INT:
+            i = self._eat(TokenKind.INT)
+            return int(i)
+        elif kind == TokenKind.LBRACK:
+            return self._parse_list()
+        elif kind == TokenKind.LBRACE:
+            return self._parse_map()
+        elif kind == TokenKind.ID:
+            name = self._eat(TokenKind.ID)
+            if self._peek()[0] == TokenKind.LPAR:
+                self._eat(TokenKind.LPAR)
+                args = []
+                while self._peek()[0] != TokenKind.RPAR and self._peek()[0] is not None:
+                    args.append(self._parse_expression())
+                    if self._peek()[0] == TokenKind.COMMA:
+                        self._eat(TokenKind.COMMA)
+                self._eat(TokenKind.RPAR)
+                return {'@type': 'function_call', 'name': name, 'args': args}
+            if name in self.variables:
+                return self.variables[name]
+            return UnresolvedVariable(name)
+        elif kind == TokenKind.LPAR:
+            self._eat(TokenKind.LPAR)
+            expr = self._parse_expression()
+            self._eat(TokenKind.RPAR)
+            return expr
+        else:
+            raise RuntimeError(f'Unexpected token in expression: {kind} ({value})')
+
+    def _parse_list(self):
+        self._eat(TokenKind.LBRACK)
+        elements = []
+        while True:
+            peek_kind = self._peek()[0]
+            if peek_kind == TokenKind.RBRACK:
+                self._eat(TokenKind.RBRACK)
+                break
+            elements.append(self._parse_expression())
+            peek_kind = self._peek()[0]
+            if peek_kind == TokenKind.COMMA:
+                self._eat(TokenKind.COMMA)
+            elif peek_kind == TokenKind.RBRACK:
+                pass
+            else:
+                raise RuntimeError(f'Expected , or ], got {peek_kind}')
+        return elements
+
+    def _parse_map(self):
+        self._eat(TokenKind.LBRACE)
+        res = {}
+        while True:
+            kind, value = self._peek()
+            if kind == TokenKind.RBRACE:
+                self._eat(TokenKind.RBRACE)
+                break
+            if kind == TokenKind.ID:
+                key = self._eat(TokenKind.ID)
+            elif kind == TokenKind.STRING:
+                key = self._eat(TokenKind.STRING)
+                key = key[1:-1].replace('\\"', '"').replace('\\\\', '\\')
+            elif kind == TokenKind.BOOL:
+                key = str(self._eat(TokenKind.BOOL) == 'true').lower()
+            else:
+                raise RuntimeError(f'Expected ID, STRING or BOOL key, got {kind} ({value})')
+            
+            self._eat(TokenKind.COLON)
+            val = self._parse_expression()
+            res[key] = val
+            peek_kind = self._peek()[0]
+            if peek_kind == TokenKind.COMMA:
+                self._eat(TokenKind.COMMA)
+            elif peek_kind == TokenKind.RBRACE:
+                pass
+            else:
+                raise RuntimeError(f'Expected , or }}, got {peek_kind}')
+        return res
+
+    def _apply_plus(self, left, right):
+        if isinstance(left, int) and isinstance(right, int):
+            return left + right
+        if isinstance(left, str) and isinstance(right, str):
+            return left + right
+        if isinstance(left, list) and isinstance(right, list):
+            return left + right
+        if isinstance(left, dict) and isinstance(right, dict):
+            new_map = left.copy()
+            for k, v in right.items():
+                if k in new_map:
+                    new_map[k] = self._apply_plus(new_map[k], v)
+                else:
+                    new_map[k] = v
+            return new_map
+        return ['+', left, right]
+
+
+def parse(path):
+    """
+    Parses an Android.bp file into a dictionary-like data structure.
+    
+    Top-level module declarations are grouped by their module type into lists.
+    Variable assignments within the file are resolved and applied to module properties.
+    The '+' operator is supported for strings, lists, and maps.
+    
+    Returns:
+        A dictionary where keys are module types (e.g., 'java_library') and
+        values are lists of dictionaries containing module properties.
+    """
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"File not found: {path}")
+    with open(path, 'r') as f:
+        content = f.read()
+    try:
+        tokens = tokenize(content)
+        parser = Parser(tokens)
+        return parser.parse()
+    except RuntimeError as e:
+        raise RuntimeError(f"Error parsing {path}:\n {e}")
+
+def parse_multiple(files):
+    return {f: parse(f) for f in files}
+
+def find_module_with_name(files, name):
+    bps = parse_multiple(files)
+    for bp in bps:
+        for module_type in bps[bp]:
+            for module in bps[bp][module_type]:
+                if 'name' in module and module['name'] == name:
+                    return (bp, module)
+    raise LookupError(f"Could not find {name} in supplied files")
