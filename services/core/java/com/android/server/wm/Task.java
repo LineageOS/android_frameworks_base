@@ -1154,13 +1154,7 @@ class Task extends TaskFragment {
             complexMinHeight = INVALID_MIN_SIZE;
         }
 
-        if (!Flags.runtimeDensityResolutionForWindowLayoutBugfix() && mMinWidth == minWidth
-                && mMinHeight == minHeight) {
-            return false;
-        }
-
-        if (Flags.runtimeDensityResolutionForWindowLayoutBugfix()
-                && mComplexMinWidth == complexMinWidth && mComplexMinHeight == complexMinHeight) {
+        if (mComplexMinWidth == complexMinWidth && mComplexMinHeight == complexMinHeight) {
             return false;
         }
 
@@ -2296,8 +2290,7 @@ class Task extends TaskFragment {
 
         // TaskDescription's minWidth/minHeight are derived from density-dependent values,
         // so they must be updated when density changes.
-        if (Flags.runtimeDensityResolutionForWindowLayoutBugfix()
-                && getConfiguration().densityDpi != prevDensityDpi) {
+        if (getConfiguration().densityDpi != prevDensityDpi) {
             updateTaskDescription();
         }
     }
