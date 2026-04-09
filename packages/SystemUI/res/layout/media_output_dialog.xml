@@ -89,14 +89,18 @@
 
         <HorizontalScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
             <LinearLayout
                 android:id="@+id/quick_access_shelf"
                 android:paddingHorizontal="@dimen/media_output_dialog_margin_horizontal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:visibility="gone">
+                android:visibility="gone"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/audio_sharing"
@@ -109,14 +113,29 @@
                     android:visibility="gone"
                     app:icon="@drawable/ic_bt_le_audio_sharing" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/connect_device"
-                    app:icon="@drawable/ic_add"
-                    style="@style/MediaOutput.Dialog.QuickAccessButton"
+                <!-- Negative margin compensates for @dimen/focus_ring_tight_fit_padding -->
+                <com.android.systemui.shared.focus.BorderOnFocusView
+                    android:id="@+id/connect_device_border"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/media_output_dialog_button_connect_device"
-                    android:layout_marginBottom="8dp"/>
+                    android:paddingHorizontal="@dimen/focus_ring_tight_fit_padding"
+                    android:layout_marginStart="-4dp"
+                    android:layout_marginEnd="-4dp"
+                    android:layout_marginBottom="8dp"
+                    app:borderColor="@color/materialColorSecondary"
+                    app:cornerRadius="@dimen/focus_ring_extra_tight_corner_radius"
+                    app:strokeWidth="@dimen/focus_ring_stroke_width"
+                    app:horizontalInset="@dimen/focus_ring_tight_fit_inset"
+                    app:verticalInset="8dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/connect_device"
+                        app:icon="@drawable/ic_add"
+                        style="@style/MediaOutput.Dialog.QuickAccessButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/media_output_dialog_button_connect_device" />
+                </com.android.systemui.shared.focus.BorderOnFocusView>
             </LinearLayout>
         </HorizontalScrollView>
     </LinearLayout>
