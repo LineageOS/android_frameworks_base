@@ -95,6 +95,7 @@ import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.UiThread;
 import com.android.server.appinteraction.AppInteractionService;
+import com.android.server.companion.virtual.computercontrol.ComputerControlPowerSynchronizer.InteractionHandle;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -252,6 +253,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 @Override
                 public void onActive() {
                     handleStateTransition();
+                    mPowerSync.setShouldTurnOffWhenInactive(false);
                     mStatsController.onSessionActive();
                     mSessionTimeoutTimer.resume();
                 }
@@ -261,13 +263,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         @Nullable String blockingPackage) {
                     cancelOngoingInputInteraction();
                     handleStateTransition();
+                    mPowerSync.setShouldTurnOffWhenInactive(true);
                     mStatsController.onSessionBlocked(reason);
                     mSessionTimeoutTimer.pause();
                 }
 
                 // Shared configuration updates when transitioning between non-closed states.
                 private void handleStateTransition() {
-                    updatePowerState();
                     updateMirrorInteractivity();
                 }
 
@@ -296,12 +298,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     // automation, which enables touch visualization.
     private final List<InteractiveMirrorImpl> mInteractiveMirrors = new ArrayList<>();
     @GuardedBy("mInteractiveMirrors")
-    private boolean mIsVirtualDeviceAsleep = false;
+    @Nullable
+    private InteractionHandle mInteractiveMirrorInteractionHandle = null;
 
     private final Object mInputInteractionLock = new Object();
     @GuardedBy("mInputInteractionLock")
     @Nullable
     private AsyncInteraction mInputInteraction = null;
+
     @Nullable
     private ScheduledFuture<?> mDisplayEmptyScheduledAction;
     @Nullable
@@ -318,6 +322,20 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private boolean mIsWaitingForWindowDraw = false;
     @GuardedBy("mWindowDrawLock")
     private boolean mIsWaitingForScreenshotResult = false;
+
+    private final ComputerControlPowerSynchronizer mPowerSync;
+    private final ComputerControlPowerSynchronizer.Callback mPowerSyncCallback =
+            new ComputerControlPowerSynchronizer.Callback() {
+                @Override
+                public void turnDisplayOn() {
+                    mVirtualDevice.wakeUp();
+                }
+
+                @Override
+                public void turnDisplayOff() {
+                    mVirtualDevice.goToSleep();
+                }
+            };
 
     private final Context mDisplayUiContext;
     // Access on the UI thread only.
@@ -462,15 +480,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             // token must not be leaked to the client.
             mVirtualDisplay = mVirtualDevice.createVirtualDisplay(
                     virtualDisplayConfig, null, null);
-            mWindowManagerInternal.setAnimationsDisabledForDisplay(
-                    mVirtualDisplay.getDisplay().getDisplayId(), true);
             mVirtualDisplayId = mVirtualDisplay.getDisplay().getDisplayId();
             mDisplayUiContext = context.createDisplayContext(mVirtualDisplay.getDisplay());
+            mWindowManagerInternal.setAnimationsDisabledForDisplay(mVirtualDisplayId, true);
             mWindowManagerInternal.enablePowerOptimizations(mVirtualDisplayId, /* enable = */ true);
             mWindowManagerInternal.enableClientRenderingLimitationsOnDisplay(
                     mVirtualDisplayId, /* enable = */true);
             mWindowManagerInternal.setCanStealTopFocusForDisplay(
                     mVirtualDisplayId, /* canStealTopFocus= */ false);
+
+            mPowerSync = new ComputerControlPowerSynchronizer(mPowerSyncCallback);
 
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
@@ -783,7 +802,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             foregroundMirroringStarted = mInteractiveMirrors.isEmpty();
             mInteractiveMirrors.add(mirror);
             if (foregroundMirroringStarted) {
-                updatePowerState();
+                if (mInteractiveMirrorInteractionHandle != null) {
+                    throw new IllegalStateException(
+                            "Interaction handle already held when entering foreground mirroring");
+                }
+                mInteractiveMirrorInteractionHandle = mPowerSync.obtainInteractionHandle();
                 // Automation is no longer running in the background. Show touches.
                 mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
                         true /* enabled */);
@@ -854,20 +877,24 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
             foregroundMirroringStopped = mInteractiveMirrors.isEmpty();
             if (foregroundMirroringStopped) {
-                updatePowerState();
-                // Automation is fully running in the background. No need to show touches.
-                mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
-                        false /* enabled */);
-                // Disable rendering during background automation, where windows will only draw
-                // when the client requests a screenshot.
-                mWindowManagerInternal.enableClientRenderingLimitationsOnDisplay(
-                        mVirtualDisplayId, /* enable = */true);
-                mWindowManagerInternal.enablePowerOptimizations(
-                        mVirtualDisplayId, /* enable = */true);
-                synchronized (mWindowDrawLock) {
-                    if (!mIsWaitingForWindowDraw) {
-                        mWindowManagerInternal.requestHardwareRendererOutputDisabled(
-                                mVirtualDisplayId);
+                try (InteractionHandle handle = mInteractiveMirrorInteractionHandle) {
+                    Objects.requireNonNull(handle,
+                            "Interaction handle not held when exiting foreground mirroring");
+                    mInteractiveMirrorInteractionHandle = null;
+                    // Automation is fully running in the background. No need to show touches.
+                    mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
+                            false /* enabled */);
+                    // Disable rendering during background automation, where windows will only draw
+                    // when the client requests a screenshot.
+                    mWindowManagerInternal.enableClientRenderingLimitationsOnDisplay(
+                            mVirtualDisplayId, /* enable = */true);
+                    mWindowManagerInternal.enablePowerOptimizations(
+                            mVirtualDisplayId, /* enable = */true);
+                    synchronized (mWindowDrawLock) {
+                        if (!mIsWaitingForWindowDraw) {
+                            mWindowManagerInternal.requestHardwareRendererOutputDisabled(
+                                    mVirtualDisplayId);
+                        }
                     }
                 }
             }
@@ -898,27 +925,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             // Automation is fully running in the background. No need to show touches.
             mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
                     false /* enabled */);
-        }
-    }
-
-    private void updatePowerState() {
-        synchronized (mInteractiveMirrors) {
-            final var state = mLifecycle.getCurrentState();
-            if (state instanceof LifecycleState.Closed) {
-                return;
-            }
-            final boolean shouldSleep =
-                    state instanceof LifecycleState.Blocked && mInteractiveMirrors.isEmpty();
-            if (mIsVirtualDeviceAsleep == shouldSleep) {
-                return;
-            }
-            mIsVirtualDeviceAsleep = shouldSleep;
-            Slog.i(TAG, "updatePowerState: " + (shouldSleep ? "sleeping" : "waking up"));
-            if (shouldSleep) {
-                mVirtualDevice.goToSleep();
-            } else {
-                mVirtualDevice.wakeUp();
-            }
         }
     }
 
@@ -1223,6 +1229,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private void releaseResources() {
         cancelOngoingInputInteraction();
         mSessionTimeoutTimer.close();
+        mPowerSync.close();
         mAudioInjector.stopAudioInjection();
         mAudioCapture.stopAudioCapture();
         mVirtualDevice.close(); // closes also the VirtualAudioDevice
