@@ -3346,7 +3346,8 @@ public abstract class PackageManager {
     /**
      * Feature for {@link #getSystemAvailableFeatures} and
      * {@link #hasSystemFeature}: The device has at least one camera pointing in
-     * some direction, or can support an external camera being connected to it.
+     * some direction, or can support an external or a
+     * {@link android.companion.virtual.VirtualDevice virtual} camera being connected to it.
      */
     @SdkConstant(SdkConstantType.FEATURE)
     public static final String FEATURE_CAMERA_ANY = "android.hardware.camera.any";
