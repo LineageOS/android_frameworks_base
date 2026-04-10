@@ -584,13 +584,6 @@ flag {
 }
 
 flag {
-    name: "enable_display_windowing_mode_switching"
-    namespace: "lse_desktop_experience"
-    description: "Change the default display's windowing mode to freeform when display connected in extended mode."
-    bug: "374849026"
-}
-
-flag {
     name: "enable_drawing_app_handle"
     namespace: "lse_desktop_experience"
     description: "Enables app handle being drawn programmatically instead of using Drawables."

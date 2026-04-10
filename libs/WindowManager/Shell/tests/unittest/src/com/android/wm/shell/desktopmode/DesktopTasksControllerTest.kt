@@ -1943,7 +1943,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
     fun launchIntent_taskInDesktopMode_onSecondaryDisplayNotInDesktopMode_transitionStarted() {
         setUpLandscapeDisplay()
         taskRepository.addDesk(SECOND_DISPLAY, deskId = 2) // Inactive desk.
@@ -4864,8 +4863,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
         val fullscreenTask = createFullscreenTask()
         val baseActivity = fullscreenTask.baseActivity
-        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(baseActivity))
-            .thenReturn(true)
+        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(baseActivity)).thenReturn(true)
 
         val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
 
@@ -9354,10 +9352,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER,
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER)
     fun startLaunchTransition_desktopNotShowing_movesWallpaperToFront() {
         taskRepository.setDeskInactive(deskId = 0)
         val launchingTask = createFreeformTask(displayId = DEFAULT_DISPLAY)

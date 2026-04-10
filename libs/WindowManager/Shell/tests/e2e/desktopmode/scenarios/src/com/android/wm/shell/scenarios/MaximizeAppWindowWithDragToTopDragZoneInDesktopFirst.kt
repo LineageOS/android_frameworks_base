@@ -37,10 +37,7 @@ import platform.test.desktop.SimulatedConnectedDisplayTestRule
  * desktop-first display.
  */
 @Ignore("Test Base Class")
-@RequiresFlagsEnabled(
-    Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-    Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
 abstract class MaximizeAppWindowWithDragToTopDragZoneInDesktopFirst(
     rotation: Rotation = Rotation.ROTATION_0
 ) : TestScenarioBase(rotation) {
