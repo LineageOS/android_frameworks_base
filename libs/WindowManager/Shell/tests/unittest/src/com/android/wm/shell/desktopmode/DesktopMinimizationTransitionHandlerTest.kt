@@ -19,10 +19,9 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
-import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WindowingMode
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
@@ -35,6 +34,7 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.transition.Transitions
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,6 +56,7 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
     private val testExecutor = mock<ShellExecutor>()
     private val closingTaskLeash = mock<SurfaceControl>()
     private val displayController = mock<DisplayController>()
+    private val taskbarIconPositionLocator = mock<ITaskbarIconPositionLocator>()
 
     private lateinit var handler: DesktopMinimizationTransitionHandler
 
@@ -171,6 +172,30 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
 
         assertTrue("Should animate going to back freeform task minimize transition", animates)
         verify(startTransaction).apply()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NEW_APP_WINDOW_ANIMATIONS_FULL_OPACITY)
+    fun startAnimation_positionLocatorAndFullOpaqueFlagEnabled_returnsTrue() {
+        handler.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+
+        val animates =
+            handler.startAnimation(
+                transition = mock(),
+                info =
+                    createTransitionInfo(
+                        type = Transitions.TRANSIT_MINIMIZE,
+                        task = createTask(WINDOWING_MODE_FREEFORM),
+                    ),
+                startTransaction = startTransaction,
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertTrue("Should animate going to back freeform task minimize transition", animates)
+        verify(startTransaction).apply()
+        verify(taskbarIconPositionLocator).getIconCenterPositions(any(), any(), any())
     }
 
     private fun createTransitionInfo(

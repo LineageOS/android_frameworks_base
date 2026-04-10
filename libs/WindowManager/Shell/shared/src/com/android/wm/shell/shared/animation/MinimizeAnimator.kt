@@ -20,8 +20,10 @@ import android.animation.Animator
 import android.animation.AnimatorSet
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.PointF
 import android.os.Handler
 import android.view.Choreographer
+import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.window.TransitionInfo.Change
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MINIMIZE_WINDOW
@@ -48,12 +50,23 @@ object MinimizeAnimator {
             windowPositionTiming = AnimationTiming.START,
         )
 
+    private val fullOpacityMinimizeBoundsAnimationDef =
+        WindowAnimator.BoundsAnimationParams(
+            durationMs = 250,
+            targetOffsetYDp = -50f,
+            targetScale = 0.2f,
+            interpolator = Interpolators.EMPHASIZED_ACCELERATE,
+            windowPositionTiming = AnimationTiming.START,
+        )
+
     /**
      * Creates a minimize animator for given task [Change].
      *
      * @param onAnimFinish finish-callback for the animation, note that this is called on the same
      *   thread as the animation itself.
      * @param animationHandler the Handler that the animation is running on.
+     * @param targetPosition the target position to animate (the center of) the task towards. When
+     *   this parameter is set the returned animator does not include an alpha animation.
      */
     @JvmStatic
     @JvmOverloads
@@ -65,25 +78,23 @@ object MinimizeAnimator {
         interactionJankMonitor: InteractionJankMonitor,
         animationHandler: Handler,
         startAnimDelay: Duration = Duration.ZERO,
+        targetPosition: PointF? = null,
     ): Animator {
+        val useFullOpacityAnimation = targetPosition != null
+        val boundsAnimDef =
+            if (useFullOpacityAnimation) {
+                fullOpacityMinimizeBoundsAnimationDef
+            } else {
+                minimizeBoundsAnimationDef
+            }
         val boundsAnimator =
             WindowAnimator.createBoundsAnimator(
                 context.resources.displayMetrics,
-                minimizeBoundsAnimationDef,
+                boundsAnimDef,
                 change,
                 transaction,
+                targetPosition,
             )
-        val alphaAnimator =
-            ValueAnimator.ofFloat(1f, 0f).apply {
-                duration = MINIMIZE_ANIM_ALPHA_DURATION_MS
-                interpolator = Interpolators.LINEAR
-                addUpdateListener { animation ->
-                    transaction
-                        .setAlpha(change.leash, animation.animatedValue as Float)
-                        .setFrameTimeline(Choreographer.getInstance().vsyncId)
-                        .apply()
-                }
-            }
         val listener =
             object : Animator.AnimatorListener {
                 override fun onAnimationStart(animator: Animator) {
@@ -108,8 +119,24 @@ object MinimizeAnimator {
             }
         return AnimatorSet().apply {
             startDelay = startAnimDelay.toMillis()
-            playTogether(boundsAnimator, alphaAnimator)
+            if (useFullOpacityAnimation) {
+                play(boundsAnimator)
+            } else {
+                playTogether(boundsAnimator, createAlphaAnimator(change, transaction))
+            }
             addListener(listener)
         }
     }
+
+    private fun createAlphaAnimator(change: Change, transaction: SurfaceControl.Transaction) =
+        ValueAnimator.ofFloat(1f, 0f).apply {
+            duration = MINIMIZE_ANIM_ALPHA_DURATION_MS
+            interpolator = Interpolators.LINEAR
+            addUpdateListener { animation ->
+                transaction
+                    .setAlpha(change.leash, animation.animatedValue as Float)
+                    .setFrameTimeline(Choreographer.getInstance().vsyncId)
+                    .apply()
+            }
+        }
 }
