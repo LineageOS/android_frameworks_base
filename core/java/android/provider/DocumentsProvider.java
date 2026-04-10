@@ -773,9 +773,7 @@ public abstract class DocumentsProvider extends ContentProvider {
      * least {@link Document#COLUMN_DISPLAY_NAME} be matched in a case-insensitive fashion.
      *
      * <p>This method is called for root-level searches. It requires the root to advertise {@link
-     * Root#FLAG_SUPPORTS_SEARCH}. If the root also supports {@link
-     * Root#FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE}, this method will still be called for searches
-     * initiated at the root level.
+     * Root#FLAG_SUPPORTS_SEARCH}.
      *
      * <p>If your provider is cloud-based, and you have some data cached or pinned locally, you may
      * return the local data immediately, setting {@link DocumentsContract#EXTRA_LOADING} on the
@@ -862,9 +860,8 @@ public abstract class DocumentsProvider extends ContentProvider {
      * suggested that at least {@link Document#COLUMN_DISPLAY_NAME} be matched in a case-insensitive
      * fashion.
      *
-     * <p>This method is called for subtree-level searches. It requires the root to advertise {@link
-     * Root#FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE} and the specific directory to advertise {@link
-     * Document#FLAG_SUPPORTS_SUBTREE_SEARCH}.
+     * <p>This method is called for subtree-level searches. It requires the specific directory to
+     * advertise {@link Document#FLAG_SUPPORTS_SUBTREE_SEARCH}.
      *
      * <p>If your provider is cloud-based, and you have some data cached or pinned locally, you may
      * return the local data immediately, setting {@link DocumentsContract#EXTRA_LOADING} on the
@@ -895,7 +892,6 @@ public abstract class DocumentsProvider extends ContentProvider {
      * @see DocumentsContract#EXTRA_LOADING
      * @see DocumentsContract#EXTRA_INFO
      * @see DocumentsContract#EXTRA_ERROR
-     * @see Root#FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE
      * @see Document#FLAG_SUPPORTS_SUBTREE_SEARCH
      */
     @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)

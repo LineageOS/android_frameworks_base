@@ -39803,7 +39803,6 @@ package android.provider {
     field @FlaggedApi("android.provider.enable_documents_trash_api") public static final int FLAG_SUPPORTS_QUERY_TRASH = 1048576; // 0x100000
     field public static final int FLAG_SUPPORTS_RECENTS = 4; // 0x4
     field public static final int FLAG_SUPPORTS_SEARCH = 8; // 0x8
-    field @FlaggedApi("android.provider.enable_documentsprovider_search_by_document_api") public static final int FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE = 4194304; // 0x400000
     field public static final String MIME_TYPE_ITEM = "vnd.android.document/root";
   }
 
