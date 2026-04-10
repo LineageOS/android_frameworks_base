@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.Velocity
  * A [Modifier] that observes scroll activity passing through its position in the nested scroll
  * chain and reports the start and end of scroll sessions.
  *
+ * It must be placed above the scrollable components to track their consumption.
+ *
  * A scroll session begins when any participant in the nested scroll chain consumes a non-zero
  * scroll delta (including overscroll absorption and pre-scroll consumption). A session ends when
  * the fling (or zero-velocity post-fling) fully settles.
@@ -49,7 +51,7 @@ fun Modifier.trackScrolling(
     onScrollFinished: (canceled: Boolean) -> Unit,
 ): Modifier = this then ScrollTrackingElement(onScrollStarted, onScrollFinished)
 
-internal data class ScrollTrackingElement(
+private data class ScrollTrackingElement(
     val onScrollStarted: () -> Unit,
     val onScrollFinished: (cancelled: Boolean) -> Unit,
 ) : ModifierNodeElement<ScrollTrackingNode>() {
@@ -69,7 +71,7 @@ internal data class ScrollTrackingElement(
     }
 }
 
-internal class ScrollTrackingNode(
+private class ScrollTrackingNode(
     var onScrollStarted: () -> Unit,
     var onScrollFinished: (cancelled: Boolean) -> Unit,
 ) : DelegatingNode(), NestedScrollConnection {
@@ -78,12 +80,7 @@ internal class ScrollTrackingNode(
         delegate(nestedScrollModifierNode(this, dispatcher = null))
     }
 
-    /**
-     * Whether a scroll session is currently active (i.e., [onScrollStarted] has been called and
-     * [onScrollFinished] has not yet been called).
-     */
-    internal var isActive: Boolean = false
-        private set
+    private var isActive: Boolean = false
 
     private var preScrollAvailable = Offset.Zero
 
