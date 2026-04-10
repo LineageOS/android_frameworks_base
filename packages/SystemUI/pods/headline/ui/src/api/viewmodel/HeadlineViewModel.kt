@@ -19,7 +19,6 @@ package com.android.systemui.headline.ui.viewmodel
 import android.annotation.CurrentTimeMillisLong
 import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
-import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -31,39 +30,14 @@ import com.android.systemui.util.time.SystemClock
 
 /** ViewModel for the Headline. */
 public interface HeadlineViewModel {
-    /**
-     * The STL state containing the current scene (item) and ongoing transitions.
-     *
-     * The current scene should be either the special [GoneScene] or the result of calling
-     * [HeadlineItemKey.toSceneKey] on one of the [chips].
-     */
-    public val state: HoistedSceneTransitionLayoutState
-
-    /**
-     * The different chips in the Headline
-     *
-     * Important: The ViewModel is responsible for ensuring that [chips] contains all items whose
-     * [associated scene][HeadlineItemKey.toSceneKey] is referenced by [state]. This means that when
-     * removing an item from this list, one must first wait for any animation involving that item
-     * before actually removing it from the list.
-     */
+    /** The different chips in the Headline */
     public val chips: List<HeadlineChipItemViewModel>
 
-    /**
-     * The different full-width briefs in the Headline
-     *
-     * Important: The ViewModel is responsible for ensuring that [briefs] contains all items whose
-     * [associated scene][HeadlineItemKey.toSceneKey] is referenced by [state]. This means that when
-     * removing an item from this list, one must first wait for any animation involving that item
-     * before actually removing it from the list.
-     */
+    /** The different full-width briefs in the Headline */
     public val briefs: List<HeadlineBriefItemViewModel>
 
     /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
     public fun onItemClicked(item: HeadlineItemViewModel)
-
-    /** Called when a collapsed item is clicked, i.e. it is shown as a dot indicator. */
-    public fun onDotClicked(item: HeadlineItemViewModel)
 
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],

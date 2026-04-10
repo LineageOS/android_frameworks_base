@@ -20,7 +20,6 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
-import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
@@ -56,22 +55,6 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
             assertThat(underTest.chips[0].key).isEqualTo(Item1.key)
             assertThat(underTest.chips[1].key).isEqualTo(Item2.key)
             assertThat(underTest.chips[2].key).isEqualTo(Item3.key)
-        }
-
-    @Test
-    fun state_targetsFirstItem() =
-        kosmos.runTest {
-            fakeHeadlineItemsAdapter.chips.value = emptyList()
-            assertThat(underTest.state.currentScene).isEqualTo(GoneScene)
-
-            fakeHeadlineItemsAdapter.chips.value = listOf(Item1)
-            assertThat(underTest.state.currentScene).isEqualTo(Item1.key.toSceneKey())
-
-            fakeHeadlineItemsAdapter.chips.value = listOf(Item3, Item2)
-            assertThat(underTest.state.currentScene).isEqualTo(Item3.key.toSceneKey())
-
-            fakeHeadlineItemsAdapter.chips.value = emptyList()
-            assertThat(underTest.state.currentScene).isEqualTo(GoneScene)
         }
 
     private companion object {

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
-import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -34,35 +33,11 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.Headline
 class FakeHeadlineViewModel(
     override val chips: List<HeadlineChipItemViewModel> = fakeHeadlineItems(),
     override val briefs: List<HeadlineBriefItemViewModel> = emptyList(),
-    override val state: HoistedSceneTransitionLayoutState =
-        HoistedSceneTransitionLayoutState(defaultInitialScene(briefs + chips)),
-    private val onItemClicked: (HeadlineItemViewModel) -> Unit = {
-        // TODO(b/450236706): Call state.animateOrSnapTo(item.key.toSceneKey()) by default.
-    },
+    private val onItemClicked: (HeadlineItemViewModel) -> Unit = {},
     private val iconViewStore: (key: String) -> ImageView? = { null },
 ) : HeadlineViewModel {
-    constructor(
-        chips: List<HeadlineChipItemViewModel> = fakeHeadlineItems(),
-        briefs: List<HeadlineBriefItemViewModel> = emptyList(),
-        currentItem: HeadlineItemViewModel? = chips.first(),
-        onItemClicked: (HeadlineItemViewModel) -> Unit = {},
-        iconViewStore: (key: String) -> ImageView? = { null },
-    ) : this(
-        chips = chips,
-        briefs = briefs,
-        state =
-            HoistedSceneTransitionLayoutState(
-                currentItem?.key?.toSceneKey() ?: HeadlineViewModel.GoneScene
-            ),
-        onItemClicked = onItemClicked,
-        iconViewStore = iconViewStore,
-    )
 
     override fun onItemClicked(item: HeadlineItemViewModel) {
-        onItemClicked.invoke(item)
-    }
-
-    override fun onDotClicked(item: HeadlineItemViewModel) {
         onItemClicked.invoke(item)
     }
 
@@ -70,9 +45,11 @@ class FakeHeadlineViewModel(
 
     override var uiBounds: Rect by mutableStateOf(Rect.Zero)
 
-    companion object {
-        private fun defaultInitialScene(items: List<HeadlineItemViewModel>): SceneKey =
-            (items.firstOrNull()?.key ?: HeadlineItemKey.None).toSceneKey()
+    fun getCarouselTargetScene(targetIndex: Int?): SceneKey {
+        if (targetIndex == null) return HeadlineViewModel.GoneScene
+
+        val allItems = briefs + chips
+        return allItems.getOrNull(targetIndex)?.key?.toSceneKey() ?: HeadlineViewModel.GoneScene
     }
 }
 

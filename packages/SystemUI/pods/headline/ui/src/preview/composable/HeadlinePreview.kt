@@ -71,58 +71,52 @@ private fun HeadlinePreview() {
 
 @Composable
 fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineItems() }) {
-    @Composable
-    fun rememberViewModel(
-        currentItemIndex: Int? = 0,
-        list: List<HeadlineItemViewModel> = items,
-    ): FakeHeadlineViewModel = rememberViewModel(list, currentItemIndex)
-
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // No item selected.
-        FakeHeadline(rememberViewModel(currentItemIndex = null))
+        FakeStaticHeadline(rememberViewModel(list = items), targetIndex = null)
 
         // First item selected.
-        FakeHeadline(rememberViewModel())
+        FakeStaticHeadline(rememberViewModel(list = items))
 
         // First item selected (RTL).
-        WithReversedLayoutDirection { FakeHeadline(rememberViewModel()) }
+        WithReversedLayoutDirection { FakeStaticHeadline(rememberViewModel(list = items)) }
 
         // Second item selected.
-        FakeHeadline(rememberViewModel(currentItemIndex = 1))
+        FakeStaticHeadline(rememberViewModel(list = items), targetIndex = 1)
 
         // Last item selected, should fade out on the right.
-        FakeHeadline(rememberViewModel(currentItemIndex = items.lastIndex))
+        FakeStaticHeadline(rememberViewModel(list = items), targetIndex = items.lastIndex)
 
         // Icons and text.
-        FakeHeadline(rememberViewModel(list = rememberListWithIconAndTextItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithIconAndTextItem()))
 
         // Icons and text (RTL).
         WithReversedLayoutDirection {
-            FakeHeadline(rememberViewModel(list = rememberListWithIconAndTextItem()))
+            FakeStaticHeadline(rememberViewModel(list = rememberListWithIconAndTextItem()))
         }
 
         // Only icons.
-        FakeHeadline(rememberViewModel(list = rememberListWithIconOnlyItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithIconOnlyItem()))
 
         // Only ImageViews
-        FakeHeadline(rememberViewModel(list = rememberListWithImageViewOnlyItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithImageViewOnlyItem()))
 
         // Only text.
-        FakeHeadline(rememberViewModel(list = rememberListWithTextOnlyItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithTextOnlyItem()))
 
         // TODO(b/488457771): Support internal resources from previews needed for ShortTimeDelta
         // Only timers.
-        FakeHeadline(rememberViewModel(list = rememberListWithTimerOnlyItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithTimerOnlyItem()))
 
         // Long item (has correct max size).
-        FakeHeadline(rememberViewModel(list = rememberListWithLongItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithLongItem()))
 
         // Long item in RTL, should fade out on the left
         WithReversedLayoutDirection {
-            FakeHeadline(rememberViewModel(list = rememberListWithLongItem()))
+            FakeStaticHeadline(rememberViewModel(list = rememberListWithLongItem()))
         }
 
         // Empty item (has correct minimum size).
@@ -130,7 +124,7 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
             List(2) {
                 HeadlineChipItemViewModel(HeadlineChipItemKey("empty$it"), emptyList(), emptyList())
             }
-        FakeHeadline(rememberViewModel(list = remember { listWithEmptyItems }))
+        FakeStaticHeadline(rememberViewModel(list = remember { listWithEmptyItems }))
 
         // Small item at 100% swipe distance, to make sure that the min content width is big enough
         // that we don't have a weird overlap with the camera cutout.
@@ -144,18 +138,15 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
         )
 
         // Brief item (is full width with no dots visible).
-        FakeHeadline(rememberViewModel(list = rememberListWithBriefItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithBriefItem()))
 
         // Chips shouldn't show brief as dots
-        FakeHeadline(rememberViewModel(currentItemIndex = 1, list = rememberListWithBriefItem()))
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithBriefItem()), targetIndex = 2)
     }
 }
 
 @Composable
-internal fun rememberViewModel(
-    list: List<HeadlineItemViewModel>,
-    currentItemIndex: Int? = 0,
-): FakeHeadlineViewModel {
+internal fun rememberViewModel(list: List<HeadlineItemViewModel>): FakeHeadlineViewModel {
     val context = LocalContext.current
     val icons = remember(context, list) { mutableMapOf<String, ImageView?>() }
     val iconViewStore: (key: String) -> ImageView? = { key: String ->
@@ -184,9 +175,37 @@ internal fun rememberViewModel(
         FakeHeadlineViewModel(
             chips = list.filterIsInstance<HeadlineChipItemViewModel>(),
             briefs = list.filterIsInstance<HeadlineBriefItemViewModel>(),
-            currentItem = currentItemIndex?.let { list[it] },
             iconViewStore = iconViewStore,
         )
+    }
+}
+
+@Composable
+fun FakeStaticHeadline(
+    viewModel: FakeHeadlineViewModel,
+    modifier: Modifier = Modifier,
+    targetIndex: Int? = 0,
+) {
+    WithHeadlineScrim(viewModel, modifier) {
+        WithFakeCameraCutout(Modifier.align(Alignment.Center)) {
+            val targetSceneKey =
+                remember(targetIndex, viewModel) { viewModel.getCarouselTargetScene(targetIndex) }
+            val sceneState = rememberHeadlineCarouselSceneState(viewModel, targetSceneKey)
+            Headline(viewModel, sceneState, Modifier.height(36.dp))
+        }
+    }
+}
+
+@Composable
+fun FakeHeadline(
+    viewModel: FakeHeadlineViewModel,
+    modifier: Modifier = Modifier,
+    sceneState: HeadlineCarouselSceneState = rememberHeadlineCarouselSceneState(viewModel),
+) {
+    WithHeadlineScrim(viewModel, modifier) {
+        WithFakeCameraCutout(Modifier.align(Alignment.Center)) {
+            Headline(viewModel, sceneState, Modifier.height(36.dp))
+        }
     }
 }
 

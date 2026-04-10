@@ -81,3 +81,15 @@ filegroup {
     name: "com.android.systemui.headline.ui_fixtureFiles",
     defaults: ["sysui_fixtureFiles"],
 }
+
+java_library {
+    name: "com.android.systemui.headline.ui_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "androidx.compose.runtime_runtime",
+        "com.android.systemui.headline.ui_api",
+        "com.android.systemui.headline.ui_main",
+        "PlatformComposeSceneTransitionLayout",
+        "truth",
+    ],
+}
