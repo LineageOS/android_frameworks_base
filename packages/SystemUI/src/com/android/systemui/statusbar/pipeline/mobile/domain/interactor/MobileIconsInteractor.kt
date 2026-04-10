@@ -30,6 +30,7 @@ import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.dagger.MobileSummaryLog
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepository
@@ -331,12 +332,23 @@ constructor(
                 } else {
                     combine(icons.map { it.signalLevelIcon }) { signalLevelIcons ->
                         // These are only stackable if:
-                        // - They are cellular
+                        // - They are CellularTypeIconModel
                         // - There's exactly two
                         // - They have the same number of levels
-                        signalLevelIcons
-                            .filterIsInstance<SignalIconModel.CellularTypeIconModel.Cellular>()
-                            .let { it.size == 2 && it[0].numberOfLevels == it[1].numberOfLevels }
+                        val cellularIcons =
+                            if (NewSatelliteIcon.isEnabled) {
+                                signalLevelIcons.filterIsInstance<
+                                    SignalIconModel.CellularTypeIconModel
+                                >()
+                            } else {
+                                signalLevelIcons.filterIsInstance<
+                                    SignalIconModel.CellularTypeIconModel.Cellular
+                                >()
+                            }
+
+                        cellularIcons.let {
+                            it.size == 2 && it[0].numberOfLevels == it[1].numberOfLevels
+                        }
                     }
                 }
             }

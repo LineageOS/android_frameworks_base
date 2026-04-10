@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 
 import android.os.ParcelUuid
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
@@ -37,6 +38,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.statusbar.core.NewStatusBarIcons
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepositoryKairos
@@ -57,7 +59,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
-    private val kosmos =
+    private val kosmos by lazy {
         testKosmos().apply {
             useUnconfinedTestDispatcher()
             mobileConnectionsRepositoryKairos =
@@ -67,6 +69,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
                 }
             featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
         }
+    }
 
     private val Kosmos.underTest
         get() = mobileIconsInteractorKairos
@@ -866,6 +869,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun isStackable_checksForTerrestrialConnections() = runTest {
         val latest by underTest.isStackable.collectLastValue()
 
@@ -880,6 +884,24 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
             .setValue(true)
 
         assertThat(latest).isFalse()
+    }
+
+    @Test
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME, NewSatelliteIcon.FLAG_NAME)
+    fun isStackable_allowsNonTerrestrialConnections_newSatelliteIconEnabled() = runTest {
+        val latest by underTest.isStackable.collectLastValue()
+
+        mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(SUB_1, SUB_2))
+        setNumberOfLevelsForSubId(SUB_1_ID, 5)
+        setNumberOfLevelsForSubId(SUB_2_ID, 5)
+        assertThat(latest).isTrue()
+
+        mobileConnectionsRepositoryKairos.fake.mobileConnectionsBySubId
+            .sample()[SUB_1_ID]!!
+            .isNonTerrestrial
+            .setValue(true)
+
+        assertThat(latest).isTrue()
     }
 
     @Test

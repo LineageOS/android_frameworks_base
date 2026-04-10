@@ -116,7 +116,7 @@ class StackedMobileIconViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun dualSim_filtersOutNonNewSatelliteIcons() =
+    fun dualSim_includesNewSatelliteIcons() =
         kosmos.runTest {
             fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
             assertThat(underTest.dualSim).isNull()
@@ -131,7 +131,7 @@ class StackedMobileIconViewModelTest : SysuiTestCase() {
                     showExclamationMark = false,
                 )
             fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
-            assertThat(underTest.dualSim).isNull()
+            assertThat(underTest.dualSim).isNotNull()
         }
 
     @Test
