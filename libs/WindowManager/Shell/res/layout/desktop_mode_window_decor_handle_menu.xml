@@ -36,7 +36,9 @@
         android:elevation="@dimen/desktop_mode_handle_menu_pill_elevation"
         android:orientation="horizontal"
         android:background="@drawable/desktop_mode_decor_handle_menu_background"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true">
 
         <ImageView
             android:id="@+id/application_icon"
@@ -51,14 +53,14 @@
             tools:text="Gmail"
             style="@style/DesktopModeHandleMenuActionButtonTextView"/>
 
-        <com.android.wm.shell.windowdecor.HandleMenuImageButton
-            android:id="@+id/collapse_menu_button"
+        <ImageView
+            android:id="@+id/collapse_menu_image"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:padding="16dp"
             android:contentDescription="@string/collapse_menu_text"
             android:src="@drawable/ic_baseline_expand_more_16"
-            android:rotation="180"
-            android:tint="@color/materialColorOnSurface"
-            style="@style/DesktopModeHandleMenuWindowingButton"/>
+            android:rotation="180"/>
     </LinearLayout>
 
     <com.android.wm.shell.windowdecor.WindowingPillView
