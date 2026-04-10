@@ -95,7 +95,7 @@ interface InputMethodRepository {
      *   enabled IMEs.
      * @param entryPoint The entry point where the dialog was requested from.
      * @param displayId The display ID on which to show the dialog, if it is currently hidden. The
-     * param is unused if the dialog is currently shown and should now be hidden.
+     *   param is unused if the dialog is currently shown and should now be hidden.
      * @see InputMethodManager.showInputMethodPickerFromSystem
      */
     suspend fun toggleInputMethodPicker(
@@ -125,7 +125,7 @@ constructor(
 
     override suspend fun enabledInputMethods(
         user: UserHandle,
-        fetchSubtypes: Boolean
+        fetchSubtypes: Boolean,
     ): Flow<InputMethodModel> {
         return withContext(backgroundDispatcher) {
                 inputMethodManager.getEnabledInputMethodListAsUser(user)
@@ -144,13 +144,13 @@ constructor(
                             )
                         } else {
                             listOf()
-                        }
+                        },
                 )
             }
     }
 
     override suspend fun selectedInputMethodSubtypes(
-        user: UserHandle,
+        user: UserHandle
     ): List<InputMethodModel.Subtype> {
         val selectedIme = inputMethodManager.getCurrentInputMethodInfoAsUser(user)
         return if (selectedIme == null) {
@@ -246,7 +246,7 @@ constructor(
                 inputMethodManager.getEnabledInputMethodSubtypeListAsUser(
                     imeInfo.id,
                     allowsImplicitlyEnabledSubtypes,
-                    user
+                    user,
                 )
             }
             .map {
