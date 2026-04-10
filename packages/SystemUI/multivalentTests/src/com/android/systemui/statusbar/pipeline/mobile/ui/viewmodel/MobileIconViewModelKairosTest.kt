@@ -59,6 +59,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractorKairos
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
@@ -421,9 +422,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkType_dataEnabled_groupIsRepresented() = runTest {
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         mobileConnectionsRepositoryKairos.fake.mobileIsDefault.setValue(true)
         repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
@@ -456,9 +459,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkTypeIcon_notNull_whenEnabled() = runTest {
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
         repository.dataEnabled.setValue(true)
@@ -472,9 +477,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkType_nullWhenDataDisconnects() = runTest {
         val initial =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
 
         repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
@@ -490,9 +497,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkType_null_changeToDisabled() = runTest {
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         repository.dataEnabled.setValue(true)
         val latest by underTest.networkTypeIcon.collectLastValue()
@@ -515,9 +524,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -534,9 +545,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -552,9 +565,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -571,11 +586,15 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                kairos.transact {
-                    mobileConnectionsRepositoryKairos.fake.defaultMobileIconGroup.sample().dataType
-                },
-                ContentDescription.Resource(G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    kairos.transact {
+                        mobileConnectionsRepositoryKairos.fake.defaultMobileIconGroup
+                            .sample()
+                            .dataType
+                    },
+                    ContentDescription.Resource(G.dataContentDescription),
+                )
             )
 
         assertThat(latest).isEqualTo(expected)
@@ -592,9 +611,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -771,6 +792,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    @DisableSystemStatusIconsInCompose
     fun nonTerrestrial_defaultProperties_newSatelliteIconEnabled() = runTest {
         repository.isNonTerrestrial.setValue(true)
 
@@ -784,9 +806,13 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         assertThat(roaming).isFalse()
         assertThat(networkTypeIcon)
             .isEqualTo(
-                Icon.Resource(
-                    ic_sat_mobiledata,
-                    ContentDescription.Resource(R.string.accessibility_status_bar_satellite_symbol),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        ic_sat_mobiledata,
+                        ContentDescription.Resource(
+                            R.string.accessibility_status_bar_satellite_symbol
+                        ),
+                    )
                 )
             )
         assertThat(networkTypeBackground).isNull()
@@ -825,6 +851,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    @DisableSystemStatusIconsInCompose
     fun nonTerrestrial_ignoresDefaultProperties_newSatelliteIconEnabled() = runTest {
         repository.isNonTerrestrial.setValue(true)
 
@@ -846,9 +873,13 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         assertThat(roaming).isFalse()
         assertThat(networkTypeIcon)
             .isEqualTo(
-                Icon.Resource(
-                    ic_sat_mobiledata,
-                    ContentDescription.Resource(R.string.accessibility_status_bar_satellite_symbol),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        ic_sat_mobiledata,
+                        ContentDescription.Resource(
+                            R.string.accessibility_status_bar_satellite_symbol
+                        ),
+                    )
                 )
             )
         assertThat(networkTypeBackground).isNull()

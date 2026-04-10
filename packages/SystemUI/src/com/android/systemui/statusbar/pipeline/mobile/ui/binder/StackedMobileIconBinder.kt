@@ -16,13 +16,16 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.binder
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -36,6 +39,10 @@ import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarV
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIcon
 import com.android.systemui.statusbar.pipeline.shared.ui.view.SingleBindableStatusBarComposeIconView
 import dagger.Lazy
+
+// Only the binder needs to add this padding. SystemStatusIcons.kt already spaces icons by 6.sp in
+// its row composable
+private val IconPaddingSp = 3.sp
 
 object StackedMobileIconBinder {
     fun bind(
@@ -63,6 +70,8 @@ object StackedMobileIconBinder {
                     }
                 )
                 setContent {
+                    val padding = with(LocalDensity.current) { IconPaddingSp.toDp() }
+
                     val viewModel: StackedMobileIconViewModel =
                         rememberViewModel("StackedMobileIconBinder") {
                             if (StatusBarMobileIconKairos.isEnabled) {
@@ -76,7 +85,10 @@ object StackedMobileIconBinder {
                         CompositionLocalProvider(LocalContentColor provides Color(tint)) {
                             StackedMobileIcon(
                                 viewModel,
-                                modifier = Modifier.onSizeChanged { view.requestLayout() },
+                                modifier =
+                                    Modifier.padding(horizontal = padding).onSizeChanged {
+                                        view.requestLayout()
+                                    },
                             )
                         }
                     }

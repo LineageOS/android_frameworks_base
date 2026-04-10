@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
 import android.content.Context
 import androidx.compose.runtime.getValue
-import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.table.TableLogBuffer
@@ -28,6 +27,7 @@ import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.pipeline.dagger.StackedMobileIconTableLog
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSim
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.logDualSimDiff
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.tryParseDualSim
 import com.android.systemui.util.kotlin.pairwiseBy
@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.map
 interface StackedMobileIconViewModel : Activatable {
     val dualSim: DualSim?
     val contentDescription: String?
-    val networkTypeIcon: Icon.Resource?
+    val networkTypeIcon: NetworkType?
     val activityInVisible: Boolean
     val activityOutVisible: Boolean
     val activityContainerVisible: Boolean
@@ -125,7 +125,7 @@ constructor(
             )
             .hydratedStateOf(initialValue = null)
 
-    override val networkTypeIcon: Icon.Resource? by
+    override val networkTypeIcon: NetworkType? by
         flowIfIconIsVisible(
                 iconViewModelFlow.flatMapLatest { viewModels ->
                     viewModels.firstOrNull()?.networkTypeIcon ?: flowOf(null)

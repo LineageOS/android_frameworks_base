@@ -49,6 +49,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractorImpl
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
@@ -468,14 +469,16 @@ class MobileIconViewModelTest : SysuiTestCase() {
     fun networkType_dataEnabled_groupIsRepresented() =
         testScope.runTest {
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             connectionsRepository.mobileIsDefault.value = true
             repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isEqualTo(expected)
@@ -489,7 +492,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
             repository.setDataEnabled(false)
             connectionsRepository.mobileIsDefault.value = true
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isNull()
@@ -503,7 +506,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
             repository.carrierNetworkChangeActive.value = true
             connectionsRepository.mobileIsDefault.value = true
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isNull()
@@ -515,15 +518,17 @@ class MobileIconViewModelTest : SysuiTestCase() {
     fun networkTypeIcon_notNull_whenEnabled() =
         testScope.runTest {
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
             repository.setDataEnabled(true)
             repository.dataConnectionState.value = DataConnectionState.Connected
             connectionsRepository.mobileIsDefault.value = true
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isEqualTo(expected)
@@ -535,13 +540,15 @@ class MobileIconViewModelTest : SysuiTestCase() {
     fun networkType_nullWhenDataDisconnects() =
         testScope.runTest {
             val initial =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
 
             repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isEqualTo(initial)
@@ -557,12 +564,14 @@ class MobileIconViewModelTest : SysuiTestCase() {
     fun networkType_null_changeToDisabled() =
         testScope.runTest {
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             repository.dataEnabled.value = true
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isEqualTo(expected)
@@ -582,13 +591,15 @@ class MobileIconViewModelTest : SysuiTestCase() {
             connectionsRepository.defaultDataSubRatConfig.value =
                 MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             assertThat(latest).isEqualTo(expected)
 
@@ -604,13 +615,15 @@ class MobileIconViewModelTest : SysuiTestCase() {
             connectionsRepository.defaultDataSubRatConfig.value =
                 MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             assertThat(latest).isEqualTo(expected)
 
@@ -625,13 +638,15 @@ class MobileIconViewModelTest : SysuiTestCase() {
             connectionsRepository.defaultDataSubRatConfig.value =
                 MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             assertThat(latest).isEqualTo(expected)
 
@@ -647,13 +662,15 @@ class MobileIconViewModelTest : SysuiTestCase() {
             connectionsRepository.defaultDataSubRatConfig.value =
                 MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             val expected =
-                Icon.Resource(
-                    connectionsRepository.defaultMobileIconGroup.value.dataType,
-                    ContentDescription.Resource(G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        connectionsRepository.defaultMobileIconGroup.value.dataType,
+                        ContentDescription.Resource(G.dataContentDescription),
+                    )
                 )
 
             assertThat(latest).isEqualTo(expected)
@@ -669,13 +686,15 @@ class MobileIconViewModelTest : SysuiTestCase() {
             connectionsRepository.defaultDataSubRatConfig.value =
                 MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             val expected =
-                Icon.Resource(
-                    THREE_G.dataType,
-                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        THREE_G.dataType,
+                        ContentDescription.Resource(THREE_G.dataContentDescription),
+                    )
                 )
             assertThat(latest).isEqualTo(expected)
 
@@ -689,7 +708,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.dataConnectionState.value = DataConnectionState.Connected
             connectionsRepository.mobileIsDefault.value = false
 
-            var latest: Icon? = null
+            var latest: NetworkType? = null
             val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
             assertThat(latest).isNull()
@@ -898,6 +917,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    @DisableSystemStatusIconsInCompose
     fun nonTerrestrial_defaultProperties_newSatelliteIconEnabled() =
         testScope.runTest {
             repository.isNonTerrestrial.value = true
@@ -912,11 +932,13 @@ class MobileIconViewModelTest : SysuiTestCase() {
             assertThat(roaming).isFalse()
             assertThat(networkTypeIcon)
                 .isEqualTo(
-                    Icon.Resource(
-                        ic_sat_mobiledata,
-                        ContentDescription.Resource(
-                            R.string.accessibility_status_bar_satellite_symbol
-                        ),
+                    NetworkType.Drawable(
+                        Icon.Resource(
+                            ic_sat_mobiledata,
+                            ContentDescription.Resource(
+                                R.string.accessibility_status_bar_satellite_symbol
+                            ),
+                        )
                     )
                 )
             assertThat(networkTypeBackground).isNull()
@@ -955,6 +977,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    @DisableSystemStatusIconsInCompose
     fun nonTerrestrial_ignoresDefaultProperties_newSatelliteIconEnabled() =
         testScope.runTest {
             repository.isNonTerrestrial.value = true
@@ -976,11 +999,13 @@ class MobileIconViewModelTest : SysuiTestCase() {
             assertThat(roaming).isFalse()
             assertThat(networkTypeIcon)
                 .isEqualTo(
-                    Icon.Resource(
-                        ic_sat_mobiledata,
-                        ContentDescription.Resource(
-                            R.string.accessibility_status_bar_satellite_symbol
-                        ),
+                    NetworkType.Drawable(
+                        Icon.Resource(
+                            ic_sat_mobiledata,
+                            ContentDescription.Resource(
+                                R.string.accessibility_status_bar_satellite_symbol
+                            ),
+                        )
                     )
                 )
             assertThat(networkTypeBackground).isNull()

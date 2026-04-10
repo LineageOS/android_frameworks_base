@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.activateIn
-import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State as KairosState
 import com.android.systemui.kairos.combine
@@ -31,6 +30,7 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSim
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.tryParseDualSim
 import com.android.systemui.util.composable.kairos.hydratedComposeStateOf
 import com.android.systemui.util.lifecycle.kairos.kairosBuilder
@@ -87,7 +87,7 @@ constructor(
             initialValue = null,
         )
 
-    override val networkTypeIcon: Icon.Resource? by
+    override val networkTypeIcon: NetworkType? by
         builder.hydratedComposeStateOf(
             "StackedMobileIconViewModelKairos.networkTypeIcon",
             iconList.flatMap { icons -> icons.firstOrNull()?.networkTypeIcon ?: stateOf(null) },

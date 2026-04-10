@@ -20,6 +20,7 @@ import com.android.settingslib.R as settingsLibR
 import com.android.systemui.activated
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.common.shared.model.Text
 import com.android.systemui.kairos.State as KairosState
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
@@ -35,6 +36,7 @@ import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconInteractorKairos
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
@@ -51,7 +53,7 @@ interface MobileIconViewModelKairosCommon {
     val contentDescription: KairosState<MobileContentDescription?>
     val roaming: KairosState<Boolean>
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
-    val networkTypeIcon: KairosState<Icon.Resource?>
+    val networkTypeIcon: KairosState<NetworkType?>
     /** The slice attribution. Drawn as a background layer */
     val networkTypeBackground: KairosState<Icon.Resource?>
     val activityInVisible: KairosState<Boolean>
@@ -116,7 +118,7 @@ class MobileIconViewModelKairos(
 
     override val roaming: KairosState<Boolean> = vmProvider.flatMap { it.roaming }
 
-    override val networkTypeIcon: KairosState<Icon.Resource?> =
+    override val networkTypeIcon: KairosState<NetworkType?> =
         vmProvider.flatMap { it.networkTypeIcon }
 
     override val networkTypeBackground: KairosState<Icon.Resource?> =
@@ -170,13 +172,28 @@ private class CarrierBasedSatelliteViewModelKairosImpl(
             stateOf(null)
         }
 
-    override val networkTypeIcon: KairosState<Icon.Resource?> =
+    override val networkTypeIcon: KairosState<NetworkType?> =
         stateOf(
             if (NewSatelliteIcon.isEnabled) {
-                Icon.Resource(
-                    settingsLibR.drawable.ic_sat_mobiledata,
-                    ContentDescription.Resource(R.string.accessibility_status_bar_satellite_symbol),
-                )
+                if (SystemStatusIconsInCompose.isEnabled) {
+                    NetworkType.Text(
+                        text = Text.Resource(com.android.internal.R.string.satellite_indicator),
+                        contentDescription =
+                            ContentDescription.Resource(
+                                R.string.accessibility_status_bar_satellite_symbol
+                            ),
+                    )
+                } else {
+                    NetworkType.Drawable(
+                        wrapped =
+                            Icon.Resource(
+                                settingsLibR.drawable.ic_sat_mobiledata,
+                                ContentDescription.Resource(
+                                    R.string.accessibility_status_bar_satellite_symbol
+                                ),
+                            )
+                    )
+                }
             } else {
                 null
             }
@@ -294,7 +311,7 @@ private class CellularIconViewModelKairos(
                 }
             }
 
-    override val networkTypeIcon: KairosState<Icon.Resource?> =
+    override val networkTypeIcon: KairosState<NetworkType.Drawable?> =
         combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon) {
             networkTypeIconGroup,
             shouldShow ->
@@ -306,7 +323,7 @@ private class CellularIconViewModelKairos(
                 }
             val icon =
                 if (networkTypeIconGroup.iconId != 0) {
-                    Icon.Resource(networkTypeIconGroup.iconId, desc)
+                    NetworkType.Drawable(Icon.Resource(networkTypeIconGroup.iconId, desc))
                 } else {
                     null
                 }

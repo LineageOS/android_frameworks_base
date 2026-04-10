@@ -54,6 +54,7 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconState
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ActivityIndicators
 
@@ -96,6 +97,8 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
     val activityContainerVisible = state.activityContainerVisible
     val contentColor = LocalContentColor.current
     val spacing = with(LocalDensity.current) { MobileIconDimensions.IconSpacingSp.toDp() }
+    val netTypeSpacing =
+        with(LocalDensity.current) { MobileIconDimensions.NetworkTypeIconSpacing.toDp() }
 
     if (activityContainerVisible) {
         Column {
@@ -105,23 +108,31 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
                 color = contentColor,
             )
         }
+
+        Spacer(Modifier.size(spacing))
     }
 
     networkTypeIcon?.let { networkIcon ->
         val height = with(LocalDensity.current) { MobileIconDimensions.IconHeightSp.toDp() }
         Box(modifier = Modifier.height(height), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(networkIcon.resId),
-                contentDescription = networkIcon.contentDescription?.load(),
-                modifier = Modifier.height(height),
-                colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-                contentScale = ContentScale.FillHeight,
-            )
-        }
-    }
+            when (networkIcon) {
+                is NetworkType.Drawable -> {
+                    Image(
+                        painter = painterResource(networkIcon.wrapped.resId),
+                        contentDescription = networkIcon.wrapped.contentDescription?.load(),
+                        modifier = Modifier.height(height),
+                        colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+                        contentScale = ContentScale.FillHeight,
+                    )
+                }
 
-    if (activityContainerVisible || networkTypeIcon != null) {
-        Spacer(Modifier.size(spacing))
+                is NetworkType.Text -> {
+                    networkIcon.text.load()?.let { TextIcon(it) }
+                }
+            }
+        }
+
+        Spacer(Modifier.size(netTypeSpacing))
     }
 
     MobileSignalIcon(viewModel = iconModel, color = contentColor)
@@ -283,6 +294,7 @@ private object MobileSignalDimensions {
 private object MobileIconDimensions {
     val IconHeightSp = 12.sp
     val IconSpacingSp = 2.sp
+    val NetworkTypeIconSpacing = 6.sp
     val RoamingIconHeightSp = 10.sp
     val RoamingIconPaddingTopSp = 1.sp
 }

@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 import com.android.settingslib.R as settingsLibR
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.common.shared.model.Text
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.core.NewStatusBarIcons
@@ -28,6 +29,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
@@ -53,7 +55,7 @@ interface MobileIconViewModelCommon {
     val contentDescription: Flow<MobileContentDescription?>
     val roaming: Flow<Boolean>
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
-    val networkTypeIcon: Flow<Icon.Resource?>
+    val networkTypeIcon: Flow<NetworkType?>
     /** The slice attribution. Drawn as a background layer */
     val networkTypeBackground: StateFlow<Icon.Resource?>
     val activityInVisible: Flow<Boolean>
@@ -127,7 +129,7 @@ class MobileIconViewModel(
 
     override val roaming: Flow<Boolean> = vmProvider.flatMapLatest { it.roaming }
 
-    override val networkTypeIcon: Flow<Icon.Resource?> =
+    override val networkTypeIcon: Flow<NetworkType?> =
         vmProvider.flatMapLatest { it.networkTypeIcon }
 
     override val networkTypeBackground: StateFlow<Icon.Resource?> =
@@ -187,13 +189,29 @@ private class CarrierBasedSatelliteViewModelImpl(
             MutableStateFlow(null)
         }
 
-    override val networkTypeIcon: Flow<Icon.Resource?> =
+    override val networkTypeIcon: Flow<NetworkType?> =
         flowOf(
             if (NewSatelliteIcon.isEnabled) {
-                Icon.Resource(
-                    settingsLibR.drawable.ic_sat_mobiledata,
-                    ContentDescription.Resource(R.string.accessibility_status_bar_satellite_symbol),
-                )
+                if (SystemStatusIconsInCompose.isEnabled) {
+                    NetworkType.Text(
+                        text = Text.Resource(com.android.internal.R.string.satellite_indicator),
+                        contentDescription =
+                            ContentDescription.Resource(
+                                R.string.accessibility_status_bar_satellite_symbol
+                            ),
+                    )
+                } else {
+                    NetworkType.Drawable(
+                        wrapped =
+                            Icon.Resource(
+                                resId = settingsLibR.drawable.ic_sat_mobiledata,
+                                contentDescription =
+                                    ContentDescription.Resource(
+                                        R.string.accessibility_status_bar_satellite_symbol
+                                    ),
+                            )
+                    )
+                }
             } else {
                 null
             }
@@ -299,7 +317,7 @@ private class CellularIconViewModel(
             )
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
-    override val networkTypeIcon: Flow<Icon.Resource?> =
+    override val networkTypeIcon: Flow<NetworkType.Drawable?> =
         combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon) {
                 networkTypeIconGroup,
                 shouldShow ->
@@ -309,7 +327,9 @@ private class CellularIconViewModel(
                     else null
                 val icon =
                     if (networkTypeIconGroup.iconId != 0)
-                        Icon.Resource(networkTypeIconGroup.iconId, desc)
+                        NetworkType.Drawable(
+                            wrapped = Icon.Resource(networkTypeIconGroup.iconId, desc)
+                        )
                     else null
                 return@combine when {
                     !shouldShow -> null
