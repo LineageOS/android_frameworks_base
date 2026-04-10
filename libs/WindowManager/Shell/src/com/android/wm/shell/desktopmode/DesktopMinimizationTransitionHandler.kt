@@ -17,13 +17,11 @@
 package com.android.wm.shell.desktopmode
 
 import android.animation.Animator
-import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_TO_BACK
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -32,6 +30,7 @@ import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.MinimizeAnimator.create
@@ -51,6 +50,12 @@ class DesktopMinimizationTransitionHandler(
     private val displayController: DisplayController,
     private val animHandler: Handler,
 ) : Transitions.TransitionHandler {
+
+    private var iconPositionLocator: ITaskbarIconPositionLocator? = null
+
+    fun setTaskbarIconPositionLocator(newIconPositionLocator: ITaskbarIconPositionLocator?) {
+        iconPositionLocator = newIconPositionLocator
+    }
 
     /** Shouldn't handle anything */
     override fun handleRequest(

@@ -55,6 +55,7 @@ import com.android.wm.shell.desktopmode.DesktopMixedTransitionHandler.PendingMix
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -882,6 +883,14 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         assertTrue("Should start animation", started)
         assertThat(desktopFullscreenRequestHandler.lastTransitionHandled).isEqualTo(transition)
         verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    fun setTaskbarIconPositionLocator_callsDesktopMinimizationHandler() {
+        val taskbarIconPositionLocator = mock<ITaskbarIconPositionLocator>()
+        mixedHandler.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
+        verify(desktopMinimizationTransitionHandler)
+            .setTaskbarIconPositionLocator(eq(taskbarIconPositionLocator))
     }
 
     private fun createCloseTransitionInfo(

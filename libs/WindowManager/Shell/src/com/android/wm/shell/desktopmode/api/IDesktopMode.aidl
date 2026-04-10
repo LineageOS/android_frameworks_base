@@ -21,6 +21,7 @@ import android.app.PendingIntent;
 import android.os.Bundle;
 import android.window.RemoteTransition;
 import com.android.wm.shell.desktopmode.IDesktopTaskListener;
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason;
 import com.android.wm.shell.desktopmode.IMoveToDesktopCallback;
@@ -114,4 +115,7 @@ interface IDesktopMode {
 
     /** Start a transition when launching an intent in desktop mode */
     void startLaunchIntentTransition(in PendingIntent pendingIntent, in Bundle options, in int displayId);
+
+    /** Set callback that locates positions for icons on the Taskbar. */
+    void setTaskbarIconPositionLocator(ITaskbarIconPositionLocator taskbarIconPositionLocator);
 }
