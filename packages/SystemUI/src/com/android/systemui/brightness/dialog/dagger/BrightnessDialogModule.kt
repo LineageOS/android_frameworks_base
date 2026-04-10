@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.android.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,10 +16,16 @@
 
 package com.android.systemui.brightness.dialog.dagger
 
+import com.android.systemui.CoreStartable
 import com.android.systemui.brightness.dialog.data.repository.BrightnessDialogVisibilityRepository
 import com.android.systemui.brightness.dialog.data.repository.BrightnessDialogVisibilityRepositoryImpl
+import com.android.systemui.brightness.dialog.domain.BrightnessDialogDomainStartable
+import com.android.systemui.brightness.dialog.domain.interactor.BrightnessDialogVisibilityInteractor
+import com.android.systemui.brightness.dialog.domain.interactor.BrightnessDialogVisibilityInteractorImpl
 import dagger.Binds
 import dagger.Module
+import dagger.multibindings.ClassKey
+import dagger.multibindings.IntoMap
 
 @Module
 interface BrightnessDialogModule {
@@ -27,4 +33,14 @@ interface BrightnessDialogModule {
     fun bindBrightnessDialogVisibilityRepository(
         impl: BrightnessDialogVisibilityRepositoryImpl
     ): BrightnessDialogVisibilityRepository
+
+    @Binds
+    fun bindBrightnessDialogVisibilityInteractor(
+        impl: BrightnessDialogVisibilityInteractorImpl
+    ): BrightnessDialogVisibilityInteractor
+
+    @Binds
+    @IntoMap
+    @ClassKey(BrightnessDialogDomainStartable::class)
+    fun bindBrightnessDialogDomainStartable(impl: BrightnessDialogDomainStartable): CoreStartable
 }
