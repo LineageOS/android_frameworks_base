@@ -697,12 +697,10 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         assignColorsToOverlay(mNeutralOverlay, DynamicColors.getAllNeutralPalette());
 
         mDynamicOverlay = newFabricatedOverlay("dynamic");
-        // Themed Colors
-        assignColorsToOverlay(mDynamicOverlay, DynamicColors.getAllDynamicColorsMapped());
-        // Fixed Colors
-        assignColorsToOverlay(mDynamicOverlay, DynamicColors.getFixedColorsMapped());
-        // Custom Colors
-        assignColorsToOverlay(mDynamicOverlay, DynamicColors.getCustomColorsMapped());
+        Map<String, DynamicColor> dynamicColors = new java.util.LinkedHashMap<>();
+        dynamicColors.putAll(DynamicColors.getAllDynamicColorsMapped());
+        dynamicColors.putAll(DynamicColors.getCustomColorsMapped());
+        assignColorsToOverlay(mDynamicOverlay, dynamicColors);
     }
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
