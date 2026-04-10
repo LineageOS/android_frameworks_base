@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.android.settingslib.utils.StringUtil
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.kairos.awaitClose
@@ -40,6 +41,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
@@ -84,9 +86,8 @@ constructor(
         )
     }
 
-    val playing: Boolean
-        get() = mediaPlayer.callSafe { isPlaying } ?: false
-
+    var playing: Boolean by mutableStateOf(true)
+    var canPlay: Boolean by mutableStateOf(true)
     var muted: Boolean by mutableStateOf(false)
         private set
 
@@ -96,18 +97,23 @@ constructor(
         coroutineScope {
             mediaPlayer
                 .onComplete()
-                .onEach { mediaPlayer.callSafe { mediaPlayer.seekTo(0) } }
+                .onEach {
+                    mediaPlayer.callSafe { mediaPlayer.seekTo(0) }
+                    playing = false
+                }
+                .launchIn(this)
+
+            combine(snapshotFlow { playing }, snapshotFlow { canPlay }) { playing, canPlay ->
+                    applyPlaying(canPlay && playing)
+                }
                 .launchIn(this)
         }
     }
 
-    fun updatePlaying(isPlaying: Boolean) {
+    private fun applyPlaying(isPlaying: Boolean) {
         mediaPlayer.callSafe {
-            if (isPlaying) {
-                start()
-            } else {
-                pause()
-            }
+            if (isPlaying == mediaPlayer.isPlaying()) return@callSafe
+            if (isPlaying) start() else pause()
         }
     }
 
@@ -115,14 +121,14 @@ constructor(
         mediaPlayer.callSafe {
             if (wasPlayingBeforeSeek == null) {
                 wasPlayingBeforeSeek = playing
-                updatePlaying(false)
+                playing = false
             }
             seekTo(positionMillis.toLong(), MediaPlayer.SEEK_CLOSEST)
         }
     }
 
     fun seekFinished() {
-        wasPlayingBeforeSeek?.let(::updatePlaying)
+        wasPlayingBeforeSeek?.let { playing = it }
         wasPlayingBeforeSeek = null
     }
 
