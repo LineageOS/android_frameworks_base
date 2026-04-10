@@ -20,6 +20,7 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.window.TaskFragmentOrganizer.KEY_RESTORE_TASK_FRAGMENTS_INFO;
 import static android.window.TaskFragmentOrganizer.KEY_RESTORE_TASK_FRAGMENT_PARENT_INFO;
 import static android.window.TaskFragmentOrganizer.putErrorInfoInBundle;
+import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT;
 import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REPARENTED_TO_TASK;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_APPEARED;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_ERROR;
@@ -454,8 +455,9 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                 return null;
             }
 
+            final boolean isActivityInOrganizerProcess = isActivityInOrganizerProcess(activity);
             final IBinder activityToken;
-            if (activity.getPid() == mOrganizerPid && activity.getUid() == mOrganizerUid) {
+            if (isActivityInOrganizerProcess) {
                 // We only pass the actual token if the activity belongs to the organizer process.
                 activityToken = activity.token;
             } else {
@@ -479,7 +481,8 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                     new TaskFragmentTransaction.Change(TYPE_ACTIVITY_REPARENTED_TO_TASK)
                             .setTaskId(task.mTaskId)
                             .setActivityIntent(trimIntent(activity.intent))
-                            .setActivityToken(activityToken);
+                            .setActivityToken(activityToken)
+                            .setIsActivityInOrganizerProcess(isActivityInOrganizerProcess);
             if (lastParentTfToken != null) {
                 change.setTaskFragmentToken(lastParentTfToken);
             }
@@ -488,6 +491,25 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                     && nextFillTaskActivity.getUid() == mOrganizerUid) {
                 change.setOtherActivityToken(nextFillTaskActivity.token);
             }
+            return change;
+        }
+
+        @Nullable
+        TaskFragmentTransaction.Change prepareActivityRemovedFromTaskFragment(
+                @NonNull ActivityRecord activity, @NonNull TaskFragment tf) {
+            if (activity.getTaskFragment() == tf) {
+                Slog.d(TAG, "activity=" + activity.token + " is not removed from tf=" + tf);
+                return null;
+            }
+            ProtoLog.v(WM_DEBUG_WINDOW_ORGANIZER, "Activity=%s removed from taskFragment=%s",
+                    activity.token, tf);
+
+            final int taskId = tf.getTask().mTaskId;
+            final TaskFragmentTransaction.Change change =
+                    new TaskFragmentTransaction.Change(TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT)
+                            .setTaskId(taskId)
+                            .setTaskFragmentToken(tf.getFragmentToken())
+                            .setActivityToken(activity.token);
             return change;
         }
 
@@ -541,6 +563,21 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
                     "Continue transition id=%d for TaskFragmentTransaction=%s", transitionId,
                     transactionToken);
+        }
+
+        boolean isActivityInOrganizerProcess(@NonNull ActivityRecord activity) {
+            if (activity.getUid() != mOrganizerUid) {
+                return false;
+            }
+            if (activity.getPid() <= 0) {
+                // This can happen if the activity was starting in background, so not attach to
+                // the process yet.
+                final WindowProcessController wpc = mAtmService.getProcessController(
+                        activity.processName, activity.getUid());
+                return wpc != null && wpc.getPid() == mOrganizerPid;
+            } else {
+                return activity.getPid() == mOrganizerPid;
+            }
         }
     }
 
@@ -941,6 +978,24 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
         mAtmService.mWindowManager.mWindowPlacerLocked.requestTraversal();
     }
 
+    void onActivityRemovedFromTaskFragment(@NonNull ITaskFragmentOrganizer organizer,
+            @NonNull TaskFragment taskFragment, @NonNull ActivityRecord r) {
+        if (taskFragment.mTaskFragmentVanishedSent) {
+            return;
+        }
+        final TaskFragmentOrganizerState state = validateAndGetState(organizer);
+        if (!state.isActivityInOrganizerProcess(r)) {
+            // Only notify for activity belonging to the organizer process.
+            return;
+        }
+        final PendingTaskFragmentEvent event = new PendingTaskFragmentEvent.Builder(
+                PendingTaskFragmentEvent.EVENT_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT, organizer)
+                .setTaskFragment(taskFragment)
+                .setActivity(r)
+                .build();
+        addPendingEvent(event);
+    }
+
     boolean isSystemOrganizer(@NonNull IBinder organizerToken) {
         final TaskFragmentOrganizerState state =
                 mTaskFragmentOrganizerState.get(organizerToken);
@@ -1039,6 +1094,7 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
         static final int EVENT_PARENT_INFO_CHANGED = 3;
         static final int EVENT_ERROR = 4;
         static final int EVENT_ACTIVITY_REPARENTED_TO_TASK = 5;
+        static final int EVENT_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT = 6;
 
         @IntDef(prefix = "EVENT_", value = {
                 EVENT_APPEARED,
@@ -1046,7 +1102,8 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                 EVENT_INFO_CHANGED,
                 EVENT_PARENT_INFO_CHANGED,
                 EVENT_ERROR,
-                EVENT_ACTIVITY_REPARENTED_TO_TASK
+                EVENT_ACTIVITY_REPARENTED_TO_TASK,
+                EVENT_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface EventType {}
@@ -1272,7 +1329,9 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             final PendingTaskFragmentEvent event = pendingEvents.get(i);
             if (event.mEventType != PendingTaskFragmentEvent.EVENT_PARENT_INFO_CHANGED
                     && event.mEventType != PendingTaskFragmentEvent.EVENT_INFO_CHANGED
-                    && event.mEventType != PendingTaskFragmentEvent.EVENT_APPEARED) {
+                    && event.mEventType != PendingTaskFragmentEvent.EVENT_APPEARED
+                    && event.mEventType
+                    != PendingTaskFragmentEvent.EVENT_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT) {
                 // Send events for any other types.
                 return false;
             }
@@ -1385,6 +1444,9 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             case PendingTaskFragmentEvent.EVENT_ACTIVITY_REPARENTED_TO_TASK:
                 return state.prepareActivityReparentedToTask(event.mActivity, event.mOtherActivity,
                         event.mTaskFragmentToken);
+            case PendingTaskFragmentEvent.EVENT_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT:
+                return state.prepareActivityRemovedFromTaskFragment(event.mActivity,
+                        taskFragment);
             default:
                 throw new IllegalArgumentException("Unknown TaskFragmentEvent=" + event.mEventType);
         }

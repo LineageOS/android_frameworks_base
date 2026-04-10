@@ -2166,6 +2166,11 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         super.onChildPositionChanged(child);
 
         sendTaskFragmentInfoChanged();
+
+        final ActivityRecord activity = child.asActivityRecord();
+        if (activity != null && !mChildren.contains(child)) {
+            sendActivityRemovedFromTaskFragment(activity);
+        }
     }
 
     void executeAppTransition(ActivityOptions options) {
@@ -2823,6 +2828,14 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     private void sendTaskFragmentVanished() {
         if (mTaskFragmentOrganizer != null) {
             mTaskFragmentOrganizerController.onTaskFragmentVanished(mTaskFragmentOrganizer, this);
+        }
+    }
+
+    @VisibleForTesting
+    void sendActivityRemovedFromTaskFragment(@NonNull ActivityRecord r) {
+        if (mTaskFragmentOrganizer != null) {
+            mTaskFragmentOrganizerController.onActivityRemovedFromTaskFragment(
+                    mTaskFragmentOrganizer, this, r);
         }
     }
 

@@ -397,7 +397,10 @@ class TaskFragmentContainer {
 
     /** Adds the activity that will be reparented to this container. */
     void addPendingAppearedActivity(@NonNull Activity pendingAppearedActivity) {
-        final IBinder activityToken = pendingAppearedActivity.getActivityToken();
+        addPendingAppearedActivity(pendingAppearedActivity.getActivityToken());
+    }
+
+    void addPendingAppearedActivity(@NonNull IBinder activityToken) {
         if (hasActivity(activityToken)) {
             return;
         }

@@ -24,6 +24,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.window.TaskFragmentOperation.OP_TYPE_CREATE_TASK_FRAGMENT;
+import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT;
 import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REPARENTED_TO_TASK;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_APPEARED;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_ERROR;
@@ -481,7 +482,7 @@ public class SplitControllerTest {
     public void testOnActivityReparentedToTask_sameProcess() {
         mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, new Intent(),
                 mActivity.getActivityToken(), null /* fillTaskActivityToken */,
-                null /* lastOverlayToken */);
+                null /* lastOverlayToken */, true /* isActivityInOrganizerProcess */);
 
         // Treated as on activity created, but allow to split as primary.
         verify(mSplitController).resolveActivityToContainer(mTransaction,
@@ -499,12 +500,42 @@ public class SplitControllerTest {
         final Intent intent = new Intent();
 
         mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, intent, activityToken,
-                null /* fillTaskActivityToken */, null /* lastOverlayToken */);
+                null /* fillTaskActivityToken */, null /* lastOverlayToken */,
+                false /* isActivityInOrganizerProcess */);
 
         // Treated as starting new intent
         verify(mSplitController, never()).resolveActivityToContainer(any(), any(), anyBoolean());
         verify(mSplitController).resolveStartActivityIntent(any(), eq(TASK_ID), eq(intent),
                 isNull());
+    }
+
+    @Test
+    public void testOnActivityReparentedToTask_notTrackedButSameProcess() {
+        // Simulate an activity that is not yet sent to app process.
+        final IBinder activityToken = new Binder();
+        final Intent intent = new Intent();
+
+        // Set up split rule for mActivity and intent
+        setupSplitRule(mActivity, intent);
+        // Create a matching container with mActivity
+        final TaskFragmentContainer primaryContainer = createMockTaskFragmentContainer(mActivity);
+
+        mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, intent, activityToken,
+                null /* fillTaskActivityToken */, null /* lastOverlayToken */,
+                true /* isActivityInOrganizerProcess */);
+
+        // Verify addPendingAppearedActivity was called with the activityToken
+        final SplitContainer splitContainer = mSplitController.getActiveSplitForContainer(
+                primaryContainer);
+        assertNotNull(splitContainer);
+        assertEquals(primaryContainer, splitContainer.getPrimaryContainer());
+        assertTrue(splitContainer.getSecondaryContainer().hasPendingAppearedActivity(
+                activityToken));
+
+        // Verify reparent was called
+        verify(mTransaction).reparentActivityToTaskFragment(
+                splitContainer.getSecondaryContainer().getTaskFragmentToken(),
+                activityToken);
     }
 
     @Test
@@ -1293,7 +1324,26 @@ public class SplitControllerTest {
         mSplitController.onTransactionReady(transaction);
 
         verify(mSplitController).onActivityReparentedToTask(any(), eq(TASK_ID), eq(intent),
-                eq(activityToken), any(), any());
+                eq(activityToken), any(), any(), anyBoolean());
+        verify(mSplitPresenter).onTransactionHandled(eq(transaction.getTransactionToken()), any(),
+                anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void testOnTransactionReady_activityRemovedFromTaskFragment() {
+        final TaskFragmentTransaction transaction = new TaskFragmentTransaction();
+        final IBinder activityToken = new Binder();
+        final TaskFragmentContainer container = createMockTaskFragmentContainer(mActivity);
+        spyOn(container);
+
+        transaction.addChange(new TaskFragmentTransaction.Change(
+                TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT)
+                .setTaskId(TASK_ID)
+                .setTaskFragmentToken(container.getTaskFragmentToken())
+                .setActivityToken(activityToken));
+        mSplitController.onTransactionReady(transaction);
+
+        verify(container).removePendingAppearedActivity(eq(activityToken));
         verify(mSplitPresenter).onTransactionHandled(eq(transaction.getTransactionToken()), any(),
                 anyInt(), anyBoolean());
     }

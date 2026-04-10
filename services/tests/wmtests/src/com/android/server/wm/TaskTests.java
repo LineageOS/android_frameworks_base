@@ -1774,6 +1774,7 @@ public class TaskTests extends WindowTestsBase {
         final ActivityRecord activity = task.getTopMostActivity();
 
         final TaskFragment fragment = createTaskFragmentWithEmbeddedActivity(task, organizer);
+        doNothing().when(fragment).sendActivityRemovedFromTaskFragment(any());
         final ActivityRecord embeddedActivity = fragment.getTopMostActivity();
         doNothing().when(task).sendTaskFragmentParentInfoChangedIfNeeded();
         task.moveActivityToFront(activity);

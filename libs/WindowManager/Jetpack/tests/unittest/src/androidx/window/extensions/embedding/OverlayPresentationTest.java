@@ -845,7 +845,7 @@ public class OverlayPresentationTest {
 
         // Verify the activity should be reparented to the overlay container.
         mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, intent, activityToken,
-                fillTaskActivityToken, lastOverlayToken);
+                fillTaskActivityToken, lastOverlayToken, true /* isActivityInOrganizerProcess */);
         verify(mTransaction).reparentActivityToTaskFragment(
                 eq(overlayContainer.getTaskFragmentToken()), eq(activityToken));
     }
