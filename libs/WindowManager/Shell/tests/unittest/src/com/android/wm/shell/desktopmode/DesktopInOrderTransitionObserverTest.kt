@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
@@ -27,6 +28,7 @@ import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.transition.FocusTransitionObserver
+import com.android.window.flags.Flags
 import java.util.Optional
 import org.junit.Before
 import org.junit.Test
@@ -66,6 +68,7 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun onTransitionReady_forwardsToDesktopImmersiveController() {
         val transition = Mockito.mock(IBinder::class.java)
         val info = TransitionInfoBuilder(TRANSIT_CHANGE, 0).build()
@@ -78,6 +81,7 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun onTransitionMerged_forwardsToDesktopImmersiveController() {
         val merged = Mockito.mock(IBinder::class.java)
         val playing = Mockito.mock(IBinder::class.java)
@@ -88,6 +92,7 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun onTransitionStarting_forwardsToDesktopImmersiveController() {
         val transition = Mockito.mock(IBinder::class.java)
 
@@ -97,6 +102,7 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun onTransitionFinished_forwardsToDesktopImmersiveController() {
         val transition = Mockito.mock(IBinder::class.java)
 

@@ -150,6 +150,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun isCaptionVisible_inImmersive_returnsFalse() {
         insetsState.addInsetsSource(type = statusBars(), visible = false)
         val task = createFullscreenTask()
@@ -162,6 +163,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun isCaptionVisible_inFullImmersive_returnsFalse() {
         insetsState.addInsetsSource(type = statusBars(), visible = false)
         val task = WindowDecorationTestHelper.createAppHeaderTask()
