@@ -279,7 +279,9 @@ class DesktopHomeScreenPeekTransitionHandler(
     /** Removes the transition from the active transitions and resets the peek state if required. */
     private fun resetTransition(transition: IBinder) {
         val isPeek = activeTransitions.remove(transition) ?: false
-        if (!isPeek) {
+        if (isPeek) {
+            desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
+        } else {
             desktopHomeScreenPeekState.clearPeekState()
         }
     }
