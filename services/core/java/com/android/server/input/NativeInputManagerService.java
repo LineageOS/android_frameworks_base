@@ -122,7 +122,7 @@ interface NativeInputManagerService {
 
     void setInputDispatchMode(boolean enabled, boolean frozen);
 
-    void setSystemUiLightsOut(boolean lightsOut);
+    void setSystemUiLightsOut(int displayId, boolean lightsOut);
 
     void setFocusedApplication(int displayId, InputApplicationHandle application);
 
@@ -483,7 +483,7 @@ interface NativeInputManagerService {
         public native void setInputDispatchMode(boolean enabled, boolean frozen);
 
         @Override
-        public native void setSystemUiLightsOut(boolean lightsOut);
+        public native void setSystemUiLightsOut(int displayId, boolean lightsOut);
 
         @Override
         public native void setFocusedApplication(int displayId, InputApplicationHandle application);
