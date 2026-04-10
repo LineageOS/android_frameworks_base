@@ -534,3 +534,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "update_start_bounds_legacy_transition_animation"
+    namespace: "windowing_frontend"
+    description: "Allows the legacy transition animation to update the start bounds of the transition according to the values received from the window animation states."
+    bug: "483453907"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
