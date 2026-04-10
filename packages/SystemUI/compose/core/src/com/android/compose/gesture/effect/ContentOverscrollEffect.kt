@@ -76,18 +76,19 @@ open class BaseContentOverscrollEffect(
      * animations. Hence [AnimationState] has no `snapTo`, which is worked around by keeping the
      * animationState in a MutableState, and can thus be copied on each new animation start.
      */
-    private var animationState by mutableStateOf(AnimationState(initialValue = 0f))
+    private val resumableAnimation = InstantResumableAnimation()
     private var lastConverter: SpaceVectorConverter? = null
 
     override val overscrollDistance: Float
-        get() = if (stlFlingAnimationConsumeOvershoot()) animationState.value else animatable.value
+        get() =
+            if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.value else animatable.value
 
     override val isInProgress: Boolean by derivedStateOf {
         // We need both checks, because [overscrollDistance] can be
         // - zero while it is already being animated, if the animation starts from 0
         // - greater than zero without an animation, if the content is still being dragged
         overscrollDistance != 0f ||
-            if (stlFlingAnimationConsumeOvershoot()) animationState.isRunning
+            if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.isRunning
             else animatable.isRunning
     }
 
@@ -121,7 +122,7 @@ open class BaseContentOverscrollEffect(
                         // Enough to completely cancel the overscroll. We snap the overscroll value
                         // back to zero and consume the corresponding amount of the scroll delta.
                         if (stlFlingAnimationConsumeOvershoot()) {
-                            animationState = AnimationState(0f)
+                            resumableAnimation.snapTo(0f)
                         } else {
                             animationScope.launch { animatable.snapTo(0f) }
                         }
@@ -130,7 +131,7 @@ open class BaseContentOverscrollEffect(
                         // Not enough to cancel the overscroll. We update the overscroll value
                         // accordingly and consume the entire scroll delta.
                         if (stlFlingAnimationConsumeOvershoot()) {
-                            animationState = AnimationState(newOverscrollValue)
+                            resumableAnimation.snapTo(newOverscrollValue)
                         } else {
                             animationScope.launch { animatable.snapTo(newOverscrollValue) }
                         }
@@ -153,7 +154,7 @@ open class BaseContentOverscrollEffect(
         val consumedByPostScroll =
             if (abs(overscroll) > 0f && source == NestedScrollSource.UserInput) {
                 if (stlFlingAnimationConsumeOvershoot()) {
-                    animationState = AnimationState(currentOffset + overscroll)
+                    resumableAnimation.snapTo(currentOffset + overscroll)
                 } else {
                     animationScope.launch { animatable.snapTo(currentOffset + overscroll) }
                 }
@@ -206,16 +207,11 @@ open class BaseContentOverscrollEffect(
 
                 val remaining = velocity - consumed
 
-                animationState =
-                    animationState.copy(
-                        lastFrameTimeNanos = lastFrameTime,
-                        velocity = remaining.toFloat(),
-                    )
-
-                animationState.animateTo(
-                    0f,
+                resumableAnimation.animateTo(
+                    targetValue = 0f,
                     animationSpec.withVisibilityThreshold(1f),
-                    sequentialAnimation = true,
+                    initialVelocity = remaining.toFloat(),
+                    lastFrameTimeNanos = lastFrameTime,
                 )
             }
         } else {
@@ -279,5 +275,45 @@ open class BaseContentOverscrollEffect(
         }
 
         return converter
+    }
+}
+
+/**
+ * Thin wrapper around the mutable [animationState] to support `sequentialAnimation` when continuing
+ * the animation after performFling.
+ *
+ * Wrapping in a private class for better readability, but this should not be reused outside the
+ * OverscrollEffect.
+ *
+ * Unlike the [Animatable], [AnimationState] does not ensure mutual exclusiveness on its animations.
+ * Hence [AnimationState] has no `snapTo`, which is worked around by keeping the animationState in a
+ * MutableState, and can thus be copied on each new animation start.
+ */
+private class InstantResumableAnimation {
+    private var animationState by mutableStateOf(AnimationState(initialValue = 0f))
+
+    val value
+        get() = animationState.value
+
+    val velocity
+        get() = animationState.velocity
+
+    val isRunning
+        get() = animationState.isRunning
+
+    fun snapTo(newValue: Float) {
+        animationState = AnimationState(newValue)
+    }
+
+    suspend fun animateTo(
+        targetValue: Float,
+        animationSpec: AnimationSpec<Float>,
+        initialVelocity: Float = velocity,
+        lastFrameTimeNanos: Long = AnimationConstants.UnspecifiedTime,
+    ) {
+        animationState =
+            animationState.copy(lastFrameTimeNanos = lastFrameTimeNanos, velocity = initialVelocity)
+
+        animationState.animateTo(targetValue, animationSpec, sequentialAnimation = true)
     }
 }
