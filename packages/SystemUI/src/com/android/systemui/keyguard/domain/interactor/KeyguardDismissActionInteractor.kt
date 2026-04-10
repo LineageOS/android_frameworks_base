@@ -41,6 +41,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
@@ -107,12 +108,11 @@ constructor(
     /** Emits when the keyguard is dismissed behind the shade. */
     private val unlockedWhileShadeOpen: Flow<Unit> =
         if (SceneContainerFlag.isEnabled) {
-            sceneBackInteractor.backStack
-                .map { !it.contains(Scenes.Lockscreen) }
-                .distinctUntilChanged()
-                .map { lockscreenGoneFromBackStack ->
-                    lockscreenGoneFromBackStack &&
-                        shadeInteractor.get().isAnyExpanded.value &&
+            combine(sceneBackInteractor.backStack, shadeInteractor.get().isAnyExpanded) {
+                    backStack,
+                    shadeExpanded ->
+                    !backStack.contains(Scenes.Lockscreen) &&
+                        shadeExpanded &&
                         deviceUnlockedInteractor.get().isUnlocked
                 }
                 .filter { it }
