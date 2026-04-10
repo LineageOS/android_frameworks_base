@@ -95,6 +95,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -749,7 +750,11 @@ public class NotificationRuleManager {
                     mNotificationRules.getOrDefault(user, new ArrayList<>());
             Optional<NotificationRule> match = rulesForUser.stream().filter(
                     notificationRule -> ruleId == notificationRule.getId()).findFirst();
-            return match.get();
+            try {
+                return match.get();
+            } catch (NoSuchElementException e) {
+                return null;
+            }
         }
     }
 

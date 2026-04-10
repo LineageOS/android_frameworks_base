@@ -15,6 +15,8 @@
  */
 package com.android.server.notification;
 
+import static android.app.NotificationManager.IMPORTANCE_MAX;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.service.notification.SnoozeCriterion;
@@ -147,12 +149,16 @@ public final class NotificationRecordExtractorData {
                 || !Objects.equals(mSummarization, r.getSummarization());
     }
 
-    boolean hasBeenUnbundled(NotificationRecord r) {
-        return mChannel.isBundleChannel() && !r.getChannel().isBundleChannel();
+    boolean shouldRemoveAdjustmentAutogrouping(NotificationRecord r) {
+        return (mChannel.isBundleChannel() && !r.getChannel().isBundleChannel())
+                || (mImportance == IMPORTANCE_MAX
+                && r.getImportance() != IMPORTANCE_MAX);
     }
 
-    boolean hasBeenBundled(NotificationRecord r) {
-        return r.getChannel().isBundleChannel()
-                && !Objects.equals(mChannel.getId(), r.getChannel().getId());
+    boolean shouldAddAdjustmentAutogrouping(NotificationRecord r) {
+        return (r.getChannel().isBundleChannel()
+                && !Objects.equals(mChannel.getId(), r.getChannel().getId()))
+                || (r.getImportance() == IMPORTANCE_MAX
+                && mImportance != IMPORTANCE_MAX);
     }
 }

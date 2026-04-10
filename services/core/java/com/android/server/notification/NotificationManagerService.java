@@ -89,6 +89,7 @@ import static android.app.NotificationManager.Policy.SUPPRESSED_EFFECT_SCREEN_ON
 import static android.app.NotificationManager.Policy.SUPPRESSED_EFFECT_STATUS_BAR;
 import static android.app.NotificationManager.SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED;
 import static android.app.NotificationManager.zenModeFromInterruptionFilter;
+import static android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
 import static android.app.NotificationRule.RESERVED_ID_STATIC_BUNDLES;
 import static android.app.StatusBarManager.ACTION_KEYGUARD_PRIVATE_NOTIFICATIONS_CHANGED;
 import static android.app.StatusBarManager.EXTRA_KM_PRIVATE_NOTIFS_ALLOWED;
@@ -194,7 +195,6 @@ import static com.android.server.am.PendingIntentRecord.FLAG_ACTIVITY_SENDER;
 import static com.android.server.am.PendingIntentRecord.FLAG_BROADCAST_SENDER;
 import static com.android.server.am.PendingIntentRecord.FLAG_SERVICE_SENDER;
 import static com.android.server.bitmapoffload.BitmapOffload.BITMAP_SOURCE_NOTIFICATIONS;
-import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 import static com.android.server.notification.Flags.managedServicesConcurrentMultiuser;
 import static com.android.server.notification.NotificationManagerService.NotificationPostEvent.NOTIFICATION_POSTED_CACHED;
 import static com.android.server.policy.PhoneWindowManager.TOAST_WINDOW_ANIM_BUFFER;
@@ -2951,7 +2951,7 @@ public class NotificationManagerService extends SystemService {
         synchronized (mNotificationLock) {
             mNotificationList.add(r);
             mNotificationsByKey.put(r.getSbn().getKey(), r);
-            if (r.getSbn().isGroup()) {
+            if (r.getSbn().isGroup() && r.getNotification().isGroupSummary()) {
                 mSummaryByGroupKey.put(r.getGroupKey(), r);
             }
         }
@@ -7995,6 +7995,7 @@ public class NotificationManagerService extends SystemService {
             if (mNotificationRuleManager.addNotificationRule(userId, pos, rule)) {
                 handleSaveRulesFile();
                 mAssistants.notifyNotificationRuleAdded(userId, rule);
+                mGroupHelper.onNotificationRuleAdded(userId, rule);
                 return mNotificationRuleManager.getNotificationRule(userId, rule.getId());
             } else {
                 return null;
@@ -8011,9 +8012,24 @@ public class NotificationManagerService extends SystemService {
                 return null;
             }
 
+            NotificationRule existingRule = mNotificationRuleManager.getNotificationRule(
+                    userId, rule.getId());
+            if (existingRule == null) {
+                return null;
+            }
+            int originalAction = existingRule.getAction().getPrimaryAction();
             if (mNotificationRuleManager.updateNotificationRule(userId, rule)) {
                 handleSaveRulesFile();
                 mAssistants.notifyNotificationRuleModified(userId, rule);
+                if (originalAction == PRIMARY_ACTION_BUNDLE
+                        && rule.getAction().getPrimaryAction() != PRIMARY_ACTION_BUNDLE) {
+                    mGroupHelper.onNotificationRuleRemoved(userId, rule.getId());
+                }
+                if (originalAction != PRIMARY_ACTION_BUNDLE
+                        && rule.getAction().getPrimaryAction() == PRIMARY_ACTION_BUNDLE) {
+                    mGroupHelper.onNotificationRuleAdded(userId, rule);
+                }
+
                 return mNotificationRuleManager.getNotificationRule(userId, rule.getId());
             } else {
                 return null;
@@ -8032,6 +8048,7 @@ public class NotificationManagerService extends SystemService {
                 onNotificationRuleRemoved(userId, ruleId);
                 handleSaveRulesFile();
                 mAssistants.notifyNotificationRuleRemoved(userId, ruleId);
+                mGroupHelper.onNotificationRuleRemoved(userId, ruleId);
                 return true;
             } else {
                 return false;
@@ -11020,10 +11037,12 @@ public class NotificationManagerService extends SystemService {
                         mRankingHelper.sort(mNotificationList);
                         position = mRankingHelper.indexOf(mNotificationList, r);
 
-                        if (nmContextualDisplayLaunch() && before.hasBeenUnbundled(r)) {
+                        if (nmContextualDisplayLaunch()
+                                && before.shouldRemoveAdjustmentAutogrouping(r)) {
                             mGroupHelper.onNotificationUnbundled(r, true);
                         }
-                        if (nmContextualDisplayLaunch() && before.hasBeenBundled(r)) {
+                        if (nmContextualDisplayLaunch()
+                                && before.shouldAddAdjustmentAutogrouping(r)) {
                             mGroupHelper.onChannelUpdated(r);
                         }
                     }
@@ -11730,10 +11749,10 @@ public class NotificationManagerService extends SystemService {
                 }
                 NotificationRecordExtractorData before = extractorDataBefore.get(r.getKey());
 
-                if (nmContextualDisplayLaunch() && before.hasBeenUnbundled(r)) {
+                if (nmContextualDisplayLaunch() && before.shouldRemoveAdjustmentAutogrouping(r)) {
                     mGroupHelper.onNotificationUnbundled(r, true);
                 }
-                if (nmContextualDisplayLaunch() && before.hasBeenBundled(r)) {
+                if (nmContextualDisplayLaunch() && before.shouldAddAdjustmentAutogrouping(r)) {
                     mGroupHelper.onChannelUpdated(r);
                 }
 
