@@ -240,9 +240,17 @@ public class PinnerServiceTest {
         return pinnerService.getPinnerStats().stream().count();
     }
 
+    private void setDeviceConfigPinHttpEngine(boolean shouldPin) {
+        mFakeDeviceConfigInterface.setProperty(
+                "tethering_boot",
+                "pin_httpengine",
+                String.valueOf(shouldPin),
+                /*makeDefault=*/false);
+
+    }
     private void setDeviceConfigPinnedAnonSize(long size) {
         mFakeDeviceConfigInterface.setProperty(
-                DeviceConfig.NAMESPACE_RUNTIME_NATIVE,
+                DeviceConfig.NAMESPACE_RUNTIME_NATIVE_BOOT,
                 "pin_shared_anon_size",
                 String.valueOf(size),
                 /*makeDefault=*/false);
@@ -424,6 +432,25 @@ public class PinnerServiceTest {
         assertThat(pinnedAnonSizeBytes).isEqualTo(32768);
 
         unpinAll(pinnerService);
+    }
+
+    @Test
+    public void testHttpEnginePinning() throws Exception {
+        setDeviceConfigPinHttpEngine(true);
+        PinnerService pinnerService = new PinnerService(mContext, mInjector);
+        pinnerService.onStart();
+        waitForPinnerService(pinnerService);
+
+        List<PinnedFileStat> stats = pinnerService.getPinnerStats();
+        assertThat(stats.stream().anyMatch(s -> s.getFilename().equals(
+                "/apex/com.android.tethering/javalib/framework-connectivity.jar"))).isTrue();
+        assertThat(stats.stream().anyMatch(s -> s.getFilename().equals(
+                "/apex/com.android.tethering/lib64/libhttpengine.so"))).isTrue();
+        assertThat(stats.stream().anyMatch(s -> s.getFilename().equals(
+                "/apex/com.android.tethering/lib64/libcrypto_httpengine.so"))).isTrue();
+
+        unpinAll(pinnerService);
+        setDeviceConfigPinHttpEngine(false);
     }
 
     @Test
