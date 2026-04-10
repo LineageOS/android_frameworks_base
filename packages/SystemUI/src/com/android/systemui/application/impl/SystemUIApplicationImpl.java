@@ -48,6 +48,7 @@ import com.android.systemui.SystemUIInitializer;
 import com.android.systemui.application.ApplicationContextAvailableCallback;
 import com.android.systemui.application.ApplicationContextInitializer;
 import com.android.systemui.application.SystemUIApplication;
+import com.android.systemui.compose.ComposeDebugInitializer;
 import com.android.systemui.dagger.GlobalRootComponent;
 import com.android.systemui.dagger.SysUIComponent;
 import com.android.systemui.dump.DumpManager;
@@ -126,6 +127,9 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
         TimingsTraceLog log = new TimingsTraceLog("SystemUIBootTiming",
                 Trace.TRACE_TAG_APP);
         log.traceBegin("DependencyInjection");
+        // Initialize Compose debug context BEFORE anything else to ensure the policy is set before
+        // ComposeView is attached to a window.
+        ComposeDebugInitializer.INSTANCE.init();
         mInitializer = mContextAvailableCallback.onContextAvailable(this);
         mSysUIComponent = mInitializer.getSysUIComponent();
         mBootCompleteCache = mSysUIComponent.provideBootCacheImpl();
