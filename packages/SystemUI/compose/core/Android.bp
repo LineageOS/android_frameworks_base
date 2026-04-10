@@ -50,11 +50,4 @@ android_library {
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
     ],
     use_resource_processor: true,
-
-    // Compose has a non-trivial cost when statically linked and at runtime,
-    // and we  expect all clients to enable full optimization to minimize this.
-    required_downstream_optimization: {
-        enabled: true,
-        optimize: true,
-    },
 }
