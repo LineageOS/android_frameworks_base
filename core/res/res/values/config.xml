@@ -8083,4 +8083,9 @@
 
     <!-- Whether to explicitly disable the Video capability over IWLAN when Wi-Fi Calling is turned off. -->
     <bool name="config_disable_video_capability_when_wfc_off">false</bool>
+
+    <!-- Package name of the system app that implements the share cast sender code -->
+    <string translatable="false" name="config_shareCastPackage"></string>
+    <!-- meta-data label of the route id -->
+    <string translatable="false" name="config_shareCastRouteId"></string>
 </resources>

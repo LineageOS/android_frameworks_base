@@ -17,6 +17,7 @@
 package com.android.internal.app
 
 import android.content.Context
+import android.content.res.Resources
 import android.media.MediaRouter
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -30,8 +31,8 @@ import android.widget.ListView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
-import com.android.internal.app.MediaRouteChooserContentManager.SHARE_CAST_ROUTE_NAME
 import com.android.internal.R
+import com.android.internal.app.MediaRouteChooserContentManager.SHARE_CAST_ROUTE_NAME
 import com.android.media.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -189,8 +190,13 @@ class MediaRouteChooserContentManagerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
-    fun onAttachedToWindow_shareCastFlagIsEnabled_shareCastButtonVisible() {
-        val contentManager = setupContentManager(includeShareCastRoute = true)
+    fun onAttachedToWindow_shareCastFlagIsEnabledRouteIdMatchConfig_shareCastButtonVisible() {
+        val contentManager =
+            setupContentManager(
+                fallbackToNameMatch = false,
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+            )
         val containerView = inflateMediaRouteChooserDialog()
         contentManager.bindViews(containerView)
 
@@ -203,9 +209,14 @@ class MediaRouteChooserContentManagerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
-    fun onAttachedToWindow_shareCastFlagIsDisabled_shareCastButtonNotVisible() {
-        val contentManager = setupContentManager(includeShareCastRoute = true)
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    fun onAttachedToWindow_shareCastFlagIsEnabledFallbackToRouteNameMatch_shareCastButtonVisible() {
+        val contentManager =
+            setupContentManager(
+                fallbackToNameMatch = true,
+                shareCastRouteIdCorrectFormat = false,
+                shareCastConfigReady = false,
+            )
         val containerView = inflateMediaRouteChooserDialog()
         contentManager.bindViews(containerView)
 
@@ -214,13 +225,18 @@ class MediaRouteChooserContentManagerTest {
         val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
         assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
         val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
-        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+        assertThat(shareCast.visibility).isEqualTo(View.VISIBLE)
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
-    fun onAttachedToWindow_shareCastFlagIsEnabledButShareCastRouteNotIncluded_shareCastButtonNotVisible() {
-        val contentManager = setupContentManager(includeShareCastRoute = false)
+    fun onAttachedToWindow_shareCastFlagIsEnabledRouteIdAndNameNotMatch_shareCastButtonNotVisible() {
+        val contentManager =
+            setupContentManager(
+                fallbackToNameMatch = false,
+                shareCastRouteIdCorrectFormat = false,
+                shareCastConfigReady = false,
+            )
         val containerView = inflateMediaRouteChooserDialog()
         contentManager.bindViews(containerView)
 
@@ -232,15 +248,48 @@ class MediaRouteChooserContentManagerTest {
         assertThat(shareCast.visibility).isEqualTo(View.GONE)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    fun onAttachedToWindow_shareCastFlagIsEnabledButShareCastRouteNotIncluded_shareCastButtonNotVisible() {
+        val contentManager = setupContentManager(fallbackToNameMatch = false)
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(1)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    fun onAttachedToWindow_shareCastFlagIsDisabled_shareCastButtonNotVisible() {
+        val contentManager = setupContentManager(fallbackToNameMatch = true)
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+    }
+
     private fun inflateMediaRouteChooserDialog(): View {
         return LayoutInflater.from(context)
             .inflate(R.layout.media_route_chooser_dialog, null, false)
     }
 
     private fun setupContentManager(
-        includeShareCastRoute: Boolean = false
+        fallbackToNameMatch: Boolean = false,
+        shareCastRouteIdCorrectFormat: Boolean = false,
+        shareCastConfigReady: Boolean = false,
     ): MediaRouteChooserContentManager {
-        val routeName = if (includeShareCastRoute) SHARE_CAST_ROUTE_NAME else TEST_ROUTE_NAME
+        val routeId = if (shareCastRouteIdCorrectFormat) SHARE_CAST_ROUTE_ID else INCORRECT_ROUTE_ID
+        val routeName = if (fallbackToNameMatch) SHARE_CAST_ROUTE_NAME else TEST_ROUTE_NAME
         val delegate: MediaRouteChooserContentManager.Delegate = mock()
         val layoutInflater = LayoutInflater.from(context)
         val route: MediaRouter.RouteInfo =
@@ -249,11 +298,19 @@ class MediaRouteChooserContentManagerTest {
                 on { isEnabled } doReturn true
                 on { matchesTypes(anyInt()) } doReturn true
                 on { getName() } doReturn routeName
+                on { getRouteId() } doReturn routeId
             }
         val mediaRouter: MediaRouter =
             mock<MediaRouter> {
                 on { getRouteCount() } doReturn 1
                 on { getRouteAt(anyInt()) } doReturn route
+            }
+        val resources: Resources =
+            mock<Resources> {
+                on { getString(R.string.config_shareCastPackage) } doReturn
+                    if (shareCastConfigReady) SHARE_CAST_PACKAGE_NAME else ""
+                on { getString(R.string.config_shareCastRouteId) } doReturn
+                    if (shareCastConfigReady) SHARE_CAST_ID else ""
             }
         val mockContext: Context =
             mock<Context> {
@@ -261,6 +318,7 @@ class MediaRouteChooserContentManagerTest {
                     Context.MEDIA_ROUTER_SERVICE
                 on { getSystemService(MediaRouter::class.java) } doReturn mediaRouter
                 on { getSystemService(Context.LAYOUT_INFLATER_SERVICE) } doReturn layoutInflater
+                on { getResources() } doReturn resources
             }
         val contentManager = MediaRouteChooserContentManager(mockContext, delegate)
         return contentManager
@@ -268,5 +326,9 @@ class MediaRouteChooserContentManagerTest {
 
     private companion object {
         const val TEST_ROUTE_NAME = "Test Route"
+        const val SHARE_CAST_ID = "Share-Cast-Fake-Route-Id"
+        const val SHARE_CAST_PACKAGE_NAME = "com.google.gms"
+        const val SHARE_CAST_ROUTE_ID = SHARE_CAST_PACKAGE_NAME + ":" + SHARE_CAST_ID
+        const val INCORRECT_ROUTE_ID = ":" + SHARE_CAST_ROUTE_ID
     }
 }

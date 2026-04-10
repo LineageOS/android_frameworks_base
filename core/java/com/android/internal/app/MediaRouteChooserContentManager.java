@@ -271,8 +271,22 @@ public class MediaRouteChooserContentManager {
     }
 
     private boolean isShareCastRoute(MediaRouter.RouteInfo route) {
-        // TODO: b/483791636 - MediaRouter.RouteInfo ID is not accessible, so the Name is used now.
-        return TextUtils.equals(route.getName(), SHARE_CAST_ROUTE_NAME);
+        String routeInfoId = route.getRouteId();
+        String shareCastPackage =
+                mContext.getResources().getString(R.string.config_shareCastPackage);
+        String shareCastId = mContext.getResources().getString(R.string.config_shareCastRouteId);
+        if (TextUtils.isEmpty(routeInfoId)
+                || TextUtils.isEmpty(shareCastPackage)
+                || TextUtils.isEmpty(shareCastId)) {
+            // Fallback to use the route name to identify the Share Cast route.
+            // TODO: b/500481828 - Clean up this fallback once the config_shareCastPackage and
+            // config_shareCastRouteId are ready to be used.
+            return TextUtils.equals(route.getName(), SHARE_CAST_ROUTE_NAME);
+        }
+
+        // Check if the route info ID contains the Share Cast package and Share Cast ID.
+        return routeInfoId.startsWith(shareCastPackage)
+                && routeInfoId.indexOf(shareCastId, shareCastPackage.length()) >= 0;
     }
 
     private static final class RouteComparator implements Comparator<MediaRouter.RouteInfo> {
