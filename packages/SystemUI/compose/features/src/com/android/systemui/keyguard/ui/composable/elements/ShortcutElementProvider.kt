@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Expandable
 import com.android.compose.animation.rememberExpandableController
+import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.theme.LocalAndroidColorScheme
@@ -83,6 +84,7 @@ import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombin
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Region
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Shortcuts
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
@@ -126,17 +128,19 @@ constructor(
 
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
-            KeyguardShortcut(
-                viewModel = if (isStart) viewModel.startButton else viewModel.endButton,
-                alphaFlow = viewModel.transitionAlpha,
-                messageDisplayer = { indicationController.showTransientIndication(it) },
-            )
+            with(contentScope) {
+                KeyguardShortcut(
+                    viewModel = if (isStart) viewModel.startButton else viewModel.endButton,
+                    alphaFlow = viewModel.transitionAlpha,
+                    messageDisplayer = { indicationController.showTransientIndication(it) },
+                )
+            }
         }
     }
 
     // TODO b/450929769 convert flows here to hydratedState
     @Composable
-    private fun KeyguardShortcut(
+    private fun ContentScope.KeyguardShortcut(
         viewModel: Flow<KeyguardQuickAffordanceViewModel>,
         alphaFlow: Flow<Float>,
         messageDisplayer: (Int) -> Unit,
@@ -230,7 +234,7 @@ constructor(
                             alpha = if (quickAffordanceViewModel.isDimmed) DIM_ALPHA else alpha,
                             translationX = xAnimation.value.x,
                         )
-                        .drawBlurBehind(quickAffordanceViewModel, alpha)
+                        .drawBlurBehind(quickAffordanceViewModel, Region.Lower.currentAlpha())
                         .shortcutBackground(quickAffordanceViewModel)
                         .clickableShortcut(
                             expandable,
@@ -287,9 +291,9 @@ constructor(
     @Composable
     private fun Modifier.drawBlurBehind(
         viewModel: KeyguardQuickAffordanceViewModel,
-        alpha: Float,
+        alpha: Float?,
     ): Modifier {
-        if (enableLockscreenBlur()) {
+        if (enableLockscreenBlur() && alpha != null) {
             val viewRootImpl = LocalView.current.viewRootImpl
             val drawable = remember {
                 viewRootImpl.createBackgroundBlurDrawable().apply { setBlurRadius(0) }
