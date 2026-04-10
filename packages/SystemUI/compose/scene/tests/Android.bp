@@ -37,6 +37,7 @@ android_test {
         "PlatformComposeSceneTransitionLayout",
         "PlatformComposeSceneTransitionLayoutTestsUtils",
         "PlatformMotionTestingCompose",
+        "PlatformTestingCompose",
         "androidx.test.runner",
         "androidx.test.ext.junit",
         "platform-parametric-runner-lib",
