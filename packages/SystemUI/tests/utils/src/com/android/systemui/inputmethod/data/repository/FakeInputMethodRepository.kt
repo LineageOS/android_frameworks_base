@@ -57,15 +57,14 @@ class FakeInputMethodRepository : InputMethodRepository {
 
     override suspend fun enabledInputMethods(
         user: UserHandle,
-        fetchSubtypes: Boolean
+        fetchSubtypes: Boolean,
     ): Flow<InputMethodModel> {
         return usersToEnabledInputMethods[user.identifier] ?: flowOf()
     }
 
     override suspend fun selectedInputMethodSubtypes(
-        user: UserHandle,
+        user: UserHandle
     ): List<InputMethodModel.Subtype> = selectedInputMethodSubtypes
-
 
     override fun selectedInputMethodSubtype(user: UserHandle): Flow<InputMethodModel.Subtype?> {
         return selectedSubtypeId.map { id: Int? ->
