@@ -1276,14 +1276,10 @@ public class ActivityManager {
 
     /** @hide Should this process state be considered jank perceptible? */
     public static final boolean isProcStateJankPerceptible(@ProcessState int procState) {
-        if (Flags.jankPerceptibleNarrow() && !Flags.jankPerceptibleNarrowHoldback()) {
-            return procState == PROCESS_STATE_PERSISTENT_UI
-                || procState == PROCESS_STATE_TOP
-                || procState == PROCESS_STATE_IMPORTANT_FOREGROUND
-                || procState == PROCESS_STATE_TOP_SLEEPING;
-        } else {
-            return !isProcStateCached(procState);
-        }
+        return procState == PROCESS_STATE_PERSISTENT_UI
+            || procState == PROCESS_STATE_TOP
+            || procState == PROCESS_STATE_IMPORTANT_FOREGROUND
+            || procState == PROCESS_STATE_TOP_SLEEPING;
     }
 
     /** @hide requestType for assist context: only basic information. */

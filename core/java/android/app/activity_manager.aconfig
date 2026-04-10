@@ -72,20 +72,6 @@ flag {
 }
 
 flag {
-    name: "jank_perceptible_narrow"
-    namespace: "system_performance"
-    description: "Narrow the scope of Jank Perceptible"
-    bug: "304837972"
-}
-
-flag {
-    name: "jank_perceptible_narrow_holdback"
-    namespace: "system_performance"
-    description: "Holdback study for jank_perceptible_narrow"
-    bug: "304837972"
-}
-
-flag {
      namespace: "serviceability"
      name: "get_free_memory_v2"
      is_exported: true
