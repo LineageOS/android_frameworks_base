@@ -69,12 +69,6 @@ import java.util.stream.Collectors;
 public final class MediaRouter2Manager {
     private static final String TAG = "MR2Manager";
     private static final Object sLock = new Object();
-    /**
-     * The request ID for requests not asked by this instance.
-     * Shouldn't be used for a valid request.
-     * @hide
-     */
-    public static final int REQUEST_ID_NONE = 0;
     /** @hide */
     @VisibleForTesting
     public static final int TRANSFER_TIMEOUT_MS = 30_000;
