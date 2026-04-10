@@ -24,9 +24,10 @@
               android:paddingStart="32dp"
               android:paddingEnd="32dp"
               android:paddingTop="6dp"
-              android:paddingBottom="6dp"
-              android:clickable="false"
-              android:focusable="false"
+              android:clickable="true"
+              android:focusable="true"
+              android:focusableInTouchMode="false"
+              android:background="?android:attr/selectableItemBackground"
               android:importantForAccessibility="yes">
 
     <ImageView
