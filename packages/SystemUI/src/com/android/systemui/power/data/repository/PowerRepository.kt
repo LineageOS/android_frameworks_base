@@ -244,7 +244,7 @@ constructor(
         powerButtonLaunchGestureTriggered: Boolean,
         asleepOrWakingFromPreviouslyEnteredDevice: Boolean,
     ) {
-        if (Flags.wakefulnessEventsSharedFlow()) {
+        if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
             _wakefulnessEvents.tryEmit(
                 WakefulnessModel(
                     rawState,
