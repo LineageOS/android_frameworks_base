@@ -19,7 +19,6 @@ package com.android.systemui.qs.panels.ui.compose.toolbar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,7 +77,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Toolbar(
     viewModel: ToolbarViewModel,
@@ -136,7 +134,6 @@ fun Toolbar(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.StandardToolbarLayout(
     animatedContentScope: AnimatedContentScope,
@@ -183,7 +180,6 @@ private fun SharedTransitionScope.StandardToolbarLayout(
     }
 }
 
-/** A button with an icon. */
 @Composable
 private fun IconButton(
     model: FooterActionsButtonViewModel?,

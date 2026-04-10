@@ -90,7 +90,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -488,7 +487,7 @@ private fun EditTabsPager(
 }
 
 @Composable
-private fun ColumnScope.EditTab(
+private fun EditTab(
     allTiles: List<EditTileViewModel>,
     listState: EditTileListState,
     innerPadding: PaddingValues,
@@ -499,8 +498,7 @@ private fun ColumnScope.EditTab(
     AutoScrollGrid(listState, scrollState, innerPadding)
 
     LaunchedEffect(listState.dragType) {
-        // Only scroll to the top when adding a new tile, not when reordering existing
-        // ones
+        // Only scroll to the top when adding a new tile, not when reordering existing ones.
         if (listState.dragInProgress && listState.dragType == DragType.Add) {
             scrollState.animateScrollTo(0)
         }
@@ -514,8 +512,8 @@ private fun ColumnScope.EditTab(
         onEditAction = onEditAction,
     )
 
-    // Only show available tiles when a drag or placement isn't in progress, OR the
-    // drag is within the current tiles grid
+    // Only show available tiles when a drag or placement isn't in progress, OR the drag is within
+    // the current tiles grid.
     AnimatedAvailableTilesGrid(
         allTiles = allTiles,
         listState = listState,
@@ -1150,9 +1148,9 @@ private fun LazyGridItemScope.TileGridCell(
         }
 
     // TODO(b/412357793) Remove this workaround when animateItem is fixed for RTL grids
-    // Don't apply the placementSpec to the selected tile as it interferes with
-    // the resizing animation. The selection can't change positions without selecting a
-    // different tile, so this isn't needed regardless.
+    // Don't apply the placementSpec to the selected tile as it interferes with the resizing
+    // animation. The selection can't change positions without selecting a different tile, so this
+    // isn't needed regardless.
     val placementSpec = TilePlacementSpec.takeIf { resizingState.isIdle }
     val removeTile = {
         selectionState.unSelect()
@@ -1257,7 +1255,6 @@ private fun LazyGridItemScope.TileGridCell(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryHeader(category: TileCategory, modifier: Modifier = Modifier) {
     Row(
@@ -1313,11 +1310,11 @@ private fun AvailableTileGridCell(
                     if (stateDescription != null) {
                         this.stateDescription = stateDescription
                     } else {
-                        // This is needed due to b/418803616. When a clickable element that
-                        // doesn't have semantics is slightly out of bounds of a scrollable
-                        // container, it will be found by talkback. Because the text is off screen,
-                        // it will say "Unlabelled". Instead, give it a role (that is also
-                        // meaningful when on screen), and it will be skipped when not visible.
+                        // This is needed due to b/418803616. When a clickable element that doesn't
+                        // have semantics is slightly out of bounds of a scrollable container, it
+                        // will be found by talkback. Because the text is off screen, it will say
+                        // "Unlabelled". Instead, give it a role (that is also meaningful when on
+                        // screen), and it will be skipped when not visible.
                         this.role = Role.Button
                     }
                 }
