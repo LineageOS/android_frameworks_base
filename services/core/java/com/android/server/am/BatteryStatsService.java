@@ -651,10 +651,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
         @Override
         public int getOwnerUid(int uid) {
-            if (Process.isSdkSandboxUid(uid)) {
-                return Process.getAppUidForSdkSandboxUid(uid);
-            }
-            return mPowerStatsUidResolver.mapUid(uid);
+            return mPowerStatsUidResolver.getOwnerUid(uid);
         }
     }
 
