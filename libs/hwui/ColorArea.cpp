@@ -17,13 +17,10 @@
 #include "ColorArea.h"
 
 #include <SkAndroidFrameworkUtils.h>
-#include <com_android_graphics_hwui_flags.h>
 
 #include "CanvasTransform.h"
 #include "utils/Color.h"
 #include "utils/MathUtils.h"
-
-namespace hwui_flags = com::android::graphics::hwui::flags;
 
 namespace android::uirenderer {
 
@@ -50,10 +47,6 @@ void ColorArea::addArea(uint64_t area, const SkPaint& paint) {
     if (CC_UNLIKELY(paint.nothingToDraw())) return;
 
     if (paint.getShader()) {
-        if (!hwui_flags::edt_gradient_detection()) {
-            return;
-        }
-
         GradientLightness result = GradientLightness::Unknown;
         SkAndroidFrameworkUtils::LinearGradientInfo info;
         std::array<SkColor4f, 10> _colorStorage;
