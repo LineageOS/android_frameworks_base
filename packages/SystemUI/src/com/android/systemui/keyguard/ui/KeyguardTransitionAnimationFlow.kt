@@ -17,6 +17,7 @@ package com.android.systemui.keyguard.ui
 
 import android.view.animation.Interpolator
 import com.android.app.animation.Interpolators.LINEAR
+import com.android.systemui.Flags.stlRemoveCanceledTransitionFiltration
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.domain.interactor.scenetransition.LockscreenSceneTransitionInteractor
@@ -204,6 +205,7 @@ constructor(
                 .transition(edge)
                 .mapNotNull { step ->
                     if (
+                        !stlRemoveCanceledTransitionFiltration() &&
                         step.ownerName.startsWith(
                             LockscreenSceneTransitionInteractor::class.java.simpleName
                         ) && step.transitionState == CANCELED
