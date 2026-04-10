@@ -816,6 +816,7 @@ public class JobParameters implements Parcelable {
     public static class JobCleanupCallback implements Runnable {
         private final IJobCallback mCallback;
         private final int mJobId;
+        private final boolean mNonBlockingAbandonedJobs;
         private boolean mIsCleanerEnabled;
 
         public JobCleanupCallback(
@@ -824,6 +825,7 @@ public class JobParameters implements Parcelable {
             mCallback = callback;
             mJobId = jobId;
             mIsCleanerEnabled = false;
+            mNonBlockingAbandonedJobs = android.app.job.Flags.nonBlockingAbandonedJobs();
         }
 
         /**
@@ -860,7 +862,11 @@ public class JobParameters implements Parcelable {
                 return;
             }
             try {
-                mCallback.handleAbandonedJob(mJobId);
+                if (mNonBlockingAbandonedJobs) {
+                    mCallback.handleAbandonedJobAsync(mJobId);
+                } else {
+                    mCallback.handleAbandonedJob(mJobId);
+                }
             } catch (Exception e) {
                 Log.wtf(TAG, "Could not destroy running job", e);
             }

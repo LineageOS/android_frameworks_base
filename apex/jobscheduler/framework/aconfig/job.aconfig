@@ -56,6 +56,16 @@ flag {
     bug: "430347691"
 }
 
+flag {
+    name: "non_blocking_abandoned_jobs"
+    namespace: "backstage_power"
+    description: "Use non-blocking binder calls to handle abandoned jobs to prevent FinalizerDaemon timeouts."
+    bug: "489499813"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
 # Removed exported flags below this line.
 # ###############################
 # These are exported flags that:

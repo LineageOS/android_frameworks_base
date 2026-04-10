@@ -21,13 +21,22 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSess
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import android.app.job.IJobCallback;
 import android.app.job.JobParameters;
 import android.net.Uri;
 import android.os.Parcel;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import libcore.junit.util.compat.CoreCompatChangeRule;
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
@@ -48,7 +57,12 @@ public class JobParametersTest {
     private static final String TEST_NAMESPACE = "TEST_NAMESPACE";
     private static final String TEST_DEBUG_STOP_REASON = "TEST_DEBUG_STOP_REASON";
     @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule
     public TestRule compatChangeRule = new CoreCompatChangeRule();
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private MockitoSession mMockingSession;
     @Mock private Parcel mMockParcel;
@@ -58,13 +72,6 @@ public class JobParametersTest {
     public void setUp() throws Exception {
         mMockingSession =
                 mockitoSession().initMocks(this).strictness(Strictness.LENIENT).startMocking();
-    }
-
-    @After
-    public void tearDown() {
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
-        }
 
         when(mMockParcel.readInt())
                 .thenReturn(TEST_JOB_ID_1) // Job ID
@@ -79,11 +86,19 @@ public class JobParametersTest {
         when(mMockParcel.readPersistableBundle()).thenReturn(null);
         when(mMockParcel.readBundle()).thenReturn(null);
         when(mMockParcel.readStrongBinder()).thenReturn(mMockJobCallbackStub);
+        when(mMockJobCallbackStub.queryLocalInterface(any())).thenReturn(mMockJobCallbackStub);
         when(mMockParcel.readBoolean())
                 .thenReturn(false) // expedited
                 .thenReturn(false); // user initiated
         when(mMockParcel.createTypedArray(any())).thenReturn(new Uri[0]);
         when(mMockParcel.createStringArray()).thenReturn(new String[0]);
+    }
+
+    @After
+    public void tearDown() {
+        if (mMockingSession != null) {
+            mMockingSession.finishMocking();
+        }
     }
 
     /**
@@ -174,4 +189,97 @@ public class JobParametersTest {
         assertThat(jobParameters.getJobCleanupCallback()).isNull();
     }
 
+    /**
+     * Tests that the cleaner callback uses the non-blocking {@code handleAbandonedJobAsync}
+     * binder call when the {@code non_blocking_abandoned_jobs} flag is enabled.
+     * <p>
+     * Note: {@code throws Exception} is declared to satisfy the compiler for Mockito
+     * verifications of AIDL methods.
+     */
+    @Test
+    @EnableFlags(android.app.job.Flags.FLAG_NON_BLOCKING_ABANDONED_JOBS)
+    public void testCleanerWithLeakedJob_FlagEnabled_CallsAsync() throws Exception {
+        JobParameters.JobCleanupCallback callback = enableAndGetCleanupCallback();
+
+        callback.run();
+
+        verify(mMockJobCallbackStub).handleAbandonedJobAsync(TEST_JOB_ID_1);
+        verify(mMockJobCallbackStub, never()).handleAbandonedJob(TEST_JOB_ID_1);
+    }
+
+    /**
+     * Tests that the cleaner callback uses the blocking {@code handleAbandonedJob}
+     * binder call when the {@code non_blocking_abandoned_jobs} flag is disabled.
+     * <p>
+     * Note: {@code throws Exception} is declared to satisfy the compiler for Mockito
+     * verifications of AIDL methods.
+     */
+    @Test
+    @DisableFlags(android.app.job.Flags.FLAG_NON_BLOCKING_ABANDONED_JOBS)
+    public void testCleanerWithLeakedJob_FlagDisabled_CallsSync() throws Exception {
+        JobParameters.JobCleanupCallback callback = enableAndGetCleanupCallback();
+
+        callback.run();
+
+        verify(mMockJobCallbackStub).handleAbandonedJob(TEST_JOB_ID_1);
+        verify(mMockJobCallbackStub, never()).handleAbandonedJobAsync(TEST_JOB_ID_1);
+    }
+
+    /**
+     * Tests that the cleaner callback handles exceptions and does not propagate them
+     * when the {@code non_blocking_abandoned_jobs} flag is enabled.
+     * <p>
+     * Note: {@code throws Exception} is declared to satisfy the compiler for Mockito
+     * verifications of AIDL methods. We also use {@code doThrow} to simulate binder failure.
+     */
+    @Test
+    @EnableFlags(android.app.job.Flags.FLAG_NON_BLOCKING_ABANDONED_JOBS)
+    public void testCleanerWithLeakedJob_Async_HandlesException() throws Exception {
+        JobParameters.JobCleanupCallback callback = enableAndGetCleanupCallback();
+
+        doThrow(new RuntimeException("Simulated failure"))
+                .when(mMockJobCallbackStub).handleAbandonedJobAsync(TEST_JOB_ID_1);
+
+        try {
+            callback.run();
+        } catch (Exception e) {
+            assertWithMessage("Callback should have handled and not propagated the exception")
+                    .fail();
+        }
+    }
+
+    /**
+     * Tests that the cleaner callback handles exceptions and does not propagate them
+     * when the {@code non_blocking_abandoned_jobs} flag is disabled.
+     * <p>
+     * Note: {@code throws Exception} is declared to satisfy the compiler for Mockito
+     * verifications of AIDL methods. We also use {@code doThrow} to simulate binder failure.
+     */
+    @Test
+    @DisableFlags(android.app.job.Flags.FLAG_NON_BLOCKING_ABANDONED_JOBS)
+    public void testCleanerWithLeakedJob_Sync_HandlesException() throws Exception {
+        JobParameters.JobCleanupCallback callback = enableAndGetCleanupCallback();
+
+        doThrow(new RuntimeException("Simulated failure"))
+                .when(mMockJobCallbackStub).handleAbandonedJob(TEST_JOB_ID_1);
+
+        try {
+            callback.run();
+        } catch (Exception e) {
+            assertWithMessage("Callback should have handled and not propagated the exception")
+                    .fail();
+        }
+    }
+
+    /**
+     * Helper method to create JobParameters from a mocked parcel, enable the cleaner,
+     * and retrieve the cleanup callback.
+     */
+    private JobParameters.JobCleanupCallback enableAndGetCleanupCallback() {
+        JobParameters jobParameters = JobParameters.CREATOR.createFromParcel(mMockParcel);
+        jobParameters.enableCleaner();
+        JobParameters.JobCleanupCallback callback = jobParameters.getJobCleanupCallback();
+        assertThat(callback).isNotNull();
+        return callback;
+    }
 }
