@@ -59,9 +59,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers
+import org.mockito.Mockito.spy
 import org.mockito.MockitoSession
+import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -99,7 +104,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private var wifiToggleSwitch: CompoundButton? = null
     private var wifiToggleSummary: TextView? = null
     private var connectedWifi: LinearLayout? = null
-    private var wifiList: RecyclerView? = null
+    private lateinit var wifiList: RecyclerView
     private var seeAll: LinearLayout? = null
     private var wifiScanNotify: LinearLayout? = null
     private var airplaneModeSummaryText: TextView? = null
@@ -107,6 +112,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private var sharedWifiButton: View? = null
     private var addNetworkButton: View? = null
     private lateinit var contentView: View
+    private lateinit var emptyContentDescription: String
 
     @Before
     fun setUp() {
@@ -143,6 +149,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 .startMocking()
         whenever(WifiEnterpriseRestrictionUtils.isChangeWifiStateAllowed(mContext)).thenReturn(true)
         createView()
+        emptyContentDescription = context.getString(R.string.quick_settings_wifi_detail_empty_text)
     }
 
     private fun createView() {
@@ -205,7 +212,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         assertThat(internetDetailsContentManager.isProgressBarAnimating).isFalse()
         assertThat(wifiToggle!!.visibility).isEqualTo(View.GONE)
         assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
-        assertThat(wifiList!!.visibility).isEqualTo(View.GONE)
+        assertThat(wifiList.visibility).isEqualTo(View.GONE)
         assertThat(seeAll!!.visibility).isEqualTo(View.GONE)
     }
 
@@ -475,7 +482,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
             // Show a blank block to fix the details content height even if there is no WiFi list
-            assertThat(wifiList!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(3)
             assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
@@ -496,7 +503,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
             // Show a blank block to fix the details content height even if there is no WiFi list
-            assertThat(wifiList!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(3)
             assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
@@ -516,7 +523,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.VISIBLE)
             // Show a blank block to fix the details content height even if there is no WiFi list
-            assertThat(wifiList!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(2)
             assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
@@ -538,7 +545,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
-            assertThat(wifiList!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(3)
             assertThat(seeAll!!.visibility).isEqualTo(View.VISIBLE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
@@ -559,7 +566,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(wifiList!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(2)
             assertThat(seeAll!!.visibility).isEqualTo(View.VISIBLE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
@@ -582,7 +589,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiToggle!!.visibility).isEqualTo(View.VISIBLE)
             // Hide Wi-Fi networks and See all
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
-            assertThat(wifiList!!.visibility).isEqualTo(View.GONE)
+            assertThat(wifiList.visibility).isEqualTo(View.GONE)
             assertThat(seeAll!!.visibility).isEqualTo(View.GONE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
@@ -603,7 +610,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiToggle!!.visibility).isEqualTo(View.VISIBLE)
             // Hide Wi-Fi networks and See all
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
-            assertThat(wifiList!!.visibility).isEqualTo(View.GONE)
+            assertThat(wifiList.visibility).isEqualTo(View.GONE)
             assertThat(seeAll!!.visibility).isEqualTo(View.GONE)
             addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
@@ -1099,7 +1106,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             expect.that(connectedWifi!!.visibility).isEqualTo(View.GONE)
-            expect.that(wifiList!!.visibility).isEqualTo(View.GONE)
+            expect.that(wifiList.visibility).isEqualTo(View.GONE)
             expect.that(seeAll!!.visibility).isEqualTo(View.GONE)
         }
     }
@@ -1120,6 +1127,74 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             ViewCompat.onInitializeAccessibilityNodeInfo(button, addNetworkNodeInfo)
             assertThat(addNetworkNodeInfo.className).isEqualTo(Button::class.java.name)
         }
+    }
+
+    @Test
+    fun updateContent_wifiListIsEmpty_setWifiListContentDescription() {
+        // The precondition WiFi ON is already in setUp()
+        internetAdapter.stub { on { itemCount } doReturn 0 }
+        internetDetailsContentManager.updateContent(false)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            assertThat(wifiList.contentDescription).isEqualTo(emptyContentDescription)
+        }
+    }
+
+    @Test
+    fun updateContent_wifiListIsNotEmpty_clearWifiListContentDescription() {
+        // The precondition WiFi ON is already in setUp()
+        internetAdapter.stub { on { itemCount } doReturn 1 }
+        internetDetailsContentManager.updateContent(false)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            assertThat(wifiList.contentDescription).isNull()
+        }
+    }
+
+    @Test
+    fun updateWifiContentDescription_countZero_setsDescriptionAndDelegate() {
+        InternetDetailsContentManager.updateWifiContentDescription(wifiList, 1)
+        assertThat(wifiList.contentDescription).isNull()
+
+        InternetDetailsContentManager.updateWifiContentDescription(wifiList, 0)
+
+        assertThat(wifiList.contentDescription).isEqualTo(emptyContentDescription)
+    }
+
+    @Test
+    fun updateWifiContentDescription_countPositive_clearsDescriptionAndDelegate() {
+        InternetDetailsContentManager.updateWifiContentDescription(wifiList, 0)
+        assertThat(wifiList.contentDescription).isEqualTo(emptyContentDescription)
+
+        InternetDetailsContentManager.updateWifiContentDescription(wifiList, 1)
+
+        assertThat(wifiList.contentDescription).isNull()
+    }
+
+    @Test
+    fun updateWifiContentDescription_sameContentDescription_doesNotReassign() {
+        val spyWifiList: RecyclerView = spy(wifiList)
+        spyWifiList.stub { on { contentDescription } doReturn emptyContentDescription }
+
+        InternetDetailsContentManager.updateWifiContentDescription(spyWifiList, 0)
+
+        verify(spyWifiList, never()).contentDescription = any()
+    }
+
+    @Test
+    fun updateWifiContentDescription_sameNullContentDescription_doesNotReassign() {
+        val spyWifiList: RecyclerView = spy(wifiList)
+        spyWifiList.stub { on { contentDescription } doReturn null }
+
+        InternetDetailsContentManager.updateWifiContentDescription(spyWifiList, 1)
+
+        verify(spyWifiList, never()).contentDescription = any()
     }
 
     companion object {

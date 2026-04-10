@@ -1081,6 +1081,7 @@ constructor(
             seeAllLayout.visibility = if (hasMoreWifiEntries) View.VISIBLE else View.INVISIBLE
         }
         wifiRecyclerView.invalidateItemDecorations()
+        updateWifiContentDescription(wifiRecyclerView, adapter.itemCount)
 
         // Here using `View.setBackgroundResource` instead of setting the background directly. This
         // is a deliberate choice to avoid issues where a shared Drawable's state can cause
@@ -1379,5 +1380,27 @@ constructor(
         const val CAN_CONFIG_MOBILE_DATA = "can_config_mobile_data"
         const val CAN_CONFIG_WIFI = "can_config_wifi"
         const val IS_IN_DIALOG = "is_in_dialog"
+
+        /**
+         * Updates the content description of the RecyclerView based on the Wi-Fi count.
+         *
+         * @param recyclerView The RecyclerView whose content description will be updated.
+         * @param wifiCount The number of Wi-Fi items; 0 indicates an empty state.
+         */
+        @JvmStatic
+        fun updateWifiContentDescription(recyclerView: RecyclerView, wifiCount: Int) {
+            val newDesc =
+                if (wifiCount == 0) {
+                    recyclerView.context.getString(R.string.quick_settings_wifi_detail_empty_text)
+                } else {
+                    null
+                }
+
+            // Only assign if the description has actually changed to avoid redundant
+            // accessibility events, which could interrupt or restart TalkBack announcements.
+            if (recyclerView.contentDescription != newDesc) {
+                recyclerView.contentDescription = newDesc
+            }
+        }
     }
 }

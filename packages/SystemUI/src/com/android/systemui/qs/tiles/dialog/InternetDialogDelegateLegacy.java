@@ -791,6 +791,8 @@ public class InternetDialogDelegateLegacy implements
             mWifiRecyclerView.setMinimumHeight(wifiListMinHeight);
         }
         mWifiRecyclerView.setVisibility(View.VISIBLE);
+        InternetDetailsContentManager
+                .updateWifiContentDescription(mWifiRecyclerView, mAdapter.getItemCount());
         mSeeAllLayout.setVisibility(mHasMoreWifiEntries ? View.VISIBLE : View.INVISIBLE);
     }
 
