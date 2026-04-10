@@ -23,17 +23,14 @@ import com.android.systemui.notifications.content.ui.viewmodel.NotificationConte
 /** Interface providing a composable notification. */
 public interface NotificationContent {
     /** The content of an expanded notification. */
-    @Composable
-    public fun Expanded(viewModelFactory: NotificationContentViewModel.Factory, modifier: Modifier)
+    @Composable public fun Expanded(viewModel: NotificationContentViewModel, modifier: Modifier)
 
     /** The content of a collapsed notification. */
-    @Composable
-    public fun Collapsed(viewModelFactory: NotificationContentViewModel.Factory, modifier: Modifier)
+    @Composable public fun Collapsed(viewModel: NotificationContentViewModel, modifier: Modifier)
 
     /**
      * The content of a notification preview. This is a non-interactive version of the collapsed
      * notification, that doesn't have an expand button and cannot be tapped.
      */
-    @Composable
-    public fun Preview(viewModelFactory: NotificationContentViewModel.Factory, modifier: Modifier)
+    @Composable public fun Preview(viewModel: NotificationContentViewModel, modifier: Modifier)
 }

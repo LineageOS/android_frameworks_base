@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.notifications.content
+package com.android.systemui.notifications.util.extensions
 
 import android.app.Notification
 import android.app.Notification.BigPictureStyle
