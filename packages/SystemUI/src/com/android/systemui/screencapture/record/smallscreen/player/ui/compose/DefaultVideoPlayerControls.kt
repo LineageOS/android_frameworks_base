@@ -79,7 +79,7 @@ fun DefaultVideoPlayerControls(
             PlayerButton(
                 viewModel = viewModel,
                 checked = viewModel.playing,
-                onCheckedChanged = { viewModel.updatePlaying(it) },
+                onCheckedChanged = { viewModel.playing = it },
                 iconRes =
                     if (viewModel.playing) {
                         R.drawable.ic_media_pause_button
