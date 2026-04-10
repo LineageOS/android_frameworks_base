@@ -278,6 +278,9 @@ public final class GnssStatus implements Parcelable {
      *   <li>IRNSS: 1-14
      * </ul>
      *
+     * <p>See <a href="https://files.igs.org/pub/data/format/rinex_4.00.pdf">RINEX (The Receiver
+     * Independent Exchange Format) Version 4.00</a>.
+     *
      * @param satelliteIndex An index from zero to {@link #getSatelliteCount()} - 1
      */
     @FlaggedApi(Flags.FLAG_GNSS_QZSS_SVID_RANGE_EXTENSION)
