@@ -237,7 +237,9 @@ public class AppZygote {
                     VMRuntime.getInstructionSet(abi), // instructionSet
                     mZygoteUidGidMin,
                     mZygoteUidGidMax,
-                    mAppInfo);
+                    mAppInfo,
+                    mAppInfo.zygotePreloadNativeLib,
+                    mAppInfo.zygotePreloadNativeFunc);
 
             if (mIsNativeService) {
                 ZygoteProcess.waitForConnectionToNativeZygote(

@@ -25,6 +25,7 @@ import android.app.ActivityThread;
 import android.app.Application;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
+import android.content.pm.PackageInfo;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.RecordingCanvas;
@@ -216,6 +217,15 @@ public final class WebViewDelegate {
      */
     public boolean isMultiProcessEnabled() {
         return true;
+    }
+
+    /**
+     * Returns whether the Native WebView Zygote is supported.
+     */
+    @FlaggedApi(Flags.FLAG_NATIVE_WEBVIEW_ZYGOTE_API)
+    public boolean isNativeWebViewZygoteEnabled() {
+        PackageInfo pkg = WebView.getCurrentWebViewPackage();
+        return WebViewZygote.isNativeWebViewZygoteEnabled(pkg);
     }
 
     /**

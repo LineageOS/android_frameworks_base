@@ -148,7 +148,9 @@ public class NativeZygoteProcess implements IZygoteProcess {
                                                String instructionSet,
                                                int uidRangeStart,
                                                int uidRangeEnd,
-                                               ApplicationInfo appInfo) {
+                                               ApplicationInfo appInfo,
+                                               String nativePreloadLibrary,
+                                               String nativePreloadInit) {
         // Create an unguessable address in the global abstract namespace.
         String serverAddress = processClass + "/" + UUID.randomUUID().toString();
         // The address of abstract socket should be prefixed with '@'.  LocalSocket.connect()
@@ -172,8 +174,8 @@ public class NativeZygoteProcess implements IZygoteProcess {
             pid = nativeStartNativeChildZygote(mSocket.getFileDescriptor(), uid, gid, niceName,
                     seInfo, appInfo.targetSdkVersion, runtimeFlags, serverAddressForNative,
                     uidRangeStart, uidRangeEnd, params.permittedLibsDir, params.libPath,
-                    params.isShared, params.zipPath, params.nativeSharedLibs,
-                    appInfo.zygotePreloadNativeLib, appInfo.zygotePreloadNativeFunc);
+                    params.isShared, params.zipPath, params.nativeSharedLibs, nativePreloadLibrary,
+                    nativePreloadInit);
             if (pid == -1) {
                 throw new RuntimeException("Failed to fork a Native Child Zygote process");
             }

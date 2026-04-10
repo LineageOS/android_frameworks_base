@@ -1279,7 +1279,9 @@ public class ZygoteProcess implements IZygoteProcess {
                                                String instructionSet,
                                                int uidRangeStart,
                                                int uidRangeEnd,
-                                               ApplicationInfo unused) {
+                                               ApplicationInfo unusedAppInfo,
+                                               String unusedNativePreloadLibrary,
+                                               String unusedNativePreloadInit) {
         // Create an unguessable address in the global abstract namespace.
         final LocalSocketAddress serverAddress = new LocalSocketAddress(
                 processClass + "/" + UUID.randomUUID().toString());

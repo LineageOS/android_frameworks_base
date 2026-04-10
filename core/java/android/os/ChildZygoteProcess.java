@@ -81,14 +81,6 @@ public class ChildZygoteProcess {
     }
 
     /**
-     * Return the underlying ZygoteProcess. {@code ClassCastException} will be thrown if
-     * {@code mZygoteProcess} is not a ZygoteProcess.
-     */
-    public ZygoteProcess getZygoteProcessAsManaged() {
-        return (ZygoteProcess) mZygoteProcess;
-    }
-
-    /**
      * Returns the PID of the child-zygote process.
      */
     public int getPid() {
