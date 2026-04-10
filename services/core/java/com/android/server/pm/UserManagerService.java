@@ -225,6 +225,7 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -668,8 +669,8 @@ public class UserManagerService extends IUserManager.Stub {
     private KeyguardManager.KeyguardLockedStateListener mKeyguardLockedStateListener;
 
     /**
-     * {@link android.app.AlarmManager.OnAlarmListener} to schedule an alarm to enable
-     * auto-locking private space after screen timeout
+     * An {@link android.app.AlarmManager.OnAlarmListener} to schedule an alarm to enable
+     * auto-locking private space after screen timeout.
      */
     private PrivateSpaceAutoLockTimer mPrivateSpaceAutoLockTimer;
 
@@ -677,25 +678,37 @@ public class UserManagerService extends IUserManager.Stub {
     private static final String PRIVATE_SPACE_AUTO_LOCK_TIMER_TAG = "PrivateSpaceAutoLockTimer";
 
 
-    /** Content observer to get callbacks for privte space autolock settings changes */
-    private final SettingsObserver mPrivateSpaceAutoLockSettingsObserver;
+    /** Content observer to get callbacks for private space autolock settings changes */
+    private final PrivateSpaceAutoLockSettingsObserver mPrivateSpaceAutoLockSettingsObserver;
 
-    private final class SettingsObserver extends ContentObserver {
-        SettingsObserver(Handler handler) {
+    private final class PrivateSpaceAutoLockSettingsObserver extends ContentObserver {
+        PrivateSpaceAutoLockSettingsObserver(Handler handler) {
             super(handler);
         }
 
         @Override
-        public void onChange(boolean selfChange, Uri uri) {
-            final String path = uri.getLastPathSegment();
-            if (TextUtils.equals(path, Settings.Secure.PRIVATE_SPACE_AUTO_LOCK)) {
-                int autoLockPreference =
-                        Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
-                                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
-                                getMainUserIdUnchecked());
-                Slog.i(LOG_TAG, "Auto-lock settings changed to " + autoLockPreference);
-                setOrUpdateAutoLockPreferenceForPrivateProfile(autoLockPreference);
+        public void onChange(boolean selfChange, Collection<Uri> uris, int flags,
+                @UserIdInt int parentUserId) {
+
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                parentUserId = getMainUserIdUnchecked();
+            }
+            for (Uri uri : uris) {
+                final String path = uri.getLastPathSegment();
+                if (TextUtils.equals(path, Settings.Secure.PRIVATE_SPACE_AUTO_LOCK)) {
+                    final int autoLockPreference =
+                            Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                                    parentUserId);
+                    Slog.i(LOG_TAG, "Auto-lock settings changed to " + autoLockPreference
+                            + " for user " + parentUserId);
+                    if (android.multiuser.Flags.privateProfilesForAll()) {
+                        updatePrivateSpaceAutoLockMonitoring();
+                    } else {
+                        updatePrivateSpaceAutoLockMonitoringLegacy(autoLockPreference);
+                    }
+                }
             }
         }
     }
@@ -723,25 +736,65 @@ public class UserManagerService extends IUserManager.Stub {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                maybeScheduleAlarmToAutoLockPrivateSpace();
+                maybeScheduleAlarmToAutoLockPrivateSpaces();
             } else if (ACTION_SCREEN_ON.equals(intent.getAction())) {
                 Slog.d(LOG_TAG, "SCREEN_ON broadcast received, "
                         + "removing pending alarms to auto-lock private space");
                 // Remove any pending alarm since the device is interactive again
-                cancelPendingAutoLockAlarms();
+                cancelPendingPrivateSpaceAutoLockAlarm();
             }
         }
     };
 
-    private void cancelPendingAutoLockAlarms() {
+    /** Cancels the (device-wide) pending private profile auto-lock alarm. */
+    private void cancelPendingPrivateSpaceAutoLockAlarm() {
         final AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
         if (alarmManager != null && mPrivateSpaceAutoLockTimer != null) {
             alarmManager.cancel(mPrivateSpaceAutoLockTimer);
         }
     }
 
+    /**
+     * Checks if the given user is a private profile that is not in quiet mode (i.e. is "unlocked")
+     * and has the given auto-lock preference.
+     */
+    private boolean isUnlockedPrivateProfileWithGivenAutoLockPreference(
+            UserInfo userInfo, @Settings.Secure.PrivateSpaceAutoLockOption int expectedPreference) {
+        if (!userInfo.isPrivateProfile() || userInfo.isQuietModeEnabled()) {
+            return false;
+        }
+        final int autoLockPreference = Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                getProfileParentIdUnchecked(userInfo.id));
+        return autoLockPreference == expectedPreference;
+    }
+
     @VisibleForTesting
-    void maybeScheduleAlarmToAutoLockPrivateSpace() {
+    void maybeScheduleAlarmToAutoLockPrivateSpaces() {
+        if (!android.multiuser.Flags.privateProfilesForAll()) {
+            maybeScheduleAlarmToAutoLockPrivateSpaceLegacy();
+            return;
+        }
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (isUnlockedPrivateProfileWithGivenAutoLockPreference(userInfo,
+                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY)) {
+                scheduleAlarmToAutoLockPrivateSpaces(PRIVATE_SPACE_AUTO_LOCK_INACTIVITY_TIMEOUT_MS);
+                return;
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void maybeScheduleAlarmToAutoLockPrivateSpaceLegacy() {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
         // No action needed if auto-lock on inactivity not selected
         final int privateSpaceAutoLockPreference =
                 Settings.Secure.getIntForUser(mContext.getContentResolver(),
@@ -754,26 +807,31 @@ public class UserManagerService extends IUserManager.Stub {
                     + "preference is set to %d", privateSpaceAutoLockPreference);
             return;
         }
-        int privateProfileUserId = getPrivateProfileUserId();
-        if (privateProfileUserId != UserHandle.USER_NULL) {
-            if (isQuietModeEnabled(privateProfileUserId)) {
-                Slogf.d(LOG_TAG, "Not scheduling auto-lock alarm for %d, "
-                        + "quiet mode already enabled", privateProfileUserId);
-                return;
-            }
-            scheduleAlarmToAutoLockPrivateSpace(privateProfileUserId,
-                    PRIVATE_SPACE_AUTO_LOCK_INACTIVITY_TIMEOUT_MS);
-        }
+        scheduleAlarmToAutoLockPrivateSpaces(PRIVATE_SPACE_AUTO_LOCK_INACTIVITY_TIMEOUT_MS);
     }
 
     @VisibleForTesting
-    void scheduleAlarmToAutoLockPrivateSpace(int userId, long delayInMillis) {
+    void scheduleAlarmToAutoLockPrivateSpaces(long delayInMillis) {
         final AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
         if (alarmManager == null) {
             Slog.e(LOG_TAG, "AlarmManager not available, cannot schedule auto-lock alarm");
             return;
         }
-        initPrivateSpaceAutoLockTimer(userId);
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            initPrivateSpaceAutoLockTimer();
+        } else {
+            int privateProfileUserId = getPrivateProfileUserIdLegacy();
+            if (privateProfileUserId != UserHandle.USER_NULL) {
+                if (isQuietModeEnabled(privateProfileUserId)) {
+                    Slogf.d(LOG_TAG, "Not scheduling auto-lock alarm for %d, "
+                            + "quiet mode already enabled", privateProfileUserId);
+                    return;
+                }
+                initPrivateSpaceAutoLockTimerLegacy(privateProfileUserId);
+            } else {
+                return;
+            }
+        }
         final long alarmWindowStartTime = SystemClock.elapsedRealtime() + delayInMillis;
         alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP,
                 alarmWindowStartTime,
@@ -783,28 +841,94 @@ public class UserManagerService extends IUserManager.Stub {
                 mPrivateSpaceAutoLockTimer);
     }
 
-    private void initPrivateSpaceAutoLockTimer(int userId) {
-        cancelPendingAutoLockAlarms();
+    private void initPrivateSpaceAutoLockTimer() {
+        if (!android.multiuser.Flags.privateProfilesForAll()) {
+            throw new UnsupportedOperationException(
+                    "This method requires flag private_profiles_for_all");
+        }
+        if (mPrivateSpaceAutoLockTimer == null) {
+            mPrivateSpaceAutoLockTimer = new PrivateSpaceAutoLockTimer();
+        } else {
+            cancelPendingPrivateSpaceAutoLockAlarm();
+        }
+    }
+
+    private void initPrivateSpaceAutoLockTimerLegacy(int userId) {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
+        cancelPendingPrivateSpaceAutoLockAlarm();
         if (mPrivateSpaceAutoLockTimer == null
                 || mPrivateSpaceAutoLockTimer.getUserId() != userId) {
-            mPrivateSpaceAutoLockTimer = new PrivateSpaceAutoLockTimer(userId);
+            mPrivateSpaceAutoLockTimer = new PrivateSpaceAutoLockTimerLegacy(userId);
         }
     }
 
     private class PrivateSpaceAutoLockTimer implements AlarmManager.OnAlarmListener {
+        int getUserId() {
+            // Delete this method entirely when the flag is cleaned up.
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                throw new UnsupportedOperationException(
+                        "This method requires flag private_profiles_for_all");
+            }
+            throw new UnsupportedOperationException("Not implemented");
+        }
+
+        @Override
+        public void onAlarm() {
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                throw new UnsupportedOperationException(
+                        "This method requires flag private_profiles_for_all");
+            }
+            final PowerManager powerManager = mContext.getSystemService(PowerManager.class);
+            if (powerManager != null && !powerManager.isInteractive()) {
+                Slog.i(LOG_TAG, "Auto-locking relevant private spaces on inactivity");
+                final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+                for (int i = 0; i < users.size(); i++) {
+                    final UserInfo userInfo = users.get(i);
+                    if (isUnlockedPrivateProfileWithGivenAutoLockPreference(userInfo,
+                            Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY)) {
+                        autoLockPrivateSpace(userInfo.id);
+                    }
+                }
+            } else {
+                Slog.i(LOG_TAG, "Device is interactive, skipping auto-lock");
+            }
+        }
+    }
+
+    private class PrivateSpaceAutoLockTimerLegacy extends PrivateSpaceAutoLockTimer {
 
         private final int mUserId;
 
-        PrivateSpaceAutoLockTimer(int userId) {
+        PrivateSpaceAutoLockTimerLegacy(int userId) {
+            if (android.multiuser.Flags.privateProfilesForAll()) {
+                // Delete this entire class when the flag is cleaned up.
+                throw new UnsupportedOperationException(
+                        "This method does not exist with flag private_profiles_for_all");
+            }
             mUserId = userId;
         }
 
+        @Override
         int getUserId() {
+            if (android.multiuser.Flags.privateProfilesForAll()) {
+                // Delete this entire class when the flag is cleaned up.
+                throw new UnsupportedOperationException(
+                        "This method does not exist with flag private_profiles_for_all");
+            }
             return mUserId;
         }
 
         @Override
         public void onAlarm() {
+            if (android.multiuser.Flags.privateProfilesForAll()) {
+                // Delete this entire class when the flag is cleaned up.
+                throw new UnsupportedOperationException(
+                        "This method does not exist with flag private_profiles_for_all");
+            }
             final PowerManager powerManager = mContext.getSystemService(PowerManager.class);
             if (powerManager != null && !powerManager.isInteractive()) {
                 Slog.i(LOG_TAG, "Auto-locking private space with user-id " + mUserId);
@@ -832,11 +956,90 @@ public class UserManagerService extends IUserManager.Stub {
         }
     }
 
+    /**
+     * Updates the listeners and receivers for private space auto-lock, for each private space
+     * based on its parent's current auto-lock preference.
+     */
     @VisibleForTesting
     @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
-    void setOrUpdateAutoLockPreferenceForPrivateProfile(
+    void updatePrivateSpaceAutoLockMonitoring() {
+        Slog.i(LOG_TAG, "updatePrivateSpaceAutoLockMonitoring");
+        boolean isAnyUserSetToInactivity = false;
+        boolean isAnyUserSetToDeviceLock = false;
+
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (userInfo.isPrivateProfile()) {
+                final int profileParentId = getProfileParentIdUnchecked(userInfo.id);
+                final int autoLockPref = Settings.Secure.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                        Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                        profileParentId);
+                if (autoLockPref == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY) {
+                    isAnyUserSetToInactivity = true;
+                } else if (autoLockPref == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK) {
+                    isAnyUserSetToDeviceLock = true;
+                }
+            }
+        }
+
+        if (isAnyUserSetToInactivity) {
+            // Register inactivity broadcast
+            if (!mIsDeviceInactivityBroadcastReceiverRegistered) {
+                Slog.i(LOG_TAG, "Registering device inactivity broadcast receivers");
+                mContext.registerReceiver(mDeviceInactivityBroadcastReceiver,
+                        new IntentFilter(ACTION_SCREEN_OFF),
+                        null, mHandler);
+
+                mContext.registerReceiver(mDeviceInactivityBroadcastReceiver,
+                        new IntentFilter(ACTION_SCREEN_ON),
+                        null, mHandler);
+
+                mIsDeviceInactivityBroadcastReceiverRegistered = true;
+            }
+        } else {
+            // Unregister device inactivity broadcasts
+            if (mIsDeviceInactivityBroadcastReceiverRegistered) {
+                Slog.i(LOG_TAG, "Removing device inactivity broadcast receivers");
+                cancelPendingPrivateSpaceAutoLockAlarm();
+                mContext.unregisterReceiver(mDeviceInactivityBroadcastReceiver);
+                mIsDeviceInactivityBroadcastReceiverRegistered = false;
+            }
+        }
+
+        if (isAnyUserSetToDeviceLock) {
+            // Initialize and add keyguard state listener
+            if (mKeyguardLockedStateListener == null) {
+                initializeAndRegisterKeyguardLockedStateListener();
+            }
+        } else {
+            // Remove keyguard state listener
+            if (mKeyguardLockedStateListener != null) {
+                try {
+                    final KeyguardManager keyguardManager =
+                            mContext.getSystemService(KeyguardManager.class);
+                    Slog.i(LOG_TAG, "Removing keyguard locked state listener");
+                    keyguardManager.removeKeyguardLockedStateListener(mKeyguardLockedStateListener);
+                } catch (Exception e) {
+                    Slog.e(LOG_TAG, "Error removing keyguard locked state listener ", e);
+                }
+                mKeyguardLockedStateListener = null;
+            }
+        }
+    }
+
+    @VisibleForTesting
+    @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
+    void updatePrivateSpaceAutoLockMonitoringLegacy(
             @Settings.Secure.PrivateSpaceAutoLockOption int autoLockPreference) {
-        int privateProfileUserId = getPrivateProfileUserId();
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
+        int privateProfileUserId = getPrivateProfileUserIdLegacy();
         if (privateProfileUserId == UserHandle.USER_NULL) {
             Slog.e(LOG_TAG, "Auto-lock preference updated but private space user not found");
             return;
@@ -860,7 +1063,7 @@ public class UserManagerService extends IUserManager.Stub {
             // Unregister device inactivity broadcasts
             if (mIsDeviceInactivityBroadcastReceiverRegistered) {
                 Slog.i(LOG_TAG, "Removing device inactivity broadcast receivers");
-                cancelPendingAutoLockAlarms();
+                cancelPendingPrivateSpaceAutoLockAlarm();
                 mContext.unregisterReceiver(mDeviceInactivityBroadcastReceiver);
                 mIsDeviceInactivityBroadcastReceiverRegistered = false;
             }
@@ -884,6 +1087,31 @@ public class UserManagerService extends IUserManager.Stub {
 
     @VisibleForTesting
     void tryAutoLockingPrivateSpaceOnKeyguardChanged(boolean isKeyguardLocked) {
+        if (!android.multiuser.Flags.privateProfilesForAll()) {
+            tryAutoLockingPrivateSpaceOnKeyguardChangedLegacy(isKeyguardLocked);
+            return;
+        }
+        if (!isKeyguardLocked) {
+            return;
+        }
+        Slog.i(LOG_TAG, "Auto-locking relevant private spaces on keyguard locked");
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (isUnlockedPrivateProfileWithGivenAutoLockPreference(userInfo,
+                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK)) {
+                autoLockPrivateSpace(userInfo.id);
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void tryAutoLockingPrivateSpaceOnKeyguardChangedLegacy(boolean isKeyguardLocked) {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
         int autoLockPreference = Settings.Secure.getIntForUser(mContext.getContentResolver(),
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
@@ -891,20 +1119,30 @@ public class UserManagerService extends IUserManager.Stub {
         boolean isAutoLockOnDeviceLockSelected =
                 autoLockPreference == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK;
         if (isKeyguardLocked && isAutoLockOnDeviceLockSelected) {
-            autoLockPrivateSpace();
+            final int privateProfileUserId = getPrivateProfileUserIdLegacy();
+            if (privateProfileUserId != UserHandle.USER_NULL) {
+                autoLockPrivateSpace(privateProfileUserId);
+            }
         }
     }
 
     @VisibleForTesting
-    void autoLockPrivateSpace() {
-        int privateProfileUserId = getPrivateProfileUserId();
-        if (privateProfileUserId != UserHandle.USER_NULL) {
-            Slog.i(LOG_TAG, "Auto-locking private space with user-id "
-                    + privateProfileUserId);
-            setQuietModeEnabledAsync(privateProfileUserId,
-                    /* enableQuietMode */true, /* target */ null,
-                    mContext.getPackageName());
+    void autoLockAllPrivateSpaces() {
+        Slog.i(LOG_TAG, "Auto-locking all private spaces");
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (userInfo.isPrivateProfile() && !userInfo.isQuietModeEnabled()) {
+                autoLockPrivateSpace(userInfo.id);
+            }
         }
+    }
+
+    private void autoLockPrivateSpace(int privateProfileUserId) {
+        Slog.i(LOG_TAG, "Auto-locking private space with userId " + privateProfileUserId);
+        setQuietModeEnabledAsync(privateProfileUserId,
+                /* enableQuietMode */true, /* target */ null,
+                mContext.getPackageName());
     }
 
     @VisibleForTesting
@@ -1219,7 +1457,7 @@ public class UserManagerService extends IUserManager.Stub {
         mLockPatternUtils = new LockPatternUtils(mContext);
         mUserStates.put(UserHandle.USER_SYSTEM, UserState.STATE_BOOTING);
         mUser0Allocations = DBG_ALLOCATION ? new AtomicInteger() : null;
-        mPrivateSpaceAutoLockSettingsObserver = new SettingsObserver(mHandler);
+        mPrivateSpaceAutoLockSettingsObserver = new PrivateSpaceAutoLockSettingsObserver(mHandler);
         emulateSystemUserModeIfNeeded();
         initPropertyInvalidatedCaches();
     }
@@ -1254,22 +1492,37 @@ public class UserManagerService extends IUserManager.Stub {
                 null, mHandler);
 
 
-        int mainUserId = getMainUserIdUnchecked();
-        if (mainUserId != UserHandle.USER_NULL) {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
             mContext.getContentResolver().registerContentObserverAsUser(
                     Settings.Secure.getUriFor(
                             Settings.Secure.PRIVATE_SPACE_AUTO_LOCK), false,
-                    mPrivateSpaceAutoLockSettingsObserver, UserHandle.of(mainUserId));
+                    mPrivateSpaceAutoLockSettingsObserver, UserHandle.ALL);
+            updatePrivateSpaceAutoLockMonitoring();
 
-            setOrUpdateAutoLockPreferenceForPrivateProfile(
-                    Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                            Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
-                            Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
-                            mainUserId));
-        }
+            if (android.multiuser.Flags.enablePrivateSpaceAutolockOnRestarts()) {
+                autoLockAllPrivateSpaces();
+            }
+        } else {
+            final int mainUserId = getMainUserIdUnchecked();
+            if (mainUserId != UserHandle.USER_NULL) {
+                mContext.getContentResolver().registerContentObserverAsUser(
+                        Settings.Secure.getUriFor(
+                                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK), false,
+                        mPrivateSpaceAutoLockSettingsObserver, UserHandle.of(mainUserId));
 
-        if (android.multiuser.Flags.enablePrivateSpaceAutolockOnRestarts()) {
-            autoLockPrivateSpace();
+                updatePrivateSpaceAutoLockMonitoringLegacy(
+                        Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                                mainUserId));
+            }
+
+            if (android.multiuser.Flags.enablePrivateSpaceAutolockOnRestarts()) {
+                final int privateProfileUserId = getPrivateProfileUserIdLegacy();
+                if (privateProfileUserId != UserHandle.USER_NULL) {
+                    autoLockPrivateSpace(privateProfileUserId);
+                }
+            }
         }
 
         showHsumNotificationIfNeeded();
@@ -1467,7 +1720,12 @@ public class UserManagerService extends IUserManager.Stub {
         return user != null && user.isMainUnlogged();
     }
 
-    private @CanBeNULL @UserIdInt int getPrivateProfileUserId() {
+    private @CanBeNULL @UserIdInt int getPrivateProfileUserIdLegacy() {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
         synchronized (mUsersLock) {
             for (int userId : getUserIds()) {
                 UserInfo userInfo = getUserInfoLU(userId);

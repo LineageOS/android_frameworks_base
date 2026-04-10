@@ -693,31 +693,53 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    public void testAutoLockPrivateProfile() {
-        int mainUser = mUms.getMainUserId();
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockAllPrivateSpaces() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        UserManagerService mSpiedUms = spy(mUms);
+        UserInfo privateProfileUser =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                secondaryUser.id, null);
+                Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                        eq(privateProfileUser2.id), eq(true), any(), any());
+            }
+        }
+
+        mSpiedUms.autoLockAllPrivateSpaces();
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+        if (privateProfileUser2 != null) {
+            Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                    eq(privateProfileUser2.id), eq(true), any(), any());
+        }
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockPrivateProfile_legacy() {
+        int mainUser = getCandidateProfileParent();
         assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
         UserManagerService mSpiedUms = spy(mUms);
         UserInfo privateProfileUser =
                 mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
                         USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
-        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
-                eq(privateProfileUser.id), eq(true), any(), any());
-
-        mSpiedUms.autoLockPrivateSpace();
-
-        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
-                eq(privateProfileUser.id), eq(true), any(), any());
-    }
-
-    @Test
-    public void testAutoLockOnDeviceLockForPrivateProfile() {
-        int mainUser = mUms.getMainUserId();
-        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
-        UserManagerService mSpiedUms = spy(mUms);
-        UserInfo privateProfileUser =
-                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
-        mockAutoLockForPrivateSpace(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
         Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
                 eq(privateProfileUser.id), eq(true), any(), any());
 
@@ -728,44 +750,252 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockOnDeviceLockForPrivateProfile_keyguardUnlocked_legacy() {
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, 0, false));
+        UserManagerService mSpiedUms = spy(mUms);
+        UserInfo privateProfileUser =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, 0, null);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(false);
+
+        // Verify that no operation to enable quiet mode is called
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockOnDeviceLockForPrivateProfile() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        UserManagerService mSpiedUms = spy(mUms);
+        UserInfo privateProfileUser =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_bothInactivity() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+        UserManagerService mSpiedUms = spy(mUms);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Both profiles get inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId1);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId2);
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), anyBoolean(), any(), any());
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_bothOnDeviceLock() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+        UserManagerService mSpiedUms = spy(mUms);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Both profiles get device lock
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId1);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId2);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), eq(true), any(), any());
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), eq(true), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_mixed() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+        UserManagerService mSpiedUms = spy(mUms);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Profile 1 gets device lock, Profile 2 gets inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId1);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId2);
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
     public void testAutoLockOnDeviceLockForPrivateProfile_keyguardUnlocked() {
         assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, 0, false));
         UserManagerService mSpiedUms = spy(mUms);
         UserInfo privateProfileUser =
                 mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
                 USER_TYPE_PROFILE_PRIVATE, 0, 0, null);
-        mockAutoLockForPrivateSpace(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
 
         mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(false);
 
-        // Verify that no operation to disable quiet mode is not called
+        // Verify that no operation to toggle quiet mode is called
         Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
-                eq(privateProfileUser.id), eq(true), any(), any());
+                eq(privateProfileUser.id), anyBoolean(), any(), any());
     }
 
     @Test
-    public void testAutoLockAfterInactityForPrivateProfile() {
-        int mainUser = mUms.getMainUserId();
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockAfterInactivityForPrivateProfile_legacy() {
+        int mainUser = getCandidateProfileParent();
         assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
         UserManagerService mSpiedUms = spy(mUms);
-        mockAutoLockForPrivateSpace(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
         when(mPowerManager.isInteractive()).thenReturn(false);
 
-        UserInfo privateProfileUser =
-                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
-        Mockito.doNothing().when(mSpiedUms).scheduleAlarmToAutoLockPrivateSpace(
-                eq(privateProfileUser.id), anyLong());
+        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
+        Mockito.doNothing().when(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
 
-        mSpiedUms.maybeScheduleAlarmToAutoLockPrivateSpace();
+        mSpiedUms.maybeScheduleAlarmToAutoLockPrivateSpaces();
 
-        Mockito.verify(mSpiedUms).scheduleAlarmToAutoLockPrivateSpace(
-                eq(privateProfileUser.id), anyLong());
+        Mockito.verify(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
     }
 
     @Test
-    public void testSetOrUpdateAutoLockPreference_noPrivateProfile() {
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockAfterInactivityForPrivateProfile() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        UserManagerService mSpiedUms = spy(mUms);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        when(mPowerManager.isInteractive()).thenReturn(false);
+
+        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+        Mockito.doNothing().when(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
+
+        mSpiedUms.maybeScheduleAlarmToAutoLockPrivateSpaces();
+
+        Mockito.verify(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_noPrivateProfile_legacy() {
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
 
         Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
@@ -775,14 +1005,27 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    public void testSetOrUpdateAutoLockPreference() {
-        int mainUser = mUms.getMainUserId();
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_noPrivateProfile() {
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
+        Mockito.verify(mSpiedContext, never()).unregisterReceiver(any());
+        Mockito.verify(mKeyguardManager, never()).removeKeyguardLockedStateListener((any()));
+        Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_onePrivateProfile_legacy() {
+        int mainUser = getCandidateProfileParent();
         assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
         mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
                         USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
 
         // Set the preference to auto lock on device lock
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
 
         // Verify that keyguard state listener was added
@@ -798,7 +1041,7 @@ public final class UserManagerServiceMockedTest {
         Mockito.clearInvocations(mSpiedContext);
 
         // Now set the preference to auto-lock on inactivity
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
 
         // Verify that inactivity broadcasts are registered
@@ -814,7 +1057,7 @@ public final class UserManagerServiceMockedTest {
 
         // Finally, set the preference to auto-lock only after device restart, which is the default
         // behaviour
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART);
 
         // Verify that inactivity broadcasts are unregistered and keyguard listener was removed
@@ -823,6 +1066,103 @@ public final class UserManagerServiceMockedTest {
         // Verify that no broadcasts were registered and no listeners were added
         Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
         Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_onePrivateProfile() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+
+        // Set the preference to auto lock on device lock
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify that keyguard state listener was added
+        Mockito.verify(mKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        //Verity that keyguard state listener was not removed
+        Mockito.verify(mKeyguardManager, never()).removeKeyguardLockedStateListener(any());
+        // Broadcasts are already unregistered when UserManagerService starts and the flag
+        // isDeviceInactivityBroadcastReceiverRegistered is false
+        Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
+        Mockito.verify(mSpiedContext, never()).unregisterReceiver(any());
+
+        Mockito.clearInvocations(mKeyguardManager);
+        Mockito.clearInvocations(mSpiedContext);
+
+        // Now set the preference to auto-lock on inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify that inactivity broadcasts are registered
+        Mockito.verify(mSpiedContext, times(2)).registerReceiver(any(), any(), any(), any());
+        // Verify that keyguard state listener is removed
+        Mockito.verify(mKeyguardManager).removeKeyguardLockedStateListener(any());
+        // Verify that all other operations don't take place
+        Mockito.verify(mSpiedContext, never()).unregisterReceiver(any());
+        Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+
+        Mockito.clearInvocations(mKeyguardManager);
+        Mockito.clearInvocations(mSpiedContext);
+
+        // Finally, set the preference to auto-lock only after device restart, which is the default
+        // behaviour
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify inactivity broadcasts are unregistered and keyguard listener wasn't removed again
+        Mockito.verify(mSpiedContext).unregisterReceiver(any());
+        Mockito.verify(mKeyguardManager, never()).removeKeyguardLockedStateListener(any());
+        // Verify that no broadcasts were registered and no listeners were added
+        Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
+        Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_twoPrivateProfiles() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 = mUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 = mUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                        PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                        parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Profile 1 gets device lock, Profile 2 gets inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId1);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId2);
+
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify that both keyguard listener and inactivity broadcasts were set up
+        Mockito.verify(mKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        Mockito.verify(mSpiedContext, times(2)).registerReceiver(any(), any(), any(), any());
     }
 
     @Test
@@ -856,18 +1196,22 @@ public final class UserManagerServiceMockedTest {
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnHeadlessSystemUser_shouldAllowCreation() {
-        UserManagerService mSpiedUms = spy(mUms);
         assumeTrue(mUms.isHeadlessSystemUserMode());
-        int mainUser = mSpiedUms.getMainUserId();
+        int candidateParentId = getCandidateProfileParent();
+        UserManagerService mSpiedUms = spy(mUms);
         // Check whether private space creation is blocked on the device
-        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE,
+                candidateParentId, false));
         assertThat(mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
-                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null)).isNotNull();
+                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null))
+                .isNotNull();
     }
 
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnSecondaryUser_shouldNotAllowCreation() {
+        doReturn(false).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
         assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
         UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
         assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
@@ -879,50 +1223,64 @@ public final class UserManagerServiceMockedTest {
 
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testCreatePrivateProfileOnSecondaryUser_shouldAllowCreation() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+        assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
+        UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
+                .isTrue();
+        assertThat(mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, user.id, null)).isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnAutoDevices_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_AUTOMOTIVE), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false))
-                .isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnTV_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_LEANBACK), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false))
-                .isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnEmbedded_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_EMBEDDED), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false))
-                .isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnWatch_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_WATCH), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false))
-                .isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
@@ -2347,10 +2705,16 @@ public final class UserManagerServiceMockedTest {
                 SystemProperties.getBoolean(eq("fw.show_multiuserui"), anyBoolean()));
     }
 
-    private void mockAutoLockForPrivateSpace(int val) {
+    private void mockPrivateSpaceAutoLockPref(int val) {
         doReturn(val).when(() ->
                 Settings.Secure.getIntForUser(any(), eq(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK),
                         anyInt(), anyInt()));
+    }
+
+    private void mockPrivateSpaceAutoLockPref(int val, int parentUserId) {
+        doReturn(val).when(() ->
+                Settings.Secure.getIntForUser(any(), eq(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK),
+                        anyInt(), eq(parentUserId)));
     }
 
     private void mockCurrentUser(@UserIdInt int userId) {
@@ -2588,6 +2952,32 @@ public final class UserManagerServiceMockedTest {
         }
         expect.withMessage("Didn't find user with id %s on %s", userId, users).fail();
         return null;
+    }
+
+    /** Returns a candidate full user to be the parent of a private profile. */
+    private int getCandidateProfileParent() {
+        // Always use the MainUser if it exists.
+        int mainUserId = mUms.getMainUserId();
+
+        boolean allowPrivateProfileOnNonMainUser = android.multiuser.Flags.privateProfilesForAll()
+                && mSpiedContext.getResources().getBoolean(
+                        com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+
+        if (mainUserId != USER_NULL || !allowPrivateProfileOnNonMainUser) {
+            return mainUserId;
+        }
+
+        // For devices that support non-MainUser parents, pick or create one.
+        for (UserInfo user : mUms.getUsers(false)) {
+            if (user.isFull() && !user.isGuest()) {
+                return user.id;
+            }
+        }
+        if (mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            return mUms.createUserWithThrow("PrivateSpaceParent", USER_TYPE_FULL_SECONDARY, 0).id;
+        }
+        assumeTrue("No full user available for private space test", false);
+        return USER_NULL;
     }
 
     private void startDefaultProfile() {

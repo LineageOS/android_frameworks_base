@@ -3375,6 +3375,11 @@
     -->
     <bool name="config_supportManagedProfileOnNonMainUser">false</bool>
 
+    <!-- Whether all secondary users (and a full system user) are eligible to have a private
+         profile. If false, only the MainUser is eligible to have a private profile.
+    -->
+    <bool name="config_supportPrivateProfileOnNonMainUser">false</bool>
+
     <!-- Whether to automatically create a full Admin user on boot if none currently exists.
          If false, the system will not automatically create an initial secondary user.
          This config is only relevant on Headless System User Mode (HSUM) devices.

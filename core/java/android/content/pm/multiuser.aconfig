@@ -235,6 +235,13 @@ flag {
 }
 
 flag {
+     name: "private_profiles_for_all"
+     namespace: "multiuser"
+     description: "Allows any regular user to have a private profile"
+     bug: "488421414"
+}
+
+flag {
      name: "perfetto_multiuser_table"
      namespace: "multiuser"
      description: "Generate file for perfetto, so it can create a users table"
