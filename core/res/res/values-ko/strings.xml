@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"다시 시도"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"다시 시도"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"잠금 해제하려면 클릭하세요."</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"잠금 해제하려면 Enter 키를 누르세요."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"잠금 해제하려면 아무 키나 누르세요."</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"모든 기능 및 데이터 잠금 해제"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"얼굴 인식 잠금 해제 최대 시도 횟수를 초과했습니다."</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"현재 <xliff:g id="APP_NAME">%1$s</xliff:g> 앱은 삭제되었습니다"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> 이용 가능"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"다른 기기에 전송"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"드래그 가능한 구분선"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"상위 앱에서 밝기를 제어하고 있으므로 밝기를 조절할 수 없습니다."</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"비행기 모드 동기화"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"비행기 모드"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"이제 비행기 모드가 휴대전화와 워치 간에 동기화됩니다.\n\n워치 및 휴대전화 설정에서 모드 동기화 환경설정을 관리하세요."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"설정 관리"</string>

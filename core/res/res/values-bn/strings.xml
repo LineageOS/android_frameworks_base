@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"অন্যদের সাথে কাস্ট করুন"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ড্র্যাগ করা যায় এমন ডিভাইডার"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"উজ্জ্বলতা অ্যাডজাস্ট করা যাচ্ছে না, কারণ এটি সেরা অ্যাপের মাধ্যমে কন্ট্রোল করা হচ্ছে"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"বিমান মোড সিঙ্ক"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"বিমান মোড"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"বিমান মোড এখন আপনার ফোন ও স্মার্টওয়াচ জুড়ে সিঙ্ক করা হবে।\n\nআপনার স্মার্টওয়াচ ও ফোনের সেটিংসে গিয়ে মোড সিঙ্ক করার পছন্দ ম্যানেজ করুন।"</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"সেটিংস ম্যানেজ করুন"</string>

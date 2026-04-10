@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ಇತರರಿಗೆ ಬಿತ್ತರಿಸಿ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ಡ್ರ್ಯಾಗ್ ಮಾಡಬಹುದಾದ ಡಿವೈಡರ್"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ಬ್ರೈಟ್‌ನೆಸ್ ಟಾಪ್ ಆ್ಯಪ್ ನಿಯಂತ್ರಿಸುತ್ತಿರುವ ಕಾರಣ ಅದನ್ನು ಅಡ್ಜಸ್ಟ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ಏರ್‌ಪ್ಲೇನ್ ಮೋಡ್ ಸಿಂಕ್"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ಏರ್‌ಪ್ಲೇನ್ ಮೋಡ್"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ಏರ್‌ಪ್ಲೇನ್ ಮೋಡ್ ಈಗ ನಿಮ್ಮ ಫೋನ್ ಮತ್ತು ವಾಚ್‌ನಾದ್ಯಂತ ಸಿಂಕ್ ಆಗುತ್ತದೆ.\n\nನಿಮ್ಮ ವಾಚ್ ಮತ್ತು ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಮೋಡ್ ಸಿಂಕ್ ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ"</string>

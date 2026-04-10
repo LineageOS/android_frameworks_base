@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"மீண்டும் முயற்சிக்கவும்"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"மீண்டும் முயற்சிக்கவும்"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"அன்லாக் செய்ய கிளிக் செய்யலாம்"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"அன்லாக் செய்ய Enter பட்டனை அழுத்தவும்"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"அன்லாக் செய்ய ஏதேனும் ஒரு பட்டனை அழுத்தலாம்"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"எல்லா அம்சங்கள் &amp; தரவை பெற, அன்லாக் செய்யவும்"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"முகம் காட்டித் திறத்தல் அம்சத்தை அதிகமுறை பயன்படுத்துவிட்டீர்கள்"</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸ் இப்போதைக்கு அகற்றப்பட்டது"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"இப்போது <xliff:g id="APP_NAME">%1$s</xliff:g> கிடைக்கிறது"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"மற்றவர்களுக்கு அலைபரப்பு"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"இழுக்கத்தக்க டிவைடர்"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"திரையில் முதன்மையாகக் காட்டப்படும் ஆப்ஸ் ஒளிர்வைக் கட்டுப்படுத்துவதால் அதை மாற்ற முடியவில்லை"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"விமான மோட் ஒத்திசைவு"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"விமான மோட்"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"விமான மோட் இப்போது உங்கள் மொபைலிலும் வாட்ச்சிலும் ஒத்திசைக்கப்படும்.\n\nஉங்கள் வாட்ச் மற்றும் மொபைல் அமைப்புகளில் மோட் ஒத்திசைவு விருப்பத்தேர்வுகளை நிர்வகிக்கலாம்."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"அமைப்புகளை நிர்வகியுங்கள்"</string>

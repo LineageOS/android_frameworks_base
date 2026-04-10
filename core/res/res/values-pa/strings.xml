@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ਹੋਰ ਡੀਵਾਈਸਾਂ \'ਤੇ ਕਾਸਟ ਕਰੋ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ਘਸੀਟਣਯੋਗ ਵਿਭਾਜਕ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ਚਮਕ ਨੂੰ ਵਿਵਸਥਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਕਿਉਂਕਿ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੀ ਐਪ ਇਸਨੂੰ ਕੰਟਰੋਲ ਕਰ ਰਹੀ ਹੈ"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ਹਵਾਈ-ਜਹਾਜ਼ ਮੋਡ ਸਿੰਕ"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ਹਵਾਈ-ਜਹਾਜ਼ ਮੋਡ"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ਹਵਾਈ-ਜਹਾਜ਼ ਮੋਡ ਹੁਣ ਤੁਹਾਡੇ ਫ਼ੋਨ ਅਤੇ ਘੜੀ ਵਿਚਾਲੇ ਸਿੰਕ ਹੋਵੇਗਾ।\n\nਆਪਣੀ ਘੜੀ ਅਤੇ ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ \'ਤੇ ਮੋਡ ਸਿੰਕ ਤਰਜੀਹਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ।"</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ਸੈਟਿੰਗਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ"</string>

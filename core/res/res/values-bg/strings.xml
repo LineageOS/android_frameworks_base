@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Опитайте отново"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Опитайте отново"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Кликнете за отключване"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Натиснете Enter, за да отключите"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Натиснете произволен клавиш, за да отключите"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Отключете за достъп до всички функции и данни"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Максималният брой опити за отключване с лице е надвишен"</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Приложението <xliff:g id="APP_NAME">%1$s</xliff:g> бе премахнато засега"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> вече е налице"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Предаване към други"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"разделител с възможност за преместване с плъзгане"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Яркостта не може да се коригира, защото се контролира от приложението на екрана"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Синхронизиране в самолетен режим"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Самолетен режим"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Самолетният режим вече ще се синхронизира на телефона и часовника ви.\n\nУправлявайте предпочитанията за синхронизиране на режимите от настройките на часовника и телефона си."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Управление на настройките"</string>

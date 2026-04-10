@@ -2711,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"इतर डिव्हाइसवर कास्ट करा"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ड्रॅग करण्यायोग्य विभाजक"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ब्राइटनेस हा टॉप ॲपद्वारे नियंत्रित केला जात असल्यामुळे ॲडजस्ट करू शकत नाही"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"विमान मोड सिंक"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"विमान मोड"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"आता विमान मोड तुमच्या फोनवर आणि वॉचवर सिंक होईल.\n\nतुमच्या वॉचवर आणि फोन सेटिंग्जमध्ये मोड सिंक प्राधान्ये व्यवस्थापित करा."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"सेटिंग्ज व्यवस्थापित करा"</string>

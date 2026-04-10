@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Coba lagi"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Coba lagi"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Klik untuk membuka kunci"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Tekan Enter untuk membuka kunci"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Tekan tombol mana saja untuk membuka kunci"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Buka kunci untuk melihat semua fitur dan data"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Percobaan Buka dengan Wajah melebihi batas maksimum"</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> dihapus untuk saat ini"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> kini tersedia"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmisikan ke perangkat lain"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"pembagi yang dapat ditarik"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Tidak dapat menyesuaikan kecerahan karena sedang dikontrol oleh aplikasi atas"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sinkronisasi mode pesawat"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mode pesawat"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Mode pesawat kini akan disinkronkan di ponsel dan smartwatch.\n\nKelola preferensi sinkronisasi mode di setelan smartwatch dan ponsel."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Kelola Setelan"</string>

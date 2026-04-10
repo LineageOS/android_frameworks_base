@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Qaytadan urining"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Qaytadan urining"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Ochish uchun bosing"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Enter tugmasini bosing"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Qulfni ochish uchun istalgan tugmani bosing"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Barcha funksiya va ma’lumotlar uchun qulfdan chiqaring"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Yuz bilan ochishga urinish miqdoridan oshib ketdi"</string>
@@ -2712,8 +2711,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Boshqalarga translatsiya qilish"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"tortiladigan ajratkich"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Yorqinlikni sozlash imkonsiz, chunki tepadago ilova tomonidan boshqariladi"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Parvoz rejimida sinxronlash"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Parvoz rejimi"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Parvoz rejimi endi telefon va soat orasida sinxronlanadi.\n\nRejimlar sinxronlanishini soat va telefon sozlamalari orqali boshqarish mumkin."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Sozlamalarni boshqarish"</string>

@@ -1090,8 +1090,7 @@
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Próbálja újra"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Újra"</string>
     <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Kattintson a feloldáshoz"</string>
-    <!-- no translation found for lockscreen_enter_to_unlock_hint (4248057180339112937) -->
-    <skip />
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"A feloldáshoz nyomja meg az Entert"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"A feloldáshoz nyomja meg valamelyik billentyűt"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Oldja fel a funkciók és adatok eléréséhez"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Elérte az arcalapú feloldási kísérletek maximális számát"</string>
@@ -2663,7 +2662,7 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"Műholdas üzenetváltáshoz állítsa be a Google Messagest alapértelmezett üzenetküldő alkalmazásként."</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"Nem áll rendelkezésre a műholdas üzenetváltás"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"Ha szeretné ellenőrizni, hogy rendelkezésre áll-e a műholdas üzenetváltás ebben az országban vagy régióban, kapcsolja be a helybeállításokat."</string>
-    <string name="satellite_indicator" msgid="6846063647532086110">"SAT"</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"MŰH"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"A Feloldás ujjlenyomattal funkció újbóli beállítása"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"A következő már nem felismerhető: <xliff:g id="FINGERPRINT">%s</xliff:g>."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"A következők már nem felismerhetők: <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> és <xliff:g id="FINGERPRINT_1">%2$s</xliff:g>."</string>
@@ -2710,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> alkalmazás jelenleg el van távolítva"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> alkalmazás már rendelkezésre áll"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Átküldés más eszközökre"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"húzható elválasztó"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nem lehet módosítani a fényerőt, mert a felső alkalmazás vezérli"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Szinkronizálás repülős üzemmódban"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Repülős üzemmód"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"A Repülős üzemmód mostantól szinkronizálódik a telefonján és az óráján.\n\nA módszinkronizálási beállításokat az óra és a telefon beállításaiban kezelheti."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Beállítások kezelése"</string>

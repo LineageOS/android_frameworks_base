@@ -2709,11 +2709,9 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို လောလောဆယ် ဖယ်ရှားထားသည်"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို ယခုရနိုင်ပါပြီ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"အခြားသူများထံ ကာစ်လုပ်ရန်"</string>
-    <!-- no translation found for activity_embedding_divider_drag_handle_description (4922243158119077780) -->
-    <skip />
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ဖိဆွဲနိုင်သော နေရာခြားစနစ်"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"အပေါ်ဆုံးအက်ပ်မှ ထိန်းချုပ်ထားသောကြောင့် တောက်ပမှုကို ချိန်ညှိ၍ မရပါ"</string>
-    <!-- no translation found for airplane_mode_sync_notification_channel_name (474278137226432576) -->
-    <skip />
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"လေယာဉ်ပျံမုဒ် စင့်ခ်လုပ်ခြင်း"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"လေယာဉ်ပျံမုဒ်"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"လေယာဉ်ပျံမုဒ်ကို သင့်ဖုန်းနှင့် လက်ပတ်နာရီတို့တွင် ယခု စင့်ခ်လုပ်ပါမည်။\n\nမုဒ်စင့်ခ်လုပ်ခြင်း သတ်မှတ်ချက်များကို လက်ပတ်နာရီနှင့် ဖုန်းဆက်တင်များတွင် စီမံနိုင်သည်။"</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"ဆက်တင်များကို စီမံရန်"</string>
