@@ -897,21 +897,6 @@ public class DevicePolicyManager {
      * Result code that can be returned by the {@link
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} or {@link
      * #ACTION_ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent handlers if the
-     * multiuser device was provisioned.
-     *
-     * <p>This will be removed soon. Please use
-     * {@link #RESULT_MULTIUSER_MANAGED_DEVICE_PROVISIONED} instead.
-     *
-     * @hide
-     */
-    @SystemApi
-    @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    public static final int RESULT_MULTI_USER_DEVICE_PROVISIONED = 124;
-
-    /**
-     * Result code that can be returned by the {@link
-     * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} or {@link
-     * #ACTION_ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent handlers if the
      * multi-user device was provisioned.
      *
      * @hide
@@ -18235,34 +18220,6 @@ public class DevicePolicyManager {
      * <p>The method {@link #checkProvisioningPrecondition} must be returning {@link #STATUS_OK}
      * before calling this method. If it doesn't, a {@link ProvisioningException} will be thrown.
      *
-     * <p>This will be removed soon. Please use {@link #provisionMultiuserManagedDevice} instead.
-     *
-     * @param provisioningParams Params required to provision a multiuser device, see
-     * {@link MultiUserDeviceProvisioningParams}.
-     *
-     * @throws ProvisioningException if an error occurred during provisioning.
-     *
-     * @hide
-     */
-    @SystemApi
-    @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
-    public void provisionMultiUserDevice(
-            @NonNull MultiUserDeviceProvisioningParams provisioningParams)
-            throws ProvisioningException {
-        MultiuserManagedDeviceProvisioningParams newProvisioningParams =
-                new MultiuserManagedDeviceProvisioningParams.Builder(
-                                provisioningParams.getDeviceAdminComponentName().getPackageName())
-                        .build();
-        provisionMultiuserManagedDevice(newProvisioningParams);
-    }
-
-    /**
-     * Provisions a device intended for use by multiple users for management.
-     *
-     * <p>The method {@link #checkProvisioningPrecondition} must be returning {@link #STATUS_OK}
-     * before calling this method. If it doesn't, a {@link ProvisioningException} will be thrown.
-     *
      * @param provisioningParams Params required to provision a multiuser device, see
      * {@link MultiuserManagedDeviceProvisioningParams}.
      *
@@ -18289,35 +18246,6 @@ public class DevicePolicyManager {
                 throw re.rethrowFromSystemServer();
             }
         }
-    }
-
-    /**
-     * Provisions a managed full user on a multiuser device.
-     *
-     * <p>The method {@link #checkProvisioningPrecondition} must be returning {@link #STATUS_OK}
-     * before calling this method.
-     *
-     * <p>This will be removed soon. Please use {@link #provisionMultiuserManagedDevice} instead.
-     *
-     * @param provisioningParams Params required to provision a managed full user, see
-     *                           {@link MultiUserManagedUserProvisioningParams}.
-     * @throws ProvisioningException if an error occurred during provisioning.
-     *
-     * @hide
-     */
-    @SystemApi
-    @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
-    @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
-    public void provisionMultiUserManagedUser(
-            @NonNull MultiUserManagedUserProvisioningParams provisioningParams)
-            throws ProvisioningException {
-        MultiuserManagedUserProvisioningParams newProvisioningParams =
-                new MultiuserManagedUserProvisioningParams.Builder(
-                                provisioningParams.getProfileAdminComponentName())
-                        .setLeaveAllSystemAppsEnabled(
-                                provisioningParams.isLeaveAllSystemAppsEnabled())
-                        .build();
-        provisionMultiuserManagedUser(newProvisioningParams);
     }
 
     /**
