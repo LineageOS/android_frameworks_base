@@ -79,6 +79,19 @@ bool less_than_struct_with_name_and_id(const T& lhs,
 
 template <typename T, typename Func, typename Elements>
 T* FindElementsRunAction(android::StringPiece name, Elements& entries, Func action) {
+  // Fast path to skip the binary search if the new item is lexigraphically
+  // greater than the last item.
+  if (!entries.empty()) {
+    int cmp = name.compare(entries.back()->name);
+    if (cmp > 0) {
+      auto end_iter = entries.end();
+      return action(false, end_iter);
+    } else if (cmp == 0) {
+      auto last_iter = entries.end() - 1;
+      return action(true, last_iter);
+    }
+  }
+
   const auto iter =
       std::lower_bound(entries.begin(), entries.end(), name, less_than_struct_with_name<T>);
   const bool found = iter != entries.end() && name == (*iter)->name;
