@@ -814,11 +814,9 @@ public class PermissionChecker implements IPermissionChecker {
         USER_RESTRICTION_PERMISSIONS.put(
                 UserManager.DISALLOW_SIM_GLOBALLY,
                 new String[] {MANAGE_DEVICE_POLICY_MOBILE_NETWORK});
-        if (android.security.Flags.extendAapmToA11yServices()) {
-            USER_RESTRICTION_PERMISSIONS.put(
-                    UserManager.DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICE,
-                    new String[] {MANAGE_DEVICE_POLICY_ACCESSIBILITY});
-        }
+        USER_RESTRICTION_PERMISSIONS.put(
+                UserManager.DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICE,
+                new String[] {MANAGE_DEVICE_POLICY_ACCESSIBILITY});
         // Restrictions not allowed to be set by admins.
         USER_RESTRICTION_PERMISSIONS.put(UserManager.DISALLOW_RECORD_AUDIO, null);
         USER_RESTRICTION_PERMISSIONS.put(UserManager.DISALLOW_WALLPAPER, null);

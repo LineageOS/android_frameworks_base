@@ -45,7 +45,6 @@
         <protection id="DISALLOW_INSTALL_UNKNOWN_SOURCES" />
         <protection id="DISALLOW_USB" />
         <protection id="ENABLE_MTE" />
-        <protection id="DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES"
-                    featureFlag="android.security.extend_aapm_to_a11y_services" />
+        <protection id="DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES" />
     </available-protections>
 </advanced-protection-config>
