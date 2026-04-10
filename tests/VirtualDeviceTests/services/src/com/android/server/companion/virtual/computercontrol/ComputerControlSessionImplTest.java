@@ -1687,6 +1687,32 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    public void requestScreenshot_acquiresAndReleasesWakeLock() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            clearInvocations(mVirtualDevice);
+
+            mSession.requestScreenshot();
+
+            verify(mVirtualDevice).wakeUp();
+            verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
+                    mWindowsDrawnCallbackCaptor.capture(), any());
+
+            Consumer<Boolean> callback = mWindowsDrawnCallbackCaptor.getValue();
+            callback.accept(true);
+            mSession.notifyScreenshotResult();
+
+            verify(mVirtualDevice).goToSleep();
+        }
+    }
+
+    @Test
     public void requestScreenshot_waitingForCallback_returnsFalse() throws RemoteException {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
