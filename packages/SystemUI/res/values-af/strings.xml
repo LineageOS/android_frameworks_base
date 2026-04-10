@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Het opgehou om oortjie te deel: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skerm word nie met enigiemand gedeel nie."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Het opgehou om skerm te deel: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skerm word nie met enigiemand gedeel nie."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Maak Toe-knoppie. Druk Enter om die voorafdelingdialoog toe te maak."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Oortjiedelingknoppie. Nie gekies nie. Druk Enter om oortjie te deel."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Deel tans oortjie. Navigeer om die beskikbare oortjies na te gaan."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Appdelingknoppie. Nie gekies nie. Druk Enter om die app te deel."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Delingapp. Navigeer om die beskikbare apps na te gaan."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Volskermknoppie. Nie gekies nie. Druk Enter om volskerm te deel."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Deel tans volskerm. Navigeer om die beskikbare skerms na te gaan."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Deelknoppie. Af. Kies ’n app, oortjie of skerm om te deel."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Deling is aan. <xliff:g id="ITEM">%1$s</xliff:g> is gekies. Druk Enter om te begin deel."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> is nie gekies nie. Druk Enter om te kies."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Links-ikoon"</string>
     <string name="right_icon" msgid="1103955040645237425">"Regs-ikoon"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Kies teëls om te herrangskik en die grootte van te verander"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Tik op teëls om dit te verwyder"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Verander die grootte van die uitleg en herrangskik dit"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Wysig"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Uitleg"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Tik om teël te posisioneer"</string>

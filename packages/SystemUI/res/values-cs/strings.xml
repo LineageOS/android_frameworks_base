@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Sdílení karty <xliff:g id="TAB_TITLE">%1$s</xliff:g> bylo ukončeno. Obrazovka není s nikým sdílena."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Sdílení obrazovky <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> bylo ukončeno. Obrazovka není s nikým sdílena."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Tlačítko Zavřít. Dialogové okno před sdílením zavřete stisknutím klávesy Enter."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Tlačítko sdílení karty. Nevybráno. Stisknutím klávesy Enter budete kartu sdílet."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Sdílíte kartu. Přejděte na dostupné karty."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Tlačítko Sdílení aplikací. Nevybráno. Aplikaci můžete sdílet stisknutím klávesy Enter."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Sdílíte aplikaci. Přejděte na dostupné aplikace."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Tlačítko Celá obrazovka. Nevybráno. Stisknutím klávesy Enter budete sdílet celou obrazovku."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Sdílíte celou obrazovku. Přejděte na dostupné displeje."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Tlačítko Sdílet. Vypnuto. Vyberte aplikaci, kartu nebo displej ke sdílení."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Sdílení je zapnuté. Vybráno: <xliff:g id="ITEM">%1$s</xliff:g>. Sdílení zahájíte stisknutím klávesy Enter."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Nevybráno. Vyberte stisknutím klávesy Enter."</string>
@@ -1183,8 +1177,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Ikona vlevo"</string>
     <string name="right_icon" msgid="1103955040645237425">"Ikona vpravo"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Vyberte dlaždice, jejichž pozici a velikost chcete změnit."</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Klepnutím odstraníte dlaždice"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Změna velikosti a uspořádání rozvržení"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Upravit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Rozvržení"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Klepnutím umístěte dlaždici"</string>

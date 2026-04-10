@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"已停止共享“<xliff:g id="TAB_TITLE">%1$s</xliff:g>”标签页，未与任何人共享屏幕。"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"已停止共享“<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>”显示屏，未与任何人共享屏幕。"</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"“关闭”按钮。按 Enter 键可关闭分享前对话框。"</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"标签页分享按钮。未选择。按 Enter 键即可分享标签页。"</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"正在共享标签页。前往查看可共享的标签页。"</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"应用分享按钮。未选择。按 Enter 键即可分享应用。"</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"正在共享应用。前往查看可共享的应用。"</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"全屏按钮。未选择。按 Enter 键即可分享全屏。"</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"正在共享全屏。前往查看可共享的显示屏。"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"“分享”按钮。已关闭。选择要分享的应用、标签页或显示屏。"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"分享设置已开启。已选择“<xliff:g id="ITEM">%1$s</xliff:g>”。按 Enter 键即可开始分享。"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"未选择“<xliff:g id="ITEM_NAME">%1$s</xliff:g>”。按 Enter 键进行选择。"</string>
@@ -557,10 +551,10 @@
     <string name="custom_trace_settings_dialog_title" msgid="2608570500144830554">"自定义跟踪记录设置"</string>
     <string name="restore_default" msgid="5259420807486239755">"恢复默认设置"</string>
     <string name="quick_settings_onehanded_label" msgid="2416537930246274991">"单手模式"</string>
-    <string name="quick_settings_hearing_devices_label" msgid="7277170419679404129">"助听装置"</string>
+    <string name="quick_settings_hearing_devices_label" msgid="7277170419679404129">"助听设备"</string>
     <string name="quick_settings_hearing_devices_connected" msgid="6519069502397037781">"正在使用"</string>
     <string name="quick_settings_hearing_devices_disconnected" msgid="8907061223998176187">"已断开连接"</string>
-    <string name="quick_settings_hearing_devices_dialog_title" msgid="9004774017688484981">"助听装置"</string>
+    <string name="quick_settings_hearing_devices_dialog_title" msgid="9004774017688484981">"助听设备"</string>
     <string name="quick_settings_pair_hearing_devices" msgid="5987105102207447322">"与新设备配对"</string>
     <string name="accessibility_hearing_device_pair_new_device" msgid="8440082580186130090">"点击即可与新设备配对"</string>
     <string name="hearing_devices_presets_error" msgid="350363093458408536">"无法更新预设"</string>
@@ -660,7 +654,7 @@
     <string name="keyguard_indication_charging_time_slowly" msgid="301936949731705417">"<xliff:g id="PERCENTAGE">%2$s</xliff:g> • 正在慢速充电 • 将于 <xliff:g id="CHARGING_TIME_LEFT">%1$s</xliff:g>后充满"</string>
     <string name="keyguard_indication_charging_time_dock" msgid="3149328898931741271">"<xliff:g id="PERCENTAGE">%2$s</xliff:g> • 正在充电 • 将于 <xliff:g id="CHARGING_TIME_LEFT">%1$s</xliff:g>后充满"</string>
     <string name="accessibility_action_open_communal_hub" msgid="3081702792413787849">"锁屏界面上的微件"</string>
-    <string name="accessibility_action_customize_lock_screen" msgid="1998560311105362696">"自定义锁屏"</string>
+    <string name="accessibility_action_customize_lock_screen" msgid="1998560311105362696">"自定义锁屏画面"</string>
     <string name="accessibility_announcement_communal_widget_added" msgid="6911593106099328271">"“<xliff:g id="WIDGET_NAME">%1$s</xliff:g>”微件已添加至锁定屏幕"</string>
     <string name="communal_tutorial_indicator_text" msgid="4503010353591430123">"向左滑动即可启动公共教程"</string>
     <string name="cta_tile_button_to_open_widget_editor" msgid="3871562362382963878">"自定义"</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"向左图标"</string>
     <string name="right_icon" msgid="1103955040645237425">"向右图标"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"选择要重新排列和调整大小的功能块"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"点按即可移除功能块"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"调整布局尺寸和顺序"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"修改"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"布局"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"点按即可调整功能块位置"</string>
@@ -1878,7 +1872,7 @@
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"左侧电量：%1$s    右侧电量：%2$s"</string>
     <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"左侧电量：%1$s"</string>
     <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"右侧电量：%1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"助听装置状态"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"助听设备状态"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"修改"</string>
     <string name="more_options_move" msgid="2226159413422979066">"移动"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"全部移除"</string>

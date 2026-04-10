@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Perkongsian tab dihentikan: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skrin tidak dikongsi dengan sesiapa."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Perkongsian paparan dihentikan: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skrin tidak dikongsi dengan sesiapa."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Butang tutup. Tekan kekunci Enter untuk menutup dialog prakongsi."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Butang perkongsian tab. Tidak dipilih. Tekan kekunci Enter untuk berkongsi tab."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Berkongsi tab. Navigasi untuk menyemak tab yang tersedia."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Butang perkongsian apl. Tidak dipilih. Tekan kekunci Enter untuk berkongsi apl."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Berkongsi apl. Navigasi untuk menyemak apl yang tersedia."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Butang skrin penuh. Tidak dipilih. Tekan kekunci Enter untuk berkongsi skrin penuh."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Berkongsi skrin penuh. Navigasi untuk menyemak paparan yang tersedia."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Butang kongsi. Dimatikan. Pilih apl, tab atau paparan untuk dikongsi."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Perkongsian dihidupkan. <xliff:g id="ITEM">%1$s</xliff:g> dipilih. Tekan kekunci Enter untuk memulakan perkongsian."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Tidak dipilih. Tekan kekunci Enter untuk memilih."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Ikon kiri"</string>
     <string name="right_icon" msgid="1103955040645237425">"Ikon kanan"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Pilih jubin untuk disusun semula dan diubah saiz"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Ketik untuk mengalih keluar jubin"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Ubah saiz dan susun semula reka letak"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Seret untuk menyusun semula reka letak"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Reka letak"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Ketik untuk meletakkan kedudukan jubin"</string>

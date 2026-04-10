@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ಟ್ಯಾಬ್‌ ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಲಾಗಿಲ್ಲ."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ಡಿಸ್‌ಪ್ಲೇ ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಲಾಗಿಲ್ಲ."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"ಮುಚ್ಚುವ ಬಟನ್‌. ಪೂರ್ವ-ಹಂಚಿಕೆ ಡೈಲಾಗ್‌ ಅನ್ನು ಮುಚ್ಚಲು Enter ಒತ್ತಿರಿ."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"ಟ್ಯಾಬ್ ಹಂಚಿಕೊಳ್ಳುವಿಕೆ ಬಟನ್‌. ಆಯ್ಕೆಮಾಡಲಾಗಿಲ್ಲ. ಟ್ಯಾಬ್‌ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಎಂಟರ್‌ ಅನ್ನು ಒತ್ತಿರಿ."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"ಹಂಚಿಕೊಳ್ಳುವಿಕೆ ಟ್ಯಾಬ್‌. ಲಭ್ಯವಿರುವ ಟ್ಯಾಬ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ನ್ಯಾವಿಗೇಟ್‌ ಮಾಡಿ."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"ಆ್ಯಪ್‌ ಹಂಚಿಕೊಳ್ಳುವ ಬಟನ್‌. ಆಯ್ಕೆಮಾಡಲಾಗಿಲ್ಲ. ಆ್ಯಪ್‌ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಲು Enter ಒತ್ತಿರಿ."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"ಆ್ಯಪ್‌ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತಿದೆ. ಲಭ್ಯವಿರುವ ಆ್ಯಪ್‌ಗಳನ್ನು ನೋಡಲು ನ್ಯಾವಿಗೇಟ್‌ ಮಾಡಿ."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"ಫುಲ್‌ಸ್ಕ್ರೀನ್‌ ಬಟನ್‌. ಆಯ್ಕೆಮಾಡಲಾಗಿಲ್ಲ. ಫುಲ್‌ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಲು Enter ಒತ್ತಿರಿ."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"ಫುಲ್‌ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತಿದೆ. ಲಭ್ಯವಿರುವ ಡಿಸ್‌ಪ್ಲೇಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ನ್ಯಾವಿಗೇಟ್‌ ಮಾಡಿ."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"ಹಂಚಿಕೆ ಬಟನ್‌. ಆಫ್ ಆಗಿದೆ. ಹಂಚಿಕೊಳ್ಳಲು ಆ್ಯಪ್‌, ಟ್ಯಾಬ್‌ ಅಥವಾ ಡಿಸ್‌ಪ್ಲೇ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"ಹಂಚಿಕೊಳ್ಳುವಿಕೆ ಆನ್‌ ಆಗಿದೆ. <xliff:g id="ITEM">%1$s</xliff:g> ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ. ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ಪ್ರಾರಂಭಿಸಲು ಎಂಟರ್‌ ಅನ್ನು ಒತ್ತಿರಿ."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. ಆಯ್ಕೆಮಾಡಲಾಗಿಲ್ಲ. ಆಯ್ಕೆ ಮಾಡಲು Enter ಅನ್ನು ಒತ್ತಿರಿ."</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"ಎಡ ಐಕಾನ್"</string>
     <string name="right_icon" msgid="1103955040645237425">"ಬಲ ಐಕಾನ್"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"ಮರುಹೊಂದಿಸಲು ಮತ್ತು ಮರುಗಾತ್ರಗೊಳಿಸಲು ಟೈಲ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"ಟೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲು ಟ್ಯಾಪ್ ಮಾಡಿ"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"ವಿನ್ಯಾಸವನ್ನು ಮರುಗಾತ್ರಗೊಳಿಸಿ ಮತ್ತು ಮರುಕ್ರಮಗೊಳಿಸಿ"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"ಲೇಔಟ್ ಅನ್ನು ಮರುಕ್ರಮಗೊಳಿಸಲು ಡ್ರ್ಯಾಗ್ ಮಾಡಿ"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ಎಡಿಟ್"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ಲೇಔಟ್"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ಟೈಲ್‌ನ ಸ್ಥಾನ ನಿಯೋಜನೆ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ"</string>

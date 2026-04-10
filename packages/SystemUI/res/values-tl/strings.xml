@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Inihinto ang pag-share ng tab: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Hindi na-share ang screen sa kahit na sino."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Inihinto ang pag-share ng display: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Hindi na-share ang screen sa kahit na sino."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Button na Isara. Pindutin ang enter para isara ang dialog bago ang pag-share."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Button sa pag-share ng tab. Hindi napili. Pindutin ang enter para i-share ang tab."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Sine-share ang tab. Mag-navigate para tingnan ang mga available na tab."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Button ng pag-share ng app. Hindi napili. Pindutin ang enter para i-share ang app."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Sine-share ang app. Mag-navigate para makita ang mga available na app."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Button ng fullscreen. Hindi napili. Pindutin ang enter para mag-share ng fullscreen."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Sine-share ang fullscreen. Mag-navigate para tingnan ang mga available na display."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Button na i-share. Naka-off. Pumili ng app, tab, o display na ise-share."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Naka-on ang pag-share. Napili ang <xliff:g id="ITEM">%1$s</xliff:g>. Pindutin ang enter para simulang mag-share."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Hindi napili. Pindutin ang enter para pumili."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Icon ng kaliwa"</string>
     <string name="right_icon" msgid="1103955040645237425">"Icon ng kanan"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Pumili ng mga tile na aayusin ulit at ire-resize"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"I-tap para alisin ang mga tile"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"I-resize at baguhin ang pagkakaayos ng layout"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"I-edit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Layout"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"I-tap para iposisyon ang tile"</string>

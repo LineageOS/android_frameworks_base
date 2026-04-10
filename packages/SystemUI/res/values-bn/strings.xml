@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ট্যাব শেয়ারিং বন্ধ করা হয়েছে: <xliff:g id="TAB_TITLE">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ডিসপ্লে শেয়ারিং বন্ধ করা হয়েছে: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"\'বন্ধ করুন\' বোতাম। প্রি-শেয়ার ডায়ালগ বন্ধ করতে Enter প্রেস করুন।"</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"ট্যাব শেয়ার করার বোতাম। বেছে নেওয়া হয়নি। ট্যাব শেয়ার করতে Enter প্রেস করুন।"</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"ট্যাব শেয়ার করা হচ্ছে। উপলভ্য ট্যাব চেক করতে নেভিগেট করুন।"</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"অ্যাপ শেয়ার করার বোতাম। বেছে নেওয়া হয়নি। অ্যাপ শেয়ার করতে Enter প্রেস করুন।"</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"অ্যাপ শেয়ার করা হচ্ছে। উপলভ্য অ্যাপ দেখতে নেভিগেট করুন।"</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"ফুল-স্ক্রিন দেখার বোতাম বেছে নেওয়া হয়নি। ফুল-স্ক্রিন শেয়ার করতে Enter প্রেস করুন।"</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"ফুল-স্ক্রিন শেয়ার করা হচ্ছে। উপলভ্য ডিসপ্লে চেক করতে নেভিগেট করুন।"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"\'শেয়ার করুন\' বোতাম বন্ধ আছে। শেয়ার করার জন্য অ্যাপ, ট্যাব বা ডিসপ্লে বেছে নিন।"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"শেয়ারিং করা চালু আছে <xliff:g id="ITEM">%1$s</xliff:g> বেছে নেওয়া হয়েছে। শেয়ার করা শুরু করতে Enter প্রেস করুন।"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. বেছে নেওয়া হয়নি। বেছে নিতে Enter প্রেস করুন।"</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"বাঁ দিকের আইকন"</string>
     <string name="right_icon" msgid="1103955040645237425">"ডানদিকের আইকন"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"আবার সাজাতে এবং ছোট বড় করতে টাইল বেছে নিন"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"টাইল সরাতে ট্যাপ করুন"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"লেআউটের আকার পরিবর্তন করুন এবং আবার সাজান"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"এডিট করুন"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"লেআউট"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"টাইল সঠিক জায়গায় রাখার জন্য ট্যাপ করুন"</string>

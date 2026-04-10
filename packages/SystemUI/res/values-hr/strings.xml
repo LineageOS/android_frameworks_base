@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Zaustavljeno je dijeljenje kartice: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Zaslon nije podijeljen ni s kim."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Zaustavljeno je dijeljenje zaslona: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Zaslon nije podijeljen ni s kim."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Gumb za zatvaranje. Pritisnite Enter da biste zatvorili dijaloški okvir prije dijeljenja."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Gumb za dijeljenje kartice. Nije odabrano. Pritisnite Enter da biste podijelili karticu."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Dijeljenje kartice. Krećite se za pregled dostupnih kartica."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Gumb za dijeljenje aplikacije. Nije odabrano. Pritisnite Enter da biste podijelili aplikaciju."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Dijeljenje aplikacije. Krećite se za pregled dostupnih aplikacija."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Gumb za prikaz na cijelom zaslonu. Nije odabrano. Pritisnite Enter da biste podijelili prikaz na cijelom zaslonu."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Dijeljenje prikaza na cijelom zaslonu. Krećite se za pregled dostupnih zaslona."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Gumb za dijeljenje. Isključeno. Odaberite aplikaciju, karticu ili zaslon za dijeljenje."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Dijeljenje je uključeno. Odabrano: <xliff:g id="ITEM">%1$s</xliff:g>. Pritisnite Enter da biste pokrenuli dijeljenje."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Nije odabrano. Pritisnite Enter za odabir."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Lijeva ikona"</string>
     <string name="right_icon" msgid="1103955040645237425">"Desna ikona"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Odaberite pločice za premještanje i promjenu veličine"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Dodirnite za uklanjanje kartica"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Promijenite veličinu i raspored"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Uređivanje"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Raspored"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Dodirnite da biste pozicionirali pločicu"</string>

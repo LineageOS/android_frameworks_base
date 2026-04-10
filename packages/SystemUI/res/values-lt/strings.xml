@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Nebebendrinamas skirtukas: „<xliff:g id="TAB_TITLE">%1$s</xliff:g>“. Ekranas su niekuo nebendrinamas."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Nebebendrinamas ekranas: „<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>“. Ekranas su niekuo nebendrinamas."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Mygtukas „Uždaryti“. Paspauskite klavišą „Enter“, kad uždarytumėte išankstinio bendrinimo dialogo langą."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Skirtuko bendrinimo mygtukas. Nepasirinkta. Paspauskite klavišą „Enter“, kad bendrintumėte skirtuką."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Bendrinamas skirtukas. Eikite ir peržiūrėkite pasiekiamus skirtukus."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Programos bendrinimo mygtukas. Nepasirinkta. Paspauskite klavišą „Enter“, kad bendrintumėte programą."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Bendrinama programa. Eikite ir peržiūrėkite pasiekiamas programas."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Viso ekrano mygtukas Nepasirinkta. Paspauskite klavišą „Enter“, kad bendrintumėte visą ekraną."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Bendrinamas visas ekranas. Eikite ir peržiūrėkite pasiekiamus ekranus."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Bendrinimo mygtukas. Išjungta. Pasirinkite norimą bendrinti programą, skirtuką arba ekraną."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Bendrinimas įjungtas. Pasirinkta: <xliff:g id="ITEM">%1$s</xliff:g>. Paspauskite klavišą „Enter“, kad pradėtumėte bendrinti."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Nepasirinkta. Paspauskite klavišą „Enter“, kad pasirinktumėte."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"Piktograma kairėje"</string>
     <string name="right_icon" msgid="1103955040645237425">"Piktograma dešinėje"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Pasirinkite išklotines – pertvarkykite ir keiskite dydį"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Išklotinių pašalinimas palietus"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Pakeisti išdėstymo dydį ir pertvarkyti"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Redaguoti"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Išdėstymas"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Palieskite, kad nustatytumėte išklotinės elemento vietą"</string>

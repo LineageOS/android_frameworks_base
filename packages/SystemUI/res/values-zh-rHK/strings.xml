@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"停止咗分享分頁：<xliff:g id="TAB_TITLE">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"停止咗分享螢幕畫面：<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"關閉掣。㩒 Enter 掣就可以閂預先分享對話框。"</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"分頁分享掣。未揀。㩒 Enter 掣就可以分享分頁。"</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"分享分頁。去睇下有咩分頁可以用。"</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"應用程式分享掣。未揀。㩒 Enter 掣就可以分享應用程式。"</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"分享應用程式。去睇下有咩應用程式可以用。"</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"全螢幕掣。未揀。㩒 Enter 掣就可以分享全螢幕。"</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"分享全螢幕。去睇下有咩顯示屏可以用。"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"分享掣。閂咗。揀要分享嘅應用程式、分頁或者顯示屏。"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"分享功能開咗。揀咗「<xliff:g id="ITEM">%1$s</xliff:g>」。㩒 Enter 掣就可以開始分享。"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>。未揀。㩒 Enter 掣就可以揀。"</string>
@@ -1181,8 +1175,7 @@
     <string name="left_icon" msgid="5036278531966897006">"向左圖示"</string>
     <string name="right_icon" msgid="1103955040645237425">"向右圖示"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"選取圖塊以重新排列和調整大小"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"輕按即可移除圖塊"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"為版面配置調整大小和重新排序"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"拖曳即可重新排序版面配置"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"編輯"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"版面配置"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"輕按即可調整圖塊位置"</string>

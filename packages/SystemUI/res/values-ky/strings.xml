@@ -219,12 +219,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Өтмөктү бөлүшүү токтотулду: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Экран эч ким менен бөлүшүлгөн жок."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Экранды бөлүшүү токтотулду: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Экран эч ким менен бөлүшүлгөн жок."</string>
     <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Жабуу баскычы. Бөлүшүү алдындагы диалогду жабуу үчүн киргизүү баскычын басыңыз."</string>
-    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Өтмөктү бөлүшүү баскычы. Тандалган жок. Өтмөктү бөлүшүү үчүн киргизүү баскычын басыңыз."</string>
-    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Өтмөктү бөлүшүү. Жеткиликтүү өтмөктөрдү көрүү үчүн бул баскычты басыңыз."</string>
-    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Колдонмону бөлүшүү баскычы. Тандалган жок. Колдонмону бөлүшүү үчүн киргизүү баскычын басыңыз."</string>
-    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Колдонмону бөлүшүү. Жеткиликтүү колдонмолорду текшерүү үчүн бул баскычты басыңыз."</string>
-    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Толук экран баскычы. Тандалган жок. Толук экранды бөлүшүү үчүн киргизүү баскычын басыңыз."</string>
-    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Толук экранды бөлүшүү. Жеткиликтүү экрандарды текшерүү үчүн бул баскычты басыңыз."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Бөлүшүү баскычы. Өчүк. Бөлүшүү үчүн колдонмону, өтмөктү же экранды тандаңыз."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Бөлүшүү күйүк. <xliff:g id="ITEM">%1$s</xliff:g> тандалды. Бөлүшүп баштоо үчүн киргизүү баскычын басыңыз."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Тандалган жок. Тандоо үчүн киргизүү баскычын басыңыз."</string>
@@ -1181,8 +1175,8 @@
     <string name="left_icon" msgid="5036278531966897006">"¨Солго¨ сүрөтчөсү"</string>
     <string name="right_icon" msgid="1103955040645237425">"¨Оңго¨ сүрөтчөсү"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Иреттештирүү жана өлчөмүн өзгөртүү үчүн карталарды тандаңыз"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Карталарды өчүрүү үчүн таптап коюңуз"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Калыптын өлчөмүн жана иретин өзгөртүү"</string>
+    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
+    <skip />
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Түзөтүү"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Калып"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Картаны жайгаштыруу үчүн басыңыз"</string>
