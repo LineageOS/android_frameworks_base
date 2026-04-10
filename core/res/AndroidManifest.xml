@@ -9715,6 +9715,16 @@
         android:description="@string/permdesc_capture_keyboard"
         android:featureFlag="com.android.hardware.input.request_key_capture_api"/>
 
+    <!-- Allows an application to manage peripheral customization.
+        <p>Protection level: internal|appop
+
+        @FlaggedApi(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    -->
+    <permission android:name="android.permission.MANAGE_PERIPHERAL_CUSTOMIZATION"
+                android:protectionLevel="internal|appop"
+                android:featureFlag="com.android.hardware.input.enable_poem_input_customization" />
+
+
     <!-- Allows low-level access to manage key gestures.
          <p>Not for use by third-party applications.
          @hide -->

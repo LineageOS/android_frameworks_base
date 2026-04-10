@@ -23,6 +23,7 @@ import static android.service.notification.Flags.FLAG_REDACT_SENSITIVE_NOTIFICAT
 import static android.view.contentprotection.flags.Flags.FLAG_CREATE_ACCESSIBILITY_OVERLAY_APP_OP_ENABLED;
 import static android.view.contentprotection.flags.Flags.FLAG_RAPID_CLEAR_NOTIFICATIONS_BY_LISTENER_APP_OP_ENABLED;
 
+import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 import static com.android.internal.telephony.flags.Flags.FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES;
 
 import static java.lang.Long.max;
@@ -1828,9 +1829,18 @@ public class AppOpsManager {
      */
     public static final int OP_ACCESS_HID = AppOpEnums.APP_OP_ACCESS_HID;
 
+    /**
+     * Allows an application to manage peripheral customization.
+     *
+     * @hide
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public static final int OP_MANAGE_PERIPHERAL_CUSTOMIZATION =
+            AppOpEnums.APP_OP_MANAGE_PERIPHERAL_CUSTOMIZATION;
+
     /** @hide */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public static final int _NUM_OP = 179;
+    public static final int _NUM_OP = 180;
 
     /**
      * All app ops represented as strings.
@@ -2013,6 +2023,7 @@ public class AppOpsManager {
             OPSTR_READ_RESTRICTED_MESSAGES,
             OPSTR_WRITE_RESTRICTED_MESSAGES,
             OPSTR_ACCESS_HID,
+            OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION,
     })
     public @interface AppOpString {}
 
@@ -2355,6 +2366,15 @@ public class AppOpsManager {
     @FlaggedApi(com.android.media.flags.Flags
             .FLAG_ENABLE_PRIVILEGED_ROUTING_FOR_MEDIA_ROUTING_CONTROL)
     public static final String OPSTR_MEDIA_ROUTING_CONTROL = "android:media_routing_control";
+
+    /**
+     * Allows an application to manage peripheral customizations.
+     *
+     * @hide
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public static final String OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION =
+            "android:manage_peripheral_customization";
 
     /**
      * Whether the app has enabled to receive the icon overlay for fetching archived apps.
@@ -3056,6 +3076,8 @@ public class AppOpsManager {
             OP_POST_PROMOTED_NOTIFICATIONS,
             OP_SYSTEM_APPLICATION_OVERLAY,
             com.android.hardware.input.Flags.hidApi() ? OP_ACCESS_HID : OP_NONE,
+            com.android.hardware.input.Flags.enablePoemInputCustomization()
+                    ? OP_MANAGE_PERIPHERAL_CUSTOMIZATION : OP_NONE,
     };
 
     @SuppressWarnings("FlaggedApi")
@@ -3686,7 +3708,14 @@ public class AppOpsManager {
                 "ACCESS_HID", AppOpInfo.PCC_MODE_INHERIT)
                 .setPermission(
                     com.android.hardware.input.Flags.hidApi()
-                            ? Manifest.permission.ACCESS_HID : null).build()
+                            ? Manifest.permission.ACCESS_HID : null).build(),
+        new AppOpInfo.Builder(OP_MANAGE_PERIPHERAL_CUSTOMIZATION,
+                OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION,
+                "MANAGE_PERIPHERAL_CUSTOMIZATION", AppOpsManager.MODE_ERRORED)
+                .setPermission(
+                        com.android.hardware.input.Flags.enablePoemInputCustomization()
+                                ? Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION : null)
+                .build(),
     };
 
     // The number of longs needed to form a full bitmask of app ops
