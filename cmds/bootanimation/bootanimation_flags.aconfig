@@ -9,3 +9,10 @@ flag {
   is_fixed_read_only: true
 }
 
+flag {
+    name: "boot_animation_2026"
+    namespace: "systemui"
+    description: "Enables dynamic color splash screen during boot."
+    bug: "478293742"
+}
+
