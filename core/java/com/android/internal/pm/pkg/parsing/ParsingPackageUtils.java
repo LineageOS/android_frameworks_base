@@ -148,6 +148,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Supplier;
 
 /**
  * TODO(b/135203078): Differentiate between parse_ methods and some add_ method for whether it
@@ -3391,16 +3392,34 @@ public class ParsingPackageUtils {
      */
     @CheckResult
     public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
-            ParsedPackage pkg, boolean skipVerify) {
+            ParsedPackage pkg, boolean skipVerify,
+            Supplier<File> fsvMetaSupplier) {
         return getSigningDetails(input, pkg.getBaseApkPath(), pkg.isStaticSharedLibrary(),
-                pkg.getTargetSdkVersion(), pkg.getSplitCodePaths(), skipVerify);
+                pkg.getTargetSdkVersion(), pkg.getSplitCodePaths(), skipVerify, fsvMetaSupplier);
     }
 
+    /**
+     * Collect certificates from all the APKs described in the given package. Also asserts that
+     * all APK contents are signed correctly and consistently.
+     *
+     * This overload does not specify a fsv_meta supplier for fs-verity fast-tracking.
+     */
+    @CheckResult
+    public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
+            ParsedPackage pkg, boolean skipVerify) {
+        return getSigningDetails(input, pkg, skipVerify, null /* fsvMetaSupplier */);
+    }
+
+    /**
+     * Collect certificates from all the APKs described in the given package. Also asserts that
+     * all APK contents are signed correctly and consistently.
+     */
     @CheckResult
     private static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
             ParsingPackage pkg, boolean skipVerify) {
         return getSigningDetails(input, pkg.getBaseApkPath(), pkg.isStaticSharedLibrary(),
-                pkg.getTargetSdkVersion(), pkg.getSplitCodePaths(), skipVerify);
+                pkg.getTargetSdkVersion(), pkg.getSplitCodePaths(), skipVerify,
+                null /* fsvMetaSupplier */);
     }
 
     /**
@@ -3414,7 +3433,8 @@ public class ParsingPackageUtils {
     @CheckResult
     public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
             String baseApkPath, boolean isStaticSharedLibrary, int targetSdkVersion,
-            String[] splitCodePaths, boolean skipVerify) {
+            String[] splitCodePaths, boolean skipVerify,
+            Supplier<File> fsvMetaSupplier) {
         SigningDetails signingDetails = SigningDetails.UNKNOWN;
 
         Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "collectCertificates");
@@ -3425,7 +3445,8 @@ public class ParsingPackageUtils {
                     skipVerify,
                     isStaticSharedLibrary,
                     signingDetails,
-                    targetSdkVersion
+                    targetSdkVersion,
+                    fsvMetaSupplier
             );
             if (result.isError()) {
                 return input.error(result);
@@ -3444,7 +3465,8 @@ public class ParsingPackageUtils {
                             skipVerify,
                             isStaticSharedLibrary,
                             signingDetails,
-                            targetSdkVersion
+                            targetSdkVersion,
+                            null /* fsvMetaSupplier */
                     );
                     if (result.isError()) {
                         return input.error(result);
@@ -3457,10 +3479,28 @@ public class ParsingPackageUtils {
         }
     }
 
+    /**
+     * Verifies the signatures of a specific APK path against existing signing details.
+     *
+     * This overload does not specify a fsv_meta supplier for fs-verity fast-tracking.
+     */
     @CheckResult
     public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
             String baseCodePath, boolean skipVerify, boolean isStaticSharedLibrary,
             @NonNull SigningDetails existingSigningDetails, int targetSdk) {
+        return getSigningDetails(input, baseCodePath, skipVerify, isStaticSharedLibrary,
+                existingSigningDetails, targetSdk, null /* fsvMetaSupplier */);
+    }
+
+    /**
+     * Verifies the signatures of a specific APK path against existing signing details,
+     * optionally fast-tracking verification using the provided fsv_meta supplier.
+     */
+    @CheckResult
+    public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
+            String baseCodePath, boolean skipVerify, boolean isStaticSharedLibrary,
+            @NonNull SigningDetails existingSigningDetails, int targetSdk,
+            Supplier<File> fsvMetaSupplier) {
         int minSignatureScheme = ApkSignatureVerifier.getMinimumSignatureSchemeVersionForTargetSdk(
                 targetSdk);
         if (isStaticSharedLibrary) {
@@ -3473,7 +3513,8 @@ public class ParsingPackageUtils {
             verified = ApkSignatureVerifier.unsafeGetCertsWithoutVerification(input, baseCodePath,
                     minSignatureScheme);
         } else {
-            verified = ApkSignatureVerifier.verify(input, baseCodePath, minSignatureScheme);
+            verified = ApkSignatureVerifier.verify(input, baseCodePath, minSignatureScheme,
+                    fsvMetaSupplier);
         }
 
         if (verified.isError()) {

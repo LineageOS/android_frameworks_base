@@ -1027,7 +1027,8 @@ final class ScanPackageUtils {
 
     public static void collectCertificatesLI(PackageSetting ps, ParsedPackage parsedPackage,
             Settings.VersionInfo settingsVersionForPackage, boolean forceCollect,
-            boolean skipVerify, boolean isPreNMR1Upgrade)
+            boolean skipVerify, java.util.function.Supplier<File> fsvMetaSupplier,
+            boolean isPreNMR1Upgrade)
             throws PackageManagerException {
         // When upgrading from pre-N MR1, verify the package time stamp using the package
         // directory and not the APK file.
@@ -1062,7 +1063,7 @@ final class ScanPackageUtils {
             Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "collectCertificates");
             final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
             final ParseResult<SigningDetails> result = ParsingPackageUtils.getSigningDetails(
-                    input, parsedPackage, skipVerify);
+                    input, parsedPackage, skipVerify, fsvMetaSupplier);
             if (result.isError()) {
                 throw new PackageManagerException(
                         result.getErrorCode(), result.getErrorMessage(), result.getException());

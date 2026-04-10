@@ -42,10 +42,12 @@ import android.util.Slog;
 import android.util.jar.StrictJarFile;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.security.VerityUtils;
 import com.android.internal.util.ArrayUtils;
 
 import libcore.io.IoUtils;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.DigestException;
@@ -59,6 +61,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 
 /**
@@ -82,7 +85,18 @@ public class ApkSignatureVerifier {
      */
     public static ParseResult<SigningDetails> verify(ParseInput input, String apkPath,
             @SignatureSchemeVersion int minSignatureSchemeVersion) {
-        return verifySignatures(input, apkPath, minSignatureSchemeVersion, true /* verifyFull */);
+        return verify(input, apkPath, minSignatureSchemeVersion, null /* fsvMetaSupplier */);
+    }
+
+    /**
+     * Verifies the provided APK and returns the certificates associated with each signer.
+     * Overload that accepts fsv_meta supplier to enable fs-verity fast-track.
+     */
+    public static ParseResult<SigningDetails> verify(ParseInput input, String apkPath,
+            @SignatureSchemeVersion int minSignatureSchemeVersion,
+            Supplier<File> fsvMetaSupplier) {
+        return verifySignatures(input, apkPath, minSignatureSchemeVersion, true /* verifyFull */,
+                fsvMetaSupplier);
     }
 
     /**
@@ -92,7 +106,8 @@ public class ApkSignatureVerifier {
      */
     public static ParseResult<SigningDetails> unsafeGetCertsWithoutVerification(
             ParseInput input, String apkPath, int minSignatureSchemeVersion) {
-        return verifySignatures(input, apkPath, minSignatureSchemeVersion, false /* verifyFull */);
+        return verifySignatures(input, apkPath, minSignatureSchemeVersion, false /* verifyFull */,
+                null /* fsvMetaSupplier */);
     }
 
     /**
@@ -101,9 +116,11 @@ public class ApkSignatureVerifier {
      * @param verifyFull whether to verify all contents of this APK or just collect certificates.
      */
     private static ParseResult<SigningDetails> verifySignatures(ParseInput input, String apkPath,
-            @SignatureSchemeVersion int minSignatureSchemeVersion, boolean verifyFull) {
+            @SignatureSchemeVersion int minSignatureSchemeVersion, boolean verifyFull,
+            Supplier<File> fsvMetaSupplier) {
         final ParseResult<SigningDetailsWithDigests> result =
-                verifySignaturesInternal(input, apkPath, minSignatureSchemeVersion, verifyFull);
+                verifySignaturesInternal(input, apkPath, minSignatureSchemeVersion, verifyFull,
+                        fsvMetaSupplier);
         if (result.isError()) {
             return input.error(result);
         }
@@ -166,6 +183,21 @@ public class ApkSignatureVerifier {
     public static ParseResult<SigningDetailsWithDigests> verifySignaturesInternal(ParseInput input,
             String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
             boolean verifyFull) {
+        return verifySignaturesInternal(input, apkPath, minSignatureSchemeVersion, verifyFull,
+                null);
+    }
+
+    /**
+     * Verifies the provided APK using all allowed signing schemas.
+     * Overload that accepts fsv_meta supplier to enable fs-verity fast-track.
+     * @return the certificates associated with each signer and content digests.
+     * @param verifyFull whether to verify all contents of this APK or just collect certificates.
+     * @param fsvMetaSupplier supplier for getting the path of APK's system partition side-car.
+     * @hide
+     */
+    public static ParseResult<SigningDetailsWithDigests> verifySignaturesInternal(ParseInput input,
+            String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
+            boolean verifyFull, Supplier<File> fsvMetaSupplier) {
 
         if (minSignatureSchemeVersion > SignatureSchemeVersion.SIGNING_BLOCK_V4) {
             // V4 and before are older than the requested minimum signing version
@@ -182,6 +214,38 @@ public class ApkSignatureVerifier {
             if (minSignatureSchemeVersion >= SignatureSchemeVersion.SIGNING_BLOCK_V4) {
                 return input.error(INSTALL_PARSE_FAILED_NO_CERTIFICATES,
                         "No APK Signature Scheme v4 signature in package " + apkPath, e);
+            }
+            // Before falling back to full v3 verification, check for fsv_meta sidecar for updated
+            // system packages, and try to fast-track verification.
+            fastTrackCheck: if (fsvMetaSupplier != null && verifyFull) {
+                File fsvMetaFile = fsvMetaSupplier.get();
+                if (fsvMetaFile == null || !fsvMetaFile.exists()) {
+                    Slog.w(LOG_TAG,
+                            "Aborting fast-track for APK " + apkPath
+                                    + ": could not locate fsv_meta");
+                    break fastTrackCheck;
+                }
+                byte[] dataDigest = VerityUtils.getFsverityDigest(apkPath);
+                if (dataDigest == null) {
+                    Slog.w(LOG_TAG,
+                            "Aborting fast-track for APK " + apkPath
+                                    + ": Failed to get fs-verity digest");
+                    break fastTrackCheck;
+                }
+                byte[] expectedHash = VerityUtils
+                        .getFsverityDigestFromFsvMeta(fsvMetaFile.getAbsolutePath());
+                if (!Arrays.equals(expectedHash, dataDigest)) {
+                    Slog.w(LOG_TAG,
+                            "Aborting fast-track for APK " + apkPath
+                                    + ": fs-verity digest mismathch");
+                    break fastTrackCheck;
+                }
+
+                Slog.i(LOG_TAG,
+                        "Successfully validated fs-verity digest of APK agaist system side-car "
+                                    + fsvMetaFile.getAbsolutePath());
+                // APK is identical to the system image APK, skip full verification
+                verifyFull = false;
             }
         }
 
