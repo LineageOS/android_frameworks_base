@@ -455,6 +455,16 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             }
         }
 
+        if (Flags.enableDesktopFirstPolicyFullscreenRefocusBugfix()) {
+            final boolean isFullscreenRefocus = task != null
+                    && task.getRequestedOverrideWindowingMode() == WINDOWING_MODE_FULLSCREEN
+                    && (source == null || source.getTask() != task);
+            if (isFullscreenRefocus) {
+                appendLog("desktop-first-but-fullscreen-refocus");
+                return WINDOWING_MODE_FULLSCREEN;
+            }
+        }
+
         if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX.isTrue()) {
             final Task launchRootCandidateFreeform = taskDisplayArea.getLaunchRootTask(
                     WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD,
