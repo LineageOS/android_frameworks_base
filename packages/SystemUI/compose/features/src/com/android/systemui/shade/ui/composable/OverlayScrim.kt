@@ -22,19 +22,28 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.animation.scene.ElementKey
+import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.res.R
+import com.android.systemui.shade.ui.ShadeColors
+import com.android.systemui.shade.ui.composable.OverlayScrim.Colors
+import com.android.systemui.shade.ui.composable.OverlayScrim.Elements
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
 
-/** Renders a scrim for an overlay. */
+/** Renders a semi-transparent full-screen background scrim for an overlay. */
 @Composable
 fun ContentScope.OverlayScrim(
+    // When false, this scrim only acts as an invisible click-target.
     showBackgroundColor: Boolean,
     onClicked: () -> Unit,
     modifier: Modifier = Modifier,
@@ -43,14 +52,14 @@ fun ContentScope.OverlayScrim(
     val closeOverlayBoundingBoxDescription =
         stringResource(R.string.accessibility_close_overlay_box_description)
 
-    val scrimBackgroundColor = OverlayShade.Colors.ScrimBackground
+    val scrimBackgroundColor = Colors.ScrimBackground
     Spacer(
         modifier =
             modifier
-                .element(OverlayShade.Elements.Scrim)
+                .element(Elements.Scrim)
                 .motionTestValues {
-                    OverlayShade.Elements.Scrim.currentAlpha()?.let { alpha ->
-                        alpha exportAs OverlayShadeMotionTestKeys.scrimAlpha
+                    Elements.Scrim.currentAlpha()?.let { alpha ->
+                        alpha exportAs OverlayScrimMotionTestKeys.scrimAlpha
                     }
                 }
                 .fillMaxSize()
@@ -66,6 +75,19 @@ fun ContentScope.OverlayScrim(
 }
 
 @VisibleForTesting
-object OverlayShadeMotionTestKeys {
+object OverlayScrimMotionTestKeys {
     val scrimAlpha = MotionTestValueKey<Float>("scrim_alpha")
+}
+
+object OverlayScrim {
+    object Elements {
+        val Scrim = ElementKey("OverlayScrim", contentPicker = LowestZIndexContentPicker)
+    }
+
+    object Colors {
+        val ScrimBackground: Color
+            @Composable
+            @ReadOnlyComposable
+            get() = Color(ShadeColors.shadePanelScrimBehind(LocalContext.current))
+    }
 }
