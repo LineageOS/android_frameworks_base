@@ -19,6 +19,7 @@ import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.FullscreenRequestHandler.REQUEST_ALLOW_MODE_ENTER
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -49,6 +50,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createRecentTaskInfo
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor
 import com.android.wm.shell.desktopmode.multidesks.RootTaskDesksOrganizer.DeskMinimizationRoot
 import com.android.wm.shell.desktopmode.multidesks.RootTaskDesksOrganizer.DeskRoot
 import com.android.wm.shell.sysui.ShellCommandHandler
@@ -89,6 +91,9 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     private val mockShellCommandHandler = mock<ShellCommandHandler>()
     private val mockShellTaskOrganizer = mock<ShellTaskOrganizer>()
     private val mockTDAOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+    private val mockMonitorFactory =
+        mock<DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory>()
+    private val mockMonitor = mock<DesktopHomeScreenPeekTouchMonitor>()
 
     private val launchAdjacentController = LaunchAdjacentController(mock())
     private val taskInfoChangedListener = mock<(ActivityManager.RunningTaskInfo) -> Unit>()
@@ -98,6 +103,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
+        whenever(mockMonitorFactory.create(any(), any())).thenReturn(mockMonitor)
         organizer =
             RootTaskDesksOrganizer(
                 testShellInit,
@@ -105,6 +111,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
                 mockShellTaskOrganizer,
                 launchAdjacentController,
                 mockTDAOrganizer,
+                mockMonitorFactory,
             )
         organizer.addOnDesktopTaskInfoChangedListener(taskInfoChangedListener)
         organizer.addOnDesktopTaskVanishedListener(taskVanishedListener)
@@ -410,6 +417,32 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         organizer.onTaskVanished(desk.minimizationRoot.taskInfo)
 
         assertThat(organizer.deskMinimizationRootsByDeskId.contains(desk.deskRoot.deskId)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun testOnTaskAppeared_createsMonitor() = runTest {
+        val desk = createDeskSuspending()
+
+        verify(mockMonitorFactory).create(eq(desk.deskRoot.leash), eq(DEFAULT_DISPLAY))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun testOnTaskVanished_releasesMonitor() = runTest {
+        val desk = createDeskSuspending()
+
+        organizer.onTaskVanished(desk.deskRoot.taskInfo)
+
+        verify(mockMonitor).release()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun testPeekingDisabled_noTouchMonitorCreated() = runTest {
+        val desk = createDeskSuspending()
+
+        verify(mockMonitorFactory, never()).create(eq(desk.deskRoot.leash), eq(DEFAULT_DISPLAY))
     }
 
     @Test

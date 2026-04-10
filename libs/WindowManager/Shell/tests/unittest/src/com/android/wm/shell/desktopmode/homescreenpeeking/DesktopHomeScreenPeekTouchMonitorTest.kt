@@ -97,12 +97,12 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
 
         verify(peekState).addListener(any())
         verify(transaction).setLayer(any(), eq(Int.MAX_VALUE))
-        verify(transaction).show(any())
+        verify(transaction).hide(any())
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
-    fun onPeekFinished_updatesRegion() {
+    fun onPeekFinished_updatesRegionAndShowsSurface() {
         monitor.onInitialized()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
@@ -111,28 +111,28 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
         val peekBounds = listOf(Rect(0, 0, 100, 100))
         whenever(peekState.getAllPeekedTaskBounds()).thenReturn(peekBounds)
 
+        val transaction = transactionSupplier.get()
         listenerCaptor.firstValue.onPeekFinished()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
-        // We can't easily verify the PeekWindowManager call because it's private and uses
-        // WindowlessWindowManager's setTouchRegion. But we can verify that the monitor
-        // interacted with the state to get bounds.
         verify(peekState, atLeastOnce()).getAllPeekedTaskBounds()
+        verify(transaction).show(any())
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
-    fun onUnpeekStarted_clearsRegion() {
+    fun onUnpeekStarted_clearsRegionAndHidesSurface() {
         monitor.onInitialized()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
         verify(peekState).addListener(listenerCaptor.capture())
 
+        val transaction = transactionSupplier.get()
         listenerCaptor.firstValue.onUnpeekStarted()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
-        // verify no more interactions with peekState for bounds
         verify(peekState, atLeastOnce()).addListener(any())
+        verify(transaction, atLeastOnce()).hide(any())
     }
 
     @Test

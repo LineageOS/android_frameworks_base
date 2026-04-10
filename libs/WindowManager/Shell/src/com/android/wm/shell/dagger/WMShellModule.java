@@ -160,6 +160,7 @@ import com.android.wm.shell.desktopmode.education.AppToWebEducationFilter;
 import com.android.wm.shell.desktopmode.education.data.AppHandleEducationDatastoreRepository;
 import com.android.wm.shell.desktopmode.education.data.AppToWebEducationDatastoreRepository;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory;
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -806,9 +807,11 @@ public abstract class WMShellModule {
             @NonNull ShellCommandHandler shellCommandHandler,
             @NonNull ShellTaskOrganizer shellTaskOrganizer,
             @NonNull LaunchAdjacentController launchAdjacentController,
-            @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer) {
-        return new RootTaskDesksOrganizer(shellInit, shellCommandHandler, shellTaskOrganizer,
-                launchAdjacentController, rootTaskDisplayAreaOrganizer);
+            @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
+            @NonNull PeekTouchMonitorFactory peekTouchMonitorFactory) {
+        return new RootTaskDesksOrganizer(shellInit, shellCommandHandler,
+                shellTaskOrganizer, launchAdjacentController, rootTaskDisplayAreaOrganizer,
+                peekTouchMonitorFactory);
     }
 
     @WMSingleton

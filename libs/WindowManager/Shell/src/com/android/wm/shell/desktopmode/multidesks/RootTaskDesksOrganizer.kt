@@ -48,6 +48,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.LaunchAdjacentController
 import com.android.wm.shell.desktopmode.createActivityOptionsForStartTask
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer.OnCreateCallback
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.sysui.ShellCommandHandler
@@ -67,10 +68,14 @@ class RootTaskDesksOrganizer(
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val launchAdjacentController: LaunchAdjacentController,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
+    private val monitorPeekTouchMonitorFactory:
+        DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory,
 ) : DesksOrganizer, ShellTaskOrganizer.TaskListener {
 
     private val createDeskRootRequests = mutableListOf<CreateDeskRequest>()
     @VisibleForTesting val deskRootsByDeskId = SparseArray<DeskRoot>()
+    // TODO(b/502934288): Replace DesktopHomeScreenPeekTouchMonitor dependency with desk listeners.
+    private val deskIdTouchMonitorMap = mutableMapOf<Int, DesktopHomeScreenPeekTouchMonitor>()
     private val createDeskMinimizationRootRequests =
         mutableListOf<CreateDeskMinimizationRootRequest>()
     @VisibleForTesting
@@ -666,6 +671,10 @@ class RootTaskDesksOrganizer(
                             mutableSetOf()
                         },
                 )
+            if (Flags.enableHomeScreenPeeking()) {
+                deskIdTouchMonitorMap[deskId] =
+                    monitorPeekTouchMonitorFactory.create(leash, taskInfo.displayId)
+            }
             createDeskRootRequests.remove(deskRequest)
             createDeskMinimizationRoot(
                 displayId = appearingInDisplayId,
@@ -767,6 +776,9 @@ class RootTaskDesksOrganizer(
             // return -1 since the task is not unassociated with a display.
             val displayId = deskRoot.taskInfo.displayId
             logV("Desk #%d vanished from display #%d", deskId, displayId)
+            if (Flags.enableHomeScreenPeeking()) {
+                deskIdTouchMonitorMap.remove(deskId)?.release()
+            }
             deskRootsByDeskId.remove(deskId)
             removeDeskRootRequests.remove(deskId)
             return

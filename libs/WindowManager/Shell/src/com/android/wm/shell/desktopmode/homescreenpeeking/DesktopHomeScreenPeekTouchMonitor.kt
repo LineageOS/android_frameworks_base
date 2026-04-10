@@ -118,6 +118,11 @@ class DesktopHomeScreenPeekTouchMonitor(
         }
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: updating touchable region: %s", TAG, region)
         peekWindowManager?.setTouchableRegion(view, region)
+        inputSurface?.let { surface ->
+            val t = transactionSupplier.get()
+            if (enable) t.show(surface) else t.hide(surface)
+            t.apply()
+        }
     }
 
     /**
@@ -185,15 +190,14 @@ class DesktopHomeScreenPeekTouchMonitor(
     /**
      * Positions the surface at the top-most layer and configures it for touch interception.
      *
-     * This sets the Z-order to Int.MAX_VALUE, makes the surface visible, and marks it as a trusted
-     * overlay so it can receive touch events without security restrictions.
+     * This sets the Z-order to Int.MAX_VALUE and marks it as a trusted overlay so it can receive
+     * touch events without security restrictions.
      */
     private fun showOnTop(surface: SurfaceControl) =
         transactionSupplier
             .get()
             .setLayer(surface, Int.MAX_VALUE)
             .setTrustedOverlay(surface, true)
-            .show(surface)
             .apply()
 
     /**

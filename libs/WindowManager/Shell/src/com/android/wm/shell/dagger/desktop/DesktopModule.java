@@ -37,6 +37,7 @@ import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransit
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -49,6 +50,7 @@ import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 
+import dagger.Lazy;
 import dagger.Module;
 import dagger.Provides;
 
@@ -153,5 +155,23 @@ public class DesktopModule {
         return new DesktopModeShellCommandHandler(controller, focusTransitionObserver,
                 userRepositories, shellController, shellDesktopState, shellCommandHandler,
                 shellInit, desktopHomeScreenPeekController);
+    }
+
+    @WMSingleton
+    @Provides
+    static DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory provideTouchMonitorFactory(
+            Context context,
+            DisplayController displayController,
+            @ShellMainThread ShellExecutor mainExecutor,
+            Lazy<DesktopHomeScreenPeekController> desktopHomeScreenPeekController,
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
+            TransactionSupplier transactionSupplier) {
+        return (rootSurface, displayId) -> {
+            DesktopHomeScreenPeekTouchMonitor monitor = new DesktopHomeScreenPeekTouchMonitor(
+                    context, displayController, mainExecutor, desktopHomeScreenPeekController.get(),
+                    desktopHomeScreenPeekState, rootSurface, displayId, transactionSupplier);
+            monitor.onInitialized();
+            return monitor;
+        };
     }
 }
