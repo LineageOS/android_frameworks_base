@@ -152,12 +152,19 @@ class DeviceStateToLayoutMap {
 
                     int position = getPosition(d.getPosition());
                     BigInteger leadDisplayPhysicalId = d.getLeadDisplayAddress();
+                    BigInteger leadDisplayPort = d.getLeadDisplayPort();
                     DisplayAddress leadDisplayAddress = null;
                     if (leadDisplayPhysicalId != null) {
                         final int port = idToPortMap.get(leadDisplayPhysicalId.longValue(),
                                 /* valueIfKeyNotFound= */ 0);
                         leadDisplayAddress = DisplayAddress.fromPhysicalDisplayId(
                                 leadDisplayPhysicalId.longValue(), port);
+                    } else if (leadDisplayPort != null) {
+                        // See getDisplayAddressForLayoutDisplay - this is done when we don't
+                        // have the physical address for a display. In this case, we use the port
+                        // as the physical id.
+                        leadDisplayAddress = DisplayAddress.fromPhysicalDisplayId(
+                                leadDisplayPort.longValue(), leadDisplayPort.intValue());
                     }
                     layout.createDisplayLocked(
                             address,
