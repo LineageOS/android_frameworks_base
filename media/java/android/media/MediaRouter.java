@@ -1826,6 +1826,18 @@ public class MediaRouter {
         }
 
         /**
+         * Returns the route id.
+         *
+         * <p>This id is used to find the route in the list of routes provided by the MediaRouter.
+         *
+         * @return The route id.
+         * @hide
+         */
+        public String getRouteId() {
+            return mGlobalRouteId;
+        }
+
+        /**
          * Gets the user-visible description of the route.
          * <p>
          * The route description describes the kind of destination represented by the route.
