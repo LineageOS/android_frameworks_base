@@ -770,6 +770,34 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    public void testDontInheritSourceTaskBoundsFromExistingInstanceIfNoTFreeform() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final String packageName = "com.same.package";
+        // Setup existing task.
+        final Task sourceTask = spy(createFreeformTask(/* createActivity */ true, packageName));
+        sourceTask.setBounds(
+                /* left */ 0,
+                /* top */ 0,
+                /* right */ 500,
+                /* bottom */ 500);
+        // Set source task activity as invisible.
+        final ActivityRecord sourceTaskActivity = spy(sourceTask.getTopMostActivity());
+        sourceTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
+        doReturn(false).when(sourceTaskActivity).isVisible();
+        // Set up new instance of already existing task.
+        final Task launchingTask = createStandardTaskWithActivity(packageName, TEST_USER_ID);
+
+        // New instance should inherit task bounds of old instance.
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setTask(launchingTask)
+                        .setActivity(launchingTask.getTopMostActivity())
+                        .setSource(sourceTaskActivity).calculate());
+        assertEquals(sourceTask.getBounds(), mResult.mBounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testInheritTaskBoundsFromExistingInstanceIfClosing() {
         setupDesktopModeLaunchParamsModifier();
 
