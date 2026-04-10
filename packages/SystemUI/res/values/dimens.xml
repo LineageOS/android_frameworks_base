@@ -1589,6 +1589,13 @@
     <dimen name="media_output_item_expand_icon_height">20dp</dimen>
     <item name="media_output_item_disabled_alpha" format="float" type="dimen">0.6</item>
 
+
+    <!-- Sysui focus rings -->
+    <dimen name="focus_ring_extra_tight_corner_radius">8dp</dimen>
+    <dimen name="focus_ring_stroke_width">3dp</dimen>
+    <dimen name="focus_ring_tight_fit_padding">4dp</dimen>
+    <dimen name="focus_ring_tight_fit_inset">2.5dp</dimen>
+
     <!-- Distance that the full shade transition takes in order to complete by tapping on a button
          like "expand". -->
     <dimen name="lockscreen_shade_transition_by_tap_distance">200dp</dimen>
