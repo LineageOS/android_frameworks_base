@@ -173,21 +173,31 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 ),
             isInputEnabled = isInputEnabled,
             onClicked = {
-                sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
-                    PinAccessibilityEvent.CharacterDeleted(
-                        pinLengthBeforeChange = viewModel.enteredPinLength
-                    )
+                if (viewModel.enteredPinLength > 0) {
+                    sendAccessibilityEvent(
+                        view = view,
+                        accessibilityManager = accessibilityManager,
+                    ) {
+                        PinAccessibilityEvent.CharacterDeleted(
+                            pinLengthBeforeChange = viewModel.enteredPinLength
+                        )
+                    }
+                    viewModel.onBackspaceButtonClicked()
                 }
-                viewModel.onBackspaceButtonClicked()
             },
             onPointerDown = viewModel::onBackspaceButtonPressed,
             onLongPressed = {
-                sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
-                    PinAccessibilityEvent.TextCleared(
-                        pinLengthBeforeChange = viewModel.enteredPinLength
-                    )
+                if (viewModel.enteredPinLength > 0) {
+                    sendAccessibilityEvent(
+                        view = view,
+                        accessibilityManager = accessibilityManager,
+                    ) {
+                        PinAccessibilityEvent.TextCleared(
+                            pinLengthBeforeChange = viewModel.enteredPinLength
+                        )
+                    }
+                    viewModel.onBackspaceButtonLongPressed()
                 }
-                viewModel.onBackspaceButtonLongPressed()
             },
             onClickLabel = stringResource(R.string.keyguard_accessibility_pin_delete_click),
             onLongClickLabel =
