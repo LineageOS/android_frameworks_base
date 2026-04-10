@@ -77,6 +77,7 @@ import static com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_R
 import static com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_TIMEOUT;
 import static com.android.server.wm.EventLogTags.WM_ACTIVITY_LAUNCH_TIME;
 import static com.android.window.flags.Flags.inheritConsecutiveLaunchCallerUid;
+import static com.android.window.flags.Flags.trampolineTracing;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -105,6 +106,7 @@ import android.os.incremental.IncrementalManager;
 import android.util.ArrayMap;
 import android.util.EventLog;
 import android.util.Log;
+import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.TimeUtils;
@@ -210,6 +212,9 @@ class ActivityMetricsLogger {
 
     private final CrossPackageLaunchTracker mCrossPackageLaunchTracker =
             new CrossPackageLaunchTracker();
+
+    /** Used to classify trampoline launches. */
+    final TrampolineClassifier mTrampolines = new TrampolineClassifier();
 
     /**
      * The information created when an intent is incoming but we do not yet know whether it will be
@@ -1099,6 +1104,7 @@ class ActivityMetricsLogger {
     @Nullable
     TransitionInfoSnapshot notifyWindowsDrawn(@NonNull ActivityRecord r) {
         if (DEBUG_METRICS) Slog.i(TAG, "notifyWindowsDrawn " + r);
+        mTrampolines.onActivityDrawn(r);
 
         final long timestampNs = SystemClock.uptimeNanos();
         final TransitionInfo info = getActiveTransitionInfo(r);
@@ -1149,6 +1155,7 @@ class ActivityMetricsLogger {
      */
     void notifyTransitionStarting(ArrayMap<WindowContainer, Integer> activityToReason) {
         if (DEBUG_METRICS) Slog.i(TAG, "notifyTransitionStarting " + activityToReason);
+        mTrampolines.onTransitionEnd();
 
         final long timestampNs = SystemClock.uptimeNanos();
         for (int index = activityToReason.size() - 1; index >= 0; index--) {
@@ -1172,6 +1179,11 @@ class ActivityMetricsLogger {
                 done(false /* abort */, info, "notifyTransitionStarting drawn", timestampNs);
             }
         }
+    }
+
+    void notifyTransitionAbort() {
+        if (DEBUG_METRICS) Slog.i(TAG, "notifyTransitionAbort");
+        mTrampolines.onTransitionEnd();
     }
 
     void notifyActivityRelaunched(ActivityRecord r) {
@@ -2162,6 +2174,302 @@ class ActivityMetricsLogger {
         } catch (Exception e) {
             // Couldn't find the state record, so must be a newly installed app
             return true;
+        }
+    }
+
+    private static class ActivityTrampoline {
+        /** This is a task -> task "trampoline". */
+        static final int TRAMPOLINE_TASK = 1;
+
+        /** This is an activity -> activity trampoline. */
+        static final int TRAMPOLINE_ACTIVITY = 1 << 1;
+
+        /** This is connected to its launch-er via a source-record. */
+        static final int TRAMPOLINE_SOURCE = 1 << 2;
+
+        /**
+         * The activity/task which launched this one has finished itself during the launch. This
+         * means it is gone (not even in backstack).
+         */
+        static final int TRAMPOLINE_FINISH = 1 << 3;
+
+        /**
+         * The activity/task which launched this one is not visible after the launch chain. It is
+         * still in the backstack though.
+         */
+        static final int TRAMPOLINE_REPLACE = 1 << 4;
+
+        /** The activity/task which launched this one did so before drawing. */
+        static final int TRAMPOLINE_PREDRAW = 1 << 5;
+
+        /** The activity/task which launched this one did so before resuming. */
+        static final int TRAMPOLINE_PRERESUME = 1 << 6;
+
+        /**
+         * The connection between the launch-er and this activity is implied by various
+         * heuristics (not via a source-record):
+         *   - launched into the same task or in the same process.
+         *   - replaces the prior task (prior task finishes).
+         */
+        static final int TRAMPOLINE_IMPLIED = 1 << 7;
+
+        /**
+         * This was launched as a "cluster-launch" (eg. startActivities, AE) alongside other
+         * activities.
+         */
+        static final int TRAMPOLINE_CLUSTER = 1 << 8;
+
+        /** Presumed launching activity is same process as this one (and no source-record) */
+        static final int TRAMPOLINE_UID_MATCH = 1 << 9;
+
+        final ActivityRecord mActivity;
+        final int mActivityCookie;
+        ActivityTrampoline mPrior;
+        int mTrampolineFlags;
+        ActivityRecord mClusterSource;
+        boolean mDrawn = false;
+        boolean mResumed = false;
+
+        /**
+         * Once trampoline chains are sorted-out, this will be an id shared by all activities
+         * that are logically connected to each other.
+         */
+        int mChainId;
+
+        ActivityTrampoline(ActivityRecord ar, int cookie, int flags) {
+            mActivity = ar;
+            mActivityCookie = cookie;
+            mTrampolineFlags = flags;
+        }
+
+        static String flagsToString(int flags) {
+            if (flags == 0) return "";
+            final StringBuilder sb = new StringBuilder();
+            if ((flags & TRAMPOLINE_TASK) != 0) sb.append("TASK,");
+            if ((flags & TRAMPOLINE_ACTIVITY) != 0) sb.append("ACT,");
+            if ((flags & TRAMPOLINE_SOURCE) != 0) sb.append("SOURCE,");
+            if ((flags & TRAMPOLINE_FINISH) != 0) sb.append("FINISH,");
+            if ((flags & TRAMPOLINE_FINISH) != 0) sb.append("REPLACE,");
+            if ((flags & TRAMPOLINE_PREDRAW) != 0) sb.append("PREDRAW,");
+            if ((flags & TRAMPOLINE_PRERESUME) != 0) sb.append("PRERESUME,");
+            if ((flags & TRAMPOLINE_IMPLIED) != 0) sb.append("IMPLIED,");
+            if ((flags & TRAMPOLINE_CLUSTER) != 0) sb.append("CLUSTER,");
+            if ((flags & TRAMPOLINE_UID_MATCH) != 0) sb.append("SAMEUID,");
+            sb.setLength(sb.length() - 1);
+            return sb.toString();
+        }
+    }
+
+    static class TrampolineClassifier {
+        static final String TRACE_TRACK = "ChainLaunch";
+
+        private int mNextActivityCookie = 1;
+        private int mNextChainId = 1;
+        private int mSeqId = 1;
+        private final ArrayList<ActivityTrampoline> mActivityLaunchOrder = new ArrayList<>();
+
+        /**
+         * Keeps track of latest activity launched from a non-trampoline source. If there are
+         * multiple with the same source.
+         */
+        private final ArrayList<ActivityTrampoline> mClusterHeads = new ArrayList<>();
+
+        /**
+         * For task-to-task, FINISH must be based on task visibility not activity.
+         */
+        private final ArrayList<Pair<Task, ActivityTrampoline>> mPriorTasks = new ArrayList<>();
+
+        private ActivityTrampoline findEntry(ActivityRecord r) {
+            for (int i = mActivityLaunchOrder.size() - 1; i >= 0; --i) {
+                if (mActivityLaunchOrder.get(i).mActivity == r) return mActivityLaunchOrder.get(i);
+            }
+            return null;
+        }
+
+        private void traceInstant(ActivityTrampoline at) {
+            final int cookie = at.mActivityCookie;
+            Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK,
+                    "" + at.mChainId + ":" + cookie
+                    + ":F=" + ActivityTrampoline.flagsToString(at.mTrampolineFlags)
+                    + ":N=" + at.mActivity.shortComponentName, cookie);
+            Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK, cookie);
+        }
+
+        private void cleanUp() {
+            mActivityLaunchOrder.clear();
+            mPriorTasks.clear();
+            mSeqId++;
+        }
+
+        private boolean tryEndSequence() {
+            for (int i = mActivityLaunchOrder.size() - 1; i >= 0; --i) {
+                final var entry = mActivityLaunchOrder.get(i);
+                if (!entry.mActivity.isVisibleRequested()) {
+                    // invisible so not waiting for this
+                    continue;
+                }
+                if (!entry.mActivity.mTransitionController
+                        .inCollectingTransition(entry.mActivity)) {
+                    // no collecting transitions watching this still
+                    continue;
+                }
+                if (entry.mResumed || entry.mDrawn) {
+                    // drawn or resumed, so past any point where we'd expect a trampoline launch.
+                    continue;
+                }
+                // otherwise, this activity is still "unsettled" (meaning it could still trampoline)
+                return false;
+            }
+            // Things are settled, so determine final trampoline information.
+
+            // finalize task trampolines
+            for (int i = mPriorTasks.size() - 1; i >= 0; --i) {
+                final var condition = mPriorTasks.get(i);
+                if (condition.first == null || !condition.first.isAttached()) {
+                    condition.second.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_FINISH;
+                } else if (!condition.first.isVisibleRequested()) {
+                    condition.second.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_REPLACE;
+                }
+            }
+
+            // Group launch-chains together, assign unique chain ids, and record trace.
+            for (int i = 0; i < mActivityLaunchOrder.size(); ++i) {
+                final ActivityTrampoline at = mActivityLaunchOrder.get(i);
+                if (at.mPrior == null) {
+                    at.mTrampolineFlags = 0;
+                    at.mChainId = mNextChainId;
+                    mNextChainId++;
+                } else {
+                    final ActivityRecord prior = at.mPrior.mActivity;
+                    if ((at.mTrampolineFlags & ActivityTrampoline.TRAMPOLINE_TASK) == 0) {
+                        if (!prior.isAttached()) {
+                            at.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_FINISH;
+                        } else if (!prior.isVisibleRequested()) {
+                            at.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_REPLACE;
+                        }
+                    }
+                    at.mChainId = at.mPrior.mChainId;
+                    if (at.mChainId == 0) {
+                        Slog.e(TAG, "PRIOR is missing: " + at);
+                        at.mChainId = mNextChainId;
+                        mNextChainId++;
+                    }
+                }
+                traceInstant(at);
+                Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK,
+                        at.mActivityCookie);
+            }
+
+            cleanUp();
+            return true;
+        }
+
+        void onTransitionEnd() {
+            if (mActivityLaunchOrder.isEmpty()) return;
+            tryEndSequence();
+        }
+
+        void onActivityDrawn(ActivityRecord r) {
+            final ActivityTrampoline entry = findEntry(r);
+            if (entry == null) return;
+            entry.mDrawn = true;
+            // if transition system is idle, check for sequence ending now as a failsafe
+            if (r.mTransitionController.isCollecting()) return;
+            tryEndSequence();
+        }
+
+        void onActivityResumed(ActivityRecord r) {
+            final ActivityTrampoline entry = findEntry(r);
+            if (entry == null) return;
+            entry.mResumed = true;
+            // if transition system is idle, check for sequence ending now as a failsafe
+            if (r.mTransitionController.isCollecting()) return;
+            tryEndSequence();
+        }
+
+        void onActivityStart(ActivityRecord r, ActivityRecord sourceRecord, int callingUid) {
+            if (!trampolineTracing()) return;
+            if (!Trace.isTagEnabled(Trace.TRACE_TAG_WINDOW_MANAGER)) return;
+            if (!r.mTransitionController.isCollecting()) return;
+            ActivityTrampoline entry = new ActivityTrampoline(r, mNextActivityCookie, 0);
+            mNextActivityCookie++;
+            Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK, "#"
+                    + mSeqId + ":" + entry.mActivityCookie, entry.mActivityCookie);
+            final boolean hasSourceConnection = sourceRecord != null;
+            ActivityTrampoline likelySource = null;
+            boolean isActivityToActivity = false;
+            boolean uidMatch = false;
+            if (hasSourceConnection) {
+                likelySource = findEntry(sourceRecord);
+                if (likelySource != null) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_SOURCE;
+                    isActivityToActivity = sourceRecord.getTask() == r.getTask();
+                } else {
+                    entry.mClusterSource = sourceRecord;
+                    boolean found = false;
+                    for (int c = mClusterHeads.size() - 1; c >= 0; --c) {
+                        if (mClusterHeads.get(c).mClusterSource == sourceRecord) {
+                            entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_CLUSTER;
+                            found = true;
+                            likelySource = mClusterHeads.get(c);
+                            mClusterHeads.set(c, entry);
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        mClusterHeads.add(entry);
+                    }
+                }
+            } else {
+                // search all other activities in the same sequence to see if any are a likely
+                // source -- search backwards since more-recent is more-likely
+                for (int i = mActivityLaunchOrder.size() - 1; i >= 0; --i) {
+                    final ActivityTrampoline potentialSource = mActivityLaunchOrder.get(i);
+                    final boolean sameUid = potentialSource.mActivity.getUid() == callingUid;
+                    // sourceTask may be null if source activity has since been detached
+                    final Task sourceTask = potentialSource.mActivity.getTask();
+                    if (sourceTask == r.getTask()) {
+                        // activity -> activity is most-likely
+                        isActivityToActivity = true;
+                        uidMatch = sameUid;
+                        likelySource = potentialSource;
+                        break;
+                    } else if (likelySource == null && sameUid) {
+                        uidMatch = true;
+                        likelySource = potentialSource;
+                        // don't break here in case we find a same-task match
+                    } else if (likelySource == null && sourceTask != null
+                            && sourceTask.getParent() == r.getTask().getParent()) {
+                        uidMatch = false;
+                        likelySource = potentialSource;
+                    }
+                }
+            }
+            if (likelySource != null) {
+                entry.mPrior = likelySource;
+                if (!likelySource.mResumed) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_PRERESUME;
+                }
+                if (!likelySource.mDrawn) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_PREDRAW;
+                }
+                if (hasSourceConnection) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_SOURCE;
+                } else {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_IMPLIED;
+                    if (uidMatch) {
+                        entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_UID_MATCH;
+                    }
+                }
+                if (isActivityToActivity) {
+                    // always consider this trampoline even if source doesn't finish.
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_ACTIVITY;
+                } else {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_TASK;
+                    mPriorTasks.add(new Pair<>(likelySource.mActivity.getTask(), entry));
+                }
+            }
+            mActivityLaunchOrder.add(entry);
         }
     }
 }

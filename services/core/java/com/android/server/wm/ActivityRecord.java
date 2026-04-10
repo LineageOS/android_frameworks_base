@@ -6269,6 +6269,7 @@ final class ActivityRecord extends WindowToken {
         if (com.android.window.flags.Flags.reportMissedEnterAnimOnResume()) {
             r.scheduleEnterAnimationCompleteIfNeeded();
         }
+        r.mTaskSupervisor.getActivityMetricsLogger().mTrampolines.onActivityResumed(r);
     }
 
     void scheduleEnterAnimationCompleteIfNeeded() {

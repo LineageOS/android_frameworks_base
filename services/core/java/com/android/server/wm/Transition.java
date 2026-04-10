@@ -2085,6 +2085,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             mSyncId = -1;
             mOverrideOptions = null;
             cleanUpInternal();
+            mController.mAtm.mTaskSupervisor.getActivityMetricsLogger().notifyTransitionAbort();
             return;
         }
 
