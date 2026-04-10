@@ -16,6 +16,7 @@
 
 package com.android.internal.content;
 
+import static android.Manifest.permission.MANAGE_DOCUMENTS;
 import static android.provider.Flags.enableDocumentsTrashApi;
 
 import static com.android.providers.media.flags.Flags.enableTrashAndRestoreByFilePathApi;
@@ -26,6 +27,7 @@ import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.database.MatrixCursor;
@@ -61,6 +63,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystems;
 import java.nio.file.FileVisitResult;
 import java.nio.file.FileVisitor;
@@ -74,7 +77,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -115,12 +125,86 @@ public abstract class FileSystemProvider extends DocumentsProvider {
         return TextUtils.join("\n", args);
     }
 
+    /**
+     * Optional boolean included in a directory {@link Cursor#getExtras()} to initiate an
+     * asynchronous query.
+     */
+    private static final String QUERY_ARG_USE_ASYNC = "android:query-arg-use-async";
+
+    /**
+     * Optional int included in a directory {@link Cursor#getExtras()} providing a sequence number
+     * for re-queries.
+     */
+    private static final String QUERY_ARG_REQUERY_SEQUENCE = "android:query-arg-requery-sequence";
+
     private String[] mDefaultProjection;
 
     @GuardedBy("mObservers")
     private final ArrayMap<File, DirectoryObserver> mObservers = new ArrayMap<>();
 
+    /** Stores populated cursors keyed by their sequence number. */
+    private final ConcurrentHashMap<Integer, Cursor> mSequenceCache = new ConcurrentHashMap<>();
+
+    /** Generator for unique sequence numbers. */
+    private final AtomicInteger mSequenceGenerator = new AtomicInteger(0);
+
     private Handler mHandler;
+
+    /** Throttles concurrent background listings to bound system resource usage. */
+    protected ExecutorService mFetchExecutor;
+
+    /** Checks if the calling app has the MANAGE_DOCUMENTS permission. */
+    protected boolean callingAppHasManageDocumentsPermissions() {
+        return getContext().checkCallingOrSelfPermission(MANAGE_DOCUMENTS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private int getNextAsyncSequenceNumber() {
+        return mSequenceGenerator.updateAndGet(val -> val >= Integer.MAX_VALUE ? 1 : val + 1);
+    }
+
+    private boolean isAsyncLoadingAllowed() {
+        return Flags.espAsyncLoadingSequence() && callingAppHasManageDocumentsPermissions();
+    }
+
+    /** Checks if a request should be handled asynchronously. */
+    private boolean isAsyncLoadingRequest(@Nullable Bundle queryArgs) {
+        return isAsyncLoadingAllowed()
+                && queryArgs != null
+                && queryArgs.getBoolean(QUERY_ARG_USE_ASYNC);
+    }
+
+    /** Retrieves and removes a cached cursor for a valid sequence number. */
+    private @Nullable Cursor checkAsyncResultCache(@Nullable Bundle queryArgs) {
+        if (!isAsyncLoadingAllowed()
+                || queryArgs == null
+                || !queryArgs.containsKey(QUERY_ARG_REQUERY_SEQUENCE)) {
+            return null;
+        }
+
+        final int sequence = queryArgs.getInt(QUERY_ARG_REQUERY_SEQUENCE);
+        Cursor cached = mSequenceCache.remove(sequence);
+        if (cached == null) {
+            Log.e(TAG, "Cache miss for async sequence: " + sequence);
+        }
+        return cached;
+    }
+
+    /**
+     * Returns an empty loading cursor with a sequence number for re-queries. We use a {@link
+     * LoadingCursor} here (which is a plain {@link MatrixCursor}) instead of a {@link
+     * DirectoryCursor} to avoid unwanted notifications from the underlying file system during the
+     * initial load, which could trigger redundant synchronous loads.
+     */
+    private @NonNull LoadingCursor createLoadingCursor(@NonNull String[] projection, int sequence) {
+        final LoadingCursor result = new LoadingCursor(resolveProjection(projection));
+
+        final Bundle extras = new Bundle();
+        extras.putBoolean(DocumentsContract.EXTRA_LOADING, true);
+        extras.putInt(QUERY_ARG_REQUERY_SEQUENCE, sequence);
+        result.setExtras(extras);
+        return result;
+    }
 
     protected abstract File getFileForDocId(String docId, boolean visible)
             throws FileNotFoundException;
@@ -155,6 +239,37 @@ public abstract class FileSystemProvider extends DocumentsProvider {
     protected void onCreate(String[] defaultProjection) {
         mHandler = new Handler();
         mDefaultProjection = defaultProjection;
+        if (Flags.espAsyncLoadingSequence() && mFetchExecutor == null) {
+            final ThreadPoolExecutor executor =
+                    new ThreadPoolExecutor(
+                            /* corePoolSize= */ 4,
+                            /* maximumPoolSize= */ 4,
+                            /* keepAliveTime= */ 60L,
+                            TimeUnit.SECONDS,
+                            new LinkedBlockingQueue<>());
+            executor.allowCoreThreadTimeOut(true);
+            mFetchExecutor = executor;
+        }
+    }
+
+    @Override
+    public void shutdown() {
+        if (Flags.espAsyncLoadingSequence()) {
+            synchronized (mObservers) {
+                for (DirectoryObserver observer : mObservers.values()) {
+                    observer.stopWatching();
+                }
+                mObservers.clear();
+            }
+            for (Cursor cursor : mSequenceCache.values()) {
+                cursor.close();
+            }
+            mSequenceCache.clear();
+            if (mFetchExecutor != null) {
+                mFetchExecutor.shutdownNow();
+            }
+        }
+        super.shutdown();
     }
 
     @Override
@@ -413,7 +528,63 @@ public abstract class FileSystemProvider extends DocumentsProvider {
     @Override
     public Cursor queryChildDocuments(String documentId, String[] projection, String sortOrder)
             throws FileNotFoundException {
-        return queryChildDocuments(documentId, projection, sortOrder, /* includeHidden */ false);
+        return queryChildDocuments(documentId, projection, sortOrder, /* includeHidden= */ false);
+    }
+
+    /**
+     * This method is similar to {@link #queryChildDocuments(String, String[], String)}, however, it
+     * enables the use of {@link Bundle} arguments to initiate asynchronous loading.
+     */
+    @Override
+    public Cursor queryChildDocuments(
+            String parentDocumentId, String[] projection, Bundle queryArgs)
+            throws FileNotFoundException {
+        if (!Flags.espAsyncLoadingSequence()) {
+            return super.queryChildDocuments(parentDocumentId, projection, queryArgs);
+        }
+
+        // If the caller is the system document manager and provides a re-query sequence number that
+        // is already cached, exit early and return that value.
+        final Cursor cached = checkAsyncResultCache(queryArgs);
+        if (cached != null) {
+            return cached;
+        }
+
+        // If no valid sequence number was supplied, check if the caller has requested an
+        // asynchronous query; otherwise, fall through to the synchronous flow.
+        if (!isAsyncLoadingRequest(queryArgs)) {
+            return super.queryChildDocuments(parentDocumentId, projection, queryArgs);
+        }
+
+        final File parent = getFileForDocId(parentDocumentId);
+        if (!parent.isDirectory()) {
+            Log.w(TAG, '"' + parentDocumentId + "\" is not a directory");
+            return new DirectoryCursor(resolveProjection(projection), parentDocumentId, parent);
+        }
+
+        if (shouldHideDocument(parentDocumentId)) {
+            Log.w(TAG, "Queried directory \"" + parentDocumentId + "\" is hidden");
+            return new DirectoryCursor(resolveProjection(projection), parentDocumentId, parent);
+        }
+
+        final int sequence = getNextAsyncSequenceNumber();
+        final String[] columns = resolveProjection(projection);
+        final String docId = parentDocumentId;
+        final LoadingCursor loadingCursor = createLoadingCursor(columns, sequence);
+
+        final Future<?> job =
+                mFetchExecutor.submit(
+                        () ->
+                                startDirectoryLoader(
+                                        parent,
+                                        columns,
+                                        /* includeHidden= */ false,
+                                        sequence,
+                                        loadingCursor,
+                                        docId));
+        loadingCursor.setJob(job);
+
+        return loadingCursor;
     }
 
     /**
@@ -428,7 +599,7 @@ public abstract class FileSystemProvider extends DocumentsProvider {
     @Override
     public final Cursor queryChildDocumentsForManage(String documentId, String[] projection,
             String sortOrder) throws FileNotFoundException {
-        return queryChildDocuments(documentId, projection, sortOrder, /* includeHidden */ true);
+        return queryChildDocuments(documentId, projection, sortOrder, /* includeHidden= */ true);
     }
 
     protected Cursor queryChildDocuments(String documentId, String[] projection, String sortOrder,
@@ -457,6 +628,44 @@ public abstract class FileSystemProvider extends DocumentsProvider {
     }
 
     /**
+     * Populates a single pending cursor on a background thread to keep the caller responsive during
+     * long listings.
+     */
+    private void startDirectoryLoader(
+            File parent,
+            String[] projection,
+            boolean includeHidden,
+            int sequence,
+            LoadingCursor loadingCursor,
+            String docId) {
+        final DirectoryCursor result = new DirectoryCursor(projection, docId, parent);
+        // Note: Files.newDirectoryStream() blocks on underlying native file system I/O,
+        // which may not respond to thread interruption immediately. Cancellation relies
+        // on cooperative checks (Thread.isInterrupted()) during iteration.
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(parent.toPath())) {
+            for (Path entry : stream) {
+                if (Thread.currentThread().isInterrupted()) {
+                    result.close();
+                    return;
+                }
+                File file = entry.toFile();
+                if (!includeHidden && shouldHideDocument(file)) {
+                    continue;
+                }
+                includeFile(result, /* docId= */ null, file);
+            }
+        } catch (Exception e) {
+            final Bundle extras = new Bundle();
+            extras.putString(DocumentsContract.EXTRA_ERROR, e.getMessage());
+            result.setExtras(extras);
+            Log.e(TAG, "Failed to load directory", e);
+        }
+
+        mSequenceCache.put(sequence, result);
+        loadingCursor.notifyChanged();
+    }
+
+    /**
      * Searches documents under the given folder.
      *
      * To avoid runtime explosion only returns the at most 23 items unless the caller
@@ -476,12 +685,50 @@ public abstract class FileSystemProvider extends DocumentsProvider {
      */
     protected final Cursor querySearchDocuments(File folder, String[] projection,
             Set<String> exclusion, Bundle queryArgs) throws FileNotFoundException {
-        final MatrixCursor result = new MatrixCursor(resolveProjection(projection));
+        if (!Flags.espAsyncLoadingSequence()) {
+            return querySearchDocumentsSync(folder, projection, exclusion, queryArgs);
+        }
 
+        // If the caller is the system document manager and provides a re-query sequence number that
+        // is already cached, exit early and return that value.
+        final Cursor cached = checkAsyncResultCache(queryArgs);
+        if (cached != null) {
+            return cached;
+        }
+
+        // If no valid sequence number was supplied, check if the caller has requested an
+        // asynchronous query; otherwise, fall through to the synchronous flow.
+        if (!isAsyncLoadingRequest(queryArgs)) {
+            return querySearchDocumentsSync(folder, projection, exclusion, queryArgs);
+        }
+
+        final int sequence = getNextAsyncSequenceNumber();
+        final String[] columns = resolveProjection(projection);
+        final LoadingCursor loadingCursor = createLoadingCursor(columns, sequence);
+
+        final Future<?> job =
+                mFetchExecutor.submit(
+                        () ->
+                                startSearchLoader(
+                                        folder,
+                                        exclusion,
+                                        queryArgs,
+                                        columns,
+                                        sequence,
+                                        loadingCursor));
+        loadingCursor.setJob(job);
+
+        return loadingCursor;
+    }
+
+    private Cursor querySearchDocumentsSync(
+            File folder, String[] projection, Set<String> exclusion, Bundle queryArgs)
+            throws FileNotFoundException {
+        final MatrixCursor result = new MatrixCursor(resolveProjection(projection));
         int maxResults = DEFAULT_SEARCH_RESULT_LIMIT;
         if (Flags.useFileSystemProviderSearchLimits()) {
-            maxResults = queryArgs.getInt(ContentResolver.QUERY_ARG_LIMIT,
-                    DEFAULT_SEARCH_RESULT_LIMIT);
+            maxResults =
+                    queryArgs.getInt(ContentResolver.QUERY_ARG_LIMIT, DEFAULT_SEARCH_RESULT_LIMIT);
             if (maxResults > MAX_SEARCH_RESULT_LIMIT) {
                 maxResults = MAX_SEARCH_RESULT_LIMIT;
             } else if (maxResults < 0) {
@@ -494,6 +741,9 @@ public abstract class FileSystemProvider extends DocumentsProvider {
         pending.offer(folder);
 
         while (!pending.isEmpty() && result.getCount() < maxResults) {
+            if (Thread.currentThread().isInterrupted()) {
+                return result;
+            }
             final File file = pending.poll();
 
             // Skip hidden documents (both files and directories)
@@ -519,6 +769,35 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             result.setExtras(extras);
         }
         return result;
+    }
+
+    private void startSearchLoader(
+            File folder,
+            Set<String> exclusion,
+            Bundle queryArgs,
+            String[] projection,
+            int sequence,
+            LoadingCursor loadingCursor) {
+        try {
+            final Cursor result =
+                    querySearchDocumentsSync(folder, projection, exclusion, queryArgs);
+            if (Thread.currentThread().isInterrupted()) {
+                if (result != null) {
+                    result.close();
+                }
+                return;
+            }
+            mSequenceCache.put(sequence, result);
+            loadingCursor.notifyChanged();
+        } catch (Exception e) {
+            final MatrixCursor errorResult = new MatrixCursor(resolveProjection(projection));
+            final Bundle extras = new Bundle();
+            extras.putString(DocumentsContract.EXTRA_ERROR, e.getMessage());
+            errorResult.setExtras(extras);
+            mSequenceCache.put(sequence, errorResult);
+            Log.e(TAG, "Failed to load search results", e);
+            loadingCursor.notifyChanged();
+        }
     }
 
     @Override
@@ -1121,6 +1400,52 @@ public abstract class FileSystemProvider extends DocumentsProvider {
         public String toString() {
             String filePath = mFile.getAbsolutePath();
             return "DirectoryObserver{file=" + filePath + ", ref=" + mCursors.size() + "}";
+        }
+    }
+
+    /**
+     * A {@link MatrixCursor} that can be manually notified of changes. We use this instead of
+     * {@link DirectoryCursor} for initial loading to avoid unwanted notifications from the
+     * underlying file system, which could trigger redundant synchronous loads.
+     */
+    private static class LoadingCursor extends MatrixCursor {
+        private @Nullable Future<?> mJob;
+
+        LoadingCursor(String[] columnNames) {
+            super(columnNames);
+        }
+
+        /**
+         * Assigns the background job responsible for population. If the cursor is already closed,
+         * the job is cancelled immediately.
+         */
+        public void setJob(@Nullable Future<?> job) {
+            synchronized (this) {
+                if (isClosed() && job != null) {
+                    job.cancel(true);
+                } else {
+                    mJob = job;
+                }
+            }
+        }
+
+        /**
+         * Exposes the protected {@link #onChange(boolean)} method to allow background loaders to
+         * signal that the cached result is ready.
+         */
+        public void notifyChanged() {
+            onChange(false);
+        }
+
+        @Override
+        public void close() {
+            synchronized (this) {
+                if (mJob != null && !mJob.isDone()) {
+                    Log.w(TAG, "Cancelling async loading while in progress");
+                    mJob.cancel(true);
+                }
+            }
+            super.close();
         }
     }
 
