@@ -1577,8 +1577,7 @@ private fun ContentScope.AppIcon(
                                     ColorMatrix().also { it.setToSaturation(0f) }
                                 )
                         }
-                    }
-                    .clip(CircleShape),
+                    },
         )
     }
 }
