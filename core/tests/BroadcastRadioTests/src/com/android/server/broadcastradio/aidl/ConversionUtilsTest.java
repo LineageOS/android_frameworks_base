@@ -17,11 +17,9 @@
 package com.android.server.broadcastradio.aidl;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyInt;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyLong;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 
 import android.annotation.Nullable;
-import android.app.compat.CompatChanges;
 import android.hardware.broadcastradio.Alert;
 import android.hardware.broadcastradio.AlertArea;
 import android.hardware.broadcastradio.AlertCategory;
@@ -69,7 +67,6 @@ import com.google.common.truth.Expect;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.mockito.stubbing.Answer;
 
 import java.util.List;
 import java.util.Map;
@@ -260,47 +257,40 @@ public final class ConversionUtilsTest extends ExtendedRadioMockitoTestCase {
 
     @Override
     protected void initializeSession(StaticMockitoSessionBuilder builder) {
-        builder.spyStatic(CompatChanges.class);
+        builder.mockStatic(ConversionUtils.RadioVersionWrapper.class);
     }
 
     @Before
     public void setUp() {
-        doAnswer((Answer<Boolean>) invocationOnMock -> {
-                    long changeId = invocationOnMock.getArgument(0);
-                    int uid = invocationOnMock.getArgument(1);
-                    if (uid == V_APP_UID) {
-                        return changeId == ConversionUtils.RADIO_V_VERSION_REQUIRED
-                                || changeId == ConversionUtils.RADIO_U_VERSION_REQUIRED;
-                    } else if (uid == U_APP_UID) {
-                        return changeId == ConversionUtils.RADIO_U_VERSION_REQUIRED;
-                    }
-                    return false;
-                }
-        ).when(() -> CompatChanges.isChangeEnabled(anyLong(), anyInt()));
+        doReturn(false).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(anyInt()));
+        doReturn(false).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastV(anyInt()));
+        doReturn(true).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastV(V_APP_UID));
+        doReturn(true).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(V_APP_UID));
+        doReturn(true).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(U_APP_UID));
     }
 
     @Test
     public void isAtLeastU_withLowerSdkVersion_returnsFalse() {
         expect.withMessage("Target SDK version of T")
-                .that(ConversionUtils.isAtLeastU(T_APP_UID)).isFalse();
+                .that(ConversionUtils.RadioVersionWrapper.isAtLeastU(T_APP_UID)).isFalse();
     }
 
     @Test
     public void isAtLeastU_withUSdkVersion_returnsTrue() {
         expect.withMessage("Target SDK version of U")
-                .that(ConversionUtils.isAtLeastU(U_APP_UID)).isTrue();
+                .that(ConversionUtils.RadioVersionWrapper.isAtLeastU(U_APP_UID)).isTrue();
     }
 
     @Test
     public void isAtLeastV_withLowerSdkVersion_returnsFalse() {
         expect.withMessage("Target SDK version U lower than V")
-                .that(ConversionUtils.isAtLeastV(U_APP_UID)).isFalse();
+                .that(ConversionUtils.RadioVersionWrapper.isAtLeastV(U_APP_UID)).isFalse();
     }
 
     @Test
     public void isAtLeastV_withVSdkVersion_returnsTrue() {
         expect.withMessage("Target SDK version of V not lower than V")
-                .that(ConversionUtils.isAtLeastV(V_APP_UID)).isTrue();
+                .that(ConversionUtils.RadioVersionWrapper.isAtLeastV(V_APP_UID)).isTrue();
     }
 
     @Test

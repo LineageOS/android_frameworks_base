@@ -32,7 +32,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static org.junit.Assert.assertThrows;
 
 import android.Manifest;
-import android.app.compat.CompatChanges;
 import android.graphics.Bitmap;
 import android.hardware.broadcastradio.ConfigFlag;
 import android.hardware.broadcastradio.IBroadcastRadio;
@@ -167,7 +166,7 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
 
     @Override
     protected void initializeSession(StaticMockitoSessionBuilder builder) {
-        builder.spyStatic(CompatChanges.class);
+        builder.mockStatic(ConversionUtils.RadioVersionWrapper.class);
     }
 
     @Before
@@ -176,8 +175,9 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
                 .adoptShellPermissionIdentity(Manifest.permission.LOG_COMPAT_CHANGE,
                         Manifest.permission.READ_COMPAT_CHANGE_CONFIG);
 
-        doReturn(true).when(() -> CompatChanges.isChangeEnabled(
-                eq(ConversionUtils.RADIO_U_VERSION_REQUIRED), anyInt()));
+        doReturn(true).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(anyInt()));
+        doReturn(true).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastV(anyInt()));
+
         doReturn(USER_ID_1).when(mUserControllerMock).getCallingUserId();
         doReturn(true).when(mUserControllerMock).isCurrentOrSystemUser();
         doReturn(USER_ID_1).when(mUserControllerMock).getCurrentUser();
@@ -360,8 +360,7 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
 
     @Test
     public void tune_withLowerSdkVersion() throws Exception {
-        doReturn(false).when(() -> CompatChanges.isChangeEnabled(
-                eq(ConversionUtils.RADIO_U_VERSION_REQUIRED), anyInt()));
+        doReturn(false).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(anyInt()));
         openAidlClients(/* numClients= */ 1);
         ProgramSelector initialSel = AidlTestUtils.makeFmSelector(AM_FM_FREQUENCY_LIST[1]);
         RadioManager.ProgramInfo tuneInfo =
@@ -1199,8 +1198,7 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
     @Test
     public void onCurrentProgramInfoChanged_withLowerSdkVersion_doesNotInvokesCallback()
             throws Exception {
-        doReturn(false).when(() -> CompatChanges.isChangeEnabled(
-                eq(ConversionUtils.RADIO_U_VERSION_REQUIRED), anyInt()));
+        doReturn(false).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(anyInt()));
         openAidlClients(/* numClients= */ 1);
 
         mHalTunerCallback.onCurrentProgramInfoChanged(
@@ -1229,8 +1227,7 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
     @Test
     public void onTuneFailed_withLowerSdkVersion_doesNotInvokesCallback()
             throws Exception {
-        doReturn(false).when(() -> CompatChanges.isChangeEnabled(
-                eq(ConversionUtils.RADIO_U_VERSION_REQUIRED), anyInt()));
+        doReturn(false).when(() -> ConversionUtils.RadioVersionWrapper.isAtLeastU(anyInt()));
         openAidlClients(/* numClients= */ 1);
 
         mHalTunerCallback.onTuneFailed(Result.CANCELED,
