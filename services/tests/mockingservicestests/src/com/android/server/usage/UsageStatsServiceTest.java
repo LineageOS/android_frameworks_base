@@ -16,22 +16,46 @@
 
 package com.android.server.usage;
 
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
+
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import android.Manifest;
 import android.app.ActivityManager;
+import android.app.AppOpsManager;
 import android.app.IActivityManager;
+import android.app.usage.AppStandbyInfo;
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
+import android.content.pm.ParceledListSlice;
+import android.os.Process;
 import android.os.RemoteException;
+import android.os.UserHandle;
+import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.runner.AndroidJUnit4;
 
@@ -39,28 +63,71 @@ import com.android.server.LocalServices;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 public class UsageStatsServiceTest {
     private static final long TIMEOUT = 5000;
+    private static final String TEST_PKG = "com.android.test";
+    private static final String OTHER_PKG = "com.android.test1";
+    private static final int TEST_USER_ID = 0;
+    private static final int OTHER_USER_ID = 1;
+    private static final int TEST_UID = 10100;
+    private static final int PCC_UID = Process.getPrivateComputeCoreUidForAppUid(TEST_UID);
+    private static final int OTHER_UID = 10200;
+    private static final int TEST_PID = 1000;
+    private static final int INVALID_PKG_UID = -1;
+    private static final String GET_APP_STANDBY_BUCKET = "getAppStandbyBucket";
+    private static final String GET_APP_MIN_STANDBY_BUCKET = "getAppMinStandbyBucket";
+    private static final String IS_APP_INACTIVE = "isAppInactive";
+    private static final String QUERY_EVENTS_FOR_PACKAGE = "queryEventsForPackage";
+    private static final String GET_APP_STANDBY_BUCKETS = "getAppStandbyBuckets";
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private UsageStatsService mService;
+    private TestInjector mInjector;
 
     private MockitoSession mMockingSession;
     @Mock
     private Context mContext;
+    @Mock
+    private PackageManagerInternal mPackageManagerInternal;
+    @Mock
+    private AppOpsManager mAppOpsManager;
+    @Mock
+    private UserManager mUserManager;
+    @Mock
+    private PackageManager mPackageManager;
 
     private static class TestInjector extends UsageStatsService.Injector {
+        int mCallingUid = Process.myUid();
+        int mCallingPid = Process.myPid();
+
+        @Override
         AppStandbyInternal getAppStandbyController(Context context) {
             return mock(AppStandbyInternal.class);
+        }
+
+        @Override
+        int getCallingUid() {
+            return mCallingUid;
+        }
+
+        @Override
+        int getCallingPid() {
+            return mCallingPid;
         }
     }
 
@@ -77,7 +144,14 @@ public class UsageStatsServiceTest {
         } catch (RemoteException e) {
             fail("registerUidObserver threw exception: " + e.getMessage());
         }
-        mService = new UsageStatsService(mContext, new TestInjector());
+        LocalServices.removeAllServicesForTest();
+        LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
+        mInjector = new TestInjector();
+        mService = new UsageStatsService(mContext, mInjector);
+
+        when(mContext.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOpsManager);
+        when(mContext.getSystemService(Context.USER_SERVICE)).thenReturn(mUserManager);
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
         spyOn(mService);
         doNothing().when(mService).publishBinderServices();
         mService.onStart();
@@ -88,6 +162,7 @@ public class UsageStatsServiceTest {
         if (mMockingSession != null) {
             mMockingSession.finishMocking();
         }
+        LocalServices.removeAllServicesForTest();
     }
 
     @Test
@@ -107,6 +182,443 @@ public class UsageStatsServiceTest {
         usmi.reportEvent("com.android.test", 0, UsageEvents.Event.CHOOSER_ACTION);
         Thread.sleep(TIMEOUT);
         assertNull(listener.mLastReceivedEvent);
+    }
+
+    // getAppStandbyBucket tests
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_invalidPackageIdReturnedPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_invalidPackageIdReturnedPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_sameUidAndPccEnabled_success() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKET);
+        mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_sameUidAndPccDisabled_success() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKET);
+        mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_sameAppSameUserCallFromPccAndPccEnabled_success()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKET);
+        mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_sameAppSameUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_sameAppDiffUserCallFromPccAndPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, OTHER_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG,
+                        OTHER_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_sameAppDiffUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, OTHER_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(TEST_PKG, TEST_PKG,
+                        OTHER_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_differentAppSameUserCallFromPccAndPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(OTHER_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBucket_differentAppSameUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, GET_APP_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppStandbyBucket(OTHER_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    // getAppMinStandbyBucket tests
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_invalidPackageIdReturnedPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_invalidPackageIdReturnedPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_sameUidAndPccEnabled_success() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_MIN_STANDBY_BUCKET);
+        mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_sameUidAndPccDisabled_success() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_MIN_STANDBY_BUCKET);
+        mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_sameAppSameUserCallFromPccAndPccEnabled_success()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_MIN_STANDBY_BUCKET);
+        mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_sameAppSameUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_sameAppDiffUserCallFromPccAndPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, OTHER_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG,
+                        OTHER_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_sameAppDiffUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, OTHER_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(TEST_PKG, TEST_PKG,
+                        OTHER_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_differentAppSameUserCallFromPccAndPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(OTHER_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppMinStandbyBucket_differentAppSameUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, GET_APP_MIN_STANDBY_BUCKET);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().getAppMinStandbyBucket(OTHER_PKG, TEST_PKG,
+                        TEST_USER_ID));
+    }
+
+    // isAppInactive tests
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_invalidPackageIdReturnedPccEnabled_returnsFalse()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, IS_APP_INACTIVE);
+        assertFalse(mService.new BinderService().isAppInactive(TEST_PKG, TEST_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_invalidPackageIdReturnedPccDisabled_returnsFalse()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, IS_APP_INACTIVE);
+        assertFalse(mService.new BinderService().isAppInactive(TEST_PKG, TEST_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_sameUidAndPccEnabled_returnsTrue() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, IS_APP_INACTIVE);
+        assertTrue(mService.new BinderService().isAppInactive(TEST_PKG, TEST_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_sameUidAndPccDisabled_returnsTrue() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, IS_APP_INACTIVE);
+        assertTrue(mService.new BinderService().isAppInactive(TEST_PKG, TEST_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_sameAppSameUserCallFromPccAndPccEnabled_returnsTrue()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, IS_APP_INACTIVE);
+        assertTrue(mService.new BinderService().isAppInactive(TEST_PKG, TEST_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_sameAppSameUserCallFromPccAndPccDisabled_returnsFalse()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, IS_APP_INACTIVE);
+        assertFalse(mService.new BinderService().isAppInactive(TEST_PKG, TEST_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_sameAppDiffUserCallFromPccAndPccEnabled_returnsFalse()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, OTHER_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, IS_APP_INACTIVE);
+        assertFalse(mService.new BinderService().isAppInactive(TEST_PKG, OTHER_USER_ID, TEST_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void isAppInactive_sameAppDiffUserCallFromPccAndPccDisabled_returnsFalse()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, OTHER_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, IS_APP_INACTIVE);
+        assertFalse(mService.new BinderService().isAppInactive(TEST_PKG, OTHER_USER_ID, TEST_PKG));
+    }
+
+    // queryEventsForPackage tests
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_invalidPackageIdReturnedPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, QUERY_EVENTS_FOR_PACKAGE);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0,
+                        /* endTime= */ 1000, TEST_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_invalidPackageIdReturnedPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/ TEST_PID, TEST_PKG,
+                /*packageAppId=*/ INVALID_PKG_UID, QUERY_EVENTS_FOR_PACKAGE);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0,
+                        /* endTime= */ 1000, TEST_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_sameUidAndPccEnabled_success() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, QUERY_EVENTS_FOR_PACKAGE);
+        mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0, /* endTime= */ 1000,
+                TEST_PKG);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_sameUidAndPccDisabled_success() throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, /*callingPid*/TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, QUERY_EVENTS_FOR_PACKAGE);
+        mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0, /* endTime= */ 1000,
+                TEST_PKG);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_sameAppSameUserCallFromPccAndPccEnabled_success()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, QUERY_EVENTS_FOR_PACKAGE);
+        mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0, /* endTime= */ 1000,
+                TEST_PKG);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_sameAppSameUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, QUERY_EVENTS_FOR_PACKAGE);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0,
+                        /* endTime= */ 1000, TEST_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_differentAppSameUserCallFromPccAndPccEnabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, QUERY_EVENTS_FOR_PACKAGE);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0,
+                        /* endTime= */ 1000, OTHER_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void queryEventsForPackage_differentAppSameUserCallFromPccAndPccDisabled_throws()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, QUERY_EVENTS_FOR_PACKAGE);
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().queryEventsForPackage(/* beginTime= */ 0,
+                        /* endTime= */ 1000, OTHER_PKG));
+    }
+
+    // getAppStandbyBuckets tests
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBuckets_sameUidPccEnabled_unfiltered()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKETS);
+
+        ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
+                .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
+        assertEquals(1, slice.getList().size());
+        assertEquals(TEST_PKG, slice.getList().get(0).mPackageName);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBuckets_sameUidPccDisabled_unfiltered()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKETS);
+
+        ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
+                .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
+        assertEquals(1, slice.getList().size());
+        assertEquals(TEST_PKG, slice.getList().get(0).mPackageName);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBuckets_sameAppSameUserCallFromPccAndPccEnabled_unfiltered()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKETS);
+
+        ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
+                .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
+        assertEquals(1, slice.getList().size());
+        assertEquals(TEST_PKG, slice.getList().get(0).mPackageName);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBuckets_sameAppSameUserCallFromPccAndPccDisabled_filtered()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, TEST_PKG,
+                /*packageAppId=*/ TEST_UID, GET_APP_STANDBY_BUCKETS);
+
+        ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
+                .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
+        assertTrue(slice.getList().isEmpty());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBuckets_differentAppSameUserCallFromPccAndPccEnabled_filtered()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, GET_APP_STANDBY_BUCKETS);
+
+        ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
+                .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
+        assertTrue(slice.getList().isEmpty());
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void getAppStandbyBuckets_differentAppSameUserCallFromPccAndPccDisabled_filtered()
+            throws Exception {
+        setupCallingState(/*callingUid=*/ PCC_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                /*packageAppId=*/ OTHER_UID, GET_APP_STANDBY_BUCKETS);
+
+        ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
+                .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
+        assertTrue(slice.getList().isEmpty());
     }
 
     private static class TestUsageEventListener implements
@@ -137,6 +649,61 @@ public class UsageStatsServiceTest {
             mLastReceivedUserId = mExpectedUserId = -1;
             mLastReceivedEvent = mExpectedEvent = null;
             mCountDownLatch = null;
+        }
+    }
+
+    /**
+     * Sets up the mocking state for binder calls, including the calling UID, PID, user,
+     * and package information.
+     *
+     * @param callingUid The UID of the calling process.
+     * @param userId The user ID associated with the call.
+     * @param callingPid The PID of the calling process.
+     * @param targetPkg The package name being targeted by the call.
+     * @param packageAppId The app ID of the target package.
+     * @param name The name of the method being tested, used to configure specific mock behaviors.
+     * @throws Exception
+     */
+    private void setupCallingState(int callingUid, int userId, int callingPid, String targetPkg,
+            int packageAppId, String name) throws Exception {
+        mInjector.mCallingUid = callingUid;
+        mInjector.mCallingPid = callingPid;
+
+        IActivityManager activityManager = ActivityManager.getService();
+        when(activityManager.handleIncomingUser(eq(callingPid), eq(callingUid), eq(userId),
+                /* allowAll= */ eq(false), /* requireFull= */ anyBoolean(), eq(name),
+                /* callerPackage= */ any())).thenReturn(userId);
+
+        final int packageUid = packageAppId > 0 ? UserHandle.getUid(userId, packageAppId)
+                : Process.INVALID_UID;
+        when(mPackageManagerInternal.getPackageUid(targetPkg, /* flags= */ 0, userId))
+                .thenReturn(packageUid);
+
+        // We only want the function call outcome to be affected by isCallerFromSameUserAndApp in
+        // the tests.
+        if (IS_APP_INACTIVE.equals(name)) {
+            when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                    .thenReturn(AppOpsManager.MODE_ALLOWED);
+            when(mService.mAppStandby.isAppIdleFiltered(anyString(), anyInt(), anyLong(),
+                    anyBoolean())).thenReturn(true);
+        } else if (GET_APP_STANDBY_BUCKETS.equals(name)) {
+            when(mContext.checkCallingPermission(Manifest.permission.PACKAGE_USAGE_STATS))
+                    .thenReturn(PackageManager.PERMISSION_GRANTED);
+            when(mPackageManagerInternal.isPackageEphemeral(userId, targetPkg))
+                    .thenReturn(true);
+            when(mPackageManagerInternal.canAccessInstantApps(callingUid,
+                    userId)).thenReturn(false);
+            AppStandbyInfo info = new AppStandbyInfo(targetPkg,
+                    UsageStatsManager.STANDBY_BUCKET_ACTIVE);
+            when(mService.mAppStandby.getAppStandbyBuckets(userId))
+                    .thenReturn(new ArrayList<>(Collections.singletonList(info)));
+        } else {
+            when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                    .thenReturn(AppOpsManager.MODE_ERRORED);
+            when(mContext.checkCallingPermission(anyString()))
+                    .thenReturn(PackageManager.PERMISSION_DENIED);
+            when(mContext.checkCallingOrSelfPermission(anyString()))
+                    .thenReturn(PackageManager.PERMISSION_DENIED);
         }
     }
 }
