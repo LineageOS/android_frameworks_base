@@ -63,7 +63,7 @@ uint16_t pairing_server_start(PairingServerCtx* ctx, pairing_server_result_cb, v
     return ctx->port_;
 }
 
-uint16_t pairing_server_get_port(PairingServerCtx* ctx) {
+uint16_t pairing_server_get_port(const PairingServerCtx* ctx) {
     return ctx->port_;
 }
 
