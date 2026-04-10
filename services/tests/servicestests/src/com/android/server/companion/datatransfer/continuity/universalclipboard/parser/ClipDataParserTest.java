@@ -57,6 +57,7 @@ public class ClipDataParserTest {
 
         assertNotNull(parsedData);
         assertEquals(ClipDescription.MIMETYPE_TEXT_PLAIN, parsedData.metadata().mimeType());
+        assertEquals("label", parsedData.metadata().label());
         assertEquals(text.getBytes(StandardCharsets.UTF_8).length, parsedData.metadata().totalSize());
         assertTrue(parsedData.metadata().isSensitive());
         assertEquals(timestamp, parsedData.metadata().timestampWhenCopiedMs());
@@ -84,6 +85,7 @@ public class ClipDataParserTest {
 
         assertNotNull(parsedData);
         assertEquals(ClipDescription.MIMETYPE_TEXT_HTML, parsedData.metadata().mimeType());
+        assertEquals("label", parsedData.metadata().label());
         assertEquals(htmlText.getBytes(StandardCharsets.UTF_8).length, parsedData.metadata().totalSize());
         assertFalse(parsedData.metadata().isSensitive());
         assertEquals(timestamp, parsedData.metadata().timestampWhenCopiedMs());
@@ -110,6 +112,7 @@ public class ClipDataParserTest {
 
         assertNotNull(parsedData);
         assertEquals(largeSize, parsedData.metadata().totalSize());
+        assertEquals("label", parsedData.metadata().label());
         assertEquals(2, parsedData.metadata().expectedChunkCount());
         assertEquals(2, parsedData.chunks().size());
 

@@ -311,6 +311,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setSensitive(true)
                         .setTimestampWhenCopiedMs(timestamp)
                         .setExpectedChunkCount(1)
+                        .setLabel("label")
                         .build();
 
         mUniversalClipboardController.onMessageReceived(
@@ -366,6 +367,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
                         .setTotalSize(text.length())
                         .setTimestampWhenCopiedMs(receivedTimestamp)
+                        .setExpectedChunkCount(1)
+                        .setLabel("label")
                         .build();
 
         ClipDescription localDescription =
@@ -407,6 +410,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
                         .setTotalSize(text.length())
                         .setTimestampWhenCopiedMs(10000L)
+                        .setExpectedChunkCount(1)
+                        .setLabel("label")
                         .build();
 
         when(mMockIClipboard.getPrimaryClipDescription(any(), any(), anyInt(), anyInt()))
@@ -444,6 +449,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setTransferId(transferId)
                         .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
                         .setTotalSize(text.length())
+                        .setExpectedChunkCount(1)
+                        .setLabel("label")
                         .build();
 
         mUniversalClipboardController.onMessageReceived(
@@ -499,6 +506,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setTransferId(transferId)
                         .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
                         .setTotalSize(chunk1Bytes.length + chunk2Bytes.length)
+                        .setExpectedChunkCount(2)
+                        .setLabel("label")
                         .build();
 
         mUniversalClipboardController.onMessageReceived(

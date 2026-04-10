@@ -35,6 +35,7 @@ public class UniversalClipboardClipMetadataTest extends ProtoTest<UniversalClipb
                         .setTotalSize(1000L)
                         .setTimestampWhenCopiedMs(100000L)
                         .setExpectedChunkCount(2)
+                        .setLabel("fakeLabel")
                         .build());
     }
 }
