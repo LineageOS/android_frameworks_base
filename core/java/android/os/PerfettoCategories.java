@@ -89,6 +89,10 @@ public final class PerfettoCategories {
      * NOTE: Do not add new categories which are dupes of atrace categories.
      */
     @NonNull
+    public static final PerfettoTrace.Category DEBUG_CAPABILITY_CATEGORY =
+            new PerfettoTrace.Category("debug.capability");
+
+    @NonNull
     public static final PerfettoTrace.Category DEBUG_RELAYOUT =
             new PerfettoTrace.Category("debug.relayout");
 
@@ -105,6 +109,7 @@ public final class PerfettoCategories {
                     BITMAP_CATEGORY,
                     BROADCAST_CATEGORY,
                     CC_CATEGORY,
+                    DEBUG_CAPABILITY_CATEGORY,
                     DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
