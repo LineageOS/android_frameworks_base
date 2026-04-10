@@ -47,16 +47,6 @@ flag {
 }
 
 flag {
-    name: "enable_fix_mr2_deadlock_on_bt_get_alias"
-    namespace: "media_better_together"
-    description: "Prevents calls to the bluetooth framework while holding a lock to prevent deadlocks."
-    bug: "476306639"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_full_scan_with_media_content_control"
     namespace: "media_better_together"
     description: "Allows holders of the MEDIA_CONTENT_CONTROL permission to scan for routes while not in the foreground."
