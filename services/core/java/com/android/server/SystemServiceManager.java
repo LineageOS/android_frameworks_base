@@ -37,6 +37,7 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.SystemServerClassLoaderFactory;
+import com.android.internal.pm.RoSystemFeatures;
 import com.android.internal.util.Preconditions;
 import com.android.server.SystemService.TargetUser;
 import com.android.server.SystemService.UserCompletedEventType;
@@ -294,6 +295,11 @@ public final class SystemServiceManager implements Dumpable {
         mServices = Collections.unmodifiableList(mServices);
     }
 
+    @android.ravenwood.annotation.RavenwoodKeep
+    private boolean parallelOnBootPhaseEnabled() {
+        return Flags.parallelizeOnbootphase() && !RoSystemFeatures.hasFeatureWatch(mContext);
+    }
+
     /**
      * Starts the specified boot phase for all system services that have been started up to
      * this point.
@@ -316,7 +322,7 @@ public final class SystemServiceManager implements Dumpable {
             ArrayList<SystemService> parallelServices = new ArrayList<>();
             for (int i = 0; i < serviceLen; i++) {
                 final SystemService service = mServices.get(i);
-                if (!Flags.parallelizeOnbootphase() || service.getBootPhaseSerial(mCurrentPhase)) {
+                if (!parallelOnBootPhaseEnabled() || service.getBootPhaseSerial(mCurrentPhase)) {
                     serialServices.add(service);
                 } else {
                     parallelServices.add(service);
@@ -337,7 +343,7 @@ public final class SystemServiceManager implements Dumpable {
                 t.traceEnd();
             }
 
-            if (Flags.parallelizeOnbootphase()) {
+            if (parallelOnBootPhaseEnabled()) {
                 final Future[] futures = new Future[parallelServices.size()];
                 for (int i = 0; i < parallelServices.size(); i++) {
                     final SystemService service = parallelServices.get(i);
