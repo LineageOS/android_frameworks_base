@@ -1816,7 +1816,11 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
                     closingLeash = mApps[i].leash;
                 }
             }
-            if (openingLeash != null && closingLeash != null) {
+            if (openingLeash != null && closingLeash != null
+                    // mApps still exist, but either the open or close leash has been released.
+                    // This means the animation leashes have been released in the runner, and the
+                    // animation is about to finish.
+                    && openingLeash.isValid() && closingLeash.isValid()) {
                 for (int i = info.getChanges().size() - 1; i >= 0; --i) {
                     final TransitionInfo.Change c = info.getChanges().get(i);
                     if (c.hasFlags(FLAG_IS_WALLPAPER)) {
