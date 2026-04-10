@@ -33,7 +33,7 @@ import org.junit.runner.RunWith
 /** Tests for [LargeScreenImeSwitcherMenuContent]. */
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(Flags.FLAG_IME_SWITCHER_MENU_SYSTEMUI, Flags.FLAG_IME_SWITCHER_MENU_LARGE_SCREEN)
+@EnableFlags(Flags.FLAG_IME_SWITCHER_MENU_LARGE_SCREEN)
 class LargeScreenImeSwitcherMenuContentTest : SysuiTestCase() {
 
     @get:Rule val composeTestRule = createComposeRule()

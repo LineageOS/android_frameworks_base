@@ -16,8 +16,6 @@
 
 package com.android.systemui.inputmethod.domain.interactor
 
-import android.platform.test.annotations.RequiresFlagsEnabled
-import android.view.inputmethod.Flags.FLAG_IME_SWITCHER_MENU_SYSTEMUI
 import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -34,7 +32,6 @@ import org.junit.runner.RunWith
 
 /** Tests for [ImeSwitcherMenuInteractor]. */
 @SmallTest
-@RequiresFlagsEnabled(FLAG_IME_SWITCHER_MENU_SYSTEMUI)
 @RunWith(AndroidJUnit4::class)
 class ImeSwitcherMenuInteractorTest : SysuiTestCase() {
 

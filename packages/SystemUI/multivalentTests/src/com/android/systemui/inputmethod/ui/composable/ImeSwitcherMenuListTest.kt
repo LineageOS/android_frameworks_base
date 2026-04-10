@@ -16,8 +16,6 @@
 
 package com.android.systemui.inputmethod.ui.composable
 
-import android.platform.test.annotations.EnableFlags
-import android.view.inputmethod.Flags
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -39,7 +37,6 @@ import org.junit.runner.RunWith
 /** Tests for [ImeSwitcherMenuList]. */
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(Flags.FLAG_IME_SWITCHER_MENU_SYSTEMUI)
 class ImeSwitcherMenuListTest : SysuiTestCase() {
 
     @get:Rule val composeTestRule = createComposeRule()
