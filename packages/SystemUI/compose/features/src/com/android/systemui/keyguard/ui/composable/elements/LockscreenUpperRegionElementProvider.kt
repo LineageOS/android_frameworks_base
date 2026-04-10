@@ -124,10 +124,7 @@ constructor(
                 // Make the Notification section overlap with the AOD icons, to avoid jumps while
                 // animating them in.
                 AnimatedVisibility(viewModel.isNotificationStackActive) {
-                    LockscreenElement(
-                        Notifications.Stack,
-                        modifier = Modifier.burnInAware(isClock = false),
-                    )
+                    LockscreenElement(Notifications.Stack, modifier = Modifier.burnInAware())
                 }
             }
         }
