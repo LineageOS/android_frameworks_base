@@ -2769,8 +2769,22 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             Set<String> softwareTargets = userState.getShortcutTargetsLocked(SOFTWARE);
             int buttonMode = ShortcutUtils.getButtonMode(mContext, userState.mUserId);
 
+            // Gesture button mode indicates a migrating user.
+            // Change the button mode to an appropriate mode,
+            // and migrate software targets if necessary.
+            if (allowA11yButtonOnLargeScreen() && buttonMode == ACCESSIBILITY_BUTTON_MODE_GESTURE) {
+                if (isInGesturalNavigation) {
+                    gestureTargets.addAll(softwareTargets);
+                    softwareTargets.clear();
+                    buttonMode = ACCESSIBILITY_BUTTON_MODE_FLOATING_MENU;
+                } else {
+                    buttonMode = ACCESSIBILITY_BUTTON_MODE_NAVIGATION_BAR;
+                }
+            }
+
             if (isInGesturalNavigation) {
-                if (buttonMode == ACCESSIBILITY_BUTTON_MODE_GESTURE) {
+                if (!allowA11yButtonOnLargeScreen()
+                        && buttonMode == ACCESSIBILITY_BUTTON_MODE_GESTURE) {
                     // GESTURE button mode indicates migrating from old version
                     // User was using gesture, so move all targets into gesture
                     gestureTargets.addAll(softwareTargets);
