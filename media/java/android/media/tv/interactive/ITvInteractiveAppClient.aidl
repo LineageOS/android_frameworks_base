@@ -72,8 +72,8 @@ oneway interface ITvInteractiveAppClient {
     void onRequestCertificate(in String host, int port, int seq);
     void onAdRequest(in AdRequest request, int Seq);
     void onSendWebServiceClientList(in List<WebServiceClientInfo> clients, int seq);
-    void onStreamingTracksChanged(in List<TvTrackInfo> tracks, int seq);
-    void onStreamingTracksSelected(in List<TvTrackInfo> tracks, int seq);
+    void onInteractiveAppStreamingTracksChanged(in List<TvTrackInfo> tracks, int seq);
+    void onInteractiveAppStreamingTrackSelected(int type, in String trackId, int seq);
     void onStreamingPlaybackStatusChanged(int status, int seq);
     void onRequestParentalControlApproval(int requestId, boolean challengeUser, in Bundle keyValues,
             int seq);

@@ -70,8 +70,8 @@ oneway interface ITvInteractiveAppSessionCallback {
     void onRequestCertificate(in String host, int port);
     void onAdRequest(in AdRequest request);
     void onSendWebServiceClientList(in List<WebServiceClientInfo> clients);
-    void onStreamingTracksChanged(in List<TvTrackInfo> tracks);
-    void onStreamingTracksSelected(in List<TvTrackInfo> tracks);
+    void onInteractiveAppStreamingTracksChanged(in List<TvTrackInfo> tracks);
+    void onInteractiveAppStreamingTrackSelected(int type, in String trackId);
     void onStreamingPlaybackStatusChanged(int status);
     void onRequestParentalControlApproval(int requestId, boolean challengeUser,
             in Bundle keyValues);

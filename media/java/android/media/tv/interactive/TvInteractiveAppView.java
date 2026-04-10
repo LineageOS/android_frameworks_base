@@ -696,6 +696,59 @@ public class TvInteractiveAppView extends ViewGroup {
     }
 
     /**
+     * Returns the list of interactive app streaming tracks for a given type. Returns
+     * {@code null} if the information is not available.
+     *
+     * @param type The type of the tracks. The type can be {@link TvTrackInfo#TYPE_AUDIO},
+     *            {@link TvTrackInfo#TYPE_VIDEO} or {@link TvTrackInfo#TYPE_SUBTITLE}.
+     * @hide
+     */
+    @Nullable
+    public List<TvTrackInfo> getInteractiveAppStreamingTracks(int type) {
+        if (mSession != null) {
+            return mSession.getInteractiveAppStreamingTracks(type);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the selected interactive app streaming track for a given type. Returns
+     * {@code null} if the information is not available or any of the tracks for the given type
+     * is not selected.
+     *
+     * @return The ID of the selected track.
+     * @hide
+     */
+    @Nullable
+    public String getSelectedInteractiveAppStreamingTrack(int type) {
+        if (mSession != null) {
+            return mSession.getSelectedInteractiveAppStreamingTrack(type);
+        }
+        return null;
+    }
+
+    /**
+     * Selects an interactive app streaming track.
+     *
+     * @param type The type of the track to select. The type can be
+     *            {@link TvTrackInfo#TYPE_AUDIO}, {@link TvTrackInfo#TYPE_VIDEO} or
+     *            {@link TvTrackInfo#TYPE_SUBTITLE}.
+     * @param trackId The ID of the track to select. {@code null} means to unselect the current
+     *                track for a given type.
+     * @see #getInteractiveAppStreamingTracks(int)
+     * @see #getSelectedInteractiveAppStreamingTrack(int)
+     * @hide
+     */
+    public void selectInteractiveAppStreamingTrack(int type, @Nullable String trackId) {
+        if (DEBUG) {
+            Log.d(TAG, "selectInteractiveAppStreamingTrack type=" + type + ", trackId=" + trackId);
+        }
+        if (mSession != null) {
+            mSession.selectInteractiveAppStreamingTrack(type, trackId);
+        }
+    }
+
+    /**
      * Sends current TV input ID to related TV interactive app.
      *
      * @param inputId The current TV input ID whose channel is tuned. {@code null} if no channel is
@@ -1755,27 +1808,30 @@ public class TvInteractiveAppView extends ViewGroup {
         }
 
         /**
-         * This is called when {@link TvInteractiveAppService.Session#notifyStreamingTracksChanged}
+         * This is called when
+         * {@link TvInteractiveAppService.Session#notifyInteractiveAppStreamingTracksChanged}
          * is called.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param tracks the current streaming tracks.
          * @hide
          */
-        public void onStreamingTracksChanged(@NonNull String iAppServiceId,
+        public void onInteractiveAppStreamingTracksChanged(@NonNull String iAppServiceId,
                 @NonNull List<TvTrackInfo> tracks) {
         }
 
         /**
-         * This is called when {@link TvInteractiveAppService.Session#notifyStreamingTracksSelected}
+         * This is called when
+         * {@link TvInteractiveAppService.Session#notifyInteractiveAppStreamingTrackSelected}
          * is called.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
-         * @param tracks the current streaming tracks.
+         * @param type The type of the selected streaming track.
+         * @param trackId The ID of the selected streaming track.
          * @hide
          */
-        public void onStreamingTracksSelected(@NonNull String iAppServiceId,
-                @NonNull List<TvTrackInfo> tracks) {
+        public void onInteractiveAppStreamingTrackSelected(@NonNull String iAppServiceId,
+                int type, @Nullable String trackId) {
         }
 
         /**
@@ -2507,13 +2563,13 @@ public class TvInteractiveAppView extends ViewGroup {
         }
 
         @Override
-        public void onStreamingTracksChanged(Session session,
+        public void onInteractiveAppStreamingTracksChanged(Session session,
                 @NonNull List<TvTrackInfo> tracks) {
             if (DEBUG) {
-                Log.d(TAG, "onStreamingTracksChanged");
+                Log.d(TAG, "onInteractiveAppStreamingTracksChanged");
             }
             if (this != mSessionCallback) {
-                Log.w(TAG, "onStreamingTracksChanged - session not created");
+                Log.w(TAG, "onInteractiveAppStreamingTracksChanged - session not created");
                 return;
             }
             synchronized (mCallbackLock) {
@@ -2521,7 +2577,8 @@ public class TvInteractiveAppView extends ViewGroup {
                     mCallbackExecutor.execute(() -> {
                         synchronized (mCallbackLock) {
                             if (mCallback != null) {
-                                mCallback.onStreamingTracksChanged(mIAppServiceId, tracks);
+                                mCallback.onInteractiveAppStreamingTracksChanged(
+                                        mIAppServiceId, tracks);
                             }
                         }
                     });
@@ -2530,13 +2587,13 @@ public class TvInteractiveAppView extends ViewGroup {
         }
 
         @Override
-        public void onStreamingTracksSelected(Session session,
-                @NonNull List<TvTrackInfo> tracks) {
+        public void onInteractiveAppStreamingTrackSelected(Session session,
+                int type, String trackId) {
             if (DEBUG) {
-                Log.d(TAG, "onStreamingTracksSelected");
+                Log.d(TAG, "onInteractiveAppStreamingTrackSelected");
             }
             if (this != mSessionCallback) {
-                Log.w(TAG, "onStreamingTracksSelected - session not created");
+                Log.w(TAG, "onInteractiveAppStreamingTrackSelected - session not created");
                 return;
             }
             synchronized (mCallbackLock) {
@@ -2544,7 +2601,8 @@ public class TvInteractiveAppView extends ViewGroup {
                     mCallbackExecutor.execute(() -> {
                         synchronized (mCallbackLock) {
                             if (mCallback != null) {
-                                mCallback.onStreamingTracksSelected(mIAppServiceId, tracks);
+                                mCallback.onInteractiveAppStreamingTrackSelected(
+                                        mIAppServiceId, type, trackId);
                             }
                         }
                     });

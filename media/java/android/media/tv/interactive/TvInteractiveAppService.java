@@ -598,6 +598,16 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Called when an interactive app streaming track is selected.
+         *
+         * @param type The type of the selected streaming track.
+         * @param trackId The ID of the selected streaming track.
+         * @hide
+         */
+        public void onSelectInteractiveAppStreamingTrack(int type, @Nullable String trackId) {
+        }
+
+        /**
          * Receives current video bounds.
          *
          * @param bounds the rectangle area for rendering the current video.
@@ -2432,47 +2442,57 @@ public abstract class TvInteractiveAppService extends Service {
          * @param tracks the current streaming tracks.
          * @hide
          */
+        /**
+         * Notifies when interactive app streaming tracks are changed.
+         *
+         * @param tracks the current streaming tracks.
+         * @hide
+         */
         @CallSuper
-        public void notifyStreamingTracksChanged(@NonNull List<TvTrackInfo> tracks) {
+        public void notifyInteractiveAppStreamingTracksChanged(@NonNull List<TvTrackInfo> tracks) {
+            final List<TvTrackInfo> tracksCopy = new ArrayList<>(tracks);
             executeOrPostRunnableOnMainThread(new Runnable() {
                 @MainThread
                 @Override
                 public void run() {
                     try {
                         if (DEBUG) {
-                            Log.d(TAG, "notifyStreamingTracksChanged (tracks=" + tracks + ")");
+                            Log.d(TAG, "notifyInteractiveAppStreamingTracksChanged (tracks="
+                                    + tracksCopy + ")");
                         }
                         if (mSessionCallback != null) {
-                            mSessionCallback.onStreamingTracksChanged(tracks);
+                            mSessionCallback.onInteractiveAppStreamingTracksChanged(tracksCopy);
                         }
                     } catch (RemoteException e) {
-                        Log.w(TAG, "error in notifyStreamingTracksChanged", e);
+                        Log.w(TAG, "error in notifyInteractiveAppStreamingTracksChanged", e);
                     }
                 }
             });
         }
 
         /**
-         * Notifies when the streaming tracks are selected.
+         * Notifies when the interactive app streaming tracks are selected.
          *
-         * @param tracks the current streaming tracks.
+         * @param type The type of the selected streaming track.
+         * @param trackId The ID of the selected streaming track.
          * @hide
          */
         @CallSuper
-        public void notifyStreamingTracksSelected(@NonNull List<TvTrackInfo> tracks) {
+        public void notifyInteractiveAppStreamingTrackSelected(int type, @Nullable String trackId) {
             executeOrPostRunnableOnMainThread(new Runnable() {
                 @MainThread
                 @Override
                 public void run() {
                     try {
                         if (DEBUG) {
-                            Log.d(TAG, "notifyStreamingTracksSelected (tracks=" + tracks + ")");
+                            Log.d(TAG, "notifyInteractiveAppStreamingTrackSelected (type=" + type
+                                    + ", trackId=" + trackId + ")");
                         }
                         if (mSessionCallback != null) {
-                            mSessionCallback.onStreamingTracksSelected(tracks);
+                            mSessionCallback.onInteractiveAppStreamingTrackSelected(type, trackId);
                         }
                     } catch (RemoteException e) {
-                        Log.w(TAG, "error in notifyStreamingTracksSelected", e);
+                        Log.w(TAG, "error in notifyInteractiveAppStreamingTrackSelected", e);
                     }
                 }
             });

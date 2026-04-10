@@ -122,6 +122,9 @@ interface ITvInteractiveAppManager {
     void relayoutMediaView(in IBinder sessionToken, in Rect frame, int userId);
     void removeMediaView(in IBinder sessionToken, int userId);
 
+    void selectInteractiveAppStreamingTrack(in IBinder sessionToken, int type, in String trackId,
+            int userId);
+
     void registerCallback(in ITvInteractiveAppManagerCallback callback, int userId);
     void unregisterCallback(in ITvInteractiveAppManagerCallback callback, int userId);
 

@@ -115,6 +115,7 @@ public class ITvInteractiveAppSessionWrapper
     private static final int DO_SEND_PARENTAL_CONTROL_PIN_LENGTH = 58;
     private static final int DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT = 59;
     private static final int DO_STOP_INTERACTIVE_APP_WITH_HANDLE = 60;
+    private static final int DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK = 61;
 
     private final HandlerCaller mCaller;
     private Session mSessionImpl;
@@ -434,6 +435,13 @@ public class ITvInteractiveAppSessionWrapper
             }
             case DO_REQUEST_WEB_SERVICE_CLIENTS: {
                 mSessionImpl.requestWebServiceClients();
+                break;
+            }
+            case DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.onSelectInteractiveAppStreamingTrack((Integer) args.arg1,
+                        (String) args.arg2);
+                args.recycle();
                 break;
             }
             default: {
@@ -777,6 +785,12 @@ public class ITvInteractiveAppSessionWrapper
     @Override
     public void removeMediaView() {
         mCaller.executeOrSendMessage(mCaller.obtainMessage(DO_REMOVE_MEDIA_VIEW));
+    }
+
+    @Override
+    public void selectInteractiveAppStreamingTrack(int type, String trackId) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageOO(
+                DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK, type, trackId));
     }
 
     @Override
