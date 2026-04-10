@@ -38,7 +38,7 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.shared.animation.WindowAnimator
-import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationBounds
+import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
@@ -160,19 +160,19 @@ constructor(
         private val defaultBoundsAnimDef =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 200,
-                endScale = 0.95f,
+                targetOffsetYDp = 36f,
+                targetScale = 0.95f,
                 interpolator = Interpolators.STANDARD_ACCELERATE,
-                endOffsetYDp = 36f,
-                animBounds = AnimationBounds.START,
+                windowPositionTiming = AnimationTiming.START,
             )
 
         private val fullOpacityBoundsAnimDef =
             WindowAnimator.BoundsAnimationParams(
                 // TODO: b/487283132 - Migrate to ConfigProvider
                 durationMs = 50,
-                endScale = 0.9f,
+                targetScale = 0.9f,
                 interpolator = Interpolators.EMPHASIZED_ACCELERATE,
-                animBounds = AnimationBounds.START,
+                windowPositionTiming = AnimationTiming.START,
             )
     }
 }
