@@ -167,7 +167,6 @@ object Notifications {
 @Composable
 fun ContentScope.ConstrainedNotificationStack(
     stackScrollView: NotificationScrollView,
-    sceneContainerLayoutState: SceneTransitionLayoutState,
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
 ) {

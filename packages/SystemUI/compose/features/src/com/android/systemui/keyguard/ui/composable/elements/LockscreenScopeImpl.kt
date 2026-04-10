@@ -26,7 +26,6 @@ import com.android.compose.animation.scene.ElementScope
 import com.android.compose.animation.scene.Key
 import com.android.compose.animation.scene.MovableElementContentScope
 import com.android.compose.animation.scene.MovableElementKey
-import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.SharedValueType
 import com.android.compose.animation.scene.ValueKey
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementContext
@@ -36,13 +35,12 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenSc
 
 @Immutable
 class LockscreenScopeImpl<TScope : BaseContentScope>(
-    override val sceneContainerLayoutState: SceneTransitionLayoutState,
     override val contentScope: TScope,
     override val factory: LockscreenElementFactory,
     override val context: LockscreenElementContext,
 ) : LockscreenScope<TScope> {
     override val scopeFactory: LockscreenScopeFactory by lazy {
-        LockscreenScopeFactoryImpl(sceneContainerLayoutState, factory, context)
+        LockscreenScopeFactoryImpl(factory, context)
     }
 
     @Composable
@@ -99,7 +97,6 @@ class LockscreenScopeImpl<TScope : BaseContentScope>(
     }
 
     private class LockscreenScopeFactoryImpl(
-        private val sceneContainerLayoutState: SceneTransitionLayoutState,
         private val factory: LockscreenElementFactory,
         private val context: LockscreenElementContext,
     ) : LockscreenScopeFactory {
@@ -111,7 +108,7 @@ class LockscreenScopeImpl<TScope : BaseContentScope>(
             scope: T,
             context: LockscreenElementContext,
         ): LockscreenScope<T> {
-            return LockscreenScopeImpl(sceneContainerLayoutState, scope, factory, context)
+            return LockscreenScopeImpl(scope, factory, context)
         }
     }
 }
