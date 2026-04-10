@@ -61,8 +61,8 @@
     <string name="keyboard_layout_romanian" msgid="8698989892731726903">"ਰੋਮਾਨੀਆਈ"</string>
     <string name="keyboard_layout_english_india" msgid="7962353311188603367">"ਅੰਗਰੇਜ਼ੀ (ਭਾਰਤ)"</string>
     <string name="playstation_controller_circle_button" msgid="3436949457993997215">"ਸਰਕਲ ਬਟਨ"</string>
-    <string name="playstation_controller_triangle_button" msgid="7058016183388142515">"ਟ੍ਰਾਈਐਂਗਲ ਬਟਨ"</string>
-    <string name="playstation_controller_square_button" msgid="1611460593522078301">"ਸਕੇਅਰ ਬਟਨ"</string>
+    <string name="playstation_controller_triangle_button" msgid="7058016183388142515">"ਤਿਕੋਣ ਬਟਨ"</string>
+    <string name="playstation_controller_square_button" msgid="1611460593522078301">"ਵਰਗ ਬਟਨ"</string>
     <string name="playstation_controller_cross_button" msgid="5263132258994089833">"ਕ੍ਰਾਸ ਬਟਨ"</string>
     <string name="default_game_controller_down_button" msgid="5298575601656661456">"ਹੇਠਾਂ ਬਟਨ"</string>
     <string name="default_game_controller_left_button" msgid="8135197345326445929">"ਖੱਬਾ ਬਟਨ"</string>
