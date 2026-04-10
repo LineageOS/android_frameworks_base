@@ -281,7 +281,14 @@ private fun ContentScope.QuickSettingsContainer(
 
     var currentHeight by remember { mutableStateOf(0) }
 
-    LaunchedEffectWithLifecycle(focusRequester) {
+    val currentTargetState =
+        when {
+            isEditing -> ShadeBodyState.Editing
+            tileDetails != null -> ShadeBodyState.TileDetails
+            else -> ShadeBodyState.Default
+        }
+
+    LaunchedEffectWithLifecycle(currentTargetState, focusRequester) {
         // Request focus on the `QuickSettingsContainer` without user interaction so that the user
         // can press the tab key once to enter the Quick Settings area. Without this line, the user
         // has to tab through unrelated views of the higher view hierarchy level.
@@ -290,17 +297,13 @@ private fun ContentScope.QuickSettingsContainer(
 
     AnimatedContent(
         modifier =
-            Modifier.focusRequester(focusRequester)
+            modifier
+                .focusRequester(focusRequester)
                 .focusable()
                 .onLayoutRectChanged { currentHeight = it.height }
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
-        targetState =
-            when {
-                isEditing -> ShadeBodyState.Editing
-                tileDetails != null -> ShadeBodyState.TileDetails
-                else -> ShadeBodyState.Default
-            },
+        targetState = currentTargetState,
         transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
     ) { state ->
         when (state) {
@@ -308,8 +311,7 @@ private fun ContentScope.QuickSettingsContainer(
                 EditMode(
                     viewModel = containerViewModel.editModeViewModel,
                     modifier =
-                        modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .padding(
                                 horizontal = QuickSettingsShade.Dimensions.HorizontalPadding,
                                 vertical = QuickSettingsShade.Dimensions.VerticalPadding,
@@ -319,7 +321,7 @@ private fun ContentScope.QuickSettingsContainer(
 
             ShadeBodyState.TileDetails -> {
                 TileDetails(
-                    modifier = modifier,
+                    modifier = Modifier,
                     containerViewModel.detailsViewModel,
                     initialHeight = { currentHeight },
                 )
@@ -333,7 +335,7 @@ private fun ContentScope.QuickSettingsContainer(
                     isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
                     volumeSliderViewModel = contentViewModel.volumeSliderViewModel,
                     audioDetailsViewModelFactory = contentViewModel.audioDetailsViewModelFactory,
-                    modifier = modifier.sysuiResTag("quick_settings_panel"),
+                    modifier = Modifier.sysuiResTag("quick_settings_panel"),
                 )
             }
         }
