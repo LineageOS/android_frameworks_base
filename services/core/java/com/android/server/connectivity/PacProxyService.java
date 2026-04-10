@@ -33,6 +33,7 @@ import android.net.IPacProxyManager;
 import android.net.ProxyInfo;
 import android.net.TrafficStats;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -332,8 +333,8 @@ public class PacProxyService extends IPacProxyManager.Stub {
             Log.e(TAG, "No context for binding");
             return;
         }
-        Intent intent = new Intent();
-        intent.setClassName(PAC_PACKAGE, PAC_SERVICE);
+        Intent pacServiceIntent = new Intent();
+        pacServiceIntent.setClassName(PAC_PACKAGE, PAC_SERVICE);
         if ((mProxyConnection != null) && (mConnection != null)) {
             // Already bound: no need to bind again, just download the new file.
             mNetThreadHandler.post(mPacDownloader);
@@ -375,12 +376,21 @@ public class PacProxyService extends IPacProxyManager.Stub {
                 }
             }
         };
-        mContext.bindServiceAsUser(intent, mConnection,
-                Context.BIND_AUTO_CREATE | Context.BIND_NOT_FOREGROUND | Context.BIND_NOT_VISIBLE,
-                UserHandle.SYSTEM);
+        // It's not allowed to use the system server context (mContext) from an application context.
+        // Test app calls this method directly (via PacProxyManager), so we need to clear the caller
+        // identity before starting the service.
+        Binder.withCleanCallingIdentity(
+                () ->
+                        mContext.bindServiceAsUser(
+                                pacServiceIntent,
+                                mConnection,
+                                Context.BIND_AUTO_CREATE
+                                        | Context.BIND_NOT_FOREGROUND
+                                        | Context.BIND_NOT_VISIBLE,
+                                UserHandle.SYSTEM));
 
-        intent = new Intent();
-        intent.setClassName(PROXY_PACKAGE, PROXY_SERVICE);
+        Intent proxyServiceIntent = new Intent();
+        proxyServiceIntent.setClassName(PROXY_PACKAGE, PROXY_SERVICE);
         mProxyConnection = new ServiceConnection() {
             @Override
             public void onServiceDisconnected(ComponentName component) {
@@ -417,9 +427,19 @@ public class PacProxyService extends IPacProxyManager.Stub {
                 }
             }
         };
-        mContext.bindServiceAsUser(intent, mProxyConnection,
-                Context.BIND_AUTO_CREATE | Context.BIND_NOT_FOREGROUND | Context.BIND_NOT_VISIBLE,
-                mNetThreadHandler, UserHandle.SYSTEM);
+        // It's not allowed to use the system server context (mContext) from an application context.
+        // Test app calls this method directly (via PacProxyManager), so we need to clear the caller
+        // identity before starting the service.
+        Binder.withCleanCallingIdentity(
+                () ->
+                        mContext.bindServiceAsUser(
+                                proxyServiceIntent,
+                                mProxyConnection,
+                                Context.BIND_AUTO_CREATE
+                                        | Context.BIND_NOT_FOREGROUND
+                                        | Context.BIND_NOT_VISIBLE,
+                                mNetThreadHandler,
+                                UserHandle.SYSTEM));
     }
 
     private void unbind() {
