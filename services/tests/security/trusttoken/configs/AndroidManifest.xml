@@ -25,6 +25,13 @@
                 <action android:name="android.security.trusttoken.TrustTokenService" />
             </intent-filter>
         </service>
+        <service
+            android:name=".NullTrustTokenService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.security.trusttoken.TrustTokenService" />
+            </intent-filter>
+        </service>
     </application>
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
          android:targetPackage="com.android.server.security.trusttoken"

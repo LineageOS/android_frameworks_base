@@ -214,6 +214,15 @@ final class TrustTokenProvider {
             close();
             mCallback.onError(new IllegalStateException("TrustTokenService died"));
         }
+
+        @Override
+        public void onNullBinding(@NonNull ComponentName name) {
+            Slog.e(TAG, "TrustTokenService returns null upon binding");
+            close();
+            mCallback.onError(
+                    new UnsupportedOperationException(
+                            "TrustTokenService returns null upon binding"));
+        }
     }
 
     private static TrustTokenRequest createRequest(
