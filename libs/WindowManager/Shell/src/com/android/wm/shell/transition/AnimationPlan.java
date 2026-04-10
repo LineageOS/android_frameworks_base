@@ -31,6 +31,7 @@ import com.android.wm.shell.common.ShellExecutor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 /**
@@ -211,11 +212,11 @@ public class AnimationPlan {
             throw new IllegalStateException("Trying to addDetachPromise a non-promise");
         }
         mPendingDetachments.addAll(containers);
+        result.orTimeout(TransitionMixpatcher.DETACH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         result.whenCompleteAsync((state, err) -> {
             if (err != null) {
                 Slog.e(TAG, "Error waiting for detach", err);
-                state = new ArrayList<>();
-                Collections.nCopies(containers.size(), null);
+                state = Collections.nCopies(containers.size(), null);
             }
             commitPendingDetach(containers, state);
         }, mMainExecutor);
