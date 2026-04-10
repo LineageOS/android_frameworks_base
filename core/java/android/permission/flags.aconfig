@@ -733,6 +733,13 @@ flag {
 }
 
 flag {
+    name: "skip_runtime_permission_app_op_sync"
+    namespace: "permissions"
+    description: "Whether to skip the synchronization between runtime permissions and app ops."
+    bug: "501407193"
+}
+
+flag {
     name: "use_clipboard_calling_uid"
     namespace: "permissions"
     description: "Whether clipboard service should use the proper calling uid rather than a synthesized per user uid for authentication."
