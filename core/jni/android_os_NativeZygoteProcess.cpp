@@ -178,7 +178,7 @@ static jint android_os_NativeZygoteProcess_startNativeChildZygote(
         jstring seInfo, jint targetSdkVersion, jint runtimeFlags, jstring serverPath,
         jint uidRangeStart, jint uidRangeEnd, jstring allowedLibPath, jstring librarySearchPaths,
         jboolean isShared, jstring zipPath, jstring nativeSharedLibPath, jstring libraryPath,
-        jstring preloadFunc) {
+        jstring preloadFunc, jlong reservedAddress, jlong reservedSize, jstring libraryRelroPath) {
     int fd = jniGetFDFromFileDescriptor(env, sockFd);
     if (fd < 0) {
         jniThrowRuntimeException(env, "Failed to get a valid file descriptor");
@@ -193,6 +193,7 @@ static jint android_os_NativeZygoteProcess_startNativeChildZygote(
     auto serverPathName = extract_jstring(env, serverPath);
     auto zipPathChars = extract_jstring(env, zipPath);
     auto nativeSharedLibPathChars = extract_jstring(env, nativeSharedLibPath);
+    auto libraryRelroPathChars = extract_jstring(env, libraryRelroPath);
 
     const char* niceNameStr = niceNameChars ? niceNameChars->c_str() : nullptr;
     const char* seInfoStr = seInfoChars ? seInfoChars->c_str() : nullptr;
@@ -204,16 +205,21 @@ static jint android_os_NativeZygoteProcess_startNativeChildZygote(
     const char* zipPathStr = zipPathChars ? zipPathChars->c_str() : nullptr;
     const char* nativeSharedLibPathStr =
             nativeSharedLibPathChars ? nativeSharedLibPathChars->c_str() : nullptr;
+    const char* libraryRelroPathStr =
+            libraryRelroPathChars ? libraryRelroPathChars->c_str() : nullptr;
 
     flatbuffers::FlatBufferBuilder builder;
 
     auto spawnAndroidChildZygoteCmd =
             CreateSpawnSubspeciesAndroidNativeDirect(builder, targetSdkVersion,
                                                      static_cast<unsigned>(runtimeFlags),
-                                                     libraryPathStr, librarySearchStr,
-                                                     allowedLibPathStr, isShared == JNI_TRUE,
-                                                     zipPathStr, nativeSharedLibPathStr,
-                                                     preloadFuncStr, uidRangeStart, uidRangeEnd);
+                                                     libraryPathStr, libraryRelroPathStr,
+                                                     librarySearchStr, allowedLibPathStr,
+                                                     isShared == JNI_TRUE, zipPathStr,
+                                                     nativeSharedLibPathStr, preloadFuncStr,
+                                                     uidRangeStart, uidRangeEnd,
+                                                     static_cast<uint64_t>(reservedAddress),
+                                                     static_cast<uint64_t>(reservedSize));
 
     CreateSpawnParcel(builder, env, uid, gid, niceNameStr, /**is_child_zygote=*/true, seInfoStr,
                       serverPathStr, SpawnPayload_SpawnSubspeciesAndroidNative,
@@ -266,8 +272,7 @@ static const JNINativeMethod method_table[] = {
         {"nativeStartNativeChildZygote",
          "(Ljava/io/FileDescriptor;IILjava/lang/String;Ljava/lang/String;II"
          "Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/"
-         "String;Ljava/lang/String;"
-         "Ljava/lang/String;)I",
+         "String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;)I",
          (void*)android_os_NativeZygoteProcess_startNativeChildZygote},
         {"nativeEnsureNativeZygoteReadyBlocking", "()Z",
          (void*)android_os_NativeZygoteProcess_ensureNativeZygoteReadyBlocking},

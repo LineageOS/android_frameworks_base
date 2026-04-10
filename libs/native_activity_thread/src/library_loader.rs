@@ -19,11 +19,19 @@ use log::debug;
 use native_activity_thread_bindgen::{
     android_create_namespace, android_dlextinfo, android_dlopen_ext,
     android_get_exported_namespace, android_link_namespaces, android_namespace_t,
-    ANDROID_DLEXT_USE_NAMESPACE, ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED,
-    ANDROID_NAMESPACE_TYPE_ISOLATED, ANDROID_NAMESPACE_TYPE_SHARED,
+    ANDROID_DLEXT_RESERVED_ADDRESS, ANDROID_DLEXT_RESERVED_ADDRESS_RECURSIVE,
+    ANDROID_DLEXT_USE_NAMESPACE, ANDROID_DLEXT_USE_RELRO,
+    ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED, ANDROID_NAMESPACE_TYPE_ISOLATED,
+    ANDROID_NAMESPACE_TYPE_SHARED,
+};
+use nix::{
+    fcntl::{open, OFlag},
+    sys::{mman, stat::Mode},
 };
 use std::{
     ffi::{c_void, CString},
+    num::NonZeroUsize,
+    os::fd::{AsRawFd, FromRawFd, OwnedFd},
     ptr::NonNull,
     sync::{Mutex, Once, OnceLock},
 };
@@ -35,6 +43,55 @@ mod utils_tests;
 
 use crate::library_loader::public_libraries::*;
 use crate::library_loader::utils::*;
+
+/// Information about the reserved memory region for the RELRO sharing.
+#[derive(Debug)]
+pub struct RelroInfo {
+    /// The address of the reserved memory region.
+    pub reserved_addr: *mut c_void,
+    /// The size of the reserved memory region.
+    pub reserved_size: usize,
+    /// The file descriptor of the RELRO file.
+    pub fd: OwnedFd,
+}
+
+impl RelroInfo {
+    /// Creates a new `RelroInfo` assuming [reserved_addr, reserved_addr + reserved_size) is
+    /// reserved for the shared library in the system server, and the RELRO region is written out to
+    /// `relro_path`.
+    pub fn new(
+        reserved_addr: NonZeroUsize,
+        reserved_size: NonZeroUsize,
+        relro_path: &str,
+    ) -> Result<Self> {
+        let fd = open(relro_path, OFlag::O_RDONLY, Mode::empty())
+            .with_context(|| format!("Failed to open relro file {}", relro_path))?;
+        // SAFETY: The returned file descriptor is valid.
+        let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+
+        // TODO(b/502814908): Emit an Atom to report whether the following mmap(2) with
+        // MAP_FIXED_NOREPLACE succeeded or not.
+        // SAFETY: mmap is safe to call with valid parameters.
+        let addr = unsafe {
+            mman::mmap_anonymous(
+                Some(reserved_addr),
+                reserved_size,
+                mman::ProtFlags::PROT_NONE,
+                // TODO: Replace with MAP_FIXED_NOREPLACE once it is enabled for Android.
+                // MAP_FIXED_NOREPLACE is 0x100000.
+                // https://docs.rs/libc/0.2.185/src/libc/unix/linux_like/linux_l4re_shared.rs.html
+                mman::MapFlags::MAP_PRIVATE | mman::MapFlags::from_bits_retain(0x100000),
+            )
+            .with_context(|| {
+                format!(
+                    "Failed to reserve address space at {:#x} with size {}",
+                    reserved_addr, reserved_size
+                )
+            })?
+        };
+        Ok(Self { reserved_addr: addr.as_ptr(), reserved_size: reserved_size.get(), fd })
+    }
+}
 
 fn last_dl_error() -> anyhow::Error {
     // SAFETY: trivially safe.
@@ -394,12 +451,30 @@ impl LoadedLibrary {
     /// # Safety
     ///
     /// Users must ensure that the initialization and termination routines of the library are safe.
-    pub unsafe fn new(library_name: &str, namespace: &LinkerNamespace) -> Result<Self> {
+    pub unsafe fn new(
+        library_name: &str,
+        namespace: &LinkerNamespace,
+        relro_info: Option<&RelroInfo>,
+    ) -> Result<Self> {
+        let mut flags = ANDROID_DLEXT_USE_NAMESPACE as u64;
+        let mut reserved_addr = std::ptr::null_mut();
+        let mut reserved_size = 0;
+        let mut relro_fd = 0;
+
+        if let Some(relro) = relro_info {
+            flags |= (ANDROID_DLEXT_RESERVED_ADDRESS
+                | ANDROID_DLEXT_USE_RELRO
+                | ANDROID_DLEXT_RESERVED_ADDRESS_RECURSIVE) as u64;
+            reserved_addr = relro.reserved_addr;
+            reserved_size = relro.reserved_size;
+            relro_fd = relro.fd.as_raw_fd();
+        }
+
         let dlextinfo = android_dlextinfo {
-            flags: ANDROID_DLEXT_USE_NAMESPACE as u64,
-            reserved_addr: std::ptr::null_mut(),
-            reserved_size: 0,
-            relro_fd: 0,
+            flags,
+            reserved_addr,
+            reserved_size,
+            relro_fd,
             library_fd: 0,
             library_fd_offset: 0,
             library_namespace: namespace.as_ptr(),
@@ -411,6 +486,7 @@ impl LoadedLibrary {
         let library_handle = unsafe {
             android_dlopen_ext(library.as_ptr(), RTLD_LOCAL, &dlextinfo as *const android_dlextinfo)
         };
+
         if library_handle.is_null() {
             return Err(
                 last_dl_error().context(format!("Failed to open the library {}", library_name))

@@ -34,6 +34,7 @@ mod preload;
 mod task;
 mod utils;
 
+pub use library_loader::RelroInfo;
 pub use preload::preload_lib;
 pub use utils::get_or_init_debuggable;
 

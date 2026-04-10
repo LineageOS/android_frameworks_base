@@ -124,6 +124,39 @@ public interface IZygoteProcess {
      * @param nativePreloadInit The name of the function to call in the preloaded native library.
      *                          Only used for native-only services.
      */
+    default ChildZygoteProcess startChildZygote(String processClass,
+                                        String niceName,
+                                        int uid, int gid, int[] gids,
+                                        int runtimeFlags,
+                                        String seInfo,
+                                        String abi,
+                                        String acceptedAbiList,
+                                        String instructionSet,
+                                        int uidRangeStart,
+                                        int uidRangeEnd,
+                                        ApplicationInfo appInfo,
+                                        String nativePreloadLibrary,
+                                        String nativePreloadInit) {
+        return startChildZygote(processClass, niceName, uid, gid, gids, runtimeFlags, seInfo,
+                abi, acceptedAbiList, instructionSet, uidRangeStart, uidRangeEnd, appInfo,
+                nativePreloadLibrary, nativePreloadInit,
+                /*nativeReservedAddress=*/ 0, /*nativeReservedSize=*/ 0,
+                /*nativeLibraryRelroPath=*/ null);
+    }
+
+    /**
+     * Starts a new zygote process as a child of this zygote.
+     *
+     * @see #startChildZygote(String, String, int, int, int[], int, String, String, String, String,
+     *                        int, int, ApplicationInfo, String, String)
+     *
+     * @param nativeReservedAddress The memory address reserved for the native library. Only used
+     *                              for native-only services.
+     * @param nativeReservedSize The size of the memory region reserved for the native library.
+     *                           Only used for native-only services.
+     * @param nativeLibraryRelroPath The path to the RELRO file to use for the preloaded native
+     *                               library. Only used for native-only services.
+     */
     ChildZygoteProcess startChildZygote(String processClass,
                                         String niceName,
                                         int uid, int gid, int[] gids,
@@ -136,7 +169,10 @@ public interface IZygoteProcess {
                                         int uidRangeEnd,
                                         ApplicationInfo appInfo,
                                         String nativePreloadLibrary,
-                                        String nativePreloadInit);
+                                        String nativePreloadInit,
+                                        long nativeReservedAddress,
+                                        long nativeReservedSize,
+                                        String nativeLibraryRelroPath);
 
     /**
      * Return the socket address for the primary zygote.
