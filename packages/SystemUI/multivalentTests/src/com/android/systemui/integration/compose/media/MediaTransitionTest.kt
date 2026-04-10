@@ -34,7 +34,6 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
-import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
@@ -43,11 +42,8 @@ import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.fakeResumableMediaData
 import com.android.systemui.media.remedia.data.repository.mediaPauseActionButton
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
-import com.android.systemui.qs.ui.composable.QuickSettingsScene
-import com.android.systemui.qs.ui.viewmodel.quickSettingsSceneContentViewModelFactory
-import com.android.systemui.qs.ui.viewmodel.quickSettingsUserActionsViewModelFactory
+import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
 import com.android.systemui.scene.shared.model.Scenes
@@ -58,8 +54,6 @@ import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
-import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,19 +71,7 @@ import org.junit.runner.RunWith
 @SystemUiIntegrationTest
 class MediaTransitionTest : SysuiTestCase() {
     @get:Rule val composeTestRule = createComposeRule()
-
     private val kosmos = testKosmos()
-    private val quickSettingsScene =
-        QuickSettingsScene(
-            notificationStackScrollView = { kosmos.notificationScrollView },
-            notificationsPlaceholderViewModelFactory =
-                kosmos.notificationsPlaceholderViewModelFactory,
-            actionsViewModelFactory = kosmos.quickSettingsUserActionsViewModelFactory,
-            contentViewModelFactory = kosmos.quickSettingsSceneContentViewModelFactory,
-            notificationRulesParentViewModelFactory =
-                kosmos.notificationRulesParentViewModelFactory,
-            jankMonitor = kosmos.interactionJankMonitor,
-        )
 
     @Test
     fun transitFromShadeToQuickSettings() {
@@ -247,7 +229,7 @@ class MediaTransitionTest : SysuiTestCase() {
                         sceneByKey =
                             mapOf(
                                 Scenes.Shade to kosmos.shadeScene,
-                                Scenes.QuickSettings to quickSettingsScene,
+                                Scenes.QuickSettings to kosmos.quickSettingsScene,
                             ),
                         initialSceneKey = Scenes.Shade,
                         transitionsBuilder = kosmos.sceneContainerTransitions,
