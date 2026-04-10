@@ -298,6 +298,14 @@ flag {
 }
 
 flag {
+    name: "activity_launch_requested_api"
+    is_exported: true
+    namespace: "virtual_devices"
+    description: "Expose onActivityLaunchRequested API in VirtualDeviceManager"
+    bug: "493981628"
+}
+
+flag {
     name: "virtual_camera_notify_error"
     namespace: "virtual_devices"
     description: "API for reporting errors from virtual camera"

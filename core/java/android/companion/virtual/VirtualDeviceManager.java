@@ -1649,10 +1649,8 @@ public final class VirtualDeviceManager {
          * @param displayId The display ID on which the activity launch is requested.
          * @param componentName The component name of the activity whose launch is requested.
          * @param userId The user ID associated with the activity whose launch is requested.
-         * @hide
          */
-        @TestApi
-        @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+        @FlaggedApi(Flags.FLAG_ACTIVITY_LAUNCH_REQUESTED_API)
         default void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
                 @UserIdInt int userId) {}
 
