@@ -22,7 +22,7 @@ import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
 import com.android.compose.animation.scene.reveal.verticalContainerReveal
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
-import com.android.systemui.shade.ui.composable.OverlayShade
+import com.android.systemui.shade.ui.composable.OverlayScrim
 import kotlin.time.Duration.Companion.milliseconds
 
 fun TransitionBuilder.toQuickSettingsShadeTransition(
@@ -39,7 +39,7 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
         useMechanics = true,
     )
 
-    fractionRange(end = .5f) { fade(OverlayShade.Elements.Scrim) }
+    fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
     fractionRange(start = .5f) {
         fade(QuickSettingsShade.Elements.StatusBar)
         fade(QuickSettingsShade.Elements.Header)

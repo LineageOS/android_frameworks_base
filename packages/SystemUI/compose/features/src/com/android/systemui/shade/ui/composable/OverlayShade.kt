@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
-import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.modifiers.thenIf
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.behavior.verticalExpandContainerBackground
@@ -56,7 +55,6 @@ import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
-import com.android.systemui.shade.ui.ShadeColors.shadePanelScrimBehind
 import com.android.systemui.shade.ui.composable.OverlayShade.Colors
 import com.android.systemui.shade.ui.composable.OverlayShade.Dimensions
 import com.android.systemui.shade.ui.composable.OverlayShade.rememberShadeExpansionMotion
@@ -220,16 +218,7 @@ private fun Modifier.panelContainerPadding(
 }
 
 object OverlayShade {
-    object Elements {
-        val Scrim = ElementKey("OverlayShadeScrim", contentPicker = LowestZIndexContentPicker)
-    }
-
     object Colors {
-        val ScrimBackground: Color
-            @Composable
-            @ReadOnlyComposable
-            get() = Color(shadePanelScrimBehind(LocalContext.current))
-
         @Composable
         @ReadOnlyComposable
         fun panelBackground(transparencyEnabled: Boolean): Color {

@@ -25,7 +25,7 @@ import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.NotificationsShade
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.shade.ui.composable.OverlayShade
+import com.android.systemui.shade.ui.composable.OverlayScrim
 import kotlin.time.Duration.Companion.milliseconds
 
 fun TransitionBuilder.toNotificationsShadeTransition(
@@ -58,7 +58,7 @@ fun TransitionBuilder.toNotificationsShadeTransition(
 
     fractionRange(start = .16f, end = 0.8f) { fade(NotificationsShade.Elements.StatusBar) }
     fractionRange(start = .33f, end = 0.8f) { fade(Notifications.Elements.StackPlaceholder) }
-    fractionRange(end = .5f) { fade(OverlayShade.Elements.Scrim) }
+    fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
 }
 
 private val DefaultDuration = 300.milliseconds

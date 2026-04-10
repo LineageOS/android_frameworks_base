@@ -59,7 +59,7 @@ import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.GoneUserActionsViewModel
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
-import com.android.systemui.shade.ui.composable.OverlayShadeMotionTestKeys
+import com.android.systemui.shade.ui.composable.OverlayScrimMotionTestKeys
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
@@ -68,8 +68,8 @@ import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import org.junit.Rule
 import org.junit.Ignore
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito
@@ -257,7 +257,7 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
                                 }
                             }
                         ) {
-                            feature(OverlayShadeMotionTestKeys.scrimAlpha, Float.dataPointType)
+                            feature(OverlayScrimMotionTestKeys.scrimAlpha, Float.dataPointType)
                         },
                 )
             assertThat(motion).timeSeriesMatchesGolden()
