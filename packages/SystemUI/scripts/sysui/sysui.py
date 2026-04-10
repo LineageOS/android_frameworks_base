@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import argparse
+import os
 import sys
 
 import plugin
@@ -51,5 +52,9 @@ Defaults to `{DEFAULT_PATH}`.
 
     if args.path is None:
         args.path = [DEFAULT_PATH]
+
+    # make paths absolute relative to the build top
+    build_top = os.environ["ANDROID_BUILD_TOP"] + os.path.sep
+    args.path = [p if os.path.isabs(p) else build_top + p for p in args.path]
 
     args.func(args)

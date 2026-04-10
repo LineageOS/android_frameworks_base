@@ -1,0 +1,4 @@
+// This file is designed to nominally be an Android.bp file,
+// but it is invalid and should fail to parse.
+
+java_library {

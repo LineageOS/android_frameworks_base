@@ -1116,3 +1116,8 @@ filegroup {
         "proguard_kotlin.flags",
     ],
 }
+
+filegroup {
+    name: "sysui-android-bp-files",
+    srcs: ["**/Android.bp"],
+}
