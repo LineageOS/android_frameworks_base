@@ -37,9 +37,9 @@ import androidx.compose.ui.unit.Velocity
 import com.android.compose.ui.util.HorizontalSpaceVectorConverter
 import com.android.compose.ui.util.SpaceVectorConverter
 import com.android.compose.ui.util.VerticalSpaceVectorConverter
-import com.android.systemui.Flags
 import com.android.systemui.Flags.stlFlingAnimationConsumeOvershoot
-import kotlin.math.abs
+import com.android.systemui.Flags.stlFlingDelegateUseTargetContent
+import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -114,7 +114,7 @@ open class BaseContentOverscrollEffect(
         val currentOffset = overscrollDistance
         val sameDirection = deltaForAxis.sign == currentOffset.sign
         val consumedByPreScroll =
-            if (abs(currentOffset) > 0f && !sameDirection) {
+            if (currentOffset.isNonZero && !sameDirection) {
                     // The user has scrolled in the opposite direction.
                     val prevOverscrollValue = currentOffset
                     val newOverscrollValue = currentOffset + deltaForAxis
@@ -151,8 +151,12 @@ open class BaseContentOverscrollEffect(
         // If the user is dragging (not flinging), and there's any remaining scroll delta after the
         // standard scrolling logic has been applied, we add it to the overscroll.
         val overscroll = overscrollDelta.toFloat()
+
+        // Do allow for tiny overscroll values (float rounding errors, see tolerance aware
+        // [isNonZero]), otherwise these accumulate and can either erroneously stop a still
+        // running animation, or be considered user-driven overscroll in the [applyToFling].
         val consumedByPostScroll =
-            if (abs(overscroll) > 0f && source == NestedScrollSource.UserInput) {
+            if (overscroll.isNonZero && source == NestedScrollSource.UserInput) {
                 if (stlFlingAnimationConsumeOvershoot()) {
                     resumableAnimation.snapTo(currentOffset + overscroll)
                 } else {
@@ -170,7 +174,7 @@ open class BaseContentOverscrollEffect(
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity,
     ) {
-        if (Flags.stlFlingDelegateUseTargetContent()) {
+        if (stlFlingDelegateUseTargetContent()) {
             val converter = converterOrNull(velocity.x, velocity.y)
             if (converter != null) {
                 converter.applyToFling(velocity, performFling)
@@ -198,19 +202,52 @@ open class BaseContentOverscrollEffect(
                 var lastFrameTime = AnimationConstants.UnspecifiedTime
                 val frameTimeJob = launch { while (true) withFrameNanos { lastFrameTime = it } }
 
+                // If there is a non-zero overscrollDistance at gesture end, that are not caused by
+                // a running animation, the user was overdragging. That overdrag needs to be handled
+                // before calling [performFling].
+                val animateOverscrollDistanceToZero =
+                    stlFlingDelegateUseTargetContent() &&
+                        with(resumableAnimation) { !isRunning && value.isNonZero }
+
+                // There is a catch: This effect is commonly used together with STL, and STL expects
+                // to be called from inside [performFling], as soons as the gesture ends. To not
+                // change the behavior at the time of this bugfix, the logic...
+                val performFlingVelocity =
+                    if (animateOverscrollDistanceToZero) {
+                        // ... animates the overscroll distance concurrently to invoking
+                        // [performFling]...
+                        launch {
+                            resumableAnimation.animateTo(
+                                0f,
+                                animationSpec.withVisibilityThreshold(1f),
+                                initialVelocity = velocity.toFloat(),
+                            )
+                        }
+                        // ... but always consumes all the velocity. That allows STL to make the
+                        // target content decision immediately, and its already known that there
+                        // won't be velocity left.
+                        // The hidden assumption here is that a fling from within the overscroll -
+                        // no mater how fast, can influence the targetContent decision.
+                        Velocity.Zero
+                    } else {
+                        // In all other cases, pass the fling velocity on as usual.
+                        velocity
+                    }
+
                 val consumed =
                     try {
-                        performFling(velocity)
+                        performFling(performFlingVelocity)
                     } finally {
                         frameTimeJob.cancel()
                     }
 
-                val remaining = velocity - consumed
-
+                val remaining = performFlingVelocity - consumed
                 resumableAnimation.animateTo(
                     targetValue = 0f,
                     animationSpec.withVisibilityThreshold(1f),
-                    initialVelocity = remaining.toFloat(),
+                    // pass the remaining velocity from performFling, *plus* any leftover velocity
+                    // from an already running animation (for example the spawned animation above)
+                    initialVelocity = remaining.toFloat() + resumableAnimation.velocity,
                     lastFrameTimeNanos = lastFrameTime,
                 )
             }
@@ -276,6 +313,13 @@ open class BaseContentOverscrollEffect(
 
         return converter
     }
+
+    companion object {
+        private val Float.isNonZero
+            get() = absoluteValue > Epsilon
+
+        private const val Epsilon = 0.0001f
+    }
 }
 
 /**
@@ -314,6 +358,15 @@ private class InstantResumableAnimation {
         animationState =
             animationState.copy(lastFrameTimeNanos = lastFrameTimeNanos, velocity = initialVelocity)
 
-        animationState.animateTo(targetValue, animationSpec, sequentialAnimation = true)
+        val thisState = animationState
+        thisState.animateTo(targetValue, animationSpec, sequentialAnimation = true) {
+            if (stlFlingDelegateUseTargetContent() && animationState != thisState) {
+                // when the `animationState` changed underneath, a subsequent [snapTo] or
+                // [animateTo] was called.
+
+                // In this case, abort the animation (no-one is reading the value anymore)
+                cancelAnimation()
+            }
+        }
     }
 }
