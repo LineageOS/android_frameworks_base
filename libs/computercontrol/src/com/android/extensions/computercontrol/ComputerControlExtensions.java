@@ -296,4 +296,11 @@ public class ComputerControlExtensions {
         return context.getSystemService(VirtualDeviceManager.class).isComputerControlAvailable(
                 targetComputerControlVersion);
     }
+
+    /**
+     * Returns the maximum number of target packages that can be automated during a session.
+     */
+    public int getMaxTargetPackages() {
+        return ComputerControlSessionParams.MAX_TARGET_PACKAGES;
+    }
 }

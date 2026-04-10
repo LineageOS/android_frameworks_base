@@ -18,6 +18,7 @@ package android.companion.virtual.computercontrol;
 
 import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
+import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
 import android.os.ICancellationSignal;
 import android.view.Surface;
@@ -118,6 +119,16 @@ interface IComputerControlSession {
      * be called when the user explicitly chooses to end their control of the session.
      */
     void requestUnblock();
+
+    /**
+     * Adds the provided package names to the list of target packages that can be automated
+     * in the current session.
+     *
+     * @param packageNames list of package names to be added as target packages.
+     * @param callback callback to be notified about the result of the operation.
+     */
+    void addPackagesForAutomation(in List<String> packageNames,
+            in ITargetPackagesAdditionCallback callback);
 
     /** Closes this session. */
     void close();

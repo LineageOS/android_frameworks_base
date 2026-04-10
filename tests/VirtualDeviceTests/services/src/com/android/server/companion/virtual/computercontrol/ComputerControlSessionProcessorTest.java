@@ -197,7 +197,7 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private ComputerControlSessionProcessor.VirtualDeviceFactory mVirtualDeviceFactory;
     @Mock
-    private ComputerControlSessionProcessor.PendingIntentFactory mPendingIntentFactory;
+    private ComputerControlPendingIntentFactory mPendingIntentFactory;
     @Mock
     private VirtualDevice mVirtualDevice;
     @Mock

@@ -32,6 +32,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
@@ -46,6 +47,7 @@ import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
 import android.companion.virtual.computercontrol.IComputerControlSession;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
+import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.ComponentName;
 import android.content.Context;
@@ -70,8 +72,10 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
+import android.os.Parcel;
 import android.os.PowerManager;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -230,11 +234,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
     private final ComputerControlAllowlistController mAllowlistController;
+    private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlStatsController mStatsController;
     @Nullable private final AppInteractionService mAppInteractionService;
 
     @GuardedBy("mAllowlistedPackages")
-    private final Set<String> mAllowlistedPackages = new ArraySet<>();
+    @VisibleForTesting
+    final Set<String> mAllowlistedPackages = new ArraySet<>();
 
     /** Task IDs that are authorized for content visibility. */
     @GuardedBy("mAllowedTaskIds")
@@ -404,7 +410,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         this(context, DisplayManagerGlobal.getInstance(), allowlistController,
                 ViewConfiguration.get(context), DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
                 SurfaceControl.Transaction::new, request,
-                virtualDeviceFactory, onClosedListener, FgThread.getExecutor(),
+                virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
+                onClosedListener, FgThread.getExecutor(),
                 referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor());
     }
 
@@ -415,6 +422,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             Supplier<SurfaceControl.Transaction> transactionSupplier,
             ComputerControlSessionRequest request,
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
+            ComputerControlPendingIntentFactory pendingIntentFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener, Executor fgThreadExecutor,
             @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler) {
         Trace.asyncTraceForTrackBegin(mTraceTrack, "Session", TRACE_COOKIE_SESSION);
@@ -423,6 +431,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mTransactionSupplier = transactionSupplier;
         mAllowlistController = allowlistController;
         mRequest = request;
+        mPendingIntentFactory = pendingIntentFactory;
         mPreviewIntent = request.params().getPreviewIntent();
         mReferenceDisplayAddress = referenceDisplayAddress;
         mScheduler = scheduler;
@@ -1224,6 +1233,66 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
+    public void addPackagesForAutomation(@NonNull List<String> packageNames,
+            @NonNull ITargetPackagesAdditionCallback callback) {
+        if (packageNames.isEmpty()) {
+            throw new IllegalArgumentException("Package list can't be empty");
+        }
+
+        ArraySet<String> packagesToRequest = new ArraySet<>();
+        synchronized (mAllowlistedPackages) {
+            for (int i = 0; i < packageNames.size(); i++) {
+                String packageName = packageNames.get(i);
+                if (!mAllowlistedPackages.contains(packageName)) {
+                    packagesToRequest.add(packageName);
+                }
+            }
+
+            if (packagesToRequest.isEmpty()) {
+                try {
+                    callback.onTargetPackagesAdditionSuccess();
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify target packages addition success", e);
+                }
+                return;
+            }
+
+            if (mAllowlistedPackages.size() + packagesToRequest.size()
+                    > ComputerControlSessionParams.MAX_TARGET_PACKAGES) {
+                throw new IllegalArgumentException(
+                        "Total number of target package names must not exceed "
+                                + ComputerControlSessionParams.MAX_TARGET_PACKAGES);
+            }
+        }
+
+        for (int i = 0; i < packagesToRequest.size(); i++) {
+            String packageName = packagesToRequest.valueAt(i);
+            if (!mAllowlistController.isPackageAutomatable(packageName, this)) {
+                Slog.e(TAG, "Cannot add package non-automatable " + packageName);
+                throw new IllegalArgumentException(
+                        "Invalid target package for ComputerControl: " + packageName);
+            }
+        }
+
+        final ResultReceiver resultReceiver =
+                new ConsentResultReceiver(new ArrayList<>(packagesToRequest),
+                        callback).prepareForIpc();
+        final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(Intent.EXTRA_UID, mRequest.ownerUid())
+                .putExtra(Intent.EXTRA_PACKAGE_NAME, getOwnerPackageName())
+                .putExtra(Intent.EXTRA_PACKAGES, packagesToRequest.toArray(new String[0]))
+                .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver);
+        try {
+            callback.onTargetPackagesAdditionPending(
+                    mPendingIntentFactory.create(mRequest.ownerContext(), mRequest.ownerUid(),
+                            intent));
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to notify add packages pending", e);
+        }
+    }
+
+    @Override
     public void close() throws RemoteException {
         close(CLOSE_REASON_CALLER_INITIATED);
     }
@@ -1793,6 +1862,56 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         @Override
         public int hashCode() {
             return Objects.hash(mNotificationId, mNotificationTag);
+        }
+    }
+
+    private final class ConsentResultReceiver extends ResultReceiver {
+
+        private final List<String> mPackageNames;
+        private final ITargetPackagesAdditionCallback mCallback;
+
+        ConsentResultReceiver(@NonNull List<String> packageNames,
+                @NonNull ITargetPackagesAdditionCallback callback) {
+            super(null);
+            mPackageNames = packageNames;
+            mCallback = callback;
+        }
+
+        @Override
+        protected void onReceiveResult(int resultCode, Bundle data) {
+            if (resultCode == Activity.RESULT_OK) {
+                synchronized (mAllowlistedPackages) {
+                    mAllowlistedPackages.addAll(mPackageNames);
+                }
+                try {
+                    mCallback.onTargetPackagesAdditionSuccess();
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify target packages change success", e);
+                }
+            } else {
+                try {
+                    mCallback.onTargetPackagesAdditionFailure(
+                            ComputerControlSession.ERROR_PERMISSION_DENIED);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify target packages change failure", e);
+                }
+            }
+        }
+
+        /**
+         * Convert this instance of a "locally-defined" ResultReceiver to an instance of
+         * {@link android.os.ResultReceiver} itself, which the receiving process will be able to
+         * unmarshall.
+         */
+        private ResultReceiver prepareForIpc() {
+            final Parcel parcel = Parcel.obtain();
+            writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            final ResultReceiver ipcFriendly = ResultReceiver.CREATOR.createFromParcel(parcel);
+            parcel.recycle();
+
+            return ipcFriendly;
         }
     }
 }

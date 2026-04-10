@@ -62,12 +62,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.AppInteractionAttribution;
 import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.companion.virtual.ActivityPolicyExemption;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
@@ -81,6 +83,7 @@ import android.companion.virtual.computercontrol.IComputerControlLifecycleCallba
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
+import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
@@ -109,6 +112,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -289,6 +293,8 @@ public class ComputerControlSessionImplTest {
     @Mock
     private ComputerControlAllowlistController mAllowlistController;
     @Mock
+    private ComputerControlPendingIntentFactory mPendingIntentFactory;
+    @Mock
     private AppInteractionService mAppInteractionService;
     @Mock
     private IApplicationThread mAppThread;
@@ -296,6 +302,8 @@ public class ComputerControlSessionImplTest {
     private IComputerControlSessionCallback mCallback;
     @Mock
     private IInteractionResultReceiver mInteractionResultReceiver;
+    @Mock
+    private ITargetPackagesAdditionCallback mTargetPackagesAdditionCallback;
     @Mock
     private IResultReceiver mA11yEmbeddedConnectionReceiver;
 
@@ -1225,6 +1233,61 @@ public class ComputerControlSessionImplTest {
 
         assertThrows(IllegalStateException.class,
                 () -> mSession.attachNotificationInfo(3, "hello2"));
+    }
+
+    @Test
+    public void addPackagesForAutomation_success() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        final String newPackage = "com.android.new";
+        when(mAllowlistController.isPackageAutomatable(eq(newPackage), eq(mSession)))
+                .thenReturn(true);
+        PendingIntent pendingIntent = Mockito.mock(PendingIntent.class);
+        when(mPendingIntentFactory.create(any(), anyInt(), mIntentArgumentCaptor.capture()))
+                .thenReturn(pendingIntent);
+
+        mSession.addPackagesForAutomation(List.of(newPackage), mTargetPackagesAdditionCallback);
+
+        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionPending(pendingIntent);
+
+        // Capture the result receiver and trigger success.
+        ResultReceiver resultReceiver =
+                mIntentArgumentCaptor.getValue().getParcelableExtra(Intent.EXTRA_RESULT_RECEIVER);
+        assertThat(resultReceiver).isNotNull();
+        resultReceiver.send(Activity.RESULT_OK, null);
+
+        waitForIdle();
+        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionSuccess();
+        assertThat(mSession.isAutomatingPackage(newPackage)).isTrue();
+    }
+
+    @Test
+    public void addPackagesForAutomation_emptyList_throws() {
+        createComputerControlSession(mDefaultParams);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.addPackagesForAutomation(List.of(),
+                        mTargetPackagesAdditionCallback));
+    }
+
+    @Test
+    public void addPackagesForAutomation_tooManyPackages_throws() {
+        createComputerControlSession(mDefaultParams);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.addPackagesForAutomation(List.of("p3", "p4", "p5", "p6", "p7"),
+                        mTargetPackagesAdditionCallback));
+    }
+
+    @Test
+    public void addPackagesForAutomation_nonAutomatable_throws() {
+        createComputerControlSession(mDefaultParams);
+        final String newPackage = "com.android.new";
+        when(mAllowlistController.isPackageAutomatable(eq(newPackage), eq(mSession)))
+                .thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mSession.addPackagesForAutomation(List.of(newPackage),
+                        mTargetPackagesAdditionCallback));
     }
 
     @Test
@@ -2394,8 +2457,8 @@ public class ComputerControlSessionImplTest {
         mSession = new ComputerControlSessionImpl(
                 mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
-                mVirtualDeviceFactory, mOnClosedListener, Runnable::run, referenceDisplayAddress,
-                mScheduler);
+                mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
+                referenceDisplayAddress, mScheduler);
     }
 
     private void assertActionCancelsOngoingSwipe(Interactor action) throws Exception {
