@@ -2558,10 +2558,19 @@ public final class ViewRootImpl implements ViewParent,
                     mTag, frameChanged, configChanged, seqId, mSeqId, syncWithBuffers,
                     displayChanged, compatScaleChanged, attachedFrameChanged));
         }
-        if (!reportDraw && !frameChanged && !configChanged && !attachedFrameChanged
-                && !displayChanged && !forceLayout
-                && !compatScaleChanged && !dragResizingChanged) {
-            return;
+        if (!reportDraw && !configChanged && !attachedFrameChanged && !displayChanged
+                && !forceLayout && !compatScaleChanged && !dragResizingChanged) {
+            if (!frameChanged) {
+                return;
+            }
+            if (com.android.window.flags.Flags.simplifyWindowMovement()
+                    && (mWinFrame.width() == frame.width()
+                            && mWinFrame.height() == frame.height())) {
+                // Only position is changed.
+                setFrame(frame);
+                maybeHandleWindowMove(frame);
+                return;
+            }
         }
 
         mPendingDragResizing = dragResizing;

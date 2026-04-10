@@ -1214,7 +1214,13 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             }
         }
 
-        w.handleWindowMovedIfNeeded();
+        if (com.android.window.flags.Flags.simplifyWindowMovement()) {
+            w.performMoveAnimationIfNeeded();
+        } else {
+            // TODO(b/493116196): Remove handleWindowMovedIfNeeded, hasMoved, IWindow#moved,
+            //  mMovedByResize, canPlayMoveAnimation, hasMovementAnimations.
+            w.handleWindowMovedIfNeeded();
+        }
 
         //Slog.i(TAG, "Window " + this + " clearing mContentChanged - done placing");
         w.resetContentChanged();
