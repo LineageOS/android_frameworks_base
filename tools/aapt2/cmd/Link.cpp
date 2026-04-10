@@ -1626,8 +1626,8 @@ class Linker {
     } else if (!util::EndsWith(src.path, ".apc") && !util::EndsWith(src.path, ".flat")) {
       if (context_->IsVerbose()) {
         context_->GetDiagnostics()->Warn(android::DiagMessage(src) << "ignoring unrecognized file");
-        return true;
       }
+      return true;
     }
 
     std::unique_ptr<android::InputStream> input_stream = file->OpenInputStream();
