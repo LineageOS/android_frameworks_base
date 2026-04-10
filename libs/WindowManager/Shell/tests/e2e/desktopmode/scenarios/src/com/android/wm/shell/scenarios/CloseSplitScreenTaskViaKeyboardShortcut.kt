@@ -58,13 +58,21 @@ abstract class CloseSplitScreenTaskViaKeyboardShortcut : TestScenarioBase() {
         primaryApp.bringToFront(wmHelper, device)
 
         keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON)
-        wmHelper.StateSyncBuilder().withWindowSurfaceDisappeared(primaryApp).waitForAndVerify()
+        wmHelper
+            .StateSyncBuilder()
+            .withWindowSurfaceDisappeared(primaryApp)
+            .withActivityRemoved(primaryApp)
+            .waitForAndVerify()
 
         // Focus on the secondary app.
         secondaryApp.bringToFront(wmHelper, device)
 
         keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON)
-        wmHelper.StateSyncBuilder().withWindowSurfaceDisappeared(secondaryApp).waitForAndVerify()
+        wmHelper
+            .StateSyncBuilder()
+            .withWindowSurfaceDisappeared(secondaryApp)
+            .withActivityRemoved(secondaryApp)
+            .waitForAndVerify()
     }
 
     @After
