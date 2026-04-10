@@ -310,6 +310,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setTotalSize(textBytes.length)
                         .setSensitive(true)
                         .setTimestampWhenCopiedMs(timestamp)
+                        .setExpectedChunkCount(1)
                         .build();
 
         mUniversalClipboardController.onMessageReceived(

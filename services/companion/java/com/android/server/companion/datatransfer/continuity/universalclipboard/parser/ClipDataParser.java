@@ -33,9 +33,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Parser for {@link ClipData} objects.
- */
+/** Parser for {@link ClipData} objects. */
 public class ClipDataParser {
 
     /**
@@ -57,11 +55,16 @@ public class ClipDataParser {
 
         String transferId = UUID.randomUUID().toString();
 
-        UniversalClipboardClipMetadata metadata =
-                generateMetadata(
-                        transferId, mimeType, textBytes.length, clipData.getDescription());
         List<UniversalClipboardClipChunkData> chunks =
                 generateChunks(transferId, textBytes, chunkSize);
+
+        UniversalClipboardClipMetadata metadata =
+                generateMetadata(
+                        transferId,
+                        mimeType,
+                        textBytes.length,
+                        clipData.getDescription(),
+                        chunks.size());
 
         return new ParsedClipData(metadata, chunks);
     }
@@ -99,7 +102,8 @@ public class ClipDataParser {
             @NonNull String transferId,
             @NonNull String mimeType,
             long totalSize,
-            @Nullable ClipDescription description) {
+            @Nullable ClipDescription description,
+            int expectedChunkCount) {
         Objects.requireNonNull(transferId);
         Objects.requireNonNull(mimeType);
 
@@ -118,6 +122,7 @@ public class ClipDataParser {
                 .setMimeType(mimeType)
                 .setTotalSize(totalSize)
                 .setTimestampWhenCopiedMs(timestamp)
+                .setExpectedChunkCount(expectedChunkCount)
                 .build();
     }
 

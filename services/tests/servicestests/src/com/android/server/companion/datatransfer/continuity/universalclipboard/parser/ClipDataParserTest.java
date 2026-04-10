@@ -60,6 +60,7 @@ public class ClipDataParserTest {
         assertEquals(text.getBytes(StandardCharsets.UTF_8).length, parsedData.metadata().totalSize());
         assertTrue(parsedData.metadata().isSensitive());
         assertEquals(timestamp, parsedData.metadata().timestampWhenCopiedMs());
+        assertEquals(1, parsedData.metadata().expectedChunkCount());
 
         assertEquals(1, parsedData.chunks().size());
         UniversalClipboardClipChunkData chunk = parsedData.chunks().get(0);
@@ -86,6 +87,7 @@ public class ClipDataParserTest {
         assertEquals(htmlText.getBytes(StandardCharsets.UTF_8).length, parsedData.metadata().totalSize());
         assertFalse(parsedData.metadata().isSensitive());
         assertEquals(timestamp, parsedData.metadata().timestampWhenCopiedMs());
+        assertEquals(1, parsedData.metadata().expectedChunkCount());
 
         assertEquals(1, parsedData.chunks().size());
         UniversalClipboardClipChunkData chunk = parsedData.chunks().get(0);
@@ -108,6 +110,7 @@ public class ClipDataParserTest {
 
         assertNotNull(parsedData);
         assertEquals(largeSize, parsedData.metadata().totalSize());
+        assertEquals(2, parsedData.metadata().expectedChunkCount());
         assertEquals(2, parsedData.chunks().size());
 
         UniversalClipboardClipChunkData chunk1 = parsedData.chunks().get(0);

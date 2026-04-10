@@ -73,6 +73,7 @@ message UniversalClipboardClipMetadata {
   bool is_sensitive = 4;
   string device_name = 5;
   int64 timestamp_when_copied_ms = 6;
+  int32 expected_chunk_count = 7;
 }
 
 message UniversalClipboardClipChunkData {
