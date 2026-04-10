@@ -642,6 +642,16 @@ flag {
 }
 
 flag {
+  name: "flexiglass_report_expensive_frames"
+  namespace: "systemui"
+  description: "Enable expensive frame reporting to renderer from Flexiglass"
+  bug: "500797108"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "gesture_between_hub_and_lockscreen_motion"
     namespace: "systemui"
     description: "Motion update when gestures into and out of glanceable hub from lockscreen."
