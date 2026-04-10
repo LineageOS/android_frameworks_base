@@ -297,9 +297,13 @@ private fun ContentScope.SingleShade(
 
     LaunchedEffectWithLifecycle(Unit) { viewModel.detectShadeModeChanges() }
 
-    val onlyPunchHolesInThisScene =
-        layoutState.isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
-            layoutState.isTransitioningBetween(Scenes.Lockscreen, Scenes.Shade)
+    val onlyPunchHolesInThisScene: Boolean by
+        remember(layoutState) {
+            derivedStateOf {
+                layoutState.isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
+                    layoutState.isTransitioningBetween(Scenes.Lockscreen, Scenes.Shade)
+            }
+        }
     val mediaInRow = viewModel.showMediaInRow
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_single)
 
@@ -311,11 +315,10 @@ private fun ContentScope.SingleShade(
 
     Box(
         modifier =
-            modifier.thenIf(onlyPunchHolesInThisScene) {
-                // Render the scene to an offscreen buffer so that BlendMode.DstOut only clears this
-                // scene (and not the one under it). It saves the LS content (e.g. the clock) from
-                // being cut out during the LS -> Shade transition.
-                Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            modifier.graphicsLayer {
+                if (onlyPunchHolesInThisScene) {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
             }
     ) {
         val scrollState = remember(isAlwaysComposedContentVisible()) { ScrollState(initial = 0) }
