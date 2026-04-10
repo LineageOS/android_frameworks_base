@@ -171,6 +171,7 @@ import com.android.internal.inputmethod.InputMethodPrivilegedOperationsRegistry;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.util.RingBuffer;
 
+import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.FileDescriptor;
@@ -1800,16 +1801,25 @@ public class InputMethodService extends AbstractInputMethodService {
             return;
         }
         try (XmlResourceParser parser = si.loadXmlMetaData(getPackageManager(),
-                InputMethod.SERVICE_META_DATA);
-             TypedArray sa = getResources().obtainAttributes(Xml.asAttributeSet(parser),
-                     com.android.internal.R.styleable.InputMethod)) {
+                InputMethod.SERVICE_META_DATA)) {
             if (parser == null) {
                 throw new XmlPullParserException(
                         "No " + InputMethod.SERVICE_META_DATA + " meta-data");
             }
-            final int handledConfigChanges = sa.getInt(
-                    com.android.internal.R.styleable.InputMethod_configChanges, 0);
-            mConfigTracker.onInitialize(handledConfigChanges);
+
+            if (Flags.parsingImeConfigChangesFromXmlBugfix()) {
+                int type;
+                do {
+                    type = parser.next();
+                } while (type != XmlPullParser.START_TAG && type != XmlPullParser.END_DOCUMENT);
+            }
+
+            try (TypedArray sa = getResources().obtainAttributes(Xml.asAttributeSet(parser),
+                    com.android.internal.R.styleable.InputMethod)) {
+                final int handledConfigChanges = sa.getInt(
+                        com.android.internal.R.styleable.InputMethod_configChanges, 0);
+                mConfigTracker.onInitialize(handledConfigChanges);
+            }
         } catch (Exception e) {
             Log.wtf(TAG, "Unable to load input method " + imeId, e);
         }
@@ -1902,9 +1912,13 @@ public class InputMethodService extends AbstractInputMethodService {
      * state: {@link #onStartInput} if input is active, and
      * {@link #onCreateInputView} and {@link #onStartInputView} and related
      * appropriate functions if the UI is displayed.
-     * <p>Starting with {@link Build.VERSION_CODES#S}, IMEs can opt into handling configuration
-     * changes themselves instead of being restarted with
+     * <p>From {@link Build.VERSION_CODES#S} to {@link Build.VERSION_CODES#TIRAMISU} and then
+     * starting with {@link Build.VERSION_CODES#CINNAMON_BUN_1}, IMEs can opt into handling
+     * configuration changes themselves instead of being restarted with
      * {@link android.R.styleable#InputMethod_configChanges}.
+     * <p>Between {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE} and
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}, configuration changes that IMEs declared for
+     * themselves to handle were not recognized due to an XML parsing error.
      */
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
