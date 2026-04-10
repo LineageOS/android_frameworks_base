@@ -400,6 +400,7 @@ private fun CardCarouselContent(
                         orientation = Orientation.Horizontal,
                         enabled = isSwipingEnabled,
                         onDismissed = onDismissed,
+                        dismissWithoutSlowing = true,
                     )
             ) {
                 PagerContent()

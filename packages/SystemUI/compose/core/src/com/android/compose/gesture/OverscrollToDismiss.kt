@@ -55,24 +55,34 @@ import com.android.mechanics.spec.builder.spatialMotionSpec
 import com.android.mechanics.spec.with
 import com.android.mechanics.spring.SpringParameters
 import kotlin.math.abs
+import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** "Swipe to dismiss" effect that supports nested scrolling. */
+/**
+ * "Swipe to dismiss" effect that supports nested scrolling.
+ *
+ * @param orientation The orientation of the dismiss gesture.
+ * @param enabled Whether the dismiss gesture is enabled.
+ * @param dismissWithoutSlowing If true, the element will not slow down as it moves off-screen.
+ * @param onDismissed Callback invoked when the dismiss gesture completes.
+ */
 fun Modifier.overscrollToDismiss(
     orientation: Orientation = Orientation.Horizontal,
     enabled: Boolean = true,
+    dismissWithoutSlowing: Boolean = false,
     onDismissed: () -> Unit,
-) = this.then(OverscrollToDismissElement(orientation, enabled, onDismissed))
+) = this.then(OverscrollToDismissElement(orientation, enabled, dismissWithoutSlowing, onDismissed))
 
 private data class OverscrollToDismissElement(
     val orientation: Orientation,
     val enabled: Boolean,
+    val dismissWithoutSlowing: Boolean,
     val onDismissed: () -> Unit,
 ) : ModifierNodeElement<OverscrollToDismissNode>() {
     override fun create(): OverscrollToDismissNode {
-        return OverscrollToDismissNode(orientation, enabled, onDismissed)
+        return OverscrollToDismissNode(orientation, enabled, dismissWithoutSlowing, onDismissed)
     }
 
     override fun update(node: OverscrollToDismissNode) {
@@ -89,6 +99,7 @@ private data class OverscrollToDismissElement(
 private class OverscrollToDismissNode(
     orientation: Orientation,
     enabled: Boolean,
+    val dismissWithoutSlowing: Boolean,
     var onDismissed: () -> Unit,
 ) :
     DelegatingNode(),
@@ -138,8 +149,12 @@ private class OverscrollToDismissNode(
                             after(0f, MagneticDetach())
                         }
                     is DragState.Dismissed -> {
+                        // If "dismissWithoutSlowing" is "true", we animate till 1.2x of target
+                        // offset so that the element cleanly moves off-screen without appearing to
+                        // slow down at the end.
                         fixedSpatialValueSpec(
-                            (dragState as DragState.Dismissed).targetOffset,
+                            (dragState as DragState.Dismissed).targetOffset *
+                                (if (dismissWithoutSlowing) 1.2f else 1f),
                             SnapBackSpring,
                             listOf(isDismissedState with true),
                         )
@@ -238,7 +253,15 @@ private class OverscrollToDismissNode(
     private suspend fun keepRunningUntilDismissed() {
         motionValue.keepRunningWhile {
             val isDismissed = get(isDismissedState) ?: false
-            !(isDismissed && isStable)
+            if (dismissWithoutSlowing) {
+                // Stop when element is in dismissed state AND has crossed the target offset.
+                !(isDismissed &&
+                    motionValue.output.absoluteValue >
+                        ((dragState as? DragState.Dismissed)?.targetOffset?.absoluteValue
+                            ?: Float.MAX_VALUE))
+            } else {
+                !(isDismissed && isStable)
+            }
         }
         onDismissed()
     }

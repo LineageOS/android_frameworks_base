@@ -82,11 +82,47 @@ class OverscrollToDismissTest {
         }
 
     @Test
+    fun detachGesture_onFirstPage_swipeRightDismissesWithoutSlowing() =
+        motionTestRule.runTest {
+            val motion =
+                recordMotion(
+                    { UnderTest(dismissWithoutSlowing = true) },
+                    ComposeRecordingSpec(
+                        performGesture {
+                            swipeRight(startX = centerX, endX = centerX + 100.dp.toPx())
+                        }
+                    ) {
+                        feature(hasTestTag("Page0"), xPositionInRoot, name = "position")
+                    },
+                )
+            assertThat(motion).timeSeriesMatchesGolden()
+            assertThat(isDismissed).isTrue()
+        }
+
+    @Test
     fun detachGesture_onLastPage_swipeLeftDismisses() =
         motionTestRule.runTest {
             val motion =
                 recordMotion(
                     { UnderTest(initialPage = 1) },
+                    ComposeRecordingSpec(
+                        performGesture {
+                            swipeLeft(startX = centerX, endX = centerX - 100.dp.toPx())
+                        }
+                    ) {
+                        feature(hasTestTag("Page1"), xPositionInRoot, name = "position")
+                    },
+                )
+            assertThat(motion).timeSeriesMatchesGolden()
+            assertThat(isDismissed).isTrue()
+        }
+
+    @Test
+    fun detachGesture_onLastPage_swipeLeftDismissesWithoutSlowing() =
+        motionTestRule.runTest {
+            val motion =
+                recordMotion(
+                    { UnderTest(initialPage = 1, dismissWithoutSlowing = true) },
                     ComposeRecordingSpec(
                         performGesture {
                             swipeLeft(startX = centerX, endX = centerX - 100.dp.toPx())
@@ -213,6 +249,7 @@ class OverscrollToDismissTest {
         initialPage: Int = 0,
         pageCount: Int = 2,
         isSwipingEnabled: Boolean = true,
+        dismissWithoutSlowing: Boolean = false,
     ) {
         CompositionLocalProvider(LocalMotionValueDebugController provides debugger) {
             Box(
@@ -223,6 +260,7 @@ class OverscrollToDismissTest {
                         .overscrollToDismiss(
                             enabled = isSwipingEnabled,
                             onDismissed = { isDismissed = true },
+                            dismissWithoutSlowing = dismissWithoutSlowing,
                         )
             ) {
                 HorizontalPager(
