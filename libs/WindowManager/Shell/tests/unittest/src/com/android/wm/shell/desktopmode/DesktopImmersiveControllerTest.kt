@@ -16,6 +16,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.animation.AnimatorTestRule
+import android.platform.test.annotations.DisableFlags
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOW_CONFIG_BOUNDS
 import android.graphics.Rect
@@ -47,6 +48,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
+import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
@@ -73,6 +75,7 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @TestableLooper.RunWithLooper
 @RunWith(AndroidTestingRunner::class)
+@DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
 class DesktopImmersiveControllerTest : ShellTestCase() {
 
     @JvmField @Rule val animatorTestRule = AnimatorTestRule(this)

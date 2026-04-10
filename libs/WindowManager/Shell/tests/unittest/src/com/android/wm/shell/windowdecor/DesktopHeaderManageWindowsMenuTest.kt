@@ -21,6 +21,7 @@ import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.pm.UserInfo
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.Display.DEFAULT_DISPLAY
@@ -39,6 +40,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
+import com.android.window.flags.Flags
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.google.common.truth.Truth.assertThat
@@ -117,6 +119,7 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun testShow_forImmersiveTask_usesSystemViewContainer() {
         val task = createFreeformTask()
         assertThat(userRepositories.getProfile(DEFAULT_USER_ID).userId).isEqualTo(DEFAULT_USER_ID)
@@ -135,6 +138,7 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
     fun testShow_nullSnapshotDoesNotCauseNPE() {
         val task = createFreeformTask()
         val snapshotList = listOf(Pair(/* index= */ 1, /* snapshot= */ null))
