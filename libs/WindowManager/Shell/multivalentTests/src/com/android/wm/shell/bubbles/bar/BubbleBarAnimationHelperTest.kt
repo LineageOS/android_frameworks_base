@@ -47,6 +47,7 @@ import com.android.wm.shell.bubbles.FakeBubbleTaskViewFactory
 import com.android.wm.shell.bubbles.logging.BubbleLogger
 import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.bubbles.DeviceConfig
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -522,7 +523,11 @@ class BubbleBarAnimationHelperTest {
 
     private fun createOverflow(): BubbleOverflow {
         val overflow = BubbleOverflow(context, bubblePositioner)
-        overflow.initializeForBubbleBar(expandedViewManager, bubblePositioner)
+        overflow.initializeForBubbleBar(
+            expandedViewManager,
+            bubblePositioner,
+            FakeBubbleFeatureConfig(),
+        )
         return overflow
     }
 

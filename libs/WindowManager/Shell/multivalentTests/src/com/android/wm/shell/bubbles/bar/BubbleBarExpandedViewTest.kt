@@ -46,6 +46,7 @@ import com.android.wm.shell.bubbles.logging.BubbleLogger
 import com.android.wm.shell.bubbles.util.BubblePolicyHelper
 import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.bubbles.DeviceConfig
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.After
@@ -128,6 +129,7 @@ class BubbleBarExpandedViewTest {
         bubbleExpandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -218,6 +220,7 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -255,6 +258,7 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -296,6 +300,7 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -331,6 +336,7 @@ class BubbleBarExpandedViewTest {
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             true /* isOverflow */,
             null, /* bubble */
             null, /* bubbleTaskView */
@@ -353,6 +359,7 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -515,6 +522,7 @@ class BubbleBarExpandedViewTest {
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             true /* isOverflow */,
             null, /* bubble */
             null, /* bubbleTaskView */
@@ -540,14 +548,15 @@ class BubbleBarExpandedViewTest {
 
         val realInflater = LayoutInflater.from(context)
         val overflowExpandedView =
-            realInflater.cloneInContext(spyContext)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false)
-                as BubbleBarExpandedView
+            realInflater
+                .cloneInContext(spyContext)
+                .inflate(R.layout.bubble_bar_expanded_view, null, false) as BubbleBarExpandedView
 
         overflowExpandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
+            FakeBubbleFeatureConfig(),
             true /* isOverflow */,
             null, /* bubble */
             null, /* bubbleTaskView */

@@ -108,6 +108,7 @@ import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig;
 import com.android.wm.shell.taskview.TaskView;
 import com.android.wm.shell.taskview.TaskViewRepository;
 import com.android.wm.shell.taskview.TaskViewTaskController;
@@ -204,7 +205,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
                 return new BubbleViewInfoTask(b, context, expandedViewManager, taskViewFactory,
                         stackView, layerView, factory, skipInflation, c, mBubblePositioner,
                         new PackageManagerBubbleAppInfoProvider(), directExecutor(),
-                        directExecutor(), bubbleUserResolver);
+                        directExecutor(), bubbleUserResolver, new FakeBubbleFeatureConfig());
             }
         };
 

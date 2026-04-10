@@ -532,7 +532,8 @@ public class BubblesTest extends SysuiTestCase {
                     boolean skipInflation, @Nullable BubbleViewInfoTask.Callback c) {
                 return new BubbleViewInfoTask(b, context, expandedViewManager, taskViewFactory,
                         stackView, layerView, factory, skipInflation, c, mPositioner,
-                        mAppInfoProvider, syncExecutor, syncExecutor, mBubbleUserResolver);
+                        mAppInfoProvider, syncExecutor, syncExecutor, mBubbleUserResolver,
+                        new FakeBubbleFeatureConfig());
             }
         };
 

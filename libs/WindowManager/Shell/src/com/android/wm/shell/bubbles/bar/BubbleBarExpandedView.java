@@ -24,10 +24,13 @@ import android.annotation.CallbackExecutor;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Outline;
 import android.graphics.Rect;
+import android.gui.BorderSettings;
+import android.gui.BoxShadowSettings;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -54,8 +57,10 @@ import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.logging.BubbleLogger;
 import com.android.wm.shell.bubbles.util.BubblePolicyHelper;
 import com.android.wm.shell.bubbles.util.DefaultBubblePolicyHelper;
+import com.android.wm.shell.common.BoxShadowHelper;
 import com.android.wm.shell.dagger.HasWMComponent;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.ContextUtils;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 import com.android.wm.shell.taskview.TaskView;
@@ -131,6 +136,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     private Bubble mBubble;
     private BubbleExpandedViewManager mManager;
     private BubblePositioner mPositioner;
+    private BubbleFeatureConfig mFeatureConfig;
     private boolean mIsOverflow;
     private BubbleTaskViewListener mBubbleTaskViewListener;
     private BubbleBarMenuViewController mMenuViewController;
@@ -235,12 +241,14 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     /** Initializes the view, must be called before doing anything else. */
     public void initialize(BubbleExpandedViewManager expandedViewManager,
             BubblePositioner positioner,
+            BubbleFeatureConfig featureConfig,
             boolean isOverflow,
             @Nullable Bubble bubble,
             @Nullable BubbleTaskView bubbleTaskView) {
         mBubble = bubble;
         mManager = expandedViewManager;
         mPositioner = positioner;
+        mFeatureConfig = featureConfig;
         mIsOverflow = isOverflow;
 
         if (mIsOverflow) {
@@ -399,12 +407,14 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         }
         // when the task is created we're visible
         onTaskViewVisible();
+        updateBoxShadow();
     }
 
     @Override
     public void onContentVisibilityChanged(boolean visible) {
         if (visible) {
             onTaskViewVisible();
+            updateBoxShadow();
         }
     }
 
@@ -433,6 +443,48 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             mBubble.setIsTaskValidToBubbleOnSmallScreen(
                     isTaskResizable || isNonResizableTaskAndValidOnSmallScreen);
         }
+    }
+
+    /**
+     * Updates the box shadow of the expanded view.
+     *
+     * When {@link BubbleFeatureConfig#isScrimEnabled()} is false, no scrim is shown, so
+     * different shadows are set on the expanded view to better differentiate it from the
+     * background.
+     */
+    private void updateBoxShadow() {
+        if (mTaskView == null || mTaskView.getController() == null) {
+            return;
+        }
+        if (mFeatureConfig == null || mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
+            return;
+        }
+        final SurfaceControl surfaceControl = mTaskView.getSurfaceControl();
+        if (surfaceControl == null || !surfaceControl.isValid()) {
+            return;
+        }
+
+        BoxShadowSettings boxShadowSettings = BoxShadowHelper.getBoxShadowSettings(
+                mContext, new int[]{
+                        R.style.BoxShadowParamsKeyFocused,
+                        R.style.BoxShadowParamsAmbientFocused
+                });
+
+        boolean isDark = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+        BorderSettings borderSettings = BoxShadowHelper.getBorderSettings(
+                mContext, isDark ? R.style.BorderSettingsFocusedDark
+                        : R.style.BorderSettingsFocusedLight);
+
+        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+        if (boxShadowSettings != null) {
+            t.setBoxShadowSettings(surfaceControl, boxShadowSettings);
+        }
+        if (borderSettings != null) {
+            t.setBorderSettings(surfaceControl, borderSettings);
+        }
+        t.apply();
     }
 
     @Override

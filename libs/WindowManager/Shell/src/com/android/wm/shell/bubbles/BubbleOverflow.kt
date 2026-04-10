@@ -30,6 +30,7 @@ import com.android.wm.shell.R
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView
 import com.android.wm.shell.bubbles.model.BubbleIcon
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 
 class BubbleOverflow(private val context: Context, private val positioner: BubblePositioner) :
     BubbleViewProvider {
@@ -70,11 +71,13 @@ class BubbleOverflow(private val context: Context, private val positioner: Bubbl
     fun initializeForBubbleBar(
         expandedViewManager: BubbleExpandedViewManager,
         positioner: BubblePositioner,
+        featureConfig: BubbleFeatureConfig,
     ) {
         createBubbleBarExpandedView()
             .initialize(
                 expandedViewManager,
                 positioner,
+                featureConfig,
                 /* isOverflow= */ true,
                 /* bubble= */ null,
                 /* bubbleTaskView= */ null,

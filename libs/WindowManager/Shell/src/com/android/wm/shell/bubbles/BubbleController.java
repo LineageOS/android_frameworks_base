@@ -1151,7 +1151,7 @@ public class BubbleController implements ConfigurationChangeListener,
             registerBroadcastReceiver();
             if (isShowingAsBubbleBar()) {
                 mBubbleData.getOverflow().initializeForBubbleBar(
-                        mExpandedViewManager, mBubblePositioner);
+                        mExpandedViewManager, mBubblePositioner, mFeatureConfig);
             } else {
                 mBubbleData.getOverflow().initialize(
                         mExpandedViewManager, mStackView, mBubblePositioner);
@@ -2224,7 +2224,8 @@ public class BubbleController implements ConfigurationChangeListener,
         if (mBubbleData.isShowingOverflow()) {
             BubbleOverflow bubbleOverflow = mBubbleData.getOverflow();
             if (isShowingAsBubbleBar()) {
-                bubbleOverflow.initializeForBubbleBar(mExpandedViewManager, mBubblePositioner);
+                bubbleOverflow.initializeForBubbleBar(mExpandedViewManager, mBubblePositioner,
+                        mFeatureConfig);
                 mLayerView.showExpandedView(bubbleOverflow);
             } else {
                 bubbleOverflow.initialize(mExpandedViewManager, mStackView, mBubblePositioner);
