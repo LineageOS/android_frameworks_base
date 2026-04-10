@@ -147,12 +147,6 @@ fun PreShareToolbar(
 
             val selectedItemLabel =
                 currentTargetsModel.selectedTarget.value?.label?.getOrNull() ?: "item"
-            val shareButtonA11yDescription =
-                if (shareButtonEnabled) {
-                    stringResource(R.string.screen_share_a11y_share_button_on, selectedItemLabel)
-                } else {
-                    stringResource(R.string.screen_share_a11y_share_button_off)
-                }
 
             PrimaryButton(
                 icon = shareIcon,
@@ -160,7 +154,6 @@ fun PreShareToolbar(
                 onClick = { shareScreenViewModel.onShareClicked() },
                 enabled = shareButtonEnabled,
                 modifier = Modifier.testTag("ShareButton").heightIn(min = 40.dp),
-                contentDescription = shareButtonA11yDescription,
             )
         }
     }

@@ -71,6 +71,10 @@ class PreShareToolbarTest : SysuiTestCase() {
         verifyButtonIsDisplayedAndHasDescription(R.string.screen_share_entire_screen_sharing_title)
 
     @Test
+    fun shareButton_isDisplayed_andHasCorrectContentDescription() =
+        verifyButtonIsDisplayedAndHasDescription(R.string.screen_share_toolbar_share_button)
+
+    @Test
     fun closeButton_isDisplayed_andHasCorrectContentDescription() =
         verifyButtonIsDisplayedAndHasDescription(R.string.underlay_close_button_content_description)
 
