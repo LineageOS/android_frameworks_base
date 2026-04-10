@@ -86,6 +86,10 @@ public:
 
     void onDisplayInfosChanged(const std::vector<gui::DisplayInfo>& displayInfos) override;
 
+    virtual ControllerType getControllerType() const {
+        return ControllerType::MOUSE;
+    }
+
     std::string dump() override;
 
 protected:
@@ -186,6 +190,9 @@ public:
     }
     // fade() should not be called by inactivity timeout. Do nothing.
     void setInactivityTimeout(InactivityTimeout) override {}
+    ControllerType getControllerType() const override {
+        return ControllerType::TOUCH;
+    }
 };
 
 class StylusPointerController : public PointerController {
@@ -205,6 +212,9 @@ public:
     }
     void clearSpots() override {
         LOG_ALWAYS_FATAL("Should not be called");
+    }
+    ControllerType getControllerType() const override {
+        return ControllerType::STYLUS;
     }
 };
 
