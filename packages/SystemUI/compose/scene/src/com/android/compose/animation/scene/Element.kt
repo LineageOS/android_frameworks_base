@@ -71,6 +71,7 @@ import com.android.compose.animation.scene.transformation.TransformationWithRang
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
+import com.android.systemui.Flags
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -168,19 +169,31 @@ internal fun Modifier.element(
     layoutImpl: SceneTransitionLayoutImpl,
     content: Content,
     key: ElementKey,
+    currentTransitionStates: () -> List<List<TransitionState>>,
 ): Modifier {
-    // Make sure that we read the current transitions during composition and not during
-    // layout/drawing.
-    // TODO(b/341072461): Revert this and read the current transitions in ElementNode directly once
-    // we can ensure that SceneTransitionLayoutImpl will compose new contents first.
-    val currentTransitionStates = getAllNestedTransitionStates(layoutImpl)
-
+    val currentTransitionStates =
+        if (Flags.stlNoTransitionReadDuringElementComposition()) {
+            currentTransitionStates
+        } else {
+            // Read the current transitions during composition. We use a TransitionStateProvider
+            // wrapper class implementing the currentTransitionStates lambda so that the same
+            // transitions are considered equal, even when provided inside a lambda.
+            TransitionStateProvider(currentTransitionStates())
+        }
     return thenIf(StlDebugConfig.logElements()) {
             Modifier.logElementState(layoutImpl, key, content)
         }
         .then(ElementModifier(layoutImpl, currentTransitionStates, content, key))
         .thenIf(layoutImpl.implicitTestTags) { Modifier.testTag(key.testTag) }
         .thenIf(StlDebugConfig.isDebuggingElement()) { Modifier.debugElement(key, content) }
+}
+
+// Important: Keep this a data class so that two different instances of TransitionStateProvider
+// with the same transitions are considered equal by ElementModifier.
+private data class TransitionStateProvider(
+    private val transitionsStates: List<List<TransitionState>>
+) : () -> List<List<TransitionState>> {
+    override fun invoke(): List<List<TransitionState>> = transitionsStates
 }
 
 /**
@@ -204,7 +217,7 @@ internal fun getAllNestedTransitionStates(
  */
 internal data class ElementModifier(
     internal val layoutImpl: SceneTransitionLayoutImpl,
-    private val currentTransitionStates: List<List<TransitionState>>,
+    private val currentTransitionStates: () -> List<List<TransitionState>>,
     internal val content: Content,
     internal val key: ElementKey,
 ) : ModifierNodeElement<ElementNode>() {
@@ -218,7 +231,7 @@ internal data class ElementModifier(
 
 internal class ElementNode(
     private var layoutImpl: SceneTransitionLayoutImpl,
-    private var currentTransitionStates: List<List<TransitionState>>,
+    private var currentTransitionStates: () -> List<List<TransitionState>>,
     private var content: Content,
     private var key: ElementKey,
 ) : Modifier.Node(), DrawModifierNode, ApproachLayoutModifierNode, TraversableNode {
@@ -292,7 +305,7 @@ internal class ElementNode(
 
     fun update(
         layoutImpl: SceneTransitionLayoutImpl,
-        currentTransitionStates: List<List<TransitionState>>,
+        currentTransitionStates: () -> List<List<TransitionState>>,
         content: Content,
         key: ElementKey,
     ) {
@@ -364,7 +377,8 @@ internal class ElementNode(
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        syncAncestorElementState()
+        val currentTransitionStates = currentTransitionStates()
+        syncAncestorElementState(currentTransitionStates)
         val elementState = elementState(layoutImpl, element, currentTransitionStates)
         log {
             "approachMeasure() elementState=$elementState, picked from currentTransitionState $currentTransitionStates"
@@ -530,6 +544,7 @@ internal class ElementNode(
                         return@placeWithLayer
                     }
 
+                    val currentTransitionStates = currentTransitionStates()
                     val elementState = elementState(layoutImpl, element, currentTransitionStates)
                     if (
                         elementState == null ||
@@ -600,7 +615,7 @@ internal class ElementNode(
      *
      * Both issues can be addressed by interpolating P1 in the future.
      */
-    private fun syncAncestorElementState() {
+    private fun syncAncestorElementState(currentTransitionStates: List<List<TransitionState>>) {
         // every nested STL syncs only the level above it
         layoutImpl.ancestors.lastOrNull()?.also { ancestor ->
             val localTransition =

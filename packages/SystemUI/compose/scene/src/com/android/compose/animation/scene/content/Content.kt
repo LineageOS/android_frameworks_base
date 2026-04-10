@@ -98,6 +98,7 @@ import kotlin.math.pow
 internal sealed class Content(
     open val key: ContentKey,
     val layoutImpl: SceneTransitionLayoutImpl,
+    currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable InternalContentScope.() -> Unit,
     actions: Map<UserAction.Resolved, UserActionResult>,
     zIndex: Float,
@@ -110,6 +111,7 @@ internal sealed class Content(
     internal val scope =
         ContentScopeImpl(
             layoutImpl = layoutImpl,
+            currentTransitionStates = currentTransitionStates,
             content = this,
             nestedScrollControlStates =
                 // This ensures that if a child requests to disable swiping, the entire hierarchy
@@ -287,6 +289,7 @@ internal class ContentEffects(factory: OverscrollFactory) {
 
 internal class ContentScopeImpl(
     private val layoutImpl: SceneTransitionLayoutImpl,
+    private val currentTransitionStates: () -> List<List<TransitionState>>,
     private val content: Content,
     private val nestedScrollControlStates: List<NestedScrollControlState>,
 ) : InternalContentScope, ElementStateScope by layoutImpl.elementStateScope {
@@ -313,7 +316,7 @@ internal class ContentScopeImpl(
         get() = content.horizontalEffects.overscrollEffect
 
     override fun Modifier.element(key: ElementKey): Modifier {
-        return element(layoutImpl, content, key)
+        return element(layoutImpl, content, key, currentTransitionStates)
     }
 
     @Composable
@@ -322,7 +325,14 @@ internal class ContentScopeImpl(
         modifier: Modifier,
         content: @Composable BoxScope.() -> Unit,
     ) {
-        Element(layoutImpl, this@ContentScopeImpl.content, key, modifier, content)
+        Element(
+            layoutImpl,
+            this@ContentScopeImpl.content,
+            key,
+            modifier,
+            currentTransitionStates,
+            content,
+        )
     }
 
     @Composable
@@ -331,7 +341,14 @@ internal class ContentScopeImpl(
         modifier: Modifier,
         content: @Composable (ElementScope<ElementContentScope>.() -> Unit),
     ) {
-        ElementWithValues(layoutImpl, this@ContentScopeImpl.content, key, modifier, content)
+        ElementWithValues(
+            layoutImpl,
+            this@ContentScopeImpl.content,
+            key,
+            modifier,
+            currentTransitionStates,
+            content,
+        )
     }
 
     @Composable
@@ -340,7 +357,14 @@ internal class ContentScopeImpl(
         modifier: Modifier,
         content: @Composable (ElementScope<MovableElementContentScope>.() -> Unit),
     ) {
-        MovableElement(layoutImpl, this@ContentScopeImpl.content, key, modifier, content)
+        MovableElement(
+            layoutImpl,
+            this@ContentScopeImpl.content,
+            key,
+            modifier,
+            currentTransitionStates,
+            content,
+        )
     }
 
     @Composable
