@@ -137,8 +137,8 @@ open class KeyguardBouncerRepositoryImpl
 @Inject
 constructor(
     private val clock: SystemClock,
-    @Background private val backgroundScope: CoroutineScope,
-    @BouncerTableLog private val buffer: TableLogBuffer,
+    @param:Background private val backgroundScope: CoroutineScope,
+    @param:BouncerTableLog private val buffer: TableLogBuffer,
 ) : KeyguardBouncerRepository {
     override var bouncerDismissActionModel: BouncerDismissActionModel? = null
 

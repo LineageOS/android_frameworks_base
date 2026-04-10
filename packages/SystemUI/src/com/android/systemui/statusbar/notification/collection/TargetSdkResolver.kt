@@ -29,7 +29,7 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.No
 import javax.inject.Inject
 
 @SysUISingleton
-class TargetSdkResolver @Inject constructor(@Application private val context: Context) {
+class TargetSdkResolver @Inject constructor(@param:Application private val context: Context) {
     fun initialize(collection: CommonNotifCollection) {
         collection.addCollectionListener(
             object : NotifCollectionListener {

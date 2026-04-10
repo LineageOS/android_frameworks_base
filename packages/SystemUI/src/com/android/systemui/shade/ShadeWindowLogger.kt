@@ -27,7 +27,7 @@ import javax.inject.Inject
 
 private const val TAG = "systemui.shadewindow"
 
-class ShadeWindowLogger @Inject constructor(@ShadeWindowLog private val buffer: LogBuffer) :
+class ShadeWindowLogger @Inject constructor(@param:ShadeWindowLog private val buffer: LogBuffer) :
     ConstantStringsLogger by ConstantStringsLoggerImpl(buffer, TAG) {
 
     fun logNewState(state: Any) {

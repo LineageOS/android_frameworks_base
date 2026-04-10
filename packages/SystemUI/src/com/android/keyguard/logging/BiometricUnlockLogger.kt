@@ -40,7 +40,7 @@ private const val TAG = "BiometricUnlockLogger"
 
 /** Helper class for logging for [com.android.systemui.statusbar.phone.BiometricUnlockController] */
 @SysUISingleton
-class BiometricUnlockLogger @Inject constructor(@BiometricLog private val logBuffer: LogBuffer) {
+class BiometricUnlockLogger @Inject constructor(@param:BiometricLog private val logBuffer: LogBuffer) {
     fun i(@CompileTimeConstant msg: String) = log(msg, INFO)
 
     fun d(@CompileTimeConstant msg: String) = log(msg, DEBUG)

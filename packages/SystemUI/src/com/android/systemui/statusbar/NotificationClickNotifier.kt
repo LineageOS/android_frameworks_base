@@ -22,8 +22,8 @@ import javax.inject.Inject
 @SysUISingleton
 public class NotificationClickNotifier @Inject constructor(
     val barService: IStatusBarService,
-    @Main val mainExecutor: Executor,
-    @UiBackground val backgroundExecutor: Executor
+    @param:Main val mainExecutor: Executor,
+    @param:UiBackground val backgroundExecutor: Executor
 ) {
     val listeners = mutableListOf<NotificationInteractionListener>()
 

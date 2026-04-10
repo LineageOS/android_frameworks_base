@@ -68,7 +68,7 @@ fun cancellationReasonDebugString(@CancellationReason reason: Int) =
             else -> "unknown"
         }
 
-class NotifCollectionLogger @Inject constructor(@NotificationLog private val buffer: LogBuffer) {
+class NotifCollectionLogger @Inject constructor(@param:NotificationLog private val buffer: LogBuffer) {
     fun logNotifPosted(entry: NotificationEntry) {
         buffer.log(TAG, INFO, { str1 = entry.logKey }, { "POSTED $str1" })
     }

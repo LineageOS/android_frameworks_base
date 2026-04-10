@@ -23,7 +23,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import javax.inject.Inject
 
 class NotificationClickerLogger @Inject constructor(
-    @NotifInteractionLog private val buffer: LogBuffer
+    @param:NotifInteractionLog private val buffer: LogBuffer
 ) {
     fun logOnClick(entry: String) {
         buffer.log(TAG, LogLevel.DEBUG, {

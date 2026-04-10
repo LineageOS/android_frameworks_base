@@ -31,7 +31,7 @@ import javax.inject.Inject
 private const val TAG = "BroadcastDispatcherLog"
 
 class BroadcastDispatcherLogger @Inject constructor(
-    @BroadcastDispatcherLog private val buffer: LogBuffer
+    @param:BroadcastDispatcherLog private val buffer: LogBuffer
 ) {
 
     companion object {

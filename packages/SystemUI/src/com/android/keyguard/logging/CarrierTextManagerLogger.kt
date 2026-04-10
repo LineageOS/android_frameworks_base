@@ -24,7 +24,7 @@ import com.android.systemui.log.dagger.CarrierTextManagerLog
 import javax.inject.Inject
 
 /** Logger adapter for [CarrierTextManager] to add detailed messages in a [LogBuffer] */
-class CarrierTextManagerLogger @Inject constructor(@CarrierTextManagerLog val buffer: LogBuffer) {
+class CarrierTextManagerLogger @Inject constructor(@param:CarrierTextManagerLog val buffer: LogBuffer) {
     /**
      * To help disambiguate carrier text manager instances, set a location string here which will
      * propagate to [logUpdate] and [logUpdateCarrierTextForReason]

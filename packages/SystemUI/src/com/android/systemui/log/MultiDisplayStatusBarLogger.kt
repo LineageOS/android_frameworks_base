@@ -23,7 +23,7 @@ import javax.inject.Inject
 
 class MultiDisplayStatusBarLogger
 @Inject
-constructor(@MultiDisplayStatusBarLog private val buffer: LogBuffer) {
+constructor(@param:MultiDisplayStatusBarLog private val buffer: LogBuffer) {
 
     fun logStatusBarWindowAdded(displayId: Int) {
         buffer.log(

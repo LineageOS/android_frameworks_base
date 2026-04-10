@@ -25,7 +25,7 @@ private const val TAG = "DeviceEntryFaceAuthRepositoryLog"
  * ```
  */
 @SysUISingleton
-class FaceAuthenticationLogger @Inject constructor(@FaceAuthLog private val logBuffer: LogBuffer) {
+class FaceAuthenticationLogger @Inject constructor(@param:FaceAuthLog private val logBuffer: LogBuffer) {
 
     fun ignoredWakeupReason(lastWakeReason: WakeSleepReason) {
         logBuffer.log(

@@ -75,7 +75,7 @@ import javax.inject.Inject
 class StatusBarElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val componentFactory: KeyguardStatusBarViewComponent.Factory,
     private val notificationPanelView: Lazy<NotificationPanelView>,
     private val viewModelFactory: KeyguardStatusBarViewModel.Factory,

@@ -26,7 +26,7 @@ import com.android.systemui.statusbar.notification.contentDescForNotification
 import javax.inject.Inject
 
 /** Testable wrapper around Context. */
-class IconBuilder @Inject constructor(@StatusBarMain private val context: Context) {
+class IconBuilder @Inject constructor(@param:StatusBarMain private val context: Context) {
 
     fun createIconView(entry: NotificationEntry, context: Context): StatusBarIconView {
         return StatusBarIconView(

@@ -24,7 +24,7 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.NotifS
 import com.android.systemui.util.Compile
 import javax.inject.Inject
 
-class NodeSpecBuilderLogger @Inject constructor(@NotificationLog private val buffer: LogBuffer) {
+class NodeSpecBuilderLogger @Inject constructor(@param:NotificationLog private val buffer: LogBuffer) {
     private val devLoggingEnabled by lazy { Flags.notificationDeveloperLogging() }
 
     fun logBuildNodeSpec(

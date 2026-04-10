@@ -22,7 +22,7 @@ import com.android.systemui.lowlightclock.dagger.LowLightLog
 import javax.inject.Inject
 
 /** Logs to a {@link LogBuffer} anything related to low-light features. */
-class LowLightLogger @Inject constructor(@LowLightLog private val buffer: LogBuffer) {
+class LowLightLogger @Inject constructor(@param:LowLightLog private val buffer: LogBuffer) {
     /** Logs a debug message to the buffer. */
     fun d(tag: String, message: String) = buffer.log(tag, LogLevel.DEBUG, message)
 }

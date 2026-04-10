@@ -25,7 +25,7 @@ private const val TAG = "ShadeEventCoordinator"
 
 /** Logger for the [ShadeEventCoordinator] */
 class ShadeEventCoordinatorLogger @Inject constructor(
-    @NotificationLog private val buffer: LogBuffer
+    @param:NotificationLog private val buffer: LogBuffer
 ) {
 
     fun logShadeEmptied() {

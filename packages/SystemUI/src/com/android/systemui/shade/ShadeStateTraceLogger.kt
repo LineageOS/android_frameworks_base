@@ -45,10 +45,10 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val shadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
-    @ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
-    @Application private val scope: CoroutineScope,
-    @ShadeDisplayLog private val logBuffer: LogBuffer,
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
+    @param:Application private val scope: CoroutineScope,
+    @param:ShadeDisplayLog private val logBuffer: LogBuffer,
+    @param:ShadeDisplayAware private val context: Context,
 ) : CoreStartable {
     override fun start() {
         scope.launchTraced(TAG) {

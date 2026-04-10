@@ -25,7 +25,7 @@ import javax.inject.Inject
 
 /** A logger for events in [ResumeMediaBrowser]. */
 @SysUISingleton
-class ResumeMediaBrowserLogger @Inject constructor(@MediaBrowserLog private val buffer: LogBuffer) {
+class ResumeMediaBrowserLogger @Inject constructor(@param:MediaBrowserLog private val buffer: LogBuffer) {
     /** Logs that we've initiated a connection to a [android.media.browse.MediaBrowser]. */
     fun logConnection(componentName: ComponentName, reason: String) =
         buffer.log(

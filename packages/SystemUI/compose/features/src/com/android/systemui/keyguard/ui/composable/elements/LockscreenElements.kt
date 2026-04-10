@@ -40,7 +40,7 @@ constructor(
     private val builder: LockscreenElementFactoryImpl.Builder,
     private val keyguardClockViewModel: KeyguardClockViewModel,
     private val elementProviders: Lazy<Set<@JvmSuppressWildcards LockscreenElementProvider>>,
-    @KeyguardBlueprintLog private val blueprintLog: LogBuffer,
+    @param:KeyguardBlueprintLog private val blueprintLog: LogBuffer,
 ) {
     private val logger = Logger(blueprintLog, LockscreenElements::class.simpleName!!)
 

@@ -49,7 +49,7 @@ import dagger.Lazy
  */
 @SysUISingleton
 class ActiveUnlockConfig @Inject constructor(
-    @Main private val handler: Handler,
+    @param:Main private val handler: Handler,
     private val secureSettings: SecureSettings,
     private val contentResolver: ContentResolver,
     private val selectedUserInteractor: SelectedUserInteractor,

@@ -22,7 +22,7 @@ import com.android.systemui.log.dagger.CommunalTouchLog
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-class DreamTouchHandlerLogger @Inject constructor(@CommunalTouchLog private val buffer: LogBuffer) {
+class DreamTouchHandlerLogger @Inject constructor(@param:CommunalTouchLog private val buffer: LogBuffer) {
     fun logEdgeSwipeDown(
         x: Float,
         y: Float,

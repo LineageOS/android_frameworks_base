@@ -44,7 +44,7 @@ import java.util.concurrent.Executor
 import javax.inject.Inject
 
 open class ControlsRequestDialog @Inject constructor(
-    @Main private val mainExecutor: Executor,
+    @param:Main private val mainExecutor: Executor,
     private val controller: ControlsController,
     private val userTracker: UserTracker,
     private val controlsListingController: ControlsListingController

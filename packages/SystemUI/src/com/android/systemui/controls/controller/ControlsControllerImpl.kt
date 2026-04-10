@@ -57,7 +57,7 @@ import javax.inject.Inject
 @SysUISingleton
 class ControlsControllerImpl @Inject constructor (
         private val context: Context,
-        @Background private val executor: DelayableExecutor,
+        @param:Background private val executor: DelayableExecutor,
         private val uiController: ControlsUiController,
         private val selectedComponentRepository: SelectedComponentRepository,
         private val bindingController: ControlsBindingController,

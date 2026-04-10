@@ -34,7 +34,7 @@ private const val BIO_TAG = "KeyguardLog"
  * temporary logs or logs for smaller classes when creating whole new [LogBuffer] wrapper might be
  * an overkill.
  */
-class KeyguardLogger @Inject constructor(@KeyguardLog val buffer: LogBuffer) {
+class KeyguardLogger @Inject constructor(@param:KeyguardLog val buffer: LogBuffer) {
     @JvmOverloads
     fun log(tag: String, level: LogLevel, @CompileTimeConstant msg: String, ex: Throwable? = null) =
         buffer.log(tag, level, msg, ex)

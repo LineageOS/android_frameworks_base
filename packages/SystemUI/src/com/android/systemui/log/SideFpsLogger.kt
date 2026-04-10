@@ -34,7 +34,7 @@ private const val TAG = "SideFpsLogger"
  * ```
  */
 @SysUISingleton
-class SideFpsLogger @Inject constructor(@BouncerLog private val buffer: LogBuffer) {
+class SideFpsLogger @Inject constructor(@param:BouncerLog private val buffer: LogBuffer) {
     fun sfpsProgressBarStateChanged(
         visible: Boolean,
         location: Point,

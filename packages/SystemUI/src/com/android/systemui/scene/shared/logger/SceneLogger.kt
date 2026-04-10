@@ -43,9 +43,9 @@ import kotlinx.coroutines.withContext
 class SceneLogger
 @Inject
 constructor(
-    @SceneFrameworkLog private val logBuffer: LogBuffer,
+    @param:SceneFrameworkLog private val logBuffer: LogBuffer,
     private val uiEventLogger: UiEventLogger,
-    @Background private val backgroundContext: CoroutineContext,
+    @param:Background private val backgroundContext: CoroutineContext,
 ) : ExclusiveActivatable() {
 
     private val queue = Channel<() -> Unit>(Channel.UNLIMITED)

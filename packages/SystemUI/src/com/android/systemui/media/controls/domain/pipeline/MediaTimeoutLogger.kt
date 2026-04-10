@@ -29,7 +29,7 @@ private const val TAG = "MediaTimeout"
 @SysUISingleton
 class MediaTimeoutLogger
 @Inject
-constructor(@MediaTimeoutListenerLog private val buffer: LogBuffer) {
+constructor(@param:MediaTimeoutListenerLog private val buffer: LogBuffer) {
     fun logReuseListener(key: String) =
         buffer.log(TAG, LogLevel.DEBUG, { str1 = key }, { "reuse listener: $str1" })
 

@@ -77,9 +77,9 @@ import kotlinx.coroutines.flow.filterNotNull
 class LockIconElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
-    @Application private val applicationScope: CoroutineScope,
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @param:ShadeDisplayAware private val context: Context,
+    @param:Application private val applicationScope: CoroutineScope,
+    @param:Main private val mainDispatcher: CoroutineDispatcher,
     private val windowManager: WindowManager,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val featureFlags: FeatureFlagsClassic,
@@ -89,7 +89,7 @@ constructor(
     private val falsingManager: Lazy<FalsingManager>,
     private val vibratorHelper: Lazy<VibratorHelper>,
     private val msdlPlayer: Lazy<MSDLPlayer>,
-    @LongPressTouchLog private val logBuffer: LogBuffer,
+    @param:LongPressTouchLog private val logBuffer: LogBuffer,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(LockIconElement()) }
 

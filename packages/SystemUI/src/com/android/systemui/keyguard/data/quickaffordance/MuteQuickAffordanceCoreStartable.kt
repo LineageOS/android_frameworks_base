@@ -44,8 +44,8 @@ class MuteQuickAffordanceCoreStartable @Inject constructor(
     private val ringerModeTracker: RingerModeTracker,
     private val userFileManager: UserFileManager,
     private val keyguardQuickAffordanceRepository: KeyguardQuickAffordanceRepository,
-    @Application private val coroutineScope: CoroutineScope,
-    @Background private val backgroundDispatcher: CoroutineDispatcher,
+    @param:Application private val coroutineScope: CoroutineScope,
+    @param:Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : CoreStartable {
 
     private val observer = Observer(this::updateLastNonSilentRingerMode)

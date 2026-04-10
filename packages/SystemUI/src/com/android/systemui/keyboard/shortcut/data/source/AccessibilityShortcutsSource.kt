@@ -36,7 +36,7 @@ import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
 import com.android.systemui.res.R
 import javax.inject.Inject
 
-class AccessibilityShortcutsSource @Inject constructor(@Main private val resources: Resources) :
+class AccessibilityShortcutsSource @Inject constructor(@param:Main private val resources: Resources) :
     KeyboardShortcutGroupsSource {
     override suspend fun shortcutGroups(deviceId: Int): List<KeyboardShortcutGroup> =
         listOf(

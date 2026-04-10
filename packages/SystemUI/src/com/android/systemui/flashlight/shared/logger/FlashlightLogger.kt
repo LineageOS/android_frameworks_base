@@ -24,7 +24,7 @@ import com.android.systemui.log.core.LogLevel.WTF
 import com.android.systemui.log.dagger.FlashlightLog
 import javax.inject.Inject
 
-class FlashlightLogger @Inject constructor(@FlashlightLog private val buffer: LogBuffer) {
+class FlashlightLogger @Inject constructor(@param:FlashlightLog private val buffer: LogBuffer) {
 
     fun logStateChanged(state: FlashlightModel) {
         buffer.log(TAG, DEBUG, { str1 = state.toString() }, { "Flashlight state=$str1" })

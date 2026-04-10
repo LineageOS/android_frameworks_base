@@ -36,7 +36,7 @@ import javax.inject.Inject
 private const val TAG = "SimLog"
 
 /** Helper class for logging for SIM events */
-class SimLogger @Inject constructor(@SimLog private val logBuffer: LogBuffer) {
+class SimLogger @Inject constructor(@param:SimLog private val logBuffer: LogBuffer) {
     fun d(@CompileTimeConstant msg: String) = log(msg, DEBUG)
 
     fun e(@CompileTimeConstant msg: String) = log(msg, ERROR)

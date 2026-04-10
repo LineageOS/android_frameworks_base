@@ -26,7 +26,7 @@ import javax.inject.Inject
 
 class NotificationRowBinderLogger
 @Inject
-constructor(@NotifInflationLog private val buffer: LogBuffer) {
+constructor(@param:NotifInflationLog private val buffer: LogBuffer) {
     fun logCreatingRow(entry: NotificationEntry, params: Params) {
         buffer.log(
             TAG,

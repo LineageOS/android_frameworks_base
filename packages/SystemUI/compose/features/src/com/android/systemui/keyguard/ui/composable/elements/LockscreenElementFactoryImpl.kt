@@ -39,8 +39,8 @@ import dagger.assisted.AssistedInject
 class LockscreenElementFactoryImpl
 @AssistedInject
 constructor(
-    @Assisted private val elements: Map<Key, BaseLockscreenElement>,
-    @KeyguardBlueprintLog private val blueprintLog: LogBuffer,
+    @param:Assisted private val elements: Map<Key, BaseLockscreenElement>,
+    @param:KeyguardBlueprintLog private val blueprintLog: LogBuffer,
 ) : LockscreenElementFactory {
     private val logger = Logger(blueprintLog, LockscreenElementFactoryImpl::class.simpleName!!)
 

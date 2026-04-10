@@ -100,7 +100,7 @@ import org.xmlpull.v1.XmlPullParserException
 class ShortcutElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val viewModel: KeyguardQuickAffordancesCombinedViewModel,
     private val indicationController: KeyguardIndicationController,
     private val falsingManager: FalsingManager,

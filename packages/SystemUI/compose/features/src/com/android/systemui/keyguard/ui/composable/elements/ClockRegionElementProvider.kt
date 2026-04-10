@@ -54,7 +54,7 @@ import javax.inject.Inject
 class ClockRegionElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val keyguardClockViewModel: KeyguardClockViewModel,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy {

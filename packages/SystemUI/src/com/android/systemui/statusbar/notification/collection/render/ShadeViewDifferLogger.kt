@@ -23,7 +23,7 @@ import java.lang.RuntimeException
 import javax.inject.Inject
 
 class ShadeViewDifferLogger @Inject constructor(
-    @NotificationLog private val buffer: LogBuffer
+    @param:NotificationLog private val buffer: LogBuffer
 ) {
     fun logDetachingChild(
         key: String,

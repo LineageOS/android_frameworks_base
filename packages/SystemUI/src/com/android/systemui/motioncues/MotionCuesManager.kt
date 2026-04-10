@@ -46,7 +46,7 @@ class MotionCuesManager @Inject constructor(
     private val commandQueue: CommandQueue,
     val motionCuesUi: MotionCuesUi,
     private val userTracker: UserTracker,
-    @Main private val mainExecutor: Executor
+    @param:Main private val mainExecutor: Executor
 ) : CoreStartable, CommandQueue.Callbacks, UserTracker.Callback {
     companion object {
         private const val TAG = "MotionCuesManager"

@@ -33,7 +33,7 @@ import javax.inject.Inject
 
 class NotificationRowContentBinderLogger
 @Inject
-constructor(@NotifInflationLog private val buffer: LogBuffer) {
+constructor(@param:NotifInflationLog private val buffer: LogBuffer) {
     fun logNotBindingRowWasRemoved(entry: String) {
         buffer.log(TAG, LogLevel.INFO, { str1 = entry }, { "not inflating $str1: row was removed" })
     }

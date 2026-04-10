@@ -29,7 +29,7 @@ import javax.inject.Inject
 class MediaMuteAwaitConnectionManagerFactory @Inject constructor(
     private val context: Context,
     private val logger: MediaMuteAwaitLogger,
-    @Main private val mainExecutor: Executor
+    @param:Main private val mainExecutor: Executor
 ) {
     private val deviceIconUtil = DeviceIconUtil(context)
 

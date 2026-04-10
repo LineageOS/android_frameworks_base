@@ -25,7 +25,7 @@ import javax.inject.Inject
 private const val TAG = "SysUI_VolumeDialog"
 
 /** Logs events related to the Volume Panel. */
-class VolumeDialogLogger @Inject constructor(@VolumeLog private val logBuffer: LogBuffer) {
+class VolumeDialogLogger @Inject constructor(@param:VolumeLog private val logBuffer: LogBuffer) {
 
     fun onShow(reason: Int) {
         logBuffer.log(

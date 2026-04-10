@@ -49,7 +49,7 @@ import kotlinx.coroutines.DisposableHandle
 class SettingsMenuElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val viewModel: KeyguardSettingsMenuViewModel,
     private val touchHandlingViewModelFactory: KeyguardTouchHandlingViewModel.Factory,
     private val vibratorHelper: VibratorHelper,

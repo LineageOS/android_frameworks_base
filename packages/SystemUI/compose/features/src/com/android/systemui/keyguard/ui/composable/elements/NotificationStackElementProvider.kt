@@ -48,7 +48,7 @@ import kotlin.collections.List
 class NotificationStackElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val stackScrollView: Lazy<NotificationScrollView>,
     private val viewModelFactory: NotificationsPlaceholderViewModel.Factory,
     sharedNotificationContainer: SharedNotificationContainer,

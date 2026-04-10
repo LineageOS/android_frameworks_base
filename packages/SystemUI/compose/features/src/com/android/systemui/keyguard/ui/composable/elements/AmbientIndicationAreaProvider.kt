@@ -30,7 +30,7 @@ import javax.inject.Inject
 @SysUISingleton
 class AmbientIndicationAreaProvider
 @Inject
-constructor(@ShadeDisplayAware private val context: Context) : LockscreenElementProvider {
+constructor(@param:ShadeDisplayAware private val context: Context) : LockscreenElementProvider {
 
     override val elements: List<LockscreenElement> by lazy {
         listOf(AmbientIndicationAreaElement())

@@ -31,7 +31,7 @@ private const val GENERIC_TAG = "DeviceEntryIconLogger"
 @SysUISingleton
 class DeviceEntryIconLogger
 @Inject
-constructor(@DeviceEntryIconLog private val logBuffer: LogBuffer) {
+constructor(@param:DeviceEntryIconLog private val logBuffer: LogBuffer) {
     fun i(@CompileTimeConstant msg: String) = log(msg, INFO)
 
     fun d(@CompileTimeConstant msg: String) = log(msg, DEBUG)

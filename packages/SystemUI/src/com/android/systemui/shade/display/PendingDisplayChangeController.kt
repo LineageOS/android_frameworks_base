@@ -65,8 +65,8 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class PendingDisplayChangeController @Inject constructor(
-    @Background private val backgroundScope: CoroutineScope,
-    @Application private val mainScope: CoroutineScope,
+    @param:Background private val backgroundScope: CoroutineScope,
+    @param:Application private val mainScope: CoroutineScope,
     private val notificationShadeWindowController: Lazy<NotificationShadeWindowController>,
     private val powerInteractor: PowerInteractor
 ) : CoreStartable {

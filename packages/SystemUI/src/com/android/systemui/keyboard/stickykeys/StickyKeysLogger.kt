@@ -25,7 +25,7 @@ import javax.inject.Inject
 
 private const val TAG = "stickyKeys"
 
-class StickyKeysLogger @Inject constructor(@KeyboardLog private val buffer: LogBuffer) {
+class StickyKeysLogger @Inject constructor(@param:KeyboardLog private val buffer: LogBuffer) {
     fun logNewStickyKeysReceived(stickyKeys: Map<ModifierKey, Locked>) {
         buffer.log(
             TAG,

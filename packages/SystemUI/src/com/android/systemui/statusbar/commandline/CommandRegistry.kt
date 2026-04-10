@@ -42,7 +42,7 @@ import javax.inject.Inject
 @SysUISingleton
 class CommandRegistry @Inject constructor(
     val context: Context,
-    @Main val mainExecutor: Executor
+    @param:Main val mainExecutor: Executor
 ) {
     // To keep the command line parser hermetic, create a new one for every shell command
     private val commandMap = mutableMapOf<String, CommandWrapper>()

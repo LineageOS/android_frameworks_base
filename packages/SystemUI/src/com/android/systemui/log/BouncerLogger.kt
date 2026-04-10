@@ -34,7 +34,7 @@ private const val TAG = "BouncerLog"
  * ```
  */
 @SysUISingleton
-class BouncerLogger @Inject constructor(@BouncerLog private val buffer: LogBuffer) {
+class BouncerLogger @Inject constructor(@param:BouncerLog private val buffer: LogBuffer) {
     fun startBouncerMessageInteractor() {
         buffer.log(
             TAG,
