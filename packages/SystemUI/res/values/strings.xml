@@ -1714,13 +1714,13 @@
     <!-- Title shown when the dream list is empty [CHAR LIMIT=30] -->
     <string name="dream_switcher_select_dream_title">Select Dream</string>
     <!-- Instructional text to choose a screensaver [CHAR LIMIT=30] -->
-    <string name="dream_switcher_choose_screensaver">Choose a screensaver</string>
+    <string name="dream_switcher_choose_screensaver">Choose a screen saver</string>
     <!-- Button text to edit the settings for a specific screensaver. [CHAR LIMIT=30] -->
     <string name="dream_switcher_edit_button_text">Edit <xliff:g id="dream_name" example="Photos">%1$s</xliff:g></string>
     <!-- Button text to open the app associated with the selected screensaver. [CHAR LIMIT=30] -->
     <string name="dream_switcher_go_to_app_button_text">Go to <xliff:g id="app_name" example="Photos">%1$s</xliff:g></string>
     <!-- Content description for the button to open the screensaver settings to find more options. [CHAR LIMIT=50] -->
-    <string name="dream_switcher_more_screensavers">More screensavers</string>
+    <string name="dream_switcher_more_screensavers">More screen savers</string>
     <!-- Text for accessibility action to open the dream switcher dialog. [CHAR LIMIT=NONE] -->
     <string name="dreams_switcher_accessibility_action">Open dream selection menu</string>
 
