@@ -3120,8 +3120,8 @@ public final class PowerManagerService extends SystemService
                 wakeLockSummary &= ~WAKE_LOCK_PROXIMITY_SCREEN_OFF;
             }
         }
-        if (wakefulness != WAKEFULNESS_ASLEEP) {
-            // remove this wakelock if we're not already asleep
+        if (wakefulness != WAKEFULNESS_ASLEEP && wakefulness != WAKEFULNESS_DOZING) {
+            // remove this wakelock if we're awake or dreaming
             wakeLockSummary &= ~WAKE_LOCK_PARTIAL_SLEEP;
         }
 
@@ -3171,7 +3171,7 @@ public final class PowerManagerService extends SystemService
             case PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
                 return WAKE_LOCK_SCREEN_TIMEOUT_OVERRIDE;
             case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
-                return WAKE_LOCK_PARTIAL_SLEEP;
+                return WAKE_LOCK_PARTIAL_SLEEP | WAKE_LOCK_CPU;
         }
         return 0;
     }
