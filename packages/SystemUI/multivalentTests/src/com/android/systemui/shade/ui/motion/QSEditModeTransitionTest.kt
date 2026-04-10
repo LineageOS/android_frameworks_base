@@ -103,7 +103,6 @@ class QSEditModeTransitionTest : SysuiTestCase() {
 
     private val quickSettingsScene =
         QuickSettingsScene(
-            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,

@@ -87,7 +87,6 @@ class MediaInQuickSettingsTest : SysuiTestCase() {
         }
     private val scene =
         QuickSettingsScene(
-            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,
