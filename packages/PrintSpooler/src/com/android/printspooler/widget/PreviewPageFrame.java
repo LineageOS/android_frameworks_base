@@ -16,7 +16,6 @@
 
 package com.android.printspooler.widget;
 
-import static android.view.accessibility.Flags.triStateChecked;
 
 import android.content.Context;
 import android.util.AttributeSet;
@@ -46,10 +45,7 @@ public final class PreviewPageFrame extends LinearLayout {
         // to represent checked state. We can't send this event in
         // setSelected() because setSelected() is called when this widget
         // is not attached.
-        if (triStateChecked()) {
-            notifyViewAccessibilityStateChangedIfNeeded(
-                    AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
-        }
+        notifyViewAccessibilityStateChangedIfNeeded(AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
         return result;
     }
 
@@ -64,11 +60,9 @@ public final class PreviewPageFrame extends LinearLayout {
         super.onInitializeAccessibilityNodeInfo(info);
         info.setSelected(false);
         info.setCheckable(true);
-        if (triStateChecked()) {
-            info.setChecked(isSelected() ? AccessibilityNodeInfo.CHECKED_STATE_TRUE :
-                    AccessibilityNodeInfo.CHECKED_STATE_FALSE);
-        } else {
-            info.setChecked(isSelected());
-        }
+        info.setChecked(
+                isSelected()
+                        ? AccessibilityNodeInfo.CHECKED_STATE_TRUE
+                        : AccessibilityNodeInfo.CHECKED_STATE_FALSE);
     }
 }

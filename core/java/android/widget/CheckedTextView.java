@@ -16,7 +16,6 @@
 
 package android.widget;
 
-import static android.view.accessibility.Flags.triStateChecked;
 
 import android.annotation.DrawableRes;
 import android.annotation.NonNull;
@@ -143,12 +142,8 @@ public class CheckedTextView extends TextView implements Checkable {
         if (mChecked != checked) {
             mChecked = checked;
             refreshDrawableState();
-            if (triStateChecked()) {
-                notifyViewAccessibilityStateChangedIfNeeded(
-                        AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
-            }
             notifyViewAccessibilityStateChangedIfNeeded(
-                    AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED);
+                    AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
         }
     }
 
@@ -576,12 +571,8 @@ public class CheckedTextView extends TextView implements Checkable {
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
         info.setCheckable(true);
-        if (triStateChecked()) {
-            info.setChecked(mChecked ? AccessibilityNodeInfo.CHECKED_STATE_TRUE :
-                    AccessibilityNodeInfo.CHECKED_STATE_FALSE);
-        } else {
-            info.setChecked(mChecked);
-        }
+        info.setChecked(mChecked ? AccessibilityNodeInfo.CHECKED_STATE_TRUE :
+                AccessibilityNodeInfo.CHECKED_STATE_FALSE);
     }
 
     /** @hide */
