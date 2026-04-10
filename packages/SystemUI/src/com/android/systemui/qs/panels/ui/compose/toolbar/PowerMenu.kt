@@ -48,6 +48,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.compose.modifiers.sysUiResTagContainer
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.globalactions.ui.viewmodel.GlobalActionUiState
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.PowerMenuViewModel
@@ -82,7 +84,9 @@ fun PowerMenu(
             modifier =
                 modifier
                     .padding(top = PowerMenuConstants.MenuTopPadding)
-                    .width(PowerMenuConstants.MenuWidth),
+                    .width(PowerMenuConstants.MenuWidth)
+                    .sysUiResTagContainer()
+                    .sysuiResTag("large_screen_power_menu"),
             shape = RoundedCornerShape(PowerMenuConstants.MenuCornerRadius),
         ) {
             Column {
