@@ -64,6 +64,7 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.Preconditions;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayController;
@@ -85,6 +86,7 @@ import com.android.wm.shell.pip2.phone.transition.PipExpandHandler;
 import com.android.wm.shell.pip2.phone.transition.PipRemoveHandler;
 import com.android.wm.shell.pip2.phone.transition.PipTransitionUtils;
 import com.android.wm.shell.shared.TransitionUtil;
+import com.android.wm.shell.shared.pip.OptimizedPipAppIconOverlay;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -626,8 +628,11 @@ public class PipTransition extends PipTransitionController implements
         final Rect destinationBounds = pipChange.getEndAbsBounds();
         final SurfaceControl swipePipToHomeOverlay = mPipTransitionState.getSwipePipToHomeOverlay();
         if (swipePipToHomeOverlay != null) {
-            final int overlaySize = PipAppIconOverlay.getOverlaySize(
-                    mPipTransitionState.getSwipePipToHomeAppBounds(), destinationBounds);
+            final int overlaySize = Flags.optimizePipAppIconOverlay()
+                    ? OptimizedPipAppIconOverlay.getOverlaySize(
+                            mPipTransitionState.getSwipePipToHomeAppBounds(), destinationBounds)
+                    : PipAppIconOverlay.getOverlaySize(
+                            mPipTransitionState.getSwipePipToHomeAppBounds(), destinationBounds);
             // It is possible we reparent the PIP activity to a new PIP task (in multi-activity
             // apps), so we should also reparent the overlay to the final PIP task.
             startTransaction.reparent(swipePipToHomeOverlay, pipLeash)

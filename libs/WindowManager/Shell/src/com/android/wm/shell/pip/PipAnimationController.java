@@ -43,9 +43,11 @@ import android.window.TaskSnapshot;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.common.pip.PipUtils;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.animation.Interpolators;
+import com.android.wm.shell.shared.pip.OptimizedPipAppIconOverlay;
 import com.android.wm.shell.shared.pip.PipContentOverlay;
 import com.android.wm.shell.transition.Transitions;
 
@@ -433,9 +435,15 @@ public class PipAnimationController {
 
         void setAppIconContentOverlay(Context context, Rect appBounds, Rect destinationBounds,
                 ActivityInfo activityInfo, int appIconSizePx) {
-            reattachContentOverlay(
-                    new PipContentOverlay.PipAppIconOverlay(context, appBounds, destinationBounds,
-                            new IconProvider(context).getIcon(activityInfo), appIconSizePx));
+            if (Flags.optimizePipAppIconOverlay()) {
+                reattachContentOverlay(new OptimizedPipAppIconOverlay.PipAppIconBoundsOverlay(
+                        context, appBounds, destinationBounds,
+                        new IconProvider(context).getIcon(activityInfo), appIconSizePx));
+            } else {
+                reattachContentOverlay(new PipContentOverlay.PipAppIconOverlay(context, appBounds,
+                        destinationBounds, new IconProvider(context).getIcon(activityInfo),
+                        appIconSizePx));
+            }
         }
 
         private void reattachContentOverlay(PipContentOverlay overlay) {

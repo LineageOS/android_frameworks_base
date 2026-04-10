@@ -44,7 +44,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.wm.shell.Flags;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
-import com.android.wm.shell.pip2.phone.PipAppIconOverlay;
+import com.android.wm.shell.shared.pip.PipContentOverlay;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -74,7 +74,7 @@ public class PipEnterAnimatorTest {
     @Mock private SurfaceControl.Transaction mMockFinishTransaction;
     @Mock private Runnable mMockStartCallback;
     @Mock private Runnable mMockEndCallback;
-    @Mock private PipAppIconOverlay mMockPipAppIconOverlay;
+    @Mock private PipContentOverlay mMockPipAppIconOverlay;
     @Mock private SurfaceControl mMockAppIconOverlayLeash;
     @Mock private ActivityInfo mMockActivityInfo;
 
