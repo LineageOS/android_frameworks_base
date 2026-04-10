@@ -1896,16 +1896,6 @@ flag {
 }
 
 flag {
-    name: "synchronized_queue_cascade_notify"
-    namespace: "systemui"
-    description: "Cascade notify() in SynchornizedLinkedBlockingQueue to prevent waking up all threads unnecessarily"
-    bug: "470412661"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "sysui_teamfood"
     namespace: "systemui"
     description: "Enables all the sysui classic flags that are marked as being in teamfood"
