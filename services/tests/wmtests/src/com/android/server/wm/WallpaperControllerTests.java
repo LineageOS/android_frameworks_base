@@ -33,6 +33,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
+import static com.android.window.flags.Flags.FLAG_AOD_TRANSITION;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -53,6 +54,7 @@ import android.graphics.Rect;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.view.DisplayCutout;
 import android.view.DisplayInfo;
 import android.view.DisplayShape;
@@ -336,6 +338,32 @@ public class WallpaperControllerTests extends WindowTestsBase {
         wallpaperWindow2.mToken.asWallpaperToken().setShowWhenLocked(true);
         wallpaperWindow.mToken.asWallpaperToken().setShowWhenLocked(false);
         assertEquals(wallpaperWindow, wallpaperController.getTopVisibleWallpaper());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_AOD_TRANSITION)
+    public void testLauncherInAod_controlsNonShowWhenLockedWallpaper() {
+        spyOn(mWm.mPolicy);
+        doReturn(false).when(mWm.mPolicy).isKeyguardLocked();
+
+        spyOn(mDisplayContent);
+        doReturn(true).when(mDisplayContent).isAodShowing();
+
+        final WindowState lockWallpaper = createWallpaperWindow(mDisplayContent);
+        lockWallpaper.mToken.asWallpaperToken().setShowWhenLocked(true);
+        makeWallpaperWindowShown(lockWallpaper);
+
+        final WindowState homeWallpaper = createWallpaperWindow(mDisplayContent);
+        homeWallpaper.mToken.asWallpaperToken().setShowWhenLocked(false);
+        makeWallpaperWindowShown(homeWallpaper);
+
+        final WindowState launcherWindow = createWallpaperTargetWindow(mDisplayContent);
+        makeWindowVisible(launcherWindow);
+
+        final WallpaperController c = mDisplayContent.mWallpaperController;
+        c.adjustWallpaperWindows();
+        assertEquals(launcherWindow, c.getWallpaperTarget());
+        assertEquals(homeWallpaper.mToken, c.getTokenForTarget(launcherWindow));
     }
 
     /**
