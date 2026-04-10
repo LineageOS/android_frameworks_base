@@ -189,10 +189,8 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaSettingsButtonViewMo
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.verticalSquish
 import com.android.systemui.res.R
-import com.android.systemui.surfaceeffects.compose.simpleSimplexNoiseEffect
 import com.android.systemui.surfaceeffects.core.ripple.RippleAnimationConfig
 import com.android.systemui.surfaceeffects.core.ripple.RippleShader
-import com.android.systemui.surfaceeffects.core.turbulencenoise.TurbulenceNoiseAnimationConfig
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -443,18 +441,6 @@ private fun Card(
 
     val colorScheme = rememberAnimatedColorScheme(viewModel.colorScheme)
 
-    var isNoiseEnabled by remember { mutableStateOf(false) }
-    var previousState by remember { mutableStateOf(viewModel.playPauseAction?.state) }
-    LaunchedEffect(viewModel.playPauseAction?.state) {
-        if (Flags.mediaComposeSurfaceEffects()) {
-            val currentState = viewModel.playPauseAction?.state
-            isNoiseEnabled =
-                (previousState != MediaSessionState.Playing &&
-                    currentState == MediaSessionState.Playing)
-            previousState = currentState
-        }
-    }
-
     // Each time the presentation style changes, animate to the corresponding scene.
     LaunchedEffect(cardStyle) {
         stlState.setTargetScene(targetScene = cardStyle.toScene(), animationScope = this)
@@ -504,8 +490,6 @@ private fun Card(
             CardBackground(
                 image = viewModel.background,
                 colorScheme = colorScheme,
-                isNoiseEnabled = isNoiseEnabled,
-                onNoiseAnimationEnd = { isNoiseEnabled = false },
                 modifier =
                     Modifier.matchParentSize()
                         .sysuiResTag(MediaRes.BACKGROUND)
@@ -1031,71 +1015,40 @@ private fun ContentScope.CompactCardForeground(
 private fun CardBackground(
     image: Icon?,
     colorScheme: AnimatedColorScheme,
-    isNoiseEnabled: Boolean,
-    onNoiseAnimationEnd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val baseConfig = remember {
-        TurbulenceNoiseAnimationConfig(
-            gridCount = 2.14f,
-            luminosityMultiplier = 0.1f,
-            noiseMoveSpeedX = 0.42f,
-            screenColor = Color.Transparent.toArgb(),
-            maxDuration = 7500f,
-            fadeInDuration = 1350f,
-            fadeOutDuration = 1350f,
-            lumaMatteBlendFactor = 0.26f,
-            lumaMatteOverallBrightness = 0.09f,
-        )
-    }
+    Crossfade(targetState = image, modifier = modifier) { imageOrNull ->
+        val backgroundImage =
+            remember(imageOrNull) { imageOrNull?.let { (it as Icon.Loaded).asImageBitmap() } }
+        if (backgroundImage != null) {
+            // Loaded art.
+            val gradientBaseColor = colorScheme.background
+            Image(
+                bitmap = backgroundImage,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier.fillMaxSize().drawWithContent {
+                        // Draw the content (loaded art).
+                        drawContent()
 
-    Box(modifier) {
-        Crossfade(targetState = image, modifier = Modifier.fillMaxSize()) { imageOrNull ->
-            val backgroundImage =
-                remember(imageOrNull) { imageOrNull?.let { (it as Icon.Loaded).asImageBitmap() } }
-            if (backgroundImage != null) {
-                // Loaded art.
-                val gradientBaseColor = colorScheme.background
-                Image(
-                    bitmap = backgroundImage,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier.fillMaxSize().drawWithContent {
-                            // Draw the content (loaded art).
-                            drawContent()
-
-                            if (image != null) {
-                                // Then draw the overlay.
-                                drawRect(
-                                    brush =
-                                        Brush.radialGradient(
-                                            0f to gradientBaseColor.copy(alpha = 0.65f),
-                                            1f to gradientBaseColor.copy(alpha = 0.75f),
-                                            center = size.center,
-                                            radius = max(size.width, size.height) / 2,
-                                        )
-                                )
-                            }
-                        },
-                )
-            } else {
-                // Placeholder.
-                Box(Modifier.background(colorScheme.background).fillMaxSize())
-            }
-        }
-
-        if (Flags.mediaComposeSurfaceEffects()) {
-            val turbulenceConfig = baseConfig.copy(color = colorScheme.primary.toArgb())
-            // Turbulence noise overlay
-            Box(
-                Modifier.fillMaxSize()
-                    .simpleSimplexNoiseEffect(
-                        shaderConfig = turbulenceConfig,
-                        isEnabled = isNoiseEnabled,
-                        onAnimationFinished = onNoiseAnimationEnd,
-                    )
+                        if (image != null) {
+                            // Then draw the overlay.
+                            drawRect(
+                                brush =
+                                    Brush.radialGradient(
+                                        0f to gradientBaseColor.copy(alpha = 0.65f),
+                                        1f to gradientBaseColor.copy(alpha = 0.75f),
+                                        center = size.center,
+                                        radius = max(size.width, size.height) / 2,
+                                    )
+                            )
+                        }
+                    },
             )
+        } else {
+            // Placeholder.
+            Box(Modifier.background(colorScheme.background).fillMaxSize())
         }
     }
 }
