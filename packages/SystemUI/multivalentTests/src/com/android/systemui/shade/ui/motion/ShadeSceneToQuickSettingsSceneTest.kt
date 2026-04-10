@@ -65,8 +65,8 @@ import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificati
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlin.time.Duration.Companion.seconds
-import org.junit.Ignore
 import org.junit.Rule
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.motion.compose.ComposeFeatureCaptures.positionInRoot
@@ -104,6 +104,7 @@ class ShadeSceneToQuickSettingsSceneTest : SysuiTestCase() {
 
     private val shadeScene =
         ShadeScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
             contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,
@@ -116,6 +117,7 @@ class ShadeSceneToQuickSettingsSceneTest : SysuiTestCase() {
 
     private val quickSettingsScene =
         QuickSettingsScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,

@@ -100,6 +100,7 @@ class ShadeSceneTest : SysuiTestCase() {
 
                 val scene =
                     ShadeScene(
+                        shadeSession = shadeSession,
                         notificationStackScrollView = { notificationScrollView },
                         actionsViewModelFactory = shadeUserActionsViewModelFactory,
                         contentViewModelFactory = shadeSceneContentViewModelFactory,
@@ -154,6 +155,7 @@ class ShadeSceneTest : SysuiTestCase() {
 
             val scene =
                 ShadeScene(
+                    shadeSession = shadeSession,
                     notificationStackScrollView = { notificationScrollView },
                     actionsViewModelFactory = shadeUserActionsViewModelFactory,
                     contentViewModelFactory = shadeSceneContentViewModelFactory,

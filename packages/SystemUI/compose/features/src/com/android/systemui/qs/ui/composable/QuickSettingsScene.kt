@@ -94,6 +94,7 @@ import com.android.systemui.qs.ui.composable.QuickSettingsScene.Companion.Intern
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsSceneContentViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsUserActionsViewModel
 import com.android.systemui.res.R
+import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
@@ -113,6 +114,7 @@ import kotlinx.coroutines.flow.Flow
 class QuickSettingsScene
 @Inject
 constructor(
+    private val shadeSession: SaveableSession,
     private val notificationStackScrollView: Lazy<NotificationScrollView>,
     private val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
     private val actionsViewModelFactory: QuickSettingsUserActionsViewModel.Factory,
@@ -180,6 +182,7 @@ constructor(
                 modifier
                     .graphicsLayer { alpha = contentAlpha }
                     .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
+            shadeSession = shadeSession,
             jankMonitor = jankMonitor,
         )
     }
@@ -210,6 +213,7 @@ private fun ContentScope.QuickSettingsScene(
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     modifier: Modifier = Modifier,
+    shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
 ) {
     val targetBlur by
@@ -318,6 +322,7 @@ private fun ContentScope.QuickSettingsScene(
             // TODO(b/436646848): remove ScrollingNotificationPanel from QuickSettings
             ScrollingNotificationPanel(
                 tag = "QSScene",
+                shadeSession = shadeSession,
                 stackScrollView = notificationStackScrollView,
                 viewModel = notificationsPlaceholderViewModel,
                 notificationRulesParentViewModel = notificationRulesParentViewModel,

@@ -54,7 +54,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -108,6 +107,8 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
+import com.android.systemui.scene.session.ui.composable.SaveableSession
+import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ui.ShadeColors
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
@@ -208,6 +209,7 @@ fun ContentScope.ConstrainedNotificationStack(
 @Composable
 fun ContentScope.ScrollingNotificationPanel(
     tag: String,
+    shadeSession: SaveableSession,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
@@ -223,9 +225,12 @@ fun ContentScope.ScrollingNotificationPanel(
     shouldDrawScrimBackground: Boolean = true,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
+    contentScrollState: ScrollState =
+        shadeSession.rememberSaveableSession(saver = ScrollState.Saver, key = "ScrollState") {
+            ScrollState(initial = 0)
+        },
     onEmptySpaceClick: (() -> Unit)? = null,
 ) {
-    val contentScrollState = remember(isAlwaysComposedContentVisible()) { ScrollState(initial = 0) }
     val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
@@ -245,6 +250,7 @@ fun ContentScope.ScrollingNotificationPanel(
     val composeViewRoot = LocalView.current
     NestedScrollingNotificationPanel(
         tag = "$tag.Scrolling",
+        shadeSession = shadeSession,
         stackScrollView = stackScrollView,
         viewModel = viewModel,
         notificationRulesParentViewModel = notificationRulesParentViewModel,
@@ -286,6 +292,7 @@ fun ContentScope.ScrollingNotificationPanel(
 @OptIn(ExperimentalLayoutApi::class)
 fun ContentScope.NestedScrollingNotificationPanel(
     tag: String,
+    shadeSession: SaveableSession,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
@@ -315,7 +322,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
      */
     val stackBoundsOnScreen = remember { mutableStateOf(Rect.Zero) }
 
-    val nestedScrollDispatcher = remember { NestedScrollDispatcher() }
+    val nestedScrollDispatcher =
+        shadeSession.rememberSession(key = "NestedScrollDispatcher") { NestedScrollDispatcher() }
 
     // The top y bound of the IME.
     val imeTop = remember { mutableFloatStateOf(0f) }
@@ -326,7 +334,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     // components could pollute the shared state with incorrect values. The cleanest way to prevent
     // this is to remove these side effects when the content is not visible.
     if (isActivated && isAlwaysComposedContentVisible()) {
-        val coroutineScope = rememberCoroutineScope()
+        val coroutineScope = shadeSession.sessionCoroutineScope(key = "NotificationScrollingStack")
 
         val isRemoteInputActive by viewModel.isRemoteInputActive.collectAsStateWithLifecycle(false)
 
@@ -415,7 +423,11 @@ fun ContentScope.NestedScrollingNotificationPanel(
         viewModel.shadeScrimRounding.collectAsStateWithLifecycle(ShadeScrimRounding())
 
     val swipeToExpandNotificationScrollConnection =
-        remember(density, viewModel.isCurrentGestureExpandingNotification) {
+        shadeSession.rememberSession(
+            key = "SwipeToExpandNotificationScrollConnection",
+            density,
+            viewModel.isCurrentGestureExpandingNotification,
+        ) {
             PriorityNestedScrollConnection(
                 orientation = Orientation.Vertical,
                 // Enable preScroll for nested connection while expanding notification

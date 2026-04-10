@@ -108,6 +108,7 @@ import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickS
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.res.R
+import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -141,6 +142,7 @@ object Shade {
 class ShadeScene
 @Inject
 constructor(
+    private val shadeSession: SaveableSession,
     private val notificationStackScrollView: Lazy<NotificationScrollView>,
     private val actionsViewModelFactory: ShadeUserActionsViewModel.Factory,
     private val contentViewModelFactory: ShadeSceneContentViewModel.Factory,
@@ -198,6 +200,7 @@ constructor(
             notificationRulesParentViewModel = notificationRulesParentViewModel,
             jankMonitor = jankMonitor,
             modifier = modifier.blur { animatedBlurRadiusPxState },
+            shadeSession = shadeSession,
         )
     }
 
@@ -228,6 +231,7 @@ private fun ContentScope.ShadeScene(
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     jankMonitor: InteractionJankMonitor,
     modifier: Modifier = Modifier,
+    shadeSession: SaveableSession,
 ) {
     val onEmptySpaceClick by
         remember(viewModel) {
@@ -249,6 +253,7 @@ private fun ContentScope.ShadeScene(
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
             notificationRulesParentViewModel = notificationRulesParentViewModel,
             modifier = modifier,
+            shadeSession = shadeSession,
             jankMonitor = jankMonitor,
             onEmptySpaceClick = onEmptySpaceClick,
         )
@@ -263,6 +268,7 @@ private fun ContentScope.ShadeScene(
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
             notificationRulesParentViewModel = notificationRulesParentViewModel,
             modifier = modifier,
+            shadeSession = shadeSession,
             jankMonitor = jankMonitor,
             onEmptySpaceClick = onEmptySpaceClick,
         )
@@ -279,6 +285,7 @@ private fun ContentScope.SingleShade(
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     jankMonitor: InteractionJankMonitor,
     modifier: Modifier = Modifier,
+    shadeSession: SaveableSession,
     onEmptySpaceClick: (() -> Unit)?,
 ) {
 
@@ -308,7 +315,13 @@ private fun ContentScope.SingleShade(
         dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
 
     Box(modifier = modifier) {
-        val scrollState = remember(isAlwaysComposedContentVisible()) { ScrollState(initial = 0) }
+        val scrollState =
+            shadeSession.rememberSaveableSession(
+                saver = ScrollState.Saver,
+                key = "NestedScrollState",
+            ) {
+                ScrollState(initial = 0)
+            }
         val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
         val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
@@ -336,6 +349,7 @@ private fun ContentScope.SingleShade(
                         onEmptySpaceClick?.invoke()
                     }
                 },
+            shadeSession = shadeSession,
             viewModel = notificationsPlaceholderViewModel,
             contentScrollState = scrollState,
             scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
@@ -459,6 +473,7 @@ private fun ContentScope.SingleShade(
             scrollableScrim = { onContentHeightChanged, isScrimAtRest ->
                 NestedScrollingNotificationPanel(
                     tag = "$tag.Single",
+                    shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
                     notificationRulesParentViewModel = notificationRulesParentViewModel,
@@ -538,6 +553,7 @@ private fun ContentScope.SplitShade(
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     modifier: Modifier = Modifier,
+    shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
     onEmptySpaceClick: (() -> Unit)?,
 ) {
@@ -711,6 +727,7 @@ private fun ContentScope.SplitShade(
                 }
                 ScrollingNotificationPanel(
                     tag = "$tag.Split",
+                    shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
                     notificationRulesParentViewModel = notificationRulesParentViewModel,

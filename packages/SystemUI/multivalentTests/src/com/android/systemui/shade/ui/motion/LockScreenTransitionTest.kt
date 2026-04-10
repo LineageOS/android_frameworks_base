@@ -87,8 +87,8 @@ import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -169,6 +169,7 @@ class LockScreenTransitionTest : SysuiTestCase() {
         )
     private val quickSettingScene =
         QuickSettingsScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,
@@ -181,6 +182,7 @@ class LockScreenTransitionTest : SysuiTestCase() {
 
     private val shadeScene =
         ShadeScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
             contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,

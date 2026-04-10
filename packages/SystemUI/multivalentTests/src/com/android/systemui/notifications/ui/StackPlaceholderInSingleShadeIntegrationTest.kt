@@ -20,6 +20,7 @@ import android.content.res.mainResources
 import android.platform.test.annotations.MotionTest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.onRoot
@@ -54,6 +55,9 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.session.shared.SessionStorage
+import com.android.systemui.scene.session.ui.composable.SaveableSession
+import com.android.systemui.scene.session.ui.composable.Session
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.GoneScene
@@ -294,7 +298,19 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
 
     @Composable
     private fun createShadeScene(): ShadeScene {
+        val shadeSession =
+            object : SaveableSession, Session by Session(SessionStorage()) {
+                @Composable
+                override fun <T : Any> rememberSaveableSession(
+                    vararg inputs: Any?,
+                    saver: Saver<T, out Any>,
+                    key: String?,
+                    init: () -> T,
+                ): T = rememberSession(key, inputs = inputs, init = init)
+            }
+
         return ShadeScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
             contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,

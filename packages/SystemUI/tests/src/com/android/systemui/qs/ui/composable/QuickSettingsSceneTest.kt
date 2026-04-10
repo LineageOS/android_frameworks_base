@@ -88,6 +88,7 @@ class QuickSettingsSceneTest : SysuiTestCase() {
 
             val scene =
                 QuickSettingsScene(
+                    shadeSession = shadeSession,
                     notificationStackScrollView = { notificationScrollView },
                     notificationsPlaceholderViewModelFactory =
                         notificationsPlaceholderViewModelFactory,

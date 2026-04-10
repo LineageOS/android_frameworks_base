@@ -127,6 +127,7 @@ class GoneSceneToQuickQuickSettingsSceneTest : SysuiTestCase() {
 
     private val shadeScene =
         ShadeScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
             contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,
