@@ -70,6 +70,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
+import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.os.UserHandle;
@@ -492,7 +493,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             mWindowManagerInternal.setCanStealTopFocusForDisplay(
                     mVirtualDisplayId, /* canStealTopFocus= */ false);
 
-            mPowerSync = new ComputerControlPowerSynchronizer(mPowerSyncCallback);
+            PowerManager powerManager = context.getSystemService(PowerManager.class);
+            PowerManager.WakeLock wakeLock = powerManager.newWakeLock(
+                    PowerManager.FULL_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE
+                            | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                    TAG + ":powerSynchronizer", mVirtualDisplayId);
+            mPowerSync = new ComputerControlPowerSynchronizer(wakeLock, mPowerSyncCallback);
 
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
