@@ -87,6 +87,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.Size;
 import android.view.Gravity;
+import android.window.TransitionRequestInfo;
 
 import androidx.test.filters.SmallTest;
 
@@ -2986,4 +2987,75 @@ public class DesktopModeLaunchParamsModifierTests extends
 
         assertEquals(expectedBounds, mResult.mBounds);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_STEPPED_CASCADING)
+    public void testUpdateInitialBounds_transitionRequestMade_cascades() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final Rect optionsBounds = new Rect(0, 0, 100, 100);
+        final Task task = createStandardTask();
+
+        final Transition transition = mock(Transition.class);
+        final TransitionRequestInfo requestInfo = mock(TransitionRequestInfo.class);
+        final TransitionController.Logger logger = new TransitionController.Logger();
+        final int syncId = 123;
+        when(transition.getSyncId()).thenReturn(syncId);
+        when(requestInfo.getDebugId()).thenReturn(syncId);
+        logger.mRequest = requestInfo;
+        try {
+            final java.lang.reflect.Field field = Transition.class.getDeclaredField("mLogger");
+            field.setAccessible(true);
+            field.set(transition, logger);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+
+        spyOn(task.mTransitionController);
+        doReturn(transition).when(task.mTransitionController).getCollectingTransition();
+
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchBounds(optionsBounds);
+        options.setFlexibleLaunchSize(true);
+
+        DesktopModeBoundsCalculator.updateInitialBounds(task, null, null, options, mDisplayContent,
+                mResult, s -> {});
+
+        // If it cascades, it shouldn't be equal to optionsBounds (which is at 0,0)
+        // because cascading will offset it.
+        assertNotEquals(optionsBounds, mResult.mBounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_STEPPED_CASCADING)
+    public void testCascadeWindowStepped_skipNoDisplayActivities() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final Rect stableBounds = new Rect(0, 0, 1000, 1000);
+        final Rect desiredBounds = new Rect(0, 0, 500, 500);
+
+        // Create a root task to hold our freeform tasks
+        final Task rootTask = createStandardTask();
+        rootTask.setWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        // Create the task we are calculating bounds for
+        final Task task = createChildTask(rootTask, WINDOWING_MODE_FREEFORM);
+
+        // Create another task that should be skipped because it's NoDisplay
+        final Task leafTask = createChildTask(rootTask, WINDOWING_MODE_FREEFORM);
+        leafTask.setVisibleRequested(true);
+
+        final ActivityRecord activity = leafTask.getTopMostActivity();
+        spyOn(activity);
+        doReturn(true).when(activity).isVisibleRequested();
+        doReturn(true).when(activity).isNoDisplay();
+
+        final Rect resultBounds = new Rect(desiredBounds);
+        DesktopModeBoundsCalculator.cascadeWindowStepped(task, resultBounds, stableBounds);
+
+        // Since the only other task has an activity with isNoDisplay=true, it should be skipped,
+        // and the bounds should not change.
+        assertEquals(desiredBounds, resultBounds);
+    }
 }
+
