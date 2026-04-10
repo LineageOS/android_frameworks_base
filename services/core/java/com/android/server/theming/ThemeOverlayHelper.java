@@ -26,7 +26,6 @@ import android.content.om.OverlayManagerTransaction;
 import android.content.res.Resources;
 import android.os.Trace;
 import android.os.UserHandle;
-import android.util.Pair;
 import android.util.Slog;
 
 import com.android.internal.R;
@@ -39,6 +38,7 @@ import com.android.systemui.monet.DynamicColors;
 import com.google.ux.material.libmonet.dynamiccolor.DynamicColor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 
@@ -337,17 +337,17 @@ public class ThemeOverlayHelper {
     }
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
-            List<Pair<String, DynamicColor>> colors, ColorScheme lightColorScheme,
+            Map<String, DynamicColor> colors, ColorScheme lightColorScheme,
             ColorScheme darkColorScheme) {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: assignColorsToOverlay");
         try {
-            for (Pair<String, DynamicColor> p : colors) {
-                String prefix = "android:color/system_" + p.first;
+            colors.forEach((name, color) -> {
+                String prefix = "android:color/system_" + name;
                 overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
-                        p.second.getArgb(lightColorScheme.getMaterialScheme()), null);
+                        color.getArgb(lightColorScheme.getMaterialScheme()), null);
                 overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                        p.second.getArgb(darkColorScheme.getMaterialScheme()), null);
-            }
+                        color.getArgb(darkColorScheme.getMaterialScheme()), null);
+            });
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }

@@ -706,14 +706,14 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     }
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
-            List<Pair<String, DynamicColor>> colors) {
-        colors.forEach(p -> {
-            String prefix = "android:color/system_" + p.first;
+            Map<String, DynamicColor> colors) {
+        colors.forEach((name, color) -> {
+            String prefix = "android:color/system_" + name;
 
             overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
-                    p.second.getArgb(mLightColorScheme.getMaterialScheme()), null);
+                    color.getArgb(mLightColorScheme.getMaterialScheme()), null);
             overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                    p.second.getArgb(mDarkColorScheme.getMaterialScheme()), null);
+                    color.getArgb(mDarkColorScheme.getMaterialScheme()), null);
         });
     }
 
