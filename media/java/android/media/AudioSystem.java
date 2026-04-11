@@ -2152,9 +2152,14 @@ public class AudioSystem
 
     @Hide public static final int FORCE_BT_BLE = 16;
 
-    @Hide public static final int NUM_FORCE_CONFIG = 17;
+    // TODO(b/517633395): Add ASHA force configuration to stable HAL definitions
+    // (AudioPolicyForceUse.aidl and audio_policy_engine_configuration.xsd)
+    @Hide public static final int FORCE_BT_ASHA = 17;
+
+    @Hide public static final int NUM_FORCE_CONFIG = 18;
 
     @Hide public static final int FORCE_DEFAULT = FORCE_NONE;
+
 
     @Hide
     @android.ravenwood.annotation.RavenwoodKeep
@@ -2177,6 +2182,7 @@ public class AudioSystem
             case FORCE_ENCODED_SURROUND_ALWAYS: return "FORCE_ENCODED_SURROUND_ALWAYS";
             case FORCE_ENCODED_SURROUND_MANUAL: return "FORCE_ENCODED_SURROUND_MANUAL";
             case FORCE_BT_BLE: return "FORCE_BT_BLE";
+            case FORCE_BT_ASHA: return "FORCE_BT_ASHA";
             default: return "unknown config (" + config + ")" ;
         }
     }
