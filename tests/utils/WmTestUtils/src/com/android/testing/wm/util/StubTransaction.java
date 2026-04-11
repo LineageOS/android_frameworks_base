@@ -361,4 +361,10 @@ public class StubTransaction extends SurfaceControl.Transaction {
             boolean enable) {
         return this;
     }
+
+    @Override
+    public SurfaceControl.Transaction setCompositionFilterFlag(SurfaceControl sc,
+            int compositionFilterFlag) {
+        return this;
+    }
 }
