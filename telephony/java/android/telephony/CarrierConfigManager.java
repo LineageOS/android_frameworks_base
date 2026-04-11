@@ -1287,6 +1287,26 @@ public class CarrierConfigManager {
             "carrier_metered_roaming_apn_types_strings";
 
     /**
+     * A string array indicating the network capabilities that are metered by the carrier.
+     *
+     * The default value is {@code {"PRIORITIZE_BANDWIDTH", "PRIORITIZE_LATENCY",
+     * "PRIORITIZE_UNIFIED_COMMUNICATIONS"}}.
+     * @hide
+     */
+    public static final String KEY_CARRIER_METERED_NETWORK_CAPABILITIES_STRINGS =
+            "carrier_metered_network_capabilities_strings";
+
+    /**
+     * A string array indicating the network capabilities that are roaming-metered by the carrier.
+     *
+     * The default value is {@code {"PRIORITIZE_BANDWIDTH", "PRIORITIZE_LATENCY",
+     * "PRIORITIZE_UNIFIED_COMMUNICATIONS"}}.
+     * @hide
+     */
+    public static final String KEY_CARRIER_METERED_ROAMING_NETWORK_CAPABILITIES_STRINGS =
+            "carrier_metered_roaming_network_capabilities_strings";
+
+    /**
      * CDMA carrier ERI (Enhanced Roaming Indicator) file name
      * @deprecated Legacy CDMA is unsupported.
      * @hide
@@ -11907,6 +11927,12 @@ public class CarrierConfigManager {
                 new String[]{"default", "mms", "dun", "supl", "enterprise"});
         sDefaults.putStringArray(KEY_CARRIER_METERED_ROAMING_APN_TYPES_STRINGS,
                 new String[]{"default", "mms", "dun", "supl", "enterprise"});
+        sDefaults.putStringArray(KEY_CARRIER_METERED_NETWORK_CAPABILITIES_STRINGS,
+                new String[]{"PRIORITIZE_BANDWIDTH", "PRIORITIZE_LATENCY",
+                        "PRIORITIZE_UNIFIED_COMMUNICATIONS"});
+        sDefaults.putStringArray(KEY_CARRIER_METERED_ROAMING_NETWORK_CAPABILITIES_STRINGS,
+                new String[]{"PRIORITIZE_BANDWIDTH", "PRIORITIZE_LATENCY",
+                        "PRIORITIZE_UNIFIED_COMMUNICATIONS"});
         sDefaults.putIntArray(KEY_ONLY_SINGLE_DC_ALLOWED_INT_ARRAY,
                 new int[] {TelephonyManager.NETWORK_TYPE_CDMA, TelephonyManager.NETWORK_TYPE_1xRTT,
                         TelephonyManager.NETWORK_TYPE_EVDO_0, TelephonyManager.NETWORK_TYPE_EVDO_A,
