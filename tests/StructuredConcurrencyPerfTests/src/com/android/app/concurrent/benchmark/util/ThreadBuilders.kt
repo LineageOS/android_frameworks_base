@@ -97,7 +97,7 @@ abstract class NoThreadBuilder<S : Any>(schedulerType: String) :
 
 private fun tracingContextIfDebug(): CoroutineContext {
     return if (DEBUG) {
-        createCoroutineTracingContext("bg", walkStackForDefaultNames = true)
+        createCoroutineTracingContext("bg")
     } else {
         EmptyCoroutineContext
     }
