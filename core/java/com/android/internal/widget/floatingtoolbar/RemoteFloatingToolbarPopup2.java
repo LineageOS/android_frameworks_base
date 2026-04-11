@@ -423,11 +423,6 @@ public final class RemoteFloatingToolbarPopup2
     @UiThread
     @Override
     public void onSessionOpened(@NonNull SelectionToolbarSession session) {
-        Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG, "onSessionOpened");
-        if (mSession == null) {
-            Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG, "Not waiting for a session to be opened.");
-            return;
-        }
         mSession = session;
         if (mPendingSessionCall != null) {
             mPendingSessionCall.run();
