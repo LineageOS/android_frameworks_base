@@ -128,4 +128,23 @@ class ListOfStringPolicyHandlerTest {
         verify(mockDelegate, never()).storePolicy<List<String>>(any(), any(), any(), any())
         verify(mockDelegate, never()).clearPolicy<List<String>>(any(), any(), any())
     }
+
+    @Test
+    fun setPolicyUnchecked_maxStringLength_shouldRejectLongerStrings() {
+        val metadataWithMaxStringLength = ListOfStringPolicy.metadata.copy(maxStringLength = 10)
+        val handler = createHandler(metadata = metadataWithMaxStringLength)
+
+        val exception =
+            assertFailsWith<IllegalArgumentException> {
+                handler.setPolicyUnchecked(
+                    anyCaller,
+                    anyScope,
+                    PolicyValueTransport.listOfStringField(listOf("a".repeat(11))),
+                )
+            }
+        assertThat(exception.message)
+            .contains(
+                "is longer than the maximum length 10 for policy ${ListOfStringPolicy.name}#elements"
+            )
+    }
 }

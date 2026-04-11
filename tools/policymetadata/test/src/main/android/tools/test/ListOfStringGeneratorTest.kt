@@ -70,6 +70,52 @@ class ListOfStringGeneratorTest {
     }
 
     @Test
+    fun test_maxLength_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                listOfStringTestPolicy(
+                        "test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LENGTH"
+                    )
+                    .apply {
+                        addAllowedScopes(PolicyMetadata.PolicyScope.POLICY_SCOPE_USER)
+                        affectedResource = PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE
+                        typeSpecificMetadataBuilder.listMetadataBuilder.apply {
+                            stringMetadataBuilder.maxLength = 10
+                            resolutionMechanismBuilder.union = true
+                        }
+                    }
+            )
+
+        javaFile.assertContainsPolicy(
+            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            staticImports =
+                listOf("test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LENGTH"),
+            code =
+                """
+                  policies.add(new ListPolicyMetadata<String>(
+                      /* id= */ STRING_LIST_POLICY_WITH_MAX_LENGTH,
+                      /* elementMetadata= */ new StringPolicyMetadata(
+                          /* id= */ new PolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LENGTH.getId() + "#elements"),
+                          /* allowedScopes= */ Set.of(
+                              1
+                          ),
+                          /* affectedResource= */ 1,
+                          /* requiredPermission= */ null,
+                          /* requiredCrossUserPermission= */ null,
+                          /* allowedDpcTypes= */ Set.of(),
+                          /* resolutionMechanism= */ null,
+                          /* emptyStringAllowed= */ false,
+                          /* unprintableCharactersAllowed= */ false,
+                          /* maxLength= */ 10
+                      ),
+                      /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
+                      /* emptyListAllowed= */ false
+                  ));
+                """,
+        )
+    }
+
+    @Test
     fun test_conflictResolutionUnion_outputMatches() {
         val javaFile =
             Generator.generate(

@@ -330,6 +330,29 @@ public final class PolicyIdentifier<T> {
                     new PolicyIdentifier<>(
                             "SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
 
+    /** Test policy verifying a string list policy with max length. */
+    @ListOfStringPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                1 // POLICY_SCOPE_USER
+                            },
+                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
+                            // requiredPermission and requiredCrossUserPermission
+                            // using the default
+                            // values.
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+            maxStringLength = 10,
+            resolutionMechanism = @ListResolutionMechanism(union = true))
+    public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_MAX_LENGTH =
+            new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_MAX_LENGTH");
+
     /** Test policy for Package */
     @PackagePolicyDefinition(
             base =

@@ -196,7 +196,7 @@ fun ListPolicyMetadata<String>.copy(
     allowedDpcTypes: Set<Int>? = null,
     emptyStringAllowed: Boolean? = null,
     unprintableCharactersAllowed: Boolean? = null,
-    maxLength: Int? = null,
+    maxStringLength: Int? = null,
     emptyListAllowed: Boolean? = null,
     resolutionMechanism: ResolutionMechanismMetadata<List<String>>? = null,
 ) =
@@ -216,7 +216,7 @@ fun ListPolicyMetadata<String>.copy(
                 ?: (this.elementMetadata as StringPolicyMetadata).isEmptyStringAllowed,
             /* unprintableCharactersAllowed= */ unprintableCharactersAllowed
                 ?: (this.elementMetadata as StringPolicyMetadata).isUnprintableCharactersAllowed,
-            /* maxLength= */ maxLength
+            /* maxLength= */ maxStringLength
                 ?: (this.elementMetadata as StringPolicyMetadata).maxLength,
         ),
         /* resolutionMechanism= */ resolutionMechanism ?: this.resolutionMechanism,

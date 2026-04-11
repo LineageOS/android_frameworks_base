@@ -51,4 +51,10 @@ public @interface ListOfStringPolicyDefinition {
 
     /** Indicates the conflict resolution mechanism used by this policy. */
     ListResolutionMechanism resolutionMechanism();
+
+    /**
+     * The maximum length allowed (inclusive) for each string in the list. If not set, no maximum
+     * length is enforced. The length is equal to the number of Unicode code units in the string.
+     */
+    int maxStringLength() default Integer.MAX_VALUE;
 }
