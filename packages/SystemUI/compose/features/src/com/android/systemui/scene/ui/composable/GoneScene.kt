@@ -24,7 +24,9 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.animateContentFloatAsState
+import com.android.systemui.Flags.startOnGoneSceneIfNoLockscreen
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.ui.composable.elements.NotificationStackElementProvider
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotificationPlaceholder
@@ -47,6 +49,7 @@ class GoneScene
 constructor(
     private val notificationStackScrollView: Lazy<NotificationScrollView>,
     private val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
+    private val notificationStackElementProvider: Lazy<NotificationStackElementProvider>,
     private val viewModelFactory: GoneUserActionsViewModel.Factory,
 ) : ExclusiveActivatable(), Scene {
     override val key = Scenes.Gone
@@ -63,6 +66,13 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        // Ensure that the NotificationStackElementProvider is instantiated - only after it
+        // initializes SharedNotificationContainerBinder can the SharedNotificationContainer be
+        // placed in the Notification Shade.
+        if (startOnGoneSceneIfNoLockscreen()) {
+            notificationStackElementProvider.get()
+        }
+
         animateContentFloatAsState(
             value = QuickSettings.SharedValues.SquishinessValues.GoneSceneStarting,
             key = QuickSettings.SharedValues.TilesSquishiness,

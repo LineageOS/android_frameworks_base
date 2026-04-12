@@ -39,12 +39,6 @@ interface ElementProviderModule {
 
     @Binds
     @IntoSet
-    fun notificationStackElementProvider(
-        impl: NotificationStackElementProvider
-    ): LockscreenElementProvider
-
-    @Binds
-    @IntoSet
     fun aodNotificationIconElementProvider(
         impl: AodNotificationIconsElementProvider
     ): LockscreenElementProvider

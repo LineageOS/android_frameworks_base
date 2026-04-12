@@ -16,13 +16,14 @@
 
 package com.android.systemui.scene
 
+import com.android.systemui.keyguard.ui.composable.elements.NotificationStackModule
 import com.android.systemui.scene.ui.composable.GoneScene
 import com.android.systemui.scene.ui.composable.Scene
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoSet
 
-@Module
+@Module(includes = [NotificationStackModule::class])
 interface GoneSceneModule {
 
     @Binds @IntoSet fun goneScene(scene: GoneScene): Scene
