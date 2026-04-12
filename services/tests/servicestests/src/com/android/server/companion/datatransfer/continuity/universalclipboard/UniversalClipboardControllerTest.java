@@ -21,6 +21,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,8 +75,22 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         mMockClipDataTransferManager);
     }
 
+
+    @Test
+    public void testSendClip_controllerDisabled() {
+        mUniversalClipboardController.disable();
+
+        String text = "text content";
+        ClipData clipData = ClipData.newPlainText("label", text);
+
+        mUniversalClipboardController.sendClip(clipData);
+        verify(mMockTaskContinuityMessenger, never())
+                .sendMessage(any(), any());
+    }
+
     @Test
     public void testSendClip_plainText() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         AssociationInfo associationInfo =
                 new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
@@ -123,6 +138,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testSendClip_htmlText() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         AssociationInfo associationInfo =
                 new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
@@ -171,6 +187,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testSendClip_multipleChunks() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         AssociationInfo associationInfo =
                 new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
@@ -223,6 +240,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testSendClip_unsupportedType_aborts() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         AssociationInfo associationInfo =
                 new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
@@ -244,6 +262,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testSendClip_multipleItems_sendFirst() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         AssociationInfo associationInfo =
                 new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
