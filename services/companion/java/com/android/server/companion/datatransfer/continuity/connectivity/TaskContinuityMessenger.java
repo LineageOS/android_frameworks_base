@@ -27,12 +27,14 @@ import android.content.pm.PackageManagerInternal;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+
 import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
@@ -50,6 +52,8 @@ public class TaskContinuityMessenger {
 
     private final int mUserId;
     private final Context mContext;
+
+    private final @CompanionDeviceManager.DataSyncTypes int mFlags;
 
     @GuardedBy("this")
     private final ArraySet<Listener> mListeners = new ArraySet<>(0);
@@ -71,9 +75,11 @@ public class TaskContinuityMessenger {
         void onMessageReceived(int associationId, @NonNull TaskContinuityMessage message);
     }
 
-    public TaskContinuityMessenger(int userId, @NonNull Context context) {
+    public TaskContinuityMessenger(
+            int userId, @NonNull Context context, @CompanionDeviceManager.DataSyncTypes int flags) {
         mUserId = userId;
         mContext = Objects.requireNonNull(context);
+        mFlags = flags;
     }
 
     public void addListener(@NonNull Listener listener) {
@@ -223,17 +229,14 @@ public class TaskContinuityMessenger {
         synchronized (this) {
             ArraySet<Integer> oldAssociationIds = new ArraySet<>(mConnectedAssociations.keySet());
             for (AssociationInfo associationInfo : associationInfos) {
-                boolean isTaskContinuityEnabled =
-                        (associationInfo.getSystemDataSyncFlags()
-                                        & CompanionDeviceManager.FLAG_TASK_CONTINUITY)
-                                != 0;
+                boolean isFeatureEnabled = (associationInfo.getSystemDataSyncFlags() & mFlags) != 0;
 
                 boolean isAssociationAvailableToUser =
                         LocalServices.getService(PackageManagerInternal.class)
                                         .getPackageUid(associationInfo.getPackageName(), 0, mUserId)
                                 >= 0;
 
-                if (isTaskContinuityEnabled && isAssociationAvailableToUser) {
+                if (isFeatureEnabled && isAssociationAvailableToUser) {
                     // Only notify listeners of a new association if it was not already connected.
                     if (!oldAssociationIds.remove(associationInfo.getId())) {
                         mConnectedAssociations.put(associationInfo.getId(), associationInfo);

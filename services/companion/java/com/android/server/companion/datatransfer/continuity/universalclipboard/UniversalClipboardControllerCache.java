@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import android.annotation.NonNull;
+import android.companion.CompanionDeviceManager;
 import android.content.Context;
 
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
@@ -43,7 +44,8 @@ public class UniversalClipboardControllerCache
         return new UniversalClipboardController(
                 mContext,
                 userId,
-                new TaskContinuityMessenger(userId, mContext),
+                new TaskContinuityMessenger(
+                        userId, mContext, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD),
                 mClipDataParser,
                 mClipDataTransferManager);
     }
