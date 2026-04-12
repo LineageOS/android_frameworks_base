@@ -24,6 +24,9 @@ import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.Button
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,6 +35,7 @@ import com.android.internal.logging.UiEventLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.ActivityStarter
@@ -323,6 +327,35 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                 }
                 job.cancel()
             }
+        }
+    }
+
+    @Test
+    fun testBindView_pairNewDevice_roleAsButton() {
+        kosmos.runTest {
+            val job =
+                testScope.launch {
+                    mBluetoothDetailsContentManager.bind(
+                        contentView = contentView,
+                        dialog = null,
+                        coroutineScope = this,
+                        detailsUIState = detailsUIState,
+                    )
+                    mBluetoothDetailsContentManager.start()
+                    fakeSystemClock.setElapsedRealtime(Long.MAX_VALUE)
+                    mBluetoothDetailsContentManager.onDeviceItemUpdated(
+                        listOf(deviceItem),
+                        showSeeAll = false,
+                        showPairNewDevice = true,
+                    )
+
+                    val pairNewButton =
+                        contentView.requireViewById<View>(R.id.pair_new_device_button)
+                    val nodeInfo = AccessibilityNodeInfoCompat.obtain()
+                    ViewCompat.onInitializeAccessibilityNodeInfo(pairNewButton!!, nodeInfo)
+                    assertThat(nodeInfo.className).isEqualTo(Button::class.java.name)
+                }
+            job.cancel()
         }
     }
 
