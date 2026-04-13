@@ -582,7 +582,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             // as the boot animation would end up with an incorrect size.
             if (DEBUG) {
                 Slog.d(TAG, "Postponing transition to state: "
-                        + mPendingDeviceState.getIdentifier() + " until boot is completed");
+                        + state.getIdentifier() + " until boot is completed");
             }
             mDeviceStateToBeAppliedAfterBoot = state;
             return;
@@ -602,8 +602,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // the transition is smooth. Plus, on some devices, only one internal displays can be
         // on at a time. We use LogicalDisplay.setIsInTransition to mark a display that needs to be
         // temporarily turned off.
-        resetLayoutLocked(mDeviceState.getIdentifier(),
-                state.getIdentifier(), /* transitionValue= */ true);
+        resetLayoutLocked(mDeviceState, state, /* transitionValue= */ true);
         mPendingDeviceState = state;
         mDeviceStateToBeAppliedAfterBoot = INVALID_DEVICE_STATE;
         final boolean wakeDevice = shouldDeviceBeWoken(mPendingDeviceState, mDeviceState,
@@ -819,8 +818,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     }
 
     private void transitionToPendingStateLocked() {
-        resetLayoutLocked(mDeviceState.getIdentifier(),
-                mPendingDeviceState.getIdentifier(), /* transitionValue= */ false);
+        resetLayoutLocked(mDeviceState, mPendingDeviceState, /* transitionValue= */ false);
         mDeviceState = mPendingDeviceState;
         mPendingDeviceState = INVALID_DEVICE_STATE;
         applyLayoutLocked();
@@ -1312,9 +1310,17 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * @param toState The state we are switching to.
      * @param transitionValue The value to mark the transition state: true == transitioning.
      */
-    private void resetLayoutLocked(int fromState, int toState, boolean transitionValue) {
-        final Layout fromLayout = mDeviceStateToLayoutMap.get(fromState);
-        final Layout toLayout = mDeviceStateToLayoutMap.get(toState);
+    private void resetLayoutLocked(DeviceState fromState, DeviceState toState,
+            boolean transitionValue) {
+        if (Flags.skipTransitionPhaseForDockedDeviceState() && (fromState.hasProperty(
+                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED) || toState.hasProperty(
+                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED))) {
+            // Skip the transition phase for docked state on desktop devices - it's not needed
+            // for external displays.
+            return;
+        }
+        final Layout fromLayout = mDeviceStateToLayoutMap.get(fromState.getIdentifier());
+        final Layout toLayout = mDeviceStateToLayoutMap.get(toState.getIdentifier());
 
         final int count = mLogicalDisplays.size();
         for (int i = 0; i < count; i++) {
