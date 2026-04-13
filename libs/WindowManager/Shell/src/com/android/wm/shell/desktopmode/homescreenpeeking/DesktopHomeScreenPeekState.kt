@@ -36,9 +36,20 @@ class DesktopHomeScreenPeekState {
         }
     }
 
+    /** The bounds of desktop tasks while they are peeked. */
+    private var _taskBoundsDuringPeek: MutableMap<Int, Rect> = mutableMapOf()
+
+    /** Sets bounds of desktop tasks while they are peeked, replacing all previous bounds. */
+    fun updateTaskBoundsDuringPeek(bounds: Map<Int, Rect>) {
+        _taskBoundsDuringPeek.apply {
+            clear()
+            putAll(bounds)
+        }
+    }
+
     /** Returns whether the given task is currently in a peeked state. */
     fun isTaskPeeked(taskId: Int): Boolean {
-        return isPeeking && _taskBoundsBeforePeek.containsKey(taskId)
+        return isPeeking && _taskBoundsDuringPeek.containsKey(taskId)
     }
 
     /**
@@ -58,10 +69,16 @@ class DesktopHomeScreenPeekState {
             }
     }
 
+    /** Returns the bounds of the task while it is peeked. */
+    fun getPeekedBoundsForTask(taskId: Int): Rect? {
+        return _taskBoundsDuringPeek[taskId]
+    }
+
     /** Resets the peek state back to default values. */
     fun clearPeekState() {
         isPeeking = false
         _taskBoundsBeforePeek.clear()
+        _taskBoundsDuringPeek.clear()
     }
 
     companion object {
