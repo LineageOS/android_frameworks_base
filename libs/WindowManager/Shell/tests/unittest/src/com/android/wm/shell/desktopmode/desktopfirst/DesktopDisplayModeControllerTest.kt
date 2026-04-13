@@ -43,7 +43,6 @@ import android.window.WindowContainerTransaction.Change
 import androidx.test.filters.SmallTest
 import com.android.server.display.feature.flags.Flags as DisplayFlags
 import com.android.testing.wm.util.MockToken
-import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -337,7 +336,6 @@ class DesktopDisplayModeControllerTest(
     @Test
     @EnableFlags(
         DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_USER_CHANGE_BUGFIX,
     )
     fun onUserChange_updatesWindowingMode() {
         val initRunnableCaptor = argumentCaptor<Runnable>()

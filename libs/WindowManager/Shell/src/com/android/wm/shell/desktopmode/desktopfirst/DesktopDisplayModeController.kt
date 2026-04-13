@@ -37,7 +37,6 @@ import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
-import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
@@ -135,25 +134,23 @@ class DesktopDisplayModeController(
 
     private fun onInit() {
         shellCommandHandler.addDumpCallback(this::dump, this)
-        if (Flags.enableDesktopFirstUserChangeBugfix()) {
-            shellController.addUserChangeListener(
-                object : UserChangeListener {
-                    override fun onUserChanged(newUserId: Int, userContext: Context) {
-                        val displayIds = rootTaskDisplayAreaOrganizer.displayIds.toSet()
-                        logV("onUserChanged newUserId=%d displays=%s", newUserId, displayIds)
-                        // Changing a user results in reconfiguring a display so we here ensure the
-                        // windowing mode.
-                        displayIds.forEach { displayId ->
-                            if (displayId == DEFAULT_DISPLAY) {
-                                updateDefaultDisplayWindowingMode()
-                            } else {
-                                updateExternalDisplayWindowingMode(displayId)
-                            }
+        shellController.addUserChangeListener(
+            object : UserChangeListener {
+                override fun onUserChanged(newUserId: Int, userContext: Context) {
+                    val displayIds = rootTaskDisplayAreaOrganizer.displayIds.toSet()
+                    logV("onUserChanged newUserId=%d displays=%s", newUserId, displayIds)
+                    // Changing a user results in reconfiguring a display so we here ensure the
+                    // windowing mode.
+                    displayIds.forEach { displayId ->
+                        if (displayId == DEFAULT_DISPLAY) {
+                            updateDefaultDisplayWindowingMode()
+                        } else {
+                            updateExternalDisplayWindowingMode(displayId)
                         }
                     }
                 }
-            )
-        }
+            }
+        )
     }
 
     fun updateExternalDisplayWindowingMode(displayId: Int) {
