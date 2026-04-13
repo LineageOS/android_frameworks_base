@@ -155,7 +155,7 @@ constructor(
                 if (isOccluded) {
                     true
                 } else if (isShadeWindowOnThisDisplay) {
-                    isSceneGone && !isShadeVisibleOnAnyDisplay
+                    isSceneGone
                 } else {
                     // When the shade is visible on another display,
                     // allow the home status bar on the current display.
