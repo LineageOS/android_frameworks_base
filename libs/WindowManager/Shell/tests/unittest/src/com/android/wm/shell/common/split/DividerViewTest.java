@@ -19,6 +19,7 @@ import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.CURSOR_HOVER_STATES_ENABLED;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,20 +27,26 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.provider.DeviceConfig;
+import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.InsetsState;
 import android.view.MotionEvent;
+import android.view.SurfaceControlViewHost;
+import android.view.View;
 import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
 
 import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -207,6 +214,25 @@ public class DividerViewTest extends ShellTestCase {
         verify(mSplitLayout, never()).snapToTarget(anyInt(), any(SnapTarget.class));
         // Verify dragging is finished.
         assertFalse(mDividerView.isMoving());
+    }
+
+    @Test
+    @UiThreadTest
+    public void testDividerBarGravity() {
+        View dividerBar = mDividerView.findViewById(R.id.divider_bar);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) dividerBar.getLayoutParams();
+
+        // Vertical split (left-right split)
+        when(mSplitLayout.isLeftRightSplit()).thenReturn(true);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(Gravity.TOP, lp.gravity);
+
+        // Horizontal split (top-bottom split)
+        when(mSplitLayout.isLeftRightSplit()).thenReturn(false);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(Gravity.CENTER, lp.gravity);
     }
 
     private static MotionEvent getMotionEvent(long eventTime, int action, float x, float y) {
