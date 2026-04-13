@@ -2,6 +2,7 @@ import os
 import sys
 import traceback
 import unittest
+from collections import OrderedDict
 
 from . import locate
 from . import parser
@@ -30,35 +31,31 @@ class TestParseAll(unittest.TestCase):
     def test_parseTypes(self):
         self.maxDiff = None
         result = parser.parse("test_data/Good-Android-bp")
-        self.assertEqual(result, {
-            "rule_a": [
-                {
-                    "module_type": "rule_a",
-                    "prop_string": "foo",
-                    "prop_bool": True,
-                    "prop_int": 1245,
-                    "prop_list": ["a", "b"],
-                    "prop_map": {
-                        "c": "bar",
-                        "d": False,
-                        "e": 3,
-                        "f": ["baz"],
-                        "g": {"h": "i"}
-                    },
-                    "prop_addition": "abracadabra"
-                },
-                {
-                    "module_type": "rule_a",
-                },
-            ],
-            "rule_b": [
-                {
-                    "module_type": "rule_b",
-                    "another_prop": False
-                },
-            ],
-        })
+        expected = [
+            OrderedDict([
+                ("module_type", "rule_a"),
+                ("prop_string", "foo"),
+                ("prop_bool", True),
+                ("prop_int", 1245),
+                ("prop_list", ["a", "b"]),
+                ("prop_map", OrderedDict([
+                    ("c", "bar"),
+                    ("d", False),
+                    ("e", 3),
+                    ("f", ["baz"]),
+                    ("g", OrderedDict([("h", "i")]))
+                ])),
+                ("prop_addition", "abracadabra")
+            ]),
+            OrderedDict([
+                ("module_type", "rule_a"),
+            ]),
+            OrderedDict([
+                ("module_type", "rule_b"),
+                ("another_prop", False)
+            ]),
+        ]
+        self.assertEqual(result, expected)
 
 if __name__ == "__main__":
     unittest.main()
-

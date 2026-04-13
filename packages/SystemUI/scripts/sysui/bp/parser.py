@@ -12,9 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import re
 import os
 from enum import Enum, auto
+import re
+from collections import OrderedDict
 
 class TokenKind(Enum):
     STRING = auto()
@@ -43,7 +44,7 @@ class UnresolvedVariable:
     def __repr__(self):
         return f"Variable({self.name})"
     def to_dict(self):
-        return {"@type": "variable_reference", "name": self.name}
+        return OrderedDict([("@type", "variable_reference"), ("name", self.name)])
 
 def tokenize(s):
     _TOKEN_SPECIFICATION = [
@@ -86,10 +87,10 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = list(tokens)
         self.pos = 0
-        self.variables = {}
+        self.variables = OrderedDict()
 
     def parse(self):
-        result = {}
+        result = []
         while self.pos < len(self.tokens):
             kind, value = self._peek()
             if kind == TokenKind.ID:
@@ -110,9 +111,9 @@ class Parser:
                     module_type = id_val
                     module_props = self._parse_map()
                     module_props['module_type'] = module_type
-                    if module_type not in result:
-                        result[module_type] = []
-                    result[module_type].append(module_props)
+                    # module_type comes first
+                    module_props.move_to_end('module_type', False)
+                    result.append(module_props)
                 else:
                     raise RuntimeError(f'Unexpected token after ID {id_val}: {next_kind}')
             else:
@@ -132,9 +133,9 @@ class Parser:
         return value
 
     def _finalize(self, data):
-        """Recursively convert internal objects to simple dicts/lists if needed."""
-        if isinstance(data, dict):
-            return {k: self._finalize(v) for k, v in data.items()}
+        """Recursively convert internal objects to simple OrderedDicts/lists if needed."""
+        if isinstance(data, (dict, OrderedDict)):
+            return OrderedDict([(k, self._finalize(v)) for k, v in data.items()])
         if isinstance(data, list):
             return [self._finalize(v) for v in data]
         if isinstance(data, UnresolvedVariable):
@@ -179,7 +180,7 @@ class Parser:
                     if self._peek()[0] == TokenKind.COMMA:
                         self._eat(TokenKind.COMMA)
                 self._eat(TokenKind.RPAR)
-                return {'@type': 'function_call', 'name': name, 'args': args}
+                return OrderedDict([("@type", "function_call"), ("name", name), ("args", args)])
             if name in self.variables:
                 return self.variables[name]
             return UnresolvedVariable(name)
@@ -211,7 +212,7 @@ class Parser:
 
     def _parse_map(self):
         self._eat(TokenKind.LBRACE)
-        res = {}
+        res = OrderedDict()
         while True:
             kind, value = self._peek()
             if kind == TokenKind.RBRACE:
@@ -246,7 +247,7 @@ class Parser:
             return left + right
         if isinstance(left, list) and isinstance(right, list):
             return left + right
-        if isinstance(left, dict) and isinstance(right, dict):
+        if isinstance(left, (dict, OrderedDict)) and isinstance(right, (dict, OrderedDict)):
             new_map = left.copy()
             for k, v in right.items():
                 if k in new_map:
@@ -259,15 +260,14 @@ class Parser:
 
 def parse(path):
     """
-    Parses an Android.bp file into a dictionary-like data structure.
+    Parses an Android.bp file into a list of module declarations.
     
-    Top-level module declarations are grouped by their module type into lists.
+    Top-level module declarations are returned in a list in the order they appear in the file.
     Variable assignments within the file are resolved and applied to module properties.
     The '+' operator is supported for strings, lists, and maps.
     
     Returns:
-        A dictionary where keys are module types (e.g., 'java_library') and
-        values are lists of dictionaries containing module properties.
+        A list of OrderedDicts where each OrderedDict contains module properties.
     """
     if not os.path.exists(path):
         raise FileNotFoundError(f"File not found: {path}")
@@ -281,13 +281,15 @@ def parse(path):
         raise RuntimeError(f"Error parsing {path}:\n {e}")
 
 def parse_multiple(files):
-    return {f: parse(f) for f in files}
+    res = OrderedDict()
+    for f in files:
+        res[f] = parse(f)
+    return res
 
 def find_module_with_name(files, name):
     bps = parse_multiple(files)
     for bp in bps:
-        for module_type in bps[bp]:
-            for module in bps[bp][module_type]:
-                if 'name' in module and module['name'] == name:
-                    return (bp, module)
+        for module in bps[bp]:
+            if 'name' in module and module['name'] == name:
+                return (bp, module)
     raise LookupError(f"Could not find {name} in supplied files")
