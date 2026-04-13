@@ -325,10 +325,6 @@ public class ThemeOverlayHelper {
         assignColorsToOverlay(overlay, DynamicColors.getAllDynamicColorsMapped(),
                 lightColorScheme, darkColorScheme);
 
-        //Fixed Colors
-        assignColorsToOverlay(overlay, DynamicColors.getFixedColorsMapped(),
-                lightColorScheme, darkColorScheme);
-
         //Custom Colors
         assignColorsToOverlay(overlay, DynamicColors.getCustomColorsMapped(),
                 lightColorScheme, darkColorScheme);
