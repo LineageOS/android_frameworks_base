@@ -52,15 +52,13 @@ fun MobileIcons(
         )
     } else {
         val mobileSubViewModels = state.mobileSubViewModels
-        val iconPaddingSp = 4.sp
         val iconSpacingSp = 2.sp
-        val padding = with(LocalDensity.current) { iconPaddingSp.toDp() }
         val spacing = with(LocalDensity.current) { iconSpacingSp.toDp() }
 
         Row(
             horizontalArrangement = spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier.height(iconHeightDp).padding(horizontal = padding),
+            modifier = modifier,
         ) {
             mobileSubViewModels.forEach { mobileViewModel ->
                 val id = mobileViewModel.subscriptionId

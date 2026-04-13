@@ -120,7 +120,9 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         }
     }
 
-    Spacer(Modifier.size(spacing))
+    if (activityContainerVisible || networkTypeIcon != null) {
+        Spacer(Modifier.size(spacing))
+    }
 
     MobileSignalIcon(viewModel = iconModel, color = contentColor)
 
