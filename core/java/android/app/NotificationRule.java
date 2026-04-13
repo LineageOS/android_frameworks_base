@@ -147,6 +147,7 @@ public final class NotificationRule implements Parcelable {
     private static final String CATEGORY_TAG = "category";
     private static final String STATIC_BUNDLE_TYPE_TAG = "staticBundleType";
     private static final String FLAGS_TAG = "flags";
+    private static final String MESSAGE_TYPE_TAG = "messageType";
 
 
     private final List<Filter> mFilters = new ArrayList<>();
@@ -1450,6 +1451,28 @@ public final class NotificationRule implements Parcelable {
          */
         public static final int CONVERSATION_LEVEL_PRIORITY = 1;
 
+        /** @hide */
+        @IntDef(prefix = {"MESSAGE_TYPE_"}, value = {
+                MESSAGE_TYPE_DIRECT, MESSAGE_TYPE_GROUP, MESSAGE_TYPE_ANY
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface MessageType {}
+
+        /**
+         * Messaging notification is a group or 1x1 chat or any other combination.
+         */
+        public static final int MESSAGE_TYPE_ANY = 0;
+
+        /**
+         * Messaging notification is a 1x1 chat.
+         */
+        public static final int MESSAGE_TYPE_DIRECT = 1;
+
+        /**
+         * Messaging notification is a group chat.
+         */
+        public static final int MESSAGE_TYPE_GROUP = 2;
+
         final List<Integer> mIncludedPackages = new ArrayList<>();
         final List<Integer> mExcludedPackages = new ArrayList<>();
         int mContactLevel = CONTACT_LEVEL_ANY;
@@ -1460,13 +1483,15 @@ public final class NotificationRule implements Parcelable {
         final List<UserHandle> mUsers = new ArrayList<>();
         final List<String> mCategories = new ArrayList<>();
         final List<Integer> mStaticBundleTypes = new ArrayList<>();
+        int mMessageType = MESSAGE_TYPE_ANY;
         int mFlags = 0;
 
         private Filter(List<Integer> includedPackages, List<Integer> excludedPackages,
                 int contactLevel, int conversationLevel, List<Uri> contacts,
                 List<String> shortcutIds,
                 List<String> keywords, List<UserHandle> users,
-                List<String> categories, List<Integer> staticBundleTypes, int flags) {
+                List<String> categories, List<Integer> staticBundleTypes, int flags,
+                int messageType) {
             mIncludedPackages.addAll(includedPackages);
             mExcludedPackages.addAll(excludedPackages);
             mContactLevel = contactLevel;
@@ -1478,6 +1503,7 @@ public final class NotificationRule implements Parcelable {
             mCategories.addAll(categories);
             mStaticBundleTypes.addAll(staticBundleTypes);
             mFlags = flags;
+            mMessageType = messageType;
         }
 
         /**
@@ -1572,6 +1598,13 @@ public final class NotificationRule implements Parcelable {
             return mFlags;
         }
 
+        /**
+         * Returns the types of message notifications this rule applies to.
+         */
+        public @MessageType int getMessageType() {
+            return mMessageType;
+        }
+
         @Override
         public String toString() {
             return "Filter{" +
@@ -1586,6 +1619,7 @@ public final class NotificationRule implements Parcelable {
                     ", mCategories=" + mCategories +
                     ", mStaticBundleTypes=" + mStaticBundleTypes +
                     ", mFlags=" + mFlags +
+                    ", mMessageType=" + mMessageType +
                     '}';
         }
 
@@ -1602,14 +1636,15 @@ public final class NotificationRule implements Parcelable {
                     mShortcutIds, filter.mShortcutIds) && Objects.equals(mKeywords,
                     filter.mKeywords) && Objects.equals(mUsers, filter.mUsers)
                     && Objects.equals(mCategories, filter.mCategories)
-                    && Objects.equals(mStaticBundleTypes, filter.mStaticBundleTypes);
+                    && Objects.equals(mStaticBundleTypes, filter.mStaticBundleTypes)
+                    && mMessageType == filter.mMessageType;
         }
 
         @Override
         public int hashCode() {
             return Objects.hash(mIncludedPackages, mExcludedPackages, mContactLevel,
                     mConversationLevel, mContacts, mShortcutIds, mKeywords, mUsers,
-                    mCategories, mStaticBundleTypes, mFlags);
+                    mCategories, mStaticBundleTypes, mFlags, mMessageType);
         }
 
         @Override
@@ -1643,6 +1678,7 @@ public final class NotificationRule implements Parcelable {
             in.readStringList(mCategories);
             mStaticBundleTypes .addAll(in.readArrayList(null, Integer.class));
             mFlags = in.readInt();
+            mMessageType = in.readInt();
         }
 
         @Override
@@ -1658,6 +1694,7 @@ public final class NotificationRule implements Parcelable {
             dest.writeStringList(mCategories);
             dest.writeList(mStaticBundleTypes);
             dest.writeInt(mFlags);
+            dest.writeInt(mMessageType);
         }
 
         /**
@@ -1699,6 +1736,8 @@ public final class NotificationRule implements Parcelable {
                         builder.addStaticBundleType(parser.getAttributeInt(null, VALUE_ATTR, 0));
                     } else if (FLAGS_TAG.equals(tag)) {
                         builder.setFlags(parser.getAttributeInt(null, VALUE_ATTR, 0));
+                    } else if (MESSAGE_TYPE_TAG.equals(tag)) {
+                        builder.setMessageType(parser.getAttributeInt(null, VALUE_ATTR, 0));
                     }
                 }
                 type = parser.next();
@@ -1762,6 +1801,10 @@ public final class NotificationRule implements Parcelable {
                 out.attributeInt(null, VALUE_ATTR, user.getIdentifier());
                 out.endTag(null, USER_TAG);
             }
+            out.startTag(null, MESSAGE_TYPE_TAG);
+            out.attributeInt(null, VALUE_ATTR, getMessageType());
+            out.endTag(null, MESSAGE_TYPE_TAG);
+
             out.endTag(null, FILTER_TAG);
         }
 
@@ -1776,6 +1819,7 @@ public final class NotificationRule implements Parcelable {
             final List<UserHandle> mUsers = new ArrayList<>();
             final List<String> mCategories = new ArrayList<>();
             final List<Integer> mStaticBundleTypes = new ArrayList<>();
+            int mMessageType = MESSAGE_TYPE_ANY;
             int mFlags = 0;
 
             public Builder() {}
@@ -1792,6 +1836,7 @@ public final class NotificationRule implements Parcelable {
                 mCategories.addAll(filter.getCategories());
                 mStaticBundleTypes.addAll(filter.getStaticBundleTypes());
                 mFlags = filter.getFlags();
+                mMessageType = filter.getMessageType();
             }
 
             /**
@@ -2020,11 +2065,21 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
+            /**
+             * Apply this rule to messaging notifications that match this message type. See
+             * {@link Notification.MessagingStyle#isGroupConversation()}.
+             */
+            @NonNull
+            public Builder setMessageType(@MessageType int messageType) {
+                mMessageType = messageType;
+                return this;
+            }
+
             @NonNull
             public Filter build() {
                 return new Filter(mIncludedPackages, mExcludedPackages, mContactLevel,
                         mConversationLevel, mContacts, mShortcutIds, mKeywords,
-                        mUsers, mCategories, mStaticBundleTypes, mFlags);
+                        mUsers, mCategories, mStaticBundleTypes, mFlags, mMessageType);
             }
         }
     }
