@@ -505,6 +505,7 @@ class AppHandleController(
                 focusTransitionObserver = focusTransitionObserver,
                 pinnedLayerController = pinnedLayerController,
                 desktopTasksController = desktopTasksController,
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
         viewHolder = appHandleViewHolder
         return appHandleViewHolder

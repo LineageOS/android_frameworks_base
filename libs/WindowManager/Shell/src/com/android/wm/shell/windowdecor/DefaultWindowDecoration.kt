@@ -948,6 +948,7 @@ constructor(
                     mainImmediateScope = mainImmediateScope,
                     parentSurface = taskSurface,
                     surfaceControlTransactionSupplier = surfaceControlTransactionSupplier,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                     taskInfo = taskInfo,
                 )
         resizeVeil = veil

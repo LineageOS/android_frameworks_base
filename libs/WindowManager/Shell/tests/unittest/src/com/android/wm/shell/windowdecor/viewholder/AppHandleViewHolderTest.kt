@@ -37,6 +37,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.windowdecor.HandleMenuController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.viewholder.AppHandleAnimator.Companion.APP_HANDLE_ALPHA_FADE_IN_ANIMATION_DURATION_MS
 import com.android.wm.shell.windowdecor.viewholder.AppHandleAnimator.Companion.APP_HANDLE_ALPHA_FADE_OUT_ANIMATION_DURATION_MS
 import com.android.wm.shell.windowdecor.viewholder.AppHandleAnimator.Companion.APP_HANDLE_FADE_ANIMATION_INTERPOLATOR
@@ -81,6 +82,7 @@ class AppHandleViewHolderTest : ShellTestCase() {
     private val mockFocusTransitionObserver = mock<FocusTransitionObserver>()
     private val mockPinnedLayerController = mock<PinnedLayerController>()
     private val mockDesktopTasksController = mock<DesktopTasksController>()
+    private val mockDecorThemeUtilFactory = DecorThemeUtil.Factory()
 
     @Before
     fun setup() {
@@ -285,6 +287,7 @@ class AppHandleViewHolderTest : ShellTestCase() {
                 mockFocusTransitionObserver,
                 mockPinnedLayerController,
                 mockDesktopTasksController,
+                mockDecorThemeUtilFactory,
             )
             .apply {
                 visible?.let { this.rootView.visibility = if (visible) View.VISIBLE else View.GONE }

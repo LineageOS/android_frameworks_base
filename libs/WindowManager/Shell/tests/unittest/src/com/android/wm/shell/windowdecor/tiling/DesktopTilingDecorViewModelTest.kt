@@ -43,6 +43,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertEquals
@@ -94,6 +95,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     private val shellController: ShellController = mock()
     private val configuration: Configuration = mock()
     private val jankMonitor: InteractionJankMonitor = mock()
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory = mock()
     private lateinit var desktopTilingDecorViewModel: DesktopTilingDecorViewModel
     @Captor private lateinit var callbackCaptor: ArgumentCaptor<Runnable>
 
@@ -122,6 +124,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
                 shellInit,
                 shellController,
                 jankMonitor,
+                decorThemeUtilFactory,
             )
         whenever(contextMock.createContextAsUser(any(), any())).thenReturn(contextMock)
         whenever(displayControllerMock.getDisplayLayout(any())).thenReturn(displayLayout)

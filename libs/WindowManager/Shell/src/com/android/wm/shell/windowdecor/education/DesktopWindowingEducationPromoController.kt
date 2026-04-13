@@ -31,7 +31,6 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.window.DesktopExperienceFlags
 import android.window.DisplayAreaInfo
 import android.window.WindowContainerTransaction
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -46,6 +45,7 @@ import com.android.wm.shell.sysui.KeyguardChangeListener
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import kotlin.coroutines.CoroutineContext
 
 /** Controls the lifecycle of an education promo, including showing and hiding it. */
@@ -55,6 +55,7 @@ class DesktopWindowingEducationPromoController(
     private val displayController: DisplayController,
     private val shellController: ShellController,
     @ShellBackgroundThread private val bgDispatcher: CoroutineContext,
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) : OnDisplayChangingListener {
     private var educationView: View? = null
     private var animator: PhysicsAnimator<View>? = null
@@ -128,6 +129,7 @@ class DesktopWindowingEducationPromoController(
                                 context,
                                 taskInfo,
                                 bgDispatcher,
+                                decorThemeUtilFactory,
                             )
                         )
                     }

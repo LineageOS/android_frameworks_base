@@ -30,6 +30,7 @@ import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
 import com.android.wm.shell.windowdecor.WindowDecoration.SurfaceControlViewHostFactory
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,6 +87,7 @@ class ResizeVeilTest : ShellTestCase() {
     @Mock private lateinit var mockTransaction: SurfaceControl.Transaction
     @Mock private lateinit var mockTaskResourceLoader: WindowDecorTaskResourceLoader
 
+    private val decorThemeUtilFactory = DecorThemeUtil.Factory()
     private val taskInfo = TestRunningTaskInfoBuilder().build()
 
     @Before
@@ -354,6 +356,7 @@ class ResizeVeilTest : ShellTestCase() {
             { mockTransaction },
             mockSurfaceControlBuilderFactory,
             mockSurfaceControlViewHostFactory,
+            decorThemeUtilFactory,
             taskInfo,
         )
     }

@@ -1029,7 +1029,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                     this,
                     mFocusTransitionObserver,
                     mPinnedLayerController,
-                    mDesktopTasksController
+                    mDesktopTasksController,
+                    mDecorThemeUtilFactory
             );
         } else if (mRelayoutParams.mLayoutResId == R.layout.desktop_mode_app_header) {
             return mAppHeaderViewHolderFactory.create(
@@ -1386,7 +1387,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         if (mResizeVeil != null) return;
         mResizeVeil = new ResizeVeil(mContext, mDisplayController, mTaskResourceLoader,
                 mMainDispatcher, mMainScope, getLeash(),
-                mSurfaceControlTransactionSupplier, mTaskInfo);
+                mSurfaceControlTransactionSupplier, mDecorThemeUtilFactory, mTaskInfo);
     }
 
     /**

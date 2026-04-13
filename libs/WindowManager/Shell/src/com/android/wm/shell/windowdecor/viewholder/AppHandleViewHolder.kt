@@ -78,6 +78,7 @@ class AppHandleViewHolder(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val pinnedLayerController: PinnedLayerController?,
     private val desktopTasksController: DesktopTasksController,
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) : WindowDecorationViewHolder<AppHandleViewHolder.HandleData>() {
 
     data class HandleData(
@@ -102,7 +103,7 @@ class AppHandleViewHolder(
         rootView.requireViewById(R.id.desktop_mode_caption)
     val captionHandle: ImageButton = rootView.requireViewById(R.id.caption_handle)
     private val inputManager = context.getSystemService(InputManager::class.java)
-    private val decorThemeUtil = DecorThemeUtil(context)
+    private val decorThemeUtil = decorThemeUtilFactory.create(context)
     private val animator: AppHandleAnimator = AppHandleAnimator(rootView, captionHandle)
     private var statusBarInputLayerExists = false
 
@@ -352,7 +353,7 @@ class AppHandleViewHolder(
                 } else {
                     description.backgroundColor
                 }
-            when (decorThemeUtil.getAppTheme(description)) {
+            when (decorThemeUtil.getAppTheme(taskInfo)) {
                 Theme.LIGHT -> {
                     logD(
                         "color calculation: using light color, reason: light app theme (topOpaqueBgColor=%d)",
@@ -432,6 +433,7 @@ class AppHandleViewHolder(
             focusTransitionObserver: FocusTransitionObserver,
             pinnedLayerController: PinnedLayerController?,
             desktopTasksController: DesktopTasksController,
+            decorThemeUtilFactory: DecorThemeUtil.Factory,
         ): AppHandleViewHolder =
             AppHandleViewHolder(
                 rootView,
@@ -445,6 +447,7 @@ class AppHandleViewHolder(
                 focusTransitionObserver,
                 pinnedLayerController,
                 desktopTasksController,
+                decorThemeUtilFactory,
             )
     }
 

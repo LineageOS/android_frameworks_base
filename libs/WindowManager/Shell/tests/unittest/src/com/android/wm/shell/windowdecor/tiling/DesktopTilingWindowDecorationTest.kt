@@ -58,6 +58,7 @@ import com.android.wm.shell.transition.Transitions.TRANSIT_END_RECENTS_TRANSITIO
 import com.android.wm.shell.transition.Transitions.TRANSIT_START_RECENTS_TRANSITION
 import com.android.wm.shell.windowdecor.DragResizeWindowGeometry
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
@@ -122,6 +123,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     private val taskResourceLoader: WindowDecorTaskResourceLoader = mock()
     private val focusTransitionObserver: FocusTransitionObserver = mock()
     private val shellController: ShellController = mock()
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory = mock()
     private val mainExecutor: ShellExecutor = mock()
     private val configuration: Configuration = mock()
     private val jankMonitor: InteractionJankMonitor = mock()
@@ -160,6 +162,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
                 desktopState,
                 shellController,
                 jankMonitor,
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
         whenever(context.createContextAsUser(any(), any())).thenReturn(context)
         whenever(userRepositories.current).thenReturn(desktopRepository)

@@ -978,7 +978,8 @@ public abstract class WMShellModule {
             DesktopState desktopState,
             ShellInit shellInit,
             ShellController shellController,
-            InteractionJankMonitor interactionJankMonitor
+            InteractionJankMonitor interactionJankMonitor,
+            DecorThemeUtil.Factory decorThemeUtilFactory
     ) {
         return new DesktopTilingDecorViewModel(
                 context,
@@ -1000,7 +1001,8 @@ public abstract class WMShellModule {
                 desktopState,
                 shellInit,
                 shellController,
-                interactionJankMonitor
+                interactionJankMonitor,
+                decorThemeUtilFactory
         );
     }
 
@@ -1928,14 +1930,16 @@ public abstract class WMShellModule {
             AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
             DisplayController displayController,
             ShellController shellController,
-            @ShellBackgroundThread MainCoroutineDispatcher bgDispatcher
+            @ShellBackgroundThread MainCoroutineDispatcher bgDispatcher,
+            DecorThemeUtil.Factory decorThemeUtilFactory
     ) {
         return new DesktopWindowingEducationPromoController(
                 context,
                 additionalSystemViewContainerFactory,
                 displayController,
                 shellController,
-                bgDispatcher
+                bgDispatcher,
+                decorThemeUtilFactory
         );
     }
 
