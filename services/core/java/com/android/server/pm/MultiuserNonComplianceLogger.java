@@ -26,6 +26,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.SystemProperties;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
 import android.util.IndentingPrintWriter;
 import android.util.SparseIntArray;
@@ -277,6 +278,11 @@ final class MultiuserNonComplianceLogger {
         dumpDeprecatedCalls(pw, "getMainUser", mGetMainUserCalls);
         pw.println();
         dumpDeprecatedCalls(pw, "isMainUser", mIsMainUserCalls);
+
+        // Sections below would be no-op when not HSUM, so there's no point on dumping them...
+        if (!UserManager.isHeadlessSystemUserMode()) {
+            return;
+        }
         pw.println();
         dumpHsuActivities(pw, mBlockedHsuActivities, "blocked");
         pw.println();

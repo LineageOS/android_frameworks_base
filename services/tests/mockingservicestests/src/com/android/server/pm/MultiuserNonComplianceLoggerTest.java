@@ -22,7 +22,7 @@ import static android.os.UserHandle.USER_SYSTEM;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.server.pm.MultiuserNonComplianceLogger.PROP_SHOW_HSU_NOTIFICATION_TITLE;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
@@ -38,6 +38,7 @@ import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.SystemProperties;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
@@ -68,6 +69,7 @@ public final class MultiuserNonComplianceLoggerTest {
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
             .mockStatic(SystemProperties.class)
+            .mockStatic(UserManager.class)
             .build();
 
     @Mock
@@ -84,10 +86,14 @@ public final class MultiuserNonComplianceLoggerTest {
         mLogger = new MultiuserNonComplianceLogger(mMockContext, mHandler);
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
+
+        // Most tests are for HSU-related features
+        mockIsHsum(true);
     }
 
     @Test
-    public void testEmptyDump() {
+    public void testEmptyDump_hsum() {
+        mockIsHsum(true); // Explicitly sets it - Justin Case.
         assertPendingMessagesAndFlushHandler(0);
 
         expect.withMessage("dump() with no logs")
@@ -104,6 +110,20 @@ public final class MultiuserNonComplianceLoggerTest {
                            0 notifications blocked on HSU
 
                            0 notifications posted on HSU
+                           """);
+    }
+
+    @Test
+    public void testEmptyDump_nonHsum() {
+        mockIsHsum(false);
+        assertPendingMessagesAndFlushHandler(0);
+
+        expect.withMessage("dump() with no logs")
+                .that(dump(mLogger))
+                .isEqualTo("""
+                           0 apps called getMainUser()
+
+                           0 apps called isMainUser()
                            """);
     }
 
@@ -489,6 +509,13 @@ public final class MultiuserNonComplianceLoggerTest {
         when(mMockPackageManager.getPackagesForUid(uid)).thenReturn(packages);
     }
 
+    private void mockIsHsum(boolean hsum) {
+        doAnswer(inv -> {
+            Log.d(TAG, "UserManager.isHeadlessSystemUserMode(): returning " + hsum);
+            return hsum;
+        }).when(() -> UserManager.isHeadlessSystemUserMode());
+    }
+
     private static void setTitle(Notification notification, CharSequence title) {
         notification.extras.putCharSequence(Notification.EXTRA_TITLE, title);
     }
@@ -508,7 +535,11 @@ public final class MultiuserNonComplianceLoggerTest {
 
     private static void mockGetSystemProperty(String name, boolean defaultValue,
             boolean mockedValue) {
-        doReturn(mockedValue).when(() -> SystemProperties.getBoolean(name, defaultValue));
+        doAnswer(inv -> {
+            Log.d(TAG, "SystemProperties.getBoolean(" + name + ", " + defaultValue + "): returning "
+                    + mockedValue);
+            return mockedValue;
+        }).when(() -> SystemProperties.getBoolean(name, defaultValue));
     }
 
     private static void mockSetPropertyShowTitle(boolean value) {
