@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.FlakyTest
@@ -31,9 +30,9 @@ import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.InstanceId
 import com.android.systemui.Flags
-import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
+import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
@@ -55,9 +54,7 @@ import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
-import com.android.systemui.testKosmos
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -69,9 +66,7 @@ import org.junit.runner.RunWith
 // TODO(b/494578600) Remove DisableFlags once fixed
 @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
 @SystemUiIntegrationTest
-class MediaTransitionTest : SysuiTestCase() {
-    @get:Rule val composeTestRule = createComposeRule()
-    private val kosmos = testKosmos()
+class MediaTransitionTest : IntegrationTestBase() {
 
     @Test
     fun transitFromShadeToQuickSettings() {

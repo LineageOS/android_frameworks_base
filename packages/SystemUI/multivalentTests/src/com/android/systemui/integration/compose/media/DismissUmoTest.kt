@@ -21,7 +21,6 @@ import android.testing.TestableLooper
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -32,9 +31,9 @@ import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
-import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
+import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
@@ -46,11 +45,9 @@ import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
-import com.android.systemui.testKosmos
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -63,10 +60,7 @@ import org.junit.runner.RunWith
 @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
 @SystemUiIntegrationTest
 /** Tests for dismissing the Universal Media Object (UMO) by swiping it in the shade. */
-class DismissUmoTest : SysuiTestCase() {
-    @get:Rule val composeTestRule = createComposeRule()
-
-    private val kosmos = testKosmos()
+class DismissUmoTest : IntegrationTestBase() {
 
     private fun Kosmos.runTest(body: suspend TestScope.() -> Unit) =
         this.testScope.runTest { body() }
