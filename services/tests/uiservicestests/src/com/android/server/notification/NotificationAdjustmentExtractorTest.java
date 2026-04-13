@@ -23,6 +23,7 @@ import static android.app.NotificationManager.IMPORTANCE_LOW;
 import static android.app.NotificationManager.IMPORTANCE_MAX;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT;
+import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT_AND_ALERT;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_LOW;
 import static android.app.NotificationRule.RESERVED_ID_STATIC_BUNDLES;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
@@ -192,6 +193,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
     }
@@ -221,6 +223,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
     }
@@ -252,6 +255,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
     }
@@ -287,6 +291,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, times(1)).triggerPolicyFileWrite();
     }
@@ -330,6 +335,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(
                         rule.getId(), rule2.getId(), rule3.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
     }
@@ -375,6 +381,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId(), rule2.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
     }
@@ -414,8 +421,38 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(
                         rule.getId(), rule2.getId(), rule3.getId());
+        assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testApplyHighlightAndAlertRuleAdjustments_breaksThroughModes() {
+        NotificationRule rule = createHighlightAndAlertRule(100, false);
+        mRuleManager.addNotificationRule(mUserId, 0, rule);
+
+        NotificationRecord r = generateRecord();
+        Uri originalSound = r.getSound();
+        NotificationRecord.Light originalLight = r.getLight();
+        NotificationChannel originalChannel = r.getChannel();
+
+        Bundle signals = new Bundle();
+        ArrayList<Integer> ids = new ArrayList<>();
+        ids.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, ids);
+        Adjustment adjustment = new Adjustment(
+                r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
+        r.addAdjustment(adjustment);
+
+        underTest.process(r);
+
+        // all highlight & alert rules should cause the record to break through all modes
+        assertThat(r.getLight()).isEqualTo(originalLight);
+        assertThat(r.getSound()).isEqualTo(originalSound);
+        assertThat(r.getChannel()).isEqualTo(originalChannel);
+        assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
+        assertThat(r.shouldBreakthroughAllModes()).isTrue();
     }
 
     @Test
@@ -595,6 +632,16 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 "action",
                 PendingIntent.getBroadcast(getContext(), 0, new Intent("Action"),
                     PendingIntent.FLAG_IMMUTABLE)).build();
+    }
+
+    private NotificationRule createHighlightAndAlertRule(int id, boolean withOverrides) {
+        NotificationRule.Action a = new NotificationRule.Action.Builder(
+                PRIMARY_ACTION_HIGHLIGHT_AND_ALERT)
+                .setLightColorOverride(withOverrides ? Color.parseColor("green") : 0)
+                .setSoundHapticOverride(withOverrides ? DEFAULT_NOTIFICATION_URI : null)
+                .build();
+        return new NotificationRule.Builder(id, a)
+                .build();
     }
 
     private NotificationRule createHighlightRule(int id, boolean withOverrides) {

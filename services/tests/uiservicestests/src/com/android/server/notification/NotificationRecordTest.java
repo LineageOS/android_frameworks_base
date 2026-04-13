@@ -23,6 +23,7 @@ import static android.app.NotificationManager.IMPORTANCE_MAX;
 import static android.app.NotificationManager.IMPORTANCE_MIN;
 import static android.app.NotificationManager.IMPORTANCE_UNSPECIFIED;
 import static android.media.AudioAttributes.USAGE_ALARM;
+import static android.service.notification.Adjustment.KEY_BREAKTHROUGH_ALL_MODES;
 import static android.service.notification.Adjustment.KEY_HIGHLIGHT;
 import static android.service.notification.Adjustment.KEY_IMPORTANCE;
 import static android.service.notification.Adjustment.KEY_LIGHT;
@@ -1525,6 +1526,24 @@ public class NotificationRecordTest extends UiServiceTestCase {
         assertThat(record.getLight().color).isEqualTo(Color.GREEN);
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testModeBreakthrough_allModes() {
+        StatusBarNotification sbn = getNotification(PKG_O, true /* noisy */,
+                true /* defaultSound */, false /* buzzy */, false /* defaultBuzz */,
+                true /* lights */, false /* defaultLights */, null /* group */);
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, channel);
+
+        Bundle bundle = new Bundle();
+        bundle.putBoolean(KEY_BREAKTHROUGH_ALL_MODES, true);
+        Adjustment adjustment = new Adjustment(
+                PKG_O, record.getKey(), bundle, "", record.getUserId());
+        adjustment.setOriginatingRuleId(101);
+        record.addAdjustment(adjustment);
+
+        record.applyAdjustments();
+        assertThat(record.shouldBreakthroughAllModes()).isTrue();
+    }
 
     @Test
     public void testHasUndecoratedRemoteViews_NoRemoteViews() {

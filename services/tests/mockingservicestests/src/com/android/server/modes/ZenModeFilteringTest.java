@@ -17,9 +17,6 @@
 package com.android.server.modes;
 
 import static android.app.Notification.CATEGORY_CALL;
-import static com.android.server.notification.NotificationRecord.CRITICALITY_CRITICAL;
-import static com.android.server.notification.NotificationRecord.CRITICALITY_LOW;
-import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.Policy.CONVERSATION_SENDERS_ANYONE;
 import static android.app.NotificationManager.Policy.CONVERSATION_SENDERS_IMPORTANT;
@@ -32,6 +29,12 @@ import static android.app.NotificationManager.Policy.PRIORITY_SENDERS_ANY;
 import static android.provider.Settings.Global.ZEN_MODE_IMPORTANT_INTERRUPTIONS;
 import static android.provider.Settings.Global.ZEN_MODE_NO_INTERRUPTIONS;
 import static android.provider.Settings.Global.ZEN_MODE_OFF;
+
+import static com.android.server.notification.NotificationRecord.CRITICALITY_CRITICAL;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_LOW;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
@@ -46,6 +49,7 @@ import android.app.NotificationManager.Policy;
 import android.media.AudioAttributes;
 import android.os.Bundle;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.service.notification.StatusBarNotification;
 import android.service.notification.ZenModeConfig;
 import android.service.notification.ZenPolicy;
@@ -503,5 +507,19 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
                 .allowPriorityChannels(false)
                 .build());
         assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testRecordShouldBreakthroughAllModes() {
+        NotificationRecord r = getNotificationRecord();
+        r.setBreakthroughAllModes(true, 101);
+
+        // policy that doesn't allow anything through
+        Policy policy = new Policy(0, 0, 0, Policy.getAllSuppressedVisualEffects());
+
+        // record should still not be intercepted
+        assertThat(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy,
+                r)).isFalse();
     }
 }
