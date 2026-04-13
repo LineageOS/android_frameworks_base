@@ -224,6 +224,29 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN})
+    public void testShouldOverrideMinAspectRatio_onlyForLargeScreen_smallScreen_returnsFalse() {
+        runTestScenario((robot)-> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN})
+    public void testShouldOverrideMinAspectRatio_onlyForLargeScreen_largeScreen_returnsTrue() {
+        runTestScenario((robot)-> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.activity().makeDisplayLargeScreen();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
+        });
+    }
+
+    @Test
     @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO})
     public void testShouldOverrideMinAspectRatio_propertyTrue_overrideEnabled_returnsTrue() {
         runTestScenario((robot)-> {
