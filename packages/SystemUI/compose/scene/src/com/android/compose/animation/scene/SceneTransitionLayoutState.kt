@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,15 +35,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.util.fastAll
-import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastForEach
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.compose.animation.scene.transformation.SharedElementTransformation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -542,15 +538,6 @@ internal class MutableSceneTransitionLayoutStateImpl(
         mutableStateOf(listOf(TransitionState.Idle(initialScene, initialOverlays)))
         private set
 
-    /**
-     * The flattened list of [SharedElementTransformation.Factory] within all the transitions in
-     * [transitionStates].
-     */
-    private val transformationFactoriesWithElevation:
-        List<SharedElementTransformation.Factory> by derivedStateOf {
-        transformationFactoriesWithElevation(transitionStates)
-    }
-
     override val currentScene: SceneKey
         get() = transitionState.currentScene
 
@@ -948,44 +935,6 @@ internal class MutableSceneTransitionLayoutStateImpl(
         }
 
         animate()
-    }
-
-    private fun transformationFactoriesWithElevation(
-        transitionStates: List<TransitionState>
-    ): List<SharedElementTransformation.Factory> {
-        return buildList {
-            transitionStates.fastForEach { state ->
-                if (state !is TransitionState.Transition) {
-                    return@fastForEach
-                }
-
-                state.transformationSpec.transformationMatchers.fastForEach { transformationMatcher
-                    ->
-                    val factory = transformationMatcher.factory
-                    if (
-                        factory is SharedElementTransformation.Factory &&
-                            factory.elevateInContent != null
-                    ) {
-                        add(factory)
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Return whether we might need to elevate [element] (or any element if [element] is `null`) in
-     * [content].
-     *
-     * This is used to compose `Modifier.container()` and `Modifier.drawInContainer()` only when
-     * necessary, for performance.
-     */
-    internal fun isElevationPossible(content: ContentKey, element: ElementKey?): Boolean {
-        if (transformationFactoriesWithElevation.isEmpty()) return false
-        return transformationFactoriesWithElevation.fastAny { factory ->
-            factory.elevateInContent == content &&
-                (element == null || factory.matcher.matches(element, content))
-        }
     }
 }
 

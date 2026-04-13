@@ -90,7 +90,6 @@ import com.android.compose.gesture.NestedScrollControlState
 import com.android.compose.gesture.NestedScrollableBound
 import com.android.compose.gesture.nestedScrollController
 import com.android.compose.modifiers.thenIf
-import com.android.compose.ui.graphics.ContainerNode
 import com.android.compose.ui.graphics.ContainerState
 import kotlin.math.pow
 
@@ -192,17 +191,10 @@ internal sealed class Content(
     @SuppressLint("NotConstructor")
     @Composable
     fun Content(modifier: Modifier = Modifier, isInvisible: Boolean = false) {
-        // If this content has a custom factory, provide it to the content so that the factory is
-        // automatically used when calling rememberOverscrollEffect().
-        val isElevationPossible =
-            layoutImpl.state.isElevationPossible(content = key, element = null)
-
         val content =
             @Composable {
                 Box(
-                    modifier.then(ContentElement(this, isElevationPossible)).thenIf(
-                        layoutImpl.implicitTestTags
-                    ) {
+                    modifier.then(ContentElement(this)).thenIf(layoutImpl.implicitTestTags) {
                         Modifier.testTag(key.testTag)
                     }
                 ) {
@@ -245,40 +237,25 @@ internal sealed class Content(
     }
 }
 
-private data class ContentElement(
-    private val content: Content,
-    private val isElevationPossible: Boolean,
-) : ModifierNodeElement<ContentNode>() {
-    override fun create(): ContentNode = ContentNode(content, isElevationPossible)
+private data class ContentElement(private val content: Content) :
+    ModifierNodeElement<ContentNode>() {
+    override fun create(): ContentNode = ContentNode(content)
 
     override fun update(node: ContentNode) {
-        node.update(content, isElevationPossible)
+        node.update(content)
     }
 }
 
-private class ContentNode(private var content: Content, private var isElevationPossible: Boolean) :
+private class ContentNode(private var content: Content) :
     DelegatingNode(), ApproachLayoutModifierNode {
-    private var containerDelegate = containerDelegate(isElevationPossible)
-
-    private fun containerDelegate(isElevationPossible: Boolean): ContainerNode? {
-        return if (isElevationPossible) delegate(ContainerNode(content.containerState)) else null
-    }
-
     override fun onDetach() {
         this.content.targetSize = Element.SizeUnspecified
     }
 
-    fun update(content: Content, isElevationPossible: Boolean) {
+    fun update(content: Content) {
         if (content != this.content) {
             this.content.targetSize = Element.SizeUnspecified
             this.content = content
-        }
-
-        if (content != this.content || isElevationPossible != this.isElevationPossible) {
-            this.isElevationPossible = isElevationPossible
-
-            containerDelegate?.let { undelegate(it) }
-            containerDelegate = containerDelegate(isElevationPossible)
         }
     }
 

@@ -16,6 +16,7 @@
 
 package com.android.compose.animation.scene
 
+import android.util.Log
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
@@ -36,6 +37,8 @@ import com.android.compose.animation.scene.transformation.TransformationMatcher
 import com.android.compose.animation.scene.transformation.TransformationRange
 import com.android.compose.animation.scene.transformation.Translate
 import com.android.internal.jank.Cuj.CujType
+
+private const val TAG = "TransitionDslImpl"
 
 internal fun transitionsImpl(builder: SceneTransitionsBuilder.() -> Unit): SceneTransitions {
     val impl = SceneTransitionsBuilderImpl().apply(builder)
@@ -267,6 +270,13 @@ internal class TransitionBuilderImpl(override val transition: TransitionState.Tr
         }
 
         check(range == null) { "sharedElement() transformation can not be applied inside a range" }
+        if (elevateInContent != null) {
+            Log.w(
+                TAG,
+                "sharedElement() was used with elevateInContent=${elevateInContent.debugName}, " +
+                    "but it currently is a no-op (see b/502135657 for details)",
+            )
+        }
 
         addTransformation(
             matcher,
