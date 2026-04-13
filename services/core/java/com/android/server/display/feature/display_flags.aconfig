@@ -44,13 +44,6 @@ flag {
 }
 
 flag {
-    name: "configurable_default_doze_values"
-    namespace: "display_manager"
-    description: "Specify the default doze values in config.xml"
-    bug: "279161929"
-}
-
-flag {
     name: "fast_hdr_transitions"
     namespace: "display_manager"
     description: "Feature flag for fast transitions into/out of HDR"

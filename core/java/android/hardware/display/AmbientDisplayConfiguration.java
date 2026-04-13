@@ -77,16 +77,11 @@ public class AmbientDisplayConfiguration {
                 mContext.getResources().getBoolean(R.bool.config_dozePickupGestureEnabled);
         mScreenOffUdfpsAvailable =
                 mContext.getResources().getBoolean(R.bool.config_screen_off_udfps_enabled);
-        mDozeEnabledByDefault =
-                !com.android.server.display.feature.flags.Flags.configurableDefaultDozeValues()
-                        || mContext.getResources().getBoolean(R.bool.config_dozeEnabled);
-        mTapGestureEnabledByDefault =
-                !com.android.server.display.feature.flags.Flags.configurableDefaultDozeValues()
-                        || mContext.getResources().getBoolean(R.bool.config_dozeTapGestureEnabled);
-        mDoubleTapGestureEnabledByDefault =
-                !com.android.server.display.feature.flags.Flags.configurableDefaultDozeValues()
-                        || mContext.getResources().getBoolean(
-                        R.bool.config_dozeDoubleTapGestureEnabled);
+        mDozeEnabledByDefault = mContext.getResources().getBoolean(R.bool.config_dozeEnabled);
+        mTapGestureEnabledByDefault = mContext.getResources().getBoolean(
+                R.bool.config_dozeTapGestureEnabled);
+        mDoubleTapGestureEnabledByDefault = mContext.getResources().getBoolean(
+                R.bool.config_dozeDoubleTapGestureEnabled);
     }
 
     /** @hide */
