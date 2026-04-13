@@ -37,6 +37,7 @@ import com.android.systemui.monet.DynamicColors;
 
 import com.google.ux.material.libmonet.dynamiccolor.DynamicColor;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,10 +74,15 @@ public class ThemeOverlayHelper {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void applyCurrentStateOverlays(ThemeStatePair.OverlaySnapshot snapshot,
             boolean applyToSystem, boolean shouldRegister) throws CancellationException {
-        if (shouldRegister || areOverlaysMissing(snapshot.userId())) {
-            registerAndEnableOverlays(snapshot, applyToSystem);
-        } else if (applyToSystem) {
-            enableOverlaysOnly(snapshot);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: applyCurrentStateOverlays");
+        try {
+            if (shouldRegister || areOverlaysMissing(snapshot.userId())) {
+                registerAndEnableOverlays(snapshot, applyToSystem);
+            } else if (applyToSystem) {
+                enableOverlaysOnly(snapshot);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
@@ -188,23 +194,28 @@ public class ThemeOverlayHelper {
      * Avoids expensive color calculation and object allocation.
      */
     private void enableOverlaysOnly(ThemeStatePair.OverlaySnapshot snapshot) {
-        final int userId = snapshot.userId();
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: enableOverlaysOnly");
+        try {
+            final int userId = snapshot.userId();
 
-        Slog.d(TAG, "Enabling existing overlays for user " + userId);
-        if (userId != UserHandle.SYSTEM.getIdentifier()) {
-            Slog.d(TAG, "Enabling existing overlays for System User");
+            Slog.d(TAG, "Enabling existing overlays for user " + userId);
+            if (userId != UserHandle.SYSTEM.getIdentifier()) {
+                Slog.d(TAG, "Enabling existing overlays for System User");
+            }
+
+            final OverlayManagerTransaction.Builder transaction =
+                    new OverlayManagerTransaction.Builder();
+
+            final OverlayIdentifier identifier = new OverlayIdentifier(ANDROID_PACKAGE,
+                    OVERLAY_NAME_DYNAMIC + "_" + userId);
+            addToTransaction(transaction, identifier, userId, /* applyToSystem */ true,
+                    snapshot.profiles());
+            checkCancellation();
+
+            commitTransaction(transaction);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
-
-        final OverlayManagerTransaction.Builder transaction =
-                new OverlayManagerTransaction.Builder();
-
-        final OverlayIdentifier identifier = new OverlayIdentifier(ANDROID_PACKAGE,
-                OVERLAY_NAME_DYNAMIC + "_" + userId);
-        addToTransaction(transaction, identifier, userId, /* applyToSystem */ true,
-                snapshot.profiles());
-        checkCancellation();
-
-        commitTransaction(transaction);
     }
 
     /**
@@ -212,22 +223,27 @@ public class ThemeOverlayHelper {
      */
     private void registerAndEnableOverlays(ThemeStatePair.OverlaySnapshot snapshot,
             boolean applyToSystem) {
-        final int userId = snapshot.userId();
-        final FabricatedOverlay overlay = createDynamicOverlay(snapshot.lightScheme(),
-                snapshot.darkScheme(), userId);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: registerAndEnableOverlays");
+        try {
+            final int userId = snapshot.userId();
+            final FabricatedOverlay overlay = createDynamicOverlay(snapshot.lightScheme(),
+                    snapshot.darkScheme(), userId);
 
-        Slog.d(TAG, "Registering and Enabling overlay " + OVERLAY_NAME_DYNAMIC + " for user "
-                + userId);
+            Slog.d(TAG, "Registering and Enabling overlay " + OVERLAY_NAME_DYNAMIC + " for user "
+                    + userId);
 
-        final OverlayManagerTransaction.Builder transaction =
-                new OverlayManagerTransaction.Builder();
+            final OverlayManagerTransaction.Builder transaction =
+                    new OverlayManagerTransaction.Builder();
 
-        transaction.registerFabricatedOverlay(overlay);
-        addToTransaction(transaction, overlay.getIdentifier(), userId, applyToSystem,
-                snapshot.profiles());
-        checkCancellation();
+            transaction.registerFabricatedOverlay(overlay);
+            addToTransaction(transaction, overlay.getIdentifier(), userId, applyToSystem,
+                    snapshot.profiles());
+            checkCancellation();
 
-        commitTransaction(transaction);
+            commitTransaction(transaction);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     private void addToTransaction(OverlayManagerTransaction.Builder transaction,
@@ -247,12 +263,15 @@ public class ThemeOverlayHelper {
     }
 
     private boolean commitTransaction(OverlayManagerTransaction.Builder transaction) {
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: commitTransaction");
         try {
             mOverlayManager.commit(transaction.build());
             return true;
         } catch (SecurityException | IllegalStateException e) {
             Slog.w(TAG, "Could not commit overlays to OverlayManager");
             return false;
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
@@ -310,43 +329,55 @@ public class ThemeOverlayHelper {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public FabricatedOverlay createDynamicOverlay(ColorScheme lightColorScheme,
             ColorScheme darkColorScheme, int userId) {
-        FabricatedOverlay overlay = new FabricatedOverlay.Builder(ANDROID_PACKAGE,
-                OVERLAY_NAME_DYNAMIC + "_" + userId, ANDROID_PACKAGE).build();
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: createDynamicOverlay");
+        try {
+            FabricatedOverlay overlay = new FabricatedOverlay.Builder(ANDROID_PACKAGE,
+                    OVERLAY_NAME_DYNAMIC + "_" + userId, ANDROID_PACKAGE).build();
 
-        // Neutral palette
-        assignColorsToOverlay(overlay, DynamicColors.getAllNeutralPalette(),
-                lightColorScheme, darkColorScheme);
+            // Neutral palette
+            assignColorsToOverlay(overlay, DynamicColors.getAllNeutralPalette(),
+                    lightColorScheme, darkColorScheme, "neutral");
 
-        // Accent palette
-        assignColorsToOverlay(overlay, DynamicColors.getAllAccentPalette(),
-                lightColorScheme, darkColorScheme);
+            // Accent palette
+            assignColorsToOverlay(overlay, DynamicColors.getAllAccentPalette(),
+                    lightColorScheme, darkColorScheme, "accent");
 
-        //Themed Colors
-        assignColorsToOverlay(overlay, DynamicColors.getAllDynamicColorsMapped(),
-                lightColorScheme, darkColorScheme);
+            //Themed Colors
+            assignColorsToOverlay(overlay, DynamicColors.getAllDynamicColorsMapped(),
+                    lightColorScheme, darkColorScheme, "dynamic");
 
-        //Custom Colors
-        assignColorsToOverlay(overlay, DynamicColors.getCustomColorsMapped(),
-                lightColorScheme, darkColorScheme);
+            //Custom Colors
+            assignColorsToOverlay(overlay, DynamicColors.getCustomColorsMapped(),
+                    lightColorScheme, darkColorScheme, "custom");
 
-        return overlay;
+            return overlay;
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
             Map<String, DynamicColor> colors, ColorScheme lightColorScheme,
-            ColorScheme darkColorScheme) {
-        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: assignColorsToOverlay");
-        try {
-            colors.forEach((name, color) -> {
-                String prefix = "android:color/system_" + name;
-                overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
-                        color.getArgb(lightColorScheme.getMaterialScheme()), null);
-                overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                        color.getArgb(darkColorScheme.getMaterialScheme()), null);
-            });
-        } finally {
-            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
-        }
+            ColorScheme darkColorScheme, String category) {
+        final Map<String, int[]> resolvedColors = new HashMap<>(colors.size());
+
+        // 1. Calculate all Monet values
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: calculate_" + category);
+        colors.forEach((name, color) -> {
+            int lightArgb = color.getArgb(lightColorScheme.getMaterialScheme());
+            int darkArgb = color.getArgb(darkColorScheme.getMaterialScheme());
+            resolvedColors.put(name, new int[]{lightArgb, darkArgb});
+        });
+        Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+
+        // 2. Assign values to the FabricatedOverlay
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: assign_" + category);
+        resolvedColors.forEach((name, argbs) -> {
+            String prefix = "android:color/system_" + name;
+            overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8, argbs[0], null);
+            overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8, argbs[1], null);
+        });
+        Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
     }
 
     private void checkCancellation() throws CancellationException {

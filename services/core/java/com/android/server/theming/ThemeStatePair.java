@@ -339,6 +339,7 @@ public class ThemeStatePair {
             stateToCommit = mPending;
         }
 
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: Monet Calculation");
         ColorScheme newDarkScheme = new ColorScheme(stateToCommit.seedColors(), true,
                 stateToCommit.style(), stateToCommit.contrast(),
                 mEnvironment.getConfig().specVersion(),
@@ -347,6 +348,7 @@ public class ThemeStatePair {
                 stateToCommit.style(), stateToCommit.contrast(),
                 mEnvironment.getConfig().specVersion(),
                 mEnvironment.getConfig().platform());
+        Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
 
         synchronized (mLock) {
             // If the pending state has changed while we were calculating, our calculated schemes
