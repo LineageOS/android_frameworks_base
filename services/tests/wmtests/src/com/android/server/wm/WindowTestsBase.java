@@ -2307,6 +2307,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         Transition mLastTransit = null;
         TransitionRequestInfo mLastRequest = null;
         TransitionInfo mLastReady = null;
+        Transaction mLastTransaction = null;
 
         TestTransitionPlayer(@NonNull TransitionController controller,
                 @NonNull WindowOrganizerController organizer) {
@@ -2318,6 +2319,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             mLastTransit = null;
             mLastReady = null;
             mLastRequest = null;
+            mLastTransaction = null;
         }
 
         void flush() {
@@ -2334,6 +2336,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                 throws RemoteException {
             mLastTransit = Transition.fromBinder(transitToken);
             mLastReady = transitionInfo;
+            mLastTransaction = transaction;
         }
 
         @Override

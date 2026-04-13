@@ -16,13 +16,19 @@
 package com.android.server.wm
 
 import android.content.res.Resources
+import android.os.Handler
 import android.hardware.display.DisplayManager
 import android.hardware.display.DisplayManagerGlobal
 import android.hardware.display.DisplayManagerInternal
+import android.hardware.display.DisplayManagerInternal.DisplayInfos
+import android.hardware.display.DisplayManagerInternal.MultiDisplayListener
 import android.hardware.display.DisplayTopology
+import android.os.HandlerExecutor
+import android.util.SparseArray
 import android.view.Display
 import android.view.DisplayAdjustments
 import android.view.DisplayInfo
+import android.view.SurfaceControl
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
@@ -43,6 +49,7 @@ class TestDisplayManager(
 ) {
 
     private val registeredDisplayListeners = mutableListOf<DisplayListenerRegistration>()
+    private val registeredMultiDisplayListeners = mutableListOf<MultiDisplayListenerRegistration>()
     private var displayInfos: List<TestDisplayInfo> = emptyList()
     private var returnDisplaysFromWm = true
     private var isDisposed = false
@@ -62,6 +69,18 @@ class TestDisplayManager(
             anyLong(),
             anyString(),
             anyBoolean()
+        )
+
+        doAnswer { invocation: InvocationOnMock ->
+            val listener = invocation.getArgument<MultiDisplayListener>(0)
+            val handler = invocation.getArgument<Handler>(1)
+            registeredMultiDisplayListeners.add(
+                MultiDisplayListenerRegistration(listener, HandlerExecutor(handler))
+            )
+            null
+        }.whenever<DisplayManagerInternal>(displayManagerInternalMock).registerMultiDisplayListener(
+            any<MultiDisplayListener>(),
+            any<Handler>(Handler::class.java)
         )
 
         doAnswer { invocation: InvocationOnMock ->
@@ -127,7 +146,11 @@ class TestDisplayManager(
         this.returnDisplaysFromWm = returnDisplaysFromWm
     }
 
-    fun updateDisplays(forceImmediateExecutor: Boolean = true, edit: DisplaysEditor.() -> Unit) {
+    fun updateDisplays(
+        forceImmediateExecutor: Boolean = true,
+        transaction: SurfaceControl.Transaction? = null,
+        edit: DisplaysEditor.() -> Unit
+    ) {
         if (returnDisplaysFromWm) {
             throw IllegalStateException(
                 "TestDisplayManager does not support updateDisplays() " +
@@ -140,7 +163,7 @@ class TestDisplayManager(
 
         val diff = diffDisplays(before = displayInfos, after = editor.displayInfos)
         displayInfos = editor.displayInfos
-        fireDisplayListeners(diff, forceImmediateExecutor)
+        fireDisplayListeners(diff, transaction, forceImmediateExecutor)
     }
 
     fun dispose() {
@@ -157,9 +180,11 @@ class TestDisplayManager(
         return info
     }
 
-    private fun fireDisplayListeners(diff: DisplaysDiff, forceImmediateExecutor: Boolean) {
+    private fun fireDisplayListeners(
+        diff: DisplaysDiff, transaction: SurfaceControl.Transaction?,
+        forceImmediateExecutor: Boolean
+    ) {
         if (isDisposed) return
-        // TODO: b/448471638 - also fire the global listener when DM API is ready
         registeredDisplayListeners.forEach { registration ->
             val executor = if (forceImmediateExecutor) {
                 Executor { it.run() }
@@ -184,6 +209,26 @@ class TestDisplayManager(
                     if (isDisposed) return@execute
                     registration.listener.onDisplayChanged(id)
                 }
+            }
+        }
+
+        val infos = displayInfos
+            .map { DisplayInfo(it.displayInfo) }
+            .fold(SparseArray<DisplayInfo>()) { accumulator, info ->
+                accumulator.put(info.displayId, info)
+                accumulator
+            }
+
+        registeredMultiDisplayListeners.forEach { registration ->
+            val executor = if (forceImmediateExecutor) {
+                Executor { it.run() }
+            } else {
+                registration.executor
+            }
+
+            executor.execute {
+                if (isDisposed) return@execute
+                registration.listener.onDisplaysChanged(DisplayInfos(infos), transaction)
             }
         }
     }
@@ -266,5 +311,9 @@ class TestDisplayManager(
 
     class DisplayListenerRegistration(
         val listener: DisplayManager.DisplayListener, val executor: Executor
+    )
+
+    class MultiDisplayListenerRegistration(
+        val listener: MultiDisplayListener, val executor: Executor
     )
 }

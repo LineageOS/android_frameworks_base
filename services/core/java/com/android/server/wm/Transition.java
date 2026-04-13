@@ -301,6 +301,15 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     private ArrayList<Runnable> mTransitionEndedListeners = null;
 
+    /**
+     * Display update transaction to be merged in to start transaction, it is used to synchronize
+     * DisplayManager updates with WindowManager changes.
+     *
+     * @see Transition#addDisplayUpdateTransaction
+     * @see DisplayUpdater
+     **/
+    private SurfaceControl.Transaction mDisplayUpdateTransaction = null;
+
     /** Custom activity-level animation options and callbacks. */
     private AnimationOptions mOverrideOptions;
 
@@ -2042,6 +2051,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                     mSyncId, mReadyTracker.mMet.get(i));
         }
 
+        if (mDisplayUpdateTransaction != null) {
+            transaction.merge(mDisplayUpdateTransaction);
+        }
+
         // Commit the visibility of visible activities before calculateTransitionInfo(), so the
         // TaskInfo can be visible. Also it needs to be done before moveToPlaying(), otherwise
         // ActivityRecord#canShowWindows() may reject to show its window. The visibility also
@@ -2443,6 +2456,24 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      */
     void addPendingFullscreenRequest(ObservedRemoteCallback callback) {
         mPendingFullscreenRequest = callback;
+    }
+
+    /**
+     * Add display update transaction to be merged into the start transaction of this transition.
+     * This is used to synchronize DisplayManager changes with WindowManager changes, such as
+     * display mode update and window resizes. See {@link DisplayUpdater} for more details.
+     * This should not be used for other cases like synchronizing within WindowManager.
+     * <p>
+     * This could be called at any time before the transition is ready. The passed transaction will
+     * be cleared as if it is applied immediately upon calling this method.
+     * If the transition is aborted, this transaction will be still applied.
+     */
+    void addDisplayUpdateTransaction(@NonNull SurfaceControl.Transaction transaction) {
+        if (mDisplayUpdateTransaction == null) {
+            mDisplayUpdateTransaction = mWmService.mTransactionFactory.get();
+        }
+
+        mDisplayUpdateTransaction.merge(transaction);
     }
 
     /**
