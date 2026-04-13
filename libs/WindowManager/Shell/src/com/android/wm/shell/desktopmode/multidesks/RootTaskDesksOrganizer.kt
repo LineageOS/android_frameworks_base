@@ -296,6 +296,36 @@ class RootTaskDesksOrganizer(
         activityOptions.launchRootTask = root.token
     }
 
+    override fun showDesk(deskId: Int, transaction: SurfaceControl.Transaction) {
+        deskRootsByDeskId[deskId]?.let {
+            logV("showDesk: deskId=%d", deskId)
+            transaction.show(it.leash)
+        } ?: logW("showDesk: desk not found: %d", deskId)
+    }
+
+    override fun hideDesk(deskId: Int, transaction: SurfaceControl.Transaction) {
+        deskRootsByDeskId[deskId]?.let {
+            logV("hideDesk: deskId=%d", deskId)
+            transaction.hide(it.leash)
+        } ?: logW("hideDesk: desk not found: %d", deskId)
+    }
+
+    override fun reparentToDesk(
+        deskId: Int,
+        sc: SurfaceControl,
+        t: SurfaceControl.Transaction,
+    ): Boolean {
+        return deskRootsByDeskId[deskId]?.let {
+            logV("reparentToDesk: surface reparented to desk %d", deskId)
+            t.reparent(sc, it.leash)
+            true
+        }
+            ?: run {
+                logW("reparentToDesk: desk not found: %d", deskId)
+                false
+            }
+    }
+
     private fun updateLaunchRoot(wct: WindowContainerTransaction, deskId: Int, enabled: Boolean) {
         val root = checkNotNull(deskRootsByDeskId[deskId]) { "Root not found for desk: $deskId" }
         if (root.isLaunchRootRequested == enabled) {

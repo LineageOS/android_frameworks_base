@@ -19,7 +19,7 @@ package com.android.wm.shell.desktopmode.multidesks
 import android.os.UserHandle
 import android.os.UserManager
 import android.view.Display.INVALID_DISPLAY
-import android.window.DesktopExperienceFlags
+import android.view.SurfaceControl
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.ShellTaskOrganizer
@@ -84,6 +84,30 @@ class DesksController(
     @JvmOverloads
     fun getActiveDeskId(displayId: Int, userId: Int = shellController.currentUserId): Int? =
         userRepositories.getProfile(userId).getActiveDeskId(displayId)
+
+    /** Returns the id of the default desk in [displayId]. */
+    @JvmOverloads
+    fun getDefaultDeskId(displayId: Int, userId: Int = shellController.currentUserId): Int? =
+        userRepositories.getProfile(userId).getDefaultDeskId(displayId)
+
+    /** Shows the leash of the given [deskId] in the [transaction]. */
+    fun showDesk(deskId: Int, transaction: SurfaceControl.Transaction) {
+        desksOrganizer.showDesk(deskId, transaction)
+    }
+
+    /** Hides the leash of the given [deskId] in the [transaction]. */
+    fun hideDesk(deskId: Int, transaction: SurfaceControl.Transaction) {
+        desksOrganizer.hideDesk(deskId, transaction)
+    }
+
+    /**
+     * Re-parents the provided [sc] to the leash of the provided [deskId] in the transaction [t].
+     *
+     * @return true if the reparenting was successful, false otherwise.
+     */
+    fun reparentToDesk(deskId: Int, sc: SurfaceControl, t: SurfaceControl.Transaction): Boolean {
+        return desksOrganizer.reparentToDesk(deskId, sc, t)
+    }
 
     /** Returns whether the user can create new desks. */
     fun canCreateDesks(userId: Int = shellController.currentUserId): Boolean {

@@ -21,6 +21,7 @@ import android.os.UserManager
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
+import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.never
 import com.android.wm.shell.ShellTaskOrganizer
@@ -137,6 +138,52 @@ class DesksControllerTest : ShellTestCase() {
             verify(mockDesksOrganizer).removeDesk(any(), eq(1), eq(2))
             verify(mockDesksOrganizer).removeDesk(any(), eq(3), eq(4))
         }
+
+    @Test
+    fun testGetActiveDeskId_returnsValueFromRepository() {
+        repository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+        repository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+
+        assertThat(controller.getActiveDeskId(DEFAULT_DISPLAY, USER_ID_1)).isEqualTo(1)
+    }
+
+    @Test
+    fun testGetDefaultDeskId_returnsValueFromRepository() {
+        repository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+
+        assertThat(controller.getDefaultDeskId(DEFAULT_DISPLAY, USER_ID_1)).isEqualTo(1)
+    }
+
+    @Test
+    fun testShowDesk_showsDesk() {
+        val deskId = 1
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+
+        controller.showDesk(deskId, mockTransaction)
+
+        verify(mockDesksOrganizer).showDesk(eq(deskId), eq(mockTransaction))
+    }
+
+    @Test
+    fun testHideDesk_hidesDesk() {
+        val deskId = 1
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+
+        controller.hideDesk(deskId, mockTransaction)
+
+        verify(mockDesksOrganizer).hideDesk(eq(deskId), eq(mockTransaction))
+    }
+
+    @Test
+    fun testReparentToDesk_reparentsSurface() {
+        val deskId = 1
+        val mockSurface = mock<SurfaceControl>()
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+
+        controller.reparentToDesk(deskId, mockSurface, mockTransaction)
+
+        verify(mockDesksOrganizer).reparentToDesk(eq(deskId), eq(mockSurface), eq(mockTransaction))
+    }
 
     @Test
     fun testCanCreateDesks_noLimit_returnsTrue() {

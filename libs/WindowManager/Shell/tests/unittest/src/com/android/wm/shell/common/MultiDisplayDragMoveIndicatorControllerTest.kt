@@ -20,14 +20,17 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.RectF
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableResources
 import android.view.SurfaceControl
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
+import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import java.util.function.Supplier
 import org.junit.Before
@@ -52,6 +55,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
     private val rootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
     private val indicatorSurfaceFactory = mock<MultiDisplayDragMoveIndicatorSurface.Factory>()
     private val shellDesktopState = FakeShellDesktopState(FakeDesktopState())
+    private val desksController = mock<DesksController>()
     private val indicatorSurface0 = mock<MultiDisplayDragMoveIndicatorSurface>()
     private val indicatorSurface1 = mock<MultiDisplayDragMoveIndicatorSurface>()
     private val indicatorSurface2 = mock<MultiDisplayDragMoveIndicatorSurface>()
@@ -63,6 +67,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
     private val taskLeash2 = mock<SurfaceControl>()
     private val displayContext0 = mock<Context>()
     private val displayContext1 = mock<Context>()
+    private val deskLeash = mock<SurfaceControl>()
     private lateinit var spyDisplayLayout0: DisplayLayout
     private lateinit var spyDisplayLayout1: DisplayLayout
 
@@ -83,6 +88,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
                 rootTaskDisplayAreaOrganizer,
                 indicatorSurfaceFactory,
                 shellDesktopState,
+                desksController,
             )
 
         TestDisplay.DISPLAY_0.getSpyDisplayLayout(resources.resources)
@@ -102,6 +108,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         whenever(indicatorSurfaceFactory.create(eq(displayContext0), eq(taskLeash2)))
             .thenReturn(indicatorSurface2)
         whenever(transactionSupplier.get()).thenReturn(transaction)
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(100)
         shellDesktopState.canBeWindowDropTarget = true
     }
 
@@ -120,6 +127,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         verify(indicatorSurfaceFactory, never()).create(any(), any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
     fun onDrag_boundsIntersectWithStartDisplay_showIndicator() {
         controller.onDragMove(
@@ -133,15 +141,50 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         )
 
         verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
+        verify(transaction, never()).show(any())
         verify(indicatorSurface0)
             .show(
-                transaction,
-                taskInfo,
-                rootTaskDisplayAreaOrganizer,
-                0,
-                Rect(100, 100, 200, 200),
-                MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
-                1.0f,
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(desksController),
+                eq(100),
+            )
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_getActiveDeskIdNull_useDefaultDeskIdAndShow() {
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(null)
+        whenever(desksController.getDefaultDeskId(any(), any())).thenReturn(200)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(desksController).getDefaultDeskId(eq(0), any())
+        verify(desksController).showDesk(eq(200), eq(transaction))
+        verify(indicatorSurface0)
+            .show(
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(desksController),
+                eq(200),
             )
     }
 
@@ -162,6 +205,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         verify(indicatorSurfaceFactory, never()).create(eq(displayContext1), any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
     fun onDrag_boundsIntersectWithNonStartDisplayAndMoveAway_showHideAndDisposeIndicator() {
         controller.onDragMove(
@@ -176,25 +220,30 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
 
         verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
         verify(indicatorSurfaceFactory).create(eq(displayContext1), eq(taskLeash))
+        verify(transaction, never()).show(any())
         verify(indicatorSurface0)
             .show(
-                transaction,
-                taskInfo,
-                rootTaskDisplayAreaOrganizer,
-                0,
-                Rect(100, -100, 200, 200),
-                MultiDisplayDragMoveIndicatorSurface.Visibility.TRANSLUCENT,
-                1f,
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, -100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.TRANSLUCENT),
+                eq(1f),
+                eq(desksController),
+                eq(100),
             )
         verify(indicatorSurface1)
             .show(
-                transaction,
-                taskInfo,
-                rootTaskDisplayAreaOrganizer,
-                1,
-                Rect(0, 1800, 200, 2400),
-                MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
-                spyDisplayLayout1.densityDpi().toFloat() / spyDisplayLayout0.densityDpi().toFloat(),
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(1),
+                eq(Rect(0, 1800, 200, 2400)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(TestDisplay.DISPLAY_1.dpi.toFloat() / TestDisplay.DISPLAY_0.dpi.toFloat()),
+                eq(desksController),
+                eq(100),
             )
 
         controller.onDragMove(
@@ -207,6 +256,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             transaction,
         )
 
+        verify(transaction, never()).show(any())
         verify(indicatorSurface0)
             .relayout(
                 any(),
@@ -224,6 +274,30 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
 
         verify(indicatorSurface0).dispose(transaction)
         verify(indicatorSurface1).dispose(transaction)
+        verify(desksController, never()).hideDesk(any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_forcedShowDeskAndEndDrag_hideDesk() {
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(null)
+        whenever(desksController.getDefaultDeskId(any(), any())).thenReturn(100)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(desksController).showDesk(eq(100), eq(transaction))
+
+        controller.onDragEnd(TASK_ID, transaction)
+
+        verify(desksController).hideDesk(eq(100), eq(transaction))
     }
 
     @Test

@@ -23,6 +23,7 @@ import android.view.SurfaceControl
 import android.window.TaskConstants
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.R
 import com.android.wm.shell.shared.annotations.ShellDesktopThread
@@ -68,7 +69,9 @@ class MultiDisplayDragMoveIndicatorSurface(context: Context, taskSurface: Surfac
     /**
      * Shows the indicator surface at [bounds] on the specified display ([displayId]), with the
      * [scale], visualizing the drag of the [taskInfo]. The indicator surface is shown using
-     * [transaction], and the [rootTaskDisplayAreaOrganizer] is used to reparent the surfaces.
+     * [transaction], and the [rootTaskDisplayAreaOrganizer] is used to reparent the surfaces. If
+     * [deskId] is provided, [desksController] will be used to reparent the indicator surface to the
+     * desk hierarchy.
      */
     fun show(
         transaction: SurfaceControl.Transaction,
@@ -78,6 +81,8 @@ class MultiDisplayDragMoveIndicatorSurface(context: Context, taskSurface: Surfac
         bounds: Rect,
         visibility: Visibility,
         scale: Float,
+        desksController: DesksController? = null,
+        deskId: Int? = null,
     ) {
         val sc = surface
         if (sc == null) {
@@ -91,7 +96,15 @@ class MultiDisplayDragMoveIndicatorSurface(context: Context, taskSurface: Surfac
             return
         }
 
-        rootTaskDisplayAreaOrganizer.reparentToDisplayArea(displayId, sc, transaction)
+        val reparentedToDesk =
+            if (desksController != null && deskId != null) {
+                desksController.reparentToDesk(deskId, sc, transaction)
+            } else {
+                false
+            }
+        if (!reparentedToDesk) {
+            rootTaskDisplayAreaOrganizer.reparentToDisplayArea(displayId, sc, transaction)
+        }
         relayout(bounds, transaction, visibility)
         transaction.show(sc).setLayer(sc, MOVE_INDICATOR_LAYER).setScale(sc, scale, scale)
     }
