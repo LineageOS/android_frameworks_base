@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.bubbles.bar
 
+import android.animation.AnimatorTestRule
 import android.content.Context
 import android.content.Intent
 import android.graphics.Insets
@@ -36,6 +37,7 @@ import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager
 import com.android.wm.shell.bubbles.BubblePositioner
 import com.android.wm.shell.bubbles.BubbleTaskView
+import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.DismissView
 import com.android.wm.shell.shared.bubbles.DragZone
@@ -60,10 +62,12 @@ import org.mockito.kotlin.whenever
 class BubbleBarExpandedViewDragControllerTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
+    @get:Rule val animatorTestRule = AnimatorTestRule(this)
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val listener = TestDragListener()
-    private val animationHelper = mock<BubbleBarAnimationHelper>()
+    private val mainExecutor = TestShellExecutor()
+    private lateinit var animationHelper: BubbleBarAnimationHelper
     private val positioner = mock<BubblePositioner>()
     private val container = FrameLayout(context)
     private val dragListener = TestDragZoneChangedListener()
@@ -95,6 +99,9 @@ class BubbleBarExpandedViewDragControllerTest {
         val user = UserHandle.of(0)
         bubble = Bubble.createAppBubble(intent, user, null /* icon */)
         dismissView = DismissView(context)
+
+        animationHelper = BubbleBarAnimationHelper(context, positioner, mainExecutor)
+
         controller =
             BubbleBarExpandedViewDragController(
                 context,
@@ -177,6 +184,36 @@ class BubbleBarExpandedViewDragControllerTest {
 
         // And it should be at least the threshold (150f)
         assertThat(expandedView.translationY).isAtLeast(150f)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun testOnUp_swipeDown_insufficientDistance_restores() {
+        expandedView.initialize(
+            mockManager,
+            positioner,
+            FakeBubbleFeatureConfig(),
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+
+        sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
+        // Swipe down by 50f, which is less than threshold (150f)
+        sendTouch(MotionEvent.ACTION_MOVE, 100f, 150f)
+
+        assertThat(expandedView.translationY).isEqualTo(50f)
+        assertThat(expandedView.swipeDownClip).isEqualTo(50)
+
+        // Release touch on main thread to allow animation to start
+        getInstrumentation().runOnMainSync { sendTouch(MotionEvent.ACTION_UP, 100f, 150f) }
+
+        // Wait for animation to finish on main thread
+        getInstrumentation().runOnMainSync { animatorTestRule.advanceTimeBy(1000) }
+
+        // Should be restored to 0
+        assertThat(expandedView.translationY).isEqualTo(0f)
+        assertThat(expandedView.swipeDownClip).isEqualTo(0)
     }
 
     @Test

@@ -263,7 +263,10 @@ class BubbleBarExpandedViewDragController(
                     expandedView.setSwipeDownClip(0)
                     dragListener.onSwipeDown()
                 } else if (dy > 0) {
-                    // TODO(b/371210640) animate back
+                    animationHelper.animateSwipeDownRestoration(
+                        expandedView,
+                        expandedViewInitialTranslationY,
+                    )
                 }
                 isMoving = false
                 isDragged = false
@@ -276,7 +279,10 @@ class BubbleBarExpandedViewDragController(
                 isStuckToDismiss = false
                 finishDrag()
             } else {
-                // TODO(b/371210640) animate back
+                animationHelper.animateSwipeDownRestoration(
+                    expandedView,
+                    expandedViewInitialTranslationY,
+                )
                 isMoving = false
                 isDragged = false
             }

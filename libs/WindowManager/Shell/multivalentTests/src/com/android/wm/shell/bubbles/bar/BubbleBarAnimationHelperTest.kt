@@ -450,6 +450,24 @@ class BubbleBarAnimationHelperTest {
     }
 
     @Test
+    fun animateSwipeDownRestoration() {
+        val bubble = createBubble(key = "b1").initialize(container)
+        val bbev = bubble.bubbleBarExpandedView!!
+
+        activityScenario.onActivity {
+            bbev.translationY = 100f
+            bbev.swipeDownClip = 100
+
+            animationHelper.animateSwipeDownRestoration(bbev, 0f)
+            animatorTestRule.advanceTimeBy(1000)
+        }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(bbev.translationY).isEqualTo(0f)
+        assertThat(bbev.swipeDownClip).isEqualTo(0)
+    }
+
+    @Test
     fun onImeTopChanged_noOverlap() {
         val bubble = createBubble(key = "b1").initialize(container)
         val bbev = bubble.bubbleBarExpandedView!!

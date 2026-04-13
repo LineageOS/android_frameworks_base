@@ -36,6 +36,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Rect;
@@ -565,6 +566,22 @@ public class BubbleBarAnimationHelper {
             }
         });
         startNewAnimator(animatorSet);
+    }
+
+    /** Animates the expanded view restoration after a cancelled swipe down gesture. */
+    public void animateSwipeDownRestoration(BubbleBarExpandedView bbev, float targetTranslationY) {
+        float startTranslationY = bbev.getTranslationY();
+        ValueAnimator animator = ValueAnimator.ofFloat(startTranslationY, targetTranslationY);
+        animator.setInterpolator(EMPHASIZED);
+        animator.setDuration(EXPANDED_VIEW_ANIMATE_TO_REST_DURATION);
+        animator.addUpdateListener(
+                animation -> {
+                    float translationY = (float) animation.getAnimatedValue();
+                    float swipeDownClip = translationY - targetTranslationY;
+                    bbev.setTranslationY(translationY);
+                    bbev.setSwipeDownClip((int) swipeDownClip);
+                });
+        startNewAnimator(animator);
     }
 
     /**
