@@ -187,6 +187,31 @@ public final class VirtualCameraController implements IBinder.DeathRecipient {
         }
     }
 
+    /**
+     * Notifies the camera framework of a capture request error for the given frame.
+     *
+     * @param cameraConfig The {@link VirtualCameraConfig} sent by the client.
+     * @param frameId The frame number where the error occurred.
+     */
+    public void notifyCameraRequestError(@NonNull VirtualCameraConfig cameraConfig,
+            long frameId) {
+        connectVirtualCameraServiceIfNeeded();
+
+        final IVirtualCameraService service;
+        synchronized (mServiceLock) {
+            service = mVirtualCameraService;
+        }
+
+        if (service != null) {
+            try {
+                service.notifyRequestError(cameraConfig.getCallback().asBinder(),
+                        (int) frameId);
+            } catch (RemoteException e) {
+                e.rethrowFromSystemServer();
+            }
+        }
+    }
+
     @Override
     public void binderDied() {
         Slog.w(TAG, "virtual_camera_service died.");

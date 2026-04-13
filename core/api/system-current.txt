@@ -4270,6 +4270,7 @@ package android.companion.virtual.camera {
     method public void close();
     method @FlaggedApi("android.companion.virtualdevice.flags.virtual_camera_close_session") public void closeSessionOnError();
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig getConfig();
+    method @FlaggedApi("android.companion.virtualdevice.flags.virtual_camera_notify_error") public void notifyRequestError(long);
   }
 
   public interface VirtualCameraCallback {
