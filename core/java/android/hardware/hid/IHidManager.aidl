@@ -17,10 +17,19 @@
 package android.hardware.hid;
 
 import android.hardware.hid.HidDeviceInfo;
+import android.hardware.hid.IHidDeviceListener;
 
 /** @hide */
 interface IHidManager {
     /** Returns a list of all connected hidraw devices */
     @PermissionManuallyEnforced
     List<HidDeviceInfo> getDevices();
+
+    /** Registers a listener for HID device hotplug events. */
+    @PermissionManuallyEnforced
+    void registerListener(IHidDeviceListener listener);
+
+    /** Unregisters a listener for HID device hotplug events. */
+    @PermissionManuallyEnforced
+    void unregisterListener(IHidDeviceListener listener);
 }
