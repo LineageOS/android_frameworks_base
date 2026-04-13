@@ -468,14 +468,15 @@ constructor(
     }
 
     private fun SuggestionData.toDeviceModel(): MediaOutputDeviceModel? {
-        if (suggestedMediaDeviceData == null) {
+        val deviceData = suggestedMediaDeviceData
+        if (deviceData == null) {
             return null
         }
         return MediaOutputDeviceModel(
-            suggestedMediaDeviceData.name,
-            suggestedMediaDeviceData.icon.asIcon(),
-            suggestedMediaDeviceData.connectionState == MediaDeviceState.STATE_CONNECTING,
-            onClick = { suggestedMediaDeviceData.connect() },
+            deviceData.name,
+            deviceData.icon.asIcon(),
+            deviceData.connectionState == MediaDeviceState.STATE_CONNECTING,
+            onClick = { deviceData.connect() },
         )
     }
 

@@ -88,6 +88,7 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager;
 import com.android.systemui.media.controls.shared.model.MediaAction;
 import com.android.systemui.media.controls.shared.model.MediaButton;
+import com.android.systemui.media.controls.shared.model.MediaButtonExt;
 import com.android.systemui.media.controls.shared.model.MediaData;
 import com.android.systemui.media.controls.shared.model.MediaDeviceData;
 import com.android.systemui.media.controls.shared.model.SuggestedMediaDeviceData;
@@ -100,7 +101,7 @@ import com.android.systemui.media.controls.ui.binder.SeekBarObserver;
 import com.android.systemui.media.controls.ui.view.GutsViewHolder;
 import com.android.systemui.media.controls.ui.view.MediaViewHolder;
 import com.android.systemui.media.controls.ui.viewmodel.SeekBarViewModel;
-import com.android.systemui.media.controls.util.MediaDataUtils;
+import com.android.systemui.media.controls.util.MediaUiUtils;
 import com.android.systemui.media.controls.util.MediaUiEventLogger;
 import com.android.systemui.media.dialog.MediaOutputDialogManager;
 import com.android.systemui.monet.ColorScheme;
@@ -1028,7 +1029,7 @@ public class MediaControlPanel {
 
         int width = drawable.getIntrinsicWidth();
         int height = drawable.getIntrinsicHeight();
-        float scale = MediaDataUtils.getScaleFactor(new Pair(width, height),
+        float scale = MediaUiUtils.getScaleFactor(new Pair(width, height),
                 new Pair(targetWidth, targetHeight));
         if (scale == 0) return;
         transitionDrawable.setLayerSize(layer, (int) (scale * width), (int) (scale * height));
@@ -1053,7 +1054,7 @@ public class MediaControlPanel {
 
             for (int id : SEMANTIC_ACTIONS_ALL) {
                 ImageButton button = mMediaViewHolder.getAction(id);
-                MediaAction action = semanticActions.getActionById(id);
+                MediaAction action = MediaButtonExt.getActionById(semanticActions, id);
                 setSemanticButton(button, action, semanticActions);
             }
         } else {
@@ -1330,7 +1331,7 @@ public class MediaControlPanel {
         // Update visibilities of the scrubbing time views and the scrubbing-dependent buttons.
         bindScrubbingTime(mMediaData);
         SEMANTIC_ACTIONS_HIDE_WHEN_SCRUBBING.forEach((id) -> setSemanticButtonVisibleAndAlpha(
-                id, semanticActions.getActionById(id), semanticActions));
+                id, MediaButtonExt.getActionById(semanticActions, id), semanticActions));
         if (!mMetadataAnimationHandler.isRunning()) {
             // Trigger a state refresh so that we immediately update visibilities.
             mMediaViewController.refreshState();
@@ -1352,7 +1353,7 @@ public class MediaControlPanel {
         // The scrubbing time views replace the SEMANTIC_ACTIONS_HIDE_WHEN_SCRUBBING action views,
         // so we should only allow scrubbing times to be shown if those action views are present.
         return semanticActions != null && SEMANTIC_ACTIONS_HIDE_WHEN_SCRUBBING.stream().allMatch(
-                id -> (semanticActions.getActionById(id) != null
+                id -> (MediaButtonExt.getActionById(semanticActions, id) != null
                         || ((id == R.id.actionPrev && semanticActions.getReservePrev())
                         || (id == R.id.actionNext && semanticActions.getReserveNext())))
         );

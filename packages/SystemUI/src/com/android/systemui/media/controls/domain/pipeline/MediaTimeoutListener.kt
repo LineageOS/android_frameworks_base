@@ -25,8 +25,8 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.media.NotificationMediaManager.isPlayingState
 import com.android.systemui.media.controls.shared.areCustomActionListsEqual
+import com.android.systemui.media.remedia.data.model.MediaDataUtils.isPlayingState
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.plugins.statusbar.StatusBarStateController
@@ -203,12 +203,7 @@ constructor(
             sessionToken = data.token
             destroyed = false
             mediaController?.unregisterCallback(this)
-            mediaController =
-                if (data.token != null) {
-                    mediaControllerFactory.create(data.token)
-                } else {
-                    null
-                }
+            mediaController = data.token?.let { mediaControllerFactory.create(it) }
             mediaController?.registerCallback(this)
             // Let's register the cancellations, but not dispatch events now.
             // Timeouts didn't happen yet and reentrant events are troublesome.

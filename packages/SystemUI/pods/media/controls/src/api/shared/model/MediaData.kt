@@ -23,7 +23,6 @@ import android.media.session.MediaSession
 import android.os.Process
 import com.android.internal.logging.InstanceId
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
-import com.android.systemui.res.R
 
 /** State of a media view. */
 data class MediaData(
@@ -133,18 +132,7 @@ data class MediaButton(
     val reserveNext: Boolean = false,
     /** Whether to reserve the empty space when the prevOrCustom is null */
     val reservePrev: Boolean = false,
-) {
-    fun getActionById(id: Int): MediaAction? {
-        return when (id) {
-            R.id.actionPlayPause -> playOrPause
-            R.id.actionNext -> nextOrCustom
-            R.id.actionPrev -> prevOrCustom
-            R.id.action0 -> custom0
-            R.id.action1 -> custom1
-            else -> null
-        }
-    }
-}
+)
 
 /** State of a media action. */
 data class MediaAction(
