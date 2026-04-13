@@ -57,6 +57,16 @@ class IFile {
     return false;
   }
 
+  // Returns whether the file was compressed using max compression.
+  virtual bool UsesMaxCompression() {
+    return false;
+  }
+
+  // Returns the raw compressed data if the file was compressed.
+  virtual std::unique_ptr<IData> OpenAsRawData() {
+    return nullptr;
+  }
+
   // Fills in buf with the last modification time of the file. Returns true if successful,
   // otherwise false (i.e., the operation is not supported or the file system is unable to provide
   // a last modification time).
