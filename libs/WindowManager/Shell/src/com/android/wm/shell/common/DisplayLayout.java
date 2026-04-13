@@ -326,12 +326,12 @@ public class DisplayLayout {
 
     /** Get this layout's non-decor insets. */
     public Rect nonDecorInsets() {
-        return mNonDecorInsets;
+        return new Rect(mNonDecorInsets);
     }
 
     /** Get this layout's stable insets. */
     public Rect stableInsets() {
-        return mStableInsets;
+        return new Rect(mStableInsets);
     }
 
     /** Get this layout's caption bar height. */
@@ -351,7 +351,7 @@ public class DisplayLayout {
 
     /** Get this layout's global bounds in the multi-display coordinate system in DP. */
     public RectF globalBoundsDp() {
-        return mGlobalBoundsDp;
+        return new RectF(mGlobalBoundsDp);
     }
 
     /** Get this layout's display rotation. */

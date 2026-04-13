@@ -251,6 +251,57 @@ public class DisplayLayoutTest extends ShellTestCase {
         assertEquals(yPx, resultLocalPx.y, DELTA);
     }
 
+    @Test
+    public void testNonDecorInsets_makesACopy() {
+        Resources res = createResources(40, 50, false);
+        DisplayInfo info = createDisplayInfo(1000, 1500, 0, ROTATION_0);
+        DisplayLayout dl = new DisplayLayout(info, res, false, false);
+
+        final Rect nonDecorInsets = dl.nonDecorInsets();
+        final Rect originalValue = new Rect(nonDecorInsets);
+
+        nonDecorInsets.left -= 1;
+        nonDecorInsets.top -= 1;
+        nonDecorInsets.right += 1;
+        nonDecorInsets.bottom += 1;
+
+        assertEquals(originalValue, dl.nonDecorInsets());
+    }
+
+    @Test
+    public void testStableInsets_makesACopy() {
+        Resources res = createResources(40, 50, false);
+        DisplayInfo info = createDisplayInfo(1000, 1500, 0, ROTATION_0);
+        DisplayLayout dl = new DisplayLayout(info, res, false, false);
+
+        final Rect stableInsets = dl.stableInsets();
+        final Rect originalValue = new Rect(stableInsets);
+
+        stableInsets.left -= 1;
+        stableInsets.top -= 1;
+        stableInsets.right += 1;
+        stableInsets.bottom += 1;
+
+        assertEquals(originalValue, dl.stableInsets());
+    }
+
+    @Test
+    public void testGlobalBoundsDp_makesACopy() {
+        Resources res = createResources(40, 50, false);
+        DisplayInfo info = createDisplayInfo(1000, 1500, 0, ROTATION_0);
+        DisplayLayout dl = new DisplayLayout(info, res, false, false);
+
+        final RectF globalBounds = dl.globalBoundsDp();
+        final RectF originalValue = new RectF(globalBounds);
+
+        globalBounds.left -= 1;
+        globalBounds.top -= 1;
+        globalBounds.right += 1;
+        globalBounds.bottom += 1;
+
+        assertEquals(originalValue, dl.globalBoundsDp());
+    }
+
     private Resources createResources(int navLand, int navPort, boolean navMoves) {
         Configuration cfg = new Configuration();
         cfg.uiMode = UI_MODE_TYPE_NORMAL;
