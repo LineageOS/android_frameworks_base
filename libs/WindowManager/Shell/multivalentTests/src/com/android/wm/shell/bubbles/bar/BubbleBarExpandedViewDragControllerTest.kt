@@ -16,8 +16,10 @@
 package com.android.wm.shell.bubbles.bar
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Insets
 import android.graphics.Rect
+import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.LayoutInflater
@@ -29,7 +31,11 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.wm.shell.Flags
 import com.android.wm.shell.R
+import com.android.wm.shell.bubbles.Bubble
+import com.android.wm.shell.bubbles.BubbleController
+import com.android.wm.shell.bubbles.BubbleExpandedViewManager
 import com.android.wm.shell.bubbles.BubblePositioner
+import com.android.wm.shell.bubbles.BubbleTaskView
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.DismissView
 import com.android.wm.shell.shared.bubbles.DragZone
@@ -38,12 +44,16 @@ import com.android.wm.shell.shared.bubbles.DragZoneFactory.SplitScreenModeChecke
 import com.android.wm.shell.shared.bubbles.DraggedObject
 import com.android.wm.shell.shared.bubbles.DropTargetManager
 import com.android.wm.shell.shared.bubbles.DropTargetManager.DragZoneChangedListener
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
+import com.android.wm.shell.taskview.TaskView
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.Executor
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -63,12 +73,27 @@ class BubbleBarExpandedViewDragControllerTest {
     private lateinit var dismissView: DismissView
     private lateinit var controller: BubbleBarExpandedViewDragController
 
+    private val mockTaskView = mock<TaskView>()
+    private val directExecutor = Executor { it.run() }
+    private val mockBubbleController = mock<BubbleController>()
+    private lateinit var bubbleTaskView: BubbleTaskView
+    private val mockManager = mock<BubbleExpandedViewManager>()
+    private lateinit var bubble: Bubble
+
     @Before
     fun setUp() {
         expandedView =
             LayoutInflater.from(context)
                 .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
                 as BubbleBarExpandedView
+
+        whenever(mockTaskView.height).thenReturn(1000)
+        whenever(mockTaskView.width).thenReturn(500)
+        bubbleTaskView = BubbleTaskView(mockTaskView, directExecutor, mockBubbleController)
+
+        val intent = Intent().apply { `package` = "com.example.app" }
+        val user = UserHandle.of(0)
+        bubble = Bubble.createAppBubble(intent, user, null /* icon */)
         dismissView = DismissView(context)
         controller =
             BubbleBarExpandedViewDragController(
@@ -106,6 +131,52 @@ class BubbleBarExpandedViewDragControllerTest {
             sendTouch(MotionEvent.ACTION_MOVE, 200f, 100f)
         }
         assertThat(dragListener.onInitialDragZoneSetCalled()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun testOnMove_swipeDown_updatesTranslationAndClip() {
+        expandedView.initialize(
+            mockManager,
+            positioner,
+            FakeBubbleFeatureConfig(),
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+
+        sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
+        sendTouch(MotionEvent.ACTION_MOVE, 100f, 200f)
+
+        assertThat(expandedView.translationY).isEqualTo(100f)
+
+        assertThat(expandedView.swipeDownClip).isEqualTo(100)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun testOnMove_swipeDown_overswipe_resists() {
+        expandedView.initialize(
+            mockManager,
+            positioner,
+            FakeBubbleFeatureConfig(),
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+
+        sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
+        // Swipe down by 300f, which is more than threshold (150f)
+        sendTouch(MotionEvent.ACTION_MOVE, 100f, 400f)
+
+        // Gesture path is 300f
+        // Translation should be less than 300f
+        assertThat(expandedView.translationY).isLessThan(300f)
+        // Clip should also be less than 300
+        assertThat(expandedView.swipeDownClip).isLessThan(300)
+
+        // And it should be at least the threshold (150f)
+        assertThat(expandedView.translationY).isAtLeast(150f)
     }
 
     @Test

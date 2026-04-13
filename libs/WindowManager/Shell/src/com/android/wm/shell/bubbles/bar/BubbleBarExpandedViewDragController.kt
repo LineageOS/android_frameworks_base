@@ -34,6 +34,7 @@ import com.android.wm.shell.shared.bubbles.DropTargetManager
 import com.android.wm.shell.shared.bubbles.RelativeTouchListener
 import com.android.wm.shell.shared.magnetictarget.MagnetizedObject
 import kotlin.math.abs
+import kotlin.math.min
 
 /** Controller for handling drag interactions with [BubbleBarExpandedView] */
 @SuppressLint("ClickableViewAccessibility")
@@ -190,7 +191,50 @@ class BubbleBarExpandedViewDragController(
                 expandedView.translationX = expandedViewInitialTranslationX + dx
                 expandedView.translationY = expandedViewInitialTranslationY + dy
                 dismissView.show()
+            } else if (Flags.enableBubbleSwipeDownToCollapse() && !isDragged) {
+                if (dy > 0) {
+                    val collapseDistanceThreshold =
+                        expandedView.contentHeight * COLLAPSE_THRESHOLD_FRACTION
+                    val totalTranslation: Float
+                    if (dy <= collapseDistanceThreshold) {
+                        // Handle regular swipe
+                        totalTranslation = dy
+                    } else {
+                        // After swipe limit is reached, the view will resist the gesture, moving
+                        // slower in response to the swipe mimicking rubber band behavior
+                        val overSwipeAmount = dy - collapseDistanceThreshold
+                        val overSwipeGestureTracking =
+                            expandedView.contentHeight * OVER_SWIPE_GESTURE_TRACKING_LIMIT_FRACTION
+                        val overSwipeLimit = expandedView.contentHeight * OVER_SWIPE_LIMIT_FRACTION
+                        val interpolatedOverSwipe =
+                            getInterpolatedValue(
+                                overSwipeAmount,
+                                overSwipeGestureTracking,
+                                overSwipeLimit,
+                            )
+                        totalTranslation = collapseDistanceThreshold + interpolatedOverSwipe
+                    }
+                    expandedView.translationY = expandedViewInitialTranslationY + totalTranslation
+                    expandedView.setSwipeDownClip(totalTranslation.toInt())
+                } else {
+                    expandedView.translationY = expandedViewInitialTranslationY
+                    expandedView.setSwipeDownClip(0)
+                }
             }
+        }
+
+        fun getInterpolatedValue(
+            overSwipeAmount: Float,
+            overSwipeGestureTracking: Float,
+            overSwipeLimit: Float,
+        ): Float {
+            val cappedOverswipe = min(overSwipeAmount, overSwipeGestureTracking)
+            // Rubber band formula: y = (c * x) / (c + x)
+            // c is chosen such that f(overswipeGestureTracking) = overSwipeLimit
+            val c =
+                (overSwipeLimit * overSwipeGestureTracking) /
+                    (overSwipeGestureTracking - overSwipeLimit)
+            return (c * cappedOverswipe) / (c + cappedOverswipe)
         }
 
         override fun onUp(
@@ -215,7 +259,11 @@ class BubbleBarExpandedViewDragController(
                     dy > expandedView.contentHeight * COLLAPSE_THRESHOLD_FRACTION
                 val isSwipeDownVelocity = velY > minFlingVelocity
                 if (dy > 0 && (isSwipeDownDistance || isSwipeDownVelocity)) {
+                    expandedView.translationY = expandedViewInitialTranslationY
+                    expandedView.setSwipeDownClip(0)
                     dragListener.onSwipeDown()
+                } else if (dy > 0) {
+                    // TODO(b/371210640) animate back
                 }
                 isMoving = false
                 isDragged = false
@@ -228,6 +276,7 @@ class BubbleBarExpandedViewDragController(
                 isStuckToDismiss = false
                 finishDrag()
             } else {
+                // TODO(b/371210640) animate back
                 isMoving = false
                 isDragged = false
             }
@@ -280,6 +329,18 @@ class BubbleBarExpandedViewDragController(
          * collapse gesture is recognised.
          */
         private const val COLLAPSE_THRESHOLD_FRACTION = 0.15f
+
+        /**
+         * The maximum fraction of the expanded view's height that the view can be shrunk beyond the
+         * collapse threshold.
+         */
+        private const val OVER_SWIPE_LIMIT_FRACTION = 0.15f
+
+        /**
+         * The limit of the over-swipe gesture being tracked after swipe down gesture passed the
+         * [COLLAPSE_THRESHOLD_FRACTION].
+         */
+        private const val OVER_SWIPE_GESTURE_TRACKING_LIMIT_FRACTION = 0.25f
 
         /** The vertical distance a user must drag to initiate the drag and drop. */
         private const val DRAG_HORIZONTAL_THRESHOLD_DP = 40f

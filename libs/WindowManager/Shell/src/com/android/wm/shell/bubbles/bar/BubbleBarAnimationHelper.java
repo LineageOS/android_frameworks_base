@@ -786,7 +786,7 @@ public class BubbleBarAnimationHelper {
             Log.w(TAG, "Bubble bar expanded view was null when IME top changed");
             return;
         }
-        bbev.onImeTopChanged(imeTop);
+        bbev.updateImeBottomClip(imeTop);
     }
 
     /**
