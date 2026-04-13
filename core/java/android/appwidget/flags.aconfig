@@ -115,3 +115,10 @@ flag {
   bug: "454438561"
   is_exported: true
 }
+
+flag {
+  name: "replaceable_remote_compose_player"
+  namespace: "app_widgets"
+  description: "Guards the changes which make RemoteComposePlayer replaceable in RemoteViews"
+  bug: "501484215"
+}
