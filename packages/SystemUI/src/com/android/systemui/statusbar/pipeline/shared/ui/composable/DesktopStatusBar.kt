@@ -355,10 +355,7 @@ private fun QuickSettingsChip(
             }
 
         ShadeHighlightChip(
-            modifier =
-                modifier
-                    .height(DesktopStatusBar.Dimensions.chipHeight())
-                    .sysuiResTag("statusIcons"),
+            modifier = modifier.height(DesktopStatusBar.Dimensions.chipHeight()),
             onClick = viewModel::onQuickSettingsChipClicked,
             clickTargetModifier =
                 Modifier.fillMaxHeight()
@@ -367,7 +364,9 @@ private fun QuickSettingsChip(
                         // is divided among the corresponding touch targets.
                         start = DesktopStatusBar.Dimensions.ElementSpacing / 2,
                         end = DesktopStatusBar.Dimensions.PaddingHorizontal,
-                    ),
+                    )
+                    .sysUiResTagContainer()
+                    .sysuiResTag("system_icons"),
             backgroundColor = chipHighlightModel.backgroundColor,
             hoverBackgroundColor = hoverColor,
             rippleColor = rippleColor,
