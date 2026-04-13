@@ -32,7 +32,6 @@ import static android.view.WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
-import static com.android.window.flags.Flags.FLAG_ENABLE_PRESENTATION_STOPS_TOP_TASK_BUGFIX;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -44,7 +43,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.DisplayInfo;
 import android.view.IWindow;
@@ -76,7 +74,6 @@ public class PresentationControllerTests extends WindowTestsBase {
         mPlayer = registerTestTransitionPlayer();
     }
 
-    @EnableFlags(FLAG_ENABLE_PRESENTATION_STOPS_TOP_TASK_BUGFIX)
     @Test
     public void testPresentationShowAndHide() {
         final DisplayContent dc = createPresentationDisplay();
