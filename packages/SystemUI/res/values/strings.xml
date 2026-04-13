@@ -2774,6 +2774,9 @@
     <!-- Text for a button that will un-select all selected items. [CHAR LIMIT=NONE]-->
     <string name="notification_rules_deselect_all" translatable="false">Deselect all</string>
 
+    <!-- Title for a dialog that lets the user change a time. [CHAR LIMIT=NONE]-->
+    <string name="notification_rules_set_time" translatable="false">Set time</string>
+
     <!-- Subtitle explaining that a particular person is a contact. -->
     <string name="notification_rules_contact" translatable="false">Contact</string>
 
