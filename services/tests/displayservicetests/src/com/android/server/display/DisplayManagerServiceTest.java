@@ -152,9 +152,7 @@ import android.os.UserManager;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.provider.Settings.SettingNotFoundException;
@@ -210,9 +208,6 @@ import com.android.server.wm.WindowManagerInternal;
 
 import com.google.common.truth.Expect;
 
-import junitparams.JUnitParamsRunner;
-import junitparams.Parameters;
-
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
@@ -245,9 +240,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.LongStream;
 
-// TODO(b/297170420) Parameterize the test.
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 @SmallTest
-@RunWith(JUnitParamsRunner.class)
+@RunWith(ParameterizedAndroidJunit4.class)
 public class DisplayManagerServiceTest {
     private static final int MSG_REGISTER_DEFAULT_DISPLAY_ADAPTERS = 1;
     private static final int MSG_REGISTER_ADDITIONAL_DISPLAY_ADAPTERS = 2;
@@ -295,20 +292,23 @@ public class DisplayManagerServiceTest {
     private static final int DISPLAY_ID_2 = 2;
 
     @Rule(order = 0)
-    public TestRule compatChangeRule = new PlatformCompatChangeRule();
+    public final TestRule compatChangeRule = new PlatformCompatChangeRule();
     @Rule(order = 1)
-    public Expect expect = Expect.create();
-    @Rule
-    public SetFlagsRule mSetFlagsRule =
-            new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule =
-            DeviceFlagsValueProvider.createCheckFlagsRule();
-    @Rule
-    public FakeSettingsProviderRule mSettingsProviderRule = FakeSettingsProvider.rule();
-
+    public final Expect expect = Expect.create();
     @Rule(order = 2)
-    public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
+    public final SetFlagsRule mSetFlagsRule;
+    @Rule(order = 3)
+    public final FakeSettingsProviderRule mSettingsProviderRule = FakeSettingsProvider.rule();
+    @Rule(order = 4)
+    public final LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
+    @Rule(order = 5)
+    public final ExtendedMockitoRule mExtendedMockitoRule =
+            new ExtendedMockitoRule.Builder(this)
+                    .setStrictness(Strictness.LENIENT)
+                    .spyStatic(SystemProperties.class)
+                    .spyStatic(BatteryStatsService.class)
+                    .spyStatic(SmallAreaDetectionController.class)
+                    .build();
 
     private Context mContext;
 
@@ -488,18 +488,26 @@ public class DisplayManagerServiceTest {
     @Mock IBatteryStats mMockedBatteryStats;
     @Mock WifiP2pManager mMockedWifiP2pManager;
 
-    @Rule
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .setStrictness(Strictness.LENIENT)
-                    .spyStatic(SystemProperties.class)
-                    .spyStatic(BatteryStatsService.class)
-                    .spyStatic(SmallAreaDetectionController.class)
-                    .build();
-
     private int mUniqueIdCount = 0;
 
     private boolean mIsDisplayListenerSnapshotFlagEnabled;
+
+    @Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        // Progressive order, add new flags to the end of the list so older flags are enabled first.
+        // This generates n+1 test runs where n is the number of flags.
+        return FlagsParameterization.progressionOf(
+            com.android.window.flags.Flags.FLAG_MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS,
+            Flags.FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED,
+            Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
+            Flags.FLAG_DISPLAY_IDS_CACHE,
+            Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+            Flags.FLAG_VIRTUAL_SECONDARY_DISPLAYS);
+    }
+
+    public DisplayManagerServiceTest(FlagsParameterization flags) {
+        mSetFlagsRule = new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT, flags);
+    }
 
     @Before
     public void setUp() throws Exception {
@@ -5205,8 +5213,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @Parameters({"0", "13", "39.1f", "54.56f", "80", "97.31f", "100"})
-    public void testGetAndSetBrightness_unitPercentage(float percentage) {
+    public void testGetAndSetBrightness_unitPercentage() {
         mPermissionEnforcer.grant(WRITE_SETTINGS);
         mDisplayManager = new DisplayManagerService(mContext, mShortMockedInjector);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
@@ -5221,17 +5228,19 @@ public class DisplayManagerServiceTest {
                 /* waitForNegativeProximity= */ false);
         flushHandlers();
 
-        displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, percentage,
-                BRIGHTNESS_UNIT_PERCENTAGE);
+        float[] percentagesForTesting = {0f, 13f, 39.1f, 54.56f, 80f, 97.31f, 100f};
+        for (float percentage : percentagesForTesting) {
+            displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, percentage,
+                    BRIGHTNESS_UNIT_PERCENTAGE);
 
-        float actualPercentage = displayManagerBinderService.getBrightnessByUnit(
-                Display.DEFAULT_DISPLAY, BRIGHTNESS_UNIT_PERCENTAGE);
-        assertEquals(percentage, actualPercentage, /* delta= */ 0.05);
+            float actualPercentage = displayManagerBinderService.getBrightnessByUnit(
+                    Display.DEFAULT_DISPLAY, BRIGHTNESS_UNIT_PERCENTAGE);
+            expect.that(actualPercentage).isWithin(FLOAT_TOLERANCE).of(percentage);
+        }
     }
 
     @Test
-    @Parameters({"0", "200", "600", "900", "1100", "1300"})
-    public void testGetAndSetBrightness_unitNits(float nits) {
+    public void testGetAndSetBrightness_unitNits() {
         mPermissionEnforcer.grant(WRITE_SETTINGS);
         mDisplayManager = new DisplayManagerService(mContext, mShortMockedInjector);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
@@ -5256,12 +5265,15 @@ public class DisplayManagerServiceTest {
                 /* waitForNegativeProximity= */ false);
         flushHandlers();
 
-        displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, nits,
-                BRIGHTNESS_UNIT_NITS);
+        float[] nitsForTesting = {0f, 200f, 600f, 900f, 1100f, 1300f};
+        for (float nits : nitsForTesting) {
+            displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, nits,
+                    BRIGHTNESS_UNIT_NITS);
 
-        float actualNits = displayManagerBinderService.getBrightnessByUnit(
-                Display.DEFAULT_DISPLAY, BRIGHTNESS_UNIT_NITS);
-        assertEquals(nits, actualNits, FLOAT_TOLERANCE);
+            float actualNits = displayManagerBinderService.getBrightnessByUnit(
+                    Display.DEFAULT_DISPLAY, BRIGHTNESS_UNIT_NITS);
+            expect.that(actualNits).isWithin(FLOAT_TOLERANCE).of(nits);
+        }
     }
 
     @Test
@@ -5302,7 +5314,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_mergeSimpleEvents() {
         // Add two different, simple, mergeable events for the same display.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
@@ -5326,7 +5338,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_noMergeForDifferentDisplays() {
         // Add events for two different displays.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
@@ -5347,7 +5359,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_mergeWithInterleavedEvents() {
         // Add events for Display 1, then Display 2, then Display 1 again.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
@@ -5377,7 +5389,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_noMergeForCriticalEvents() {
         // Add two different, non-mergeable events.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
@@ -5401,7 +5413,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_mergeSimpleIntoCritical_criticalBeforeSimple() {
         // Add a simple event after a critical one.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
@@ -5425,7 +5437,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_noMergeCriticalIntoSimple_simpleBeforeCritical() {
         // Add a critical event after a simple one.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
@@ -5450,7 +5462,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testAddEvent_mergingEnabled_mergeMultipleCombinedMasks() {
         // Add two events, both with combined masks of simple events.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
