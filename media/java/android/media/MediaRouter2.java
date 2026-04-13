@@ -71,6 +71,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -146,6 +147,16 @@ public final class MediaRouter2 {
 
     @GuardedBy("sRouterLock")
     private static MediaRouter2 sInstance;
+
+    private static IMediaRouterService sServiceInstrumentation;
+    private static final Supplier<IMediaRouterService> sServiceSupplier =
+            () -> {
+                if (sServiceInstrumentation != null) {
+                    return sServiceInstrumentation;
+                }
+                return IMediaRouterService.Stub.asInterface(
+                        ServiceManager.getService(Context.MEDIA_ROUTER_SERVICE));
+            };
 
     private final Context mContext;
     private final Logger mLog;
@@ -636,9 +647,7 @@ public final class MediaRouter2 {
         mContext = appContext;
         mLog = new Logger("local");
         mHandler = new Handler(Looper.getMainLooper());
-        mMediaRouterService =
-                IMediaRouterService.Stub.asInterface(
-                        ServiceManager.getService(Context.MEDIA_ROUTER_SERVICE));
+        mMediaRouterService = sServiceSupplier.get();
         mImpl = new LocalMediaRouter2Impl(mContext.getPackageName());
 
         loadSystemRoutes(/* isProxyRouter */ false);
@@ -656,9 +665,7 @@ public final class MediaRouter2 {
         mContext = context;
         mLog = new Logger(TextUtils.formatSimple("proxy-%s", clientPackageName));
         mHandler = new Handler(looper);
-        mMediaRouterService =
-                IMediaRouterService.Stub.asInterface(
-                        ServiceManager.getService(Context.MEDIA_ROUTER_SERVICE));
+        mMediaRouterService = sServiceSupplier.get();
 
         loadSystemRoutes(/* isProxyRouter */ true);
 
@@ -4721,6 +4728,50 @@ public final class MediaRouter2 {
 
         private String formatMessage(String message) {
             return TextUtils.formatSimple("[%s] %s", mPrefix, message);
+        }
+    }
+
+    /**
+     * Sideloads a MediaRouter service reference for unit-testing purposes.
+     *
+     * <p>This method throws if called after any calls to {@link #getInstance}.
+     *
+     * <p>You must also call {@link #clearInstrumentation()} after a test to ensure two tests don't
+     * share state with each other.
+     *
+     * @hide
+     */
+    public static void instrument(@NonNull IMediaRouterService service) {
+        Objects.requireNonNull(service);
+        synchronized (sRouterLock) {
+            if (sInstance != null) {
+                throw new IllegalStateException(
+                        "MR2 illegal instrumentation: local instance has already been created.");
+            }
+        }
+        synchronized (sSystemRouterLock) {
+            if (!sAppToProxyRouterMap.isEmpty()) {
+                throw new IllegalStateException(
+                        "MR2 illegal instrumentation: proxy instance has already been created.");
+            }
+        }
+        sServiceInstrumentation = service;
+    }
+
+    /**
+     * Clears any active MediaRouter service instrumentation done by {@link #instrument}.
+     *
+     * <p>You must call this in-between tests to prevent them from sharing state.
+     *
+     * @hide
+     */
+    public static void clearInstrumentation() {
+        sServiceInstrumentation = null;
+        synchronized (sRouterLock) {
+            sInstance = null;
+        }
+        synchronized (sSystemRouterLock) {
+            sAppToProxyRouterMap.clear();
         }
     }
 }
