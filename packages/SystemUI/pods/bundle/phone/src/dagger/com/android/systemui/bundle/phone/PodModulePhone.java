@@ -24,6 +24,7 @@ import com.android.systemui.qs.panels.ui.PanelsUIModule;
 import com.android.systemui.retail.impl.RetailModeModule;
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.impl.AirplaneModeDataLayerModule;
 import com.android.systemui.statusbar.pipeline.airplane.shared.impl.AirplaneModeSharedModule;
+import com.android.systemui.user.domain.interactor.SelectedUserInteractorModule;
 import com.android.systemui.util.policy.impl.PolicyRestrictionModule;
 import com.android.systemui.util.settings.SettingsUtilModule;
 
@@ -42,6 +43,7 @@ import dagger.Module;
         PanelsUIModule.class,
         PolicyRestrictionModule.class,
         RetailModeModule.class,
+        SelectedUserInteractorModule.class,
         SettingsUtilModule.class,
 })
 public interface PodModulePhone {
