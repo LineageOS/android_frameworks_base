@@ -522,9 +522,7 @@ public class StackScrollAlgorithm {
                         - ambientState.getShelf().getIntrinsicHeight()
                         - mPaddingBetweenElements;
                 if (currentY >= shelfStart
-                        && !(view instanceof FooterView)
-                        && (!SceneContainerFlag.isEnabled()
-                            || !(view instanceof StackScrollerDecorView))
+                        && !(view instanceof StackScrollerDecorView)
                         && state.firstViewInShelf == null) {
                     state.firstViewInShelf = view;
                 }

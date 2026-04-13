@@ -2289,6 +2289,36 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(stateCaptor.firstValue.firstViewInShelf).isEqualTo(notif2)
     }
 
+    @Test
+    @DisableSceneContainer
+    fun resetViewStates_legacy_firstViewInShelf_ignoresDecorViews() {
+        // GIVEN notification row and EmptyShadeView
+        val notificationHeight = 100
+        whenever(notificationRow.intrinsicHeight).thenReturn(notificationHeight)
+
+        hostView.removeAllViews()
+        hostView.addView(notificationRow)
+        hostView.addView(emptyShadeView)
+
+        // Stack only has room for notification row (no room for EmptyShadeView)
+        ambientState.stackEndHeight = notificationHeight.toFloat()
+        ambientState.interpolatedStackHeight = notificationHeight.toFloat()
+        ambientState.stackY = 0f
+
+        val realShelfState = notificationShelf.ShelfState()
+        whenever(notificationShelf.viewState).thenReturn(realShelfState)
+        ambientState.shelf = notificationShelf
+        stackScrollAlgorithm.setIsExpanded(true)
+
+        // RUN algorithm
+        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+
+        // VERIFY EmptyShadeView is not in shelf
+        val stateCaptor = argumentCaptor<StackScrollAlgorithm.StackScrollAlgorithmState>()
+        verify(notificationShelf).updateState(stateCaptor.capture(), eq(ambientState))
+        assertThat(stateCaptor.firstValue.firstViewInShelf).isNull()
+    }
+
     private fun resetViewStates_expansionChanging_notificationAlphaUpdated(
         expansionFraction: Float,
         expectedAlpha: Float,
