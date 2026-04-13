@@ -27,6 +27,8 @@ import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPoli
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPolicyMetadata.ResolutionMechanism as ListResolutionMechanismProto
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.LongPolicyMetadata
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.LongPolicyMetadata.ResolutionMechanism as LongResolutionMechanismProto
+import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.PackagePolicyMetadata
+import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.PackagePolicyMetadata.ResolutionMechanism as PackageResolutionMechanismProto
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata.ResolutionMechanism as StringResolutionMechanismProto
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.TypeMetadataCase
@@ -446,20 +448,40 @@ object Generator {
             }
     }
 
-    private val packagePolicyMetadataType = ClassName.get(METADATA_PACKAGE, "PackagePolicyMetadata")
-
     private fun generatePackagePolicyMetadata(
         policy: PolicyMetadata,
         policyId: CodeBlock = policy.getPolicyIdCodeBlock(),
-    ) =
-        CodeBlock.builder()
-            .add("new \$T(\n", packagePolicyMetadataType)
-            .indent()
-            .addPolicyArguments(policy, policyId)
-            .add("\n")
-            .unindent()
-            .add(")")
-            .build()
+        packageMetadata: PackagePolicyMetadata = policy.typeSpecificMetadata.packageMetadata,
+    ) = PackageGenerator(policy, policyId, packageMetadata).generate()
+
+    class PackageGenerator(
+        val policy: PolicyMetadata,
+        val policyId: CodeBlock,
+        val metadata: PackagePolicyMetadata,
+    ) {
+        private val packagePolicyMetadataType =
+            ClassName.get(METADATA_PACKAGE, "PackagePolicyMetadata")
+
+        fun generate() =
+            CodeBlock.builder()
+                .add("new \$T(\n", packagePolicyMetadataType)
+                .indent()
+                .addPolicyArguments(policy, policyId)
+                .add(",\n")
+                .add("/* resolutionMechanism= */ \$L\n", generateResolutionMechanism())
+                .unindent()
+                .add(")")
+                .build()
+
+        private fun generateResolutionMechanism(): CodeBlock =
+            when (metadata.resolutionMechanism.mechanismCase) {
+                // The resolution mechanism will be absent for `list of packages` policies.
+                PackageResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET,
+                PackageResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
+                PackageResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
+                    CodeBlock.of("new \$T()", notCoexistableType)
+            }
+    }
 
     private val listPolicyMetadataType = ClassName.get(METADATA_PACKAGE, "ListPolicyMetadata")
 

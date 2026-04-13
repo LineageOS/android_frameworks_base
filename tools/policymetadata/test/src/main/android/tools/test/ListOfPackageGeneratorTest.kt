@@ -67,7 +67,8 @@ class ListOfPackageGeneratorTest {
                             /* affectedResource= */ 1,
                             /* requiredPermission= */ null,
                             /* requiredCrossUserPermission= */ null,
-                            /* allowedDpcTypes= */ Set.of()
+                            /* allowedDpcTypes= */ Set.of(),
+                            /* resolutionMechanism= */ null
                         ),
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false

@@ -15,12 +15,10 @@
  */
 
 package android.app.admin.metadata;
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PackageIdentifier;
 import android.app.admin.PolicyIdentifier;
-
 import java.util.Set;
 
 /**
@@ -36,7 +34,8 @@ public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
             int affectedResource,
             @Nullable String requiredPermission,
             @Nullable String requiredCrossUserPermission,
-            @NonNull Set<Integer> allowedDpcTypes) {
+            @NonNull Set<Integer> allowedDpcTypes,
+            @Nullable ResolutionMechanismMetadata resolutionMechanism) {
         super(
                 id,
                 allowedScopes,
@@ -44,6 +43,6 @@ public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
                 requiredPermission,
                 requiredCrossUserPermission,
                 allowedDpcTypes,
-                null);
+                resolutionMechanism);
     }
 }
