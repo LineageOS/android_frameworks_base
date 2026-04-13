@@ -143,6 +143,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -1317,11 +1318,25 @@ private fun AvailableTileGridCell(
                         // "Unlabelled". Instead, give it a role (that is also meaningful when on
                         // screen), and it will be skipped when not visible.
                         this.role = Role.Button
+                        onClick(label = clickLabel) {
+                            onClick()
+                            true
+                        }
                     }
                 }
                 .sysuiResTag(AVAILABLE_TILE_TEST_TAG),
     ) {
-        Box(Modifier.fillMaxWidth().height(TileHeight)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .height(TileHeight)
+                // Clear semantics here to prevent duplicate clickable bounds.
+                // Both the inner icon Box and the StaticTileBadge have click modifiers
+                // that generate their own clickable accessibility nodes. Since the parent
+                // Column already handles the click action for the entire cell, clearing
+                // the semantics on this wrapper Box hides both of those internal elements
+                // from the accessibility tree, preventing a DuplicateClickableBoundsCheck failure.
+                .clearAndSetSemantics {}
+        ) {
             val draggableModifier =
                 if (cell.isCurrent || !canLayoutTile) {
                     Modifier
@@ -1353,7 +1368,7 @@ private fun AvailableTileGridCell(
                     iconProvider = { cell.icon },
                     color = colors.icon,
                     animateToEnd = true,
-                    modifier = Modifier.align(Alignment.Center).clearAndSetSemantics {},
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
 
