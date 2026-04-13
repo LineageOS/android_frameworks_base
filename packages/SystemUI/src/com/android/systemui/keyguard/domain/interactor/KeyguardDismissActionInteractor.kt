@@ -183,7 +183,9 @@ constructor(
             keyguardDoneTiming = dismissAction.onDismissAction.invoke()
             dismissInteractor.setKeyguardDone(keyguardDoneTiming)
             // onCancel should be run when complete as well
-            dismissAction.onCancelAction.run()
+            if (!com.android.systemui.Flags.dismissActionDoesNotRunCancelAction()) {
+                dismissAction.onCancelAction.run()
+            }
         }
         if (!SceneContainerFlag.isEnabled) {
             // This is required to reset some state flows in the repository which ideally should be
