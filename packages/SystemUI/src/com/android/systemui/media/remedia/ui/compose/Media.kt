@@ -328,7 +328,7 @@ private fun CardCarouselContent(
         remember(behavior.isCarouselScrollFalseTouch) { mutableStateOf(false) }
     val isSwipingEnabled = behavior.isCarouselScrollingEnabled && !isFalseTouchDetected
 
-    val roundedCornerShape = remember { RoundedCornerShape(32.dp) }
+    val roundedCornerShape = remember { RoundedCornerShape(26.dp) }
 
     Box(
         modifier =
