@@ -1817,7 +1817,9 @@ static jboolean nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz,
         displayModeSpecs.push_back(std::move(specs));
     }
 
-    size_t result = SurfaceComposerClient::setDesiredDisplayModeSpecs(applyToken, displayModeSpecs);
+    gui::ISurfaceComposerDefault::ModeSpecsUpdateResult modeUpdateResult;
+    size_t result = SurfaceComposerClient::setDesiredDisplayModeSpecs(applyToken, displayModeSpecs,
+                                                                      &modeUpdateResult);
     return result == NO_ERROR ? JNI_TRUE : JNI_FALSE;
 }
 
