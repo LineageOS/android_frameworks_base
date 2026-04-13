@@ -32,6 +32,8 @@ import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.domain.interactor.displayStateInteractor
+import com.android.systemui.fold.domain.interactor.FoldPostureInteractor
+import com.android.systemui.fold.domain.interactor.foldPostureInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.testScope
@@ -137,6 +139,7 @@ fun Kosmos.createFakeDisplaySubcomponent(
     systemDecorationsSubcomponentRepo: () -> ReferenceSystemDecorationsSubcomponentRepository = {
         this.systemDecorationsSubcomponentRepository
     },
+    foldPostureInteractor: () -> FoldPostureInteractor = { this.foldPostureInteractor },
 ): ReferenceSysUIDisplaySubcomponent {
     return object : ReferenceSysUIDisplaySubcomponent {
         override val displayCoroutineScope: CoroutineScope
@@ -231,6 +234,9 @@ fun Kosmos.createFakeDisplaySubcomponent(
 
         override val avControlsChipInteractor: AvControlsChipInteractor
             get() = avControlsChipInteractor()
+
+        override val foldPostureInteractor: FoldPostureInteractor
+            get() = foldPostureInteractor()
     }
 }
 

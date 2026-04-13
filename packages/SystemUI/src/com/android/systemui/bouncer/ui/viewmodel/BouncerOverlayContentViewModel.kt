@@ -46,6 +46,7 @@ import com.android.systemui.common.shared.model.Text
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
+import com.android.systemui.fold.ui.viewmodel.FoldPostureViewModel
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardMediaKeyInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -99,6 +100,7 @@ constructor(
     private val userLockedInteractor: UserLockedInteractor,
     private val userLogoutInteractor: UserLogoutInteractor,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
+    val foldPostureViewModelFactory: FoldPostureViewModel.Factory,
 ) : HydratedActivatable(enableEnqueuedActivations = enableWeaverWarmup()) {
     private val _selectedUserImage = MutableStateFlow<Bitmap?>(null)
     val selectedUserImage: StateFlow<Bitmap?> = _selectedUserImage.asStateFlow()
@@ -560,7 +562,7 @@ constructor(
      *
      * @return True to sign out, false otherwise.
      */
-    suspend private fun shouldSignOutOnGoBack(): Boolean {
+    private suspend fun shouldSignOutOnGoBack(): Boolean {
         return userLogoutInteractor.isLogoutToSystemUserEnabled.value &&
             userLockedInteractor.isCurrentUserStorageLocked()
     }

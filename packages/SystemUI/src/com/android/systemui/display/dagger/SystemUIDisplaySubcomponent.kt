@@ -22,6 +22,7 @@ import com.android.systemui.decor.dagger.SystemDecorationsSubcomponentRepository
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.display.data.repository.DisplayStateRepository
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
+import com.android.systemui.fold.domain.interactor.FoldPostureInteractor
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController
@@ -99,6 +100,8 @@ interface SystemUIDisplaySubcomponent {
     @get:DisplayAware val swipeStatusBarAwayGestureHandler: SwipeStatusBarAwayGestureHandler
 
     @get:DisplayAware val systemStatusEventAnimationInteractor: SystemStatusEventAnimationInteractor
+
+    @get:DisplayAware val foldPostureInteractor: FoldPostureInteractor
 
     @Subcomponent.Factory
     interface Factory {
