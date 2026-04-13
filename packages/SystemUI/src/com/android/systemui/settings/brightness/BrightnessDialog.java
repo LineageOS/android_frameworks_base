@@ -296,9 +296,7 @@ public class BrightnessDialog extends ComponentActivity {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
                 || keyCode == KeyEvent.KEYCODE_VOLUME_UP
                 || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
-            if (mCancelTimeoutRunnable != null) {
-                mCancelTimeoutRunnable.run();
-            }
+            cancelTimeout();
             requestFinish();
         }
 
@@ -309,18 +307,25 @@ public class BrightnessDialog extends ComponentActivity {
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (triggeredByBrightnessKey()) {
             final int action = ev.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                // Cancel timeout if active
-                if (mCancelTimeoutRunnable != null) {
-                    mCancelTimeoutRunnable.run();
-                    mCancelTimeoutRunnable = null;
-                }
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                // Schedule timeout when done
-                scheduleTimeout();
-            }
+            maybeCancelTimeoutOrReschedule(
+                    /* cancel= */ action == MotionEvent.ACTION_DOWN,
+                    /* rescheduleIfNotCancelled= */ action == MotionEvent.ACTION_UP
+                            || action == MotionEvent.ACTION_CANCEL);
         }
         return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (triggeredByBrightnessKey()
+                && (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT
+                        || event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            final int action = event.getAction();
+            maybeCancelTimeoutOrReschedule(
+                    /* cancel= */ action == KeyEvent.ACTION_DOWN,
+                    /* rescheduleIfNotCancelled= */ action == KeyEvent.ACTION_UP);
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     protected void requestFinish() {
@@ -331,10 +336,27 @@ public class BrightnessDialog extends ComponentActivity {
         return getIntent().getBooleanExtra(EXTRA_FROM_BRIGHTNESS_KEY, false);
     }
 
-    private void scheduleTimeout() {
+    /**
+     * Cancels the dialog timeout if {@code cancel} is true. When it's false, reschedules it if
+     * {@code rescheduleIfNotCancelled} is true.
+     */
+    private void maybeCancelTimeoutOrReschedule(boolean cancel, boolean rescheduleIfNotCancelled) {
+        if (cancel) {
+            cancelTimeout();
+        } else if (rescheduleIfNotCancelled) {
+            scheduleTimeout();
+        }
+    }
+
+    private void cancelTimeout() {
         if (mCancelTimeoutRunnable != null) {
             mCancelTimeoutRunnable.run();
+            mCancelTimeoutRunnable = null;
         }
+    }
+
+    private void scheduleTimeout() {
+        cancelTimeout();
         final int timeout = mAccessibilityMgr.getRecommendedTimeoutMillis(DIALOG_TIMEOUT_MILLIS,
                 AccessibilityManager.FLAG_CONTENT_CONTROLS);
         mCancelTimeoutRunnable = mMainExecutor.executeDelayed(this::requestFinish, timeout);
