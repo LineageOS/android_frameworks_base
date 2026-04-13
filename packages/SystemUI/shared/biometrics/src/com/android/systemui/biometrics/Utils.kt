@@ -70,7 +70,7 @@ object Utils {
         if (!am.isEnabled) {
             return
         }
-        val event = AccessibilityEvent.obtain()
+        val event = AccessibilityEvent()
         event.eventType = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
         view.sendAccessibilityEventUnchecked(event)
