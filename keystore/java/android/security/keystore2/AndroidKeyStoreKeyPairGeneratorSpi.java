@@ -591,19 +591,25 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
         KeyGenParameterSpec.Builder specBuilder;
         switch (keymasterAlgorithm) {
             case KeymasterDefs.KM_ALGORITHM_EC:
-                specBuilder = new KeyGenParameterSpec.Builder(
-                        legacySpec.getKeystoreAlias(),
-                        KeyProperties.PURPOSE_SIGN
-                                | KeyProperties.PURPOSE_VERIFY);
-                // Authorized to be used with any digest (including no digest).
-                // MD5 was never offered for Android Keystore for ECDSA.
-                specBuilder.setDigests(
-                        KeyProperties.DIGEST_NONE,
-                        KeyProperties.DIGEST_SHA1,
-                        KeyProperties.DIGEST_SHA224,
-                        KeyProperties.DIGEST_SHA256,
-                        KeyProperties.DIGEST_SHA384,
-                        KeyProperties.DIGEST_SHA512);
+                if (mOriginalKeymasterAlgorithm == ALGORITHM_XDH) {
+                    specBuilder =
+                            new KeyGenParameterSpec.Builder(
+                                    legacySpec.getKeystoreAlias(), KeyProperties.PURPOSE_AGREE_KEY);
+                } else {
+                    specBuilder =
+                            new KeyGenParameterSpec.Builder(
+                                    legacySpec.getKeystoreAlias(),
+                                    KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY);
+                    // Authorized to be used with any digest (including no digest).
+                    // MD5 was never offered for Android Keystore for ECDSA.
+                    specBuilder.setDigests(
+                            KeyProperties.DIGEST_NONE,
+                            KeyProperties.DIGEST_SHA1,
+                            KeyProperties.DIGEST_SHA224,
+                            KeyProperties.DIGEST_SHA256,
+                            KeyProperties.DIGEST_SHA384,
+                            KeyProperties.DIGEST_SHA512);
+                }
                 break;
             case KeymasterDefs.KM_ALGORITHM_RSA:
                 specBuilder = new KeyGenParameterSpec.Builder(
