@@ -20,10 +20,17 @@ import android.app.ActivityManager
 import android.graphics.Rect
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import kotlin.properties.Delegates
 
 /** Stores peek state and information about desktop tasks being peeked to show the home screen. */
 class DesktopHomeScreenPeekState {
-    var isPeeking = false
+    var peekState: PeekState by
+        Delegates.observable(PeekState.UNPEEKING) { _, _, newState ->
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: %s", TAG, newState.name)
+            listeners.forEach { newState.notify(it) }
+        }
+
+    fun isPeeking() = peekState != PeekState.UNPEEKING
 
     /** The bounds of desktop tasks before they were peeked. */
     private var _taskBoundsBeforePeek: MutableMap<Int, Rect> = mutableMapOf()
@@ -49,7 +56,7 @@ class DesktopHomeScreenPeekState {
 
     /** Returns whether the given task is currently in a peeked state. */
     fun isTaskPeeked(taskId: Int): Boolean {
-        return isPeeking && _taskBoundsDuringPeek.containsKey(taskId)
+        return isPeeking() && _taskBoundsDuringPeek.containsKey(taskId)
     }
 
     /**
@@ -76,9 +83,43 @@ class DesktopHomeScreenPeekState {
 
     /** Resets the peek state back to default values. */
     fun clearPeekState() {
-        isPeeking = false
+        peekState = PeekState.UNPEEKING
         _taskBoundsBeforePeek.clear()
         _taskBoundsDuringPeek.clear()
+    }
+
+    private val listeners: MutableSet<OnPeekStateChangeListener> = mutableSetOf()
+
+    /** Adds a listener for peek state changes. */
+    fun addListener(listener: OnPeekStateChangeListener) {
+        listeners.add(listener)
+    }
+
+    /** Removes a listener for peek state changes. */
+    fun removeListener(listener: OnPeekStateChangeListener) {
+        listeners.remove(listener)
+    }
+
+    /** Listener for home screen peek state changes. */
+    interface OnPeekStateChangeListener {
+        /** Called when a peek transition starts. */
+        fun onPeekStarted() {}
+
+        /** Called when a peek transition finishes. */
+        fun onPeekFinished() {}
+
+        /** Called when an unpeek transition starts. */
+        fun onUnpeekStarted() {}
+
+        /** Called when an unpeek transition finishes. */
+        fun onUnpeekFinished() {}
+    }
+
+    enum class PeekState(val notify: (OnPeekStateChangeListener) -> Unit) {
+        PEEK_REQUESTED({ it.onPeekStarted() }),
+        PEEKING({ it.onPeekFinished() }),
+        UNPEEK_REQUESTED({ it.onUnpeekStarted() }),
+        UNPEEKING({ it.onUnpeekFinished() }),
     }
 
     companion object {
