@@ -1647,11 +1647,9 @@ public final class JobServiceContext implements ServiceConnection {
                     debugReason);
         }
         if (triggerAnr) {
-            if (Flags.includeJobNameInAnrMessage()) {
-                final String jobName = mRunningJob != null
-                        ? mRunningJob.getBatteryName() : "<null>";
-                anrMessage = anrMessage + " for " + jobName;
-            }
+            final String jobName = mRunningJob != null
+                    ? mRunningJob.getBatteryName() : "<null>";
+            anrMessage = anrMessage + " for " + jobName;
             final TimeoutRecord tr = TimeoutRecord.forJobService(anrMessage);
             mAnrTimer.accept(tr);
             mActivityManagerInternal.appNotResponding(
