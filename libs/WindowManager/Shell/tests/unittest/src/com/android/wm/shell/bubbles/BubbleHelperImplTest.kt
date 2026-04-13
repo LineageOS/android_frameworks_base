@@ -28,7 +28,6 @@ import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
-import com.android.window.flags.Flags.FLAG_QUICK_BUBBLE_SWITCH
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -213,7 +212,7 @@ class BubbleHelperImplTest : ShellTestCase() {
         assertThat(bubbleHelper.getEnterBubbleTask(info)).isEqualTo(bubble2)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_QUICK_BUBBLE_SWITCH)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
     @Test
     fun getEnterBubbleTask_filterForReparentToBubbleRootTask() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 123)
