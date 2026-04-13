@@ -142,6 +142,9 @@ interface INotificationManager
     @EnforcePermission("ACCESS_NOTIFICATIONS")
     StatusBarNotification[] getActiveNotificationsWithAttribution(String callingPkg,
             String callingAttributionTag);
+    @EnforcePermission("ACCESS_NOTIFICATIONS")
+    StatusBarNotification[] getActiveNotificationsWithAttributionForUser(String callingPkg,
+            String callingAttributionTag, int userId);
     @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
     StatusBarNotification[] getHistoricalNotifications(String callingPkg, int count, boolean includeSnoozed);
     @EnforcePermission("ACCESS_NOTIFICATIONS")

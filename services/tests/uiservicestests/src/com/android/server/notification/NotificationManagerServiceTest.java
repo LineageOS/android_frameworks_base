@@ -345,12 +345,12 @@ import com.android.server.utils.quota.MultiRateLimiter;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
-import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
-
 import com.google.android.collect.Lists;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
+
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -367,6 +367,9 @@ import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
@@ -380,9 +383,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
-
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
 
 @SmallTest
 @RunWithLooper
@@ -14723,6 +14723,62 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 fail("leaked data across users");
             }
         }
+    }
+
+    @Test
+    public void testGetActiveNotificationsForUser_noPerm_throws() throws Exception {
+        int targetUser = mUserId + 100;
+
+        when(mUm.getProfileIds(mUserId, false)).thenReturn(new int[]{mUserId});
+
+        when(mContext.checkCallingPermission(Manifest.permission.INTERACT_ACROSS_USERS))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkCallingPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        try {
+            mBinderService.getActiveNotificationsWithAttributionForUser(mPkg, null, targetUser);
+            fail("Should have thrown SecurityException");
+        } catch (SecurityException e) {
+            // Expected
+        }
+    }
+
+    @Test
+    public void testGetActiveNotificationsForUser_crossUser_succeeds() throws Exception {
+        int targetUser = mUserId + 100;
+
+        when(mUm.getProfileIds(mUserId, false)).thenReturn(new int[]{mUserId});
+
+        when(mContext.checkCallingPermission(Manifest.permission.INTERACT_ACROSS_USERS))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        NotificationRecord nr = generateNotificationRecord(mTestNotificationChannel, targetUser);
+        mService.addNotification(nr);
+
+        when(mUm.getProfileIds(targetUser, false)).thenReturn(new int[]{targetUser});
+
+        StatusBarNotification[] notifs = mBinderService
+                .getActiveNotificationsWithAttributionForUser(mPkg, null, targetUser);
+
+        assertEquals(1, notifs.length);
+        assertEquals(targetUser, notifs[0].getUserId());
+    }
+
+    @Test
+    public void testGetActiveNotificationsForUser_selfAccess_succeeds() throws Exception {
+        int targetUser = mUserId;
+
+        when(mUm.getProfileIds(mUserId, false)).thenReturn(new int[]{mUserId});
+
+        NotificationRecord nr = generateNotificationRecord(mTestNotificationChannel, targetUser);
+        mService.addNotification(nr);
+
+        StatusBarNotification[] notifs = mBinderService
+                .getActiveNotificationsWithAttributionForUser(mPkg, null, targetUser);
+
+        assertEquals(1, notifs.length);
+        assertEquals(targetUser, notifs[0].getUserId());
     }
 
     @Test
