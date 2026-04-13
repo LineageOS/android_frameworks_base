@@ -85,6 +85,8 @@ interface SwipeToExpandCallback {
  */
 fun Modifier.swipeToExpandNotification(
     callback: SwipeToExpandCallback,
+    onGestureStarted: () -> Unit,
+    onGestureFinished: () -> Unit,
     overscrollEffect: OverscrollEffect,
     layoutCoordinatesProvider: () -> LayoutCoordinates?,
     allowStartGesture: () -> Boolean = { true },
@@ -94,6 +96,8 @@ fun Modifier.swipeToExpandNotification(
     this then
         SwipeToExpandNotificationElement(
             callback = callback,
+            onGestureStarted = onGestureStarted,
+            onGestureFinished = onGestureFinished,
             overscrollEffect = overscrollEffect,
             layoutCoordinatesProvider = layoutCoordinatesProvider,
             allowStartGestureCallback = allowStartGesture,
@@ -103,6 +107,8 @@ fun Modifier.swipeToExpandNotification(
 
 private data class SwipeToExpandNotificationElement(
     val callback: SwipeToExpandCallback,
+    val onGestureStarted: () -> Unit,
+    val onGestureFinished: () -> Unit,
     val overscrollEffect: OverscrollEffect,
     val layoutCoordinatesProvider: () -> LayoutCoordinates?,
     val allowStartGestureCallback: () -> Boolean,
@@ -112,6 +118,8 @@ private data class SwipeToExpandNotificationElement(
     override fun create(): SwipeToExpandNotificationNode {
         return SwipeToExpandNotificationNode(
             callback = callback,
+            onGestureStarted = onGestureStarted,
+            onGestureFinished = onGestureFinished,
             overscrollEffect = overscrollEffect,
             layoutCoordinatesProvider = layoutCoordinatesProvider,
             allowStartGestureCallback = allowStartGestureCallback,
@@ -123,6 +131,8 @@ private data class SwipeToExpandNotificationElement(
     override fun update(node: SwipeToExpandNotificationNode) {
         node.update(
             callback = callback,
+            onGestureStarted = onGestureStarted,
+            onGestureFinished = onGestureFinished,
             overscrollEffect = overscrollEffect,
             layoutCoordinatesProvider = layoutCoordinatesProvider,
             allowStartGestureCallback = allowStartGestureCallback,
@@ -140,6 +150,8 @@ private data class SwipeToExpandNotificationElement(
 
 private class SwipeToExpandNotificationNode(
     var callback: SwipeToExpandCallback,
+    var onGestureStarted: () -> Unit,
+    var onGestureFinished: () -> Unit,
     var overscrollEffect: OverscrollEffect,
     var layoutCoordinatesProvider: () -> LayoutCoordinates?,
     var allowStartGestureCallback: () -> Boolean,
@@ -154,6 +166,8 @@ private class SwipeToExpandNotificationNode(
 
     fun update(
         callback: SwipeToExpandCallback,
+        onGestureStarted: () -> Unit,
+        onGestureFinished: () -> Unit,
         overscrollEffect: OverscrollEffect,
         layoutCoordinatesProvider: () -> LayoutCoordinates?,
         allowStartGestureCallback: () -> Boolean,
@@ -164,6 +178,8 @@ private class SwipeToExpandNotificationNode(
         val distanceChanged = this.distanceThresholdPx != distanceThresholdPx
 
         this.callback = callback
+        this.onGestureStarted = onGestureStarted
+        this.onGestureFinished = onGestureFinished
         this.overscrollEffect = overscrollEffect
         this.layoutCoordinatesProvider = layoutCoordinatesProvider
         this.allowStartGestureCallback = allowStartGestureCallback
@@ -226,6 +242,7 @@ private class SwipeToExpandNotificationNode(
                     if (movingDown) {
                         debugLog { "START expanding" }
                         isExpanding = true
+                        onGestureStarted()
                         callback.setUserSwipingToExpand(targetView, true)
                         callback.expansionStateChanged(true)
                         callback.playExpandStartHaptic()
@@ -316,6 +333,7 @@ private class SwipeToExpandNotificationNode(
                     }
                 }
                 isExpanding = false
+                onGestureFinished()
             }
         }
     }
