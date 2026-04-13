@@ -555,3 +555,12 @@ flag {
     }
 }
 
+flag {
+    name: "affect_system_bar_during_transition"
+    namespace: "windowing_frontend"
+    description: "Use visibleRequest to determine whether an activity will affect SystemUI properties."
+    bug: "502090000"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

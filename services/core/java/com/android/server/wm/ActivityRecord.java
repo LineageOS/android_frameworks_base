@@ -5367,7 +5367,8 @@ final class ActivityRecord extends WindowToken {
     boolean canAffectSystemUiFlags() {
         final TaskFragment taskFragment = getTaskFragment();
         return taskFragment != null && taskFragment.canAffectSystemUiFlags()
-                && isVisible()
+                && (com.android.window.flags.Flags.affectSystemBarDuringTransition()
+                ? isVisibleRequested() : isVisible())
                 && !mWaitForEnteringPinnedMode && !inPinnedWindowingMode();
     }
 
