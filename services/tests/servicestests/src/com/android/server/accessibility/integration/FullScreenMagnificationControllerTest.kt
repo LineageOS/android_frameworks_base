@@ -32,21 +32,21 @@ import android.provider.Settings
 import android.testing.PollingCheck
 import android.util.Log
 import android.view.Display
+import android.view.accessibility.AccessibilityManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.compatibility.common.util.SettingsStateChangerRule
 import com.android.internal.accessibility.common.ShortcutConstants
-import com.android.internal.accessibility.dialog.AccessibilityShortcutChooserActivity
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.seconds
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.seconds
 
 /** End-to-end tests for full screen magnification controller. */
 @RunWith(AndroidJUnit4::class)
@@ -96,6 +96,7 @@ class FullScreenMagnificationControllerTest {
 
     private lateinit var service: ControllerTestAccessibilityService
     private lateinit var controller: AccessibilityService.MagnificationController
+    private lateinit var am: AccessibilityManager
     private val displayId = Display.DEFAULT_DISPLAY
     private var activityScenario: ActivityScenario<TestActivity>? = null
 
@@ -107,7 +108,9 @@ class FullScreenMagnificationControllerTest {
             uiAutomation.serviceInfo!!.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
-        uiAutomation.adoptShellPermissionIdentity(android.Manifest.permission.START_ANY_ACTIVITY)
+        uiAutomation.adoptShellPermissionIdentity(
+            android.Manifest.permission.START_ANY_ACTIVITY,
+            android.Manifest.permission.MANAGE_ACCESSIBILITY)
 
         // Disables showing a dialog to prevent it interfering with the test.
         uiAutomation
@@ -118,6 +121,7 @@ class FullScreenMagnificationControllerTest {
 
         service = magnificationAccessibilityServiceRule.enableService()
         controller = service.getMagnificationController(displayId)
+        am = instrumentation.context.getSystemService(AccessibilityManager::class.java)!!
     }
 
     @After
@@ -157,43 +161,81 @@ class FullScreenMagnificationControllerTest {
         scaleTo(2f)
         assertMagnification(activated = true, scale = 2f)
 
-        val componentName = ComponentName(
-            ShortcutConstants.CHOOSER_PACKAGE_NAME,
-            AccessibilityShortcutChooserActivity::class.java.name
-        )
-        executeAndWaitForWindowCondition(
-            {
-                uiAutomation.executeShellCommand(
-                    "am start -n ${componentName.flattenToString()}"
-                ).close()
-            },
-            {
-                uiAutomation.windows.any {
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
-                    it.root?.packageName == ShortcutConstants.CHOOSER_PACKAGE_NAME
+        enableHardwareShortcutChooser {
+            // Perform hardware shortcut to trigger the shortcut chooser dialog
+            executeAndWaitForWindowCondition(
+                {
+                    am.performAccessibilityShortcut(
+                        Display.DEFAULT_DISPLAY,
+                        ShortcutConstants.UserShortcutType.HARDWARE,
+                        null
+                    )
+                },
+                {
+                    uiAutomation.windows.any {
+                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                                it.root?.packageName == ShortcutConstants.CHOOSER_PACKAGE_NAME
+                    }
                 }
-            }
-        )
+            )
 
-        assertMagnification(activated = true, scale = 2f)
+            // Verify the dialog showing up does not cause the magnification reset
+            assertMagnification(activated = true, scale = 2f)
 
-        // Cannot directly finish AccessibilityShortcutChooserActivity, so perform gesture to
-        // dismiss it. Wait for TestActivity to regain focus, which guarantees the dialog has
-        // completely finished its exit animation and been removed from the screen before
-        // the test finishes.
-        executeAndWaitForWindowCondition(
-            { uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
-            {
-                uiAutomation.windows.any {
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
-                    it.root?.packageName == instrumentation.context.packageName &&
-                    it.isActive &&
-                    it.isFocused
+            // Cannot directly finish AccessibilityShortcutChooserActivity, so perform gesture to
+            // dismiss it. Wait for TestActivity to regain focus, which guarantees the dialog has
+            // completely finished its exit animation and been removed from the screen before
+            // the test finishes.
+            executeAndWaitForWindowCondition(
+                { uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
+                {
+                    uiAutomation.windows.any {
+                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                                it.root?.packageName == instrumentation.context.packageName &&
+                                it.isActive &&
+                                it.isFocused
+                    }
                 }
-            }
+            )
+
+            // Verify the dialog dismiss does not cause the magnification reset
+            assertMagnification(activated = true, scale = 2f)
+        }
+    }
+
+    private fun enableHardwareShortcutChooser(command: Runnable) {
+        val serviceComponentName = ComponentName(
+            instrumentation.context.packageName,
+            ControllerTestAccessibilityService::class.java.name
+        ).flattenToString()
+        val magnificationTarget = "com.android.server.accessibility.MagnificationController"
+
+        am.enableShortcutsForTargets(
+            true,
+            ShortcutConstants.UserShortcutType.HARDWARE,
+            setOf(serviceComponentName, magnificationTarget),
+            instrumentation.context.userId
         )
 
-        assertMagnification(activated = true, scale = 2f)
+        PollingCheck.check(
+            "Wait for hardware shortcut targets to be updated",
+            MAGNIFICATION_TIMEOUT.inWholeMilliseconds
+        ) {
+            am.getAccessibilityShortcutTargets(ShortcutConstants.UserShortcutType.HARDWARE).containsAll(
+                listOf(serviceComponentName, magnificationTarget)
+            )
+        }
+
+        try {
+            command.run()
+        } finally {
+            am.enableShortcutsForTargets(
+                false,
+                ShortcutConstants.UserShortcutType.HARDWARE,
+                setOf(serviceComponentName, magnificationTarget),
+                instrumentation.context.userId
+            )
+        }
     }
 
     private fun executeAndWaitForWindowCondition(
