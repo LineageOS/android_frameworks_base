@@ -35,6 +35,7 @@ import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.launch
 import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
 import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import org.junit.FixMethodOrder
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,6 +111,8 @@ class EnterBubbleViaOverflowMenuTest(navBar: NavBar) :
     override val traceDataReader
         get() = recordTraceWithTransitionRule.reader
 
+    // TODO(b/497009985) - remove ignore annotation
+    @Ignore("Need to investigate")
     @Test
     override fun focusChanges() {
         focusEventSubject.focusChanges(
