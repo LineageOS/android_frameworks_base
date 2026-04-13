@@ -6650,6 +6650,9 @@ public class RemoteViews implements Parcelable, Filter {
      * @return the layout id.
      */
     public int getLayoutId() {
+        if (Flags.replaceableRemoteComposePlayer() && hasDrawInstructions()) {
+            return com.android.internal.R.layout.remote_compose_player;
+        }
         return hasFlags(FLAG_USE_LIGHT_BACKGROUND_LAYOUT) && (mLightBackgroundLayoutId != 0)
                 ? mLightBackgroundLayoutId : mLayoutId;
     }
@@ -8499,9 +8502,8 @@ public class RemoteViews implements Parcelable, Filter {
         }
         View v;
         // If the RemoteViews contains draw instructions, just use it instead.
-        if (rv.hasDrawInstructions()) {
+        if (!Flags.replaceableRemoteComposePlayer() && rv.hasDrawInstructions()) {
             final RemoteComposePlayer player = new RemoteComposePlayer(inflationContext);
-            player.setDebug(Build.IS_USERDEBUG || Build.IS_ENG ? 1 : 0);
             v = player;
         } else {
             LayoutInflater inflater = LayoutInflater.from(context);
