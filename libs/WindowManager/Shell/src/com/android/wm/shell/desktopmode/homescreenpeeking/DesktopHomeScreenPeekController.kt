@@ -27,12 +27,15 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.common.TaskStackListenerCallback
+import com.android.wm.shell.common.TaskStackListenerImpl
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.R
 import com.android.wm.shell.sysui.ShellController
+import com.android.wm.shell.sysui.ShellInit
 
 /**
  * Controls peeking of task windows to show the home screen in Desktop Mode.
@@ -58,11 +61,45 @@ class DesktopHomeScreenPeekController(
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val desktopState: ShellDesktopState,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
+    private val taskStackListener: TaskStackListenerImpl,
+    shellInit: ShellInit,
 ) {
     private val peekAmount =
         context.resources.getDimensionPixelSize(
             R.dimen.desktop_home_screen_peeking_visible_peek_amount
         )
+
+    init {
+        if (desktopState.canEnterDesktopMode) {
+            shellInit.addInitCallback({ onInit() }, this)
+        }
+    }
+
+    private fun onInit() {
+        // Listen for activity restart attempts while peeking. When the peeked app is the top app,
+        // and it attempts to relaunch, no transition is requested, so we must listen for task
+        // stack changes to determine if we should unpeek instead.
+        taskStackListener.addListener(
+            object : TaskStackListenerCallback {
+                override fun onActivityRestartAttempt(
+                    task: ActivityManager.RunningTaskInfo,
+                    homeTaskVisible: Boolean,
+                    clearedTask: Boolean,
+                    wasVisible: Boolean,
+                ) {
+                    if (desktopHomeScreenPeekState.isTaskPeeked(task.taskId)) {
+                        ProtoLog.d(
+                            WM_SHELL_DESKTOP_MODE,
+                            "%s: onActivityRestartAttempt for taskId %d, unpeeking.",
+                            TAG,
+                            task.taskId,
+                        )
+                        unpeek()
+                    }
+                }
+            }
+        )
+    }
 
     /** Returns whether currently peeking the home screen. */
     fun isPeeking() = desktopHomeScreenPeekState.isPeeking

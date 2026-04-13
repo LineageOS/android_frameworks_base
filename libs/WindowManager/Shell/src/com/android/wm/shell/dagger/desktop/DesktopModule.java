@@ -22,6 +22,7 @@ import android.content.Context;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.common.TaskStackListenerImpl;
 import com.android.wm.shell.common.suppliers.TransactionSupplier;
 import com.android.wm.shell.dagger.DynamicOverride;
 import com.android.wm.shell.dagger.WMSingleton;
@@ -101,11 +102,14 @@ public class DesktopModule {
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             ShellTaskOrganizer shellTaskOrganizer,
             ShellDesktopState shellDesktopState,
-            DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider
+            DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
+            TaskStackListenerImpl taskStackListener,
+            ShellInit shellInit
     ) {
         return new DesktopHomeScreenPeekController(context, desktopHomeScreenPeekState,
                 peekTransitionHandler, displayController, shellController, desktopUserRepositories,
-                shellTaskOrganizer, shellDesktopState, desktopWallpaperActivityTokenProvider);
+                shellTaskOrganizer, shellDesktopState, desktopWallpaperActivityTokenProvider,
+                taskStackListener, shellInit);
     }
 
     @WMSingleton
