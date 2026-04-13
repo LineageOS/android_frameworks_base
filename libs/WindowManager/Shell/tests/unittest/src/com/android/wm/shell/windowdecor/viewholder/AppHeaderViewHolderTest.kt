@@ -19,7 +19,6 @@ package com.android.wm.shell.windowdecor.viewholder
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Rect
-import android.platform.test.annotations.EnableFlags
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -32,7 +31,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.marginStart
 import androidx.test.core.view.MotionEventBuilder
-import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -175,7 +173,6 @@ class AppHeaderViewHolderTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_INTERCEPT_TOUCH_EVENT_FOR_APP_HEADER_DRAG_MOVE)
     fun testClickOnMaximize_movesTaskToFront() {
         bindData()
 
@@ -193,7 +190,6 @@ class AppHeaderViewHolderTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_INTERCEPT_TOUCH_EVENT_FOR_APP_HEADER_DRAG_MOVE)
     fun testClickOnMinimize_movesTaskToFront() {
         bindData()
 
@@ -211,7 +207,6 @@ class AppHeaderViewHolderTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_INTERCEPT_TOUCH_EVENT_FOR_APP_HEADER_DRAG_MOVE)
     fun testClickOnOpenMenu_movesTaskToFront() {
         bindData()
 
@@ -229,7 +224,6 @@ class AppHeaderViewHolderTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_INTERCEPT_TOUCH_EVENT_FOR_APP_HEADER_DRAG_MOVE)
     fun testClickOnClose_movesTaskToFront() {
         bindData()
 

@@ -54,7 +54,6 @@ import com.android.internal.R.color.materialColorSurfaceContainerHigh
 import com.android.internal.R.color.materialColorSurfaceContainerLow
 import com.android.internal.R.color.materialColorSurfaceDim
 import com.android.internal.util.FrameworkStatsLog
-import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -166,31 +165,22 @@ class AppHeaderViewHolder(
     private var layoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
     init {
-        if (Flags.interceptTouchEventForAppHeaderDragMove()) {
-            captionView.setGestureInterceptor(gestureInterceptor)
-            val onTouch =
-                View.OnTouchListener { _, event ->
-                    // Only move to front on down to prevent 2+ tasks from fighting
-                    // (and thus flickering) for front status when drag-moving them simultaneously
-                    // with
-                    // two pointers.
-                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                        windowDecorationActions.onCaptionViewReceivedInteraction(currentTaskInfo)
-                    }
-                    return@OnTouchListener false
+        captionView.setGestureInterceptor(gestureInterceptor)
+        val onTouch =
+            View.OnTouchListener { _, event ->
+                // Only move to front on down to prevent 2+ tasks from fighting
+                // (and thus flickering) for front status when drag-moving them simultaneously
+                // with
+                // two pointers.
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    windowDecorationActions.onCaptionViewReceivedInteraction(currentTaskInfo)
                 }
-            closeWindowButton.setOnTouchListener(onTouch)
-            maximizeWindowButton.setOnTouchListener(onTouch)
-            minimizeWindowButton.setOnTouchListener(onTouch)
-            openMenuButton.setOnTouchListener(onTouch)
-        } else {
-            captionView.setOnTouchListener(gestureInterceptor)
-            captionHandle.setOnTouchListener(gestureInterceptor)
-            closeWindowButton.setOnTouchListener(gestureInterceptor)
-            maximizeWindowButton.setOnTouchListener(gestureInterceptor)
-            minimizeWindowButton.setOnTouchListener(gestureInterceptor)
-            openMenuButton.setOnTouchListener(gestureInterceptor)
-        }
+                return@OnTouchListener false
+            }
+        closeWindowButton.setOnTouchListener(onTouch)
+        maximizeWindowButton.setOnTouchListener(onTouch)
+        minimizeWindowButton.setOnTouchListener(onTouch)
+        openMenuButton.setOnTouchListener(onTouch)
 
         closeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
             windowDecorationActions.onClose(currentTaskInfo)
