@@ -380,3 +380,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "multiuser_compliance_logger_service"
+    namespace: "multiuser"
+    description: "Adds a new service to log multiuser compliance events."
+    bug: "414326600"
+}

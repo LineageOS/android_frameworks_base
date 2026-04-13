@@ -1299,6 +1299,15 @@ public class UserManagerService extends IUserManager.Stub {
         public void onStart() {
             mUms = UserManagerService.getInstance();
             publishBinderService(Context.USER_SERVICE, mUms);
+
+            if (Flags.multiuserComplianceLoggerService()) {
+                Slogf.d(LOG_TAG, "Publishing %s service", MultiuserComplianceLogger.SERVICE_NAME);
+                publishBinderService(MultiuserComplianceLogger.SERVICE_NAME,
+                        mUms.mComplianceLogger);
+            } else {
+                Slogf.v(LOG_TAG, "NOT publishing %s service because flag is disabled",
+                        MultiuserComplianceLogger.SERVICE_NAME);
+            }
         }
 
         @Override
@@ -1422,7 +1431,8 @@ public class UserManagerService extends IUserManager.Stub {
         mPackagesLock = packagesLock;
         mUsers = users != null ? users : new SparseArray<>();
         mHandler = new MainHandler();
-        mComplianceLogger = new MultiuserComplianceLogger(mContext, mHandler);
+        mComplianceLogger = new MultiuserComplianceLogger(mContext, mHandler,
+                new MultiuserComplianceLogger.Injector() {});
 
         mInternalExecutor = new ThreadPoolExecutor(/* corePoolSize */ 0, /* maximumPoolSize */ 1,
                 /* keepAliveTime */ 24, TimeUnit.HOURS, new LinkedBlockingQueue<>());
@@ -1465,7 +1475,7 @@ public class UserManagerService extends IUserManager.Stub {
      * This method is used to invalidate the caches at server startup,
      * so that caches can start working.
      */
-    private static final void initPropertyInvalidatedCaches() {
+    private static void initPropertyInvalidatedCaches() {
         UserManager.invalidateIsUserUnlockedCache();
         UserManager.invalidateQuietModeEnabledCache();
         UserManager.invalidateStaticUserProperties();
@@ -8468,6 +8478,7 @@ public class UserManagerService extends IUserManager.Stub {
                 .exec(this, in, out, err, args, callback, resultReceiver);
     }
 
+    @SuppressWarnings("StatementSwitchToExpressionSwitch")
     @Override
     protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (!DumpUtils.checkDumpPermission(mContext, LOG_TAG, pw)) return;
@@ -8494,6 +8505,13 @@ public class UserManagerService extends IUserManager.Stub {
                     }
                     return;
                 case "--non-compliance":
+                    if (Flags.multiuserComplianceLoggerService()) {
+                        // TODO(b/323011770): delete this entire case when flag is fully rolled out
+                        Slogf.w(LOG_TAG, "dumpsys user %s called - ignoring", args[0]);
+                        pw.printf("Unsupported - use dumpsys %s instead\n",
+                                MultiuserComplianceLogger.SERVICE_NAME);
+                        return;
+                    }
                     if (args.length > 1 && args[1].equals("reset")) {
                         mComplianceLogger.reset();
                         pw.println("Reset");
@@ -8652,11 +8670,13 @@ public class UserManagerService extends IUserManager.Stub {
             ipw.println();
             mSystemPackageInstaller.dump(ipw);
 
-            ipw.println();
-            ipw.println("Non-compliant events:");
-            ipw.increaseIndent();
-            mComplianceLogger.dump(ipw);
-            ipw.decreaseIndent();
+            if (!Flags.multiuserComplianceLoggerService()) {
+                ipw.println();
+                ipw.println("Non-compliant events:");
+                ipw.increaseIndent();
+                mComplianceLogger.dump(ipw);
+                ipw.decreaseIndent();
+            }
         }
 
         // NOTE: pw's not available after this point as it's auto-closed by ipw, so new dump

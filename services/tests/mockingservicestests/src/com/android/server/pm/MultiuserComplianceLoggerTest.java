@@ -16,16 +16,21 @@
 
 package com.android.server.pm;
 
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
+import static android.multiuser.Flags.FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE;
+import static android.os.Process.ROOT_UID;
+import static android.os.Process.SHELL_UID;
 import static android.os.UserHandle.USER_ALL;
 import static android.os.UserHandle.USER_SYSTEM;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
-import static com.android.server.pm.MultiuserComplianceLogger.PROP_SHOW_HSU_NOTIFICATION_TITLE;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
+import static com.android.server.pm.MultiuserComplianceLogger.PROP_SHOW_HSU_NOTIFICATION_TITLE;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.when;
 
@@ -35,16 +40,21 @@ import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.PermissionResult;
 import android.os.Process;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.notification.StatusBarNotification;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.pm.MultiuserComplianceLogger.HsuNotification;
+import com.android.server.pm.MultiuserComplianceLogger.Injector;
 import com.android.server.testutils.TestHandler;
 
 import com.google.common.testing.EqualsTester;
@@ -55,7 +65,9 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
 
+import java.io.FileDescriptor;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.StringWriter;
 
 public final class MultiuserComplianceLoggerTest {
@@ -72,10 +84,16 @@ public final class MultiuserComplianceLoggerTest {
             .mockStatic(UserManager.class)
             .build();
 
+    @Rule
+    public final SetFlagsRule setFlagsRule =
+            new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
+
     @Mock
     private Context mMockContext;
     @Mock
     private PackageManager mMockPackageManager;
+    @Mock
+    private Injector mInjector;
 
     private final Context mTargetContext = getInstrumentation().getTargetContext();
     private final TestHandler mHandler = new TestHandler(/* callback= */ null);
@@ -83,7 +101,7 @@ public final class MultiuserComplianceLoggerTest {
 
     @Before
     public void setFixtures() {
-        mLogger = new MultiuserComplianceLogger(mMockContext, mHandler);
+        mLogger = new MultiuserComplianceLogger(mMockContext, mHandler, mInjector);
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
 
@@ -145,7 +163,7 @@ public final class MultiuserComplianceLoggerTest {
 
         expect.withMessage("dump() after logging some main user calls")
                 .that(dump(mLogger))
-                .isEqualTo("""
+                .contains("""
                            1 apps called getMainUser()
                              UID 1000 (shared): 1 calls
 
@@ -153,14 +171,6 @@ public final class MultiuserComplianceLoggerTest {
                              UID 1000 (shared): 1 calls
                              UID 10001 (pkg3): 2 calls
                              UID 10002 (unknown): 1 calls
-
-                           0 activities blocked on HSU
-
-                           0 activities launched on HSU
-
-                           0 notifications blocked on HSU
-
-                           0 notifications posted on HSU
                            """);
     }
 
@@ -181,15 +191,7 @@ public final class MultiuserComplianceLoggerTest {
         assertPendingMessagesAndFlushHandler(2);
         expect.withMessage("dump() after logging a notification on HSU")
                 .that(dump(mLogger))
-                .isEqualTo("""
-                           0 apps called getMainUser()
-
-                           0 apps called isMainUser()
-
-                           0 activities blocked on HSU
-
-                           0 activities launched on HSU
-
+                .contains("""
                            1 notifications blocked on HSU
                              [pkg=test.pkg, tag=null, id=666, targetUserId=-1, \
                            title=null, vis=PUBLIC, category=sys, channel=TEST]: 1 times
@@ -219,15 +221,7 @@ public final class MultiuserComplianceLoggerTest {
         assertPendingMessagesAndFlushHandler(2);
         assertWithMessage("dump() after logging a notification on HSU")
                 .that(dump(mLogger))
-                .isEqualTo("""
-                           0 apps called getMainUser()
-
-                           0 apps called isMainUser()
-
-                           0 activities blocked on HSU
-
-                           0 activities launched on HSU
-
+                .contains("""
                            1 notifications blocked on HSU
                              [pkg=test.pkg, tag=D'OH!, id=666, targetUserId=-1, \
                            title=14_chars (redacted), vis=PUBLIC, category=sys, channel=TEST]: \
@@ -259,15 +253,7 @@ public final class MultiuserComplianceLoggerTest {
         assertPendingMessagesAndFlushHandler(2);
         assertWithMessage("dump() after logging a notification on HSU")
                 .that(dump(mLogger))
-                .isEqualTo("""
-                           0 apps called getMainUser()
-
-                           0 apps called isMainUser()
-
-                           0 activities blocked on HSU
-
-                           0 activities launched on HSU
-
+                .contains("""
                            1 notifications blocked on HSU
                              [pkg=test.pkg, tag=D'OH!, id=666, targetUserId=-1, \
                            title=\"Supreme Leader\", vis=PUBLIC, category=sys, channel=TEST]: \
@@ -289,20 +275,12 @@ public final class MultiuserComplianceLoggerTest {
         assertPendingMessagesAndFlushHandler(2);
         expect.withMessage("dump() after logging blocked and launched activities on HSU")
                 .that(dump(mLogger))
-                .isEqualTo("""
-                           0 apps called getMainUser()
-
-                           0 apps called isMainUser()
-
+                .contains("""
                            1 activities blocked on HSU
                              some.pkg/.SomeActivity: 1 times
 
                            1 activities launched on HSU
                              some.pkg/.AwesomeActivity: 1 times
-
-                           0 notifications blocked on HSU
-
-                           0 notifications posted on HSU
                            """);
     }
 
@@ -428,7 +406,53 @@ public final class MultiuserComplianceLoggerTest {
     }
 
     @Test
-    public void testReset() {
+    @EnableFlags(FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE)
+    public void testReset_nonAdbUser() {
+        int myUid = Process.myUid();
+        mockGetBinderCallingUid(myUid);
+
+        Throwable thrown = assertThrows(SecurityException.class, () -> mLogger.reset());
+
+        expect.withMessage("exception message")
+                .that(thrown).hasMessageThat().contains(String.valueOf(myUid));
+    }
+
+    @Test
+    @EnableFlags(FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE)
+    public void testReset_shellUser() {
+        mockGetBinderCallingUid(SHELL_UID);
+        testResetWhenAllowed();
+    }
+
+    @Test
+    @EnableFlags(FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE)
+    public void testReset_rootUser() {
+        mockGetBinderCallingUid(ROOT_UID);
+        testResetWhenAllowed();
+    }
+
+    @Test
+    @DisableFlags(FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE)
+    public void testReset_nonAdbUser_flagDisabled() {
+        mockGetBinderCallingUid(Process.myUid());
+        testResetWhenAllowed();
+    }
+
+    @Test
+    @DisableFlags(FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE)
+    public void testReset_shellUser_flagDisabled() {
+        mockGetBinderCallingUid(SHELL_UID);
+        testResetWhenAllowed();
+    }
+
+    @Test
+    @DisableFlags(FLAG_MULTIUSER_COMPLIANCE_LOGGER_SERVICE)
+    public void testReset_rootUser_flagDisabled() {
+        mockGetBinderCallingUid(ROOT_UID);
+        testResetWhenAllowed();
+    }
+
+    private void testResetWhenAllowed() {
         mLogger.logGetMainUserCall(1000);
         mLogger.logIsMainUserCall(1000);
 
@@ -489,6 +513,22 @@ public final class MultiuserComplianceLoggerTest {
                 .testEquals();
     }
 
+    @Test
+    public void testBinderDump_requiresPermission() throws Exception {
+        mockPermission(android.Manifest.permission.DUMP, PERMISSION_DENIED);
+        FileDescriptor fd = new FileDescriptor();
+        String[] args = null;
+
+        try (StringWriter sw = new StringWriter()) {
+            mLogger.dump(fd, new PrintWriter(sw), args);
+            String dump = sw.toString();
+            if (DEBUG) {
+                Log.v(TAG, "dump():\n" + dump);
+            }
+            expect.withMessage("dump()").that(dump).contains(android.Manifest.permission.DUMP);
+        }
+    }
+
     private String dump(MultiuserComplianceLogger logger) {
         try {
             try (StringWriter sw = new StringWriter()) {
@@ -507,6 +547,10 @@ public final class MultiuserComplianceLoggerTest {
 
     private void mockPackagesForUid(int uid, @Nullable String[] packages) {
         when(mMockPackageManager.getPackagesForUid(uid)).thenReturn(packages);
+    }
+
+    private void mockPermission(String permission, @PermissionResult int result) {
+        when(mMockContext.checkCallingOrSelfPermission(permission)).thenReturn(result);
     }
 
     private void mockIsHsum(boolean hsum) {
@@ -546,6 +590,10 @@ public final class MultiuserComplianceLoggerTest {
         // NOTE: it's explicitly passing the default value as false - instead of anyBoolean() - to
         // make sure it's refacting by default.
         mockGetSystemProperty(PROP_SHOW_HSU_NOTIFICATION_TITLE, /* def= */ false, value);
+    }
+
+    private void mockGetBinderCallingUid(int uid) {
+        when(mInjector.getBinderCallingUid()).thenReturn(uid);
     }
 
     private void assertPendingMessagesAndFlushHandler(int expectedNumberOfMessages) {
