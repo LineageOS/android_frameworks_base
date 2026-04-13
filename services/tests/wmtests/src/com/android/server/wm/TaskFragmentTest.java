@@ -974,6 +974,59 @@ public class TaskFragmentTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_MOVED_WHILE_DIMMING_TASK)
+    public void testMoveFocusToAdjacentWindow_modalDialogCoversAdjacent() {
+        // Setup two activities in ActivityEmbedding split.
+        final Task task = createTask(mDisplayContent);
+        final TaskFragment taskFragmentLeft = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(mOrganizer)
+                .setFragmentToken(new Binder())
+                .build();
+        final TaskFragment taskFragmentRight = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(mOrganizer)
+                .setFragmentToken(new Binder())
+                .build();
+        taskFragmentLeft.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(taskFragmentLeft, taskFragmentRight));
+        taskFragmentLeft.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        taskFragmentRight.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        taskFragmentLeft.setEmbeddedDimArea(TaskFragment.EMBEDDED_DIM_AREA_PARENT_TASK);
+        task.mDimmer.mDimState = mock(Dimmer.DimState.class);
+        task.setBounds(0, 0, 1200, 1000);
+        taskFragmentLeft.setBounds(0, 0, 600, 1000);
+        taskFragmentRight.setBounds(600, 0, 1200, 1000);
+        final ActivityRecord appLeftTop = taskFragmentLeft.getTopMostActivity();
+        final ActivityRecord appRightTop = taskFragmentRight.getTopMostActivity();
+
+        final WindowState winLeftTop = createAppWindow(appLeftTop, "winLeftTop");
+        final WindowState winRightTop = createAppWindow(appRightTop, "winRightTop");
+
+        // Create a dialog in left fragment.
+        final WindowState dialog = newWindowBuilder("dialog",
+                android.view.WindowManager.LayoutParams.TYPE_APPLICATION)
+                .setWindowToken(appLeftTop)
+                .setClientWindow(new TestIWindow())
+                .build();
+        dialog.mAttrs.flags &= ~android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        dialog.setBounds(taskFragmentLeft.getBounds());
+
+        winLeftTop.setHasSurface(true);
+        winRightTop.setHasSurface(true);
+        dialog.setHasSurface(true);
+
+        // Focus the dialog.
+        mWm.mWindowMap.put(dialog.mClient.asBinder(), dialog);
+        appLeftTop.moveFocusableActivityToTop("test");
+
+        // Attempt to move focus to right fragment.
+        assertFalse(mWm.moveFocusToAdjacentWindow(dialog, View.FOCUS_RIGHT));
+    }
+
+    @Test
     public void testSetResumedActivity() {
         // Setup two activities in ActivityEmbedding split.
         final Task task = createTask(mDisplayContent);

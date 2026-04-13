@@ -2982,6 +2982,13 @@ final class ActivityRecord extends WindowToken {
         return parent != null && parent.isEmbedded();
     }
 
+    boolean hasVisibleDimmingWindow() {
+        if (!(isVisibleRequested() || isVisible())) {
+            return false;
+        }
+        return forAllWindows((w) -> (w.mAttrs.flags & LayoutParams.FLAG_DIM_BEHIND) != 0, true);
+    }
+
     /**
      * Returns {@code true} if the system is allowed to share this activity's state with the host
      * app when this activity is embedded in untrusted mode.

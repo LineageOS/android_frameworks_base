@@ -241,3 +241,13 @@ flag {
     description: "Feature flag for allowing IME windows to control the TouchMode state"
     bug: "488083289"
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "fix_focus_moved_while_dimming_task"
+    description: "Guard the changes to prevent focus from escaping a TaskFragment that is dimming the parent task."
+    bug: "502021964"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
