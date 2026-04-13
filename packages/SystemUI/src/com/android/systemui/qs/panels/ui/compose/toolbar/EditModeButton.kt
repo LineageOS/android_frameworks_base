@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
-import com.android.systemui.common.ui.icons.Edit
+import com.android.systemui.common.ui.icons.Dashboard2Edit
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.SpacingBetweenTooltipAndAnchor
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.TooltipMaxWidth
@@ -155,7 +155,7 @@ fun EditModeButton(
                         ),
             ) {
                 Icon(
-                    imageVector = Edit,
+                    imageVector = Dashboard2Edit,
                     contentDescription =
                         stringResource(id = R.string.accessibility_quick_settings_edit),
                 )

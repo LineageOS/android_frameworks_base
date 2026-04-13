@@ -54,7 +54,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.EditModeTabsViewModel.Compani
 import javax.inject.Inject
 
 /** Implementation of the [EditModeTabs] composer. */
-public class EditModeTabsImpl @Inject constructor() : EditModeTabs {
+class EditModeTabsImpl @Inject constructor() : EditModeTabs {
     @Composable
     override fun Content(
         viewModel: EditModeTabsViewModel,
@@ -113,8 +113,8 @@ fun EditModeTabs(
                     enter = (fadeIn() + expandIn(expandFrom = Alignment.Center)),
                     exit = (fadeOut() + shrinkOut(shrinkTowards = Alignment.Center)),
                 ) {
-                    // The icon only shows up for the selected tab, so no need to use the
-                    // animated color
+                    // The icon only shows up for the selected tab, so no need to use the animated
+                    // color.
                     Icon(
                         imageVector = tab.titleIcon,
                         contentDescription = null,

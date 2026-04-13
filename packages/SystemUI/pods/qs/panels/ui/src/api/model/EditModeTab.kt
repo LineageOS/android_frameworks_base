@@ -19,8 +19,8 @@ package com.android.systemui.qs.panels.ui.model
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.android.systemui.common.ui.icons.Dashboard
-import com.android.systemui.common.ui.icons.Edit
+import com.android.systemui.common.ui.icons.Dashboard2
+import com.android.systemui.common.ui.icons.Dashboard2Edit
 import com.android.systemui.res.R
 
 /** Represents a tab from Quick Settings edit mode. */
@@ -43,7 +43,7 @@ sealed interface EditModeTab {
 
     /** A tab where tiles can be removed/added/resized. */
     data object EditingTab : EditModeTab {
-        override val titleIcon: ImageVector = Edit
+        override val titleIcon: ImageVector = Dashboard2Edit
         override val titleResId: Int = R.string.qs_edit_edit_tab
         override val headerResId: Int = R.string.select_to_rearrange_tiles
         override val isRemovalAllowed: Boolean = true
@@ -52,7 +52,7 @@ sealed interface EditModeTab {
 
     /** A tab where the QS shade components can be reordered. */
     data object LayoutTab : EditModeTab {
-        override val titleIcon: ImageVector = Dashboard
+        override val titleIcon: ImageVector = Dashboard2
         override val titleResId: Int = R.string.qs_edit_layout_tab
         override val headerResId: Int = R.string.drag_to_reorder
         override val isRemovalAllowed: Boolean = false
