@@ -149,16 +149,6 @@ flag {
 }
 
 flag {
-  name: "ime_switcher_menu_systemui"
-  namespace: "input_method"
-  description: "Migration of the IME Switcher Menu to SystemUi"
-  bug: "460776726"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "ime_switcher_menu_systemui_style_update"
   namespace: "input_method"
   description: "Update styling and layout of the IME Switcher Menu implemented in SystemUi"
