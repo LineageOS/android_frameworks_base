@@ -81,27 +81,27 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                 object BubbleLog {
                     @JvmOverloads
                     @JvmStatic
-                    fun d(message: String, vararg parameters: Any? = emptyArray(), \
+                    fun d(message: String, vararg parameters: Any? = kotlin.emptyArray(), \
                         eventData: String? = null) {}
 
                     @JvmOverloads
                     @JvmStatic
-                    fun v(message: String, vararg parameters: Any? = emptyArray(), \
+                    fun v(message: String, vararg parameters: Any? = kotlin.emptyArray(), \
                         eventData: String? = null) {}
 
                     @JvmOverloads
                     @JvmStatic
-                    fun i(message: String, vararg parameters: Any? = emptyArray(), \
+                    fun i(message: String, vararg parameters: Any? = kotlin.emptyArray(), \
                         eventData: String? = null) {}
 
                     @JvmOverloads
                     @JvmStatic
-                    fun w(message: String, vararg parameters: Any? = emptyArray(), \
+                    fun w(message: String, vararg parameters: Any? = kotlin.emptyArray(), \
                         eventData: String? = null) {}
 
                     @JvmOverloads
                     @JvmStatic
-                    fun e(message: String, vararg parameters: Any? = emptyArray(), \
+                    fun e(message: String, vararg parameters: Any? = kotlin.emptyArray(), \
                         eventData: String? = null) {}
                 }
                 """.addLineContinuation()
