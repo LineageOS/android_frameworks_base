@@ -758,6 +758,7 @@ public final class ViewRootImpl implements ViewParent,
     private Predicate<KeyEvent> mWindowlessBackKeyCallback;
 
     public boolean mTraversalScheduled;
+    private final ViewInvalidationTracer mInvalidationTracer = new ViewInvalidationTracer();
     int mTraversalBarrier;  // Posted sync barrier; not safe for concurrent access!
 
     /**
@@ -2854,11 +2855,16 @@ public final class ViewRootImpl implements ViewParent,
         if ((descendant.mPrivateFlags & PFLAG_DRAW_ANIMATION) != 0) {
             mIsAnimating = true;
         }
-        invalidate();
+        invalidate(descendant);
     }
 
     @UnsupportedAppUsage
     void invalidate() {
+        invalidate(null /* descendant */);
+    }
+
+    void invalidate(@Nullable View descendant) {
+        mInvalidationTracer.recordInvalidation(descendant);
         mDirty.set(0, 0, mWidth, mHeight);
         if (!mWillDrawSoon) {
             scheduleTraversals();
@@ -3938,6 +3944,7 @@ public final class ViewRootImpl implements ViewParent,
 
     private void performTraversals(long frameTimeNanos) {
         mLastPerformTraversalsSkipDrawReason = null;
+        mInvalidationTracer.traceTraversals(getTitle());
 
         // cache mView since it is used so much below...
         final View host = mView;

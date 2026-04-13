@@ -85,6 +85,10 @@ public final class PerfettoCategories {
             new PerfettoTrace.Category("bitmap");
 
     @NonNull
+    public static final PerfettoTrace.Category VIEW_INVALIDATION_CATEGORY =
+            new PerfettoTrace.Category("debug.view_invalidation");
+
+    @NonNull
     public static final List<PerfettoTrace.Category> ALL_CATEGORIES =
             Collections.unmodifiableList(Arrays.asList(
                     // go/keep-sorted start
@@ -99,7 +103,8 @@ public final class PerfettoCategories {
                     MQ_CATEGORY,
                     PROC_LIFECYCLE_CATEGORY,
                     PROC_STATE_CATEGORY,
-                    PROC_STATE_COUNTER_CATEGORY
+                    PROC_STATE_COUNTER_CATEGORY,
+                    VIEW_INVALIDATION_CATEGORY
                     // go/keep-sorted end
     ));
 
