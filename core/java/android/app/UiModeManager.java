@@ -17,7 +17,6 @@
 package android.app;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -409,7 +408,6 @@ public class UiModeManager {
      *
      * @hide
      */
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     @TestApi
     public static final int FORCE_INVERT_TYPE_DARK = 1;
 
@@ -1710,7 +1708,6 @@ public class UiModeManager {
      * @hide
      */
     @TestApi
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     @ForceInvertType
     public int getForceInvertState() {
         return sGlobals.getForceInvertState(getUserId());
