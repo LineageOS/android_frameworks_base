@@ -65,7 +65,7 @@ public final class BootStatsListener implements UiLatencyEventListener {
                     FrameworkStatsLog.BOOT_TIME_EVENT_ELAPSED_TIME__EVENT__LAUNCHER_SHOWN,
                     event.getTimestamp());
             mHasSentLauncherShownReport = true;
-            Slog.i(TAG, "reported launcher shown as " + event.getTimestamp());
+            Slog.i(TAG, "LAUNCHER_SHOWN at " + event.getTimestamp());
         }
     }
 }
