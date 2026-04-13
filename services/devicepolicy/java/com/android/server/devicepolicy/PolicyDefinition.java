@@ -17,7 +17,6 @@
 package com.android.server.devicepolicy;
 
 import static android.app.role.RoleManager.ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER;
-import static android.app.role.RoleManager.ROLE_SYSTEM_SUPERVISION;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,8 +91,9 @@ public final class PolicyDefinition<V> {
             new MostRestrictive<>(
                     List.of(new BooleanPolicyValue(false), new BooleanPolicyValue(true)));
 
-    static final MostRestrictive<Boolean> TRUE_MORE_RESTRICTIVE = new MostRestrictive<>(
-            List.of(new BooleanPolicyValue(true), new BooleanPolicyValue(false)));
+    static final MostRestrictive<Boolean> TRUE_MORE_RESTRICTIVE =
+            new MostRestrictive<>(
+                    List.of(new BooleanPolicyValue(true), new BooleanPolicyValue(false)));
 
     static final PolicyDefinition<Integer> GENERIC_PERMISSION_GRANT =
             new PolicyDefinition<>(
@@ -124,29 +124,34 @@ public final class PolicyDefinition<V> {
                         permissionName));
     }
 
-    static PolicyDefinition<Boolean> SECURITY_LOGGING = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.SECURITY_LOGGING_POLICY),
-            TRUE_MORE_RESTRICTIVE,
-            POLICY_FLAG_GLOBAL_ONLY_POLICY,
-            PolicyEnforcerCallbacks::enforceSecurityLogging,
-            new BooleanPolicySerializer());
+    static PolicyDefinition<Boolean> SECURITY_LOGGING =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.SECURITY_LOGGING_POLICY),
+                    TRUE_MORE_RESTRICTIVE,
+                    POLICY_FLAG_GLOBAL_ONLY_POLICY,
+                    PolicyEnforcerCallbacks::enforceSecurityLogging,
+                    new BooleanPolicySerializer());
 
-    static PolicyDefinition<Boolean> AUDIT_LOGGING = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.AUDIT_LOGGING_POLICY),
-            TRUE_MORE_RESTRICTIVE,
-            POLICY_FLAG_GLOBAL_ONLY_POLICY,
-            PolicyEnforcerCallbacks::enforceAuditLogging,
-            new BooleanPolicySerializer());
+    static PolicyDefinition<Boolean> AUDIT_LOGGING =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.AUDIT_LOGGING_POLICY),
+                    TRUE_MORE_RESTRICTIVE,
+                    POLICY_FLAG_GLOBAL_ONLY_POLICY,
+                    PolicyEnforcerCallbacks::enforceAuditLogging,
+                    new BooleanPolicySerializer());
 
-    static PolicyDefinition<LockTaskPolicy> LOCK_TASK = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.LOCK_TASK_POLICY),
-            new TopPriority<>(List.of(
-                    EnforcingAdmin.getRoleAuthorityOf(ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER),
-                    EnforcingAdmin.DPC_AUTHORITY)),
-            POLICY_FLAG_LOCAL_ONLY_POLICY,
-            (LockTaskPolicy value, Context context, Integer userId, PolicyKey policyKey) ->
-                    PolicyEnforcerCallbacks.setLockTask(value, context, userId),
-            new LockTaskPolicySerializer());
+    static PolicyDefinition<LockTaskPolicy> LOCK_TASK =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.LOCK_TASK_POLICY),
+                    new TopPriority<>(
+                            List.of(
+                                    EnforcingAdmin.getRoleAuthorityOf(
+                                            ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER),
+                                    EnforcingAdmin.DPC_AUTHORITY)),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY,
+                    (LockTaskPolicy value, Context context, Integer userId, PolicyKey policyKey) ->
+                            PolicyEnforcerCallbacks.setLockTask(value, context, userId),
+                    new LockTaskPolicySerializer());
 
     static PolicyDefinition<Set<String>> USER_CONTROLLED_DISABLED_PACKAGES =
             new PolicyDefinition<>(
@@ -160,10 +165,11 @@ public final class PolicyDefinition<V> {
             new PolicyDefinition<>(
                     new IntentFilterPolicyKey(
                             DevicePolicyIdentifiers.PERSISTENT_PREFERRED_ACTIVITY_POLICY),
-                    new TopPriority<>(List.of(
-                            EnforcingAdmin.getRoleAuthorityOf(
-                                    ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER),
-                            EnforcingAdmin.DPC_AUTHORITY)),
+                    new TopPriority<>(
+                            List.of(
+                                    EnforcingAdmin.getRoleAuthorityOf(
+                                            ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER),
+                                    EnforcingAdmin.DPC_AUTHORITY)),
                     POLICY_FLAG_LOCAL_ONLY_POLICY,
                     PolicyEnforcerCallbacks::addPersistentPreferredActivity,
                     new ComponentNamePolicySerializer());
@@ -179,8 +185,7 @@ public final class PolicyDefinition<V> {
 
     static PolicyDefinition<Boolean> GENERIC_PACKAGE_UNINSTALL_BLOCKED =
             new PolicyDefinition<>(
-                    new PackagePolicyKey(
-                            DevicePolicyIdentifiers.PACKAGE_UNINSTALL_BLOCKED_POLICY),
+                    new PackagePolicyKey(DevicePolicyIdentifiers.PACKAGE_UNINSTALL_BLOCKED_POLICY),
                     TRUE_MORE_RESTRICTIVE,
                     POLICY_FLAG_LOCAL_ONLY_POLICY,
                     PolicyEnforcerCallbacks::setUninstallBlocked,
@@ -195,13 +200,13 @@ public final class PolicyDefinition<V> {
 
     static PolicyDefinition<Bundle> GENERIC_APPLICATION_RESTRICTIONS =
             new PolicyDefinition<>(
-                    new PackagePolicyKey(
-                            DevicePolicyIdentifiers.APPLICATION_RESTRICTIONS_POLICY),
+                    new PackagePolicyKey(DevicePolicyIdentifiers.APPLICATION_RESTRICTIONS_POLICY),
                     // Don't need to take in a resolution mechanism since its never used, but might
                     // need some refactoring to not always assume a non-null mechanism.
                     new MostRecent<>(),
                     // Only invoke the enforcement callback during policy change and not other state
-                    POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE
+                    POLICY_FLAG_LOCAL_ONLY_POLICY
+                            | POLICY_FLAG_INHERITABLE
                             | POLICY_FLAG_NON_COEXISTABLE_POLICY
                             | POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED,
                     PolicyEnforcerCallbacks::setApplicationRestrictions,
@@ -214,33 +219,36 @@ public final class PolicyDefinition<V> {
                         DevicePolicyIdentifiers.APPLICATION_RESTRICTIONS_POLICY, packageName));
     }
 
-    static PolicyDefinition<Long> RESET_PASSWORD_TOKEN = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.RESET_PASSWORD_TOKEN_POLICY),
-            // Don't need to take in a resolution mechanism since its never used, but might
-            // need some refactoring to not always assume a non-null mechanism.
-            new MostRecent<>(),
-            POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_NON_COEXISTABLE_POLICY,
-            // DevicePolicyManagerService handles the enforcement, this just takes care of storage
-            PolicyEnforcerCallbacks::noOp,
-            new LongPolicySerializer());
+    static PolicyDefinition<Long> RESET_PASSWORD_TOKEN =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.RESET_PASSWORD_TOKEN_POLICY),
+                    // Don't need to take in a resolution mechanism since its never used, but might
+                    // need some refactoring to not always assume a non-null mechanism.
+                    new MostRecent<>(),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_NON_COEXISTABLE_POLICY,
+                    // DevicePolicyManagerService handles the enforcement, this just takes care of
+                    // storage
+                    PolicyEnforcerCallbacks::noOp,
+                    new LongPolicySerializer());
 
-    static PolicyDefinition<Integer> KEYGUARD_DISABLED_FEATURES = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.KEYGUARD_DISABLED_FEATURES_POLICY),
-            new FlagUnion(),
-            POLICY_FLAG_LOCAL_ONLY_POLICY,
-            // Nothing is enforced for keyguard features, we just need to store it
-            PolicyEnforcerCallbacks::noOp,
-            new IntegerPolicySerializer());
+    static PolicyDefinition<Integer> KEYGUARD_DISABLED_FEATURES =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.KEYGUARD_DISABLED_FEATURES_POLICY),
+                    new FlagUnion(),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY,
+                    // Nothing is enforced for keyguard features, we just need to store it
+                    PolicyEnforcerCallbacks::noOp,
+                    new IntegerPolicySerializer());
 
     static PolicyDefinition<Boolean> GENERIC_APPLICATION_HIDDEN =
             new PolicyDefinition<>(
-                    new PackagePolicyKey(
-                            DevicePolicyIdentifiers.APPLICATION_HIDDEN_POLICY),
+                    new PackagePolicyKey(DevicePolicyIdentifiers.APPLICATION_HIDDEN_POLICY),
                     // TODO(b/276713779): Don't need to take in a resolution mechanism since its
                     //  never used, but might need some refactoring to not always assume a non-null
                     //  mechanism.
                     TRUE_MORE_RESTRICTIVE,
-                    POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE
+                    POLICY_FLAG_LOCAL_ONLY_POLICY
+                            | POLICY_FLAG_INHERITABLE
                             | POLICY_FLAG_PACKAGE_POLICY,
                     PolicyEnforcerCallbacks::setApplicationHidden,
                     new BooleanPolicySerializer());
@@ -269,90 +277,98 @@ public final class PolicyDefinition<V> {
                         DevicePolicyIdentifiers.ACCOUNT_MANAGEMENT_DISABLED_POLICY, accountType));
     }
 
-    static PolicyDefinition<Set<String>> PERMITTED_INPUT_METHODS = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.PERMITTED_INPUT_METHODS_POLICY),
-            (Flags.usePolicyIntersectionForPermittedInputMethods()
-                    ? new StringSetIntersection()
-                    : new MostRecent<>()),
-            POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE,
-            PolicyEnforcerCallbacks::noOp,
-            new PackageSetPolicySerializer());
+    static PolicyDefinition<Set<String>> PERMITTED_INPUT_METHODS =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.PERMITTED_INPUT_METHODS_POLICY),
+                    (Flags.usePolicyIntersectionForPermittedInputMethods()
+                            ? new StringSetIntersection()
+                            : new MostRecent<>()),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE,
+                    PolicyEnforcerCallbacks::noOp,
+                    new PackageSetPolicySerializer());
 
+    public static PolicyDefinition<Boolean> SCREEN_CAPTURE_DISABLED =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.SCREEN_CAPTURE_DISABLED_POLICY),
+                    TRUE_MORE_RESTRICTIVE,
+                    POLICY_FLAG_INHERITABLE,
+                    PolicyEnforcerCallbacks::setScreenCaptureDisabled,
+                    new BooleanPolicySerializer());
 
-    public static PolicyDefinition<Boolean> SCREEN_CAPTURE_DISABLED = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.SCREEN_CAPTURE_DISABLED_POLICY),
-            TRUE_MORE_RESTRICTIVE,
-            POLICY_FLAG_INHERITABLE,
-            PolicyEnforcerCallbacks::setScreenCaptureDisabled,
-            new BooleanPolicySerializer());
+    static PolicyDefinition<Boolean> PERSONAL_APPS_SUSPENDED =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.PERSONAL_APPS_SUSPENDED_POLICY),
+                    new MostRecent<>(),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE,
+                    PolicyEnforcerCallbacks::setPersonalAppsSuspended,
+                    new BooleanPolicySerializer());
 
-    static PolicyDefinition<Boolean> PERSONAL_APPS_SUSPENDED = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.PERSONAL_APPS_SUSPENDED_POLICY),
-            new MostRecent<>(),
-            POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE,
-            PolicyEnforcerCallbacks::setPersonalAppsSuspended,
-            new BooleanPolicySerializer());
+    static PolicyDefinition<Boolean> USB_DATA_SIGNALING =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.USB_DATA_SIGNALING_POLICY),
+                    // usb data signaling is enabled by default, hence disabling it is more
+                    // restrictive.
+                    FALSE_MORE_RESTRICTIVE,
+                    POLICY_FLAG_GLOBAL_ONLY_POLICY,
+                    (Boolean value, Context context, Integer userId, PolicyKey policyKey) ->
+                            PolicyEnforcerCallbacks.setUsbDataSignalingEnabled(value, context),
+                    new BooleanPolicySerializer());
 
-    static PolicyDefinition<Boolean> USB_DATA_SIGNALING = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.USB_DATA_SIGNALING_POLICY),
-            // usb data signaling is enabled by default, hence disabling it is more restrictive.
-            FALSE_MORE_RESTRICTIVE,
-            POLICY_FLAG_GLOBAL_ONLY_POLICY,
-            (Boolean value, Context context, Integer userId, PolicyKey policyKey) ->
-                    PolicyEnforcerCallbacks.setUsbDataSignalingEnabled(value, context),
-            new BooleanPolicySerializer());
+    static PolicyDefinition<Integer> CONTENT_PROTECTION =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.CONTENT_PROTECTION_POLICY),
+                    new MostRecent<>(),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY,
+                    PolicyEnforcerCallbacks::setContentProtectionPolicy,
+                    new IntegerPolicySerializer());
 
-    static PolicyDefinition<Integer> CONTENT_PROTECTION = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.CONTENT_PROTECTION_POLICY),
-            new MostRecent<>(),
-            POLICY_FLAG_LOCAL_ONLY_POLICY,
-            PolicyEnforcerCallbacks::setContentProtectionPolicy,
-            new IntegerPolicySerializer());
+    static PolicyDefinition<Integer> APP_FUNCTIONS =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.APP_FUNCTIONS_POLICY),
+                    new MostRestrictive<>(
+                            List.of(
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager.APP_FUNCTIONS_DISABLED),
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager
+                                                    .APP_FUNCTIONS_DISABLED_CROSS_PROFILE),
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager
+                                                    .APP_FUNCTIONS_NOT_CONTROLLED_BY_POLICY))),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY,
+                    PolicyEnforcerCallbacks::noOp,
+                    new IntegerPolicySerializer());
 
-    static PolicyDefinition<Integer> APP_FUNCTIONS = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.APP_FUNCTIONS_POLICY),
-            new MostRestrictive<>(
-                    List.of(
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.APP_FUNCTIONS_DISABLED),
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.APP_FUNCTIONS_DISABLED_CROSS_PROFILE),
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.APP_FUNCTIONS_NOT_CONTROLLED_BY_POLICY))),
-            POLICY_FLAG_LOCAL_ONLY_POLICY,
-            PolicyEnforcerCallbacks::noOp,
-            new IntegerPolicySerializer());
-
-    static PolicyDefinition<Integer> PASSWORD_COMPLEXITY = new PolicyDefinition<>(
-            new NoArgsPolicyKey(DevicePolicyIdentifiers.PASSWORD_COMPLEXITY_POLICY),
-            new MostRestrictive<>(
-                    List.of(
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.PASSWORD_COMPLEXITY_HIGH),
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.PASSWORD_COMPLEXITY_MEDIUM),
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.PASSWORD_COMPLEXITY_LOW),
-                            new IntegerPolicyValue(
-                                    DevicePolicyManager.PASSWORD_COMPLEXITY_NONE))),
-            POLICY_FLAG_LOCAL_ONLY_POLICY,
-            PolicyEnforcerCallbacks::noOp,
-            new IntegerPolicySerializer());
+    static PolicyDefinition<Integer> PASSWORD_COMPLEXITY =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.PASSWORD_COMPLEXITY_POLICY),
+                    new MostRestrictive<>(
+                            List.of(
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager.PASSWORD_COMPLEXITY_HIGH),
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager.PASSWORD_COMPLEXITY_MEDIUM),
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager.PASSWORD_COMPLEXITY_LOW),
+                                    new IntegerPolicyValue(
+                                            DevicePolicyManager.PASSWORD_COMPLEXITY_NONE))),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY,
+                    PolicyEnforcerCallbacks::noOp,
+                    new IntegerPolicySerializer());
 
     static PolicyDefinition<Set<String>> PACKAGES_SUSPENDED =
             new PolicyDefinition<>(
-                    new NoArgsPolicyKey(
-                            DevicePolicyIdentifiers.PACKAGES_SUSPENDED_POLICY),
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.PACKAGES_SUSPENDED_POLICY),
                     new PackageSetUnion(),
                     PolicyEnforcerCallbacks::noOp,
                     new PackageSetPolicySerializer());
 
-    static PolicyDefinition<Integer> MEMORY_TAGGING = new PolicyDefinition<>(
-            new NoArgsPolicyKey(
-                    DevicePolicyIdentifiers.MEMORY_TAGGING_POLICY),
-            new TopPriority<>(List.of(EnforcingAdmin.DPC_AUTHORITY)),
-            PolicyEnforcerCallbacks::setMtePolicy,
-            new IntegerPolicySerializer());
+    static PolicyDefinition<Integer> MEMORY_TAGGING =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.MEMORY_TAGGING_POLICY),
+                    new TopPriority<>(List.of(EnforcingAdmin.DPC_AUTHORITY)),
+                    PolicyEnforcerCallbacks::setMtePolicy,
+                    new IntegerPolicySerializer());
 
     static PolicyDefinition<Set<String>> CROSS_PROFILE_WIDGET_PROVIDER =
             new PolicyDefinition<>(
@@ -364,20 +380,16 @@ public final class PolicyDefinition<V> {
 
     static final PolicyDefinition<Integer> COMMON_CRITERIA_MODE =
             new PolicyDefinition<>(
-                    new NoArgsPolicyKey(
-                            DevicePolicyIdentifiers.COMMON_CRITERIA_MODE_POLICY),
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.COMMON_CRITERIA_MODE_POLICY),
                     new MostRestrictive<>(
                             List.of(
                                     new IntegerPolicyValue(
                                             DevicePolicyManager.COMMON_CRITERIA_MODE_ENABLED),
                                     new IntegerPolicyValue(
-                                            DevicePolicyManager.COMMON_CRITERIA_MODE_DISABLED)
-                            )
-                    ),
+                                            DevicePolicyManager.COMMON_CRITERIA_MODE_DISABLED))),
                     POLICY_FLAG_GLOBAL_ONLY_POLICY,
                     PolicyEnforcerCallbacks::noOp,
-                    new IntegerPolicySerializer()
-            );
+                    new IntegerPolicySerializer());
 
     private final PolicyKey mPolicyKey;
     private final ResolutionMechanism<V> mResolutionMechanism;
@@ -389,8 +401,12 @@ public final class PolicyDefinition<V> {
     private final PolicySerializer<V> mPolicySerializer;
 
     PolicyDefinition<V> createPolicyDefinition(PolicyKey key) {
-        return new PolicyDefinition<>(key, mResolutionMechanism, mPolicyFlags,
-                mPolicyEnforcerCallback, mPolicySerializer);
+        return new PolicyDefinition<>(
+                key,
+                mResolutionMechanism,
+                mPolicyFlags,
+                mPolicyEnforcerCallback,
+                mPolicySerializer);
     }
 
     @NonNull
@@ -417,9 +433,7 @@ public final class PolicyDefinition<V> {
         return (mPolicyFlags & POLICY_FLAG_LOCAL_ONLY_POLICY) != 0;
     }
 
-    /**
-     * Returns {@code true} if the policy is inheritable by child profiles.
-     */
+    /** Returns {@code true} if the policy is inheritable by child profiles. */
     boolean isInheritable() {
         return (mPolicyFlags & POLICY_FLAG_INHERITABLE) != 0;
     }
@@ -445,8 +459,7 @@ public final class PolicyDefinition<V> {
     }
 
     @Nullable
-    ResolvedPolicy<V> resolvePolicy(
-            LinkedHashMap<EnforcingAdmin, PolicyValue<V>> adminsPolicy) {
+    ResolvedPolicy<V> resolvePolicy(LinkedHashMap<EnforcingAdmin, PolicyValue<V>> adminsPolicy) {
         return mResolutionMechanism.resolve(adminsPolicy);
     }
 
@@ -455,8 +468,8 @@ public final class PolicyDefinition<V> {
     }
 
     /**
-     * Callers must ensure that {@code policyType} have implemented an appropriate
-     * {@link Object#equals} implementation.
+     * Callers must ensure that {@code policyType} have implemented an appropriate {@link
+     * Object#equals} implementation.
      */
     public PolicyDefinition(
             @NonNull PolicyKey key,
@@ -468,8 +481,8 @@ public final class PolicyDefinition<V> {
     }
 
     /**
-     * Callers must ensure that custom {@code policyKeys} and {@code V} have an appropriate
-     * {@link Object#equals} and {@link Object#hashCode()} implementation.
+     * Callers must ensure that custom {@code policyKey}s and {@code V} have an appropriate {@link
+     * Object#equals} and {@link Object#hashCode()} implementation.
      */
     PolicyDefinition(
             @NonNull PolicyKey policyKey,
@@ -486,13 +499,12 @@ public final class PolicyDefinition<V> {
         mPolicySerializer = policySerializer;
 
         if (isNonCoexistablePolicy() && !isLocalOnlyPolicy()) {
-            throw new UnsupportedOperationException("Non-coexistable global policies not supported,"
-                    + "please add support.");
+            throw new UnsupportedOperationException(
+                    "Non-coexistable global policies not supported," + "please add support.");
         }
     }
 
-    void savePolicyValueToXml(TypedXmlSerializer serializer, V value)
-            throws IOException {
+    void savePolicyValueToXml(TypedXmlSerializer serializer, V value) throws IOException {
         mPolicySerializer.saveToXml(serializer, value);
     }
 
@@ -532,15 +544,18 @@ public final class PolicyDefinition<V> {
             }
             if (mSerializer == null) {
                 throw new IllegalStateException(
-                        "Missing policy serializer when building PolicyDefinition of " + mKey);
+                        "Missing policy serializer when building PolicyDefinition of "
+                                + mKey.getIdentifier());
             }
             if (mResolutionMechanism == null) {
                 throw new IllegalStateException(
-                        "Missing resolution mechanism when building PolicyDefinition of " + mKey);
+                        "Missing resolution mechanism when building PolicyDefinition of "
+                                + mKey.getIdentifier());
             }
             if (mEnforcerCallback == null) {
                 throw new IllegalStateException(
-                        "Missing enforcer callback when building PolicyDefinition of " + mKey);
+                        "Missing enforcer callback when building PolicyDefinition of "
+                                + mKey.getIdentifier());
             }
             return new PolicyDefinition<T>(
                     mKey, mResolutionMechanism, mFlags, mEnforcerCallback, mSerializer);
@@ -552,6 +567,13 @@ public final class PolicyDefinition<V> {
         }
 
         public Builder<T> setResolutionMechanism(@NonNull ResolutionMechanism<T> mechanism) {
+            if (mResolutionMechanism != null) {
+                throw new IllegalStateException(
+                        "Resolution mechanism of "
+                                + mKey.getIdentifier()
+                                + " is set twice, probably in the annotation and in the"
+                                + " `PolicyDefinitionFactory`");
+            }
             mResolutionMechanism = mechanism;
             return this;
         }
