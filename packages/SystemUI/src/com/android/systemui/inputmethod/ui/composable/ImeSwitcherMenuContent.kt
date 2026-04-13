@@ -135,7 +135,7 @@ private fun SettingsFooter(settingsButtonAction: () -> Unit) {
                 onClick = settingsButtonAction,
             ) {
                 Text(
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     text = text,
                     modifier = Modifier.semantics { contentDescription = description },
                 )
