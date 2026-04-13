@@ -508,11 +508,29 @@ class WallpaperController {
         token.updateWallpaperOffset();
     }
 
-    private WallpaperWindowToken getTokenForTarget(WindowState target) {
+
+    /**
+     * Finds the correct {@link WallpaperWindowToken} instance to be controlled by the current
+     * wallpaper target.
+     *
+     * <p>If the device is locked, but the current target doesn't support showWhenLocked, it will
+     * continue to control the backgrounded non-showWhenLocked wallpaper.
+     */
+    @VisibleForTesting
+    @Nullable WallpaperWindowToken getTokenForTarget(@Nullable WindowState target) {
         if (target == null) return null;
-        WindowState window = mFindResults.getTopWallpaper(
-                (target.canShowWhenLocked() && mService.isKeyguardLocked())
-                        || (Flags.aodTransition() && mDisplayContent.isAodShowing()));
+        final boolean showWhenLocked;
+
+        if (mService.isKeyguardLocked()) {
+            showWhenLocked = target.canShowWhenLocked();
+        } else if (Flags.aodTransition() && mDisplayContent.isAodShowing()) {
+            // Show lock screen wallpaper when AOD is the wallpaper target.
+            showWhenLocked = mService.mPolicy.isKeyguardHostWindow(target.mAttrs);
+        } else {
+            showWhenLocked = false;
+        }
+
+        WindowState window = mFindResults.getTopWallpaper(showWhenLocked);
         return window == null ? null : window.mToken.asWallpaperToken();
     }
 
