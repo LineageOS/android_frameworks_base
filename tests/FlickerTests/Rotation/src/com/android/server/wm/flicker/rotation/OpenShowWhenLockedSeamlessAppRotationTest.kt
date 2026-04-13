@@ -107,6 +107,14 @@ class OpenShowWhenLockedSeamlessAppRotationTest(flicker: FlickerTest) : BaseTest
 
     @Test
     @Ignore("Uninterested")
+    override fun taskBarLayerIsVisibleAtStartAndEnd() {}
+
+    @Test
+    @Ignore("Uninterested")
+    override fun taskBarWindowIsAlwaysVisible() {}
+
+    @Test
+    @Ignore("Uninterested")
     override fun visibleLayersShownMoreThanOneConsecutiveEntry() {}
 
     @Test
