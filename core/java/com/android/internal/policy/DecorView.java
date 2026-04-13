@@ -1076,8 +1076,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
                     viewRoot.requestInvalidateRootRenderNode();
                 }
             }
-            if (android.view.accessibility.Flags.forceInvertColor()
-                    && mNavigationColorViewState.view != null) {
+            if (mNavigationColorViewState.view != null) {
                 mNavigationColorViewState.view.setUsageHint(
                         RenderNode.USAGE_NAVIGATION_BAR_BACKGROUND);
             }
