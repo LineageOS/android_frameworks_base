@@ -107,8 +107,8 @@ import org.mockito.Mockito
 import org.mockito.kotlin.whenever
 
 class ExpandableNotificationRowBuilder(
-    private val context: Context,
-    private val kosmos: Kosmos,
+    val context: Context,
+    val kosmos: Kosmos,
     dependency: TestableDependency,
     featureFlags: FakeFeatureFlagsClassic = FakeFeatureFlagsClassic(),
     private val createStatusBarIcons: Boolean = true,
@@ -283,7 +283,7 @@ class ExpandableNotificationRowBuilder(
                         .setGroup("group")
                     channel?.let { setChannel(channel) }
                 }
-            childEntry.row = kosmos.createRowWithEntry(childEntry)
+            childEntry.row = createRow(childEntry)
             children.add(childEntry)
         }
         val summary =
@@ -297,10 +297,53 @@ class ExpandableNotificationRowBuilder(
                     channel?.let { setChannel(channel) }
                 },
             )
-        summary.row = kosmos.createRowWithEntry(summary)
+        summary.row = createRow(summary)
         for (child in children) {
             summary.row.addChildNotification(child.row)
         }
+        summary.row.updateChildrenAppearance()
+        return summary.row
+    }
+
+    fun createRowGroup(
+        childrenNotifications: List<Notification>,
+        summaryNotification: Notification? = null,
+        channel: NotificationChannel? = null,
+    ): ExpandableNotificationRow {
+        val children = ArrayList<NotificationEntry>()
+        for (notification in childrenNotifications) {
+            val childEntry =
+                kosmos.buildNotificationEntry(notification) {
+                    modifyNotification(context).setGroup("groupId")
+                    channel?.let { setChannel(channel) }
+                }
+            childEntry.row = createRow(childEntry)
+            children.add(childEntry)
+        }
+        val summary =
+            if (summaryNotification != null) {
+                kosmos.buildSummaryNotificationEntry(children) {
+                    setNotification(summaryNotification)
+                    modifyNotification(context).setGroupSummary(true).setGroup("groupId")
+                    channel?.let { setChannel(channel) }
+                }
+            } else {
+                kosmos.buildSummaryNotificationEntry(
+                    children,
+                    {
+                        modifyNotification(context)
+                            .setSmallIcon(R.drawable.ic_person)
+                            .setGroupSummary(true)
+                            .setGroup("groupId")
+                        channel?.let { setChannel(channel) }
+                    },
+                )
+            }
+        summary.row = createRow(summary)
+        for (child in children) {
+            summary.row.addChildNotification(child.row)
+        }
+        summary.row.updateChildrenAppearance()
         return summary.row
     }
 
