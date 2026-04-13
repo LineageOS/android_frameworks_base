@@ -20,8 +20,6 @@ import static android.content.IntentFilter.SYSTEM_HIGH_PRIORITY;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -194,6 +192,28 @@ public class AccessibilityServiceConnectionTest {
 
 
     @Test
+    public void bindAndConnect_happyPath_initializesService() throws RemoteException {
+        // Setup global state so service is enabled and binding
+        when(mMockUserState.getEnabledServicesLocked())
+                .thenReturn(new HashSet<>(Arrays.asList(COMPONENT_NAME)));
+        setServiceBinding(COMPONENT_NAME);
+
+        // Start binding and trigger connection
+        mConnection.bindLocked();
+        mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
+
+        // Process the initialization message
+        mHandler.sendAllMessages();
+
+        // verify that the token was consumed
+        assertThat(mMockUserState.getBindingServicesLocked()).isEmpty();
+        // verify that the cross-process init call was made to the service
+        verify(mMockServiceClient).init(any(), eq(SERVICE_ID), any());
+        // verify that the connection state is healthy
+        assertThat(mConnection.isConnectedLocked()).isTrue();
+    }
+
+    @Test
     public void bind_requestsContextToBindService() {
         mConnection.bindLocked();
         verify(mMockContext).bindServiceAsUser(any(Intent.class), eq(mConnection),
@@ -220,18 +240,108 @@ public class AccessibilityServiceConnectionTest {
         verify(mMockIBinder).unlinkToDeath(eq(mConnection), anyInt());
     }
 
+    @EnableFlags(Flags.FLAG_FIX_A11Y_SERVICE_CONNECTION_RACE)
+    @Test
+    public void onServiceConnected_calledTwiceWithSameBinder_queuesInitializeOnlyOnce() {
+        setServiceBinding(COMPONENT_NAME);
+        mConnection.bindLocked();
+
+        // First callback from OS
+        mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
+        // Second redundant callback from OS with the same binder
+        mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
+
+        // Verify only one initialization message was queued
+        assertThat(mHandler.timedMessages).hasSize(1);
+    }
+
+    /**
+     * A connection is unbound (reset), but its delayed onServiceConnected or
+     * initializeService message arrives later. This "Ghost" connection must not steal
+     * the binding token from a new, healthy connection.
+     */
+    @EnableFlags(Flags.FLAG_FIX_A11Y_SERVICE_CONNECTION_RACE)
+    @Test
+    public void initializeService_ghostConnection_doesNotStealBindingToken()
+            throws RemoteException {
+        // 1. Connection A starts binding
+        setServiceBinding(COMPONENT_NAME);
+        mConnection.bindLocked();
+        mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
+
+        // 2. Connection A is rapidly reset (unbound/crashed)
+        mConnection.resetLocked();
+        // Clear invocations because resetLocked() may call mClient.init(null) for cleanup.
+        // We only want to verify that the subsequent initializeService() doesn't call it.
+        Mockito.clearInvocations(mMockServiceClient);
+
+        // 3. A new connection (Connection B) would have put the component back in bindingServices.
+        // We simulate this by ensuring the component is in the set via stubbing.
+        when(mMockUserState.getBindingServicesLocked())
+                .thenReturn(new HashSet<>(Arrays.asList(COMPONENT_NAME)));
+
+        // 4. Connection A's delayed initializeService() message finally runs.
+        mHandler.sendAllMessages();
+
+        // 5. VERIFICATION: Connection A (the ghost) should have realized it was reset
+        // and exited early without removing the component from bindingServices.
+        assertThat(mMockUserState.getBindingServicesLocked()).contains(COMPONENT_NAME);
+
+        // Ensure that the ghost connection never attempted to perform the cross-process init.
+        verify(mMockServiceClient, never()).init(any(), anyInt(), any());
+    }
+
+    /**
+     * If a duplicate initialization message runs but the binding token is already gone
+     * (because a previous message consumed it), it must not trigger a fake crash
+     * if the connection itself is still healthy (mClient != null).
+     */
+    @EnableFlags(Flags.FLAG_FIX_A11Y_SERVICE_CONNECTION_RACE)
+    @Test
+    public void initializeService_missingTokenButHealthyClient_doesNotTriggerCrash() {
+        setServiceBinding(COMPONENT_NAME);
+        mConnection.bindLocked();
+        mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
+
+        // Simulate that a previous initializeService message already consumed the token
+        when(mMockUserState.getBindingServicesLocked()).thenReturn(new HashSet<>());
+        when(mMockUserState.getCrashedServicesLocked()).thenReturn(new HashSet<>());
+
+        // Run the duplicate initializeService message
+        mHandler.sendAllMessages();
+
+        // Verify that binderDied was NOT called. If it was called, crashed would be true
+        // and resetLocked would have cleared the client.
+        assertThat(mConnection.getServiceInfo().crashed).isFalse();
+        assertThat(mConnection.isConnectedLocked()).isTrue();
+    }
+
     @Test
     public void connectedServiceCrashedAndRestarted_crashReportedInServiceInfo() {
         setServiceBinding(COMPONENT_NAME);
         mConnection.bindLocked();
         mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
-        assertFalse(mConnection.getServiceInfo().crashed);
-        mConnection.binderDied();
-        assertTrue(mConnection.getServiceInfo().crashed);
-        mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
         mHandler.sendAllMessages();
-        assertFalse(mConnection.getServiceInfo().crashed);
+        assertThat(mConnection.getServiceInfo().crashed).isFalse();
+
+        mConnection.binderDied();
+        assertThat(mConnection.getServiceInfo().crashed).isTrue();
+
+        // Simulate a new connection correctly by providing a new binder to represent the
+        // restarted process.
+        IBinder newMockBinder = mock(IBinder.class);
+        when(newMockBinder.queryLocalInterface(any())).thenReturn(mMockServiceClient);
+
+        // Stub the binding services to contain the component, as if the OS just requested
+        // a restart.
+        when(mMockUserState.getBindingServicesLocked())
+                .thenReturn(new HashSet<>(Arrays.asList(COMPONENT_NAME)));
+
+        mConnection.onServiceConnected(COMPONENT_NAME, newMockBinder);
+        mHandler.sendAllMessages();
+        assertThat(mConnection.getServiceInfo().crashed).isFalse();
     }
+
 
     @Test
     public void onServiceConnected_addsWindowTokens() {
@@ -247,6 +357,10 @@ public class AccessibilityServiceConnectionTest {
     private void setServiceBinding(ComponentName componentName) {
         when(mMockUserState.getBindingServicesLocked())
                 .thenReturn(new HashSet<>(Arrays.asList(componentName)));
+        when(mMockUserState.getCrashedServicesLocked())
+                .thenReturn(new HashSet<>());
+        when(mMockUserState.getServiceConnections())
+                .thenReturn(new HashSet<>(Arrays.asList(mConnection)));
     }
 
     @Test
@@ -255,7 +369,7 @@ public class AccessibilityServiceConnectionTest {
         mConnection.bindLocked();
         mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
         mConnection.binderDied();
-        assertTrue(mConnection.getServiceInfo().crashed);
+        assertThat(mConnection.getServiceInfo().crashed).isTrue();
         verify(mMockKeyEventDispatcher).flush(mConnection);
     }
 
@@ -303,17 +417,17 @@ public class AccessibilityServiceConnectionTest {
         boolean accepted =
                 realDispatcher.notifyKeyEventLocked(
                         event, 0, Collections.singletonList(mConnection));
-        assertTrue(accepted);
+        assertThat(accepted).isTrue();
         // 3. Unbind the service (this is where our fix removed the immediate flush)
         mConnection.unbindLocked();
         // 4. Verify the key IS NOT flushed immediately (verifies our fix works)
-        assertFalse(inputFilterHandler.hasMessages(msgSendFrameworkKeyEvent));
+        assertThat(inputFilterHandler.hasMessages(msgSendFrameworkKeyEvent)).isFalse();
         // 5. Simulate the timeout (500ms) by capturing the timeout message and handling it
         assertThat(timeoutHandler.timedMessages).hasSize(1);
         realDispatcher.handleMessage(timeoutHandler.timedMessages.get(0).first);
 
         // 6. Verify the key IS eventually flushed to the input filter by the dispatcher's timeout
-        assertTrue(inputFilterHandler.hasMessages(msgSendFrameworkKeyEvent));
+        assertThat(inputFilterHandler.hasMessages(msgSendFrameworkKeyEvent)).isTrue();
     }
 
     @Test
