@@ -37,6 +37,13 @@ flag {
 }
 
 flag {
+    name: "animation_library_override_dialog_background_opacity"
+    namespace: "systemui"
+    description: "Force full opacity for the scrim used during the launch and return of translucent dialogs."
+    bug: "501298626"
+}
+
+flag {
     name: "animation_library_shell_migration"
     namespace: "systemui"
     description: "Migrate from the old remote animation APIs to the new Shell RemoteTransition-based ones."

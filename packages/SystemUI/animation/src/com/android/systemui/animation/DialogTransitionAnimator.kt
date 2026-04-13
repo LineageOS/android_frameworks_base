@@ -1143,11 +1143,19 @@ class AnimatedDialog(
                 }
             }
 
+        // TODO(b/502111122): generalize this solution to all launch/return animations (not just
+        //  dialogs) and figure out the best approach for a fully transparent background.
+        val backgroundColor =
+            if (Flags.animationLibraryOverrideDialogBackgroundOpacity()) {
+                originalDialogBackgroundColor.or(0xFF000000.toInt())
+            } else {
+                originalDialogBackgroundColor
+            }
         animation =
             transitionAnimator.startAnimation(
                 controller,
                 { endController.createAnimatorState() },
-                originalDialogBackgroundColor,
+                windowBackgroundColor = backgroundColor,
                 startVelocity =
                     if (Flags.enableDialogSpringAnimation()) {
                         // initial speed would be 0, if flag is set
