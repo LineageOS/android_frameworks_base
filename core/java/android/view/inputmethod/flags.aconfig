@@ -199,16 +199,6 @@ flag {
 }
 
 flag {
-  name: "limit_subtype_count"
-  namespace: "input_method"
-  description: "Limits the number of subtypes per ime"
-  bug: "456008595"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "optimize_ime_input_target_update"
   namespace: "input_method"
   description: "Optimizes the IME Input Target update flow by bypassing the InputMethodService, as there are no checks done there"
