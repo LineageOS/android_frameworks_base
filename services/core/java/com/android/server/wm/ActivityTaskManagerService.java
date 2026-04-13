@@ -6100,8 +6100,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
     // TODO(b/111541062): Update app time tracking to make it aware of multiple resumed activities
     private void startTimeTrackingFocusedActivityLocked() {
+        if (mCurAppTimeTracker == null || mSleeping) {
+            return;
+        }
         final ActivityRecord resumedActivity = mRootWindowContainer.getTopResumedActivity();
-        if (!mSleeping && mCurAppTimeTracker != null && resumedActivity != null) {
+        if (resumedActivity != null) {
             mCurAppTimeTracker.start(resumedActivity.packageName);
         }
     }
