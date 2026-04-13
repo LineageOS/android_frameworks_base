@@ -151,18 +151,21 @@ public class PackageManagerLocalImpl implements PackageManagerLocal {
         @CallSuper
         @Override
         public void close() {
+            Computer snapshot = mSnapshot;
             mClosed = true;
+            // b/500990455: Ensure owned and unowned Snapshots always release their reference to
+            // the Computer to avoid the Computer from being retained in a stack variable after
+            // a try-with-resource statement.
+            mSnapshot = null;
             if (mUnowned) {
                 // Short-circuit this method in the unowned case. At the time of writing, it is
                 // actually fine to execute this method to the end because it doesn't change the
-                // state of the computer but only drops the reference to it, but we aggressively
-                // early return just in case someone in the future adds some code below to release
-                // resources by changing the state of the computer and forgets to handle the unowned
-                // case.
+                // state of the computer, but we aggressively early return just in case someone in
+                // the future adds some code below to release resources by changing the state of the
+                // computer and forgets to handle the unowned case.
                 return;
             }
-            mSnapshot = null;
-            // TODO: Recycle snapshots?
+            // TODO: Further release resources from {@code snapshot} or recycle {@code snapshot}.
         }
 
         @CallSuper
