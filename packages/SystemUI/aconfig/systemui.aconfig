@@ -239,13 +239,6 @@ flag {
 }
 
 flag {
-    name: "delete_after_scroll_capture"
-    namespace: "systemui"
-    description: "Delete original screenshot if scroll capture output is saved."
-    bug: "445482750"
-}
-
-flag {
     name: "desktop_av_controls_popup"
     namespace: "systemui"
     description: "AV Popup on Large Screen"
