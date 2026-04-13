@@ -1434,4 +1434,21 @@ public class StageCoordinatorTests extends ShellTestCase {
             return mAlwaysEnter;
         }
     }
+
+    @Test
+    public void testGetSplitPositionIgnoreVisible() {
+        final int mainTaskId = 1;
+        final int sideTaskId = 2;
+        final int unknownTaskId = 3;
+
+        when(mMainStage.getTopChildTaskId()).thenReturn(mainTaskId);
+        when(mSideStage.getTopChildTaskId()).thenReturn(sideTaskId);
+
+        assertThat(mStageCoordinator.getSplitPositionIgnoreVisible(mainTaskId))
+                .isEqualTo(mStageCoordinator.getMainStagePosition());
+        assertThat(mStageCoordinator.getSplitPositionIgnoreVisible(sideTaskId))
+                .isEqualTo(mStageCoordinator.getSideStagePosition());
+        assertThat(mStageCoordinator.getSplitPositionIgnoreVisible(unknownTaskId))
+                .isEqualTo(SPLIT_POSITION_UNDEFINED);
+    }
 }

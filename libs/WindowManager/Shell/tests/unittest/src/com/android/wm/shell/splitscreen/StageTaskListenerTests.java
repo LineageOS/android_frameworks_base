@@ -290,4 +290,26 @@ public final class StageTaskListenerTests extends ShellTestCase {
         assertThat(mStageTaskListener.containsTask(task.taskId)).isFalse();
         verify(mCallbacks).onChildTaskMovedToBubble(mStageTaskListener, task.taskId);
     }
+
+    @Test
+    public void testGetTopChildTaskId() {
+        assertThat(mStageTaskListener.getTopChildTaskId()).isEqualTo(INVALID_TASK_ID);
+
+        final ActivityManager.RunningTaskInfo task1 =
+                new TestRunningTaskInfoBuilder()
+                        .setTaskId(1)
+                        .build();
+        task1.topActivityInfo = new android.content.pm.ActivityInfo();
+        mStageTaskListener.mChildrenTaskInfo.put(task1.taskId, task1);
+        assertThat(mStageTaskListener.getTopChildTaskId()).isEqualTo(task1.taskId);
+
+        final ActivityManager.RunningTaskInfo task2 =
+                new TestRunningTaskInfoBuilder()
+                        .setTaskId(2)
+                        .build();
+        task2.topActivityInfo = new android.content.pm.ActivityInfo();
+        mStageTaskListener.mChildrenTaskInfo.put(task2.taskId, task2);
+        // SparseArray valueAt(size - 1) will return task2 since taskId 2 > taskId 1
+        assertThat(mStageTaskListener.getTopChildTaskId()).isEqualTo(task2.taskId);
+    }
 }
