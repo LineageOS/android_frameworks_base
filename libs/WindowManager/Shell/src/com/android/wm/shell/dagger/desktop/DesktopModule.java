@@ -18,6 +18,7 @@ package com.android.wm.shell.dagger.desktop;
 
 import android.annotation.NonNull;
 import android.content.Context;
+import android.window.TaskSnapshotManager;
 import android.os.Handler;
 
 import com.android.internal.jank.InteractionJankMonitor;
@@ -30,6 +31,7 @@ import com.android.wm.shell.dagger.DynamicOverride;
 import com.android.wm.shell.dagger.WMSingleton;
 import com.android.wm.shell.desktopmode.DesktopModeShellCommandHandler;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.ShellDesktopState;
 import com.android.wm.shell.desktopmode.SnapController;
@@ -155,6 +157,27 @@ public class DesktopModule {
         return new DesktopModeShellCommandHandler(controller, focusTransitionObserver,
                 userRepositories, shellController, shellDesktopState, shellCommandHandler,
                 shellInit, desktopHomeScreenPeekController);
+    }
+
+    @WMSingleton
+    @Provides
+    static Optional<DesktopTaskFocusSnapshotHandler> provideDesktopTaskFocusSnapshotHandler(
+            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
+            FocusTransitionObserver focusTransitionObserver,
+            TaskSnapshotManager taskSnapshotManager,
+            @ShellMainThread ShellExecutor mainExecutor,
+            ShellInit shellInit,
+            DesktopState desktopState) {
+        if (!desktopState.canEnterDesktopMode()) {
+            return Optional.empty();
+        }
+        return Optional.of(
+                new DesktopTaskFocusSnapshotHandler(
+                        desktopUserRepositories,
+                        focusTransitionObserver,
+                        taskSnapshotManager,
+                        mainExecutor,
+                        shellInit));
     }
 
     @WMSingleton
