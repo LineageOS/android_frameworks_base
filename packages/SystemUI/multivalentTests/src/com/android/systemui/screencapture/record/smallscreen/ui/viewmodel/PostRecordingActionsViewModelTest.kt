@@ -16,13 +16,18 @@
 
 package com.android.systemui.screencapture.record.smallscreen.ui.viewmodel
 
+import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.activity.data.repository.activityIntentRepository
+import com.android.systemui.activity.data.repository.fake
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.ui.postRecordingActionsViewModelFactory
 import com.android.systemui.testKosmosNew
@@ -35,12 +40,14 @@ import org.mockito.Mockito.mock
 @RunWith(AndroidJUnit4::class)
 class PostRecordingActionsViewModelTest : SysuiTestCase() {
 
-    private val kosmos = testKosmosNew()
+    private val kosmos =
+        testKosmosNew().apply {
+            activityIntentRepository.fake.setResolveActivityResult(ResolveInfo())
+        }
     private val underTest by lazy {
-        kosmos.postRecordingActionsViewModelFactory.create(
-            videoUri = mock(Uri::class.java),
-            displayId = Display.DEFAULT_DISPLAY,
-        )
+        kosmos.postRecordingActionsViewModelFactory
+            .create(videoUri = mock(Uri::class.java), displayId = Display.DEFAULT_DISPLAY)
+            .apply { activateIn(kosmos.testScope) }
     }
 
     @Test

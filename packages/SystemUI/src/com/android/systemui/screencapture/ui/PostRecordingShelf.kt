@@ -198,7 +198,6 @@ constructor(
             rememberViewModel("PostRecordingShelf#viewModel") {
                 videoViewModelFactory.create(uri, notificationId)
             }
-        val parentUri = actionsViewModel.parentUri
         val shareIcon =
             loadIcon(
                     viewModel = actionsViewModel,
@@ -236,7 +235,7 @@ constructor(
                 )
                 .value
         val actionButtonItems =
-            remember(parentUri) {
+            remember(actionsViewModel.canOpenInParent) {
                 buildList {
                     add(
                         ActionButtonGroupItem(
@@ -248,7 +247,7 @@ constructor(
                         )
                     )
 
-                    if (parentUri != null) {
+                    if (actionsViewModel.canOpenInParent) {
                         add(
                             ActionButtonGroupItem(
                                 icon = folderIcon,
