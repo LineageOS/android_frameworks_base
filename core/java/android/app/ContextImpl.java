@@ -3358,31 +3358,32 @@ class ContextImpl extends Context {
     }
 
     Display getDisplayNoVerifyInner() {
-        if (!android.app.Flags.enableDynamicDisplayRetrieval()) {
-            if (mDisplay == null) {
-                return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY,
-                        mResources);
-            }
-            return mDisplay;
-        }
         if (mDisplay != null) {
             return mDisplay;
         }
 
-        int targetDisplayId = Display.DEFAULT_DISPLAY;
+        if (!android.app.Flags.enableDynamicDisplayRetrieval()
+                || !UserManager.isVisibleBackgroundUsersEnabled()) {
+            return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY,
+                    mResources);
+        }
+
         // Using ServiceManager#getService() because Context#getSystemService() may throw
-        // a ServiceNotFoundExecption when SystemServiceRegistry is not ready.
+        // a ServiceNotFoundException when SystemServiceRegistry is not ready.
         IUserManager userManager =
                 IUserManager.Stub.asInterface(ServiceManager.getService(Context.USER_SERVICE));
-        if (userManager != null && UserManager.isVisibleBackgroundUsersEnabled()) {
-            try {
-                int mainDisplayId = userManager.getMainDisplayIdAssignedToUser(getUserId());
-                if (mainDisplayId != Display.INVALID_DISPLAY) {
-                    targetDisplayId = mainDisplayId;
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "Exception occurred when getting display id, fallback to default", e);
+        if (userManager == null) {
+            return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY, mResources);
+        }
+
+        int targetDisplayId = Display.DEFAULT_DISPLAY;
+        try {
+            int mainDisplayId = userManager.getMainDisplayIdAssignedToUser(getUserId());
+            if (mainDisplayId != Display.INVALID_DISPLAY) {
+                targetDisplayId = mainDisplayId;
             }
+        } catch (Exception e) {
+            Log.w(TAG, "Exception occurred when getting display id, fallback to default", e);
         }
 
         return mResourcesManager.getAdjustedDisplay(targetDisplayId, mResources);
