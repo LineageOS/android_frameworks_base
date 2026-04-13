@@ -1803,6 +1803,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                 mActivityInfo = new ActivityInfo();
                 mActivityInfo.applicationInfo = new ApplicationInfo();
                 mActivityInfo.applicationInfo.packageName = mPackage;
+                mActivityInfo.applicationInfo.uid = mUserId * UserHandle.PER_USER_RANGE;
             }
 
             if (mIntent == null) {
@@ -1816,6 +1817,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
 
             final Task.Builder builder = new Task.Builder(mSupervisor.mService)
                     .setTaskId(mTaskId >= 0 ? mTaskId : mTaskDisplayArea.getNextRootTaskId())
+                    .setUserId(mUserId)
                     .setWindowingMode(mWindowingMode)
                     .setActivityInfo(mActivityInfo)
                     .setIntent(mIntent)
