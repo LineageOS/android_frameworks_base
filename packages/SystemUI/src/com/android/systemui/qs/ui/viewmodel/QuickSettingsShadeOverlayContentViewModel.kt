@@ -55,6 +55,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
@@ -111,16 +112,13 @@ constructor(
      * render a fully-opaque shade container (`false`).
      */
     val isTransparencyEnabled: Boolean by
-        if (Flags.notificationShadeBlur()) {
-                windowRootViewBlurInteractor.isBlurCurrentlySupported
-            } else {
-                flowOf(false)
-            }
-            .hydratedStateOf(
-                initialValue =
-                    Flags.notificationShadeBlur() &&
-                        windowRootViewBlurInteractor.isBlurCurrentlySupported.value
-            )
+        windowRootViewBlurInteractor.isBlurCurrentlySupported.map {
+            it && windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+        }.hydratedStateOf(
+            initialValue =
+                windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                    windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+        )
 
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(

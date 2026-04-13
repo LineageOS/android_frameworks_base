@@ -123,9 +123,39 @@ class QuickSettingsSceneContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() =
+        kosmos.runTest {
+            overrideResource(com.android.systemui.res.R.bool.config_supportBlurredWallpaper, false)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            assertThat(underTest.isTransparencyEnabled).isFalse()
+        }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() =
+        kosmos.runTest {
+            overrideResource(com.android.systemui.res.R.bool.config_supportBlurredWallpaper, true)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            assertThat(underTest.isTransparencyEnabled).isTrue()
+        }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperSupported_blurUnsupported_isDisabled() =
+        kosmos.runTest {
+            overrideResource(com.android.systemui.res.R.bool.config_supportBlurredWallpaper, true)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+
+            assertThat(underTest.isTransparencyEnabled).isFalse()
+        }
+
+    @Test
     @DisableFlags(FLAG_DUAL_SHADE)
     fun isBlurred_whenBouncerOverlayShowingOverQuickSettingsAndBlurSupported_isTrue() =
         kosmos.runTest {
+            overrideResource(com.android.systemui.res.R.bool.config_supportBlurredWallpaper, true)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+
             assertThat(
                     underTest.calculateBlur(
                         transitionState =
