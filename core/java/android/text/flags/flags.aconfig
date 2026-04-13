@@ -257,16 +257,6 @@ flag {
 }
 
 flag {
-  name: "lazy_hyphenator_mmap_init"
-  namespace: "text"
-  description: "Initialize hyphenator lazily"
-  bug: "473856914"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "check_attach_state_in_start_action_mode"
   namespace: "text"
   description: "Fix Editor.startActionModeInternal will crash if the TextView is not attached to the window."
