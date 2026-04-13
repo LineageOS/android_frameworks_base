@@ -417,6 +417,7 @@ android_library {
     static_libs: [
         "SystemUISharedLib",
         "SystemUICustomizationLib",
+        "SettingsInterfaceLib",
         "SettingsLib",
         "WindowManager-Shell",
         "androidx.leanback_leanback",
@@ -499,6 +500,7 @@ android_library {
         "SystemUISharedLib",
         "SystemUI-shared-utils",
         "SystemUI-statsd",
+        "SettingsInterfaceLib",
         "SettingsLib",
         "com_android_server_accessibility_flags_lib",
         "com_android_systemui_flags_lib",
@@ -693,6 +695,7 @@ android_library {
         "SystemUICustomizationTestUtils",
         "SystemUI-shared-utils",
         "SystemUI-statsd",
+        "SettingsInterfaceLib",
         "SettingsLib",
         "com_android_server_accessibility_flags_lib",
         "com_android_systemui_flags_lib",

@@ -1245,6 +1245,9 @@
     -->
     <bool name="config_translucentStandalonePowerMenu">true</bool>
 
+    <!-- The package and class name of the troubleshooting info provider app. -->
+    <string name="config_connectivity_troubleshooting_service_name" translatable="false"/>
+
     <!--
     Certain devices may not ever want to show lockscreen content, and should be directed
     immediately to a bouncer.

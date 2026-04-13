@@ -65,6 +65,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.telephony.flags.Flags as telephonyFlags
+import com.android.settings.flags.Flags as SettingsFlags
 import com.android.settingslib.satellite.SatelliteDialogUtils.TYPE_IS_WIFI
 import com.android.settingslib.satellite.SatelliteDialogUtils.mayStartSatelliteWarningDialog
 import com.android.settingslib.wifi.WifiEnterpriseRestrictionUtils
@@ -76,6 +77,8 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dynamiccolors.R as DynamicColorsR
 import com.android.systemui.qs.flags.QsWifiConfig
+import com.android.systemui.qs.tiles.dialog.shared.model.EntryState
+import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -87,8 +90,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.Executor
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * View content for the Internet tile details that handles all UI interactions and state management.
@@ -105,6 +111,8 @@ constructor(
     @Background private val backgroundExecutor: Executor,
     private val keyguard: KeyguardStateController,
     private val userRepository: UserRepository,
+    private val troubleshootingViewModelFactory: TroubleshootingViewModel.Factory,
+    @Main private val mainDispatcher: CoroutineDispatcher,
 ) {
     private val isFlagEnabledAndInDialog: Boolean
         get() = Flags.internetDialogDelegateLegacyDeprecation() && isInDialog
@@ -166,6 +174,9 @@ constructor(
     @VisibleForTesting internal var hasSeeAllClicked: Boolean = false
     private lateinit var context: Context
     private lateinit var coroutineScope: CoroutineScope
+    private lateinit var mobileTroubleshootingEntry: TextView
+    private lateinit var wifiTroubleshootingEntry: TextView
+    private lateinit var troubleshootingViewModel: TroubleshootingViewModel
 
     var title by mutableStateOf("")
         private set
@@ -214,6 +225,7 @@ constructor(
         initializeViews()
         updateDetailsUI(getStartingInternetContent())
         initializeAndConfigure()
+        initializeTroubleshootingUi()
     }
 
     /**
@@ -778,7 +790,6 @@ constructor(
             secondaryMobileNetworkLayout?.visibility = View.GONE
             return
         }
-
         mobileNetworkLayout.visibility = View.VISIBLE
         if (
             internetContent.currentSatelliteState >
@@ -1158,6 +1169,58 @@ constructor(
         return internetDetailsContentController.getSignalStrengthDrawable(subId)
     }
 
+    private fun initializeTroubleshootingUi() {
+        if (!SettingsFlags.receiveTroubleshootingMessageOnInternetDialog()) {
+            return
+        }
+        troubleshootingViewModel = troubleshootingViewModelFactory.create()
+        mobileTroubleshootingEntry = contentView.requireViewById(R.id.mobile_troubleshooting_entry)
+        wifiTroubleshootingEntry = contentView.requireViewById(R.id.wifi_troubleshooting_entry)
+
+        mobileTroubleshootingEntry.setOnClickListener { v ->
+            troubleshootingViewModel.getMobileTroubleshootingPageIntent(defaultDataSubId).let {
+                internetDetailsContentController.startActivity(it, v)
+            }
+        }
+
+        wifiTroubleshootingEntry.setOnClickListener { v ->
+            val entry = connectedWifiEntry ?: return@setOnClickListener
+            val config = entry.wifiConfiguration ?: return@setOnClickListener
+
+            val intent =
+                troubleshootingViewModel.getWifiTroubleshootingPageIntent(
+                    entry.title,
+                    config.networkId,
+                )
+
+            internetDetailsContentController.startActivity(intent, v)
+        }
+
+        coroutineScope.launch {
+            launch { troubleshootingViewModel.activate() }
+            troubleshootingViewModel.uiState.let {
+                it.collect { state ->
+                    withContext(mainDispatcher) {
+                        updateTroubleshootingUi(wifiTroubleshootingEntry, state.wifiState)
+                        updateTroubleshootingUi(mobileTroubleshootingEntry, state.mobileState)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateTroubleshootingUi(view: TextView, state: EntryState) {
+        when (state) {
+            is EntryState.Empty -> {
+                view.isVisible = false
+            }
+            is EntryState.Data -> {
+                view.isVisible = state.isVisible
+                view.text = state.title
+            }
+        }
+    }
+
     /**
      * Unbinds all listeners and resources associated with the view. This method should be called
      * when the view is no longer needed.
@@ -1195,7 +1258,10 @@ constructor(
         mobileToggleDivider = null
         internetDialogTitle = null
         internetDialogSubTitle = null
-
+        if (SettingsFlags.receiveTroubleshootingMessageOnInternetDialog()) {
+            mobileTroubleshootingEntry.setOnClickListener(null)
+            wifiTroubleshootingEntry.setOnClickListener(null)
+        }
         internetDetailsContentController.onStop()
     }
 

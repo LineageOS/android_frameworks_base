@@ -30,6 +30,7 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -42,12 +43,14 @@ import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
+import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel;
 import com.android.systemui.res.R;
 import com.android.systemui.retail.domain.interactor.RetailModeInteractor;
 import com.android.systemui.shade.domain.interactor.FakeShadeDialogContextInteractor;
 import com.android.systemui.statusbar.phone.SystemUIDialog;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.concurrency.FakeExecutor;
+import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.util.time.FakeSystemClock;
 import com.android.wifitrackerlib.WifiEntry;
 
@@ -98,6 +101,17 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
     private Window mWindow;
     @Mock
     private RetailModeInteractor mRetailModeInteractor;
+    @Mock
+    private TroubleshootingViewModel mTroubleshootingViewModel;
+
+    private final TroubleshootingViewModel.Factory mTroubleshootingViewModelFactory =
+            new TroubleshootingViewModel.Factory() {
+                @NonNull
+                @Override
+                public TroubleshootingViewModel create() {
+                    return mTroubleshootingViewModel;
+                }
+            };
 
     private FakeExecutor mBgExecutor = new FakeExecutor(new FakeSystemClock());
     private InternetDialogDelegateLegacy mInternetDialogDelegateLegacy;
@@ -122,7 +136,8 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
 
     @Before
     public void setUp() {
-        MockitoAnnotations.initMocks(this);
+        MockitoAnnotations.openMocks(this);
+
         when(mRetailModeInteractor.isInRetailMode()).thenReturn(false);
         doReturn(mTelephonyManager).when(mTelephonyManager).createForSubscriptionId(anyInt());
         when(mInternetWifiEntry.getTitle()).thenReturn(WIFI_TITLE);
@@ -170,7 +185,9 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
                 new FakeShadeDialogContextInteractor(mContext),
                 mKosmos.getShadeModeInteractor(),
                 mRetailModeInteractor,
-                mKosmos.getFakeUserRepository());
+                mKosmos.getFakeUserRepository(),
+                mTroubleshootingViewModelFactory,
+                mock(JavaAdapter.class));
         mInternetDialogDelegateLegacy.createDialog();
         mInternetDialogDelegateLegacy.onCreate(mSystemUIDialog, null);
         mInternetDialogDelegateLegacy.mAdapter = mInternetAdapter;
@@ -197,9 +214,8 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
 
     @After
     public void tearDown() {
-        mInternetDialogDelegateLegacy.onStop(mSystemUIDialog);
-        mInternetDialogDelegateLegacy.dismissDialog();
         mMockitoSession.finishMocking();
+        mMockitoSession = null;
     }
 
     @Test

@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles.dialog
 
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import android.net.wifi.WifiConfiguration
 import android.os.Handler
 import android.os.fakeExecutorHandler
 import android.platform.test.annotations.DisableFlags
@@ -32,6 +33,8 @@ import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.test.performClick
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -39,11 +42,16 @@ import androidx.test.annotation.UiThreadTest
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.internal.logging.UiEventLogger
+import com.android.settings.flags.Flags as SettingsFlags
 import com.android.settingslib.wifi.WifiEnterpriseRestrictionUtils
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.qs.tiles.dialog.data.repository.TroubleshootingRepository
+import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState
+import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
@@ -53,12 +61,15 @@ import com.android.systemui.util.time.FakeSystemClock
 import com.android.wifitrackerlib.WifiEntry
 import com.google.common.truth.Expect
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.spy
 import org.mockito.MockitoSession
 import org.mockito.kotlin.any
@@ -112,6 +123,13 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private var sharedWifiButton: View? = null
     private var addNetworkButton: View? = null
     private lateinit var contentView: View
+    private var mobileTroubleshootingEntry: TextView? = null
+    private var wifiTroubleshootingEntry: TextView? = null
+    private val troubleshootingRepository = mock<TroubleshootingRepository>()
+    private val troubleshootingViewModel =
+        spy(TroubleshootingViewModel(repository = troubleshootingRepository))
+    private val troubleshootingViewModelFactory =
+        TroubleshootingViewModel.Factory { troubleshootingViewModel }
     private lateinit var emptyContentDescription: String
 
     @Before
@@ -148,6 +166,11 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 .spyStatic(WifiEnterpriseRestrictionUtils::class.java)
                 .startMocking()
         whenever(WifiEnterpriseRestrictionUtils.isChangeWifiStateAllowed(mContext)).thenReturn(true)
+        whenever(troubleshootingViewModel.uiState)
+            .thenReturn(MutableStateFlow(TroubleshootingState()))
+        whenever(troubleshootingRepository.uiState)
+            .thenReturn(MutableStateFlow(TroubleshootingState()))
+
         createView()
         emptyContentDescription = context.getString(R.string.quick_settings_wifi_detail_empty_text)
     }
@@ -171,6 +194,8 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 backgroundExecutor = bgExecutor,
                 keyguard = keyguard,
                 userRepository = userRepository,
+                troubleshootingViewModelFactory = troubleshootingViewModelFactory,
+                mainDispatcher = kosmos.testDispatcher,
             )
 
         internetDetailsContentManager.bind(contentView, null, testScope)
@@ -191,6 +216,8 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         airplaneModeSummaryText = contentView.requireViewById(R.id.airplane_mode_summary)
         sharedWifiButton = contentView.findViewById(R.id.share_wifi_button)
         addNetworkButton = contentView.findViewById(R.id.add_network_button)
+        mobileTroubleshootingEntry = contentView.requireViewById(R.id.mobile_troubleshooting_entry)
+        wifiTroubleshootingEntry = contentView.requireViewById(R.id.wifi_troubleshooting_entry)
     }
 
     @After
@@ -1127,6 +1154,41 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             ViewCompat.onInitializeAccessibilityNodeInfo(button, addNetworkNodeInfo)
             assertThat(addNetworkNodeInfo.className).isEqualTo(Button::class.java.name)
         }
+    }
+
+    @Test
+    @EnableFlags(SettingsFlags.FLAG_RECEIVE_TROUBLESHOOTING_MESSAGE_ON_INTERNET_DIALOG)
+    fun initTroubleshootingUi_clickMobile_startsActivity() {
+        val testIntent = Intent("TEST_MOBILE_ACTION")
+
+        whenever(troubleshootingViewModel.getMobileTroubleshootingPageIntent(anyInt()))
+            .thenReturn(testIntent)
+
+        mobileTroubleshootingEntry?.performClick()
+
+        verify(internetDetailsContentController)
+            .startActivity(eq(testIntent), eq(mobileTroubleshootingEntry))
+    }
+
+    @Test
+    @EnableFlags(SettingsFlags.FLAG_RECEIVE_TROUBLESHOOTING_MESSAGE_ON_INTERNET_DIALOG)
+    fun initTroubleshootingUi_clickWifi_startsActivity() {
+        val wifiTitle = "wifi title"
+        val networkId = 1
+        val testIntent = Intent("TEST_WIFI_ACTION")
+        val wifiConfiguration = WifiConfiguration()
+        wifiConfiguration.networkId = networkId
+        whenever(internetWifiEntry.title).thenReturn(wifiTitle)
+        whenever(internetWifiEntry.wifiConfiguration).thenReturn(wifiConfiguration)
+        whenever(troubleshootingViewModel.getWifiTroubleshootingPageIntent(wifiTitle, networkId))
+            .thenReturn(testIntent)
+
+        createView()
+
+        wifiTroubleshootingEntry?.performClick()
+
+        verify(internetDetailsContentController)
+            .startActivity(eq(testIntent), eq(wifiTroubleshootingEntry))
     }
 
     @Test
