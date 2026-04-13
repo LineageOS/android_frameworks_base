@@ -43,8 +43,8 @@ class BubbleFeatureConfigImpl(
         return true
     }
 
-    override fun isScrimEnabled(displayId: Int): Boolean {
-        return !(Flags.disableBubbleScrimLargeScreens() &&
-            desktopState.isDesktopModeSupportedOnDisplay(displayId))
+    override fun isPinningEnabled(displayId: Int): Boolean {
+        return Flags.enableBubblePinning() &&
+            desktopState.isDesktopModeSupportedOnDisplay(displayId)
     }
 }

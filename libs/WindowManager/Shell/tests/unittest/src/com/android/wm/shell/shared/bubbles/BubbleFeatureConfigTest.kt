@@ -102,31 +102,31 @@ class BubbleFeatureConfigTest : ShellTestCase() {
         assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isTrue()
     }
 
-    @DisableFlags(Flags.FLAG_DISABLE_BUBBLE_SCRIM_LARGE_SCREENS)
+    @DisableFlags(Flags.FLAG_ENABLE_BUBBLE_PINNING)
     @Test
-    fun isScrimEnabled_flagDisabled_desktopSupported_returnsTrue() {
+    fun isPinningEnabled_flagDisabled_desktopSupported_returnsFalse() {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
+        assertThat(bubbleFeatureConfig.isPinningEnabled(DEFAULT_DISPLAY)).isFalse()
     }
 
-    @DisableFlags(Flags.FLAG_DISABLE_BUBBLE_SCRIM_LARGE_SCREENS)
+    @DisableFlags(Flags.FLAG_ENABLE_BUBBLE_PINNING)
     @Test
-    fun isScrimEnabled_flagDisabled_desktopNotSupported_returnsTrue() {
+    fun isPinningEnabled_flagDisabled_desktopNotSupported_returnsFalse() {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
-        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
+        assertThat(bubbleFeatureConfig.isPinningEnabled(DEFAULT_DISPLAY)).isFalse()
     }
 
-    @EnableFlags(Flags.FLAG_DISABLE_BUBBLE_SCRIM_LARGE_SCREENS)
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_PINNING)
     @Test
-    fun isScrimEnabled_flagEnabled_desktopSupported_returnsFalse() {
+    fun isPinningEnabled_flagEnabled_desktopSupported_returnsFalse() {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isFalse()
+        assertThat(bubbleFeatureConfig.isPinningEnabled(DEFAULT_DISPLAY)).isTrue()
     }
 
-    @EnableFlags(Flags.FLAG_DISABLE_BUBBLE_SCRIM_LARGE_SCREENS)
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_PINNING)
     @Test
-    fun isScrimEnabled_flagEnabled_desktopNotSupported_returnsTrue() {
+    fun isPinningEnabled_flagEnabled_desktopNotSupported_returnsFalse() {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
-        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
+        assertThat(bubbleFeatureConfig.isPinningEnabled(DEFAULT_DISPLAY)).isFalse()
     }
 }

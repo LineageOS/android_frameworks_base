@@ -27,6 +27,7 @@ import com.android.wm.shell.bubbles.BubbleViewInfoTask.BubbleViewInfo
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView
 import com.android.wm.shell.bubbles.logging.BubbleLogger
 import com.android.wm.shell.common.TestShellExecutor
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 
 /** Helper to create a [Bubble] instance */
@@ -42,6 +43,7 @@ class FakeBubbleFactory {
             mainExecutor: TestShellExecutor,
             bgExecutor: TestShellExecutor,
             bubbleLogger: BubbleLogger = BubbleLogger(UiEventLoggerFake()),
+            bubbleFeatureConfig: BubbleFeatureConfig = FakeBubbleFeatureConfig(),
         ): BubbleBarExpandedView {
             val bubbleBarExpandedView =
                 (LayoutInflater.from(context)
@@ -49,10 +51,11 @@ class FakeBubbleFactory {
                         as BubbleBarExpandedView)
                     .apply {
                         this.bubbleLogger = bubbleLogger
+                        this.mFeatureConfig = bubbleFeatureConfig
                         initialize(
                             expandedViewManager,
                             bubblePositioner,
-                            FakeBubbleFeatureConfig(),
+                            bubbleFeatureConfig,
                             false, /* isOverflow */
                             bubble,
                             bubbleTaskView,

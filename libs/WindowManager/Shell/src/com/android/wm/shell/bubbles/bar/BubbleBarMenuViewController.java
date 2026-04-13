@@ -32,6 +32,7 @@ import com.android.app.animation.Interpolators;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.Bubble;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 
 import java.util.ArrayList;
@@ -53,13 +54,14 @@ class BubbleBarMenuViewController {
     /** A transparent view used to intercept touches to collapse menu when presented */
     private @Nullable View mScrimView;
     private @Nullable ValueAnimator mMenuAnimator;
-
+    private final BubbleFeatureConfig mFeatureConfig;
 
     BubbleBarMenuViewController(Context context, BubbleBarHandleView handleView,
-            ViewGroup rootView) {
+            ViewGroup rootView, BubbleFeatureConfig featureConfig) {
         mContext = context;
         mRootView = rootView;
         mHandleView = handleView;
+        mFeatureConfig = featureConfig;
     }
 
     /** Tells if the menu is visible or being animated */
@@ -292,6 +294,21 @@ class BubbleBarMenuViewController {
             ));
         }
 
+        if (mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+            menuActions.add(new BubbleBarMenuView.MenuAction(
+                    // TODO(b/493912543): Identify a proper menu icon for minimize.
+                    DrawableProvider.forResource(R.drawable.desktop_mode_header_ic_minimize),
+                    resources.getString(R.string.bubble_minimize_text),
+                    tintColor,
+                    view -> {
+                        hideMenu(true /* animated */);
+                        if (mListener != null) {
+                            mListener.onCollapseBubble();
+                        }
+                    }
+            ));
+        }
+
         return menuActions;
     }
 
@@ -327,5 +344,11 @@ class BubbleBarMenuViewController {
          * Move the bubble to fullscreen.
          */
         void onMoveToFullscreen(Bubble bubble);
+
+        /**
+         * Request to collapse the bubble stack, called when the manage menu option to collapse is
+         * clicked by the user.
+         */
+        void onCollapseBubble();
     }
 }

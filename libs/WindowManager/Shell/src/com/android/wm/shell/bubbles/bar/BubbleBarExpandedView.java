@@ -136,7 +136,6 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     private Bubble mBubble;
     private BubbleExpandedViewManager mManager;
     private BubblePositioner mPositioner;
-    private BubbleFeatureConfig mFeatureConfig;
     private boolean mIsOverflow;
     private BubbleTaskViewListener mBubbleTaskViewListener;
     private BubbleBarMenuViewController mMenuViewController;
@@ -193,6 +192,10 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     @VisibleForTesting
     @Inject
     public BubbleLogger bubbleLogger;
+
+    // Ditto here - should be package private.
+    @VisibleForTesting
+    public BubbleFeatureConfig mFeatureConfig;
 
     @VisibleForTesting
     BubblePolicyHelper mBubblePolicyHelper = DefaultBubblePolicyHelper.INSTANCE;
@@ -276,7 +279,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             getHandleView().setAccessibilityDelegate(new HandleViewAccessibilityDelegate());
         }
         mMenuViewController =
-                new BubbleBarMenuViewController(mContext, getHandleView(), this);
+                new BubbleBarMenuViewController(mContext, getHandleView(), this, mFeatureConfig);
         mMenuViewController.setListener(new BubbleBarMenuViewController.Listener() {
             @Override
             public void onMenuVisibilityChanged(boolean visible) {
@@ -319,6 +322,11 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
                 if (mTaskView != null) {
                     mTaskView.moveToFullscreen();
                 }
+            }
+
+            @Override
+            public void onCollapseBubble() {
+                mManager.collapseStack();
             }
         });
         getHandleView().setOnClickListener(view -> {
@@ -448,7 +456,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     /**
      * Updates the box shadow of the expanded view.
      *
-     * When {@link BubbleFeatureConfig#isScrimEnabled()} is false, no scrim is shown, so
+     * When {@link BubbleFeatureConfig#isPinningEnabled(int)} is true, no scrim is shown, so
      * different shadows are set on the expanded view to better differentiate it from the
      * background.
      */
@@ -456,7 +464,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         if (mTaskView == null || mTaskView.getController() == null) {
             return;
         }
-        if (mFeatureConfig == null || mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
+        if (mFeatureConfig == null || !mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
             return;
         }
         final SurfaceControl surfaceControl = mTaskView.getSurfaceControl();

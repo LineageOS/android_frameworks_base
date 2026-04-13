@@ -160,6 +160,8 @@
     <string name="bubbles_app_settings"><xliff:g id="notification_title" example="Android Messages">%1$s</xliff:g> settings</string>
     <!-- Text used for the bubble dismiss area. Bubbles dragged to, or flung towards, this area will go away. [CHAR LIMIT=30] -->
     <string name="bubble_dismiss_text">Dismiss bubble</string>
+    <!-- Text used for the bubble app handle menu, to minimize a pinned bubble. [CHAR LIMIT=30] -->
+    <string name="bubble_minimize_text">Minimize bubble</string>
     <!-- Text used to move the bubble to fullscreen. [CHAR LIMIT=30] -->
     <string name="bubble_fullscreen_text">Move to fullscreen</string>
     <!-- Button text to stop a conversation from bubbling [CHAR LIMIT=60]-->
