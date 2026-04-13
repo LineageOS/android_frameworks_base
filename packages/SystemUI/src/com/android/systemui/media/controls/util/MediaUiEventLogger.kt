@@ -154,8 +154,6 @@ class MediaUiEventLogger @Inject constructor(private val logger: UiEventLogger) 
                 MediaHierarchyManager.LOCATION_QS -> MediaUiEvent.MEDIA_CAROUSEL_LOCATION_QS
                 MediaHierarchyManager.LOCATION_LOCKSCREEN ->
                     MediaUiEvent.MEDIA_CAROUSEL_LOCATION_LOCKSCREEN
-                MediaHierarchyManager.LOCATION_DREAM_OVERLAY ->
-                    MediaUiEvent.MEDIA_CAROUSEL_LOCATION_DREAM
                 MediaHierarchyManager.LOCATION_COMMUNAL_HUB ->
                     MediaUiEvent.MEDIA_CAROUSEL_LOCATION_COMMUNAL
                 MediaHierarchyManager.LOCATION_STATUS_BAR_POPUP ->
@@ -248,6 +246,7 @@ enum class MediaUiEvent(val metricId: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "The media carousel moved to the lockscreen")
     MEDIA_CAROUSEL_LOCATION_LOCKSCREEN(1039),
     @UiEvent(doc = "The media carousel moved to the dream state")
+    @Deprecated("Location no longer exists")
     MEDIA_CAROUSEL_LOCATION_DREAM(1040),
     @UiEvent(doc = "The media carousel moved to the communal hub UI")
     MEDIA_CAROUSEL_LOCATION_COMMUNAL(1520),
