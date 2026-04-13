@@ -24,7 +24,6 @@ import static android.Manifest.permission.SET_UNRESTRICTED_GESTURE_EXCLUSION;
 import static android.Manifest.permission.SET_UNRESTRICTED_KEEP_CLEAR_AREAS;
 import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
-import static android.Manifest.permission.SYSTEM_APPLICATION_OVERLAY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_ACTIVITY;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_SHORTCUT;
@@ -978,10 +977,11 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     @Override
     public void setOnBackInvokedCallbackInfoToEmbedded(InputTransferToken targetInputToken,
             OnBackInvokedCallbackInfo callbackInfo) {
+        final int callingUid = Binder.getCallingUid();
         final long identity = Binder.clearCallingIdentity();
         try {
-            mService.setOnBackInvokedCallbackInfoToEmbedded(this, targetInputToken,
-                    callbackInfo);
+            mService.setOnBackInvokedCallbackInfoToEmbedded(this, callingUid,
+                    targetInputToken, callbackInfo);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
