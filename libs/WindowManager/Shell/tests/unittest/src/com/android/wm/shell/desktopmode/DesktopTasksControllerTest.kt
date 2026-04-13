@@ -10753,7 +10753,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CHANGE_DISPLAY_FOCUS_ON_WALLPAPER_TOUCH)
     fun onWallpaperTouch_focusedTaskExists_reordersTask() {
         val task = createFreeformTask(displayId = DEFAULT_DISPLAY)
         whenever(focusTransitionObserver.getFocusedTaskIdOnDisplay(DEFAULT_DISPLAY))
@@ -10778,7 +10777,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CHANGE_DISPLAY_FOCUS_ON_WALLPAPER_TOUCH)
     fun onWallpaperTouch_noFocusedTask_doNothing() {
         whenever(focusTransitionObserver.getFocusedTaskIdOnDisplay(DEFAULT_DISPLAY))
             .thenReturn(INVALID_TASK_ID)
