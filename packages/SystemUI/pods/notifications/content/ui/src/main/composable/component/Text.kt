@@ -18,17 +18,22 @@
 
 package com.android.systemui.notifications.content.ui.composable.component
 
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 
 @Composable
 internal fun Title(title: String, modifier: Modifier = Modifier) {
@@ -60,6 +65,7 @@ internal fun TopLineText(
     headerTextSecondary: String? = null,
     headerText: String? = null,
     timeText: String? = null,
+    verificationIcon: Drawable? = null,
     verificationText: String? = null,
 ) {
     val density = LocalDensity.current
@@ -117,16 +123,25 @@ internal fun TopLineText(
             TopLineComponentText(text = timeText)
         }
 
-        // No separators for verification text and trailing icons
-        if (verificationText != null) {
-            // TODO: b/431222735 - Display verification icon.
-            TopLineComponentText(
-                text = verificationText,
-                modifier =
-                    Modifier.shrinkable(importance = 2, minWidth = reducedWidth)
-                        .padding(start = 4.dp),
+        if (verificationIcon != null) {
+            Image(
+                painter = rememberDrawablePainter(verificationIcon),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.padding(horizontal = 2.dp).size(with(density) { 14.sp.toDp() }),
             )
         }
+        if (verificationText != null) {
+            // Verification text only has separator in the absence of a verification icon
+            if (verificationIcon == null) {
+                maybeAddSeparator()
+            }
+            TopLineComponentText(
+                text = verificationText,
+                modifier = Modifier.shrinkable(importance = 2, minWidth = reducedWidth),
+            )
+        }
+        // No separators for trailing icons
         // TODO: b/431222735 - Display trailing icons: phishing, profile badge, and alerting.
     }
 }

@@ -28,9 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.android.systemui.notifications.content.ui.composable.component.AppIcon
 import com.android.systemui.notifications.content.ui.composable.component.Expander
 import com.android.systemui.notifications.content.ui.composable.component.LargeIcon
+import com.android.systemui.notifications.content.ui.composable.component.NotificationIcon
 import com.android.systemui.notifications.content.ui.viewmodel.NotificationContentViewModel
 
 /**
@@ -61,7 +61,7 @@ internal fun NotificationRow(
     content: (@Composable () -> Unit)? = null,
 ) {
     Row(modifier.padding(vertical = 12.dp, horizontal = 16.dp), verticalAlignment = Alignment.Top) {
-        AppIcon(viewModel.appIcon, Modifier.padding(top = 4.dp, bottom = 4.dp, end = 16.dp))
+        NotificationIcon(viewModel.icon, Modifier.padding(top = 4.dp, bottom = 4.dp, end = 16.dp))
         Column(Modifier.weight(1f)) {
             if (viewModel.largeIcon != null) {
                 HeaderWithLargeIcon(

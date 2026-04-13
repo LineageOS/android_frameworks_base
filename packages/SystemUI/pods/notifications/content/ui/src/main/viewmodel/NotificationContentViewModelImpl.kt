@@ -16,15 +16,18 @@
 
 package com.android.systemui.notifications.content.ui.viewmodel
 
+import android.app.Notification
 import android.app.Notification.BigTextStyle
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.service.notification.StatusBarNotification
+import com.android.systemui.notifications.content.icon.AppIconProvider
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
+import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
+import com.android.systemui.notifications.util.extensions.verificationIcon
 import com.android.systemui.notifications.util.extensions.verificationText
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -32,14 +35,33 @@ import dagger.assisted.AssistedInject
 
 class NotificationContentViewModelImpl
 @AssistedInject
-constructor(@Assisted private val sbn: StatusBarNotification, context: Context) :
-    NotificationContentViewModel {
+constructor(
+    @Assisted private val sbn: StatusBarNotification,
+    private val context: Context,
+    appIconProvider: AppIconProvider,
+    iconStyleProvider: NotificationIconStyleProvider,
+) : NotificationContentViewModel {
 
     private val notification = sbn.notification
     private val style = notification.notificationStyle
 
-    // TODO: Map to actual app icon.
-    override val appIcon: Drawable = ColorDrawable(Color.WHITE)
+    override val icon: NotificationIconModel =
+        if (iconStyleProvider.shouldShowAppIcon(sbn, context)) {
+            val appIconDrawable =
+                appIconProvider.getOrFetchAppIcon(
+                    packageName = sbn.packageName,
+                    userHandle = sbn.user,
+                    instanceKey = "COMPOSE",
+                )
+            NotificationIconModel.AppIcon(appIconDrawable)
+        } else {
+            NotificationIconModel.SmallIcon(
+                // TODO: Load asynchronously.
+                drawable = notification.smallIcon.loadDrawable(context),
+                // TODO: b/498886209 - Refine the color choices.
+                backgroundColor = notification.color.takeIf { it != Notification.COLOR_DEFAULT },
+            )
+        }
 
     // TODO: Load asynchronously, handle scaling and other edge cases.
     override val largeIcon: Drawable? = notification.getLargeIcon()?.loadDrawable(context)
@@ -55,13 +77,23 @@ constructor(@Assisted private val sbn: StatusBarNotification, context: Context) 
 
     override fun text(expanded: Boolean): String? = if (expanded) textExpanded else textCollapsed
 
-    override val appName: String = notification.loadHeaderAppName(context) ?: sbn.packageName
+    override fun appName(expanded: Boolean): String? {
+        // When collapsed, app name is only shown when there is no title
+        if (!expanded && titleCollapsed != null) {
+            return null
+        }
+        return notification.loadHeaderAppName(context) ?: sbn.packageName
+    }
 
     // TODO: Add support for secondary header text.
     override val headerTextSecondary: String? = null
 
     // TODO: Handle other edge cases for header text.
     override val headerText: String? = notification.subText()?.toString()
+
+    // TODO: Load asynchronously.
+    override val verificationIcon: Drawable? =
+        notification.verificationIcon()?.loadDrawable(context)
 
     override val verificationText: String? = notification.verificationText()?.toString()
 

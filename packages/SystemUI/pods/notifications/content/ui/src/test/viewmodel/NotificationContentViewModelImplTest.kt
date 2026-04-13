@@ -17,18 +17,27 @@
 package com.android.systemui.notifications.content.ui.viewmodel
 
 import android.app.Notification
+import android.app.PendingIntent
+import android.app.Person
 import android.content.Context
+import android.content.Intent
 import android.content.applicationContext
+import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.UserHandle
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.content.icon.mockAppIconProvider
+import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
+import com.android.systemui.statusbar.notification.row.icon.mockNotificationIconStyleProvider
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -120,6 +129,80 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
         assertThat(viewModel.maxContentLines(expanded = true)).isEqualTo(Int.MAX_VALUE)
     }
 
+    @Test
+    fun testIcon_SmallIcon() {
+        whenever(kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(any(), any()))
+            .thenReturn(false)
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.icon).isInstanceOf(NotificationIconModel.SmallIcon::class.java)
+    }
+
+    @Test
+    fun testIcon_AppIcon() {
+        whenever(kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(any(), any()))
+            .thenReturn(true)
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.icon).isInstanceOf(NotificationIconModel.AppIcon::class.java)
+    }
+
+    @Test
+    fun testVerificationElements_OnlyWithCallStyle() {
+        val person = Person.Builder().setName("Alice").build()
+        val icon = Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_info)
+        val dummyIntent =
+            PendingIntent.getActivity(applicationContext, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+        val builder =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(Notification.CallStyle.forIncomingCall(person, dummyIntent, dummyIntent))
+                .addExtras(
+                    Bundle().apply {
+                        putCharSequence(Notification.EXTRA_VERIFICATION_TEXT, "Verified")
+                        putParcelable(Notification.EXTRA_VERIFICATION_ICON, icon)
+                    }
+                )
+
+        val notification = builder.build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.verificationText).isEqualTo("Verified")
+        assertThat(viewModel.verificationIcon).isNotNull()
+    }
+
+    @Test
+    fun testVerificationElements_HiddenWithoutCallStyle() {
+        val icon = Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_info)
+        val builder =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .addExtras(
+                    Bundle().apply {
+                        putCharSequence(Notification.EXTRA_VERIFICATION_TEXT, "Verified")
+                        putParcelable(Notification.EXTRA_VERIFICATION_ICON, icon)
+                    }
+                )
+
+        val notification = builder.build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.verificationText).isNull()
+        assertThat(viewModel.verificationIcon).isNull()
+    }
+
     private fun createViewModel(notification: Notification): NotificationContentViewModelImpl {
         val sbn =
             StatusBarNotification(
@@ -134,6 +217,11 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
                 null,
                 0L,
             )
-        return NotificationContentViewModelImpl(sbn, applicationContext)
+        return NotificationContentViewModelImpl(
+            sbn,
+            applicationContext,
+            kosmos.mockAppIconProvider,
+            kosmos.mockNotificationIconStyleProvider,
+        )
     }
 }

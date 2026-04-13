@@ -37,11 +37,12 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
             firstLine = {
                 TopLineText(
                     modifier = Modifier.padding(vertical = 2.dp),
-                    appNameText = viewModel.appName,
+                    appNameText = viewModel.appName(expanded = true),
                     headerTextSecondary = viewModel.headerTextSecondary,
                     headerText = viewModel.headerText,
                     // TODO: b/431222735 - Implement time/chronometer logic.
                     timeText = "now",
+                    verificationIcon = viewModel.verificationIcon,
                     verificationText = viewModel.verificationText,
                 )
             },
@@ -65,14 +66,12 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                 TopLineText(
                     modifier = Modifier.padding(vertical = 2.dp),
                     title = viewModel.title(expanded = false),
-                    // When collapsed, app name is only shown when there is no title
-                    // TODO: b/431222735 - Pull this logic up into the viewModel.
-                    appNameText =
-                        if (viewModel.title(expanded = false) == null) viewModel.appName else null,
+                    appNameText = viewModel.appName(expanded = false),
                     headerTextSecondary = viewModel.headerTextSecondary,
                     headerText = viewModel.headerText,
                     // TODO: b/431222735 - Implement time/chronometer logic.
                     timeText = "now",
+                    verificationIcon = viewModel.verificationIcon,
                     verificationText = viewModel.verificationText,
                 )
             },
@@ -95,14 +94,12 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                 TopLineText(
                     modifier = Modifier.padding(vertical = 2.dp),
                     title = viewModel.title(expanded = false),
-                    // When collapsed, app name is only shown when there is no title
-                    // TODO: b/431222735 - Pull this logic up into the viewModel.
-                    appNameText =
-                        if (viewModel.title(expanded = false) == null) viewModel.appName else null,
+                    appNameText = viewModel.appName(expanded = false),
                     headerTextSecondary = viewModel.headerTextSecondary,
                     headerText = viewModel.headerText,
                     // Previews don't have a timestamp.
                     timeText = null,
+                    verificationIcon = viewModel.verificationIcon,
                     verificationText = viewModel.verificationText,
                 )
             },

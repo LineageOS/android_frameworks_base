@@ -18,14 +18,16 @@ package com.android.systemui.notifications.content.ui.viewmodel
 
 import android.graphics.drawable.Drawable
 import android.service.notification.StatusBarNotification
+import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
 
 /** ViewModel representing the content of a notification view. */
 public interface NotificationContentViewModel {
     /**
-     * The icon associated with the app that posted the notification, shown in a circle at the start
-     * of the content.
+     * A circular icon identifying the notification - this can be the launcher icon of the app that
+     * posted the notification, or the "small icon" set by the developer (which is also used to
+     * display the notification in the status bar).
      */
-    public val appIcon: Drawable
+    public val icon: NotificationIconModel
     /** The "large icon" shown on the top end of the notification beside the expander. */
     public val largeIcon: Drawable?
 
@@ -40,9 +42,11 @@ public interface NotificationContentViewModel {
      * present). Note that these have a built-in priority associated with them, so if we cannot fit
      * all of them in the available space, the lower priority ones may be shrunk or even hidden.
      */
-    public val appName: String
+    public fun appName(expanded: Boolean): String?
+
     public val headerTextSecondary: String?
     public val headerText: String?
+    public val verificationIcon: Drawable?
     public val verificationText: String?
 
     /** How many lines of text can be displayed for the content [text] */
