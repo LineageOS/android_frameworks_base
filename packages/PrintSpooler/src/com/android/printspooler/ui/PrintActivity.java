@@ -1394,7 +1394,13 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                     0,
                     options);
         } catch (SendIntentException e) {
-            Log.e(LOG_TAG, "Failed to send pending setup intent: %s", e);
+            Log.e(LOG_TAG, "Failed to send pending setup intent", e);
+        } catch (ActivityNotFoundException e) {
+            Log.e(
+                    LOG_TAG,
+                    "Activity not found for pending setup intent: "
+                            + mCurrentPrinter.getSetupIntent(),
+                    e);
         }
     }
 
