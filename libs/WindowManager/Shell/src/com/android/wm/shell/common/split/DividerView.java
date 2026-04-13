@@ -21,7 +21,6 @@ import static android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW;
 
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.CURSOR_HOVER_STATES_ENABLED;
 import static com.android.wm.shell.common.split.DividerSnapAlgorithm.SNAP_FLEXIBLE_HYBRID;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.snapPositionToUIString;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -77,7 +76,6 @@ import java.util.Objects;
 public class DividerView extends FrameLayout implements View.OnTouchListener {
     public static final long TOUCH_ANIMATION_DURATION = 150;
     public static final long TOUCH_RELEASE_ANIMATION_DURATION = 200;
-    private static final boolean SHOW_DRAG_TOOLTIP = false;
 
     private final Paint mPaint = new Paint();
     private final Rect mBackgroundRect = new Rect();
@@ -88,8 +86,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
     private SurfaceControlViewHost mViewHost;
     private DividerHandleView mHandle;
     private DividerRoundedCorner mCorners;
-    /** A tooltip view that appears to educate users about split screen breakpoints. */
-    private DividerTooltip mTooltip;
     private int mTouchElevation;
 
     private VelocityTracker mVelocityTracker;
@@ -111,11 +107,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
      * and set back to null once the drag ends.
      */
     @Nullable private Integer mDragStartingSnapPosition;
-    /**
-     * When the divider is dragged out of the starting region {@link #mDragStartingSnapPosition}
-     * for the first time, this is flipped to true. Used for tooltip logic.
-     */
-    private boolean mDraggedOutOfStartingRegion = false;
     @Nullable private Integer mLastHoveredOverSnapPosition;
 
     /**
@@ -320,7 +311,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         final boolean isLeftRightSplit = mSplitLayout.isLeftRightSplit();
         mHandle.setIsLeftRightSplit(isLeftRightSplit);
         mCorners.setIsLeftRightSplit(isLeftRightSplit);
-        mTooltip.setIsLeftRightSplit(isLeftRightSplit);
 
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mDividerBar.getLayoutParams();
         lp.gravity = isLeftRightSplit ? Gravity.TOP : Gravity.CENTER;
@@ -383,7 +373,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         mDividerBar = findViewById(R.id.divider_bar);
         mHandle = findViewById(R.id.docked_divider_handle);
         mCorners = findViewById(R.id.docked_divider_rounded_corner);
-        mTooltip = findViewById(R.id.docked_divider_tooltip);
         setClipChildren(false);
         setClipToPadding(false);
         mDividerBar.setClipChildren(false);
@@ -588,23 +577,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         return mTempRect.contains((int) x, (int) y);
     }
 
-    private void showTooltip(String tooltipText) {
-        mTooltip.setText(tooltipText);
-        if (mTooltip.getVisibility() == VISIBLE) {
-            return;
-        }
-        mTooltip.setVisibility(VISIBLE);
-        mTooltip.setAlpha(1f);
-    }
-
-    private void hideTooltip() {
-        if (mTooltip.getVisibility() == GONE) {
-            return;
-        }
-        mTooltip.setAlpha(0f);
-        mTooltip.setVisibility(GONE);
-    }
-
     /** Updates the position of the divider. */
     private void placeDivider(int position) {
         mSplitLayout.updateDividerBounds(position, true /* shouldUseParallaxEffect */);
@@ -622,8 +594,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
                 mSplitLayout.mDividerSnapAlgorithm.getMotionSpec(getResources()),
                 "dividerView::pos" /* label */);
         mLastHoveredOverSnapPosition = mSplitLayout.calculateCurrentSnapPosition();
-        // Set a "starting region" in which we don't want to show the tooltip yet.
-        mDragStartingSnapPosition = mSplitLayout.calculateCurrentSnapPosition();
         mViewMotionValue.addUpdateCallback(viewMotionValue -> {
             int snappedPosition = (int) viewMotionValue.getOutput();
             // Whenever MotionValue updates (from user moving the divider):
@@ -640,29 +610,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
             }
             // - Update the last-hovered-over snap zone
             mLastHoveredOverSnapPosition = currentlyHoveredOverSnapZone;
-            // - Update tooltip state if needed
-            if (SHOW_DRAG_TOOLTIP) {
-                // - Update internal state for closest snap position (i.e. where the
-                // user will end up if drag is released)
-                final float velocity = isLeftRightSplit
-                        ? mVelocityTracker.getXVelocity()
-                        : mVelocityTracker.getYVelocity();
-                int closestSnapPosition = mSplitLayout
-                        .findSnapTarget(snappedPosition,
-                                velocity, false /* hardDismiss */)
-                        .snapPosition;
-                // If we are still in the starting zone, wait until the user drags
-                // to a point where the closest snap position is a different one.
-                if (!mDraggedOutOfStartingRegion
-                        && closestSnapPosition != mDragStartingSnapPosition) {
-                    mDraggedOutOfStartingRegion = true;
-                }
-                // Afterwards, always show the tooltip, updating to reflect the
-                // nearest snap point.
-                if (mDraggedOutOfStartingRegion) {
-                    showTooltip(snapPositionToUIString(closestSnapPosition));
-                }
-            }
         });
     }
 
@@ -688,9 +635,6 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         mDistanceGestureContext = null;
         mViewMotionValue = null;
         mLastHoveredOverSnapPosition = null;
-        mDragStartingSnapPosition = null;
-        mDraggedOutOfStartingRegion = false;
-        hideTooltip();
     }
 
     private void setTouching() {

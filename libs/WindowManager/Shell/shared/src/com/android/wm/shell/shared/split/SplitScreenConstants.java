@@ -219,20 +219,6 @@ public class SplitScreenConstants {
         };
     }
 
-    /** Converts a {@link SnapPosition} to a string, for UI use. */
-    public static String snapPositionToUIString(@SnapPosition int snapPosition) {
-        return switch (snapPosition) {
-            case SNAP_TO_START_AND_DISMISS -> "\u2715";
-            case SNAP_TO_END_AND_DISMISS -> "\u2715";
-            case SNAP_TO_2_33_66 -> "30:70";
-            case SNAP_TO_2_50_50 -> "50:50";
-            case SNAP_TO_2_66_33 -> "70:30";
-            case SNAP_TO_2_90_10 -> "90:10";
-            case SNAP_TO_2_10_90 -> "10:90";
-            default -> "Split";
-        };
-    }
-
     /**
      * Convenience method to convert between the IntDef's to avoid some errors
      * @return {@code -1} if splitScreenState does not have a valid/corresponding
