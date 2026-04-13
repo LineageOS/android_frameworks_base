@@ -162,7 +162,6 @@ public:
                              std::unique_ptr<InputChannel> inputChannel,
                              const sp<MessageQueue>& messageQueue);
 
-    status_t initialize();
     /**
      * Dispose the receiver. This is roughly equivalent to destroying the receiver. The reason we
      * can't just destroy the receiver is that there are other entities owning refs to this
@@ -191,6 +190,7 @@ public:
 
 protected:
     ~NativeInputEventReceiver() override;
+    void onFirstRef() override;
 
 private:
     struct Finish {
@@ -242,14 +242,13 @@ NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiver
     }
 }
 
+void NativeInputEventReceiver::onFirstRef() {
+    setFdEvents(ALOOPER_EVENT_INPUT);
+}
+
 NativeInputEventReceiver::~NativeInputEventReceiver() {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
     env->DeleteGlobalRef(mReceiverWeakGlobal);
-}
-
-status_t NativeInputEventReceiver::initialize() {
-    setFdEvents(ALOOPER_EVENT_INPUT);
-    return OK;
 }
 
 void NativeInputEventReceiver::dispose() {
@@ -761,14 +760,6 @@ static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak,
     sp<NativeInputEventReceiver> receiver =
             sp<NativeInputEventReceiver>::make(env, receiverWeak, std::move(inputChannel),
                                                messageQueue);
-    status_t status = receiver->initialize();
-    if (status) {
-        std::string message = android::base::
-                StringPrintf("Failed to initialize input event receiver.  status=%s(%d)",
-                             statusToString(status).c_str(), status);
-        jniThrowRuntimeException(env, message.c_str());
-        return 0;
-    }
 
     receiver->incStrong(gInputEventReceiverClassInfo.clazz); // retain a reference for the object
     return reinterpret_cast<jlong>(receiver.get());
