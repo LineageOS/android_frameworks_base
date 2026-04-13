@@ -102,7 +102,7 @@ class AppCompatAspectRatioOverrides {
         mAppCompatReachabilityOverrides = appCompatReachabilityOverrides;
         mAllowMinAspectRatioOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE,
-                this::isMinAspectRatioOnlyForLargeScreenEnabled);
+                this::isMinAspectRatioOnlyForScreenSizeEnabled);
         mAllowUserAspectRatioOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE,
                 mAppCompatConfiguration::isUserAppAspectRatioSettingsEnabled);
@@ -113,14 +113,39 @@ class AppCompatAspectRatioOverrides {
                 PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
     }
 
-    private boolean isMinAspectRatioOnlyForLargeScreenEnabled() {
-        if (!isChangeEnabled(mActivityRecord,
-                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN)) {
+    private boolean isMinAspectRatioOnlyForScreenSizeEnabled() {
+        // If neither the override for large screens nor the override for small screens is enabled,
+        // we can apply the min aspect ratio treatment.
+        final boolean isLargeScreenOnly = isChangeEnabled(mActivityRecord,
+                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN);
+        final boolean isSmallScreenOnly = isChangeEnabled(mActivityRecord,
+                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN);
+
+        if (!isLargeScreenOnly && !isSmallScreenOnly) {
             return true;
         }
+
         final Task task = mActivityRecord.getTask();
-        return task != null && task.getConfiguration().smallestScreenWidthDp
+        if (task == null) {
+            return true;
+        }
+
+        final boolean isLargeScreen = task.getConfiguration().smallestScreenWidthDp
                 >= WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP;
+
+        // If MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN is enabled, we apply the treatment only on
+        // large screens.
+        if (isLargeScreenOnly && !isLargeScreen) {
+            return false;
+        }
+
+        // If MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN is enabled, we apply the treatment only on
+        // small screens.
+        if (isSmallScreenOnly && isLargeScreen) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
