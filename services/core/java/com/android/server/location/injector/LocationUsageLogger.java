@@ -59,9 +59,11 @@ public class LocationUsageLogger {
     @GuardedBy("this")
     private int mApiUsageLogHourlyCount = 0;
 
-    // Tracking Location enabled state changes
+    // Tracking Location enabled state changes. Defaults to true to avoid false positive
+    // violation logs during boot before the first explicit state update occurs in
+    // LocationManagerService.onUserStarting().
     @GuardedBy("this")
-    private boolean mIsLocationEnabled = false;
+    private boolean mIsLocationEnabled = true;
 
     // Tracking emergency session state changes
     @GuardedBy("this")
@@ -86,8 +88,9 @@ public class LocationUsageLogger {
         final boolean mHasCoarsePermission;
         final boolean mHasBackgroundPermission;
         final boolean mHasBypassPermission;
-        final long mLastMlsOnTimeMillis;
-        final long mLastEmergencyOnTimeMillis;
+        final boolean mIsInEmergency;
+        final long mLastMlsTransitionTimeMillis;
+        final long mLastEmergencyTransitionTimeMillis;
 
         AppOpNotedEvent(long elapsedRealtimeMillis, String opCode, String packageName,
                 String attributionTag, int appOpsFlags, int appOpsResult,
@@ -98,7 +101,8 @@ public class LocationUsageLogger {
                 boolean hasCoarsePermission,
                 boolean hasBackgroundPermission,
                 boolean hasBypassPermission,
-                long lastMlsOn, long lastEmergencyOn) {
+                boolean isInEmergency,
+                long lastMlsTransition, long lastEmergencyTransition) {
             this.mElapsedRealtimeMillis = elapsedRealtimeMillis;
             this.mOpCode = opCode;
             this.mPackageName = packageName;
@@ -112,17 +116,18 @@ public class LocationUsageLogger {
             this.mHasCoarsePermission = hasCoarsePermission;
             this.mHasBackgroundPermission = hasBackgroundPermission;
             this.mHasBypassPermission = hasBypassPermission;
-            this.mLastMlsOnTimeMillis = lastMlsOn;
-            this.mLastEmergencyOnTimeMillis = lastEmergencyOn;
+            this.mIsInEmergency = isInEmergency;
+            this.mLastMlsTransitionTimeMillis = lastMlsTransition;
+            this.mLastEmergencyTransitionTimeMillis = lastEmergencyTransition;
         }
     }
 
     @GuardedBy("this")
     private final ArrayDeque<AppOpNotedEvent> mEvents = new ArrayDeque<>();
 
-    // Tracking the last time things were toggled from ON to OFF for "Before" window checks
-    @GuardedBy("this") private long mLastMlsToggledOffTimeMillis = 0;
-    @GuardedBy("this") private long mLastEmergencyToggledOffTimeMillis = 0;
+    // Tracking the last time things were toggled for "Before" window checks
+    @GuardedBy("this") private long mLastMlsTransitionTimeMillis = 0;
+    @GuardedBy("this") private long mLastEmergencyTransitionTimeMillis = 0;
 
     // State transition histories: Timestamp when turned ON
     @GuardedBy("this")
@@ -164,7 +169,9 @@ public class LocationUsageLogger {
                 boolean hasCoarsePermission,
                 boolean hasBackgroundPermission,
                 boolean hasBypassPermission,
-                int gracePeriodMillis, boolean inGraceWindow);
+                int gracePeriodMillis,
+                boolean inGraceWindow,
+                boolean isInEmergency);
     }
 
     /** Production implementation of MockableStatsLog. */
@@ -181,7 +188,8 @@ public class LocationUsageLogger {
                 boolean hasCoarsePermission,
                 boolean hasBackgroundPermission,
                 boolean hasBypassPermission,
-                int gracePeriodMillis, boolean inGraceWindow) {
+                int gracePeriodMillis,
+                boolean inGraceWindow, boolean isInEmergency) {
             FrameworkStatsLog.write(
                     FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED,
                     opCode,
@@ -196,7 +204,9 @@ public class LocationUsageLogger {
                     hasCoarsePermission,
                     hasBackgroundPermission,
                     hasBypassPermission,
-                    gracePeriodMillis, inGraceWindow);
+                    gracePeriodMillis,
+                    inGraceWindow,
+                    isInEmergency);
         }
     }
 
@@ -329,8 +339,8 @@ public class LocationUsageLogger {
             return;
         }
 
-        // Only log the violation
-        if (mIsLocationEnabled || mIsInEmergency) {
+        // Only log when MLS is off
+        if (mIsLocationEnabled) {
             return;
         }
 
@@ -372,8 +382,9 @@ public class LocationUsageLogger {
                 hasCoarsePermission,
                 hasBackgroundPermission,
                 hasBypassPermission,
-                mLastMlsToggledOffTimeMillis,
-                mLastEmergencyToggledOffTimeMillis));
+                mIsInEmergency,
+                mLastMlsTransitionTimeMillis,
+                mLastEmergencyTransitionTimeMillis));
 
         processEvents();
     }
@@ -401,24 +412,25 @@ public class LocationUsageLogger {
     }
 
     private synchronized boolean inGraceWindow(AppOpNotedEvent event) {
-        // 1. Check "Before" window: Was either state ON within the grace period before the event?
-        boolean mlsOnWithinBeforeWindow =
-                (event.mElapsedRealtimeMillis - event.mLastMlsOnTimeMillis < GRACE_PERIOD_MILLIS);
-        boolean emergencyOnWithinBeforeWindow =
-                (event.mElapsedRealtimeMillis - event.mLastEmergencyOnTimeMillis
+        // Check "Before" window: Was either state toggled within the grace period before the event?
+        boolean mlsTransitionWithinBeforeWindow =
+                (event.mElapsedRealtimeMillis - event.mLastMlsTransitionTimeMillis
+                        < GRACE_PERIOD_MILLIS);
+        boolean emergencyTransitionWithinBeforeWindow =
+                (event.mElapsedRealtimeMillis - event.mLastEmergencyTransitionTimeMillis
                         < GRACE_PERIOD_MILLIS);
 
-        // 2. Check "After" window: Did either state turn ON within grace period after the event?
-        boolean mlsOnWithinAfterWindow =
-                hasActiveTransition(event.mElapsedRealtimeMillis, mMlsHistory);
-        boolean emergencyOnWithinAfterWindow =
-                hasActiveTransition(event.mElapsedRealtimeMillis, mEmergencyHistory);
+        // Check "After" window: Did either state turn ON or OFF within grace period after event?
+        boolean mlsTransitionWithinAfterWindow =
+                hasTransition(event.mElapsedRealtimeMillis, mMlsHistory);
+        boolean emergencyTransitionWithinAfterWindow =
+                hasTransition(event.mElapsedRealtimeMillis, mEmergencyHistory);
 
-        return (mlsOnWithinBeforeWindow || emergencyOnWithinBeforeWindow
-                || mlsOnWithinAfterWindow || emergencyOnWithinAfterWindow);
+        return (mlsTransitionWithinBeforeWindow || emergencyTransitionWithinBeforeWindow
+                || mlsTransitionWithinAfterWindow || emergencyTransitionWithinAfterWindow);
     }
 
-    private static boolean hasActiveTransition(long timestamp, LongArrayQueue history) {
+    private static boolean hasTransition(long timestamp, LongArrayQueue history) {
         // Elements are chronologically ordered, so we just iterate from the oldest
         for (int i = 0; i < history.size(); i++) {
             long next = history.get(i);
@@ -445,7 +457,8 @@ public class LocationUsageLogger {
                 event.mHasBackgroundPermission,
                 event.mHasBypassPermission,
                 GRACE_PERIOD_MILLIS,
-                inGraceWindow);
+                inGraceWindow,
+                event.mIsInEmergency);
     }
 
 
@@ -497,15 +510,12 @@ public class LocationUsageLogger {
     public synchronized void logLocationEnabledStateChanged(boolean enabled) {
         if (Flags.locationAuditing()) {
             long nowMillis = mSystemClock.elapsedRealtime();
-            if (mIsLocationEnabled && !enabled) {
-                mLastMlsToggledOffTimeMillis = nowMillis;
+            if (mIsLocationEnabled != enabled) {
+                mLastMlsTransitionTimeMillis = nowMillis;
+                mMlsHistory.addLast(nowMillis);
             }
 
             mIsLocationEnabled = enabled;
-
-            if (enabled) {
-                mMlsHistory.addLast(nowMillis);
-            }
             processEvents();
         }
 
@@ -518,15 +528,12 @@ public class LocationUsageLogger {
     public synchronized void logEmergencyStateChanged(boolean isInEmergency) {
         if (Flags.locationAuditing()) {
             long nowMillis = mSystemClock.elapsedRealtime();
-            if (mIsInEmergency && !isInEmergency) {
-                mLastEmergencyToggledOffTimeMillis = nowMillis;
+            if (mIsInEmergency != isInEmergency) {
+                mLastEmergencyTransitionTimeMillis = nowMillis;
+                mEmergencyHistory.addLast(nowMillis);
             }
 
             mIsInEmergency = isInEmergency;
-
-            if (isInEmergency) {
-                mEmergencyHistory.addLast(nowMillis);
-            }
             processEvents();
         }
 
