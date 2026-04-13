@@ -231,26 +231,6 @@ interface IWindowManager
     @EnforcePermission("MANAGE_APP_TOKENS")
     void setShellRootAccessibilityWindow(int displayId, int shellRootLayer, IWindow target);
 
-    /**
-     * Like overridePendingAppTransitionMultiThumb, but uses a future to supply the specs. This is
-     * used for recents, where generating the thumbnails of the specs takes a non-trivial amount of
-     * time, so we want to move that off the critical path for starting the new activity.
-     */
-    @UnsupportedAppUsage
-    void overridePendingAppTransitionMultiThumbFuture(
-            IAppTransitionAnimationSpecsFuture specsFuture, IRemoteCallback startedCallback,
-            boolean scaleUp, int displayId);
-    @UnsupportedAppUsage
-    void overridePendingAppTransitionRemote(in RemoteAnimationAdapter remoteAnimationAdapter,
-            int displayId);
-
-    /**
-      * Used by system ui to report that recents has shown itself.
-      * @deprecated to be removed once prebuilts are updated
-      */
-    @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
-    void endProlongedAnimations();
-
     // these require DISABLE_KEYGUARD permission
     /** @deprecated use Activity.setShowWhenLocked instead. */
     void disableKeyguard(IBinder token, String tag, int userId);

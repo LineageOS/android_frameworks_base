@@ -63,7 +63,7 @@ class ActionIntentExecutorTest : SysuiTestCase() {
             val intent = Intent(Intent.ACTION_EDIT).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
             val userHandle = myUserHandle()
 
-            actionIntentExecutor.launchIntent(intent, userHandle, false, null, null)
+            actionIntentExecutor.launchIntent(intent, userHandle, null, null)
             scheduler.advanceUntilIdle()
 
             verify(activityManagerWrapper)

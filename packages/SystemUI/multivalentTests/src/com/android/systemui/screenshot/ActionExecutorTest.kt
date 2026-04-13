@@ -86,7 +86,7 @@ class ActionExecutorTest : SysuiTestCase() {
         whenever(fakeContext.displayId).thenReturn(17)
         whenever(window.context).thenReturn(fakeContext)
 
-        actionExecutor.startSharedTransition(Intent(Intent.ACTION_EDIT), UserHandle.CURRENT, true)
+        actionExecutor.startSharedTransition(Intent(Intent.ACTION_EDIT), UserHandle.CURRENT)
         scheduler.advanceUntilIdle()
 
         val intentCaptor = argumentCaptor<Intent>()
@@ -95,7 +95,6 @@ class ActionExecutorTest : SysuiTestCase() {
             launchIntent(
                 intentCaptor.capture(),
                 eq(UserHandle.CURRENT),
-                eq(true),
                 activityOptionsCaptor.capture(),
                 any(),
             )

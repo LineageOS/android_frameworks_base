@@ -358,7 +358,7 @@ public class LongScreenshotActivity extends Activity {
             mActionIntentCreator.createEdit(uri, intent -> {
                 mActionExecutor.launchIntentAsync(
                         intent,
-                        mScreenshotUserHandle, false,
+                        mScreenshotUserHandle,
                         /* activityOptions */ null, /* transitionCoordinator */ null);
             });
 
@@ -409,7 +409,7 @@ public class LongScreenshotActivity extends Activity {
 
     private void doShare(Uri uri) {
         Intent shareIntent = mActionIntentCreator.createShare(uri);
-        mActionExecutor.launchIntentAsync(shareIntent, mScreenshotUserHandle, false,
+        mActionExecutor.launchIntentAsync(shareIntent, mScreenshotUserHandle,
                 /* activityOptions */ null, /* transitionCoordinator */ null);
     }
 
