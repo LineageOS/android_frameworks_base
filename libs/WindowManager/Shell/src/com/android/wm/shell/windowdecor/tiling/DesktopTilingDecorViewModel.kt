@@ -52,6 +52,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -78,6 +79,7 @@ class DesktopTilingDecorViewModel(
     private val shellInit: ShellInit,
     private val shellController: ShellController,
     private val interactionJankMonitor: InteractionJankMonitor,
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) : DisplayChangeController.OnDisplayChangingListener {
     @VisibleForTesting
     var tilingHandlerByUserAndDeskId = SparseArray<SparseArray<DesktopTilingWindowDecoration>>()
@@ -128,6 +130,7 @@ class DesktopTilingDecorViewModel(
                             desktopState,
                             shellController,
                             interactionJankMonitor,
+                            decorThemeUtilFactory = decorThemeUtilFactory,
                         )
                         .also { userHandlerList[deskId] = it }
                 }

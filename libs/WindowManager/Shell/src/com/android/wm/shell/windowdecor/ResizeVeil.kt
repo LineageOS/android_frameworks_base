@@ -71,9 +71,10 @@ constructor(
         object : SurfaceControlBuilderFactory {},
     private val surfaceControlViewHostFactory: SurfaceControlViewHostFactory =
         object : SurfaceControlViewHostFactory {},
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
     taskInfo: RunningTaskInfo,
 ) {
-    private val decorThemeUtil = DecorThemeUtil(context)
+    private val decorThemeUtil = decorThemeUtilFactory.create(context)
     private val lightColors = dynamicLightColorScheme(context)
     private val darkColors = dynamicDarkColorScheme(context)
 

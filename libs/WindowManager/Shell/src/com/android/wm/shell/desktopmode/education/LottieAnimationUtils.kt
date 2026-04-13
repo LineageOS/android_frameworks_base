@@ -45,9 +45,10 @@ private fun getMaterialColorMap(colorScheme: ColorScheme) =
 private fun applyDynamicColors(
     lottieDrawable: LottieDrawable,
     context: Context,
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
     taskInfo: RunningTaskInfo,
 ) {
-    val colorScheme = DecorThemeUtil(context).getColorScheme(taskInfo)
+    val colorScheme = decorThemeUtilFactory.create(context).getColorScheme(taskInfo)
     getMaterialColorMap(colorScheme).forEach { (lottieColorName, color) ->
         lottieDrawable.addValueCallback(KeyPath("**", lottieColorName, "**"), COLOR_FILTER) {
             PorterDuffColorFilter(color.toArgb(), PorterDuff.Mode.SRC_ATOP)
@@ -61,13 +62,19 @@ suspend fun getLottieDrawable(
     context: Context,
     taskInfo: RunningTaskInfo,
     bgDispatcher: CoroutineContext,
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ): LottieDrawable =
     withContext(bgDispatcher) {
         val lottieComposition = LottieCompositionFactory.fromRawResSync(context, lottieRes).value
         return@withContext LottieDrawable().apply {
             setComposition(lottieComposition)
             repeatCount = LottieDrawable.INFINITE
-            applyDynamicColors(lottieDrawable = this, context = context, taskInfo = taskInfo)
+            applyDynamicColors(
+                lottieDrawable = this,
+                context = context,
+                taskInfo = taskInfo,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+            )
             playAnimation()
         }
     }

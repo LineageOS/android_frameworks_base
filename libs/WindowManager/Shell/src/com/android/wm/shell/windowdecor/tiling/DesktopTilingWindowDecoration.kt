@@ -74,6 +74,7 @@ import com.android.wm.shell.windowdecor.DragResizeWindowGeometry
 import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.DisabledEdge.NONE
 import com.android.wm.shell.windowdecor.ResizeVeil
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import java.util.function.Supplier
@@ -104,6 +105,7 @@ class DesktopTilingWindowDecoration(
     private val shellController: ShellController,
     private val interactionJankMonitor: InteractionJankMonitor,
     private val transactionSupplier: Supplier<Transaction> = Supplier { Transaction() },
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
     Transitions.TransitionHandler,
     ShellTaskOrganizer.TaskVanishedListener,
@@ -182,6 +184,7 @@ class DesktopTilingWindowDecoration(
                 mainImmediateScope,
                 bgScope,
                 transactionSupplier,
+                decorThemeUtilFactory,
             )
         val isFirstTiledApp = leftTaskResizingHelper == null && rightTaskResizingHelper == null
         val isTiled = destinationBounds != taskInfo.configuration.windowConfiguration.bounds
@@ -623,6 +626,7 @@ class DesktopTilingWindowDecoration(
         @ShellMainThreadImmediate val mainImmediateScope: CoroutineScope,
         @ShellBackgroundThread val bgScope: CoroutineScope,
         val transactionSupplier: Supplier<Transaction>,
+        val decorThemeUtilFactory: DecorThemeUtil.Factory,
     ) {
         var isInitialised = false
         var newBounds = Rect(bounds)
@@ -651,6 +655,7 @@ class DesktopTilingWindowDecoration(
                     parentSurface = windowDecoration.taskSurface,
                     surfaceControlTransactionSupplier = transactionSupplier,
                     taskInfo = taskInfo,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
         }
 
