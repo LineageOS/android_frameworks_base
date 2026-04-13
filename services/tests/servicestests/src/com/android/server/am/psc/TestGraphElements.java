@@ -71,6 +71,7 @@ final class TestGraphElements {
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
         private final ArrayList<TestServiceRecord> mServices;
+        private final ArrayList<TestProcessProviderRecord> mProviders;
         private final ArrayList<GraphEdge> mIncomingEdges = new ArrayList<>();
         private final ArrayList<GraphEdge> mOutgoingEdges = new ArrayList<>();
 
@@ -94,6 +95,7 @@ final class TestGraphElements {
             mMaxAdj = builder.mMaxAdj;
             mCurProcState = builder.mCurProcState;
             mServices = builder.mServices;
+            mProviders = builder.mProviders;
         }
 
         @Override
@@ -211,6 +213,16 @@ final class TestGraphElements {
             return mServices.get(index).mForegroundServiceType;
         }
 
+        @Override
+        int getNumberOfProviders() {
+            return mProviders.size();
+        }
+
+        @Override
+        boolean getHasExternalProcessHandles(int index) {
+            return mProviders.get(index).getHasExternalProcessHandles();
+        }
+
         static class Builder {
             private boolean mIsProcessRunning = true;
             private boolean mHasActiveInstrumentation = false;
@@ -228,6 +240,7 @@ final class TestGraphElements {
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
             private final ArrayList<TestServiceRecord> mServices = new ArrayList<>();
+            private final ArrayList<TestProcessProviderRecord> mProviders = new ArrayList<>();
 
             Builder withProcessRunning(boolean isProcessRunning) {
                 mIsProcessRunning = isProcessRunning;
@@ -306,6 +319,11 @@ final class TestGraphElements {
 
             Builder addService(TestServiceRecord service) {
                 mServices.add(service);
+                return this;
+            }
+
+            Builder addProvider(@NonNull TestProcessProviderRecord provider) {
+                mProviders.add(provider);
                 return this;
             }
 
@@ -579,6 +597,22 @@ final class TestGraphElements {
                 return new TestServiceRecord(mIsForegroundService, mIsFgsAllowedWiuForCapabilities,
                         mForegroundServiceType);
             }
+        }
+    }
+
+    /**
+     * A test implementation of the {@link ProcessProviderRecordInternal}, providing information
+     * about content providers within a process.
+     */
+    static class TestProcessProviderRecord {
+        private final boolean mHasExternalProcessHandles;
+
+        TestProcessProviderRecord(boolean hasExternalProcessHandles) {
+            mHasExternalProcessHandles = hasExternalProcessHandles;
+        }
+
+        boolean getHasExternalProcessHandles() {
+            return mHasExternalProcessHandles;
         }
     }
 

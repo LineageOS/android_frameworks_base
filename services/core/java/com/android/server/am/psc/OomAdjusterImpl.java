@@ -1758,6 +1758,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
         }
 
+        // LINT.IfChange(computeOomAdjLSP_getHasExternalProcessHandles)
         final ProcessProviderRecordInternal ppr = app.getProviders();
         for (int provi = ppr.numberOfProviders() - 1;
                 provi >= 0 && (adj > FOREGROUND_APP_ADJ
@@ -1790,6 +1791,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 }
             }
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateHasExternalProcessHandlePolicy)
 
         if ((ppr.getLastProviderTime() + mOomConstants.mContentProviderRetainTime) > now) {
             if (adj > PREVIOUS_APP_ADJ) {

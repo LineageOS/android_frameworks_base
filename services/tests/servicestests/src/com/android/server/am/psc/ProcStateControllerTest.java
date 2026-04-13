@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 
@@ -35,6 +36,7 @@ import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.TestGraphElements.TestEdge;
 import com.android.server.am.psc.TestGraphElements.TestProcessNode;
+import com.android.server.am.psc.TestGraphElements.TestProcessProviderRecord;
 import com.android.server.am.psc.TestGraphElements.TestSystemNode;
 
 import org.junit.Before;
@@ -370,6 +372,41 @@ public class ProcStateControllerTest {
 
         mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
         assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateHasExternalProcessHandlePolicy_HasExternalHandle() {
+        final TestProcessProviderRecord provider = new TestProcessProviderRecord(true);
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .addProvider(provider)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasExternalProcessHandlePolicy(edge))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_FOREGROUND);
+    }
+
+    @Test
+    public void testEvaluateHasExternalProcessHandlePolicy_NoExternalHandle() {
+        final TestProcessProviderRecord provider = new TestProcessProviderRecord(false);
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .addProvider(provider)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasExternalProcessHandlePolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateHasExternalProcessHandlePolicy_NoProviders() {
+        final TestProcessNode node = new TestProcessNode.Builder().build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasExternalProcessHandlePolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 }

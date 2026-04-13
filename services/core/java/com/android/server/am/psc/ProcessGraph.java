@@ -572,6 +572,16 @@ final class ProcessGraph {
             return getRunningServiceAt(index).getForegroundServiceType();
         }
 
+        /** Returns the number of content providers in this process. */
+        int getNumberOfProviders() {
+            return mProc.getProviders().numberOfProviders();
+        }
+
+        /** Returns if the content provider at the given index has external process handles. */
+        boolean getHasExternalProcessHandles(int index) {
+            return mProc.getProviders().getProviderInternalAt(index).getHasExternalProcessHandles();
+        }
+
         boolean getCachedCompatChangeCameraMicrophoneCapability() {
             return mProc.getCachedCompatChange(
                     CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY);
