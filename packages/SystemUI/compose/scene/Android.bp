@@ -35,7 +35,7 @@ android_library {
     ],
     static_libs: [
         "PlatformComposeCore",
-        "compilelib",
+        "SystemUI-compile-constants",
 
         "//frameworks/libs/systemui/mechanics:mechanics",
         "androidx.activity_activity-compose",

@@ -487,7 +487,7 @@ android_library {
     }),
     defaults: ["SystemUI-srcs-defaults"],
     static_libs: [
-        "//frameworks/libs/systemui:compilelib",
+        "//frameworks/libs/systemui:SystemUI-compile-constants",
         "com.android.systemui.bundle.phone_api",
         "SystemUI-res",
         "WifiTrackerLib",
@@ -790,7 +790,7 @@ android_library {
         ":SystemUI-tests-multivalent-pods",
     ],
     static_libs: [
-        "//frameworks/libs/systemui:compilelib",
+        "//frameworks/libs/systemui:SystemUI-compile-constants",
         "com.android.systemui.bundle.phone_dagger",
         "SystemUI_test_fixtures",
         "SystemUI-tests-base",
@@ -859,7 +859,7 @@ android_app {
     manifest: "AndroidManifest-robo.xml",
 
     static_libs: [
-        "//frameworks/libs/systemui:compilelib",
+        "//frameworks/libs/systemui:SystemUI-compile-constants",
         "SystemUI-tests-base",
         "androidx.compose.runtime_runtime",
         "SystemUI-application",

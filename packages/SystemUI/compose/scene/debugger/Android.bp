@@ -28,7 +28,7 @@ android_library {
     static_libs: [
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayoutDemoLib",
-        "//frameworks/libs/systemui:compilelib",
+        "//frameworks/libs/systemui:SystemUI-compile-constants",
         "WindowManager-Shell-shared",
 
         "androidx.activity_activity-compose",
