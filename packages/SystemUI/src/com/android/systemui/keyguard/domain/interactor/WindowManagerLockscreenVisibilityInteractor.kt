@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.util.Log
 import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.SceneKey
@@ -479,7 +480,10 @@ constructor(
             } else {
                 lockscreenVisibilityLegacy
             }
-            .distinctUntilChangedBy { it.first }
+            .distinctUntilChangedBy {
+                Log.i(TAG, "WmLsVisInteractor#lockscreenVisibility: ${it.first} (${it.second})")
+                it.first
+            }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(),
@@ -505,5 +509,7 @@ constructor(
          * Scenes that show "shade" like content and can show whether the device is entered or not.
          */
         private val shadeScenes: Set<SceneKey> = setOf(Scenes.Shade, Scenes.QuickSettings)
+
+        private val TAG = "WindowManagerLsVis"
     }
 }
