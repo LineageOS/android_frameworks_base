@@ -25,6 +25,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.inputmethod.ui.viewmodel.imeSwitcherMenuViewModel
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.res.R
 import com.android.systemui.testKosmosNew
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +56,7 @@ class LargeScreenImeSwitcherMenuContentTest : SysuiTestCase() {
             }
 
             val settingsButtonDescription =
-                context.getString(com.android.internal.R.string.input_method_language_settings)
+                context.getString(R.string.input_method_language_settings)
             composeTestRule.onNodeWithContentDescription(settingsButtonDescription).assertExists()
         }
 
@@ -74,7 +75,7 @@ class LargeScreenImeSwitcherMenuContentTest : SysuiTestCase() {
             }
 
             val settingsButtonDescription =
-                context.getString(com.android.internal.R.string.input_method_language_settings)
+                context.getString(R.string.input_method_language_settings)
             composeTestRule
                 .onNodeWithContentDescription(settingsButtonDescription)
                 .assertDoesNotExist()
