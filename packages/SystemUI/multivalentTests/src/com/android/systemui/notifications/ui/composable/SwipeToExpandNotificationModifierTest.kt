@@ -230,7 +230,38 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
         assertThat(callback.isExpanding).isFalse()
     }
 
-    private fun setTestContent(gestureEnabled: () -> Boolean = { true }) =
+    @Test
+    fun testGestureCallbacks_invoked() {
+        val target = FakeExpandableTarget(context, collapsedHeight = 100, expandedHeight = 300)
+        callback.childAtPosition = target
+
+        var isGestureActive = false
+
+        setTestContent(
+            onGestureStarted = { isGestureActive = true },
+            onGestureFinished = { isGestureActive = false },
+        )
+
+        assertThat(isGestureActive).isFalse()
+
+        rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 100f)) // Large enough to exceed the slop.
+        }
+
+        assertThat(isGestureActive).isTrue()
+
+        rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput { up() }
+        rule.waitForIdle() // Wait for any any animation to settle.
+
+        assertThat(isGestureActive).isFalse()
+    }
+
+    private fun setTestContent(
+        gestureEnabled: () -> Boolean = { true },
+        onGestureStarted: () -> Unit = {},
+        onGestureFinished: () -> Unit = {},
+    ) =
         rule.setContent {
             Box(
                 modifier =
@@ -238,6 +269,8 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
                         .fillMaxSize()
                         .swipeToExpandNotification(
                             callback = callback,
+                            onGestureStarted = onGestureStarted,
+                            onGestureFinished = onGestureFinished,
                             overscrollEffect = rememberOffsetOverscrollEffect(),
                             layoutCoordinatesProvider = { FakeLayoutCoordinates() },
                             allowStartGesture = gestureEnabled,

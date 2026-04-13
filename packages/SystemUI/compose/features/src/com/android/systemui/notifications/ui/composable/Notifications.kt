@@ -101,6 +101,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.nestedscroll.OnStopScope
 import com.android.compose.nestedscroll.PriorityNestedScrollConnection
 import com.android.compose.nestedscroll.ScrollController
+import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
@@ -249,6 +250,7 @@ fun ContentScope.ScrollingNotificationPanel(
         stackScrollView = stackScrollView,
         viewModel = viewModel,
         notificationRulesParentViewModel = notificationRulesParentViewModel,
+        jankMonitor = jankMonitor,
         modifier =
             modifier
                 .disableSwipesWhenScrolling() // prevents scene changes
@@ -289,6 +291,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
+    jankMonitor: InteractionJankMonitor,
     shouldPunchHoleBehindScrim: Boolean,
     isTransparencyEnabled: Boolean,
     stackTopPadding: Dp,
@@ -484,6 +487,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
 
             var layoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
 
+            val composeViewRoot = LocalView.current
+
             // NotificationPanel content
             Box {
                 Column(
@@ -537,6 +542,15 @@ fun ContentScope.NestedScrollingNotificationPanel(
                             .thenIf(NsslTouchDispatchFix.isEnabled) {
                                 Modifier.swipeToExpandNotification(
                                     callback = stackScrollView.getExpandHelperCallback(),
+                                    onGestureStarted = {
+                                        jankMonitor.begin(
+                                            composeViewRoot,
+                                            CUJ_NOTIFICATION_SHADE_ROW_EXPAND,
+                                        )
+                                    },
+                                    onGestureFinished = {
+                                        jankMonitor.end(CUJ_NOTIFICATION_SHADE_ROW_EXPAND)
+                                    },
                                     overscrollEffect = expansionOverscrollEffect,
                                     layoutCoordinatesProvider = { layoutCoordinates },
                                     allowStartGesture = allowSwipeToExpandChildren,
