@@ -321,16 +321,6 @@ flag {
 }
 
 flag {
-    name: "fix_bubble_bar_flick_on_pinning_animation"
-    namespace: "multitasking"
-    description: "Fixes bubble flickering issue on the taskbar pinning animation completion"
-    bug: "484396747"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_bubble_bar_stashing_with_hardware_keyboard"
     namespace: "multitasking"
     description: "Fixes a bug where bubble bar stashes incorrectly when a hardware keyboard is connected"
