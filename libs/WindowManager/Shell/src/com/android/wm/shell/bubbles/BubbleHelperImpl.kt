@@ -92,10 +92,7 @@ constructor(private val bubbleRootTask: BubbleRootTask, private val bubbleData: 
         }
 
     private fun isReparentChange(change: TransitionInfo.Change): Boolean {
-        if (
-            BubbleFlagHelper.enableRootTaskForBubble() &&
-                com.android.window.flags.Flags.quickBubbleSwitch()
-        ) {
+        if (BubbleFlagHelper.enableRootTaskForBubble()) {
             return change.mode == TRANSIT_CHANGE && change.lastParent != null
         }
         return change.mode == TRANSIT_CHANGE
