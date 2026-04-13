@@ -49,6 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -159,6 +160,32 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         animatorTestRule.advanceTimeBy(TIME_MS)
 
         verify(finishCallback).onTransitionFinished(any())
+    }
+
+    @Test
+    fun startAnimation_peeking_animatesOnlyLocally() {
+        val taskInfo = createDesktopTask(1)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(1)).thenReturn(true)
+        val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
+        val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(change).build()
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(false, WindowContainerTransaction())
+
+        val result =
+            peekTransitionHandler.startAnimation(
+                transition,
+                info,
+                mockTransaction(),
+                mockTransaction(),
+                finishCallback,
+            )
+
+        assertTrue(result)
+        mainExecutor.flushAll()
+        animatorTestRule.advanceTimeBy(TIME_MS)
+        verify(finishCallback).onTransitionFinished(anyOrNull())
     }
 
     @Test

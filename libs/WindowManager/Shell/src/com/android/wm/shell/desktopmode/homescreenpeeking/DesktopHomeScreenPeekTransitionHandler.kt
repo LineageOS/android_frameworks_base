@@ -112,7 +112,7 @@ class DesktopHomeScreenPeekTransitionHandler(
                         this,
                     )
                     syncedFinishCb
-                } ?: finishCallback
+                } ?: createFinishCallback(finishCallback, transition)
         val animator =
             createPeekAnimator(
                 finishCb,
@@ -258,6 +258,21 @@ class DesktopHomeScreenPeekTransitionHandler(
                 ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition completed", TAG)
                 finishCallback.onTransitionFinished(combinedWct ?: WindowContainerTransaction())
             }
+        }
+    }
+
+    /**
+     * Creates a finish callback that waits for the local animation to complete before resetting the
+     * peek states and calling the original finishCallback.
+     */
+    private fun createFinishCallback(
+        finishCallback: Transitions.TransitionFinishCallback,
+        transition: IBinder,
+    ): Transitions.TransitionFinishCallback {
+        return Transitions.TransitionFinishCallback { wct ->
+            resetTransition(transition)
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition completed", TAG)
+            finishCallback.onTransitionFinished(wct)
         }
     }
 
