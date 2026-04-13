@@ -196,7 +196,7 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
         Text(
             text = stringResource(R.string.screen_share_audio_sharing_text),
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.width(420.dp),
+            modifier = Modifier.weight(1f),
         )
         Switch(
             checked = checked,
