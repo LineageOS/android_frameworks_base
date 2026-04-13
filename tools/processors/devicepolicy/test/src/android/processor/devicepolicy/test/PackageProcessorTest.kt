@@ -16,6 +16,9 @@
 
 package android.processor.devicepolicy.test
 
+import android.processor.devicepolicy.protos.PolicyMetadataList
+import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.PackagePolicyMetadata
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class PackageProcessorTest {
@@ -31,22 +34,136 @@ class PackageProcessorTest {
     fun test_packageProcessorWithoutPackageType_failsToCompile() {
         compiler.compileExpectError(
             """
-          /**
-            * PackagePolicyDefinition can only be applied to policies of type PackageIdentifier.
-            */
-          @PackagePolicyDefinition(
-                  base = @PolicyDefinition(
-                          allowedScopes = { POLICY_SCOPE_USER },
-                          affectedResource = RESOURCE_DEVICE_WIDE,
-                          $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                  )
-          )
-          public static final PolicyIdentifier<String> POLICY_KEY =
-              new PolicyIdentifier<>("POLICY_KEY");
-      """,
+                /**
+                    * PackagePolicyDefinition can only be applied to policies of type PackageIdentifier.
+                    */
+                @PackagePolicyDefinition(
+                        base = @PolicyDefinition(
+                                allowedScopes = { POLICY_SCOPE_USER },
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                        ),
+                        resolutionMechanism = @PackageResolutionMechanism(custom = true)
+                )
+                public static final PolicyIdentifier<String> POLICY_KEY =
+                    new PolicyIdentifier<>("POLICY_KEY");
+            """,
             expectedError =
                 "@PackagePolicyDefinition can only be applied to policies of type " +
                     "android.app.admin.PackageIdentifier",
         )
     }
+
+    @Test
+    fun test_missingResolutionMechanism_failsToCompile() {
+        compiler.compileExpectError(
+            """
+              /**
+              * ResolutionMechanism can not be empty.
+              */
+              @PackagePolicyDefinition(
+                      base = @PolicyDefinition(
+                              allowedScopes = { POLICY_SCOPE_USER },
+                              affectedResource = RESOURCE_DEVICE_WIDE,
+                              $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                      ),
+                      resolutionMechanism = @PackageResolutionMechanism()
+              )
+              public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
+                  new PolicyIdentifier<>("POLICY_KEY");
+            """,
+            expectedError = "Resolution mechanism can not be empty",
+        )
+    }
+
+    @Test
+    fun test_twoResolutionMechanisms_failsToCompile() {
+        compiler.compileExpectError(
+            """
+              /**
+              * ResolutionMechanism can not have multiple mechanisms.
+              */
+              @PackagePolicyDefinition(
+                      base = @PolicyDefinition(
+                              allowedScopes = { POLICY_SCOPE_USER },
+                              affectedResource = RESOURCE_DEVICE_WIDE,
+                              $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                      ),
+                      resolutionMechanism = @PackageResolutionMechanism(
+                          custom = true,
+                          notCoexistable = true
+                      )
+              )
+              public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
+                  new PolicyIdentifier<>("POLICY_KEY");
+            """,
+            expectedError = "Only one resolution mechanism can be selected",
+        )
+    }
+
+    @Test
+    fun test_resolutionMechanism_custom_addedToTextProto() {
+        val generatedResolutionMechanism =
+            compiler
+                .compileExpectSuccess(
+                    """
+                      /** * ResolutionMechanism custom.  */
+                      @PackagePolicyDefinition(
+                              base = @PolicyDefinition(
+                                      allowedScopes = { POLICY_SCOPE_USER },
+                                      affectedResource = RESOURCE_DEVICE_WIDE,
+                                      $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                              ),
+                              resolutionMechanism = @PackageResolutionMechanism(
+                                  custom = true
+                              )
+                      )
+                      public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
+                          new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getResolutionMechanism()
+
+        val expectedResolutionMechanism =
+            PackagePolicyMetadata.ResolutionMechanism.newBuilder().setCustom(true).build()
+
+        assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
+    }
+
+    @Test
+    fun test_resolutionMechanism_notCoexistable_addedToTextProto() {
+        val generatedResolutionMechanism =
+            compiler
+                .compileExpectSuccess(
+                    """
+                      /** * ResolutionMechanism notCoexistable.  */
+                      @PackagePolicyDefinition(
+                              base = @PolicyDefinition(
+                                      allowedScopes = { POLICY_SCOPE_USER },
+                                      affectedResource = RESOURCE_DEVICE_WIDE,
+                                      $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                              ),
+                              resolutionMechanism = @PackageResolutionMechanism(
+                                  notCoexistable = true
+                              )
+                      )
+                      public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
+                          new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getResolutionMechanism()
+
+        val expectedResolutionMechanism =
+            PackagePolicyMetadata.ResolutionMechanism.newBuilder().setNotCoexistable(true).build()
+
+        assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
+    }
+
+    private fun PolicyMetadataList.getResolutionMechanism():
+        PackagePolicyMetadata.ResolutionMechanism? =
+        this.getPolicyMetadataList()
+            ?.getOrNull(0)
+            ?.getTypeSpecificMetadata()
+            ?.getPackageMetadata()
+            ?.getResolutionMechanism()
 }

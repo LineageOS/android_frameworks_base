@@ -173,7 +173,16 @@ message TypeSpecificPolicyMetadata {
     ResolutionMechanism resolution_mechanism = 5;
   }
 
-  message PackagePolicyMetadata {}
+  message PackagePolicyMetadata {
+    message ResolutionMechanism {
+      oneof mechanism {
+        bool custom = 1;
+        bool not_coexistable = 2;
+      }
+    }
+
+    ResolutionMechanism resolution_mechanism = 1;
+  }
 
   oneof type_metadata {
     BooleanPolicyMetadata boolean_metadata = 1;
