@@ -26,7 +26,16 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -34,6 +43,14 @@ import androidx.compose.ui.unit.dp
 fun StyledTooltip(tooltipText: String, content: @Composable () -> Unit) {
     if (tooltipText.isNotBlank()) {
         val tooltipState = rememberTooltipState(isPersistent = false)
+        // Toggle the key every time the tooltip appears to force recomposition.
+        // This ensures the tooltip text is announced upon reshow.
+        var tooltipKey by remember { mutableStateOf(false) }
+        LaunchedEffect(tooltipState.isVisible) {
+            if (tooltipState.isVisible) {
+                tooltipKey = !tooltipKey
+            }
+        }
         val tooltipMaxWidth = TooltipDefaults.richTooltipMaxWidth
         val tertiaryColor = MaterialTheme.colorScheme.tertiaryFixed
         val onTertiaryColor = MaterialTheme.colorScheme.onTertiaryFixed
@@ -42,22 +59,27 @@ fun StyledTooltip(tooltipText: String, content: @Composable () -> Unit) {
             positionProvider =
                 TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
             tooltip = {
-                PlainTooltip(
-                    caretShape = TooltipDefaults.caretShape(),
-                    shape = RoundedCornerShape(size = 360.dp),
-                    maxWidth = tooltipMaxWidth,
-                    containerColor = tertiaryColor,
-                    contentColor = onTertiaryColor,
-                ) {
-                    Text(
-                        text = tooltipText,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = onTertiaryColor,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                    )
+                key(tooltipKey) {
+                    PlainTooltip(
+                        // Use `Assertive` to match underlying library, found in:
+                        // https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                        caretShape = TooltipDefaults.caretShape(),
+                        shape = RoundedCornerShape(size = 360.dp),
+                        maxWidth = tooltipMaxWidth,
+                        containerColor = tertiaryColor,
+                        contentColor = onTertiaryColor,
+                    ) {
+                        Text(
+                            text = tooltipText,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = onTertiaryColor,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        )
+                    }
                 }
             },
             state = tooltipState,
