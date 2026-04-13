@@ -504,6 +504,7 @@ class FullscreenHeaderViewHolder(
                         drawableInsets = dimensions.maximizeBackgroundInsets,
                     ),
             )
+            setIcon(R.drawable.decor_desktop_mode_immersive_or_maximize_exit_button_dark)
         }
         // Close button.
         closeWindowButton.apply {
