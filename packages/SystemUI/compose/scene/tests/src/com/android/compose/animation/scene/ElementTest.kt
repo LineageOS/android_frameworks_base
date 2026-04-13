@@ -16,6 +16,9 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
@@ -98,6 +101,7 @@ import platform.test.compose.createComposeRule
 @RunWith(AndroidJUnit4::class)
 class ElementTest {
     @get:Rule val rule = createComposeRule()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Composable
     private fun ContentScope.Element(
@@ -597,7 +601,7 @@ class ElementTest {
     }
 
     @Test
-    @Ignore("b/341072461")
+    @EnableFlags(com.android.systemui.Flags.FLAG_STL_NO_TRANSITION_READ_DURING_ELEMENT_COMPOSITION)
     fun existingElementsDontRecomposeWhenTransitionStateChanges() {
         var fooCompositions = 0
 
@@ -624,7 +628,7 @@ class ElementTest {
     }
 
     @Test
-    // TODO(b/341072461): Remove this test.
+    @DisableFlags(com.android.systemui.Flags.FLAG_STL_NO_TRANSITION_READ_DURING_ELEMENT_COMPOSITION)
     fun layoutGetsCurrentTransitionStateFromComposition() {
         val state =
             rule.runOnUiThread {

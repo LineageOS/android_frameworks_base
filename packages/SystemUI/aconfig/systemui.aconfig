@@ -1886,6 +1886,16 @@ flag {
 }
 
 flag {
+    name: "stl_no_transition_read_during_element_composition"
+    namespace: "systemui"
+    description: "Make STL elements *not* read the current transition during composition"
+    bug: "496587630"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "stl_remove_canceled_transition_filtration"
     namespace: "systemui"
     description: "Removing unneeded STL filtering for canceled transitions"

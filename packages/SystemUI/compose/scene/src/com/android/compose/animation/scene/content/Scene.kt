@@ -24,19 +24,32 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayoutImpl
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.animation.scene.content.state.TransitionState
 
 /** A scene defined in a [SceneTransitionLayout]. */
 @Stable
 internal class Scene(
     override val key: SceneKey,
     layoutImpl: SceneTransitionLayoutImpl,
+    currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable InternalContentScope.() -> Unit,
     actions: Map<UserAction.Resolved, UserActionResult>,
     zIndex: Float,
     globalZIndex: Long,
     effectFactory: OverscrollFactory,
     alwaysCompose: Boolean,
-) : Content(key, layoutImpl, content, actions, zIndex, globalZIndex, effectFactory, alwaysCompose) {
+) :
+    Content(
+        key,
+        layoutImpl,
+        currentTransitionStates,
+        content,
+        actions,
+        zIndex,
+        globalZIndex,
+        effectFactory,
+        alwaysCompose,
+    ) {
     override fun toString(): String {
         return "Scene(key=$key)"
     }

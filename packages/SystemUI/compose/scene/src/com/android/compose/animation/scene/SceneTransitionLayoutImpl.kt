@@ -229,6 +229,10 @@ internal class SceneTransitionLayoutImpl(
     private var scenesToAlwaysCompose: MutableList<Scene>? = null
     private var overlaysToAlwaysCompose: MutableList<Overlay>? = null
 
+    private val currentTransitionStates: () -> List<List<TransitionState>> = {
+        getAllNestedTransitionStates(layoutImpl = this)
+    }
+
     init {
         updateContents(builder, layoutDirection, defaultEffectFactory)
 
@@ -370,6 +374,7 @@ internal class SceneTransitionLayoutImpl(
                             Scene(
                                 key,
                                 this@SceneTransitionLayoutImpl,
+                                currentTransitionStates,
                                 content,
                                 resolvedUserActions,
                                 zIndex.toFloat(),
@@ -424,6 +429,7 @@ internal class SceneTransitionLayoutImpl(
                             Overlay(
                                 key,
                                 this@SceneTransitionLayoutImpl,
+                                currentTransitionStates,
                                 content,
                                 resolvedUserActions,
                                 zIndex.toFloat(),

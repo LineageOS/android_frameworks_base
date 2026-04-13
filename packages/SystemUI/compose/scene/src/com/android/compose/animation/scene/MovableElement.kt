@@ -35,10 +35,11 @@ internal fun Element(
     sceneOrOverlay: Content,
     key: ElementKey,
     modifier: Modifier,
+    currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
-        modifier.element(layoutImpl, sceneOrOverlay, key),
+        modifier.element(layoutImpl, sceneOrOverlay, key, currentTransitionStates),
         propagateMinConstraints = true,
         content = content,
     )
@@ -50,9 +51,13 @@ internal fun ElementWithValues(
     sceneOrOverlay: Content,
     key: ElementKey,
     modifier: Modifier,
+    currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable ElementScope<ElementContentScope>.() -> Unit,
 ) {
-    Box(modifier.element(layoutImpl, sceneOrOverlay, key), propagateMinConstraints = true) {
+    Box(
+        modifier.element(layoutImpl, sceneOrOverlay, key, currentTransitionStates),
+        propagateMinConstraints = true,
+    ) {
         val contentScope = sceneOrOverlay.scope
         val boxScope = this
         val elementScope =
@@ -70,6 +75,7 @@ internal fun MovableElement(
     sceneOrOverlay: Content,
     key: MovableElementKey,
     modifier: Modifier,
+    currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable ElementScope<MovableElementContentScope>.() -> Unit,
 ) {
     check(key.contentPicker.contents.contains(sceneOrOverlay.key)) {
@@ -79,7 +85,10 @@ internal fun MovableElement(
             "MovableElementKey($elementName).contentPicker.contents does not contain $contentName"
     }
 
-    Box(modifier.element(layoutImpl, sceneOrOverlay, key), propagateMinConstraints = true) {
+    Box(
+        modifier.element(layoutImpl, sceneOrOverlay, key, currentTransitionStates),
+        propagateMinConstraints = true,
+    ) {
         val contentScope = sceneOrOverlay.scope
         val boxScope = this
         val elementScope =
