@@ -10,6 +10,13 @@ flag {
 }
 
 flag {
+    name: "headline_alerting_backend"
+    namespace: "notifications"
+    description: "New alerting backend for headline."
+    bug: "494327226"
+}
+
+flag {
     name: "launch_new_fsi_on_update"
     namespace: "notifications"
     description: "Launch a notification's fullScreenIntent when it is updated by the app from not having one to having one."
@@ -17,6 +24,13 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "notif_briefs"
+    namespace: "notifications"
+    description: "New mimimal UI for alerting notifications in the status bar."
+    bug: "492209301"
 }
 
 flag {

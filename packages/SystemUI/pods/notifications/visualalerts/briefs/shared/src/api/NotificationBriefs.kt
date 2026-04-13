@@ -23,7 +23,7 @@ import com.android.systemui.flags.RefactorFlagUtils
 /** Helper for reading or using the notification briefs flag state. */
 @Suppress("NOTHING_TO_INLINE")
 object NotificationBriefs {
-    const val FLAG_NAME = Flags.FLAG_NOTIFICATION_BRIEFS
+    const val FLAG_NAME = Flags.FLAG_NOTIF_BRIEFS
 
     /** A token used for dependency declaration */
     val token: FlagToken
@@ -32,7 +32,7 @@ object NotificationBriefs {
     /** Is the status bar headline enabled */
     @JvmStatic
     inline val isEnabled
-        get() = Flags.notificationBriefs()
+        get() = Flags.notifBriefs()
 
     /**
      * Called to ensure code is only run when the flag is enabled. This protects users from the
