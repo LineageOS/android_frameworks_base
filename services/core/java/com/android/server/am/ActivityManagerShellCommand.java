@@ -4846,35 +4846,41 @@ final class ActivityManagerShellCommand extends ShellCommand {
                         getErrPrintWriter().println("Invalid PID: \"" + pidStr + "\"");
                         return -1;
                     }
-                    int limitPercent;
+                    long limitMb;
                     if ("none".equals(limitStr)) {
-                        limitPercent = -1;
+                        limitMb = MemoryLimiter.LIMIT_IS_IGNORED;
+                    } else if ("max".equals(limitStr)) {
+                        limitMb = MemoryLimiter.LIMIT_IS_DISABLED;
                     } else {
                         try {
-                            limitPercent = Integer.parseInt(limitStr);
+                            limitMb = Long.parseLong(limitStr);
                         } catch (NumberFormatException e) {
                             getErrPrintWriter().println("Invalid limit: \"" + limitStr + "\"");
                             return -1;
                         }
                     }
 
-                    int uid = -1;
                     synchronized (mInternal.mPidsSelfLocked) {
                         ProcessRecord app = mInternal.mPidsSelfLocked.get(pid);
                         if (app != null) {
-                            uid = app.uid;
+                            try {
+                                app.mMemoryLimiter.setManualLimit(limitMb);
+                            } catch (IllegalArgumentException e) {
+                                getErrPrintWriter().println("Error: invalid limit: " + e);
+                            }
+                        } else {
+                            getErrPrintWriter().println("Process not found for pid " + pid);
+                            return -1;
                         }
-                    }
-                    if (uid != -1) {
-                        limiter.setManualLimit(pid, uid, limitPercent);
-                    } else {
-                        getErrPrintWriter().println("Process not found for pid " + pid);
-                        return -1;
                     }
                 }
 
                 case "status" -> {
                     limiter.dump(pw);
+                }
+
+                case "help" -> {
+                    showMemoryLimiterHelp(pw);
                 }
 
                 default -> {
@@ -4895,8 +4901,10 @@ final class ActivityManagerShellCommand extends ShellCommand {
         pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
         pw.println("          none: resume normal operation for all UIDs.");
         pw.println("          all: ignore all processes (disable limiting globally).");
-        pw.println("      manual <PID> <PERCENT|none>: set a manual memory limit for a process.");
+        pw.println("      manual <PID> <PERCENT|max|none>: set a manual memory limit"
+                + " for a process.");
         pw.println("          PERCENT: percentage of total RAM (1-99).");
+        pw.println("          max: set the limit to \"unlimited\".");
         pw.println("          none: remove the manual limit override.");
     }
 

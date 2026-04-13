@@ -413,7 +413,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     /**
      * The MemoryLimiter associated with this process.  The limiter may be null.
      */
-    private final MemoryLimiter.Limiter mMemoryLimiter;
+    final MemoryLimiter.Limiter mMemoryLimiter;
 
     /**
      * The preceding instance of the process, which would exist when the previous process is killed

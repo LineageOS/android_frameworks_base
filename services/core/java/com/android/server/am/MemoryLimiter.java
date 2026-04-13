@@ -65,7 +65,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import javax.xml.datatype.DatatypeConfigurationException;
 
@@ -101,8 +100,8 @@ class MemoryLimiter implements AutoCloseable {
 
     // Well-known memory limits.
     // LINT.IfChange(limitSpecials)
-    private static final Long LIMIT_IS_DISABLED = -1L;         // Disable the limit.
-    private static final Long LIMIT_IS_IGNORED = -2L;          // Ignore (do not apply).
+    static final long LIMIT_IS_DISABLED = -1L;         // Disable the limit (set to max in native).
+    static final long LIMIT_IS_IGNORED = -2L;          // Ignore (do not apply to the native layer).
     // LINT.ThenChange(/services/core/jni/com_android_server_am_MemoryLimiter.cpp:limitSpecials)
 
     // A discriminated value to mean "all UIDs".  It does not overlay INVALID_UID or any legal
@@ -179,11 +178,77 @@ class MemoryLimiter implements AutoCloseable {
     @VisibleForTesting
     public record Limits(long memHigh, long swapHigh) {}
 
-    // Return the available memory in the system.  This is memTotal from /proc/meminfo.
-    private static long memTotal() {
-        MemInfoReader memInfo = new MemInfoReader();
-        memInfo.readMemInfo();
-        return memInfo.getTotalSize();
+    // A ProcessLimits maps limits to proc states.  The object is created with the limits for
+    // visible and non-visible proc states.
+    static class ProcessLimits {
+        // Three well-known limits that are shared by all limit sets.
+        static final Limits sIgnored = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED);
+        static final Limits sUnlimited = new Limits(LIMIT_IS_DISABLED, LIMIT_IS_DISABLED);
+        static final Limits sCached = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_DISABLED);
+
+        // A convenience declaration for "no limits at all"
+        static final ProcessLimits sDisabled = new ProcessLimits(sUnlimited, sUnlimited);
+
+        // The limits specific to this process instance.
+        @NonNull
+        final Limits mVisible;
+        @NonNull
+        final Limits mNotVisible;
+
+        ProcessLimits(@NonNull Limits visible, @NonNull Limits notVisible) {
+            mVisible = visible;
+            mNotVisible = notVisible;
+        }
+
+        @NonNull
+        Limits limitForProcState(@ProcessState int state) {
+            return switch (state) {
+                case ActivityManager.PROCESS_STATE_UNKNOWN -> sIgnored;
+                case ActivityManager.PROCESS_STATE_PERSISTENT -> sUnlimited;
+                case ActivityManager.PROCESS_STATE_PERSISTENT_UI -> sUnlimited;
+                case ActivityManager.PROCESS_STATE_TOP -> mVisible;
+                case ActivityManager.PROCESS_STATE_BOUND_TOP -> mVisible;
+                case ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND -> mVisible;
+                case ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_BACKUP -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_SERVICE -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_RECEIVER -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_TOP_SLEEPING -> mVisible;
+                case ActivityManager.PROCESS_STATE_HEAVY_WEIGHT -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_HOME -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_LAST_ACTIVITY -> mNotVisible;
+                case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY -> sCached;
+                case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT -> sCached;
+                case ActivityManager.PROCESS_STATE_CACHED_RECENT -> sCached;
+                case ActivityManager.PROCESS_STATE_CACHED_EMPTY -> sCached;
+                case ActivityManager.PROCESS_STATE_NONEXISTENT -> sIgnored;
+                default -> {
+                    throw new IllegalArgumentException("Process state "
+                            + state + " is not covered");
+                }
+            };
+        }
+
+        @Override
+        public String toString() {
+            final String b =
+                    "visibleMem=%dMB visibleSwap=%dMB notVisibleMem=%dMB notVisibleSwap=%dMB";
+            return formatSimple(b, mVisible.memHigh / MB, mVisible.swapHigh / MB,
+                            mNotVisible.memHigh / MB, mNotVisible.swapHigh / MB);
+        }
+    }
+
+    /**
+     * The per-process interface to the MemoryLimiter.
+     */
+    interface Limiter {
+        void setUid(int uid, @Nullable String pkg);
+        void setPid(int pid);
+        void onProcStateUpdated(@ProcessState int newState);
+        void setManualLimit(long limitMb);
     }
 
     /**
@@ -210,23 +275,14 @@ class MemoryLimiter implements AutoCloseable {
         // The process limit has changed.  Push the update to the native layer.
         void setLimit(int pid, int uid, Limits limit);
 
-        // Get the memory limit for the process state.
-        Limits getStateLimit(@ProcessState int newState);
-
         // Block or unblock the limiter from monitoring/configuring the UID.
         void ignoreUid(int uid, boolean ignore);
 
-        /**
-         * Manually set a limit for a process. This is used for testing.
-         *
-         * @param pid The pid of the process to set the limit for.
-         * @param uid The uid of the process to set the limit for.
-         * @param limit The limit, in bytes, for memHigh and swapHigh.
-         */
-        void setManualLimit(int pid, int uid, long limit);
-
         // The controller status, for debug and reports.
         void dump(PrintWriter pw);
+
+        // Return a new Limiter for this controller.
+        Limiter newLimiter();
     }
 
     /**
@@ -256,16 +312,7 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public Limits getStateLimit(@ProcessState int newState) {
-            return null;
-        }
-
-        @Override
         public void ignoreUid(int uid, boolean ignore) {
-        }
-
-        @Override
-        public void setManualLimit(int pid, int uid, long limit) {
         }
 
         @Override
@@ -275,6 +322,30 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         public void dump(PrintWriter pw) {
             pw.println("disabled");
+        }
+
+        // The Limiter when the feature is disabled does nothing.
+        class LimiterDisabled implements Limiter {
+            @Override
+            public void setUid(int uid, @Nullable String pkg) {
+            }
+
+            @Override
+            public void setPid(int pid) {
+            }
+
+            @Override
+            public void onProcStateUpdated(@ProcessState int newState) {
+            }
+
+            @Override
+            public void setManualLimit(long limitMb) {
+            }
+        }
+
+        @Override
+        public Limiter newLimiter() {
+            return new LimiterDisabled();
         }
     }
 
@@ -426,16 +497,8 @@ class MemoryLimiter implements AutoCloseable {
         @VisibleForTesting
         volatile boolean mDisableKill = DISABLE_KILL_DEFAULT;
 
-        // This is saved in case the feature is runtime-disabled.
-        private Limits mLimitsUnlimited;
-
-        // The well-known limits.  These are used only by dumpsys.
-        private volatile Limits mLimitsNotVisible;
-        private volatile Limits mLimitsVisible;
-
-        // An array of limits, indexed by proc state.
-        private final AtomicReferenceArray<Limits> mStateLimit =
-                new AtomicReferenceArray<>(ActivityManager.MAX_PROCESS_STATE + 1);
+        /** The system limits, as defined in the configuration file. */
+        final ProcessLimits mSystemLimits;
 
         // The ignore list.  The code supports exactly one ignored uid.  The invalid uid never
         // matches a uid, so that value turns off ignoring.  It is set and read by the handler
@@ -548,7 +611,7 @@ class MemoryLimiter implements AutoCloseable {
 
             // Note that getConfiguration() accepts a null input.
             mConfiguration = getConfiguration(mInjector.configFile());
-            initializeMemoryLimits();
+            mSystemLimits = initializeMemoryLimits();
         }
 
         // Initialize the allow-list
@@ -569,57 +632,13 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
 
-        // Initialize the memory limits.  This exits immediately if memTotal or swapTotal is not
-        // ready.
-        private void initializeMemoryLimits() {
-            Limits ignored = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED);
-            Limits cached = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_DISABLED);
-            Limits unlimited = new Limits(LIMIT_IS_DISABLED, LIMIT_IS_DISABLED);
+        // Initialize the memory limits from the configuration.
+        private ProcessLimits initializeMemoryLimits() {
             Limits notVisible = new Limits(mConfiguration.memNotVisible,
                     mConfiguration.swapNotVisible);
             Limits visible = new Limits(mConfiguration.memVisible,
                     mConfiguration.swapVisible);
-
-            for (int state = ActivityManager.MIN_PROCESS_STATE;
-                    state <= ActivityManager.MAX_PROCESS_STATE;
-                    state++) {
-                Limits limit = switch (state) {
-                    case ActivityManager.PROCESS_STATE_UNKNOWN -> ignored;
-                    case ActivityManager.PROCESS_STATE_PERSISTENT -> unlimited;
-                    case ActivityManager.PROCESS_STATE_PERSISTENT_UI -> unlimited;
-                    case ActivityManager.PROCESS_STATE_TOP -> visible;
-                    case ActivityManager.PROCESS_STATE_BOUND_TOP -> visible;
-                    case ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE -> notVisible;
-                    case ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE -> notVisible;
-                    case ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND -> visible;
-                    case ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND -> notVisible;
-                    case ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND -> notVisible;
-                    case ActivityManager.PROCESS_STATE_BACKUP -> notVisible;
-                    case ActivityManager.PROCESS_STATE_SERVICE -> notVisible;
-                    case ActivityManager.PROCESS_STATE_RECEIVER -> notVisible;
-                    case ActivityManager.PROCESS_STATE_TOP_SLEEPING -> visible;
-                    case ActivityManager.PROCESS_STATE_HEAVY_WEIGHT -> notVisible;
-                    case ActivityManager.PROCESS_STATE_HOME -> notVisible;
-                    case ActivityManager.PROCESS_STATE_LAST_ACTIVITY -> notVisible;
-                    case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY -> cached;
-                    case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT -> cached;
-                    case ActivityManager.PROCESS_STATE_CACHED_RECENT -> cached;
-                    case ActivityManager.PROCESS_STATE_CACHED_EMPTY -> cached;
-                    case ActivityManager.PROCESS_STATE_NONEXISTENT -> ignored;
-                    default -> {
-                        throw new IllegalArgumentException("Process state "
-                                + state + " is not covered");
-                    }
-                };
-                mStateLimit.set(state, limit);
-            }
-
-            // Save the unlimited limit set in case the feature is disabled at runtime.
-            mLimitsUnlimited = unlimited;
-
-            // Save the configured limits for dumpsys.
-            mLimitsNotVisible = notVisible;
-            mLimitsVisible = visible;
+            return new ProcessLimits(visible, notVisible);
         }
 
         @Override
@@ -709,15 +728,6 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         public void setLimit(int pid, int uid, Limits limit) {
             sendCommand(MESSAGE_CONFIG, pid, uid, limit);
-        }
-
-        @Override
-        public Limits getStateLimit(@ProcessState int newState) {
-            // If the feature is enabled at runtime then return the limit set appropriate to the
-            // proc state.  If the feature is disabled at runtime, return the wide-open limit set.
-            // Every process that is currently under the feature's control will have its limits
-            // set to "max" on the next proc state change.
-            return mDisableLimits ? mLimitsUnlimited : mStateLimit.get(newState);
         }
 
         // Allow burst of up to MAX_TOKENS reports in any period.
@@ -842,11 +852,6 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public void setManualLimit(int pid, int uid, long limit) {
-            setLimit(pid, uid, new Limits(limit, limit));
-        }
-
-        @Override
         public void close() {
             sendCommand(MESSAGE_CLOSE, INVALID_PID, INVALID_UID, null);
         }
@@ -895,17 +900,10 @@ class MemoryLimiter implements AutoCloseable {
                 stats = (service != 0) ? getStatistics(service) : "closed";
             }
 
-            final long meg = 1024 * 1024;
             final String a = "enabled limits=%s monitoring=%s killing=%s ignored=%s";
             dumpLine(pw, formatSimple(a, !mDisableLimits, mInjector.isMonitoringEnabled(),
                             !mDisableKill, ignoredUid()));
-
-            final Limits vis = mLimitsVisible;
-            final Limits notVis = mLimitsNotVisible;
-            final String b =
-                    "visibleMem=%dMB visibleSwap=%dMB notVisibleMem=%dMB notVisibleSwap=%dMB";
-            dumpLine(pw, formatSimple(b, vis.memHigh / meg, vis.swapHigh / meg,
-                            notVis.memHigh / meg, notVis.swapHigh / meg));
+            dumpLine(pw, mSystemLimits.toString());
 
             if (stats != null) {
                 // Format the output.  Use the line splits provided by the native layer but put
@@ -914,6 +912,182 @@ class MemoryLimiter implements AutoCloseable {
                     dumpLine(pw, line);
                 }
             }
+        }
+
+        // The object that tracks the state of an individual process.  It is not static.  Methods
+        // in this class are not thread-safe.  Normally, these are called inside the AMS lock.
+        class LimiterEnabled implements Limiter {
+
+            // The pid that this instance controls.
+            private int mPid = INVALID_PID;
+            // The uid that this instance controls.
+            private int mUid = INVALID_UID;
+            // The package name as known at the time the UID was set.
+            @Nullable
+            private String mPkg = null;
+
+            // The last limit assigned to the process.
+            private Limits mLimit = null;
+            // The past proc state reported for this process.  This is only used when the process
+            // limits are refresehed asynchronously.
+            private @ProcessState int mProcState;
+
+            // No limits are applied until this flag goes true.
+            private boolean mIsReady = false;
+
+            // Override the system limits.  These are specific to the process.
+            private ProcessLimits mLocal;
+
+            /**
+             * Update the "ready" state of the Limiter.  This is called whenever the pid or uid
+             * changes.  Return the final state of the flag.
+             */
+            private boolean updateIsReady() {
+                if (mPid == INVALID_PID || mUid == INVALID_UID || mUid < FIRST_APPLICATION_UID) {
+                    mIsReady = false;
+                } else if (mPkg == null) {
+                    // No package name, so no exemption check.
+                    mIsReady = true;
+                } else if (isExempt(mPkg)) {
+                    // This process will never go ready because it is exempt.
+                    mIsReady = false;
+                } else {
+                    mIsReady = true;
+                }
+                return mIsReady;
+            }
+
+            /**
+             * Start managing the process if the object is ready.  This method is called whenever
+             * the pid or uid changes.
+             */
+            private void maybeStart() {
+                if (!updateIsReady()) return;
+                mLimit = null;
+                ControllerEnabled.this.setPidUid(mPid, mUid);
+            }
+
+            /**
+             * Set the uid and package name of this instance.  If this call makes both the pid and
+             * uid known, then the limiter begins managing the process.
+             */
+            @Override
+            public void setUid(int uid, @Nullable String pkg) {
+                synchronized (this) {
+                    if (mUid == uid && Objects.equals(mPkg, pkg)) {
+                        return;
+                    }
+                    mUid = uid;
+                    mPkg = pkg;
+                    maybeStart();
+                }
+            }
+
+
+            /**
+             * Set the pid of the instance.  If this call makes both the pid and uid known, then
+             * the limiter begins managing the process.
+             */
+            @Override
+            public void setPid(int pid) {
+                synchronized (this) {
+                    if (pid == 0) {
+                        // The upper layers tend to use 0 as "invalid".  Convert the pid now.
+                        pid = INVALID_PID;
+                    }
+                    if (pid == mPid) {
+                        return;
+                    }
+                    mPid = pid;
+                    maybeStart();
+                }
+            }
+
+            @GuardedBy("this")
+            private Limits getStateLimitLocked(@ProcessState int newState) {
+                // If the feature is enabled at runtime then return the limit set appropriate to
+                // the proc state.  If the feature is disabled at runtime, return the wide-open
+                // limit set.  Every process that is currently under the feature's control will
+                // have its limits set to "max" on the next proc state change.
+                if (mDisableLimits) {
+                    return ProcessLimits.sUnlimited;
+                } else if (mLocal != null) {
+                    return mLocal.limitForProcState(newState);
+                } else {
+                    return mSystemLimits.limitForProcState(newState);
+                }
+            }
+
+            /**
+             * This API exists only for testing.  It ensures the lock is taken when calling the
+             * internal method.
+             */
+            @VisibleForTesting
+            Limits getStateLimit(@ProcessState int newState) {
+                synchronized (this) {
+                    return getStateLimitLocked(newState);
+                }
+            }
+
+            /**
+             * React to a new procstate.  If the new procstate requires a profile change, notify
+             * the controller.
+             */
+            @Override
+            public void onProcStateUpdated(@ProcessState int newState) {
+                synchronized (this) {
+                    // Remember the process state in case the object needs to be refreshed.
+                    // Because the state is used during refresh, never check the incoming state
+                    // against the saved state.
+                    mProcState = newState;
+
+                    // Do not assign limits if the process is not ready.
+                    if (!mIsReady) return;
+
+                    final Limits newLimit = getStateLimitLocked(newState);
+                    if (newLimit != null && !Objects.equals(mLimit, newLimit)) {
+                        mLimit = newLimit;
+                        setLimit(mPid, mUid, mLimit);
+                    }
+                }
+            }
+
+            // Set new limits for the process.  This will throw an IllegalArgumentException if the
+            // new limits exceed the system limits or the manifest limits (if any).
+            // TODO: check the validity of the new limits.
+            @VisibleForTesting
+            void setOverrideLimits(@Nullable ProcessLimits newLimits) {
+                synchronized (this) {
+                    mLocal = newLimits;
+                }
+            }
+
+            /**
+             * Override the existing limits with the new value. Use LIMIT_IS_DISABLED to set the
+             * process limits to "unlimited".  Use LIMIT_IS_IGNORED to clear the override.
+             */
+            @Override
+            public void setManualLimit(long limitMb) {
+                synchronized (this) {
+                    if (limitMb == LIMIT_IS_IGNORED) {
+                        // Clear the manual override.
+                        setOverrideLimits(null);
+                    } else if (limitMb == LIMIT_IS_DISABLED) {
+                        setOverrideLimits(ProcessLimits.sDisabled);
+                    } else {
+                        Limits manual = new Limits(limitMb * MB, limitMb * MB);
+                        ProcessLimits proposed = new ProcessLimits(manual, manual);
+                        // TODO: Validate the proposed limits against system limits.
+                        setOverrideLimits(proposed);
+                    }
+                    onProcStateUpdated(mProcState);
+                }
+            }
+        }
+
+        @Override
+        public Limiter newLimiter() {
+            return new LimiterEnabled();
         }
     }
 
@@ -984,6 +1158,13 @@ class MemoryLimiter implements AutoCloseable {
             Slog.e(TAG, "XML error: " + e);
             throw new IllegalArgumentException("bad config: " + file, e);
         }
+    }
+
+    // Return the available memory in the system.  This is memTotal from /proc/meminfo.
+    private static long memTotal() {
+        MemInfoReader memInfo = new MemInfoReader();
+        memInfo.readMemInfo();
+        return memInfo.getTotalSize();
     }
 
     /**
@@ -1075,117 +1256,11 @@ class MemoryLimiter implements AutoCloseable {
         return new MemoryLimiter(getDefaultController(context));
     }
 
-    // The object that tracks the state of an individual process.  It is not static.  Methods in
-    // this class are not thread-safe.  Normally, these are called inside the AMS lock.
-    class Limiter {
-
-        // The pid that this instance controls.
-        private int mPid = INVALID_PID;
-        // The uid that this instance controls.
-        private int mUid = INVALID_UID;
-        // The package name as known at the time the UID was set.
-        private String mPkg = null;
-        // The last limit assigned to the process.
-        private Limits mLimit = null;
-
-        // No limits are applied until this flag goes true.
-        private boolean mIsReady = false;
-
-        /**
-         * Update the exemption flag.  This is called whenever the pid or uid changes.  Return the
-         * final state of the flag.  Note that this is only called if the controller is enabled.
-         */
-        private boolean updateIsReady() {
-            if (mPid == INVALID_PID || mUid == INVALID_UID || mUid < FIRST_APPLICATION_UID) {
-                mIsReady = false;
-            } else if (mPkg == null) {
-                // No package name, so no exemption check.
-                mIsReady = true;
-            } else if (mController.isExempt(mPkg)) {
-                // This process will never go ready because it is exempt.
-                mIsReady = false;
-            } else {
-                mIsReady = true;
-            }
-            return mIsReady;
-        }
-
-        /**
-         * Return true if the object is ready to manage a process.  The pid and uid must be valid
-         * and the UID must belong to the application name space.  This method is called whenever
-         * the pid or uid changes.
-         */
-        private void maybeStart() {
-            if (!updateIsReady()) return;
-            mLimit = null;
-            mController.setPidUid(mPid, mUid);
-        }
-
-        /**
-         * Set the UID.  If this is change from the previous pid/uid combination then start the
-         * process.
-         */
-        void setUid(int uid, String pkg) {
-            if (!mController.isEnabled()) return;
-            if (mUid == uid && Objects.equals(mPkg, pkg)) {
-                return;
-            }
-            mUid = uid;
-            mPkg = pkg;
-            maybeStart();
-        }
-
-
-        /**
-         * Set the pid and uid of the instance.  The instance is created before the pid is known,
-         * so both are set at this time, and the native layer is notified that the process has
-         * started.  The pid and uid are saved for reuse when the process memory limits is
-         * changed.  The package name is passed to the native layer and is not retained by this
-         * class.
-         *
-         * This method should be called while holding the AMS lock.  The actual work happens on a
-         * handler thread.
-         */
-        void setPid(int pid) {
-            if (!mController.isEnabled()) return;
-
-            if (pid == 0) {
-                // The upper layers tend to use 0 as "invalid".  Convert the pid now.
-                pid = INVALID_PID;
-            }
-            if (pid == mPid) {
-                return;
-            }
-            mPid = pid;
-            maybeStart();
-        }
-
-        /**
-         * React to a new procstate.  If the new procstate requires a profile change, notify the
-         * controller.
-         *
-         * This method should be called while holding the AMS lock.  The actual work happens on a
-         * handler thread.
-         */
-        void onProcStateUpdated(@ProcessState int newState) {
-            if (!mController.isEnabled()) return;
-
-            // Do not assign limits if the process is not ready.
-            if (!mIsReady) return;
-
-            final Limits newLimit = mController.getStateLimit(newState);
-            if (newLimit != null && !Objects.equals(mLimit, newLimit)) {
-                mLimit = newLimit;
-                mController.setLimit(mPid, mUid, mLimit);
-            }
-        }
-    }
-
     /**
      * Return a new Process-helper object bound to this instance.
      */
     Limiter newLimiter() {
-        return new Limiter();
+        return mController.newLimiter();
     }
 
     /**
@@ -1210,13 +1285,6 @@ class MemoryLimiter implements AutoCloseable {
         pw.println("Memory limiter");
         final IndentingPrintWriter ipw = new IndentingPrintWriter(pw).increaseIndent();
         mController.dump(ipw);
-    }
-
-    /**
-     * Manually set a limit for a process (for testing).
-     */
-    void setManualLimit(int pid, int uid, int limitInMB) {
-        mController.setManualLimit(pid, uid, limitInMB * MB);
     }
 
     /**
