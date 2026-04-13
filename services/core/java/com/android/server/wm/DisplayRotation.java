@@ -609,7 +609,7 @@ public class DisplayRotation {
                             com.android.window.flags.Flags.sendNewInsetsStateWithRotation()
                                     ? mDisplayContent.getInsetsStateForRotation(mRotation) : null;
                     final TransitionRequestInfo.DisplayChange change;
-                    if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+                    if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                         change = new TransitionRequestInfo.DisplayChange(mDisplayContent
                                         .getDisplayAreaInfo());
                         change.setStartRotation(oldRotation);

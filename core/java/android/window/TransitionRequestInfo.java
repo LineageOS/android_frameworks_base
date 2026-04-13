@@ -227,7 +227,7 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         public int getDisplayId() {
-            if (!com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+            if (!com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                 return mDisplayId;
             }
 
@@ -236,7 +236,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Nullable
         public Rect getEndAbsBounds() {
-            if (!com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+            if (!com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                 return mEndAbsBounds;
             }
 
@@ -244,7 +244,7 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         public int getEndRotation() {
-            if (!com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+            if (!com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                 return mEndRotation;
             }
 

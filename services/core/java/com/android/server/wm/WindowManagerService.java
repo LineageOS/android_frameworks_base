@@ -7812,7 +7812,7 @@ public class WindowManagerService extends IWindowManager.Stub
         mH.post(() -> {
             synchronized (mGlobalLock) {
                 mAtmService.deferWindowLayout();
-                if (Flags.syncedDisplayModeUpdates()) {
+                if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                     mRoot.forAllDisplays(dc -> dc.getDisplayPolicy().updateCurrentUserResources());
                     mRoot.mDisplayUpdater.updateDisplays(() -> mRoot.forAllDisplays(
                             dc -> dc.getDisplayPolicy().onResourcesUpdated()));
@@ -8516,7 +8516,8 @@ public class WindowManagerService extends IWindowManager.Stub
                 return true;
             }
             if (displayId == INVALID_DISPLAY) {
-                final boolean useTransitionToUnblock = Flags.syncedDisplayModeUpdates() ?
+                final boolean useTransitionToUnblock =
+                        com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay() ?
                         mRoot.mDisplayUnblocker.waitForDefaultDisplayTransition(message)
                         : mRoot.getDefaultDisplay().mDisplayUpdater.waitForTransition(message);
                 if (useTransitionToUnblock) {

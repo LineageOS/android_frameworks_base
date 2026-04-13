@@ -1951,7 +1951,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 final ActionChain chain = mAtmService.mChainTracker.startTransit("recfgDisp");
                 if (!chain.isCollecting()) {
                     final TransitionRequestInfo.DisplayChange change;
-                    if (com.android.window.flags.Flags.syncedDisplayModeUpdates()) {
+                    if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                         final DisplayAreaInfo displayAreaInfo = mDisplayContent
                                         .getDisplayAreaInfo();
                         displayAreaInfo.configuration.setTo(mTmpConfiguration);
@@ -3500,7 +3500,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
             if (physicalDisplayChanged) {
                 mDisplayPolicy.physicalDisplayUpdated();
-                if (Flags.syncedDisplayModeUpdates()) {
+                if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                     if (mDisplayContent.isDefaultDisplay) {
                         mWmService.mRoot.mDisplayUnblocker
                                 .onDefaultDisplayContentDisplayPropertiesPostChanged();

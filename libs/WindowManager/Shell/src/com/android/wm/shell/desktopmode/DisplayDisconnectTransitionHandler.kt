@@ -84,7 +84,7 @@ class DisplayDisconnectTransitionHandler(
     ): WindowContainerTransaction? {
         if (!willHandleDisplayDisconnect(request)) return null;
 
-        if (Flags.syncedDisplayModeUpdates()) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             // Do not intercept startAnimation, since there could be potentially other display
             // changes in the same transition which might need to be animated
         } else {

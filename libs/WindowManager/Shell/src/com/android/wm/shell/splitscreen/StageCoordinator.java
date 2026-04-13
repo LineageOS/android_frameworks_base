@@ -3352,7 +3352,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 // Check if the display is rotating.
                 TransitionRequestInfo.DisplayChange displayChange = null;
                 if (request.getDisplayChanges() != null) {
-                    if (Flags.syncedDisplayModeUpdates()) {
+                    if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                         displayChange = request.getDisplayChangeForDisplay(mDisplayId);
                     } else if (!request.getDisplayChanges().isEmpty()) {
                         displayChange = request.getDisplayChanges().getFirst();
