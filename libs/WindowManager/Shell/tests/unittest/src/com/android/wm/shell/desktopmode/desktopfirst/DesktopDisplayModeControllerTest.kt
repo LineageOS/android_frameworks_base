@@ -26,7 +26,6 @@ import android.hardware.devicestate.DeviceStateManager
 import android.hardware.input.InputManager
 import android.os.Binder
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.UsesFlags
 import android.platform.test.flag.junit.FlagsParameterization
@@ -215,20 +214,11 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
-    fun displayWindowingModeSwitchOnDisplayConnected_flagDisabled() {
-        // When the flag is disabled, never switch.
-        testDisplayWindowingModeSwitchOnDisplayConnected(/* expectToSwitch= */ false)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
     fun displayWindowingModeSwitchOnDisplayConnected() {
         testDisplayWindowingModeSwitchOnDisplayConnected(/* expectToSwitch= */ true)
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
     fun testTargetWindowingMode(@TestParameter param: FormFactorBasedTargetModeTestCase) {
         if (param.hasExternalDisplay) {
             connectExternalDisplay()
@@ -246,9 +236,6 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-    )
     fun displayWindowingModeSwitch_existingTasksOnConnected() {
         defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         whenever(mockWindowManager.getWindowingMode(anyInt())).thenReturn(WINDOWING_MODE_FULLSCREEN)
@@ -264,9 +251,6 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-    )
     fun displayWindowingModeSwitch_existingTasksOnDisconnected() {
         defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
         whenever(mockWindowManager.getWindowingMode(anyInt())).thenAnswer {
@@ -298,7 +282,6 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
     fun defaultDisplay_taskMoveAllowed() {
         defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
         setExtendedMode(true)
@@ -330,9 +313,6 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-    )
     fun lidClosed_overridesNoPeripherals() {
         val callbackCaptor =
             ArgumentCaptor.forClass(DeviceStateManager.DeviceStateCallback::class.java)
@@ -357,7 +337,6 @@ class DesktopDisplayModeControllerTest(
     @Test
     @EnableFlags(
         DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
         Flags.FLAG_ENABLE_DESKTOP_FIRST_USER_CHANGE_BUGFIX,
     )
     fun onUserChange_updatesWindowingMode() {
@@ -452,7 +431,7 @@ class DesktopDisplayModeControllerTest(
             context: TestParameterValuesProvider.Context
         ): List<FlagsParameterization> {
             return FlagsParameterization.allCombinationsOf(
-                DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
+                DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
             )
         }
     }

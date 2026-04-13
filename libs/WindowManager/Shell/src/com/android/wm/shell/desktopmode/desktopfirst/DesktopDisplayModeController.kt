@@ -167,8 +167,6 @@ class DesktopDisplayModeController(
     }
 
     fun updateDefaultDisplayWindowingMode() {
-        if (!DesktopExperienceFlags.ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING.isTrue) return
-
         updateDisplayWindowingMode(DEFAULT_DISPLAY, getTargetWindowingModeForDefaultDisplay())
     }
 
@@ -344,8 +342,6 @@ class DesktopDisplayModeController(
     }
 
     private fun dump(originalWriter: PrintWriter, prefix: String) {
-        if (!DesktopExperienceFlags.ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING.isTrue) return
-
         val pw = IndentingPrintWriter(originalWriter, "  ", prefix)
 
         pw.println(TAG)
