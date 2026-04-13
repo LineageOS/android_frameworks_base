@@ -733,3 +733,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "force_remove_admin_skip_feature_check_for_retail_demo"
+  namespace: "enterprise"
+  description: "Skip device admin check for retail demo when calling force remove admin API."
+  bug: "498487489"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

@@ -273,6 +273,9 @@ public class DevicePolicyManagerTest extends DpmTestBase {
             "wQ==\n" +
             "-----END CERTIFICATE-----\n";
 
+    // App id of `admin1` from `DpmTestBase`.
+    private static final int DPM_TEST_ADMIN1_APP_ID = 10138;
+
     // Constants for testing setManagedProfileMaximumTimeOff:
     // Profile maximum time off value
     private static final long PROFILE_OFF_TIMEOUT = TimeUnit.DAYS.toMillis(5);
@@ -933,6 +936,39 @@ public class DevicePolicyManagerTest extends DpmTestBase {
      * Test for:
      * {@link DevicePolicyManager#forceRemoveActiveAdmin(ComponentName, int)}
      */
+    @RequiresFlagsEnabled(Flags.FLAG_FORCE_REMOVE_ADMIN_SKIP_FEATURE_CHECK_FOR_RETAIL_DEMO)
+    @Test
+    public void testForceRemoveActiveAdmin_DeviceAdminFeatureOff_RetailDemo() throws Exception {
+        mContext.callerPermissions.add(android.Manifest.permission.MANAGE_DEVICE_ADMINS);
+        setup_DeviceAdminFeatureOff();
+        clearInvocations(getServices().usageStatsManagerInternal);
+
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        when(mServiceContext.resources
+                .getString(R.string.config_retailDemoPackage)).thenReturn(admin1.getPackageName());
+        mContext.callerPermissions.add(
+                android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+
+        // Add admin.
+        setupPackageInPackageManager(admin1.getPackageName(),
+                /* userId= */ CALLER_USER_HANDLE,
+                /* appId= */ DPM_TEST_ADMIN1_APP_ID,
+                /* flags= */ ApplicationInfo.FLAG_TEST_ONLY);
+        dpm.setActiveAdmin(admin1, /* replace =*/ false);
+        assertThat(dpm.isAdminActive(admin1)).isTrue();
+
+        dpms.forceRemoveActiveAdmin(admin1, CALLER_USER_HANDLE);
+
+        // Verify
+        assertThat(dpm.isAdminActiveAsUser(admin1, CALLER_USER_HANDLE)).isFalse();
+        verify(getServices().usageStatsManagerInternal).setActiveAdminApps(
+                null, CALLER_USER_HANDLE);
+    }
+
+    /**
+     * Test for:
+     * {@link DevicePolicyManager#forceRemoveActiveAdmin(ComponentName, int)}
+     */
     @Test
     public void testForceRemoveActiveAdmin_nonShellCaller() throws Exception {
         mContext.callerPermissions.add(android.Manifest.permission.MANAGE_DEVICE_ADMINS);
@@ -940,7 +976,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // Add admin.
         setupPackageInPackageManager(admin1.getPackageName(),
                 /* userId= */ CALLER_USER_HANDLE,
-                /* appId= */ 10138,
+                /* appId= */ DPM_TEST_ADMIN1_APP_ID,
                 /* flags= */ ApplicationInfo.FLAG_TEST_ONLY);
         dpm.setActiveAdmin(admin1, /* replace =*/ false);
         assertThat(dpm.isAdminActive(admin1)).isTrue();
@@ -963,7 +999,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // Add admin.
         setupPackageInPackageManager(admin1.getPackageName(),
                 /* userId= */ CALLER_USER_HANDLE,
-                /* appId= */ 10138,
+                /* appId= */ DPM_TEST_ADMIN1_APP_ID,
                 /* flags= */ ApplicationInfo.FLAG_TEST_ONLY);
         dpm.setActiveAdmin(admin1, /* replace =*/ false);
         assertThat(dpm.isAdminActive(admin1)).isTrue();
@@ -991,7 +1027,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // Add admin.
         setupPackageInPackageManager(admin1.getPackageName(),
                 /* userId= */ CALLER_USER_HANDLE,
-                /* appId= */ 10138,
+                /* appId= */ DPM_TEST_ADMIN1_APP_ID,
                 /* flags= */ ApplicationInfo.FLAG_TEST_ONLY);
         dpm.setActiveAdmin(admin1, /* replace =*/ false);
         assertThat(dpm.isAdminActive(admin1)).isTrue();
