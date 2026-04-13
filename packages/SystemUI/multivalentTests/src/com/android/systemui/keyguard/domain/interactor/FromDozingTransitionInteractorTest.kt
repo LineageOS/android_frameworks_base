@@ -282,7 +282,7 @@ class FromDozingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiT
         }
 
     @Test
-    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
+    @EnableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_SCENE_CONTAINER)
     fun testTransitionToLockscreen_onWake_glanceableHubAvailable_glanceableHubV2Enabled() =
         kosmos.runTest {
             whenever(dreamManager.canStartDreaming(anyBoolean())).thenReturn(false)
