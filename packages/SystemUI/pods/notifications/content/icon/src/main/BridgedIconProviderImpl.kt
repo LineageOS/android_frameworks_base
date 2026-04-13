@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row.icon
+package com.android.systemui.notifications.content.icon
 
 import android.app.Notification.BridgedNotificationMetadata
 import android.content.Context
@@ -31,14 +31,6 @@ import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 import kotlin.math.acos
 import kotlin.math.sqrt
-
-private const val TAG = "BridgedIconProvider"
-
-/** Provides drawables for bridged notifications. */
-interface BridgedIconProvider {
-    /** Returns a drawable that represents a bridged notification. */
-    fun getBridgedIcon(context: Context, bridgedMetadata: BridgedNotificationMetadata): Drawable?
-}
 
 @SysUISingleton
 class BridgedIconProviderImpl @Inject constructor() : BridgedIconProvider {
