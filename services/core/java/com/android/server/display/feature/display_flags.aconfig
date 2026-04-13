@@ -245,13 +245,6 @@ flag {
 }
 
 flag {
-    name: "enable_logging_for_display_events"
-    namespace: "display_manager"
-    description: "Enable logging statistics for display event occurrences."
-    bug: "433479938"
-}
-
-flag {
     name: "minmode_cap_brightness_enabled"
     namespace: "display_manager"
     description: "Restrict the brightness due to minmode"

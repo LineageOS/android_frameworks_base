@@ -130,11 +130,6 @@ public class DisplayManagerFlags {
             Flags::ensureColorFadeWhenTurningOn
     );
 
-    private final FlagState mIsLoggingForDisplayEventsEnabled = new FlagState(
-            Flags.FLAG_ENABLE_LOGGING_FOR_DISPLAY_EVENTS,
-            Flags::enableLoggingForDisplayEvents
-    );
-
     private final FlagState mIsMinmodeCapBrightnessEnabled = new FlagState(
             Flags.FLAG_MINMODE_CAP_BRIGHTNESS_ENABLED,
             Flags::minmodeCapBrightnessEnabled
@@ -257,10 +252,6 @@ public class DisplayManagerFlags {
         return mEnsureColorFadeWhenTurningOn.isEnabled();
     }
 
-    public boolean isDisplayEventsLoggingEnabled() {
-        return mIsLoggingForDisplayEventsEnabled.isEnabled();
-    }
-
     public boolean isMinmodeCapBrightnessEnabled() {
         return mIsMinmodeCapBrightnessEnabled.isEnabled();
     }
@@ -290,7 +281,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mSeparateTimeouts);
         pw.println(" " + mDelayImplicitRrRegistrationUntilRrAccessed);
         pw.println(" " + mEnsureColorFadeWhenTurningOn);
-        pw.println(" " + mIsLoggingForDisplayEventsEnabled);
         pw.println(" " + mIsMinmodeCapBrightnessEnabled);
     }
 

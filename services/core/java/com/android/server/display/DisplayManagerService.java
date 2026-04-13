@@ -3970,8 +3970,7 @@ public final class DisplayManagerService extends SystemService {
     private void sendEventsLocked(@NonNull LogicalDisplay display, int eventMask, int messageType) {
         int displayId = display.getDisplayIdLocked();
         Message msg = mHandler.obtainMessage(messageType, displayId, eventMask);
-        if (mFlags.isDisplayEventsLoggingEnabled()
-                && ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED) != 0)) {
+        if ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED) != 0) {
             msg.obj = new DisplayInfoChangedFields(display.getDisplayInfoGroupsChangedLocked(),
                     display.getDisplayInfoChangeSourceLocked());
         }
@@ -4040,15 +4039,13 @@ public final class DisplayManagerService extends SystemService {
             }
         }
 
-        if (mFlags.isDisplayEventsLoggingEnabled()) {
-            // Log DisplayEventCallbackOccurred atom
-            mStatsLogger.logDisplayEvents(notifiedUidsToEvents);
+        // Log DisplayEventCallbackOccurred atom
+        mStatsLogger.logDisplayEvents(notifiedUidsToEvents);
 
-            // Log DisplayInfoChanged atom
-            if ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED) != 0) {
-                mStatsLogger.logDisplayInfoChanged(displayInfoChangedFields.changedGroups(),
-                        displayInfoChangedFields.source());
-            }
+        // Log DisplayInfoChanged atom
+        if ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED) != 0) {
+            mStatsLogger.logDisplayInfoChanged(displayInfoChangedFields.changedGroups(),
+                    displayInfoChangedFields.source());
         }
 
         mTempCallbacks.clear();
