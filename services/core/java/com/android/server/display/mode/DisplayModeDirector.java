@@ -124,7 +124,7 @@ public class DisplayModeDirector {
     private static final String TAG = "DisplayModeDirector";
     private boolean mLoggingEnabled;
 
-    private static final int MSG_REFRESH_RATE_RANGE_CHANGED = 1;
+    private static final int MSG_DESIRED_DISPLAY_MODE_SPECS_CHANGED = 1;
     private static final int MSG_LOW_BRIGHTNESS_THRESHOLDS_CHANGED = 2;
     private static final int MSG_DEFAULT_PEAK_REFRESH_RATE_CHANGED = 3;
     private static final int MSG_REFRESH_RATE_IN_LOW_ZONE_CHANGED = 4;
@@ -656,13 +656,13 @@ public class DisplayModeDirector {
     @GuardedBy("mLock")
     private void notifyDesiredDisplayModeSpecsChangedLocked() {
         if (mDesiredDisplayModeSpecsListener != null
-                && !mHandler.hasMessages(MSG_REFRESH_RATE_RANGE_CHANGED)) {
+                && !mHandler.hasMessages(MSG_DESIRED_DISPLAY_MODE_SPECS_CHANGED)) {
             // We need to post this to a handler to avoid calling out while holding the lock
             // since we know there are things that both listen for changes as well as provide
             // information. If we did call out while holding the lock, then there's no
             // guaranteed lock order and we run the real of risk deadlock.
             Message msg = mHandler.obtainMessage(
-                    MSG_REFRESH_RATE_RANGE_CHANGED, mDesiredDisplayModeSpecsListener);
+                    MSG_DESIRED_DISPLAY_MODE_SPECS_CHANGED, mDesiredDisplayModeSpecsListener);
             msg.sendToTarget();
         }
     }
@@ -822,7 +822,7 @@ public class DisplayModeDirector {
                             defaultPeakRefreshRate);
                     break;
 
-                case MSG_REFRESH_RATE_RANGE_CHANGED:
+                case MSG_DESIRED_DISPLAY_MODE_SPECS_CHANGED:
                     DesiredDisplayModeSpecsListener desiredDisplayModeSpecsListener =
                             (DesiredDisplayModeSpecsListener) msg.obj;
                     desiredDisplayModeSpecsListener.onDesiredDisplayModeSpecsChanged();
