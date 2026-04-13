@@ -38,7 +38,7 @@ abstract class RestartAppInDesktopMode(
 
     @Before
     fun setup() {
-        assumeTrue("isTablet", tapl.isTablet)
+        assumeTrue("isLargeScreen", tapl.isLargeScreen)
     }
 
     @Test

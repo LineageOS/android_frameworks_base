@@ -51,7 +51,7 @@ abstract class BaseAppCompat(flicker: FlickerTest) : BaseTest(flicker) {
 
     @Before
     fun setUp() {
-        Assume.assumeTrue(tapl.isTablet && letterboxRule.isIgnoreOrientationRequest)
+        Assume.assumeTrue(tapl.isLargeScreen && letterboxRule.isIgnoreOrientationRequest)
     }
 
     fun FlickerTestData.setStartRotation() = setRotation(flicker.scenario.startRotation)

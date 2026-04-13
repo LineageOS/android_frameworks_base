@@ -37,7 +37,7 @@ abstract class AppsEnterPipTransition(flicker: FlickerTest) : EnterPipTransition
             for (permission in permissions) {
                 instrumentation.uiAutomation.grantRuntimePermission(pipApp.packageName, permission)
             }
-            setup { flicker.scenario.setIsTablet(tapl.isTablet) }
+            setup { flicker.scenario.setIsTablet(tapl.isLargeScreen) }
             transition()
         }
     }

@@ -126,7 +126,7 @@ open class FromSplitScreenAutoEnterPipOnGoToHomeTest(flicker: FlickerTest) :
     @Presubmit
     @Test
     override fun pipWindowRemainInsideVisibleBounds() {
-        if (tapl.isTablet) {
+        if (tapl.isLargeScreen) {
             flicker.assertWmVisibleRegion(pipApp) { coversAtMost(displayBounds) }
         } else {
             // on phones home screen does not rotate in landscape, PiP enters back to portrait
