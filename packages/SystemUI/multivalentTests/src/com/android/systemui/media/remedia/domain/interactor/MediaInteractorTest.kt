@@ -24,16 +24,33 @@ import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.media.flags.Flags
+import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
+import com.android.systemui.keyguard.data.repository.keyguardRepository
+import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
+import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
+import com.android.systemui.keyguard.shared.model.TransitionState.FINISHED
+import com.android.systemui.keyguard.shared.model.TransitionState.STARTED
+import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.controls.shared.model.MediaDeviceData
 import com.android.systemui.media.mediaOutputDialogManager
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
+import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.scene.data.repository.Idle
+import com.android.systemui.scene.data.repository.Transition
+import com.android.systemui.scene.data.repository.setSceneTransition
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.anyOrNull
@@ -44,11 +61,18 @@ import org.mockito.kotlin.verify
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @UiThreadTest
+@EnableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE)
 class MediaInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
     private val testScope = kosmos.testScope
+    private val repository = kosmos.mediaRepository
 
-    private val underTest: MediaInteractor = kosmos.mediaInteractor
+    private lateinit var underTest: MediaInteractor
+
+    @Before
+    fun setUp() {
+        underTest = kosmos.mediaInteractor
+    }
 
     @Test
     fun onUpdateIsGutsVisible_valueIsUpdatedVisible() =
@@ -164,4 +188,77 @@ class MediaInteractorTest : SysuiTestCase() {
                     anyOrNull(),
                 )
         }
+
+    @Test
+    @EnableSceneContainer
+    fun onShadeScene_reorderingNotAllowed() =
+        testScope.runTest {
+            kosmos.setSceneTransition(Idle(Scenes.Shade))
+
+            assertThat(repository.isReorderingAllowed).isFalse()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun fromLockscreenToAod_reorderingAllowed() =
+        testScope.runTest {
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+
+            assertThat(repository.isReorderingAllowed).isFalse()
+
+            setLockscreenToAodTransition()
+
+            assertThat(repository.isReorderingAllowed).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun fromGoneToShade_reorderingNotAllowed() =
+        testScope.runTest {
+            kosmos.setSceneTransition(Idle(Scenes.Gone))
+
+            assertThat(repository.isReorderingAllowed).isTrue()
+
+            kosmos.setSceneTransition(Idle(Scenes.Shade))
+
+            assertThat(repository.isReorderingAllowed).isFalse()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun fromShadeToGone_reorderingIsAllowed() =
+        testScope.runTest {
+            kosmos.setSceneTransition(Idle(Scenes.Shade))
+
+            assertThat(repository.isReorderingAllowed).isFalse()
+
+            kosmos.setSceneTransition(Idle(Scenes.Gone))
+
+            assertThat(repository.isReorderingAllowed).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun fromShadeToQS_reorderingIsNotAllowed() =
+        testScope.runTest {
+            kosmos.setSceneTransition(Idle(Scenes.Shade))
+
+            assertThat(repository.isReorderingAllowed).isFalse()
+
+            kosmos.setSceneTransition(Transition(Scenes.Shade, Scenes.QuickSettings))
+
+            assertThat(repository.isReorderingAllowed).isFalse()
+        }
+
+    private suspend fun TestScope.setLockscreenToAodTransition() {
+        kosmos.keyguardRepository.setAodAvailable(true)
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = LOCKSCREEN, to = AOD, value = 0f, transitionState = STARTED)
+        )
+        runCurrent()
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = LOCKSCREEN, to = AOD, value = 1f, transitionState = FINISHED)
+        )
+        runCurrent()
+    }
 }

@@ -25,6 +25,8 @@ import android.media.session.MediaSession
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import com.android.compose.animation.scene.ContentKey
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
@@ -40,8 +42,12 @@ import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
-import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.keyguard.shared.model.Edge
+import com.android.systemui.keyguard.shared.model.KeyguardState.DOZING
+import com.android.systemui.keyguard.shared.model.KeyguardState.GLANCEABLE_HUB
+import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.media.controls.domain.pipeline.MediaDataProcessor
 import com.android.systemui.media.controls.domain.pipeline.getNotificationActions
 import com.android.systemui.media.controls.shared.model.MediaAction
@@ -57,15 +63,24 @@ import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
+import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 
 /**
  * Defines interface for classes that can provide business logic in the domain of the media controls
@@ -114,6 +129,7 @@ interface MediaInteractor {
     fun setIsGutsVisible(isGutsVisible: Boolean)
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class MediaInteractorImpl
 @Inject
@@ -127,8 +143,11 @@ constructor(
     private val activityIntentHelper: ActivityIntentHelper,
     private val lockscreenUserManager: NotificationLockscreenUserManager,
     private val mediaOutputDialogManager: MediaOutputDialogManager,
-    private val deviceEntryInteractor: DeviceEntryInteractor,
-    private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    deviceEntryInteractor: DeviceEntryInteractor,
+    keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    keyguardInteractor: KeyguardInteractor,
+    shadeInteractor: ShadeInteractor,
+    sceneInteractor: SceneInteractor,
 ) : MediaInteractor {
 
     override val sessions: List<MediaSessionModel>
@@ -162,20 +181,86 @@ constructor(
     override val allowMediaOnLockscreen: Boolean
         get() = repository.allowMediaOnLockscreen
 
-    override val isOnLockscreen: Flow<Boolean> = deviceEntryInteractor.isDeviceEntered.map { !it }
-
-    init {
-        if (Flags.mediaControlsInCompose() && !Flags.sceneContainer()) {
-            applicationScope.launch {
-                keyguardTransitionInteractor.isFinishedIn(KeyguardState.LOCKSCREEN).collect {
-                    currentlyInLockscreen ->
-                    if (!currentlyInLockscreen && repository.isReorderingAllowed) {
-                        resetState()
-                    }
-                }
+    override val isOnLockscreen: Flow<Boolean> =
+        combine(
+            @Suppress("DEPRECATION") keyguardTransitionInteractor.isFinishedIn(Scenes.Gone, GONE),
+            keyguardTransitionInteractor.isInTransition(Edge.create(to = DOZING)),
+            deviceEntryInteractor.isDeviceEntered,
+        ) { isGone, isGoingToDozing, deviceEntered ->
+            if (SceneContainerFlag.isEnabled) {
+                !deviceEntered
+            } else {
+                !isGone || isGoingToDozing
             }
         }
-        repository.visualStabilityListenerFlow.onEach { resetState() }.launchIn(applicationScope)
+
+    private val isOnGlanceableHub: Flow<Boolean> =
+        combine(
+            @Suppress("DEPRECATION")
+            keyguardTransitionInteractor.isFinishedIn(Scenes.Communal, GLANCEABLE_HUB),
+            keyguardInteractor.primaryBouncerShowing,
+            shadeInteractor.isAnyFullyExpanded,
+        ) { isCommunalTransitionFinished, isBouncerShowing, isShadeFullyExpanded ->
+            isCommunalTransitionFinished && !isBouncerShowing && !isShadeFullyExpanded
+        }
+
+    init {
+        if (Flags.mediaControlsInCompose()) {
+            // Media is available on Lockscreen, but it is not available on AOD.
+            val isFullyDozing =
+                keyguardInteractor.dozeAmount.map { it == 1.0f }.distinctUntilChanged()
+            if (Flags.sceneContainer()) {
+                sceneInteractor.transitionStateFlow
+                    .flatMapLatest { state ->
+                        when (state) {
+                            is ObservableTransitionState.Idle -> {
+                                if (
+                                    state.currentScene in MEDIA_SCENES ||
+                                        state.currentOverlays.any { it in MEDIA_OVERLAYS }
+                                ) {
+                                    isFullyDozing
+                                } else {
+                                    flowOf(true)
+                                }
+                            }
+                            is ObservableTransitionState.Transition -> {
+                                flowOf(
+                                    !(state.fromContent in MEDIA_SCENES ||
+                                        state.fromContent in MEDIA_OVERLAYS)
+                                )
+                            }
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .onEach {
+                        repository.setReorderingAllowed(it)
+                        resetState()
+                    }
+                    .launchIn(applicationScope)
+            } else {
+                // Cover locations that can include media.
+                combine(
+                        shadeInteractor.isAnyExpansionGreaterThanZero,
+                        isOnGlanceableHub,
+                        isOnLockscreen,
+                    ) { isExpanded, isOnGlanceableHub, isOnLockscreen ->
+                        isExpanded || isOnGlanceableHub || isOnLockscreen
+                    }
+                    .flatMapLatest {
+                        if (it) {
+                            isFullyDozing
+                        } else {
+                            flowOf(true)
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .onEach {
+                        repository.setReorderingAllowed(it)
+                        resetState()
+                    }
+                    .launchIn(applicationScope)
+            }
+        }
     }
 
     /**
@@ -492,5 +577,9 @@ constructor(
     companion object {
         private const val TAG = "MediaInteractor"
         private val settingsIntent: Intent = Intent(Settings.ACTION_MEDIA_CONTROLS_SETTINGS)
+        private val MEDIA_SCENES: Set<ContentKey> =
+            setOf(Scenes.Shade, Scenes.QuickSettings, Scenes.Lockscreen, Scenes.Communal)
+        private val MEDIA_OVERLAYS: Set<ContentKey> =
+            setOf(Overlays.NotificationsShade, Overlays.QuickSettingsShade, Overlays.QuickActions)
     }
 }

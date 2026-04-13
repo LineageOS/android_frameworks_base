@@ -36,8 +36,6 @@ import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.fakeMediaControllerFactory
 import com.android.systemui.media.remedia.data.model.MediaDataModel
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.notification.collection.provider.mockVisualStabilityProvider
-import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
@@ -74,7 +72,6 @@ class MediaRepositoryTest : SysuiTestCase() {
                 .thenReturn(appInfo)
             whenever(packageManager.getApplicationIcon(any<ApplicationInfo>())).thenReturn(drawable)
             context.setMockPackageManager(packageManager)
-            visualStabilityProvider = mockVisualStabilityProvider
         }
     private val testScope = kosmos.testScope
     private lateinit var session: MediaSession
@@ -221,6 +218,9 @@ class MediaRepositoryTest : SysuiTestCase() {
             val playingInstanceId2 = InstanceId.fakeInstanceId(321)
             var playingData1 = createMediaData("app1", true, LOCAL, false, playingInstanceId1)
             var playingData2 = createMediaData("app2", false, LOCAL, false, playingInstanceId2)
+
+            // Media is on the screen, disable reordering.
+            underTest.setReorderingAllowed(false)
 
             addCurrentUserMediaEntry(playingData1)
             addCurrentUserMediaEntry(playingData2)
@@ -549,7 +549,7 @@ class MediaRepositoryTest : SysuiTestCase() {
 
             addCurrentUserMediaEntry(mediaData)
 
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(false)
+            underTest.setReorderingAllowed(false)
             // Swipe away the media entry
             val inactiveMedia = mediaData.copy(active = false)
             underTest.setSwipedAwayState()
@@ -570,7 +570,7 @@ class MediaRepositoryTest : SysuiTestCase() {
 
             addCurrentUserMediaEntry(mediaData)
 
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(false)
+            underTest.setReorderingAllowed(false)
             // Media becomes inactive
             val inactiveMedia = mediaData.copy(active = false)
             addCurrentUserMediaEntry(inactiveMedia)
@@ -590,7 +590,7 @@ class MediaRepositoryTest : SysuiTestCase() {
 
             addCurrentUserMediaEntry(mediaData)
 
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(true)
+            underTest.setReorderingAllowed(true)
             // Media becomes inactive
             val inactiveMedia = mediaData.copy(active = false)
             addCurrentUserMediaEntry(inactiveMedia)
@@ -607,10 +607,10 @@ class MediaRepositoryTest : SysuiTestCase() {
     @Test
     fun pausedAndResumeOff_active_orderingAllowed_noImmediateRemoval() {
         testScope.runTest {
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(false)
             val instanceId = InstanceId.fakeInstanceId(123)
             val mediaData = createMediaData("app1", false, LOCAL, false, instanceId)
             kosmos.fakeSettings.putInt(Settings.Secure.MEDIA_CONTROLS_RESUME, 0)
+            underTest.setReorderingAllowed(false)
 
             addCurrentUserMediaEntry(mediaData)
 
@@ -621,7 +621,7 @@ class MediaRepositoryTest : SysuiTestCase() {
                 )
                 .isFalse()
 
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(true)
+            underTest.setReorderingAllowed(true)
 
             addCurrentUserMediaEntry(mediaData)
 
@@ -637,10 +637,10 @@ class MediaRepositoryTest : SysuiTestCase() {
     @Test
     fun isPlayingNullAndResumeOff_active_orderingAllowed_noImmediateRemoval() {
         testScope.runTest {
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(false)
             val instanceId = InstanceId.fakeInstanceId(123)
             val mediaData = createMediaData("app1", null, LOCAL, false, instanceId)
             kosmos.fakeSettings.putInt(Settings.Secure.MEDIA_CONTROLS_RESUME, 0)
+            underTest.setReorderingAllowed(false)
 
             addCurrentUserMediaEntry(mediaData)
 
@@ -651,7 +651,7 @@ class MediaRepositoryTest : SysuiTestCase() {
                 )
                 .isFalse()
 
-            whenever(kosmos.visualStabilityProvider.isReorderingAllowed).thenReturn(true)
+            underTest.setReorderingAllowed(true)
 
             addCurrentUserMediaEntry(mediaData)
 

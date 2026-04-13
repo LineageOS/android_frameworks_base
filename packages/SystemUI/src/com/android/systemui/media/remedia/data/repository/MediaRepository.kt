@@ -52,8 +52,6 @@ import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.monet.ColorScheme
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.notification.collection.provider.OnReorderingAllowedListener
-import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider
 import com.android.systemui.util.Utils
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.time.SystemClock
@@ -62,10 +60,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -94,12 +89,12 @@ interface MediaRepository {
 
     val allowMediaOnLockscreen: Boolean
 
-    val visualStabilityListenerFlow: Flow<Unit>
-
     val isReorderingAllowed: Boolean
 
     /** Seek to [to], in milliseconds on the media session with the given [sessionKey]. */
     fun seek(sessionKey: InstanceId, to: Long)
+
+    fun setReorderingAllowed(isReorderingAllowed: Boolean)
 
     /** Reorders media list when media is not visible to user */
     fun reorderMedia()
@@ -123,7 +118,6 @@ constructor(
     @Application private val applicationContext: Context,
     @Application private val applicationScope: CoroutineScope,
     @Background val backgroundDispatcher: CoroutineDispatcher,
-    private val visualStabilityProvider: VisualStabilityProvider,
     private val systemClock: SystemClock,
     private val secureSettings: SecureSettings,
     private val mediaControllerFactory: MediaControllerFactory,
@@ -160,6 +154,8 @@ constructor(
 
     private var _allowMediaOnLockscreen by mutableStateOf(super.allowMediaPlayerOnLockscreen.value)
 
+    private var _isReorderingAllowed by mutableStateOf(true)
+
     override val allowMediaOnLockscreen: Boolean
         get() = _allowMediaOnLockscreen
 
@@ -169,14 +165,8 @@ constructor(
         }
     }
 
-    override val visualStabilityListenerFlow: Flow<Unit> = callbackFlow {
-        val listener = OnReorderingAllowedListener { trySend(Unit) }
-        visualStabilityProvider.addPersistentReorderingAllowedListener(listener)
-        awaitClose { visualStabilityProvider.removeReorderingAllowedListener(listener) }
-    }
-
     override val isReorderingAllowed: Boolean
-        get() = visualStabilityProvider.isReorderingAllowed
+        get() = _isReorderingAllowed
 
     override fun addCurrentUserMediaEntry(data: MediaData): UpdateArtInfoModel? {
         return super.addCurrentUserMediaEntry(data).also { updateModel ->
@@ -184,7 +174,7 @@ constructor(
                 mediaMutex.withLock {
                     addToSortedMediaLocked(data, updateModel)
                     if (data.canBeRemoved() && !useMediaResumption(applicationContext)) {
-                        if (!visualStabilityProvider.isReorderingAllowed) {
+                        if (!isReorderingAllowed) {
                             isUserInitiatedRemovalQueued = isSwipedAway
                             keysNeedRemoval.add(data.instanceId)
                         }
@@ -234,6 +224,10 @@ constructor(
                 }
             }
         }
+    }
+
+    override fun setReorderingAllowed(isReorderingAllowed: Boolean) {
+        _isReorderingAllowed = isReorderingAllowed
     }
 
     override fun reorderMedia() {
@@ -328,6 +322,8 @@ constructor(
                     // Media carousel should show the first card in the current media list.
                     shouldScrollToFirst = true
                     currentMedia.addAll(sortedMap.values.toList())
+                } else if (!isNewToCurrentMedia && isReorderingAllowed) {
+                    currentMedia.addAll(sortedMap.values.toList())
                 } else {
                     currentMedia.addAll(currentList)
                 }
@@ -393,9 +389,7 @@ constructor(
                 suggestionData = suggestionData,
                 token = token,
                 needsImmediateRemoval =
-                    canBeRemoved() &&
-                        !useMediaResumption(applicationContext) &&
-                        visualStabilityProvider.isReorderingAllowed,
+                    canBeRemoved() && !useMediaResumption(applicationContext) && isReorderingAllowed,
             )
         }
     }

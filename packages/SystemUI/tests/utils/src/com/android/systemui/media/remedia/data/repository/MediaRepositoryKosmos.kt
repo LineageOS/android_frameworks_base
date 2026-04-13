@@ -33,7 +33,6 @@ import com.android.systemui.media.remedia.data.model.MediaDataModel
 import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
 import com.android.systemui.util.settings.fakeSettings
 import com.android.systemui.util.time.systemClock
 
@@ -43,7 +42,6 @@ val Kosmos.mediaRepository by
             applicationContext = applicationContext,
             applicationScope = applicationCoroutineScope,
             backgroundDispatcher = testDispatcher,
-            visualStabilityProvider = visualStabilityProvider,
             systemClock = systemClock,
             secureSettings = fakeSettings,
             mediaControllerFactory = fakeMediaControllerFactory,
@@ -274,6 +272,7 @@ val Kosmos.mediaPrevActionButton: MediaAction
 fun Kosmos.setFakeCurrentMedia(mediaList: List<MediaDataModel>) {
     fakeMediaRepository.setFakeCurrentMedia(mediaList)
 }
+
 fun Kosmos.setFakeCurrentMediaData(mediaDataList: List<MediaData>) {
     Snapshot.withMutableSnapshot {
         mediaDataList.forEach { data -> mediaRepository.addCurrentUserMediaEntry(data) }
