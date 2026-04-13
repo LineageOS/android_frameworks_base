@@ -79,7 +79,6 @@ import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STA
 import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STATE__DETECTION_MODE__UNKNOWN;
 import static com.android.server.stats.Flags.addAdaptiveSuspendStatsPuller;
 import static com.android.server.stats.Flags.addKeystorePerUidPuller;
-import static com.android.server.stats.Flags.addMemcgMemoryInformationPuller;
 import static com.android.server.stats.Flags.addMobileBytesTransferByProcStatePuller;
 import static com.android.server.stats.Flags.addWebviewPinQuotaPuller;
 import static com.android.server.stats.pull.netstats.NetworkStatsUtils.fromPublicNetworkStats;
@@ -485,8 +484,6 @@ public class StatsPullAtomService extends SystemService {
     public static final boolean ENABLE_MOBILE_DATA_STATS_AGGREGATED_PULLER =
                 addMobileBytesTransferByProcStatePuller();
 
-    public static final boolean ENABLE_MEMCG_STATS_PULLER =
-                addMemcgMemoryInformationPuller();
 
     private static final boolean ENABLE_AGGREGATED_KERNEL_WAKELOCK_STATS_PULLER =
                 kernelWakelockDuration();
@@ -1104,10 +1101,8 @@ public class StatsPullAtomService extends SystemService {
         if (ENABLE_AGGREGATED_KERNEL_WAKELOCK_STATS_PULLER) {
             registerAggregatedKernelWakelockInfo();
         }
-        if (ENABLE_MEMCG_STATS_PULLER) {
-            registerMemcgInformation();
-            registerMemcgMemoryHighWaterMark();
-        }
+        registerMemcgInformation();
+        registerMemcgMemoryHighWaterMark();
         registerMemcgMemoryStats();
         if (ENABLE_ADAPTIVE_SUSPEND_STATS_PULLER) {
             registerAdaptiveSuspendStats();
