@@ -210,13 +210,6 @@ flag {
 }
 
 flag {
-    name: "force_invert_color"
-    namespace: "accessibility"
-    description: "Enable force force-dark for smart inversion and dark theme everywhere"
-    bug: "282821643"
-}
-
-flag {
     name: "global_action_media_play_pause"
     namespace: "accessibility"
     description: "Allow AccessibilityService to perform GLOBAL_ACTION_MEDIA_PLAY_PAUSE"

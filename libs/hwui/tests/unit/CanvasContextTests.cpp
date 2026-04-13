@@ -89,9 +89,6 @@ RENDERTHREAD_TEST(CanvasContext, buildLayerDoesntLeak) {
 }
 
 RENDERTHREAD_TEST(CanvasContext, forceInvertColorArea_detectsLightTheme) {
-    if (!view_accessibility_flags::force_invert_color()) {
-        GTEST_SKIP() << "Test only applies when force_invert_colorarea_detector flag is enabled";
-    }
     Properties::setIsForceInvertEnabled(true);
     auto buttonNode =
             TestUtils::createNode(0, 0, 50, 100, [](RenderProperties& props, Canvas& canvas) {
@@ -136,9 +133,6 @@ RENDERTHREAD_TEST(CanvasContext, forceInvertColorArea_detectsLightTheme) {
 }
 
 RENDERTHREAD_TEST(CanvasContext, forceInvertColorArea_detectsDarkTheme) {
-    if (!view_accessibility_flags::force_invert_color()) {
-        GTEST_SKIP() << "Test only applies when force_invert_colorarea_detector flag is enabled";
-    }
     Properties::setIsForceInvertEnabled(true);
     auto buttonNode =
             TestUtils::createNode(0, 0, 50, 100, [](RenderProperties& props, Canvas& canvas) {

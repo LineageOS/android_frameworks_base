@@ -27,7 +27,6 @@
 
 #include "DamageAccumulator.h"
 #include "Debug.h"
-#include "FeatureFlags.h"
 #include "Properties.h"
 #include "TreeInfo.h"
 #include "VectorDrawable.h"
@@ -37,7 +36,6 @@
 #ifdef __ANDROID__
 #include "include/gpu/ganesh/SkImageGanesh.h"
 #endif
-#include "FeatureFlags.h"
 #include "utils/ForceDark.h"
 #include "utils/MathUtils.h"
 #include "utils/StringUtils.h"
@@ -447,8 +445,7 @@ void RenderNode::syncDisplayList(TreeObserver& observer, TreeInfo* info) {
 // Return true if the tree should use the force invert feature that inverts
 // the entire tree to darken it.
 inline bool RenderNode::isForceInvertDark(TreeInfo& info) {
-    return CC_UNLIKELY(view_accessibility_flags::force_invert_color() &&
-                       info.forceDarkType ==
+    return CC_UNLIKELY(info.forceDarkType ==
                                android::uirenderer::ForceDarkType::FORCE_INVERT_COLOR_DARK &&
                        info.colorArea && info.colorArea->getPolarity() == Polarity::Light);
 }

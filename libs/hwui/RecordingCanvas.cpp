@@ -862,7 +862,7 @@ template <class T>
 constexpr bool has_palette = std::experimental::is_detected_v<has_palette_helper, T>;
 
 inline bool DisplayListData::shouldCountColorAreas() const {
-    return view_accessibility_flags::force_invert_color() && Properties::isForceInvertEnabled;
+    return Properties::isForceInvertEnabled;
 }
 
 typedef void (*color_area_fn)(const void*, ColorArea*);
