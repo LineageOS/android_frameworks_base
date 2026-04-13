@@ -668,6 +668,7 @@ class PermissionService(private val service: AccessCheckingService) :
      * This method should always be called for checking whether a permission is granted, instead of
      * reading permission flags directly from the policy.
      */
+    // LINT.IfChange(isPermissionGranted)
     private fun GetStateScope.isPermissionGranted(
         packageState: PackageState,
         userId: Int,
@@ -698,8 +699,10 @@ class PermissionService(private val service: AccessCheckingService) :
 
         return false
     }
+    // LINT.ThenChange(PermissionService.kt:getBpfMapPermissionBits)
 
     /** Internal implementation that should only be called by [isPermissionGranted]. */
+    // LINT.IfChange(isSinglePermissionGranted)
     private fun GetStateScope.isSinglePermissionGranted(
         appId: Int,
         userId: Int,
@@ -721,6 +724,7 @@ class PermissionService(private val service: AccessCheckingService) :
 
         return true
     }
+    // LINT.ThenChange(PermissionService.kt:getBpfMapPermissionBits)
 
     override fun getGrantedPermissions(packageName: String, userId: Int): Set<String> {
         requireNotNull(packageName) { "packageName cannot be null" }
@@ -2648,6 +2652,7 @@ class PermissionService(private val service: AccessCheckingService) :
             uidsPermissionBits
         }
 
+    // LINT.IfChange(getBpfMapPermissionBits)
     private fun GetStateScope.getBpfMapPermissionBits(
         appId: Int,
         userId: Int,
@@ -2685,6 +2690,7 @@ class PermissionService(private val service: AccessCheckingService) :
         }
         return permissionBits
     }
+    // LINT.ThenChange(PermissionService.kt:isPermissionGranted | PermissionService.kt:isSinglePermissionGranted)
 
     private fun GetStateScope.isBpfMapPermissionGranted(
         appId: Int,
