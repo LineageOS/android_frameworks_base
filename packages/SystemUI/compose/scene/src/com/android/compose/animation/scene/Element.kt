@@ -70,7 +70,6 @@ import com.android.compose.animation.scene.transformation.SharedElementPropertyT
 import com.android.compose.animation.scene.transformation.TransformationWithRange
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
 import com.android.compose.modifiers.thenIf
-import com.android.compose.ui.graphics.drawInContainer
 import com.android.compose.ui.util.lerp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -180,9 +179,6 @@ internal fun Modifier.element(
             Modifier.logElementState(layoutImpl, key, content)
         }
         .then(ElementModifier(layoutImpl, currentTransitionStates, content, key))
-        .thenIf(layoutImpl.state.isElevationPossible(content.key, key)) {
-            Modifier.maybeElevateInContent(layoutImpl, content, key, currentTransitionStates)
-        }
         .thenIf(layoutImpl.implicitTestTags) { Modifier.testTag(key.testTag) }
         .thenIf(StlDebugConfig.isDebuggingElement()) { Modifier.debugElement(key, content) }
 }
@@ -200,54 +196,6 @@ internal fun getAllNestedTransitionStates(
         layoutImpl.ancestors.fastForEach { add(it.layoutImpl.state.transitionStates) }
         add(layoutImpl.state.transitionStates)
     }
-}
-
-private fun Modifier.maybeElevateInContent(
-    layoutImpl: SceneTransitionLayoutImpl,
-    content: Content,
-    key: ElementKey,
-    transitionStates: List<List<TransitionState>>,
-): Modifier {
-    fun isSharedElement(
-        stateByContent: Map<ContentKey, Element.State>,
-        transition: TransitionState.Transition,
-    ): Boolean {
-        fun inFromContent() = transition.fromContent in stateByContent
-        fun inToContent() = transition.toContent in stateByContent
-        fun inCurrentScene() = transition.currentScene in stateByContent
-
-        return if (transition is TransitionState.Transition.ReplaceOverlay) {
-            (inFromContent() && (inToContent() || inCurrentScene())) ||
-                (inToContent() && inCurrentScene())
-        } else {
-            inFromContent() && inToContent()
-        }
-    }
-
-    return drawInContainer(
-        content.containerState,
-        enabled = {
-            val stateByContent = layoutImpl.elements.getValue(key).stateByContent
-            val state = elementState(transitionStates, key, isInContent = { it in stateByContent })
-
-            state is TransitionState.Transition &&
-                state.transformationSpec
-                    .transformations(key, content.key)
-                    ?.shared
-                    ?.elevateInContent == content.key &&
-                isSharedElement(stateByContent, state) &&
-                isSharedElementEnabled(key, state) &&
-                shouldPlaceElement(
-                    layoutImpl,
-                    content.key,
-                    layoutImpl.elements.getValue(key),
-                    state,
-                ) &&
-                // Always draw in the original content when overscrolling.
-                state.progress > 0f &&
-                state.progress < 1f
-        },
-    )
 }
 
 /**
