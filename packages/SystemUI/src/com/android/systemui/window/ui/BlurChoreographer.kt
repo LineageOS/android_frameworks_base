@@ -105,6 +105,12 @@ class DefaultBlurChoreographer(
     override fun applyBlur(blurEffect: BlurEffect) {
         Assert.isMainThread()
         val newBlurRadius = blurEffect.radius.toInt()
+        if (
+            SceneContainerFlag.isEnabled && rootView.viewRootImpl == null ||
+                !rootView.viewRootImpl.surfaceControl.isValid
+        ) {
+            return
+        }
         // Expectation is that we schedule only one frame callback per frame
         if (wasUpdateScheduledForThisFrame) {
             // Update this value so that the frame callback picks up this value when it runs
