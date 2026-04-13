@@ -1664,7 +1664,6 @@ public final class FileUtils {
             return sMediaProviderAppId;
         }
 
-        PackageManager pm = context.getPackageManager();
         ProviderInfo provider = context.getPackageManager().resolveContentProvider(
                 MediaStore.AUTHORITY, PackageManager.MATCH_DIRECT_BOOT_AWARE
                 | PackageManager.MATCH_DIRECT_BOOT_UNAWARE
