@@ -38,7 +38,7 @@ public interface NotificationRulesScreen {
         editViewModelFactory: NotificationRuleEditViewModel.Factory,
         freeformTextViewModelFactory: NotificationRuleFreeformTextCreationViewModel.Factory,
         dismissRulesScreen: () -> Unit,
-        startingBackStack: List<RulesScreenViewState> = listOf(RulesScreenViewState.CurrentRules),
+        startingBackStack: List<RulesScreenViewState>,
         modifier: Modifier,
     )
 }

@@ -17,6 +17,30 @@
 package com.android.systemui.notifications.intelligence.rules.shared.model
 
 import android.annotation.IntRange
+import java.time.DayOfWeek
+
+/**
+ * Represents a time entry for a notification rule. Equivalent to
+ * [android.app.NotificationRule.Condition.CONDITION_TYPE_TIME].
+ */
+sealed interface TimeModel {
+    /**
+     * Represents a recurring time period.
+     *
+     * @param days must be non-empty.
+     * @param startTime must be smaller than [endTime].
+     */
+    data class Recurring(
+        val days: List<DayOfWeek>,
+        val startTime: TimeOfDay,
+        val endTime: TimeOfDay,
+    ) : TimeModel {
+        init {
+            check(days.isNotEmpty()) { "TimeModel.Recurring must apply to at least 1 day" }
+            check(startTime.isBefore(endTime)) { "startTime must be earlier than endTime" }
+        }
+    }
+}
 
 /** Represents a time during the day, from 00:00 to 23:59. */
 data class TimeOfDay(

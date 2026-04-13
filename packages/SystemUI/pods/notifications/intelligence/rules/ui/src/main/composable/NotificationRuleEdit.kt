@@ -286,6 +286,14 @@ private fun buildAddFieldOptions(
                 )
             )
         }
+        // TODO: b/478225883 - Only include `Time` in the add list if there are no times in the
+        //  current rule definition.
+        add(
+            RulesScreenViewState.EditField.Time(
+                // TODO: b/478225883 - Save times to rule definition.
+                onTimesSaved = {}
+            )
+        )
     }
 }
 

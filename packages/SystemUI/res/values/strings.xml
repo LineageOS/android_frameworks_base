@@ -2729,6 +2729,8 @@
     <string name="notification_rules_field_app" translatable="false">App</string>
     <!-- Title for a page where users can add or remove keywords that will trigger a notification rule. [CHAR LIMIT=30]-->
     <string name="notification_rules_field_keyword" translatable="false">Keyword</string>
+    <!-- Title for a page where users can add or remove time periods for when a notification rules is active. [CHAR LIMIT=30] -->
+    <string name="notification_rules_field_time" translatable="false">Time</string>
     <!-- Title for a page where users choose the action for a notification rule. [CHAR LIMIT=50]-->
     <string name="notification_rules_choose_action_title" translatable="false">Choose Action</string>
     <!-- Header for actions that have more alerting behavior (e.g. sound & vibration) than a typical notification. [CHAR LIMIT=50]-->
@@ -2776,6 +2778,18 @@
 
     <!-- Title for a dialog that lets the user change a time. [CHAR LIMIT=NONE]-->
     <string name="notification_rules_set_time" translatable="false">Set time</string>
+    <!-- Text for a button that will add the currently-displayed time period to a notification rule. [CHAR LIMIT=30]-->
+    <string name="notification_rules_add_time" translatable="false">Add time</string>
+    <!-- Text for a button that will reset the currently-displayed time period to default values. [CHAR LIMIT=30]-->
+    <string name="notification_rules_reset" translatable="false">Reset</string>
+    <!-- Label for a start time for a notification rule. [CHAR LIMIT=50]-->
+    <string name="notification_rules_start_time" translatable="false">Start time:</string>
+    <!-- Label for an end time for a notification rule. [CHAR LIMIT=50]-->
+    <string name="notification_rules_end_time" translatable="false">End time:</string>
+    <!-- Text indicating a range of time. "12:00pm - 2:00pm". [CHAR LIMIT=10]-->
+    <string name="notification_rules_time_range" translatable="false"><xliff:g id="startTime">%1$s</xliff:g> - <xliff:g id="endTime">%2$s</xliff:g></string>
+    <!-- Error message explaining that the time period could not be saved to the notification rule. [CHAR LIMIT=NONE]-->
+    <string name="notification_rules_time_save_error" translatable="false">The time period could not be saved</string>
 
     <!-- Subtitle explaining that a particular person is a contact. -->
     <string name="notification_rules_contact" translatable="false">Contact</string>

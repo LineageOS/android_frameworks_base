@@ -20,12 +20,61 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.google.common.truth.Truth.assertThat
+import java.time.DayOfWeek
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class TimeModelTest : SysuiTestCase() {
+    @Test
+    fun recurring_valid() {
+        val recurring =
+            TimeModel.Recurring(
+                days = listOf(DayOfWeek.MONDAY),
+                startTime = TimeOfDay(9, 0),
+                endTime = TimeOfDay(17, 0),
+            )
+
+        assertThat(recurring.days).containsExactly(DayOfWeek.MONDAY)
+        assertThat(recurring.startTime).isEqualTo(TimeOfDay(9, 0))
+        assertThat(recurring.endTime).isEqualTo(TimeOfDay(17, 0))
+    }
+
+    @Test
+    fun recurring_emptyDays_throws() {
+        assertThrows(IllegalStateException::class.java) {
+            TimeModel.Recurring(
+                days = emptyList(),
+                startTime = TimeOfDay(9, 0),
+                endTime = TimeOfDay(17, 0),
+            )
+        }
+    }
+
+    @Test
+    fun recurring_startTimeEqualsEndTime_throws() {
+        assertThrows(IllegalStateException::class.java) {
+            TimeModel.Recurring(
+                days = listOf(DayOfWeek.MONDAY),
+                startTime = TimeOfDay(9, 0),
+                endTime = TimeOfDay(9, 0),
+            )
+        }
+    }
+
+    @Test
+    fun recurring_startTimeAfterEndTime_throws() {
+        assertThrows(IllegalStateException::class.java) {
+            TimeModel.Recurring(
+                days = listOf(DayOfWeek.MONDAY),
+                startTime = TimeOfDay(17, 0),
+                endTime = TimeOfDay(9, 0),
+            )
+        }
+    }
+
     @Test
     fun isBefore_hourIsEarlier_returnsTrue() {
         assertThat(TimeOfDay(9, 0).isBefore(TimeOfDay(17, 0))).isTrue()

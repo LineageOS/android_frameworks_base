@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
+import com.android.systemui.notifications.intelligence.rules.ui.composable.time.TimeChoiceScreen
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleEditViewModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleFreeformTextCreationViewModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesScreenViewModel
@@ -129,6 +130,13 @@ class NotificationRulesScreenImpl @Inject constructor() : NotificationRulesScree
                 }
                 is RulesScreenViewState.EditField.Keywords -> {
                     KeywordChoiceScreen(
+                        viewState,
+                        onDismissRequest = onDismissRequest,
+                        modifier = pageModifier,
+                    )
+                }
+                is RulesScreenViewState.EditField.Time -> {
+                    TimeChoiceScreen(
                         viewState,
                         onDismissRequest = onDismissRequest,
                         modifier = pageModifier,
