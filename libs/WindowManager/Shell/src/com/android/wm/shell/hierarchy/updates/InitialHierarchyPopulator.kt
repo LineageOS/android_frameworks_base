@@ -47,9 +47,7 @@ class InitialHierarchyPopulator(
     shellInit: ShellInit,
 ) {
     init {
-        if (Flags.enableShellModes()) {
-            shellInit.addInitCallback(this::onInit, this)
-        }
+        shellInit.addInitCallback(this::onInit, this)
     }
 
     @VisibleForTesting

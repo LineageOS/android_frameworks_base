@@ -63,6 +63,7 @@ import com.android.wm.shell.sysui.UserChangeListener
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.ITransitionPlanner
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.transition.Transitions.TransitionObserver
 
 /**
  * Helper class to update the container hierarchy from transitions or task organizer (for root tasks
@@ -92,9 +93,26 @@ class HierarchyUpdater(
     init {
         if (Flags.enableShellModes()) {
             shellInit.addInitCallback(this::onInit, this)
+        } else {
+            shellInit.addInitCallback(this::onInitNoModes, this)
         }
     }
 
+    /**
+     * Called when we are updating the hierarchy pre-modes and mixpatcher. In this state we only
+     * update the basic hierarchy structure and task infos.
+     */
+    private fun onInitNoModes() {
+        transitions.registerObserver(ContainerHierarchyNoModesTransitionObserver())
+        shellTaskOrganizer.setContainerHierarchyCreateRootTaskListener(
+            ContainerHierarchyRootTaskHook()
+        )
+        shellTaskOrganizer.addTaskInfoChangedListener(ContainerHierarchyTaskInfoListener())
+    }
+
+    /**
+     * Called when we are updating the hierarchy w/ modes and mixpatcher.
+     */
     private fun onInit() {
         if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
             Log.e("ShellModes", "Expected mixpatcher base flag to be enabled")
@@ -121,6 +139,11 @@ class HierarchyUpdater(
         snapshot: HierarchySnapshot,
         animationPlan: AnimationPlan? = null,
     ) {
+        if (!Flags.enableShellModes()) {
+            ProtoLog.v(WM_SHELL_MODES, "Skipping notifying modes: %s", updateContext.reason)
+            return
+        }
+
         ProtoLog.v(WM_SHELL_MODES, "Hierarchy updated requested: %s", updateContext.reason)
         updaterTestHook?.onHierarchyUpdated()
 
@@ -309,6 +332,19 @@ class HierarchyUpdater(
         }
     }
 
+    private fun updateHierarchyFromTransition(info: TransitionInfo) {
+        // Update the root first
+        hierarchy.root.rootProps().updateFromTransition(info)
+
+        // Update the rest of the hierarchy
+        // We iterate the changes in reverse order to handle parent containers first (especially
+        // when new containers are being added)
+        val reversedChanges = info.changes.reversed()
+        for (change in reversedChanges) {
+            updateHierarchyFromChange(change)
+        }
+    }
+
     fun handleTransition(
         transition: IBinder,
         plan: AnimationPlan,
@@ -323,16 +359,8 @@ class HierarchyUpdater(
 
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
 
-        // Update the root first
-        hierarchy.root.rootProps().updateFromTransition(info)
-
-        // Update the rest of the hierarchy
-        // We iterate the changes in reverse order to handle parent containers first (especially
-        // when new containers are being added)
-        val reversedChanges = info.changes.reversed()
-        for (change in reversedChanges) {
-            updateHierarchyFromChange(change)
-        }
+        // Update the hierarchy
+        updateHierarchyFromTransition(info)
 
         // Notify all the modes
         notifyModes(
@@ -588,6 +616,21 @@ class HierarchyUpdater(
 
         override fun getDebugName(): String {
             return "ContainerHierarchy"
+        }
+    }
+
+    /** Hooks into non-mixpatcher transitions to update the hierarchy when modes are disabled. */
+    private inner class ContainerHierarchyNoModesTransitionObserver : TransitionObserver {
+        override fun onTransitionReady(
+            transition: IBinder,
+            info: TransitionInfo,
+            startTransaction: SurfaceControl.Transaction,
+            finishTransaction: SurfaceControl.Transaction
+        ) {
+            updateHierarchyFromTransition(info)
+
+            // Dump the full hierarchy
+            HierarchyDebugUtils.dumpHierarchy(hierarchy, EMPTY_SNAPSHOT)
         }
     }
 
