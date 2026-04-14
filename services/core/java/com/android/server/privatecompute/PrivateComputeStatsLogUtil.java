@@ -16,6 +16,8 @@
 
 package com.android.server.privatecompute;
 
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BACKUP_AGENT_STARTED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BACKUP_AGENT_STARTED__BACKUP_AGENT_PROCESS_TYPE__TYPE_PCC_PROCESS;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PROXY_TRANSACTION_REPORTED;
@@ -26,7 +28,7 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_INPUT_SAN
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_PERMISSION_CHECK_RESULT;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_UID_ASSIGNMENT_REPORTED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_AUDIT_LOG;
-
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.NON_PCC_APP_ASSOCIATION_LATENCY_WITH_POLICY_REPORTED;
 
 import com.android.os.privatecompute.PrivateComputeAtomsLog;
 
@@ -118,5 +120,71 @@ public class PrivateComputeStatsLogUtil {
                 PCC_BACKUP_AGENT_STARTED,
                 PCC_BACKUP_AGENT_STARTED__BACKUP_AGENT_PROCESS_TYPE__TYPE_PCC_PROCESS
         );
+    }
+
+    /** Logs the latency for performing a non-pcc app association decision when either the caller
+     *  or target declares a policy. */
+    public static void logNonPccAppAssociationLatencyWithPolicy(long elapsedTimeNanos) {
+        PrivateComputeAtomsLog.write(
+                NON_PCC_APP_ASSOCIATION_LATENCY_WITH_POLICY_REPORTED,
+                elapsedTimeNanos
+        );
+    }
+
+    /** Logs the type of allow decision for a PCC association. */
+    public static void logPccAssociationAllowType(int allowType) {
+        PrivateComputeAtomsLog.write(
+                PCC_ASSOCIATION_ALLOW_TYPE_REPORTED,
+                allowType
+        );
+    }
+
+    /** Logs the decision for a PCC association. */
+    public static void logPccAssociationDecision(int outcome, int systemDecisionAssociationType,
+            int manifestDecisionAssociationType, long elapsedTimeNanos,
+            boolean appManifestAssociationChecked) {
+        PrivateComputeAtomsLog.write(
+                PCC_ASSOCIATION_DECISION_REPORTED,
+                outcome,
+                systemDecisionAssociationType,
+                manifestDecisionAssociationType,
+                appManifestAssociationChecked,
+                elapsedTimeNanos
+        );
+    }
+
+    /**
+     * Encodes the association decision reason and whether the association was allowed or not,
+     * into a single integer value.
+     *
+     * <p>We use a bitwise complement (~) on the association decision reason (which is an int) to
+     * encode a false value for associationAllowed. Otherwise, we return the value as it is.
+     *
+     * <p>Allocating objects for grouping these 2 values (e.g., {@link android.util.Pair}) on a hot
+     * path will increase GC pressure. Hence, a simple optimization of int encoding was chosen.
+     */
+    public static int encodeAssociationDecisionReason(int associationDecisionReason,
+            boolean associationAllowed) {
+        return associationAllowed ? associationDecisionReason : ~associationDecisionReason;
+    }
+
+    /**
+     * Returns true if the encoded association decision reason indicates that the association is
+     * allowed.
+     *
+     * <p>See {@link #encodeAssociationDecisionReason} for the reasoning behind this encoding.
+     */
+    public static boolean isAssociationAllowed(int encodedAssociationDecisionReason) {
+        return encodedAssociationDecisionReason >= 0;
+    }
+
+    /**
+     * Decodes the association decision reason from the encoded value.
+     *
+     * <p>See {@link #encodeAssociationDecisionReason} for the reasoning behind this encoding.
+     */
+    public static int getAssociationDecisionReason(int encodedAssociationDecisionReason) {
+        return encodedAssociationDecisionReason >= 0
+                ? encodedAssociationDecisionReason : ~encodedAssociationDecisionReason;
     }
 }

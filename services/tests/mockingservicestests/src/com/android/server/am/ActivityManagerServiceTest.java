@@ -47,6 +47,22 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_PER_ALLOW_COMPONENT_ACCESS;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__PERMITTED_PER_ALLOW_COMPONENT_ACCESS;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SELF_ASSOCIATION;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_FROM_SYSTEM_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_WITH_SYSTEM_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_BY_ALLOW_ASSOCIATION;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PACKAGE_ALLOW_ASSOCIATION_ABSENT;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PERMITTED_BY_ALLOW_ASSOCIATION;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED;
 import static com.android.server.am.ActivityManagerInternalTest.CustomThread;
 import static com.android.server.am.ActivityManagerService.Injector;
 import static com.android.server.am.ProcessList.NETWORK_STATE_BLOCK;
@@ -228,10 +244,12 @@ public class ActivityManagerServiceTest {
 
     // Example UIDs for different process types
     private static final int PCC_UID_1 = Process.FIRST_PCC_UID;
+    private static final int PCC_UID_2 = Process.FIRST_PCC_UID + 1;
     private static final int REGULAR_UID = 10200;
     private static final int REGULAR_UID_2 = 10201;
 
     private static final String PCC_PACKAGE_1 = "com.pcc.package1";
+    private static final String PCC_PACKAGE_2 = "com.pcc.package2";
     private static final String REGULAR_PACKAGE = "com.regular.package";
     private static final String REGULAR_PACKAGE_2 = "com.regular.package2";
 
@@ -459,16 +477,157 @@ public class ActivityManagerServiceTest {
     @Test
     @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToRegular_isDelegatedToPccSandboxManager() {
-        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
-                eq(PCC_UID_1), eq(PCC_PACKAGE_1), eq(REGULAR_UID), eq(REGULAR_PACKAGE),
-                anyInt(), nullable(Bundle.class)))
-                .thenReturn(false);
+        int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                false);
+        doReturn(encodedReason)
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                eq(PCC_UID_1), eq(PCC_PACKAGE_1), eq(REGULAR_UID), eq(REGULAR_PACKAGE), anyInt(),
+                nullable(Bundle.class));
 
         boolean allowed = mAms.validateAssociationAllowedLocked(
                 PCC_PACKAGE_1, PCC_UID_1, REGULAR_PACKAGE, REGULAR_UID,
                 ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /*debugTag=*/ null);
 
         assertFalse("Association between a PCC UID and a regular UID should be denied", allowed);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PACKAGE_ALLOW_ASSOCIATION_ABSENT),
+                anyInt(),
+                anyLong(),
+                anyBoolean()
+        ));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowed_pccToPcc_logsIntraSandbox() {
+        int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX,
+                true);
+        doReturn(encodedReason)
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                        eq(PCC_UID_1), eq(PCC_PACKAGE_1), eq(PCC_UID_2), eq(PCC_PACKAGE_2),
+                        anyInt(),
+                        nullable(Bundle.class));
+
+        boolean allowed = mAms.validateAssociationAllowedLocked(
+                PCC_PACKAGE_1, PCC_UID_1, PCC_PACKAGE_2, PCC_UID_2,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /*debugTag=*/ null);
+
+        assertTrue("Association should be allowed", allowed);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX),
+                anyInt(),
+                anyLong(),
+                anyBoolean()
+        ));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowed_provider_logsTrustedProvider() {
+        doReturn(
+                PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER,
+                        true))
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                        eq(REGULAR_UID), eq(REGULAR_PACKAGE), eq(PCC_UID_1), eq(PCC_PACKAGE_1),
+                        anyInt(),
+                        nullable(Bundle.class));
+
+        boolean allowed = mAms.validateAssociationAllowedLocked(
+                REGULAR_PACKAGE, REGULAR_UID, PCC_PACKAGE_1, PCC_UID_1,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, /*debugTag=*/ null);
+
+        assertTrue("Association should be allowed", allowed);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER),
+                anyInt(),
+                anyLong(),
+                anyBoolean()
+        ));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowed_service_logsSafeBundle() {
+        doReturn(
+                PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                        true))
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                        eq(REGULAR_UID), eq(REGULAR_PACKAGE), eq(PCC_UID_1), eq(PCC_PACKAGE_1),
+                        anyInt(),
+                        nullable(Bundle.class));
+
+        boolean allowed = mAms.validateAssociationAllowedLocked(
+                REGULAR_PACKAGE, REGULAR_UID, PCC_PACKAGE_1, PCC_UID_1,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /*debugTag=*/ null);
+
+        assertTrue("Association should be allowed", allowed);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE),
+                anyInt(),
+                anyLong(),
+                anyBoolean()
+        ));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowed_pccToTrusted_logsPccToTrustedComponent() {
+        doReturn(
+                PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                        PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                        true))
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                        eq(PCC_UID_1), eq(PCC_PACKAGE_1), eq(REGULAR_UID), eq(REGULAR_PACKAGE),
+                        anyInt(),
+                        nullable(Bundle.class));
+
+        boolean allowed = mAms.validateAssociationAllowedLocked(
+                PCC_PACKAGE_1, PCC_UID_1, REGULAR_PACKAGE, REGULAR_UID,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /*debugTag=*/ null);
+
+        assertTrue("Association should be allowed", allowed);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT),
+                anyInt(),
+                anyLong(),
+                anyBoolean()
+        ));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT,
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
+    })
+    public void testValidateAssociationAllowed_pcc_samePackageDifferentUid_logsSelfAssociation() {
+        int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX,
+                true);
+        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(eq(PCC_UID_1),
+                eq(PCC_PACKAGE_1), eq(PCC_UID_2), eq(PCC_PACKAGE_1), anyInt(),
+                nullable(Bundle.class))).thenReturn(mockDecision);
+
+        boolean allowed = mAms.validateAssociationAllowedLocked(
+                PCC_PACKAGE_1, PCC_UID_1, PCC_PACKAGE_1, PCC_UID_2,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /*debugTag=*/ null);
+
+        assertTrue("Association should be allowed", allowed);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED),
+                anyInt(),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SELF_ASSOCIATION),
+                anyLong(),
+                anyBoolean()
+        ));
     }
 
     // ActivityManagerService allows associations if there are no associations defined.
@@ -618,17 +777,19 @@ public class ActivityManagerServiceTest {
             ArrayMap<String, ArraySet<String>> allowedAssociations = new ArrayMap<>();
             when(mockSystemConfig.getAllowedAssociations()).thenReturn(allowedAssociations);
 
-            boolean allowed =
-                    mAms.validateAssociationAllowedPerSystemLocked(
-                            REGULAR_PACKAGE,
-                            REGULAR_UID,
-                            REGULAR_PACKAGE_2,
-                            REGULAR_UID_2,
-                            ActivityManagerService.ASSOCIATION_TYPE_SERVICE,
-                            null);
+            int decision = mAms.validateAssociationAllowedPerSystemLocked(
+                    REGULAR_PACKAGE,
+                    REGULAR_UID,
+                    REGULAR_PACKAGE_2,
+                    REGULAR_UID_2,
+                    ActivityManagerService.ASSOCIATION_TYPE_SERVICE,
+                    null);
 
             assertTrue("Association should be allowed for non-PCC packages with no sysconfig rules",
-                    allowed);
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         } finally {
             mockitoSession.finishMocking();
         }
@@ -642,11 +803,15 @@ public class ActivityManagerServiceTest {
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void
             testValidateAssociationAllowedPerSystemLocked_PccManagerDeniedNoAssociations() {
-        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
+        int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                false);
+        doReturn(encodedReason)
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
                 anyInt(), anyString(), anyInt(), anyString(), anyInt(),
-                nullable(Bundle.class))).thenReturn(false);
+                nullable(Bundle.class));
 
-        boolean allowed =
+        int decision =
                 mAms.validateAssociationAllowedPerSystemLocked(
                         PCC_PACKAGE_1,
                         PCC_UID_1,
@@ -656,7 +821,10 @@ public class ActivityManagerServiceTest {
                         null);
 
         assertFalse("Association should be denied with no explicit sysconfig associations",
-                allowed);
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PACKAGE_ALLOW_ASSOCIATION_ABSENT,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     @Test
@@ -669,10 +837,13 @@ public class ActivityManagerServiceTest {
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         try {
+            int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                    false);
             when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
                     anyInt(), anyString(), anyInt(), anyString(), anyInt(),
                     nullable(Bundle.class)))
-                    .thenReturn(false);
+                    .thenReturn(encodedReason);
 
             SystemConfig mockSystemConfig = mock(SystemConfig.class);
             ExtendedMockito.doReturn(mockSystemConfig).when(SystemConfig::getInstance);
@@ -691,18 +862,20 @@ public class ActivityManagerServiceTest {
             when(mPackageManager.getApplicationInfo(eq(REGULAR_PACKAGE), anyLong(), anyInt()))
                     .thenReturn(regularAppInfo);
 
-            boolean allowed =
-                    mAms.validateAssociationAllowedPerSystemLocked(
-                            PCC_PACKAGE_1,
-                            PCC_UID_1,
-                            REGULAR_PACKAGE,
-                            REGULAR_UID,
-                            ActivityManagerService.ASSOCIATION_TYPE_SERVICE,
-                            null);
+            int decision = mAms.validateAssociationAllowedPerSystemLocked(
+                    PCC_PACKAGE_1,
+                    PCC_UID_1,
+                    REGULAR_PACKAGE,
+                    REGULAR_UID,
+                    ActivityManagerService.ASSOCIATION_TYPE_SERVICE,
+                    null);
 
             assertTrue(
                     "Association should be allowed by sysconfig if PccSandboxManager denies",
-                    allowed);
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PERMITTED_BY_ALLOW_ASSOCIATION,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         } finally {
             mockitoSession.finishMocking();
         }
@@ -718,10 +891,13 @@ public class ActivityManagerServiceTest {
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         try {
-            when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
+            doReturn(
+                    PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                            PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                            false))
+                .when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
                     anyInt(), anyString(), anyInt(), anyString(), anyInt(),
-                    nullable(Bundle.class)))
-                    .thenReturn(false);
+                    nullable(Bundle.class));
 
             SystemConfig mockSystemConfig = mock(SystemConfig.class);
             ExtendedMockito.doReturn(mockSystemConfig).when(SystemConfig::getInstance);
@@ -741,19 +917,83 @@ public class ActivityManagerServiceTest {
             when(mPackageManager.getApplicationInfo(eq(REGULAR_PACKAGE), anyLong(), anyInt()))
                     .thenReturn(regularAppInfo);
 
-            boolean allowed =
-                    mAms.validateAssociationAllowedPerSystemLocked(
-                            PCC_PACKAGE_1,
-                            PCC_UID_1,
-                            REGULAR_PACKAGE,
-                            REGULAR_UID,
-                            ActivityManagerService.ASSOCIATION_TYPE_SERVICE,
-                            null);
+            int decision = mAms.validateAssociationAllowedPerSystemLocked(
+                    PCC_PACKAGE_1,
+                    PCC_UID_1,
+                    REGULAR_PACKAGE,
+                    REGULAR_UID,
+                    ActivityManagerService.ASSOCIATION_TYPE_SERVICE,
+                    null);
 
-            assertFalse("Association should be denied by sysconfig", allowed);
+            assertFalse("Association should be denied by sysconfig",
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+            assertEquals(
+                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_BY_ALLOW_ASSOCIATION,
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
         } finally {
             mockitoSession.finishMocking();
         }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowedPerSystemLocked_pcc_sameUid_allowed() {
+        int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                false);
+        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(anyInt(), anyString(),
+                anyInt(), anyString(), anyInt(), any())).thenReturn(mockDecision);
+
+        int decision = mAms.validateAssociationAllowedPerSystemLocked(
+                PCC_PACKAGE_1, PCC_UID_1, PCC_PACKAGE_1, PCC_UID_1,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, null);
+
+        assertTrue("Same UID association should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowedPerSystemLocked_pcc_fromSystemUid_allowed() {
+        int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                false);
+        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
+                anyInt(), anyString(), anyInt(), anyString(), anyInt(), any())).thenReturn(
+                mockDecision);
+
+        int decision = mAms.validateAssociationAllowedPerSystemLocked(
+                SYSTEM_PKG, Process.SYSTEM_UID, PCC_PACKAGE_1, PCC_UID_1,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, null);
+
+        assertTrue("Association from system UID should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_FROM_SYSTEM_UID,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void testValidateAssociationAllowedPerSystemLocked_pcc_withSystemUid_allowed() {
+        int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                false);
+        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
+                anyInt(), anyString(), anyInt(), anyString(), anyInt(), any())).thenReturn(
+                mockDecision);
+
+        int decision = mAms.validateAssociationAllowedPerSystemLocked(
+                PCC_PACKAGE_1, PCC_UID_1, SYSTEM_PKG, Process.SYSTEM_UID,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, null);
+
+        assertTrue("Association with system UID should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__ASSOCIATION_WITH_SYSTEM_UID,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
     }
 
     // ------------------------------------------------------------------------
@@ -768,9 +1008,11 @@ public class ActivityManagerServiceTest {
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, List.of());
         setupPackageSigning(TEST_TARGET_PKG, CERT_B);
 
-        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
-                anyInt(), anyString(), anyInt(), anyString(), anyInt(), nullable(Bundle.class)))
-                .thenReturn(true);
+        int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                true);
+        doReturn(encodedReason).when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                anyInt(), anyString(), anyInt(), anyString(), anyInt(), nullable(Bundle.class));
 
         boolean result = mAms.validateAssociationAllowedLocked(
                 PCC_PACKAGE_1, PCC_UID_1, TEST_TARGET_PKG, TEST_TARGET_UID,
@@ -798,9 +1040,11 @@ public class ActivityManagerServiceTest {
         setupPackageSigning(TEST_TARGET_PKG, CERT_B);
         setupPackageSigning(PCC_PACKAGE_1, CERT_A);
 
-        when(mMockPccSandboxManagerInternal.validateAssociationAllowed(
-                anyInt(), anyString(), anyInt(), anyString(), anyInt(), nullable(Bundle.class)))
-                .thenReturn(true);
+        int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                true);
+        doReturn(encodedReason).when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                anyInt(), anyString(), anyInt(), anyString(), anyInt(), nullable(Bundle.class));
 
         boolean result = mAms.validateAssociationAllowedLocked(
                 PCC_PACKAGE_1, PCC_UID_1, TEST_TARGET_PKG, TEST_TARGET_UID,
@@ -808,6 +1052,40 @@ public class ActivityManagerServiceTest {
 
         assertTrue("PCC UID accessing an Untrusted App should be allowed"
                         + " if the manifest explicitly permits it", result);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED), anyInt(),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__PERMITTED_PER_ALLOW_COMPONENT_ACCESS),
+                anyLong(), anyBoolean()));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT,
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
+    })
+    public void testValidateAssociation_componentAccess_pccUidNoTag_logsNotPermittedPerAllowComponentAccess() {
+        setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, List.of());
+        setupPackageSigning(TEST_TARGET_PKG, CERT_B);
+
+        int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                true);
+        doReturn(encodedReason).when(mMockPccSandboxManagerInternal).validateAssociationAllowed(
+                anyInt(), anyString(), anyInt(), anyString(), anyInt(), nullable(Bundle.class));
+
+        boolean result = mAms.validateAssociationAllowedLocked(
+                PCC_PACKAGE_1, PCC_UID_1, TEST_TARGET_PKG, TEST_TARGET_UID,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /* debugTag= */ null);
+
+        assertFalse("PCC UID accessing an Untrusted App must respect "
+                + "component access restrictions (Deny)", result);
+        ExtendedMockito.verify(() -> PrivateComputeStatsLogUtil.logPccAssociationDecision(
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED),
+                anyInt(),
+                eq(PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_PER_ALLOW_COMPONENT_ACCESS),
+                anyLong(),
+                anyBoolean()
+        ));
     }
 
     @Test
