@@ -33,7 +33,11 @@ import com.android.systemui.res.R
 
 /** Renders a fullscreen page to select 1 or more apps matching a search string. */
 @Composable
-fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissRequest: () -> Unit) {
+fun AppChoiceScreen(
+    viewState: RulesScreenViewState.EditField.Apps,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val viewModel = viewState.viewModel
 
@@ -69,6 +73,7 @@ fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissReq
         }
 
     EditScreenWithSearch(
+        selectedUserId = viewModel.selectedUserId,
         title = stringResource(R.string.notification_rules_field_app),
         initialSelection = initialSelection,
         onSelectionSaved = { viewState.onAppsSaved(it) },
@@ -80,6 +85,7 @@ fun AppChoiceScreen(viewState: RulesScreenViewState.EditField.Apps, onDismissReq
         icon = { AppIcon(it, viewModel::loadAppIcon) },
         itemTitle = { it.label },
         itemSubtitle = null,
+        modifier = modifier,
     )
 }
 

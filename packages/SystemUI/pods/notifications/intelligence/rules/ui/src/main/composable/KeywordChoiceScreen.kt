@@ -28,12 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RulesScreenViewState
 import com.android.systemui.res.R
+import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 
 /** Renders a fullscreen page to select keywords for a notification rule. */
 @Composable
 fun KeywordChoiceScreen(
     viewState: RulesScreenViewState.EditField.Keywords,
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val viewModel = viewState.viewModel
     val initialSelection: List<String> = viewModel.rule.filter.keywords?.keywords ?: emptyList()
@@ -48,29 +50,34 @@ fun KeywordChoiceScreen(
         icon = null,
         itemTitle = { it },
         itemSubtitle = null,
-        inputSlot = { selectionHandler -> KeywordInputField(selectionHandler) },
+        inputSlot = { selectionHandler ->
+            KeywordInputField(viewModel.selectedUserId, selectionHandler)
+        },
+        modifier = modifier,
         additionalContentSlot = null,
     )
 }
 
 /** Renders an input field for users to type and save new keywords. */
 @Composable
-private fun KeywordInputField(selectionHandler: SelectionHandler<String>) {
+private fun KeywordInputField(selectedUserId: Int, selectionHandler: SelectionHandler<String>) {
     val textFieldState = rememberTextFieldState()
-    TextField(
-        state = textFieldState,
-        modifier = Modifier.fillMaxWidth(),
-        trailingIcon = {
-            AddKeywordButton(
-                onClick = {
-                    selectionHandler.onSelectionToggled(
-                        item = textFieldState.text.toString().lowercase(),
-                        isSelected = true,
-                    )
-                }
-            )
-        },
-    )
+    SelectedUserAwareInputConnection(selectedUserId) {
+        TextField(
+            state = textFieldState,
+            modifier = Modifier.fillMaxWidth(),
+            trailingIcon = {
+                AddKeywordButton(
+                    onClick = {
+                        selectionHandler.onSelectionToggled(
+                            item = textFieldState.text.toString().lowercase(),
+                            isSelected = true,
+                        )
+                    }
+                )
+            },
+        )
+    }
 }
 
 @Composable

@@ -17,11 +17,14 @@
 package com.android.systemui.notifications.intelligence.rules.ui.composable
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleEditViewModel
@@ -62,6 +65,9 @@ class NotificationRulesScreenImpl @Inject constructor() : NotificationRulesScree
         val onDismissRequest: () -> Unit = { backStack.removeLast() }
 
         Box(modifier = modifier) {
+            val pageModifier =
+                Modifier.fillMaxSize()
+                    .padding(horizontal = NotificationRules.Dimensions.PageHorizontalPadding)
             when (val viewState = screenViewModel.currentScreen) {
                 is RulesScreenViewState.CurrentRules -> {
                     CurrentRulesScreen(
@@ -75,6 +81,7 @@ class NotificationRulesScreenImpl @Inject constructor() : NotificationRulesScree
                                 )
                             )
                         },
+                        modifier = pageModifier,
                     )
                 }
 
@@ -83,7 +90,7 @@ class NotificationRulesScreenImpl @Inject constructor() : NotificationRulesScree
                         viewModel = viewState.viewModel,
                         onDismissRequest = onDismissRequest,
                         onEnterEditField = onEnterEditField,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = pageModifier,
                     )
                 }
 
@@ -93,19 +100,39 @@ class NotificationRulesScreenImpl @Inject constructor() : NotificationRulesScree
                         onDismissRuleEditScreen = onDismissRequest,
                         onEnterEditField = onEnterEditField,
                         onExitEditField = onDismissRequest,
+                        // This Composable manages its page padding internally, so don't apply
+                        // `PageHorizontalPadding` here.
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
                 is RulesScreenViewState.EditField.Action -> {
-                    ActionChoiceScreen(viewState, onDismissRequest = onDismissRequest)
+                    ActionChoiceScreen(
+                        viewState,
+                        onDismissRequest = onDismissRequest,
+                        modifier = pageModifier,
+                    )
                 }
                 is RulesScreenViewState.EditField.People -> {
-                    PeopleChoiceScreen(viewState, onDismissRequest = onDismissRequest)
+                    PeopleChoiceScreen(
+                        viewState,
+                        onDismissRequest = onDismissRequest,
+                        modifier = pageModifier,
+                    )
                 }
                 is RulesScreenViewState.EditField.Apps -> {
-                    AppChoiceScreen(viewState, onDismissRequest = onDismissRequest)
+                    AppChoiceScreen(
+                        viewState,
+                        onDismissRequest = onDismissRequest,
+                        modifier = pageModifier,
+                    )
                 }
                 is RulesScreenViewState.EditField.Keywords -> {
-                    KeywordChoiceScreen(viewState, onDismissRequest = onDismissRequest)
+                    KeywordChoiceScreen(
+                        viewState,
+                        onDismissRequest = onDismissRequest,
+                        modifier = pageModifier,
+                    )
                 }
             }
         }

@@ -45,6 +45,7 @@ import com.android.systemui.res.R
 fun PeopleChoiceScreen(
     viewState: RulesScreenViewState.EditField.People,
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val viewModel = viewState.viewModel
 
@@ -56,10 +57,12 @@ fun PeopleChoiceScreen(
         }
 
     EditScreenWithSearch(
+        selectedUserId = viewModel.selectedUserId,
         title = stringResource(R.string.notification_rules_field_people),
         initialSelection = initialSelection,
         onSelectionSaved = { viewState.onPeopleSaved(it) },
         onDismissRequest = onDismissRequest,
+        allSearchResults = null,
         fetchSearchResults = { query ->
             listOf(
                 SearchResultsPage(
@@ -85,6 +88,7 @@ fun PeopleChoiceScreen(
                 is PersonModel.ConversationPartner -> it.app?.label ?: ""
             }
         },
+        modifier = modifier,
     )
 }
 

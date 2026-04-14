@@ -16,6 +16,7 @@
 
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
+import android.annotation.UserIdInt
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ResponseModel
@@ -23,6 +24,9 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.RuleMo
 
 /** An interactor for a user's current notification rules and methods for updating those rules. */
 interface NotificationRulesInteractor {
+    /** The currently-selected user ID. */
+    @get:UserIdInt val selectedUserId: Int
+
     /** The list of custom rules created by the current user. */
     val customRules: List<RuleModel>
 

@@ -94,6 +94,7 @@ fun <T> EditScreen(
     itemTitle: (T) -> String,
     itemSubtitle: (@Composable (T) -> String)?,
     inputSlot: @Composable (selectionHandler: SelectionHandler<T>) -> Unit,
+    modifier: Modifier = Modifier,
     additionalContentSlot:
         @Composable
         ((currentSelection: List<T>, selectionHandler: SelectionHandler<T>) -> Unit)?,
@@ -116,7 +117,7 @@ fun <T> EditScreen(
             }
         }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Header(title = title, onDismissRequest = onDismissRequest)
 

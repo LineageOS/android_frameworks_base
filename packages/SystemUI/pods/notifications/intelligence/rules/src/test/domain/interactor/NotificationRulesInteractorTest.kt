@@ -46,6 +46,29 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.notificationRulesInteractor }
 
     @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun selectedUserId_updatesWithRepo() =
+        kosmos.runTest {
+            underTest.start()
+
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(
+                    UserInfo(12, "selected user", 0),
+                    SelectionStatus.SELECTION_COMPLETE,
+                )
+
+            assertThat(underTest.selectedUserId).isEqualTo(12)
+
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(
+                    UserInfo(13, "selected user 2", 0),
+                    SelectionStatus.SELECTION_COMPLETE,
+                )
+
+            assertThat(underTest.selectedUserId).isEqualTo(13)
+        }
+
+    @Test
     fun customRules_filtersOutSystemRules() =
         kosmos.runTest {
             val userRule =

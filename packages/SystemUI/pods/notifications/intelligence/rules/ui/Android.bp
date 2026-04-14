@@ -54,6 +54,7 @@ android_library {
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.intelligence.rules.ui_api",
         "com.android.systemui.notifications.intelligence.rules_api",
+        "com.android.systemui.user.useraware.ui_api",
         // go/keep-sorted end
     ],
 }

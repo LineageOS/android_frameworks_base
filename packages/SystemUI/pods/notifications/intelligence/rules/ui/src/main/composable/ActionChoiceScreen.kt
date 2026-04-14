@@ -41,11 +41,12 @@ import com.android.systemui.res.R
 fun ActionChoiceScreen(
     viewState: RulesScreenViewState.EditField.Action,
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier =
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
     ) {
         Header(
             stringResource(R.string.notification_rules_choose_action_title),

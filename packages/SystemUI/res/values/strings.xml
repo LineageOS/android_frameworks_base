@@ -2691,7 +2691,8 @@
     <!-- Title for an error box explaining that a notification rule could not be deleted. [CHAR LIMIT=NONE]-->
     <string name="notification_rules_deletion_error" translatable="false">The rule could not be deleted. Please try again.</string>
 
-
+    <!-- Header for a dialog letting a user add a new condition to a notification rule. [CHAR LIMIT=15]-->
+    <string name="notification_rules_add_ellipsis" translatable="false">Add\u2026</string>
     <!-- Title for a button that will let users move to the next step of creating a new notification rule. [CHAR LIMIT=NONE]-->
     <string name="notification_rules_next" translatable="false">Next</string>
     <!-- Label for a button that will let users save a new notification rule. [CHAR LIMIT=NONE]-->
@@ -2720,7 +2721,6 @@
     <string name="notification_rules_action_bundle_description" translatable="false">Notifications are collapsed &amp; grouped together.</string>
     <!-- Notifications with this action will not be shown to the user at all. [CHAR LIMIT=NONE]-->
     <string name="notification_rules_action_block_description" translatable="false">Notifications are blocked from interrupting and appearing in the shade.</string>
-
 
     <!-- Title for a page where users can add or remove people/contacts/group chats that will be affected by a notification rule. [CHAR LIMIT=30]-->
     <string name="notification_rules_field_people" translatable="false">People</string>
