@@ -253,6 +253,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(sceneInteractor.isVisible).isTrue()
 
             sceneInteractor.changeScene(Scenes.Occluded, "switch to occluded")
+            sceneInteractor.onIdleSceneEnteredComposition(Scenes.Occluded)
             runCurrent()
 
             assertThat(sceneInteractor.isVisible).isFalse()
@@ -266,6 +267,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
             // WHEN the device is occluded,
             sceneInteractor.changeScene(Scenes.Occluded, "switch to occluded")
+            sceneInteractor.onIdleSceneEnteredComposition(Scenes.Occluded)
             // THEN scenes are not visible
             assertThat(sceneInteractor.isVisible).isFalse()
 
@@ -282,6 +284,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             // GIVEN the device is dreaming
             prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Dream)
             underTest.start()
+            sceneInteractor.onIdleSceneEnteredComposition(Scenes.Dream)
             assertThat(sceneInteractor.isVisible).isFalse()
         }
 
@@ -1211,6 +1214,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
             sceneInteractor.changeScene(Scenes.Occluded, "switch to occluded")
             setSceneTransition(ObservableTransitionState.Idle(Scenes.Occluded))
+            sceneInteractor.onIdleSceneEnteredComposition(Scenes.Occluded)
 
             runCurrent()
             assertThat(
