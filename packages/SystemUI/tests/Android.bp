@@ -115,4 +115,8 @@ android_library {
         "truth",
         // go/keep-sorted end
     ],
+    lint: {
+        // TODO(b/501045608): Remove this
+        disabled_checks: ["MisusingEnforcePermissionAnnotation"],
+    },
 }

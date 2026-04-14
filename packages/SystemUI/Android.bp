@@ -581,6 +581,9 @@ android_library {
     annotation_processor_flags: [
         "room.schemaLocation=frameworks/base/packages/SystemUI/schemas",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
 
 // The top-level build target that creates AOSP System UI Application (including Dagger graph).

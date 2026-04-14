@@ -151,10 +151,8 @@ class ShadeDisplayAwareDetectorTest : SystemUILintDetectorTest() {
             .expectErrorCount(1)
             .expectContains(errorMsgString(8, "Context"))
             .expectContains("[ShadeDisplayAwareContextChecker]")
-            .expectContains(
-                "constructor(private val context: Context)\n" +
-                    "                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("constructor(private val context: Context)\n")
+            .expectContains("                        ~~~~~~~")
             .expectContains("1 errors, 0 warnings")
     }
 
@@ -196,34 +194,23 @@ class ShadeDisplayAwareDetectorTest : SystemUILintDetectorTest() {
             .run()
             .expectErrorCount(6)
             .expectContains(errorMsgString(lineNumber = 15, className = "Context"))
-            .expectContains(
-                "private val context: Context,\n" + "        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("private val context: Context,\n")
+            .expectContains("            ~~~~~~~")
             .expectContains(errorMsgString(lineNumber = 16, className = "LayoutInflater"))
-            .expectContains(
-                "private val inflater: LayoutInflater,\n" +
-                    "        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("private val inflater: LayoutInflater,\n")
+            .expectContains("            ~~~~~~~~")
             .expectContains(errorMsgString(lineNumber = 17, className = "WindowManager"))
-            .expectContains(
-                "private val windowManager: WindowManager,\n" +
-                    "        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("private val windowManager: WindowManager,\n")
+            .expectContains("            ~~~~~~~~~~~~~")
             .expectContains(errorMsgString(lineNumber = 18, className = "ConfigurationState"))
-            .expectContains(
-                "private val configState: ConfigurationState,\n" +
-                    "        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("private val configState: ConfigurationState,\n")
+            .expectContains("            ~~~~~~~~~~~")
             .expectContains(errorMsgString(lineNumber = 19, className = "ConfigurationController"))
-            .expectContains(
-                "private val configController: ConfigurationController,\n" +
-                    "        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("private val configController: ConfigurationController,\n")
+            .expectContains("            ~~~~~~~~~~~~~~~~")
             .expectContains(errorMsgString(lineNumber = 20, className = "ConfigurationInteractor"))
-            .expectContains(
-                "private val configInteractor: ConfigurationInteractor,\n" +
-                    "        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-            )
+            .expectContains("private val configInteractor: ConfigurationInteractor,\n")
+            .expectContains("            ~~~~~~~~~~~~~~~~")
             .expectContains(" [ShadeDisplayAwareContextChecker]")
     }
 

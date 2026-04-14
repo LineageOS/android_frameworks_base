@@ -45,7 +45,7 @@ class NoKotlinTestInScenarioTestDetectorTest : SystemUILintDetectorTest() {
                 *stubs,
             )
             .issues(NoKotlinTestInScenarioTestDetector.ISSUE)
-            .testModes(TestMode.IMPORT_ALIAS)
+            .skipTestModes(TestMode.IMPORT_ALIAS)
             .run()
             .expectContains(
                 """
@@ -76,7 +76,7 @@ import kotlin.test.Test
                 *stubs,
             )
             .issues(NoKotlinTestInScenarioTestDetector.ISSUE)
-            .testModes(TestMode.IMPORT_ALIAS)
+            .skipTestModes(TestMode.IMPORT_ALIAS)
             .run()
             .expectClean()
     }
@@ -101,7 +101,7 @@ import kotlin.test.Test
                 *stubs,
             )
             .issues(NoKotlinTestInScenarioTestDetector.ISSUE)
-            .testModes(TestMode.IMPORT_ALIAS)
+            .skipTestModes(TestMode.IMPORT_ALIAS)
             .run()
             .expectClean()
     }

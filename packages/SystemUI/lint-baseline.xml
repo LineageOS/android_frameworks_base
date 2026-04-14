@@ -24261,6 +24261,17 @@
 
     <issue
         id="SharedFlowCreation"
+        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
+        errorLine1="            .shareIn(applicationScope, SharingStarted.Lazily, replay = 1)"
+        errorLine2="             ~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/mediaprojection/taskswitcher/data/repository/ActivityTaskManagerTasksRepository.kt"
+            line="94"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="SharedFlowCreation"
         message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
         errorLine1="        MutableSharedFlow&lt;Int>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)"
         errorLine2="        ~~~~~~~~~~~~~~~~~">
@@ -24272,46 +24283,13 @@
 
     <issue
         id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val mutableIsExpanded = MutableSharedFlow&lt;Boolean>()"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~">
+        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
+        errorLine1="            .shareIn(applicationScope, started = SharingStarted.Eagerly, replay = 1)"
+        errorLine2="             ~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/component/volume/ui/viewmodel/AudioVolumeComponentViewModel.kt"
-            line="78"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val _onAuthenticationResult = MutableSharedFlow&lt;Boolean>()"
-        errorLine2="                                          ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/authentication/domain/interactor/AuthenticationInteractor.kt"
-            line="129"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="        MutableSharedFlow(extraBufferCapacity = 1)"
-        errorLine2="        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/bluetooth/qsdialog/BluetoothTileDialogDelegate.kt"
-            line="81"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="        MutableSharedFlow(extraBufferCapacity = 1)"
-        errorLine2="        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/bluetooth/qsdialog/BluetoothTileDialogDelegate.kt"
-            line="86"
-            column="9"/>
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/biometrics/data/repository/BiometricStatusRepository.kt"
+            line="183"
+            column="14"/>
     </issue>
 
     <issue
@@ -24321,7 +24299,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/bouncer/domain/interactor/BouncerInteractor.kt"
-            line="64"
+            line="86"
             column="44"/>
     </issue>
 
@@ -24332,7 +24310,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/bouncer/domain/interactor/BouncerInteractor.kt"
-            line="84"
+            line="177"
             column="38"/>
     </issue>
 
@@ -24343,30 +24321,8 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/bouncer/ui/viewmodel/BouncerMessageViewModel.kt"
-            line="107"
+            line="140"
             column="34"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/component/captioning/domain/CaptioningAvailabilityCriteria.kt"
-            line="48"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.WhileSubscribed())"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/data/repository/CarrierConfigRepository.kt"
-            line="93"
-            column="14"/>
     </issue>
 
     <issue
@@ -24398,7 +24354,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/communal/widgets/CommunalAppWidgetHost.kt"
-            line="45"
+            line="47"
             column="40"/>
     </issue>
 
@@ -24409,7 +24365,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/communal/domain/interactor/CommunalInteractor.kt"
-            line="142"
+            line="166"
             column="14"/>
     </issue>
 
@@ -24420,7 +24376,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/communal/domain/interactor/CommunalInteractor.kt"
-            line="165"
+            line="242"
             column="9"/>
     </issue>
 
@@ -24431,7 +24387,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/communal/domain/interactor/CommunalInteractor.kt"
-            line="236"
+            line="315"
             column="14"/>
     </issue>
 
@@ -24442,29 +24398,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/communal/data/repository/CommunalTutorialRepository.kt"
-            line="94"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(coroutineScope, SharingStarted.Eagerly, replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/domain/interactor/ComponentsInteractor.kt"
-            line="67"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.WhileSubscribed())"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/data/repository/ConnectivityRepository.kt"
-            line="157"
+            line="92"
             column="14"/>
     </issue>
 
@@ -24475,7 +24409,7 @@
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/biometrics/ui/viewmodel/CredentialViewModel.kt"
-            line="92"
+            line="168"
             column="72"/>
     </issue>
 
@@ -24486,7 +24420,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/impl/custom/domain/interactor/CustomTileDataInteractor.kt"
-            line="91"
+            line="92"
             column="14"/>
     </issue>
 
@@ -24497,7 +24431,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/impl/custom/data/repository/CustomTileDefaultsRepository.kt"
-            line="77"
+            line="74"
             column="9"/>
     </issue>
 
@@ -24508,7 +24442,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/impl/custom/data/repository/CustomTileDefaultsRepository.kt"
-            line="93"
+            line="90"
             column="14"/>
     </issue>
 
@@ -24530,7 +24464,7 @@
         errorLine2="                     ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/impl/custom/data/repository/CustomTilePackageUpdatesRepository.kt"
-            line="71"
+            line="73"
             column="22"/>
     </issue>
 
@@ -24541,7 +24475,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/impl/custom/data/repository/CustomTileRepository.kt"
-            line="111"
+            line="107"
             column="9"/>
     </issue>
 
@@ -24552,7 +24486,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/impl/custom/domain/interactor/CustomTileServiceInteractor.kt"
-            line="183"
+            line="185"
             column="36"/>
     </issue>
 
@@ -24563,7 +24497,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/data/repository/demo/DemoMobileConnectionsRepository.kt"
-            line="75"
+            line="73"
             column="33"/>
     </issue>
 
@@ -24574,7 +24508,7 @@
         errorLine2="                                       ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/data/repository/demo/DemoModeMobileConnectionDataSource.kt"
-            line="56"
+            line="53"
             column="40"/>
     </issue>
 
@@ -24585,8 +24519,19 @@
         errorLine2="                                   ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/wifi/data/repository/demo/DemoModeWifiDataSource.kt"
-            line="44"
+            line="41"
             column="36"/>
+    </issue>
+
+    <issue
+        id="SharedFlowCreation"
+        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
+        errorLine1="            .shareIn(scope, started = WhileSubscribed(), replay = 1)"
+        errorLine2="             ~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/DeviceEntryFingerprintAuthRepository.kt"
+            line="319"
+            column="14"/>
     </issue>
 
     <issue
@@ -24596,19 +24541,19 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt"
-            line="85"
+            line="99"
             column="14"/>
     </issue>
 
     <issue
         id="SharedFlowCreation"
         message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val attemptEnterDeviceFromDeviceEntryIcon: MutableSharedFlow&lt;Unit> = MutableSharedFlow()"
-        errorLine2="                                                                                 ~~~~~~~~~~~~~~~~~">
+        errorLine1="        MutableSharedFlow()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/deviceentry/domain/interactor/DeviceEntrySourceInteractor.kt"
-            line="54"
-            column="82"/>
+            line="55"
+            column="9"/>
     </issue>
 
     <issue
@@ -24618,18 +24563,18 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/bluetooth/qsdialog/DeviceItemInteractor.kt"
-            line="62"
+            line="67"
             column="9"/>
     </issue>
 
     <issue
         id="SharedFlowCreation"
         message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(bgApplicationScope, started = SharingStarted.WhileSubscribed(), replay = 1)"
+        errorLine1="            .shareIn(coroutineScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0))"
         errorLine2="             ~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/display/data/repository/DisplayRepository.kt"
-            line="147"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/bluetooth/qsdialog/DeviceItemInteractor.kt"
+            line="118"
             column="14"/>
     </issue>
 
@@ -24647,33 +24592,11 @@
     <issue
         id="SharedFlowCreation"
         message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="        MutableSharedFlow&lt;Long>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)"
-        errorLine2="        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/dreams/homecontrols/domain/interactor/HomeControlsComponentInteractor.kt"
-            line="138"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="                    .shareIn(backgroundScope, SharingStarted.WhileSubscribed(), replay = 1)"
-        errorLine2="                     ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/InstalledTilesComponentRepository.kt"
-            line="84"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
         errorLine1="    val refreshTransition = MutableSharedFlow&lt;Config>(extraBufferCapacity = 1)"
         errorLine2="                            ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardBlueprintRepository.kt"
-            line="59"
+            line="65"
             column="29"/>
     </issue>
 
@@ -24684,41 +24607,8 @@
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/bouncer/data/repository/KeyguardBouncerRepository.kt"
-            line="178"
+            line="190"
             column="53"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val _userRequestedBouncerWhenAlreadyAuthenticated = MutableSharedFlow&lt;Int>()"
-        errorLine2="                                                                ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/bouncer/data/repository/KeyguardBouncerRepository.kt"
-            line="183"
-            column="65"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val unseenEntryAdded = MutableSharedFlow&lt;NotificationEntry>(extraBufferCapacity = 1)"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/KeyguardCoordinator.kt"
-            line="96"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val unseenEntryRemoved = MutableSharedFlow&lt;NotificationEntry>(extraBufferCapacity = 1)"
-        errorLine2="                                     ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/KeyguardCoordinator.kt"
-            line="97"
-            column="38"/>
     </issue>
 
     <issue
@@ -24728,7 +24618,7 @@
         errorLine2="                                                                 ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardRepository.kt"
-            line="298"
+            line="344"
             column="66"/>
     </issue>
 
@@ -24739,85 +24629,8 @@
         errorLine2="                                                                           ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardRepository.kt"
-            line="304"
+            line="351"
             column="76"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            MutableSharedFlow&lt;Float>("
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardTransitionInteractor.kt"
-            line="81"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.Eagerly)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardTransitionInteractor.kt"
-            line="106"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            MutableSharedFlow&lt;TransitionStep>("
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardTransitionInteractor.kt"
-            line="149"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.Eagerly, replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardTransitionInteractor.kt"
-            line="193"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.Eagerly, replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardTransitionInteractor.kt"
-            line="207"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(scope, SharingStarted.Eagerly, replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardTransitionInteractor.kt"
-            line="249"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="        MutableSharedFlow&lt;TransitionStep>("
-        errorLine2="        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardTransitionRepository.kt"
-            line="117"
-            column="9"/>
     </issue>
 
     <issue
@@ -24827,29 +24640,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/biometrics/domain/interactor/LogContextInteractor.kt"
-            line="130"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(coroutineScope, SharingStarted.Eagerly, replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/component/mediaoutput/domain/interactor/MediaOutputInteractor.kt"
-            line="63"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(coroutineScope, SharingStarted.Eagerly, replay = 1)"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/component/mediaoutput/domain/interactor/MediaOutputInteractor.kt"
-            line="93"
+            line="151"
             column="14"/>
     </issue>
 
@@ -24866,24 +24657,13 @@
 
     <issue
         id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val _accessibilityHint = MutableSharedFlow&lt;String>()"
-        errorLine2="                                     ~~~~~~~~~~~~~~~~~">
+        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
+        errorLine1="            .shareIn(bgScope, started = SharingStarted.Eagerly, replay = 1)"
+        errorLine2="             ~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/biometrics/ui/viewmodel/PromptViewModel.kt"
-            line="143"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="        MutableSharedFlow&lt;Int>("
-        errorLine2="        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/ui/adapter/QSSceneAdapter.kt"
-            line="179"
-            column="9"/>
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/biometrics/domain/interactor/PromptSelectorInteractor.kt"
+            line="261"
+            column="14"/>
     </issue>
 
     <issue
@@ -24893,107 +24673,8 @@
         errorLine2="             ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/QSSettingsRestoredRepository.kt"
-            line="123"
+            line="121"
             column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val userInputs: MutableSharedFlow&lt;QSTileUserAction> = MutableSharedFlow()"
-        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/base/viewmodel/QSTileViewModelImpl.kt"
-            line="89"
-            column="67"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val forceUpdates: MutableSharedFlow&lt;Unit> = MutableSharedFlow()"
-        errorLine2="                                                        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/base/viewmodel/QSTileViewModelImpl.kt"
-            line="90"
-            column="57"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn("
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/base/viewmodel/QSTileViewModelImpl.kt"
-            line="104"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="                        .shareIn(tileScope, SharingStarted.WhileSubscribed())"
-        errorLine2="                         ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/base/viewmodel/QSTileViewModelImpl.kt"
-            line="162"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn("
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/base/viewmodel/QSTileViewModelImpl.kt"
-            line="172"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(applicationScope, SharingStarted.WhileSubscribed())"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/brightness/data/repository/ScreenBrightnessRepository.kt"
-            line="150"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(applicationScope, SharingStarted.WhileSubscribed())"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/brightness/data/repository/ScreenBrightnessRepository.kt"
-            line="156"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn(applicationScope, SharingStarted.WhileSubscribed())"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/brightness/data/repository/ScreenBrightnessRepository.kt"
-            line="169"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val _notificationStackChanged = MutableSharedFlow&lt;Unit>(extraBufferCapacity = 1)"
-        errorLine2="                                            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/domain/interactor/SharedNotificationContainerInteractor.kt"
-            line="57"
-            column="45"/>
     </issue>
 
     <issue
@@ -25003,7 +24684,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/bouncer/domain/interactor/SimBouncerInteractor.kt"
-            line="75"
+            line="81"
             column="42"/>
     </issue>
 
@@ -25014,8 +24695,19 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/component/spatial/domain/interactor/SpatialAudioComponentInteractor.kt"
-            line="54"
+            line="63"
             column="27"/>
+    </issue>
+
+    <issue
+        id="SharedFlowCreation"
+        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
+        errorLine1="            .shareIn(applicationScope, started = SharingStarted.Eagerly, replay = 1)"
+        errorLine2="             ~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/TrustRepository.kt"
+            line="153"
+            column="14"/>
     </issue>
 
     <issue
@@ -25032,12 +24724,12 @@
     <issue
         id="SharedFlowCreation"
         message="`MutableSharedFlow()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="    private val changeEvents = MutableSharedFlow&lt;ChangeAction>("
-        errorLine2="                               ~~~~~~~~~~~~~~~~~">
+        errorLine1="        MutableSharedFlow&lt;ChangeAction>(extraBufferCapacity = CHANGES_BUFFER_SIZE)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserAutoAddRepository.kt"
-            line="47"
-            column="32"/>
+            line="48"
+            column="9"/>
     </issue>
 
     <issue
@@ -25047,19 +24739,8 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt"
-            line="54"
+            line="66"
             column="9"/>
-    </issue>
-
-    <issue
-        id="SharedFlowCreation"
-        message="`shareIn()` creates a new shared flow, which has poor performance characteristics"
-        errorLine1="            .shareIn("
-        errorLine2="             ~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/ui/viewmodel/VolumePanelViewModel.kt"
-            line="107"
-            column="14"/>
     </issue>
 
     <issue
