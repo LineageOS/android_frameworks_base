@@ -16,6 +16,7 @@
 
 package android.view.accessibility;
 
+import android.graphics.Rect;
 import android.view.SurfaceControl;
 
 /**
@@ -36,4 +37,17 @@ oneway interface IWindowSurfaceInfoCallback {
     @RequiresNoPermission
     void provideWindowSurfaceInfo(int windowFlags, int processUid,
             in SurfaceControl surfaceControl);
+
+    /**
+     * Provide info from ViewRootImpl for taking a screenshot of this app window.
+     *
+     * @param windowFlags the window flags of ViewRootImpl
+     * @param processUid the process (kernel) uid, NOT the user ID, required for
+                         SurfaceFlinger screenshots
+     * @param surfaceControl the surface of ViewRootImpl
+     * @param boundsInSurface the logical bounds of the window within the surface
+     */
+    @RequiresNoPermission
+    void provideWindowSurfaceInfoWithBounds(int windowFlags, int processUid,
+            in SurfaceControl surfaceControl, in Rect boundsInSurface);
 }

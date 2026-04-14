@@ -29,6 +29,9 @@ import android.app.UiAutomation;
 import android.graphics.Rect;
 import android.os.Process;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.TextUtils;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
@@ -60,6 +63,9 @@ import java.util.concurrent.TimeoutException;
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityInteractionControllerTest {
     static final long TIMEOUT_DEFAULT = 10000; // 10 seconds
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static Instrumentation sInstrumentation;
     private static UiAutomation sUiAutomation;
@@ -143,7 +149,39 @@ public class AccessibilityInteractionControllerTest {
     }
 
     @Test
-    public void getWindowSurfaceInfo_shouldCallCallbackWithWindowSurfaceData_CopiedFromVri()
+    @EnableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void getWindowSurfaceInfo_flagOn_shouldCallCallbackWithBounds()
+            throws Exception {
+        final ViewRootImpl vri = mButton.getRootView().getViewRootImpl();
+        IWindowSurfaceInfoCallback callback = Mockito.mock(IWindowSurfaceInfoCallback.class);
+
+        sInstrumentation.runOnMainSync(() ->
+                mAccessibilityInteractionController.getWindowSurfaceInfoClientThread(callback));
+        sInstrumentation.waitForIdleSync();
+
+        ArgumentCaptor<SurfaceControl> scCaptor = ArgumentCaptor.forClass(SurfaceControl.class);
+        ArgumentCaptor<Rect> rectCaptor =
+                ArgumentCaptor.forClass(Rect.class);
+        Mockito.verify(callback).provideWindowSurfaceInfoWithBounds(
+                eq(vri.getWindowFlags()),
+                eq(Process.myUid()),
+                scCaptor.capture(),
+                rectCaptor.capture());
+
+        SurfaceControl providedSc = scCaptor.getValue();
+        assertThat(providedSc).isNotSameInstanceAs(vri.getSurfaceControl());
+        assertThat(providedSc.isSameSurface(vri.getSurfaceControl())).isTrue();
+
+        Rect insets = vri.mWindowAttributes.surfaceInsets;
+        assertThat(rectCaptor.getValue()).isEqualTo(new Rect(
+                insets.left, insets.top,
+                insets.left + vri.getView().getWidth(),
+                insets.top + vri.getView().getHeight()));
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void getWindowSurfaceInfo_flagOff_shouldCallCallbackWithoutBounds_CopiedFromVri()
             throws Exception {
         final ViewRootImpl vri = mButton.getRootView().getViewRootImpl();
         IWindowSurfaceInfoCallback callback = Mockito.mock(IWindowSurfaceInfoCallback.class);
@@ -154,7 +192,10 @@ public class AccessibilityInteractionControllerTest {
 
         ArgumentCaptor<SurfaceControl> scCaptor = ArgumentCaptor.forClass(SurfaceControl.class);
         Mockito.verify(callback).provideWindowSurfaceInfo(
-                eq(vri.getWindowFlags()), eq(Process.myUid()), scCaptor.capture());
+                eq(vri.getWindowFlags()),
+                eq(Process.myUid()),
+                scCaptor.capture());
+
         SurfaceControl providedSc = scCaptor.getValue();
         assertThat(providedSc).isNotSameInstanceAs(vri.getSurfaceControl());
         assertThat(providedSc.isSameSurface(vri.getSurfaceControl())).isTrue();

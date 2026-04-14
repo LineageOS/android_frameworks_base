@@ -192,6 +192,13 @@ flag {
 }
 
 flag {
+    name: "fix_take_screenshot_of_window_bounds"
+    namespace: "accessibility"
+    description: "Fix takeScreenshotOfWindow returning inflated buffer with surface insets for floating windows."
+    bug: "502453182"
+}
+
+flag {
     name: "flash_notification_system_api"
     namespace: "accessibility"
     is_exported: true
