@@ -24,6 +24,8 @@ import static android.app.FullscreenRequestHandler.RESULT_FAILED_ALREADY_FULLY_E
 import static android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_IN_FULLSCREEN_WITH_HISTORY;
 import static android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_SUPPORTED;
 import static android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_TOP_FOCUSED;
+import static android.app.FullscreenRequestHandler.RESULT_FAILED_PERMISSION_DENIED;
+import static android.app.FullscreenRequestHandler.RETURN_SECURITY_EXCEPTION_FROM_FULL_SCREEN_REQUEST;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -33,6 +35,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import android.compat.testing.PlatformCompatChangeRule;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IRemoteCallback;
@@ -42,9 +45,13 @@ import android.platform.test.ravenwood.RavenwoodRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -57,7 +64,7 @@ import java.util.concurrent.Executor;
 public class FullscreenRequestHandlerTest {
     private static final Executor SAME_THREAD_EXECUTOR = Runnable::run;
 
-    @Rule
+    @Rule(order = 0)
     public final RavenwoodRule mRavenwood = new RavenwoodRule();
 
     @Mock
@@ -68,6 +75,9 @@ public class FullscreenRequestHandlerTest {
     private ActivityClient mActivityClient;
 
     private FullscreenRequestHandler mFullscreenRequestHandler;
+
+    @Rule(order = 1)
+    public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
     @Before
     public void setUp() {
@@ -155,6 +165,20 @@ public class FullscreenRequestHandlerTest {
     public void testRequestFullscreen_whenActivityClientReturnsNotSupported_propagatesError() {
         testRequestFullscreen_whenActivityClientReturnsError_propagatesError(
                 RESULT_FAILED_NOT_SUPPORTED, UnsupportedOperationException.class);
+    }
+
+    @Test
+    @EnableCompatChanges({RETURN_SECURITY_EXCEPTION_FROM_FULL_SCREEN_REQUEST})
+    public void testRequestFullscreen_returnsPermissionDenied_propagatesError() {
+        testRequestFullscreen_whenActivityClientReturnsError_propagatesError(
+                RESULT_FAILED_PERMISSION_DENIED, SecurityException.class);
+    }
+
+    @Test
+    @DisableCompatChanges({RETURN_SECURITY_EXCEPTION_FROM_FULL_SCREEN_REQUEST})
+    public void testRequestFullscreen_returnsPermissionDenied_legacyApp_propagatesError() {
+        testRequestFullscreen_whenActivityClientReturnsError_propagatesError(
+                RESULT_FAILED_PERMISSION_DENIED, IllegalStateException.class);
     }
 
     private void testRequestFullscreen_whenActivityClientReturnsError_propagatesError(

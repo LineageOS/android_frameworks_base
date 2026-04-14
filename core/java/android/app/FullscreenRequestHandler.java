@@ -16,9 +16,14 @@
 
 package android.app;
 
+import static android.os.Build.VERSION_CODES.CINNAMON_BUN;
+
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.compat.CompatChanges;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledAfter;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IRemoteCallback;
@@ -42,7 +47,8 @@ public class FullscreenRequestHandler {
             RESULT_FAILED_NOT_IN_FULLSCREEN_WITH_HISTORY,
             RESULT_FAILED_NOT_TOP_FOCUSED,
             RESULT_FAILED_ALREADY_FULLY_EXPANDED,
-            RESULT_FAILED_NOT_SUPPORTED
+            RESULT_FAILED_NOT_SUPPORTED,
+            RESULT_FAILED_PERMISSION_DENIED
     })
     public @interface RequestResult {}
 
@@ -51,6 +57,7 @@ public class FullscreenRequestHandler {
     public static final int RESULT_FAILED_NOT_TOP_FOCUSED = 2;
     public static final int RESULT_FAILED_ALREADY_FULLY_EXPANDED = 3;
     public static final int RESULT_FAILED_NOT_SUPPORTED = 4;
+    public static final int RESULT_FAILED_PERMISSION_DENIED = 5;
 
     /** @hide */
     @IntDef(prefix = { "REQUEST_ALLOW_MODE_" }, value = {
@@ -91,6 +98,15 @@ public class FullscreenRequestHandler {
     public static final int REQUEST_ALLOW_MODE_EXIT = 3;
 
     public static final String REMOTE_CALLBACK_RESULT_KEY = "result";
+
+    /**
+     * For apps targeting after {@link Build.VERSION_CODES#CINNAMON_BUN}, requesting fullscreen mode
+     * might return {@link SecurityException} if the caller doesn't have
+     * {@link android.Manifest.permission#REQUEST_FULLSCREEN_MODE} permission.
+     */
+    @ChangeId
+    @EnabledAfter(targetSdkVersion = CINNAMON_BUN)
+    static final long RETURN_SECURITY_EXCEPTION_FROM_FULL_SCREEN_REQUEST = 484320969L;
 
     private static final Singleton<FullscreenRequestHandler> sInstance =
             new Singleton<FullscreenRequestHandler>() {
@@ -141,6 +157,15 @@ public class FullscreenRequestHandler {
             OutcomeReceiver<Void, Throwable> callback, int result) {
         Throwable e = null;
         switch (result) {
+            case RESULT_FAILED_PERMISSION_DENIED:
+                String msg = "Calling this method requires REQUEST_FULLSCREEN_MODE permission";
+                if (CompatChanges.isChangeEnabled(
+                        RETURN_SECURITY_EXCEPTION_FROM_FULL_SCREEN_REQUEST)) {
+                    e = new SecurityException(msg);
+                } else {
+                    e = new IllegalStateException(msg);
+                }
+                break;
             case RESULT_FAILED_NOT_IN_FULLSCREEN_WITH_HISTORY:
                 e = new IllegalStateException("The window is not in fullscreen by calling the "
                         + "requestFullscreenMode API before, such that cannot be restored.");
