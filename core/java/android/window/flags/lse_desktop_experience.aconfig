@@ -770,6 +770,16 @@ flag {
 }
 
 flag {
+    name: "enable_multi_instance_picker_refresh"
+    namespace: "lse_desktop_experience"
+    description: "Enable Multi-instance window picker UI features."
+    bug: "433770976"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
     name: "enable_multiple_desktops_default_activation_in_desktop_first_displays"
     namespace: "lse_desktop_experience"
     description: "Activate a default desk in desktop-first displays, with multiple desks enabled"
