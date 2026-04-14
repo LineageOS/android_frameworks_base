@@ -27,6 +27,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.os.Environment;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -297,7 +298,8 @@ public final class SystemServiceManager implements Dumpable {
     @android.ravenwood.annotation.RavenwoodKeep
     private boolean parallelOnBootPhaseEnabled() {
         return Flags.parallelizeOnbootphase()
-            && !mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+                && !SystemProperties.getBoolean(
+                    "ro.system_settings.service.disable_parallelize_onbootphase", false);
     }
 
     /**
