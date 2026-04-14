@@ -69,7 +69,6 @@ public class AndroidKeyStoreProvider extends Provider {
     private static final String DESEDE_SYSTEM_PROPERTY =
             "ro.hardware.keystore_desede";
 
-    private static final String ED25519_OID = "1.3.101.112";
     private static final String EDDSA_ALGORITHM_NAME = "EdDSA";
 
     // Conscrypt returns "XDH" as the X25519 JCA key algorithm.
@@ -257,9 +256,9 @@ public class AndroidKeyStoreProvider extends Provider {
         } else if (KeyProperties.KEY_ALGORITHM_RSA.equalsIgnoreCase(jcaKeyAlgorithm)) {
             return new AndroidKeyStoreRSAPublicKey(descriptor, metadata,
                     iSecurityLevel, (RSAPublicKey) publicKey);
-        } else if (ED25519_OID.equalsIgnoreCase(jcaKeyAlgorithm)) {
+        } else if (KeyProperties.ED25519_OID.equalsIgnoreCase(jcaKeyAlgorithm)) {
             final byte[] publicKeyEncoded = publicKey.getEncoded();
-            return new AndroidKeyStoreEdECPublicKey(descriptor, metadata, ED25519_OID,
+            return new AndroidKeyStoreEdECPublicKey(descriptor, metadata, KeyProperties.ED25519_OID,
                     iSecurityLevel, publicKeyEncoded);
         } else if (EDDSA_ALGORITHM_NAME.equalsIgnoreCase(jcaKeyAlgorithm)) {
             // This branch is included for completeness but should never trigger since EdDSA keys

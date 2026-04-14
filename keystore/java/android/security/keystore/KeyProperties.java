@@ -45,8 +45,11 @@ import java.util.Locale;
 public abstract class KeyProperties {
     private KeyProperties() {}
 
-    // Defined in RFC 8410.
-    private static final String ED25519_OID = "1.3.101.112";
+    /**
+     * OID for Ed25519. Defined in RFC 8410.
+     * @hide
+     */
+    public static final String ED25519_OID = "1.3.101.112";
 
     /**
      * @hide
