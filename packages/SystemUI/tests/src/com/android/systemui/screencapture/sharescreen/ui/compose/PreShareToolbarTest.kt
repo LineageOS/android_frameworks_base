@@ -59,24 +59,20 @@ class PreShareToolbarTest : SysuiTestCase() {
     }
 
     @Test
-    fun closeButton_isDisplayed_andHasCorrectContentDescription() =
-        kosmos.runTest {
-            composeTestRule.setContent {
-                PreShareToolbar(
-                    shareScreenViewModel = viewModel,
-                    expanded = true,
-                    onCloseClick = {},
-                    shareButtonEnabled = true,
-                )
-            }
+    fun appContentButton_isDisplayed_andHasCorrectContentDescription() =
+        verifyButtonIsDisplayedAndHasDescription(R.string.screen_share_tab_sharing_title)
 
-            val buttonDescription =
-                context.getString(R.string.underlay_close_button_content_description)
-            composeTestRule
-                .onNodeWithContentDescription(buttonDescription)
-                .assertExists()
-                .assertIsDisplayed()
-        }
+    @Test
+    fun appWindowButton_isDisplayed_andHasCorrectContentDescription() =
+        verifyButtonIsDisplayedAndHasDescription(R.string.screen_share_app_window_sharing_title)
+
+    @Test
+    fun fullscreenButton_isDisplayed_andHasCorrectContentDescription() =
+        verifyButtonIsDisplayedAndHasDescription(R.string.screen_share_entire_screen_sharing_title)
+
+    @Test
+    fun closeButton_isDisplayed_andHasCorrectContentDescription() =
+        verifyButtonIsDisplayedAndHasDescription(R.string.underlay_close_button_content_description)
 
     @Test
     fun closeButton_whenClicked_firesCallback() =
@@ -95,5 +91,23 @@ class PreShareToolbarTest : SysuiTestCase() {
             composeTestRule.onNodeWithContentDescription(buttonDescription).performClick()
 
             verify(mockOnCloseClick).invoke()
+        }
+
+    private fun verifyButtonIsDisplayedAndHasDescription(stringResId: Int) =
+        kosmos.runTest {
+            composeTestRule.setContent {
+                PreShareToolbar(
+                    shareScreenViewModel = viewModel,
+                    expanded = true,
+                    onCloseClick = {},
+                    shareButtonEnabled = true,
+                )
+            }
+
+            val buttonDescription = context.getString(stringResId)
+            composeTestRule
+                .onNodeWithContentDescription(buttonDescription)
+                .assertExists()
+                .assertIsDisplayed()
         }
 }
