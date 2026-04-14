@@ -85,11 +85,8 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
     protected val mobileMappingsProxy = FakeMobileMappingsProxy()
     protected val mobileIconsInteractor = FakeMobileIconsInteractor(mobileMappingsProxy, mock())
 
-    protected val connectionRepository =
-        FakeMobileConnectionRepository(
-            SUB_1_ID,
-            logcatTableLogBuffer(kosmos, "MobileIconInteractorTest"),
-        )
+    protected val tableLogBuffer = logcatTableLogBuffer(kosmos, "MobileIconInteractorTest")
+    protected val connectionRepository = FakeMobileConnectionRepository(SUB_1_ID, tableLogBuffer)
 
     protected val testDispatcher = UnconfinedTestDispatcher()
     protected val testScope = TestScope(testDispatcher)
