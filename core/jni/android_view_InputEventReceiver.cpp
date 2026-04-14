@@ -234,7 +234,7 @@ NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiver
         mInputConsumer(std::make_unique<InputConsumer>(std::move(inputChannel))),
         mMessageQueue(messageQueue),
         mBatchedInputEventPending(false),
-        mName(mInputConsumer->getChannel()->getName()),
+        mName(mInputConsumer->getName()),
         mFdEvents(0) {
     traceBoolVariable("mBatchedInputEventPending", mBatchedInputEventPending);
     if (kDebugDispatchCycle) {
@@ -325,7 +325,7 @@ void NativeInputEventReceiver::setFdEvents(int events) {
     if (events == mFdEvents) {
         return;
     }
-    const int fd = mInputConsumer->getChannel()->getFd();
+    const int fd = mInputConsumer->getInputChannelFd();
     int res = 0;
     if (events) {
         res = mMessageQueue->getLooper()->addFd(fd, 0, events, this, nullptr);
@@ -646,7 +646,7 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
 }
 
 sp<IBinder> NativeInputEventReceiver::getInputChannelToken() const {
-    return mInputConsumer->getChannel()->getConnectionToken();
+    return mInputConsumer->getInputChannelToken();
 }
 
 void NativeInputEventReceiver::handleMessage(const Message& message) {
