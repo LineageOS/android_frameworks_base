@@ -334,6 +334,24 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                 transition, info, startTransaction, finishTransaction, finishCallback);
     }
 
+    /**
+     * Make surface changes that make `t` appear to match the end-state of the transition (as if
+     * the animation completed).
+     */
+    private void jumpToEnd(@NonNull TransitionInfo info, SurfaceControl.Transaction t) {
+        for (int i = 0; i < info.getChanges().size(); ++i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if (!TransitionInfo.isIndependent(change, info)) continue;
+            // For now, just manage visibility.
+            if (TransitionUtil.isOpeningMode(change.getMode())) {
+                t.setAlpha(change.getLeash(), 1);
+                t.show(change.getLeash());
+            } else if (TransitionUtil.isClosingMode(change.getMode())) {
+                t.hide(change.getLeash());
+            }
+        }
+    }
+
     @Override
     public boolean startAnimation(@NonNull IBinder transition, @NonNull TransitionInfo info,
             @NonNull SurfaceControl.Transaction startTransaction,
@@ -353,6 +371,11 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
         if (isAnimationsDisabledForAnyDisplay(info) || TransitionUtil.isAllNoAnimation(info)
                 || TransitionUtil.isAllStationary(info)
                 || (info.getFlags() & WindowManager.TRANSIT_FLAG_INVISIBLE) != 0) {
+            // Some no-animations still potentially have visible changes (eg. some apps change
+            // content on pause -- eg. camera stops reading from sensor). To avoid flickers (due
+            // to snapshots being removed in startT), jump to the end of the "animation"
+            // immediately.
+            jumpToEnd(info, startTransaction);
             startTransaction.apply();
             // As a contract, finishTransaction should only be applied in Transitions#onFinish
             finishCallback.onTransitionFinished(null /* wct */);
