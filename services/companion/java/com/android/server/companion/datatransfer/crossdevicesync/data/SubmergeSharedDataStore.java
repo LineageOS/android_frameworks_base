@@ -480,6 +480,7 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
                 "onNetworkMessage: associationId = " + associationId + ", size=" + message.length);
         String myNodeId;
         int myFeature;
+        List<OnRemoteChangeListenerRecord> remoteChangeListeners;
         synchronized (mLock) {
             if (mState != STATE_OPEN) {
                 Log.w(
@@ -493,6 +494,7 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
             }
             myNodeId = requireNonNull(mNodeId);
             myFeature = requireNonNull(mNetwork).getFeature();
+            remoteChangeListeners = new ArrayList<>(mRemoteChangeListeners);
         }
         NetworkMessage networkMessage;
         try {
@@ -524,7 +526,7 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
                                         ((SubmergeDocument<T>) doc)
                                                 .mergeNetworkUpdate(networkMessage.docUpdate()));
                 if (!changedPaths.isEmpty()) {
-                    mRemoteChangeListeners.forEach(record -> record.onRemoteChange(changedPaths));
+                    remoteChangeListeners.forEach(record -> record.onRemoteChange(changedPaths));
                     remoteChangeSynced = true;
                     // Broadcast latest version.
                     broadcastVersion(docId, myNodeId);
