@@ -26,6 +26,7 @@ import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
+import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -435,6 +436,30 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateHasOverlayUiPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateForceToImportantPolicy_Forcing() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withForcingToImportant(new Object())
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateForceToImportantPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TRANSIENT_BACKGROUND);
+    }
+
+    @Test
+    public void testEvaluateForceToImportantPolicy_NotForcing() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withForcingToImportant(null)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateForceToImportantPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 

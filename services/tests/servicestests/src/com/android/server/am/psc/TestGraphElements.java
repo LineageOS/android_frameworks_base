@@ -71,6 +71,7 @@ final class TestGraphElements {
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasIntrinsicImplicitCpuTime;
+        private final Object mForcingToImportant;
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
         private final ArrayList<TestServiceRecord> mServices;
@@ -98,6 +99,7 @@ final class TestGraphElements {
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
+            mForcingToImportant = builder.mForcingToImportant;
             mMaxAdj = builder.mMaxAdj;
             mCurProcState = builder.mCurProcState;
             mServices = builder.mServices;
@@ -145,6 +147,11 @@ final class TestGraphElements {
         @Override
         boolean hasOverlayUi() {
             return mHasOverlayUi;
+        }
+
+        @Override
+        Object getForcingToImportant() {
+            return mForcingToImportant;
         }
 
         @Override
@@ -261,6 +268,7 @@ final class TestGraphElements {
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasIntrinsicImplicitCpuTime = false;
+            private Object mForcingToImportant = null;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
             private final ArrayList<TestServiceRecord> mServices = new ArrayList<>();
@@ -343,6 +351,11 @@ final class TestGraphElements {
 
             Builder withHasIntrinsicImplicitCpuTime(boolean hasIntrinsicImplicitCpuTime) {
                 mHasIntrinsicImplicitCpuTime = hasIntrinsicImplicitCpuTime;
+                return this;
+            }
+
+            Builder withForcingToImportant(Object forcingToImportant) {
+                mForcingToImportant = forcingToImportant;
                 return this;
             }
 
