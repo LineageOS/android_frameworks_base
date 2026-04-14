@@ -521,8 +521,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab">Stopped sharing tab: <xliff:g id="tab_title">%1$s</xliff:g>. Screen not shared with anyone.</string>
     <!-- Accessibility announcement when stopping sharing a display [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_stopped_sharing_display">Stopped sharing display: <xliff:g id="display_name">%1$s</xliff:g>. Screen not shared with anyone.</string>
-    <!-- Accessibility string for the close button in the pre-share UI [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_close_button">Close button. Press enter to close pre-share dialog.</string>
     <!-- Accessibility string for the share button when disabled [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_share_button_off">Share button. Off. Select app, tab, or display to share.</string>
     <!-- Accessibility string for the share button when enabled [CHAR LIMIT=NONE] -->

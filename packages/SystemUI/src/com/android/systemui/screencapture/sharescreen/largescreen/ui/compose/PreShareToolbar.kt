@@ -129,12 +129,7 @@ fun PreShareToolbar(
         }
     }
 
-    Toolbar(
-        expanded = expanded,
-        onCloseClick = onCloseClick,
-        modifier = modifier,
-        closeButtonDescription = stringResource(R.string.screen_share_a11y_close_button),
-    ) {
+    Toolbar(expanded = expanded, onCloseClick = onCloseClick, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadioButtonGroup(items = shareTargetButtonItems)
 
