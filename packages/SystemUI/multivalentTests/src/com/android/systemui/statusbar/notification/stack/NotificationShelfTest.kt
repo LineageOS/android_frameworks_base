@@ -1146,12 +1146,12 @@ open class NotificationShelfTest(flags: FlagsParameterization) : SysuiTestCase()
 
         // check width for partial expansion
         whenever(ambientState.lStoShadeProgress).thenReturn(0.5f)
-        whenever(ambientState.isCurrentSceneLockscreen).thenReturn(true)
+        whenever(ambientState.isOnKeyguard).thenReturn(true)
         assertEquals(partialWidth, shelfSpy.calcActualWidth(numViewsInShelf))
 
         // check that it reaches full width on full expansion
         whenever(ambientState.lStoShadeProgress).thenReturn(1.0f)
-        whenever(ambientState.isCurrentSceneLockscreen).thenReturn(true)
+        whenever(ambientState.isOnKeyguard).thenReturn(true)
         assertEquals(fullWidth, shelfSpy.calcActualWidth(numViewsInShelf))
     }
 
