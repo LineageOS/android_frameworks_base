@@ -19,39 +19,21 @@
 
 // To make sure cpu_set_t is included from sched.h
 #define _GNU_SOURCE 1
-#include <utils/Log.h>
-#include <binder/IPCThreadState.h>
-#include <binder/IServiceManager.h>
-#include <utils/String8.h>
-#include <utils/Vector.h>
-#include <meminfo/procmeminfo.h>
-#include <meminfo/sysmeminfo.h>
-#include <processgroup/processgroup.h>
-#include <processgroup/processgroup_platform.h>
-#include <processgroup/sched_policy.h>
 #include <android-base/logging.h>
 #include <android-base/unique_fd.h>
+#include <binder/IPCThreadState.h>
+#include <binder/IServiceManager.h>
 #include <cutils/misc.h>
-
-#include <algorithm>
-#include <array>
-#include <cctype>
-#include <cstring>
-#include <limits>
-#include <memory>
-#include <string>
-#include <vector>
-
-#include "core_jni_helpers.h"
-
-#include "android_util_Binder.h"
-#include <nativehelper/JNIHelp.h>
-#include "android_os_Debug.h"
-
 #include <dirent.h>
 #include <fcntl.h>
 #include <grp.h>
 #include <inttypes.h>
+#include <meminfo/procmeminfo.h>
+#include <meminfo/sysmeminfo.h>
+#include <nativehelper/JNIHelp.h>
+#include <processgroup/processgroup.h>
+#include <processgroup/processgroup_platform.h>
+#include <processgroup/sched_policy.h>
 #include <pwd.h>
 #include <signal.h>
 #include <sys/epoll.h>
@@ -64,6 +46,22 @@
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
+#include <utils/Log.h>
+#include <utils/String8.h>
+#include <utils/Vector.h>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "android_os_Debug.h"
+#include "android_util_Binder.h"
+#include "core_jni_helpers.h"
 
 using namespace android;
 
@@ -125,6 +123,16 @@ static void signalExceptionForGroupError(JNIEnv* env, int err, int tid) {
         default:
             signalExceptionForError(env, err, tid);
             break;
+    }
+}
+
+static void boostProcessThreads(DIR* d) {
+    struct dirent* de;
+    while ((de = readdir(d))) {
+        if (isdigit(de->d_name[0])) {
+            pid_t t_pid = atoi(de->d_name);
+            setpriority(PRIO_PROCESS, t_pid, 0);
+        }
     }
 }
 
@@ -1120,7 +1128,19 @@ void android_os_Process_sendSignal(JNIEnv* env, jobject clazz, jint pid, jint si
 void android_os_Process_sendSignalQuiet(JNIEnv* env, jobject clazz, jint pid, jint sig)
 {
     if (pid > 0) {
+        DIR* d = nullptr;
+        if (sig == SIGKILL) {
+            char proc_path[PATH_MAX];
+            snprintf(proc_path, sizeof(proc_path), "/proc/%d/task", pid);
+            d = opendir(proc_path);
+        }
+
         kill(pid, sig);
+
+        if (d) {
+            boostProcessThreads(d);
+            closedir(d);
+        }
     }
 }
 
@@ -1312,6 +1332,15 @@ jboolean android_os_Process_killProcessGroup(JNIEnv* env, jobject clazz, jint ui
                                     "uid is negative: %d", uid);
     }
 
+    char proc_path[PATH_MAX];
+    snprintf(proc_path, sizeof(proc_path), "/proc/%d/task", pid);
+    DIR* d = opendir(proc_path);
+
+    if (d) {
+        boostProcessThreads(d);
+        closedir(d);
+    }
+
     return libprocessgroup_platform::killProcessGroup(uid, pid);
 }
 
@@ -1322,7 +1351,21 @@ jboolean android_os_Process_sendSignalToProcessGroup(JNIEnv* env, jobject clazz,
                                     "uid is negative: %d", uid);
     }
 
-    return sendSignalToProcessGroup(uid, pid, signal);
+    DIR* d = nullptr;
+    if (signal == SIGKILL) {
+        char proc_path[PATH_MAX];
+        snprintf(proc_path, sizeof(proc_path), "/proc/%d/task", pid);
+        d = opendir(proc_path);
+    }
+
+    jboolean result = sendSignalToProcessGroup(uid, pid, signal);
+
+    if (d) {
+        boostProcessThreads(d);
+        closedir(d);
+    }
+
+    return result;
 }
 
 void android_os_Process_removeAllProcessGroups(JNIEnv* env, jobject clazz)
