@@ -316,6 +316,7 @@ object PackagePolicy {
             /*requiredPermission=*/ "testPermission",
             /*requiredCrossUserPermission=*/ "testCrossUserPermission",
             /*allowedDpcTypes=*/ setOf(),
+            /*resolutionMechanism=*/ null,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.packageField(PackageIdentifier("com.example.app").createTransport())
@@ -342,6 +343,7 @@ object ListOfPackagePolicy {
                 /*requiredPermission=*/ "testPermission",
                 /*requiredCrossUserPermission=*/ "testCrossUserPermission",
                 /* allowedDpcTypes= */ setOf(),
+                /* resolutionMechanism= */ null,
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
@@ -379,6 +381,7 @@ fun ListPolicyMetadata<PackageIdentifier>.copy(
             /* requiredCrossUserPermission= */ requiredCrossUserPermission
                 ?: this.elementMetadata.requiredCrossUserPermission,
             /* allowedDpcTypes= */ allowedDpcTypes ?: this.elementMetadata.allowedDpcTypes,
+            /* resolutionMechanism= */ null,
         ),
         /* resolutionMechanism= */ null,
         /* emptyListAllowed= */ emptyListAllowed ?: this.isEmptyListAllowed,

@@ -713,6 +713,9 @@ policy_metadata {
   documentation: "Test policy for Package"
   type_specific_metadata {
     package_metadata {
+      resolution_mechanism {
+            custom: true
+      }
     }
   }
   allowed_scopes: POLICY_SCOPE_USER

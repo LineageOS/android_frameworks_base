@@ -384,7 +384,8 @@ public class Policies {
             /* affectedResource= */ 1,
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
-            /* allowedDpcTypes= */ Set.of()
+            /* allowedDpcTypes= */ Set.of(),
+            /* resolutionMechanism= */ null
         ));
         policies.add(new EnumPolicyMetadata(
             /* id= */ NOT_COEXISTANT_ENUM_POLICY,
@@ -413,7 +414,8 @@ public class Policies {
                 /* affectedResource= */ 1,
                 /* requiredPermission= */ null,
                 /* requiredCrossUserPermission= */ null,
-                /* allowedDpcTypes= */ Set.of()
+                /* allowedDpcTypes= */ Set.of(),
+                /* resolutionMechanism= */ null
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false

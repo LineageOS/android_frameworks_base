@@ -35,6 +35,7 @@ import android.processor.devicepolicy.ListResolutionMechanism;
 import android.processor.devicepolicy.LongPolicyDefinition;
 import android.processor.devicepolicy.LongResolutionMechanism;
 import android.processor.devicepolicy.PackagePolicyDefinition;
+import android.processor.devicepolicy.PackageResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
 import android.processor.devicepolicy.StringPolicyDefinition;
 import android.processor.devicepolicy.StringResolutionMechanism;
@@ -369,7 +370,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)))
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+            resolutionMechanism = @PackageResolutionMechanism(custom = true))
     public static final PolicyIdentifier<PackageIdentifier> SIMPLE_PACKAGE_POLICY =
             new PolicyIdentifier<>("SIMPLE_PACKAGE_POLICY");
 

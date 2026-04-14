@@ -24,4 +24,7 @@ import java.lang.annotation.Target;
 public @interface PackagePolicyDefinition {
     /** Base data for all policies. */
     PolicyDefinition base();
+
+    /** Indicates the conflict resolution mechanism used by this policy. */
+    PackageResolutionMechanism resolutionMechanism();
 }

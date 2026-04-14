@@ -17,6 +17,7 @@
 package android.processor.devicepolicy
 
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata
+import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.PackagePolicyMetadata.ResolutionMechanism as PackageResolutionMechanismProto
 import javax.annotation.processing.ProcessingEnvironment
 import javax.lang.model.element.Element
 import javax.lang.model.type.TypeMirror
@@ -55,13 +56,13 @@ class PackageProcessor(processingEnv: ProcessingEnvironment) :
             )
         }
 
-        // Since this annotation holds no data and we don't export any type-specific information,
-        // this only contains type-specific checks.
+        val packageMetadataBuilder =
+            TypeSpecificPolicyMetadata.PackagePolicyMetadata.newBuilder()
+                .setResolutionMechanism(getResolutionMechanism(packageDefinition, element))
+
         val typeSpecificMetadata =
             TypeSpecificPolicyMetadata.newBuilder()
-                .setPackageMetadata(
-                    TypeSpecificPolicyMetadata.PackagePolicyMetadata.getDefaultInstance()
-                )
+                .setPackageMetadata(packageMetadataBuilder.build())
                 .build()
 
         return Pair(typeSpecificMetadata, packageDefinition.base)
@@ -69,5 +70,48 @@ class PackageProcessor(processingEnv: ProcessingEnvironment) :
 
     override fun annotationClass(): Class<PackagePolicyDefinition> {
         return PackagePolicyDefinition::class.java
+    }
+
+    private fun getResolutionMechanism(annotation: PackagePolicyDefinition, element: Element) =
+        ResolutionMechanismProcessor(element).getResolutionMechanism(annotation.resolutionMechanism)
+
+    // Helper class to process the resolution mechanism field
+    inner class ResolutionMechanismProcessor(val element: Element) {
+
+        public fun getResolutionMechanism(
+            annotationValue: PackageResolutionMechanism
+        ): PackageResolutionMechanismProto {
+            if (!verifyResolutionMechanism(annotationValue)) {
+                // Error is already printed
+                return PackageResolutionMechanismProto.newBuilder().build()
+            }
+
+            val builder = PackageResolutionMechanismProto.newBuilder()
+            if (annotationValue.custom) {
+                builder.setCustom(true)
+            } else {
+                builder.setNotCoexistable(true)
+            }
+            return builder.build()
+        }
+
+        private fun verifyResolutionMechanism(
+            annotationValue: PackageResolutionMechanism
+        ): Boolean {
+            val isCustom = annotationValue.custom
+            val isNotCoexistable = annotationValue.notCoexistable
+
+            if (isCustom && isNotCoexistable) {
+                printError(element, "Only one resolution mechanism can be selected")
+                return false
+            }
+
+            if (!isCustom && !isNotCoexistable) {
+                printError(element, "Resolution mechanism can not be empty")
+                return false
+            }
+
+            return true
+        }
     }
 }
