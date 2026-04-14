@@ -34,9 +34,11 @@ import android.companion.CompanionDeviceManager;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.IClipboard;
+import android.content.res.Resources;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
 
+import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
@@ -64,10 +66,13 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Mock private IClipboard mMockIClipboard;
     @Mock private ClipDataTransferManager mMockClipDataTransferManager;
+    @Mock private Resources mResources;
     @Mock private ClipDataEncoder mMockClipDataEncoder;
+    @Mock private ToastPresenter mMockToastPresenter;
 
     @Before
     public void setUp() throws Exception {
+        when(mMockContext.getResources()).thenReturn(mResources);
         mUniversalClipboardController =
                 new UniversalClipboardController(
                         mMockContext,
@@ -77,7 +82,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         mMockTaskContinuityMessenger,
                         mMockIClipboard,
                         mMockClipDataTransferManager,
-                        mMockClipDataEncoder);
+                        mMockClipDataEncoder,
+                        mMockToastPresenter);
     }
 
     @Test
@@ -111,9 +117,10 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         EncodedClipData encodedClipData =
                 new EncodedClipData.Builder()
                         .setLabel("label")
-                        .addItem(new EncodedClipDataItem.Builder()
-                                .setText(longText.toString())
-                                .build())
+                        .addItem(
+                                new EncodedClipDataItem.Builder()
+                                        .setText(longText.toString())
+                                        .build())
                         .build();
         when(mMockClipDataEncoder.encode(eq(clipData))).thenReturn(encodedClipData);
 
@@ -135,6 +142,9 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 .thenReturn(List.of(associationInfo));
         when(mMockTaskContinuityMessenger.sendMessage(any(), any()))
                 .thenReturn(TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        CharSequence expectedToastMessage = "Clip synced to nearby devices";
+        when(mResources.getText(R.string.universal_clipboard_transferred_to_nearby_devices))
+                .thenReturn(expectedToastMessage);
 
         String text = "text content";
         ClipData clipData = ClipData.newPlainText("label", text);
@@ -171,6 +181,42 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 new EncodedClipData.Builder().readFromChunks(chunks).build();
 
         assertEquals(encodedClipData, actualEmittedClipData);
+        verify(mMockToastPresenter).showToast(expectedToastMessage);
+    }
+
+    @Test
+    public void testSendClip_failure_no_toast() throws Exception {
+        mUniversalClipboardController.enable();
+        int associationId = 1;
+        AssociationInfo associationInfo =
+                new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
+                        .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD)
+                        .setDisplayName("test device")
+                        .build();
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(associationInfo));
+        when(mMockTaskContinuityMessenger.sendMessage(any(), any()))
+                .thenReturn(TaskContinuityMessenger.SendMessageResult.FAILURE_INTERNAL_ERROR);
+        when(mResources.getText(R.string.universal_clipboard_transferred_to_nearby_devices))
+                .thenReturn("Clip synced to nearby devices");
+
+        ClipData incomingClipData = ClipData.newPlainText("label", "text content");
+        EncodedClipData encodedClipData =
+                new EncodedClipData.Builder()
+                        .setLabel("label")
+                        .setIsSensitive(true)
+                        .setTimestampMs(123456789L)
+                        .build();
+        when(mMockClipDataEncoder.encode(eq(incomingClipData))).thenReturn(encodedClipData);
+
+        mUniversalClipboardController.sendClip(incomingClipData);
+
+        ArgumentCaptor<TaskContinuityMessage> messageCaptor =
+                ArgumentCaptor.forClass(TaskContinuityMessage.class);
+        verify(mMockTaskContinuityMessenger)
+                .sendMessage(eq(new int[] {associationId}), messageCaptor.capture());
+
+        verify(mMockToastPresenter, never()).showToast(any());
     }
 
     @Test

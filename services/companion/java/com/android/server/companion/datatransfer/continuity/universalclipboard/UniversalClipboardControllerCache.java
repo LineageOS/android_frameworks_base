@@ -62,6 +62,7 @@ public class UniversalClipboardControllerCache
                         userId, mContext, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD),
                 (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
                 mClipDataTransferManager,
-                mClipDataEncoder);
+                mClipDataEncoder,
+                new ToastPresenter(mContext));
     }
 }
