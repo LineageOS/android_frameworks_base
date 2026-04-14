@@ -287,8 +287,15 @@ public class ScaleGestureDetector {
         var spanX = event.getX(1) - event.getX(0);
         var spanY = 0;
         var span = spanX;
-        mClassifiedPinchScaleFactor =
-                event.getAxisValue(MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR, 0);
+        mClassifiedPinchScaleFactor = 1.0f;
+        for (int i = 0; i < event.getHistorySize(); i++) {
+            float historicalScaleFactor = event.getHistoricalAxisValue(
+                    MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR, 0, i);
+            mClassifiedPinchScaleFactor *= historicalScaleFactor;
+        }
+        float currentScaleFactor = event.getAxisValue(
+                MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR, 0);
+        mClassifiedPinchScaleFactor *= currentScaleFactor;
         long eventTime = event.getEventTime();
 
         switch (action) {
