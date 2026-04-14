@@ -81,6 +81,7 @@ flag {
     name: "composition_api"
     description: "Provides comprehensive composition API for vibration effects."
     bug: "469962388"
+    is_exported: true
     metadata {
         purpose: PURPOSE_FEATURE
     }

@@ -393,6 +393,7 @@ android.os.vibrator.BasicPwleSegment
 android.os.vibrator.HapticFeedbackRequest
 android.os.vibrator.MultiVibratorInfo
 android.os.vibrator.PrebakedSegment
+android.os.vibrator.PresetSegment
 android.os.vibrator.PrimitiveSegment
 android.os.vibrator.PwlePoint
 android.os.vibrator.PwleSegment

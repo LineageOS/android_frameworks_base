@@ -2869,6 +2869,7 @@ package android.os {
     method public static android.os.VibrationEffect get(int);
     method public static android.os.VibrationEffect get(int, boolean);
     method public abstract long getDuration();
+    method @FlaggedApi("android.os.vibrator.composition_api") public long getRepeatingDurationMillis();
     field public static final int EFFECT_POP = 4; // 0x4
     field public static final int EFFECT_STRENGTH_LIGHT = 0; // 0x0
     field public static final int EFFECT_STRENGTH_MEDIUM = 1; // 0x1
@@ -2881,10 +2882,21 @@ package android.os {
   public static final class VibrationEffect.Composed extends android.os.VibrationEffect {
     method @Nullable public long[] computeCreateWaveformOffOnTimingsOrNull();
     method public long getDuration();
+    method @FlaggedApi("android.os.vibrator.composition_api") @NonNull public java.util.List<android.os.VibrationEffect.Event> getEvents();
     method public int getRepeatIndex();
     method @NonNull public java.util.List<android.os.vibrator.VibrationEffectSegment> getSegments();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.VibrationEffect.Composed> CREATOR;
+  }
+
+  @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Event {
+    method @NonNull public android.os.VibrationEffect getEffect();
+    method public long getStartTimeMillis();
+  }
+
+  @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Preset {
+    method public int getId();
+    method public float getScale();
   }
 
   public static final class VibrationEffect.VendorEffect extends android.os.VibrationEffect {
@@ -2892,6 +2904,7 @@ package android.os {
     method public float getAdaptiveScale();
     method public long getDuration();
     method public int getEffectStrength();
+    method @FlaggedApi("android.os.vibrator.composition_api") @NonNull public java.util.List<android.os.VibrationEffect.Event> getEvents();
     method public float getScale();
     method @NonNull public android.os.PersistableBundle getVendorData();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -3094,6 +3107,15 @@ package android.os.vibrator {
     field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.PrebakedSegment> CREATOR;
   }
 
+  @FlaggedApi("android.os.vibrator.composition_api") public final class PresetSegment extends android.os.vibrator.VibrationEffectSegment {
+    method public int describeContents();
+    method public long getDuration();
+    method public int getPresetId();
+    method public float getScale();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.PresetSegment> CREATOR;
+  }
+
   public final class PrimitiveSegment extends android.os.vibrator.VibrationEffectSegment {
     method public int describeContents();
     method public int getDelay();
@@ -3125,6 +3147,7 @@ package android.os.vibrator {
 
   public abstract class VibrationEffectSegment implements android.os.Parcelable {
     method public abstract long getDuration();
+    method @FlaggedApi("android.os.vibrator.composition_api") public long getStartTimeMillis();
     field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.VibrationEffectSegment> CREATOR;
   }
 

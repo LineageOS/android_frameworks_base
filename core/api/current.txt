@@ -36615,6 +36615,7 @@ package android.os {
     method public static android.os.VibrationEffect createWaveform(long[], int);
     method public static android.os.VibrationEffect createWaveform(long[], int[], int);
     method public int describeContents();
+    method @FlaggedApi("android.os.vibrator.composition_api") @NonNull public abstract java.util.List<android.os.VibrationEffect.Event> getEvents();
     method @NonNull public static android.os.VibrationEffect.Composition startComposition();
     field @NonNull public static final android.os.Parcelable.Creator<android.os.VibrationEffect> CREATOR;
     field public static final int DEFAULT_AMPLITUDE = -1; // 0xffffffff
@@ -36629,6 +36630,16 @@ package android.os {
     method @FlaggedApi("android.os.vibrator.normalized_pwle_effects") @NonNull public android.os.VibrationEffect.BasicEnvelopeBuilder addControlPoint(@FloatRange(from=0, to=1) float, @FloatRange(from=0, to=1) float, long);
     method @FlaggedApi("android.os.vibrator.normalized_pwle_effects") @NonNull public android.os.VibrationEffect build();
     method @FlaggedApi("android.os.vibrator.normalized_pwle_effects") @NonNull public android.os.VibrationEffect.BasicEnvelopeBuilder setInitialSharpness(@FloatRange(from=0, to=1) float);
+  }
+
+  @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Builder {
+    ctor public VibrationEffect.Builder();
+    ctor public VibrationEffect.Builder(@NonNull android.os.VibrationEffect);
+    method @NonNull public android.os.VibrationEffect.Builder addEnvelope(long, @NonNull android.os.VibrationEffect.Envelope);
+    method @NonNull public android.os.VibrationEffect.Builder addEvents(long, @NonNull java.util.List<android.os.VibrationEffect.Event>);
+    method @NonNull public android.os.VibrationEffect.Builder addPreset(long, @NonNull android.os.VibrationEffect.Preset);
+    method @NonNull public android.os.VibrationEffect build();
+    method @FlaggedApi("android.os.vibrator.composition_api") @NonNull public android.os.VibrationEffect.Builder setRepeatingEffect(long, @NonNull android.os.VibrationEffect, @IntRange(from=1) long);
   }
 
   public static final class VibrationEffect.Composition {
@@ -36647,6 +36658,22 @@ package android.os {
     field public static final int PRIMITIVE_SPIN = 3; // 0x3
     field public static final int PRIMITIVE_THUD = 2; // 0x2
     field public static final int PRIMITIVE_TICK = 7; // 0x7
+  }
+
+  @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Envelope {
+    method @NonNull public static android.os.VibrationEffect.Envelope create(@NonNull android.os.VibrationEffect.BasicEnvelopeBuilder);
+    method @NonNull public static android.os.VibrationEffect.Envelope create(@NonNull android.os.VibrationEffect.WaveformEnvelopeBuilder);
+  }
+
+  @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Event {
+  }
+
+  @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Preset {
+    method @NonNull public static android.os.VibrationEffect.Preset create(int);
+    method @NonNull public static android.os.VibrationEffect.Preset create(int, @FloatRange(from=0.0f, to=1.0f) float);
+    field public static final int PRESET_CLICK = 1; // 0x1
+    field public static final int PRESET_LOW_TICK = 8; // 0x8
+    field public static final int PRESET_TICK = 7; // 0x7
   }
 
   @FlaggedApi("android.os.vibrator.normalized_pwle_effects") public static final class VibrationEffect.WaveformEnvelopeBuilder {
