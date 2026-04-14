@@ -600,9 +600,7 @@ public class NotificationShelf extends ActivatableNotificationView {
                 ? Interpolators.STANDARD.getInterpolation(mAmbientState.getLStoShadeProgress())
                 : Interpolators.STANDARD.getInterpolation(mAmbientState.getFractionToShade());
 
-        final boolean isOnLockscreen = SceneContainerFlag.isEnabled()
-                ? mAmbientState.isCurrentSceneLockscreen()
-                : mAmbientState.isOnKeyguard();
+        final boolean isOnLockscreen = mAmbientState.isOnKeyguard();
 
         if (isOnLockscreen) {
             float numViews = MathUtils.min(numViewsInShelf, mMaxIconsOnLockscreen + 1);
