@@ -20,7 +20,7 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.common.ui.icons.Settings
+import com.android.systemui.common.ui.icons.Dashboard2Gear
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
@@ -64,7 +64,7 @@ class EditTopBarActionsViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val settingsAction = underTest.actions(showDualShadeSetting = true).single()
 
-            assertThat(settingsAction.icon).isEqualTo(Settings)
+            assertThat(settingsAction.icon).isEqualTo(Dashboard2Gear)
             assertThat(settingsAction.labelId).isEqualTo(R.string.qs_edit_settings)
 
             settingsAction.onClick()
