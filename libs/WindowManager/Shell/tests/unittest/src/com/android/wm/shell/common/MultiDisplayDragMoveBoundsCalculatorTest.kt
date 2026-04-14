@@ -19,11 +19,16 @@ import android.content.res.Configuration
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.TestableResources
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -32,6 +37,8 @@ import org.junit.Test
  * Build/Install/Run: atest WMShellUnitTests:MultiDisplayDragMoveBoundsCalculatorTest
  */
 class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
+    @get:Rule val mSetFlagsRule = SetFlagsRule()
+
     private lateinit var resources: TestableResources
     private val ASPECT_RATIO_TOLERANCE = 0.05f
 
@@ -44,6 +51,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun testCalculateGlobalDpBoundsForDrag() {
         val repositionStartPoint = PointF(20f, 40f)
         val boundsAtDragStart = Rect(10, 20, 110, 120)
@@ -67,6 +75,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun testConvertGlobalDpToLocalPxForRect() {
         val displayLayout = TestDisplay.DISPLAY_1.getSpyDisplayLayout(resources.resources)
 
@@ -83,6 +92,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nullDisplayLayout_returnsOriginalBounds() {
         val originalBounds = Rect(10, 20, 110, 120)
         val result =
@@ -97,6 +107,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_fullyContained_returnsOriginalBounds() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -116,6 +127,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nonResizeableFullyContained_returnsOriginalBounds() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -136,6 +148,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_resizableExceedsOverhang_returnsIntersection() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -156,6 +169,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nonResizableTopEdgeContained_scaleBasedOnPointer() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -184,6 +198,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nonResizableTopLeftCornerInside_scaleBasedOnTopLeftCorner() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -212,6 +227,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nonResizableTopRightCornerInside_scaleBasedOnTopRightCorner() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -240,6 +256,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nonResizableBothTopCornersOutsideHeightLimited_scaleBasedOnPointer() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -268,6 +285,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
     fun constrainBoundsForDisplay_nonResizableBothTopCornersOutsideWidthLimited_scaleToFitDisplay() {
         // displayBounds: (0, 0, 100, 300), displayBoundsOverhang: (-24, -24, 124, 324)
         val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
@@ -287,6 +305,88 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
 
         // width=148, height=55
         val expectedBounds = Rect(-24, 54, 124, 109)
+        assertEquals(expectedBounds, result)
+        assertEquals(
+            originalAspectRatio,
+            calculateAspectRatio(expectedBounds, captionInsetsPx),
+            ASPECT_RATIO_TOLERANCE,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
+    fun constrainBoundsForDisplay_resizableLargerThanDisplay_capsSizeOnly() {
+        // displayBounds: (0, 0, 100, 300)
+        val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
+        val originalBounds = Rect(10, 20, 210, 420) // width=200, height=400
+        val pointerX = 110f // center of original window
+
+        val result =
+            MultiDisplayDragMoveBoundsCalculator.constrainBoundsForDisplay(
+                originalBounds,
+                displayLayout,
+                isResizeable = true,
+                pointerX = pointerX,
+                captionInsets = 10,
+            )
+
+        // newWidth = min(200, maxWidth=100) = 100
+        // newHeight = min(400, maxHeight=252) = 252
+        // relativePointerX = (110 - 10) / 200 = 0.5
+        // newLeft = 110 - (100 * 0.5) = 60
+        // newTop = oldTop = 20
+        // result: Rect(60, 20, 160, 272)
+        val expectedBounds = Rect(60, 20, 160, 272)
+        assertEquals(expectedBounds, result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
+    fun constrainBoundsForDisplay_resizableSmallerThanDisplay_returnsOriginal() {
+        // displayBounds: (0, 0, 100, 300)
+        val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
+        val originalBounds = Rect(10, 20, 90, 120) // width=80, height=100, fits display
+        val pointerX = 50f
+
+        val result =
+            MultiDisplayDragMoveBoundsCalculator.constrainBoundsForDisplay(
+                originalBounds,
+                displayLayout,
+                isResizeable = true,
+                pointerX = pointerX,
+                captionInsets = 10,
+            )
+
+        // fits dimensions, return original bounds even if partially off-screen (though here it's
+        // on-screen)
+        assertEquals(originalBounds, result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHRINK_WINDOW_TO_DISPLAY_SIZE_ON_DRAG)
+    fun constrainBoundsForDisplay_nonResizable_scalesSizeOnly() {
+        // displayBounds: (0, 0, 100, 300)
+        val displayLayout = TestDisplay.DISPLAY_3.getSpyDisplayLayout(resources.resources)
+        val originalBounds = Rect(10, 20, 210, 420) // width=200, height=400
+        val captionInsetsPx = 10
+        val originalAspectRatio = calculateAspectRatio(originalBounds, captionInsetsPx)
+
+        val result =
+            MultiDisplayDragMoveBoundsCalculator.constrainBoundsForDisplay(
+                originalBounds,
+                displayLayout,
+                isResizeable = false,
+                pointerX = 110f,
+                captionInsets = captionInsetsPx,
+            )
+
+        // Non-resizable should scale to fit while preserving aspect ratio.
+        // Scaling factor: min(100/200, 290/390) = 0.5
+        // Result: width=100, height = 10 + (390 * 0.5) = 205
+        // relativePointerX = 0.5
+        // newLeft = 110 - (100 * 0.5) = 60
+        // newTop = 20
+        val expectedBounds = Rect(60, 20, 160, 225)
         assertEquals(expectedBounds, result)
         assertEquals(
             originalAspectRatio,
