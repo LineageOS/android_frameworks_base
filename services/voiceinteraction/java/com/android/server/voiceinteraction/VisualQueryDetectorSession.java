@@ -76,7 +76,6 @@ final class VisualQueryDetectorSession extends DetectorSession {
     private boolean mQueryStreaming;
     private boolean mEnableAccessibilityDataEgress;
 
-    //TODO(b/261783819): Determines actual functionalities, e.g., startRecognition etc.
     VisualQueryDetectorSession(
             @NonNull HotwordDetectionConnection.ServiceConnection remoteService,
             @NonNull Object lock, @NonNull Context context, @NonNull IBinder token,
