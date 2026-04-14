@@ -111,6 +111,7 @@ class ActivityStartInterceptor {
     private String mCallingPackage;
     private @Nullable String mCallingFeatureId;
     private int mSourceDisplayId;
+    private int mRequestCode;
 
     /*
      * Per-intent states that were load from ActivityStarter and are subject to modifications
@@ -158,7 +159,8 @@ class ActivityStartInterceptor {
      * method should not be changed during intercept.
      */
     void setStates(int userId, int realCallingPid, int realCallingUid, int startFlags,
-            String callingPackage, @Nullable String callingFeatureId, int sourceDisplayId) {
+            String callingPackage, @Nullable String callingFeatureId, int sourceDisplayId,
+            int requestCode) {
         mRealCallingPid = realCallingPid;
         mRealCallingUid = realCallingUid;
         mUserId = userId;
@@ -166,6 +168,7 @@ class ActivityStartInterceptor {
         mCallingPackage = callingPackage;
         mCallingFeatureId = callingFeatureId;
         mSourceDisplayId = sourceDisplayId;
+        mRequestCode = requestCode;
     }
 
     private IntentSender createIntentSenderForOriginalIntent(int callingUid, int flags) {
@@ -527,10 +530,23 @@ class ActivityStartInterceptor {
         newIntent.setPackage(wellbeingPkg);
         newIntent.putExtra(Intent.EXTRA_PACKAGE_NAME, packageName);
 
+        final int targetFlags = mRequestCode >= 0
+                ? (FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_CANCEL_CURRENT)
+                : FLAG_IMMUTABLE;
+
+        if (mRequestCode >= 0) {
+            mIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        }
+
         final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
-                FLAG_IMMUTABLE);
+                targetFlags);
         newIntent.putExtra(Intent.EXTRA_INTENT, target);
-        newIntent.addFlags(FLAG_ACTIVITY_NEW_TASK);
+        if (mRequestCode >= 0) {
+            newIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        } else {
+            // Speedbumps run in a new task so they can be finished and removed independently.
+            newIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
 
         final ResolveInfo rInfo = mSupervisor.resolveIntent(newIntent, null, mUserId, 0,
                 mRealCallingUid, mRealCallingPid);
