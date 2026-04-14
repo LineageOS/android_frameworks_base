@@ -17,6 +17,7 @@
 package com.android.systemui.brightness.dialog.dagger
 
 import com.android.systemui.CoreStartable
+import com.android.systemui.brightness.dialog.BrightnessDialogUiStartable
 import com.android.systemui.brightness.dialog.data.repository.BrightnessDialogVisibilityRepository
 import com.android.systemui.brightness.dialog.data.repository.BrightnessDialogVisibilityRepositoryImpl
 import com.android.systemui.brightness.dialog.domain.BrightnessDialogDomainStartable
@@ -43,4 +44,9 @@ interface BrightnessDialogModule {
     @IntoMap
     @ClassKey(BrightnessDialogDomainStartable::class)
     fun bindBrightnessDialogDomainStartable(impl: BrightnessDialogDomainStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(BrightnessDialogUiStartable::class)
+    fun bindBrightnessDialogUiStartable(impl: BrightnessDialogUiStartable): CoreStartable
 }
