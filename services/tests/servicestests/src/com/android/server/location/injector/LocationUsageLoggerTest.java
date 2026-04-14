@@ -92,6 +92,28 @@ public class LocationUsageLoggerTest {
     }
 
     @Test
+    public void testLogLocationOpNoted_DefaultEnabled_NoViolationRecorded() {
+        // Assume default state of location enabled (mIsLocationEnabled = true)
+        long eventTime = GRACE_PERIOD_MILLIS + 500_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Advance time and check no violation is recorded
+        eventTime += GRACE_PERIOD_MILLIS + 500_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+        mLogger.logLocationEnabledStateChanged(false);
+
+        verify(mStatsLog, never()).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(),
+                anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyBoolean(), anyInt(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
     public void testLogLocationOpNoted_NoViolation_MlsEnabled() {
         mLogger.logLocationEnabledStateChanged(true);
 
@@ -111,7 +133,7 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(),
                 anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyBoolean(), anyInt(), anyBoolean());
+                anyBoolean(), anyInt(), anyBoolean(), anyBoolean());
     }
 
     @Test
@@ -130,8 +152,8 @@ public class LocationUsageLoggerTest {
         // Verify it is NOT logged immediately (the "after" grace period has not passed)
         verify(mStatsLog, never()).write(eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt(),
-                anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), anyBoolean());
 
         // Triggers a log
         when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
@@ -144,7 +166,8 @@ public class LocationUsageLoggerTest {
                 eq(AppOpsManager.MODE_ALLOWED),
                 eq(true) /* isForeground */, anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */);
+                anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */,
+                eq(false) /* isInEmergency */);
     }
 
     @Test
@@ -170,7 +193,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */);
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
     }
 
     @Test
@@ -195,7 +218,86 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */);
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
+    }
+
+    @Test
+    public void testGracePeriod_EmergencyBeforeWindow_OffToOn_MarkedInGrace() {
+        mLogger.logLocationEnabledStateChanged(false);
+        // Emergency starts at 10s
+        when(mSystemClock.elapsedRealtime()).thenReturn(10_000L);
+        mLogger.logEmergencyStateChanged(true);
+
+        // Event at 15s (within "before" window of OFF -> ON transition)
+        long eventTime = 15_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Triggers a log after the "after" grace window passes
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        // The event was logged with inGraceWindow=true and isInEmergency=true
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */,
+                eq(true) /* isInEmergency */);
+    }
+
+    @Test
+    public void testGracePeriod_EmergencyAfterWindow_OnToOff_MarkedInGrace() {
+        mLogger.logLocationEnabledStateChanged(false);
+        mLogger.logEmergencyStateChanged(false);
+
+        // Event at 100s
+        long eventTime = 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Emergency turns ON (and then OFF) within the "after" grace period
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS - 1);
+        mLogger.logEmergencyStateChanged(true);
+        mLogger.logEmergencyStateChanged(false);
+
+        // Triggers a log
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */,
+                eq(false) /* isInEmergency */);
+    }
+
+    @Test
+    public void testGracePeriod_MlsAfterWindow_OnToOff_MarkedInGrace() {
+        mLogger.logLocationEnabledStateChanged(false);
+
+        // Event at 100s
+        long eventTime = 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // MLS turns ON within the "after" grace period
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS - 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        // Triggers a log
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(false);
+
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
     }
 
 }
