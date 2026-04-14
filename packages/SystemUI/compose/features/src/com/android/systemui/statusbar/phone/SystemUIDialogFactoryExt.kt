@@ -124,7 +124,7 @@ fun SystemUIDialogFactory.create(
         },
     isTransient: Boolean = false,
     content: @Composable (SystemUIDialog) -> Unit,
-): ComponentSystemUIDialog {
+): SystemUIDialog {
     return create(
         context = context,
         theme = theme,
@@ -147,7 +147,7 @@ fun SystemUIDialogFactory.createBottomSheet(
     // TODO(b/337205027): remove maxWidth parameter when aligned to M3 spec
     maxWidth: Dp = Dp.Unspecified,
     containerColorProvider: @Composable () -> Color = { MaterialTheme.colorScheme.surfaceContainer },
-): ComponentSystemUIDialog {
+): SystemUIDialog {
     return create(
         context = context,
         theme = theme,
@@ -314,7 +314,7 @@ private fun SystemUIDialogFactory.create(
     delegate: DialogDelegate<SystemUIDialog>,
     isTransient: Boolean = false,
     content: @Composable (SystemUIDialog) -> Unit,
-): ComponentSystemUIDialog {
+): SystemUIDialog {
     val dialog =
         create(
             context = context,

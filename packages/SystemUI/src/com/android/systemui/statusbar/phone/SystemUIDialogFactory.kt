@@ -24,7 +24,7 @@ import com.android.systemui.util.Assert
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import javax.inject.Inject
 
-/** A factory to easily instantiate a [ComponentSystemUIDialog]. */
+/** A factory to easily instantiate a composable [SystemUIDialog]. */
 class SystemUIDialogFactory
 @Inject
 constructor(
@@ -35,7 +35,7 @@ constructor(
     private val blurInteractor: WindowRootViewBlurInteractor,
 ) {
     /**
-     * Create a new [ComponentSystemUIDialog].
+     * Create a new composable [SystemUIDialog].
      *
      * Important: This should be called on the main thread and the returned dialog should be shown
      * on the main thread.
@@ -57,20 +57,22 @@ constructor(
         refreshBackgroundOnThemeChange: Boolean = false,
         dialogDelegate: DialogDelegate<SystemUIDialog> = object : DialogDelegate<SystemUIDialog> {},
         isTransient: Boolean = false,
-    ): ComponentSystemUIDialog {
+    ): SystemUIDialog {
         Assert.isMainThread()
 
-        return ComponentSystemUIDialog(
-            context = context,
-            theme = theme,
-            dismissOnDeviceLock = dismissOnDeviceLock,
-            refreshBackgroundOnThemeChange = refreshBackgroundOnThemeChange,
-            dialogManager = dialogManager,
-            broadcastDispatcher = broadcastDispatcher,
-            dialogTransitionAnimator = dialogTransitionAnimator,
-            blurInteractor = blurInteractor,
-            delegate = dialogDelegate,
-            isTransient = isTransient,
+        return SystemUIDialog(
+            context,
+            theme,
+            dismissOnDeviceLock,
+            refreshBackgroundOnThemeChange,
+            dialogManager,
+            broadcastDispatcher,
+            dialogTransitionAnimator,
+            blurInteractor,
+            dialogDelegate,
+            /* shouldAcsdDismissDialog= */ true,
+            isTransient,
+            /* isComposable= */ true,
         )
     }
 }
