@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
@@ -27,7 +28,6 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Ac
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
-import com.android.systemui.statusbar.notification.shared.StatusBarHeadline
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import java.text.NumberFormat
 import javax.inject.Inject

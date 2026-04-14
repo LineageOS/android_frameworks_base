@@ -61,6 +61,7 @@ java_library {
         "com.android.systemui.dump_api",
         "com.android.systemui.flags_api",
         "com.android.systemui.graphics_api",
+        "com.android.systemui.headline.shared_api",
         "com.android.systemui.headline.ui_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.log-api",

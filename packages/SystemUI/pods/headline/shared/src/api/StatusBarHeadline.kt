@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.shared
+package com.android.systemui.headline.shared
 
 import android.app.Flags
 import com.android.systemui.flags.FlagToken
