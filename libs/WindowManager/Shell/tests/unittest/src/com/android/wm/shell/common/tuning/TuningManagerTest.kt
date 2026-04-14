@@ -31,6 +31,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -158,5 +159,71 @@ class TuningManagerTest : ShellTestCase() {
         val pw = PrintWriter(out)
         tuningManager.onShellCommand(arrayOf("options", key), pw)
         assertThat(out.toString()).contains("Options for $key: $options")
+    }
+
+    @Test
+    fun onShellCommand_dump_noKeysRegistered() {
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("dump"), pw)
+        assertThat(out.toString()).contains("No keys registered yet.")
+    }
+
+    @Test
+    fun onShellCommand_dump_withRegisteredKeys_showsDefaults() {
+        // Register keys by calling getters
+        whenever(baseConfig.getInt(eq("intKey"), any())) doReturn 123
+        whenever(baseConfig.getFloat(eq("floatKey"), any())) doReturn 4.56f
+        whenever(baseConfig.getBoolean(eq("boolKey"), any())) doReturn true
+        whenever(baseConfig.getString(eq("stringKey"), any(), any())) doReturn "defaultVal"
+
+        tuningManager.getInt("intKey") { 123 }
+        tuningManager.getFloat("floatKey") { 4.56f }
+        tuningManager.getBoolean("boolKey") { true }
+        tuningManager.getString("stringKey", emptyList()) { "defaultVal" }
+
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("dump"), pw)
+
+        val output = out.toString()
+        assertThat(output).contains("Current effective tuning values:")
+        assertThat(output).contains("  boolKey = true (Boolean)")
+        assertThat(output).contains("  floatKey = 4.56 (Float)")
+        assertThat(output).contains("  intKey = 123 (Int)")
+        assertThat(output).contains("  stringKey = defaultVal (String)")
+    }
+
+    @Test
+    fun onShellCommand_dump_withOverrides_showsOverridesAndDefaults() {
+        // Register keys
+        whenever(baseConfig.getInt(eq("intKey"), any())) doReturn 123
+        whenever(baseConfig.getFloat(eq("floatKey"), any())) doReturn 4.56f
+        whenever(baseConfig.getBoolean(eq("boolKey"), any())) doReturn true
+        whenever(baseConfig.getString(eq("stringKey"), any(), any())) doReturn "defaultVal"
+
+        tuningManager.getInt("intKey") { 123 }
+        tuningManager.getFloat("floatKey") { 4.56f }
+        tuningManager.getBoolean("boolKey") { true }
+        tuningManager.getString("stringKey", emptyList()) { "defaultVal" }
+
+        // Override some values
+        val overrideOut = StringWriter()
+        tuningManager.onShellCommand(arrayOf("set", "intKey", "999"), PrintWriter(overrideOut))
+        tuningManager.onShellCommand(
+            arrayOf("set", "stringKey", "overridden"),
+            PrintWriter(overrideOut),
+        )
+
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("dump"), pw)
+
+        val output = out.toString()
+        assertThat(output).contains("Current effective tuning values:")
+        assertThat(output).contains("  boolKey = true (Boolean)") // Default
+        assertThat(output).contains("  floatKey = 4.56 (Float)") // Default
+        assertThat(output).contains("  intKey = 999 (Int)") // Override
+        assertThat(output).contains("  stringKey = overridden (String)") // Override
     }
 }
