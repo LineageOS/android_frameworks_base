@@ -418,6 +418,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_task_snapshot_on_focus_loss"
+    namespace: "lse_desktop_experience"
+    description: "Take a task snapshot when a desktop task loses focus to update the cache for KQS."
+    bug: "490426530"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_taskbar_in_fullscreen_mode"
     namespace: "lse_desktop_experience"
     description: "Adding functionalities for desktop-first taskbar in fullscreen mode, including showing recent fullscreen apps and auto-hide taskbar in fullscreen mode."
