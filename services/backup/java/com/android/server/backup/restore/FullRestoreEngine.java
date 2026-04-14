@@ -62,7 +62,6 @@ import com.android.server.backup.UserBackupManagerService;
 import com.android.server.backup.crossplatform.CrossPlatformManifest;
 import com.android.server.backup.utils.BackupEligibilityRules;
 import com.android.server.backup.utils.BackupManagerMonitorEventSender;
-import com.android.server.backup.utils.BytesReadListener;
 import com.android.server.backup.utils.FullBackupRestoreObserverUtils;
 import com.android.server.backup.utils.TarBackupReader;
 
@@ -300,71 +299,22 @@ public class FullRestoreEngine extends RestoreEngine {
                 tarBackupReader.skipTarPadding(info.size);
             } else {
 
-                if (!mShouldRestorePackage) {
+                if (mAppInfo == null || !mShouldRestorePackage) {
                     setRunning(false);
                     return;
                 }
 
-                // Non-manifest, so it's actual file data.  Is this a package
-                // we're ignoring?
-                boolean okay = mAppInfo != null;
-
                 // Is it a *file* we need to drop or is it not a canonical path?
                 if (!isRestorableFile(info) || !isCanonicalFilePath(info.path)) {
-                    okay = false;
+                    discardFileContent(instream, info);
+                    return;
                 }
 
-                // If the policy is satisfied, go ahead and set up to pipe the
-                // data to the agent.
-                if (DEBUG && okay && mAgent != null) {
+                if (DEBUG && mAgent != null) {
                     Slog.i(TAG, "Reusing existing agent instance");
                 }
-                if (okay && mAgent == null) {
-                    if (DEBUG) {
-                        Slog.d(TAG, "Need to launch agent for " + pkg);
-                    }
-
-                    try {
-                        // If we haven't sent any data to this app yet, we probably
-                        // need to clear it first. Check that.
-                        if (!mHasPackageDataBeenCleared) {
-                            // Apps with their own backup agents are responsible for coherently
-                            // managing a full restore.
-                            // In some rare cases they can't, especially in case of deferred
-                            // restore. In this case check whether this app should be forced to
-                            // clear up.
-                            // TODO: Fix this properly with manifest parameter.
-                            boolean forceClear =
-                                    shouldForceClearAppDataOnFullRestore(
-                                            mAppInfo.packageName);
-                            if (mAppInfo.backupAgentName == null || forceClear) {
-                                Slog.d(TAG, "Clearing app data preparatory to full restore");
-                                mBackupManagerService.clearApplicationDataBeforeRestore(pkg);
-                            } else {
-                                if (DEBUG) {
-                                    Slog.d(
-                                            TAG,
-                                            "backup agent ("
-                                                    + mAppInfo.backupAgentName
-                                                    + ") => no clear");
-                                }
-                            }
-                            mHasPackageDataBeenCleared = true;
-                        } else {
-                            if (DEBUG) {
-                                Slog.d(
-                                        TAG,
-                                        "We've initialized this app already; no clear "
-                                                + "required");
-                            }
-                        }
-
-                        // All set; now set up the IPC and launch the agent
-                        setUpPipes();
-                        mAgent = bindToAgent();
-                    } catch (IOException e) {
-                        // fall through to error handling
-                    }
+                if (mAgent == null) {
+                    setupAgent(pkg);
 
                     if (mAgent == null) {
                         logBMMEvent(
@@ -372,7 +322,6 @@ public class FullRestoreEngine extends RestoreEngine {
                                         .LOG_EVENT_ID_UNABLE_TO_CREATE_AGENT_FOR_RESTORE,
                                 mPackageInfo);
                         Slog.e(TAG, "Unable to create agent for " + pkg);
-                        okay = false;
                         tearDownPipes();
 
                         setResult(RestoreEngine.TARGET_FAILURE);
@@ -383,149 +332,45 @@ public class FullRestoreEngine extends RestoreEngine {
 
                 if (shouldSkipReadOnlyDir(info)) {
                     // b/194894879: We don't support restore of read-only dirs.
-                    okay = false;
+                    discardFileContent(instream, info);
+                    return;
                 }
 
                 // At this point we have an agent ready to handle the full
                 // restore data as well as a pipe for sending data to
                 // that agent.  Tell the agent to start reading from the
                 // pipe.
-                if (okay) {
-                    boolean agentSuccess = true;
-                    long toCopy = info.size;
-                    final long timeout =
-                        mAgentTimeoutParameters.getRestoreAgentTimeoutMillis(mAppInfo.uid);
-                    try {
-                        mBackupManagerService.prepareOperationTimeout(
-                                mEphemeralOpToken, timeout, mMonitorTask, OpType.RESTORE_WAIT);
+                boolean agentSuccess = doRestoreFileOnAgent(instream, info);
 
-                        if (DEBUG) {
-                            Slog.d(TAG, "Invoking agent to restore file " + info.path);
-                        }
+                if (agentSuccess) {
+                    pipeFileDataToAgent(instream, info, tarBackupReader);
 
-                        // fire up the app's agent listening on the socket.  If
-                        // the agent is running in the system process we can't
-                        // just invoke it asynchronously, so we provide a thread
-                        // for it here.
-                        if (mAppInfo.processName.equals("system")) {
-                            Slog.d(TAG, "system process agent - spinning a thread");
-                            RestoreFileRunnable runner =
-                                    new RestoreFileRunnable(
-                                            mBackupManagerService,
-                                            mAgent,
-                                            info,
-                                            mPipes[0],
-                                            mEphemeralOpToken);
-                            new Thread(runner, "restore-sys-runner").start();
-                        } else {
-                            mAgent.doRestoreFile(
-                                    mPipes[0],
-                                    info.size,
-                                    info.type,
-                                    info.domain,
-                                    info.path,
-                                    info.mode,
-                                    info.mtime,
-                                    mEphemeralOpToken,
-                                    mBackupManagerService.getBackupManagerBinder(),
-                                    mAppVersion,
-                                    mTransportFlags,
-                                    mContentVersion);
-                        }
-                    } catch (RemoteException e) {
-                        // whoops, remote entity went away.  We'll eat the content
-                        // ourselves, then, and not copy it over.
-                        logBMMEvent(
-                                BackupManagerMonitor
-                                        .LOG_EVENT_ID_AGENT_CRASHED_BEFORE_RESTORE_DATA_IS_SENT,
-                                mPackageInfo);
-                        Slog.e(TAG, "Agent crashed during full restore");
-                        agentSuccess = false;
-                        okay = false;
-                    }
+                    // done sending that file!  Now we just need to consume
+                    // the delta from info.size to the end of block.
+                    tarBackupReader.skipTarPadding(info.size);
 
-                    // Copy over the data if the agent is still good
-                    if (okay) {
-                        if (DEBUG) {
-                            Slog.v(TAG, "  copying to restore agent: " + toCopy + " bytes");
-                        }
-                        boolean pipeOkay = true;
-                        FileOutputStream pipe =
-                                new FileOutputStream(mPipes[1].getFileDescriptor());
-                        while (toCopy > 0) {
-                            int toRead =
-                                    (toCopy > mBuffer.length) ? mBuffer.length : (int) toCopy;
-                            int nRead = instream.read(mBuffer, 0, toRead);
-                            if (nRead <= 0) {
-                                break;
-                            }
-                            toCopy -= nRead;
-
-                            // send it to the output pipe as long as things
-                            // are still good
-                            if (pipeOkay) {
-                                try {
-                                    pipe.write(mBuffer, 0, nRead);
-                                } catch (IOException e) {
-                                    Slog.e(
-                                            TAG,
-                                            "Failed to write to restore pipe: "
-                                                    + e.getMessage());
-                                    logBMMEvent(
-                                            BackupManagerMonitor.LOG_EVENT_ID_FAILED_TO_SEND_DATA_TO_AGENT_DURING_RESTORE,
-                                            mPackageInfo);
-                                    pipeOkay = false;
-                                }
-                            }
-                        }
-
-                        // done sending that file!  Now we just need to consume
-                        // the delta from info.size to the end of block.
-                        tarBackupReader.skipTarPadding(info.size);
-
-                        // and now that we've sent it all, wait for the remote
-                        // side to acknowledge receipt
-                        agentSuccess = mBackupManagerService.waitUntilOperationComplete(
-                                mEphemeralOpToken);
-                    }
-
-                    // okay, if the remote end failed at any point, deal with
-                    // it by ignoring the rest of the restore on it
-                    if (!agentSuccess) {
-                        logBMMEvent(
-                                BackupManagerMonitor.LOG_EVENT_ID_AGENT_FAILURE_DURING_RESTORE,
-                                mPackageInfo);
-                        Slog.w(TAG, "Agent failure restoring " + pkg + "; ending restore");
-                        mBackupManagerService
-                                .getBackupHandler()
-                                .removeMessages(MSG_RESTORE_OPERATION_TIMEOUT);
-                        tearDownPipes();
-                        tearDownAgent(mAppInfo);
-
-                        setResult(RestoreEngine.TARGET_FAILURE);
-                        setRunning(false);
-                        return;
-                    }
+                    // and now that we've sent it all, wait for the remote
+                    // side to acknowledge receipt
+                    agentSuccess = mBackupManagerService.waitUntilOperationComplete(
+                            mEphemeralOpToken);
                 }
 
-                // an explicitly dropped file: skip to the next stream entry by reading and
-                // discarding this file.
-                if (!okay) {
-                    if (DEBUG) {
-                        Slog.d(TAG, "[discarding file content]");
-                    }
-                    long bytesToConsume = (info.size + 511) & ~511;
-                    while (bytesToConsume > 0) {
-                        int toRead =
-                                (bytesToConsume > mBuffer.length)
-                                        ? mBuffer.length
-                                        : (int) bytesToConsume;
-                        long nRead = instream.read(mBuffer, 0, toRead);
-                        if (nRead <= 0) {
-                            break;
-                        }
-                        bytesToConsume -= nRead;
-                    }
+                // okay, if the remote end failed at any point, deal with
+                // it by ignoring the rest of the restore on it
+                if (!agentSuccess) {
+                    logBMMEvent(
+                            BackupManagerMonitor.LOG_EVENT_ID_AGENT_FAILURE_DURING_RESTORE,
+                            mPackageInfo);
+                    Slog.w(TAG, "Agent failure restoring " + pkg + "; ending restore");
+                    mBackupManagerService
+                            .getBackupHandler()
+                            .removeMessages(MSG_RESTORE_OPERATION_TIMEOUT);
+                    tearDownPipes();
+                    tearDownAgent(mAppInfo);
+
+                    setResult(RestoreEngine.TARGET_FAILURE);
+                    setRunning(false);
+                    return;
                 }
             }
         } catch (IOException e) {
@@ -709,6 +554,167 @@ public class FullRestoreEngine extends RestoreEngine {
                         mAppInfo,
                         ApplicationThreadConstants.BACKUP_MODE_RESTORE_FULL,
                         mBackupEligibilityRules.getBackupDestination());
+    }
+
+    private void discardFileContent(InputStream instream, FileMetadata info) throws IOException {
+        if (DEBUG) {
+            Slog.d(TAG, "[discarding file content]");
+        }
+        long bytesToConsume = (info.size + 511) & ~511;
+        while (bytesToConsume > 0) {
+            int toRead =
+                    (bytesToConsume > mBuffer.length)
+                            ? mBuffer.length
+                            : (int) bytesToConsume;
+            long nRead = instream.read(mBuffer, 0, toRead);
+            if (nRead <= 0) {
+                break;
+            }
+            bytesToConsume -= nRead;
+        }
+    }
+
+    private void setupAgent(String pkg) {
+        if (DEBUG) {
+            Slog.d(TAG, "Need to launch agent for " + pkg);
+        }
+
+        try {
+            // If we haven't sent any data to this app yet, we probably
+            // need to clear it first. Check that.
+            if (!mHasPackageDataBeenCleared) {
+                // Apps with their own backup agents are responsible for coherently
+                // managing a full restore.
+                // In some rare cases they can't, especially in case of deferred
+                // restore. In this case check whether this app should be forced to
+                // clear up.
+                // TODO: Fix this properly with manifest parameter.
+                boolean forceClear =
+                        shouldForceClearAppDataOnFullRestore(
+                                mAppInfo.packageName);
+                if (mAppInfo.backupAgentName == null || forceClear) {
+                    Slog.d(TAG, "Clearing app data preparatory to full restore");
+                    mBackupManagerService.clearApplicationDataBeforeRestore(pkg);
+                } else {
+                    if (DEBUG) {
+                        Slog.d(
+                                TAG,
+                                "backup agent ("
+                                        + mAppInfo.backupAgentName
+                                        + ") => no clear");
+                    }
+                }
+                mHasPackageDataBeenCleared = true;
+            } else {
+                if (DEBUG) {
+                    Slog.d(
+                            TAG,
+                            "We've initialized this app already; no clear "
+                                    + "required");
+                }
+            }
+
+            // All set; now set up the IPC and launch the agent
+            setUpPipes();
+            mAgent = bindToAgent();
+        } catch (IOException e) {
+            // fall through to error handling
+        }
+    }
+
+    private boolean doRestoreFileOnAgent(InputStream instream, FileMetadata info)
+        throws IOException {
+        boolean agentSuccess = true;
+        final long timeout =
+            mAgentTimeoutParameters.getRestoreAgentTimeoutMillis(mAppInfo.uid);
+        try {
+            mBackupManagerService.prepareOperationTimeout(
+                    mEphemeralOpToken, timeout, mMonitorTask, OpType.RESTORE_WAIT);
+
+            if (DEBUG) {
+                Slog.d(TAG, "Invoking agent to restore file " + info.path);
+            }
+
+            // fire up the app's agent listening on the socket.  If
+            // the agent is running in the system process we can't
+            // just invoke it asynchronously, so we provide a thread
+            // for it here.
+            if (mAppInfo.processName.equals("system")) {
+                Slog.d(TAG, "system process agent - spinning a thread");
+                RestoreFileRunnable runner =
+                        new RestoreFileRunnable(
+                                mBackupManagerService,
+                                mAgent,
+                                info,
+                                mPipes[0],
+                                mEphemeralOpToken);
+                new Thread(runner, "restore-sys-runner").start();
+            } else {
+                mAgent.doRestoreFile(
+                        mPipes[0],
+                        info.size,
+                        info.type,
+                        info.domain,
+                        info.path,
+                        info.mode,
+                        info.mtime,
+                        mEphemeralOpToken,
+                        mBackupManagerService.getBackupManagerBinder(),
+                        mAppVersion,
+                        mTransportFlags,
+                        mContentVersion);
+            }
+        } catch (RemoteException e) {
+            // whoops, remote entity went away.  We'll eat the content
+            // ourselves, then, and not copy it over.
+            logBMMEvent(
+                    BackupManagerMonitor
+                            .LOG_EVENT_ID_AGENT_CRASHED_BEFORE_RESTORE_DATA_IS_SENT,
+                    mPackageInfo);
+            Slog.e(TAG, "Agent crashed during full restore");
+            agentSuccess = false;
+            discardFileContent(instream, info);
+        }
+        return agentSuccess;
+    }
+
+    private void pipeFileDataToAgent(InputStream instream, FileMetadata info,
+            TarBackupReader tarBackupReader) throws IOException {
+        // Copy over the data if the agent is still good
+        long toCopy = info.size;
+        if (DEBUG) {
+            Slog.v(TAG, "  copying to restore agent: " + toCopy + " bytes");
+        }
+        boolean pipeOkay = true;
+        FileOutputStream pipe =
+                new FileOutputStream(mPipes[1].getFileDescriptor());
+        while (toCopy > 0) {
+            int toRead =
+                    (toCopy > mBuffer.length) ? mBuffer.length : (int) toCopy;
+            int nRead = instream.read(mBuffer, 0, toRead);
+            if (nRead <= 0) {
+                break;
+            }
+            toCopy -= nRead;
+
+            // send it to the output pipe as long as things
+            // are still good
+            if (pipeOkay) {
+                try {
+                    pipe.write(mBuffer, 0, nRead);
+                } catch (IOException e) {
+                    Slog.e(
+                            TAG,
+                            "Failed to write to restore pipe: "
+                                    + e.getMessage());
+                    logBMMEvent(
+                            BackupManagerMonitor
+                                    .LOG_EVENT_ID_FAILED_TO_SEND_DATA_TO_AGENT_DURING_RESTORE,
+                            mPackageInfo);
+                    pipeOkay = false;
+                }
+            }
+        }
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
