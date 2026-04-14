@@ -33,6 +33,7 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.android.settingslib.widget.preference.selector.R;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -76,6 +77,7 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
     private View.OnClickListener mExtraWidgetOnClickListener;
     private Consumer<ImageView> mExtraWidgetOnBindConsumer;
     private int mTitleMaxLines;
+    private Locale mLocale;
 
 
     /**
@@ -188,6 +190,15 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
 
         TextView title = (TextView) holder.findViewById(android.R.id.title);
         title.setMaxLines(mTitleMaxLines);
+        if (mLocale != null) {
+            if (title != null && !TextUtils.isEmpty(getTitle())) {
+                title.setTextLocale(mLocale);
+            }
+            TextView summary = (TextView) holder.findViewById(android.R.id.summary);
+            if (summary != null && !TextUtils.isEmpty(getSummary())) {
+                summary.setTextLocale(mLocale);
+            }
+        }
     }
 
     /**
@@ -299,6 +310,18 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
     public void setTitleMaxLines(int titleMaxLines) {
         if (titleMaxLines != mTitleMaxLines) {
             mTitleMaxLines = titleMaxLines;
+            notifyChanged();
+        }
+    }
+
+    /**
+     * Set the default {@link Locale} of the text in this TextView.
+     *
+     * @param locale the {@link Locale} for drawing text, must not be null.
+     */
+    public void setTextLocale(Locale locale) {
+        if (locale != null && !locale.equals(mLocale)) {
+            mLocale = locale;
             notifyChanged();
         }
     }

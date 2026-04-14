@@ -67,6 +67,14 @@ class OrderMenuPreference @JvmOverloads constructor(
             }
         }
 
+    var textLocale: Locale? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyChanged()
+            }
+        }
+
     init {
         layoutResource = R.layout.settingslib_expressive_preference_ordermenu
         widgetLayoutResource = R.layout.settingslib_expressive_button_menu
@@ -97,5 +105,13 @@ class OrderMenuPreference @JvmOverloads constructor(
         holder.findViewById(R.id.number_frame)?.visibility = if (number in 1..99) VISIBLE else GONE
         (holder.findViewById(R.id.number) as? TextView)?.text =
             NumberFormat.getNumberInstance(Locale.getDefault()).format(number)
+        textLocale?.let { locale ->
+            if (!title.isNullOrEmpty()) {
+                (holder.findViewById(android.R.id.title) as? TextView)?.textLocale = locale
+            }
+            if (!summary.isNullOrEmpty()) {
+                (holder.findViewById(android.R.id.summary) as? TextView)?.textLocale = locale
+            }
+        }
     }
 }
