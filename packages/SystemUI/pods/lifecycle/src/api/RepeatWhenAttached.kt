@@ -71,9 +71,10 @@ import kotlinx.coroutines.flow.onStart
  *   some rare cases views are inflated on a background thread. If the caller knows that the view is
  *   freshly inflated, they can choose to skip this assertion.
  * @return A [DisposableHandle] to invoke when the caller of the function destroys its [View] and is
- *   no longer interested in the [block] being run the next time its attached. Calling this is an
- *   optional optimization as the logic will be properly cleaned up and destroyed each time the view
- *   is detached. Using this is not *thread-safe* and should only be used on the main thread.
+ *   no longer interested in the [block] being run the next time its attached. Calling this is not
+ *   optional because it's the only way to make sure that the [View.OnAttachStateChangeListener]
+ *   that this logic adds on the [View] is removed. Using this is not *thread-safe* and should only
+ *   be used on the main thread.
  */
 @MainThread
 public fun View.repeatWhenAttached(
