@@ -835,13 +835,11 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                     }
                 }
 
-                if (getFeatureFlags().isDisplayContentModeManagementEnabled()) {
-                    // Public display with FLAG_OWN_CONTENT_ONLY disabled is allowed to switch the
-                    // content mode.
-                    if (mIsFirstDisplay
-                            || (!isDisplayPrivate(displayAddress) && !shouldOwnContentOnly())) {
-                        mInfo.flags |= DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
-                    }
+                // Public display with FLAG_OWN_CONTENT_ONLY disabled is allowed to switch the
+                // content mode.
+                if (mIsFirstDisplay
+                        || (!isDisplayPrivate(displayAddress) && !shouldOwnContentOnly())) {
+                    mInfo.flags |= DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
                 }
 
                 if (DisplayCutout.getMaskBuiltInDisplayCutout(res, mInfo.uniqueId)) {

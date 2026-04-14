@@ -716,7 +716,7 @@ public final class DisplayManagerService extends SystemService {
                     deliverTopologyUpdate(update.first);
                 };
         mDisplayTopologyCoordinator = new DisplayTopologyCoordinator(
-                this::isExtendedDisplayAllowed, this::shouldIncludeDefaultDisplayInTopology,
+                this::shouldIncludeDefaultDisplayInTopology,
                 topologyChangedCallback, new HandlerExecutor(mHandler), mSyncRoot,
                 backupManager::dataChanged, mFlags,
                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()));
@@ -894,12 +894,10 @@ public final class DisplayManagerService extends SystemService {
             });
             handleMinimalPostProcessingAllowedSettingChange();
 
-            if (mFlags.isDisplayContentModeManagementEnabled()) {
-                if (updateMirrorBuiltInDisplaySettingLocked(
-                        /*shouldSendDisplayChangeEvent=*/ true)) {
-                    mExternalDisplayPolicy.handleMirrorBuiltInDisplaySettingChangeLocked(
-                            /*enableDisplays=*/ true);
-                }
+            if (updateMirrorBuiltInDisplaySettingLocked(
+                    /*shouldSendDisplayChangeEvent=*/ true)) {
+                mExternalDisplayPolicy.handleMirrorBuiltInDisplaySettingChangeLocked(
+                        /*enableDisplays=*/ true);
             }
 
             final UserManager userManager = getUserManager();
@@ -962,9 +960,7 @@ public final class DisplayManagerService extends SystemService {
             if (mIsHdrOutputControlEnabled) {
                 updateHdrConversionModeSettingsLocked();
             }
-            if (mFlags.isDisplayContentModeManagementEnabled()) {
-                updateMirrorBuiltInDisplaySettingLocked(/*shouldSendDisplayChangeEvent=*/ false);
-            }
+            updateMirrorBuiltInDisplaySettingLocked(/*shouldSendDisplayChangeEvent=*/ false);
 
             handleIncludeDefaultDisplayInTopologySettingChangeLocked();
             mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
@@ -1294,11 +1290,9 @@ public final class DisplayManagerService extends SystemService {
                     Settings.Secure.getUriFor(
                         Settings.Secure.MINIMAL_POST_PROCESSING_ALLOWED), false, this);
 
-            if (mFlags.isDisplayContentModeManagementEnabled()) {
-                mContext.getContentResolver().registerContentObserver(
-                        Settings.Secure.getUriFor(
-                                MIRROR_BUILT_IN_DISPLAY), false, this, UserHandle.USER_ALL);
-            }
+            mContext.getContentResolver().registerContentObserver(
+                    Settings.Secure.getUriFor(
+                            MIRROR_BUILT_IN_DISPLAY), false, this, UserHandle.USER_ALL);
 
             if (!mInjector.isDesktopModeSupportedOnInternalDisplay(mContext)) {
                 mContext.getContentResolver().registerContentObserver(
@@ -1321,12 +1315,10 @@ public final class DisplayManagerService extends SystemService {
                     return;
                 }
                 synchronized (mSyncRoot) {
-                    if (mFlags.isDisplayContentModeManagementEnabled()) {
-                        if (updateMirrorBuiltInDisplaySettingLocked(
-                                /*shouldSendDisplayChangeEvent=*/ true)) {
-                            mExternalDisplayPolicy.handleMirrorBuiltInDisplaySettingChangeLocked(
-                                /*enableDisplays=*/ false);
-                        }
+                    if (updateMirrorBuiltInDisplaySettingLocked(
+                            /*shouldSendDisplayChangeEvent=*/ true)) {
+                        mExternalDisplayPolicy.handleMirrorBuiltInDisplaySettingChangeLocked(
+                            /*enableDisplays=*/ false);
                     }
                 }
                 return;
@@ -1375,12 +1367,10 @@ public final class DisplayManagerService extends SystemService {
         Slog.i(TAG, "Update mirrorBuiltInDisplaySetting: " + mirrorBuiltInDisplay
                 + ", shouldSendDisplayChangeEvent: " + shouldSendDisplayChangeEvent);
         mMirrorBuiltInDisplay = mirrorBuiltInDisplay;
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
-            mLogicalDisplayMapper.forEachLocked(logicalDisplay -> {
-                    updateCanHostTasksIfNeededLocked(logicalDisplay,
-                            shouldSendDisplayChangeEvent);
-            });
-        }
+        mLogicalDisplayMapper.forEachLocked(logicalDisplay -> {
+                updateCanHostTasksIfNeededLocked(logicalDisplay,
+                        shouldSendDisplayChangeEvent);
+        });
         // setting changed.
         return true;
     }
@@ -2664,9 +2654,7 @@ public final class DisplayManagerService extends SystemService {
         mDisplayBrightnesses.append(displayId,
                 new BrightnessPair(brightnessDefault, brightnessDefault));
 
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
-            updateCanHostTasksIfNeededLocked(display, /*shouldSendDisplayChangeEvent=*/ false);
-        }
+        updateCanHostTasksIfNeededLocked(display, /*shouldSendDisplayChangeEvent=*/ false);
 
         DisplayManagerGlobal.invalidateLocalDisplayInfoCaches();
     }
@@ -2691,20 +2679,6 @@ public final class DisplayManagerService extends SystemService {
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private void handleLogicalDisplayConnectedPostProcessLocked(LogicalDisplay display) {
         updateLogicalDisplayState(display);
-    }
-
-    private boolean isExtendedDisplayAllowed() {
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
-            return true;
-        }
-        try {
-            return 0 != Settings.Global.getInt(
-                    mContext.getContentResolver(),
-                    DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS, 0);
-        } catch (Throwable e) {
-            // Some services might not be initialised yet to be able to call getInt
-            return false;
-        }
     }
 
     boolean shouldIncludeDefaultDisplayInTopology() {

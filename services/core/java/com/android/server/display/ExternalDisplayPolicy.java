@@ -144,9 +144,7 @@ class ExternalDisplayPolicy {
             mDisplayIdsWaitingForBootCompletion.clear();
         }
 
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
-            handleMirrorBuiltInDisplaySettingChangeLocked(/*enableDisplays=*/ false);
-        }
+        handleMirrorBuiltInDisplaySettingChangeLocked(/*enableDisplays=*/ false);
 
         if (!registerThermalServiceListener(new SkinThermalStatusObserver())) {
             Slog.e(TAG, "Failed to register thermal listener");

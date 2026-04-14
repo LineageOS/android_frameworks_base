@@ -91,10 +91,6 @@ public class DisplayManagerFlags {
             Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS,
             Flags::displayListenerPerformanceImprovements
     );
-    private final FlagState mEnableDisplayContentModeManagementFlagState = new FlagState(
-            Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-            DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT::isTrue
-    );
 
     private final FlagState mSubscribeGranularDisplayEvents = new FlagState(
             Flags.FLAG_SUBSCRIBE_GRANULAR_DISPLAY_EVENTS,
@@ -200,10 +196,6 @@ public class DisplayManagerFlags {
         return mDisplayListenerPerformanceImprovementsFlagState.isEnabled();
     }
 
-    public boolean isDisplayContentModeManagementEnabled() {
-        return mEnableDisplayContentModeManagementFlagState.isEnabled();
-    }
-
     /**
      * @return {@code true} if the flag for subscribing to granular display events is enabled
      */
@@ -283,7 +275,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
         pw.println(" " + mDisplayListenerPerformanceImprovementsFlagState);
         pw.println(" " + mSubscribeGranularDisplayEvents);
-        pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
         pw.println(" " + mRefreshRateEventForForegroundApps);
         pw.println(" " + mCommittedStateSeparateEvent);
