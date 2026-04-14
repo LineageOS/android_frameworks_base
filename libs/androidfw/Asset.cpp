@@ -380,7 +380,7 @@ off64_t Asset::handleSeek(off64_t offset, int whence, off64_t curPosn, off64_t m
 _FileAsset::_FileAsset(void)
     : mStart(0), mLength(0), mOffset(0), mFp(NULL), mFileName(NULL), mFd(-1), mBuf(NULL)
 {
-    mTakeData = [this] { return takeDataImpl(); };
+    mTakeData = [](Asset* self) { return static_cast<decltype(this)>(self)->takeDataImpl(); };
     // Register the Asset with the global list here after it is fully constructed and its
     // vtable pointer points to this concrete type. b/31113965
     registerAsset(this);
@@ -752,7 +752,7 @@ _CompressedAsset::_CompressedAsset(void)
     : mStart(0), mCompressedLen(0), mUncompressedLen(0), mOffset(0),
       mFd(-1), mZipInflater(NULL), mBuf(NULL)
 {
-    mTakeData = [this] { return takeDataImpl(); };
+    mTakeData = [](Asset* self) { return static_cast<decltype(this)>(self)->takeDataImpl(); };
 
     // Register the Asset with the global list here after it is fully constructed and its
     // vtable pointer points to this concrete type. b/31113965
