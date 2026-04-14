@@ -243,6 +243,37 @@ class KeyguardDismissActionInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun dismissActionExecuted_WhenShadeBeginsExpandingAfterKeyguardDismissedBelowShade() =
+        kosmos.runTest {
+            var wasDismissActionInvoked = false
+            startInteractor()
+
+            // The device is already unlocked (but on the lockscreen), and the shade is NOT open
+            unlockDevice()
+            sceneBackInteractor.onSceneChange(Scenes.Gone, Scenes.Lockscreen)
+            // The lockscreen is removed from the back stack
+            sceneBackInteractor.replaceLockscreenSceneOnBackStack("test")
+
+            // A keyguard action will run after the keyguard is gone
+            val onDismissAction = { wasDismissActionInvoked = true }
+            keyguardRepository.setDismissAction(
+                DismissAction.RunAfterKeyguardGone(
+                    dismissAction = onDismissAction,
+                    onCancelAction = {},
+                    message = "message",
+                    willAnimateOnLockscreen = true,
+                )
+            )
+            assertThat(wasDismissActionInvoked).isFalse()
+
+            // The shade is expanded
+            setSceneTransition(Transition(Scenes.Gone, Scenes.Shade, progress = flowOf(0.1f)))
+
+            assertThat(wasDismissActionInvoked).isTrue()
+            assertThat(keyguardRepository.dismissAction.value).isEqualTo(DismissAction.None)
+        }
+
+    @Test
     fun doNotResetDismissActionOnUnlockedShade() =
         kosmos.runTest {
             setSceneTransition(Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer)))
