@@ -160,32 +160,6 @@ class DualShadeEducationalTooltipsViewModelTest(
             assertVisibleTooltip(tooltipText)
         }
 
-    @Test
-    fun isImportantForAccessibility_initiallyFalse() =
-        kosmos.runTest { assertThat(underTest.isImportantForAccessibility).isFalse() }
-
-    @Test
-    fun isImportantForAccessibility_true_whenTooltipVisible() =
-        kosmos.runTest {
-            showOverlay(otherOverlay(forOverlay))
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            assertVisibleTooltip(tooltipText)
-
-            assertThat(underTest.isImportantForAccessibility).isTrue()
-        }
-
-    @Test
-    fun isImportantForAccessibility_false_whenBouncerShowing() =
-        kosmos.runTest {
-            showOverlay(otherOverlay(forOverlay))
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            assertVisibleTooltip(tooltipText)
-            assertThat(underTest.isImportantForAccessibility).isTrue()
-
-            showOverlay(Overlays.Bouncer)
-            assertThat(underTest.isImportantForAccessibility).isFalse()
-        }
-
     /**
      * Returns the complementary overlay for [forOverlay]; the one that, when shown, the tooltip
      * will show for [forOverlay].

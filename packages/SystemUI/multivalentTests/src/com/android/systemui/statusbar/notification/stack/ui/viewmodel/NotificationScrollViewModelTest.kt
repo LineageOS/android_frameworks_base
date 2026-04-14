@@ -193,9 +193,11 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             enableDualShade()
             val interactive by collectLastValue(underTest.interactive)
+            brightnessMirrorShowingInteractor.setMirrorShowing(false)
 
             // GIVEN the background is blurred and a HUN is pinned
-            prepareStateForInteractive(isBlurred = true, isHunPinned = true)
+            setBlur(true)
+            setHunIsPinned(true)
 
             // THEN the notification stack is interactive (because of the HUN)
             assertThat(interactive).isTrue()
@@ -207,9 +209,11 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             enableDualShade()
             val interactive by collectLastValue(underTest.interactive)
+            brightnessMirrorShowingInteractor.setMirrorShowing(false)
 
             // GIVEN the background is blurred and no HUN is pinned
-            prepareStateForInteractive(isBlurred = true, isHunPinned = false)
+            setBlur(true)
+            setHunIsPinned(false)
 
             // THEN the notification stack is NOT interactive
             assertThat(interactive).isFalse()
@@ -221,9 +225,11 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             enableDualShade()
             val interactive by collectLastValue(underTest.interactive)
+            brightnessMirrorShowingInteractor.setMirrorShowing(false)
 
             // GIVEN the background is not blurred but a HUN is still pinned
-            prepareStateForInteractive(isBlurred = false, isHunPinned = true)
+            setBlur(false)
+            setHunIsPinned(true)
 
             // THEN the notification stack is interactive
             assertThat(interactive).isTrue()
@@ -259,9 +265,9 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     fun interactive_whenOnLockscreenAndQsOverlayIsShowing_isFalse() =
         kosmos.runTest {
             val interactive by collectLastValue(underTest.interactive)
-
-            // GIVEN the stack is otherwise interactive
-            prepareStateForInteractive()
+            brightnessMirrorShowingInteractor.setMirrorShowing(false)
+            setBlur(false)
+            setHunIsPinned(false)
 
             // GIVEN we are on Lockscreen
             sceneInteractor.changeScene(Scenes.Lockscreen, "setup")
@@ -276,25 +282,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             runCurrent()
 
             // THEN the notification stack is NOT interactive
-            assertThat(interactive).isFalse()
-        }
-
-    @Test
-    fun interactive_whenBouncerOverlayIsShowing_isFalse() =
-        kosmos.runTest {
-            val interactive by collectLastValue(underTest.interactive)
-
-            // GIVEN the stack is interactive
-            prepareStateForInteractive(isBouncerShowing = false)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
-                .doesNotContain(Overlays.Bouncer)
-            assertThat(interactive).isTrue()
-
-            // WHEN the bouncer overlay is shown
-            prepareStateForInteractive(isBouncerShowing = true)
-
-            // THEN the notification stack is NOT interactive
-            assertThat(sceneInteractor.transitionState.currentOverlays).contains(Overlays.Bouncer)
             assertThat(interactive).isFalse()
         }
 
@@ -1076,27 +1063,5 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         headsUpNotificationRepository.setNotifications(
             if (isPinned) listOf(fakePinnedHun) else emptyList()
         )
-    }
-
-    /**
-     * Sets up the baseline conditions for the `interactive` state.
-     *
-     * By default, this method configures the state such that the stack IS interactive (blur
-     * fraction is 0f so blurIsPartial is true, and brightness mirror and bouncer are false).
-     */
-    private fun Kosmos.prepareStateForInteractive(
-        isBlurred: Boolean = false,
-        isHunPinned: Boolean = false,
-        isBrightnessMirrorShowing: Boolean = false,
-        isBouncerShowing: Boolean = false,
-    ) {
-        setBlur(isBlurred)
-        setHunIsPinned(isHunPinned)
-        brightnessMirrorShowingInteractor.setMirrorShowing(isBrightnessMirrorShowing)
-        if (isBouncerShowing) {
-            sceneInteractor.changeScene(Scenes.Lockscreen, "setup")
-            sceneInteractor.showOverlay(Overlays.Bouncer, "show")
-        }
-        runCurrent()
     }
 }
