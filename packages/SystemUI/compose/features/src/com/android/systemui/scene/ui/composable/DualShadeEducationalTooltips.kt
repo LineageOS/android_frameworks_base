@@ -50,15 +50,13 @@ import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewM
 @Composable
 fun DualShadeEducationalTooltips(
     viewModelFactory: DualShadeEducationalTooltipsViewModel.Factory,
-    onImportantForAccessibilityChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val viewModel =
-        rememberViewModel("DualShadeEducationalTooltips") { viewModelFactory.create(context) }
-
-    val isImportant = viewModel.isImportantForAccessibility
-    LaunchedEffect(isImportant) { onImportantForAccessibilityChange(isImportant) }
+        rememberViewModel(traceName = "DualShadeEducationalTooltips") {
+            viewModelFactory.create(context)
+        }
 
     val visibleTooltip = viewModel.visibleTooltip
 

@@ -384,11 +384,8 @@ constructor(
                 blurFraction.map { it != 1f }.distinctUntilChanged(),
                 brightnessMirrorShowing,
                 headsUpNotificationInteractor.hasPinnedRows,
-                sceneInteractor.currentOverlays
-                    .map { overlays -> overlays.lastOrNull() == Overlays.Bouncer }
-                    .distinctUntilChanged(),
-            ) { blurIsPartial, brightnessMirrorShowing, hasPinnedHun, isBouncerShowing ->
-                (blurIsPartial || hasPinnedHun) && !brightnessMirrorShowing && !isBouncerShowing
+            ) { blurIsPartial, brightnessMirrorShowing, hasPinnedHun ->
+                (blurIsPartial || hasPinnedHun) && !brightnessMirrorShowing
             }
             .distinctUntilChanged()
             .dumpWhileCollecting("interactive")
