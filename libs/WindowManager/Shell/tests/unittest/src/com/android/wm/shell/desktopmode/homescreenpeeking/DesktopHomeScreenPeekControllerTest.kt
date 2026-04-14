@@ -29,6 +29,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.TaskStackListenerCallback
@@ -81,8 +82,9 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     private val taskStackListener = mock<TaskStackListenerImpl>()
     private val wallpaperToken = mock<android.window.WindowContainerToken>()
     private val wallpaperBinder = mock<android.os.IBinder>()
-
-    private val shellInit = mock<ShellInit>()
+    private val peekListener = mock<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
+    private val testExecutor = TestShellExecutor()
+    private val shellInit = ShellInit(testExecutor)
 
     private lateinit var peekController: DesktopHomeScreenPeekController
 
@@ -100,6 +102,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         whenever(wallpaperToken.asBinder()).thenReturn(wallpaperBinder)
         whenever(desktopWallpaperActivityTokenProvider.getToken(any())).thenReturn(wallpaperToken)
         whenever(peekTransitionHandler.startTransition(any(), anyOrNull())).thenReturn(mock())
+        desktopState.canEnterDesktopMode = true
         peekController =
             DesktopHomeScreenPeekController(
                 mContext,
@@ -114,6 +117,8 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
                 taskStackListener,
                 shellInit,
             )
+        shellInit.init()
+        testExecutor.flushAll()
     }
 
     @Test
@@ -133,9 +138,23 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         // Expected X = -width + peekAmount = -500 + 100 = -400
         val expectedBounds = Rect(-400, 100, 100, 600)
         assertEquals(expectedBounds, peekBounds)
-        assertTrue(desktopHomeScreenPeekState.isPeeking)
+        assertTrue(desktopHomeScreenPeekState.isPeeking())
         assertEquals(initialBounds, desktopHomeScreenPeekState.getRestoreBoundsForTask(desktopTask))
         assertEquals(expectedBounds, desktopHomeScreenPeekState.getPeekedBoundsForTask(TASK_ID))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun peek_startsTransition_notifiesListeners() {
+        val initialBounds = Rect(100, 100, 600, 600)
+        val desktopTask = createTask(initialBounds)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
+        desktopHomeScreenPeekState.addListener(peekListener)
+
+        peekController.peek()
+
+        assertTrue(peekController.isPeeking())
+        verify(peekListener).onPeekStarted()
     }
 
     @Test
@@ -144,13 +163,14 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val listenerCaptor = argumentCaptor<TaskStackListenerCallback>()
         verify(taskStackListener).addListener(listenerCaptor.capture())
         val listener = listenerCaptor.firstValue
-        val desktopTask =
-            createTask(Rect(0, 0, 100, 100), taskId = TASK_ID, displayId = DEFAULT_DISPLAY)
+        val originalBounds = Rect(0, 0, 100, 100)
+        val desktopTask = createTask(originalBounds, taskId = TASK_ID, displayId = DEFAULT_DISPLAY)
         whenever(shellTaskOrganizer.getRunningTaskInfo(TASK_ID)).thenReturn(desktopTask)
-        desktopHomeScreenPeekState.isPeeking = true
         whenever(desktopRepository.isActiveTask(TASK_ID)).thenReturn(true)
         whenever(desktopRepository.getActiveDeskId(DEFAULT_DISPLAY)).thenReturn(0)
         whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(0)).thenReturn(listOf(TASK_ID))
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
+        desktopHomeScreenPeekState.updateTaskBoundsDuringPeek(mapOf(TASK_ID to originalBounds))
 
         listener.onActivityRestartAttempt(desktopTask, false, false, false)
 
@@ -164,7 +184,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         verify(taskStackListener).addListener(listenerCaptor.capture())
         val listener = listenerCaptor.firstValue
         val desktopTask = createTask(Rect(0, 0, 100, 100), displayId = DEFAULT_DISPLAY)
-        desktopHomeScreenPeekState.isPeeking = false
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
 
         listener.onActivityRestartAttempt(desktopTask, false, false, false)
 
@@ -186,7 +206,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val originalBounds = Rect(10, 10, 200, 200)
         val desktopTask = createTask(originalBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
-        desktopHomeScreenPeekState.isPeeking = true
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
 
         peekController.peek()
 
@@ -200,7 +220,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val originalBounds = Rect(10, 10, 200, 200)
         val desktopTask = createTask(originalBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
-        desktopHomeScreenPeekState.isPeeking = true
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
         desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(mapOf(TASK_ID to originalBounds))
 
         peekController.unpeek()
@@ -282,7 +302,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             }
         // Do not add bounds to taskBoundsBeforePeek to force fallback
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
-        desktopHomeScreenPeekState.isPeeking = true
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
 
         peekController.unpeek()
 
@@ -321,7 +341,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val originalBounds = Rect(10, 10, 200, 200)
         val desktopTask = createTask(originalBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
-        desktopHomeScreenPeekState.isPeeking = true
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
         desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(mapOf(TASK_ID to originalBounds))
 
         peekController.unpeek()
