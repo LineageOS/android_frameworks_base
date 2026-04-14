@@ -49,6 +49,9 @@ android_test {
 
         "truth",
     ],
+    libs: [
+        "SceneTransitionLayoutDelicateApiLib",
+    ],
     associates: [
         "PlatformComposeSceneTransitionLayout",
     ],

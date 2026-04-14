@@ -45,6 +45,9 @@ android_library {
         "com_android_systemui_flags_lib",
 
     ],
+    libs: [
+        "SceneTransitionLayoutDelicateApiLib",
+    ],
 
     kotlincflags: [
         "-Xjvm-default=all",
