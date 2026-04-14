@@ -302,6 +302,9 @@ public final class ComputerControlSessionParams implements Parcelable {
                             "Number of target package names must not exceed "
                                     + MAX_TARGET_PACKAGES);
                 }
+                if (mPreviewIntent == null) {
+                    throw new IllegalArgumentException("Preview intent must be set");
+                }
             }
 
             if (mCompanionDeviceId != null
