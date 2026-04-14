@@ -98,7 +98,6 @@ import com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightP
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.util.LatencyTracker
 import com.android.window.flags.Flags
-import com.android.wm.shell.Flags.enableFlexibleSplit
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -174,7 +173,6 @@ import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
-import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_UNDEFINED
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -4213,9 +4211,6 @@ class DesktopTasksController(
                 splitPosition,
                 options.toBundle(),
                 /* hideTaskToken= */ null,
-                if (enableFlexibleSplit())
-                    splitScreenController.determineNewInstanceIndex(callingTask)
-                else SPLIT_INDEX_UNDEFINED,
             )
         }
     }
@@ -4257,10 +4252,6 @@ class DesktopTasksController(
                     splitScreenController.determineNewInstancePosition(callingTaskInfo)
                 // TODO(b/349828130) currently pass in index_undefined until we can revisit these
                 //  specific cases in the future.
-                val splitIndex =
-                    if (enableFlexibleSplit())
-                        splitScreenController.determineNewInstanceIndex(callingTaskInfo)
-                    else SPLIT_INDEX_UNDEFINED
                 splitScreenController.startIntent(
                     launchIntent,
                     context.userId,
@@ -4270,7 +4261,6 @@ class DesktopTasksController(
                     /* hideTaskToken= */ null,
                     wct,
                     /* forceLaunchNewTask= */ true,
-                    splitIndex,
                     if (ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue) callingTaskInfo.displayId
                     else DEFAULT_DISPLAY,
                 )

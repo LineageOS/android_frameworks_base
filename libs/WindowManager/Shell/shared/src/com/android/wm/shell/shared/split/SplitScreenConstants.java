@@ -61,9 +61,7 @@ public class SplitScreenConstants {
     public static final int SPLIT_POSITION_BOTTOM_OR_RIGHT = 1;
 
     /**
-     * Deprecated and will be replaced fully by @SplitIndex. With support for 3+ apps in split,
-     * existing references to top/left and bottom/right will be replaced by INDEX_0 and INDEX_1
-     * respectively. For now they can be used interchangeably, the underlying ints are the same.
+     * Specifies the relative position of a task in split screen.
      */
     @IntDef(prefix = {"SPLIT_POSITION_"}, value = {
             SPLIT_POSITION_UNDEFINED,
@@ -73,37 +71,18 @@ public class SplitScreenConstants {
     public @interface SplitPosition {
     }
 
-    // These SPLIT_INDEX constants will be used in the same way as the above SPLIT_POSITION ints,
-    // but scalable to n apps. Eventually, SPLIT_POSITION can be deprecated and only the below
-    // will be used.
-    public static final int SPLIT_INDEX_UNDEFINED = -1;
-    public static final int SPLIT_INDEX_0 = 0;
-    public static final int SPLIT_INDEX_1 = 1;
-    public static final int SPLIT_INDEX_2 = 2;
-    public static final int SPLIT_INDEX_3 = 3;
-
-    @IntDef(prefix = {"SPLIT_INDEX_"}, value = {
-            SPLIT_INDEX_UNDEFINED,
-            SPLIT_INDEX_0,
-            SPLIT_INDEX_1,
-            SPLIT_INDEX_2,
-            SPLIT_INDEX_3
-    })
-    public @interface SplitIndex {
-    }
-
     /**
      * Return the @SplitIndex constant for a given integer index. @SplitIndex is the replacement
      * for @SplitPosition, and will be used interchangeably with @SplitPosition to support 3+ apps
      * in split.
+     * NOTE: Deprecated and temporary as we transition away from using split index
      */
+    @Deprecated
     public static int getIndex(int i) {
         return switch (i) {
-            case 0 -> SPLIT_INDEX_0;
-            case 1 -> SPLIT_INDEX_1;
-            case 2 -> SPLIT_INDEX_2;
-            case 3 -> SPLIT_INDEX_3;
-            default -> SPLIT_INDEX_UNDEFINED;
+            case 0 -> SPLIT_POSITION_TOP_OR_LEFT;
+            case 1 -> SPLIT_POSITION_BOTTOM_OR_RIGHT;
+            default -> SPLIT_POSITION_UNDEFINED;
         };
     }
 

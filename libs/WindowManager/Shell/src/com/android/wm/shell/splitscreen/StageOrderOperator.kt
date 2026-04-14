@@ -25,18 +25,11 @@ import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.protolog.ShellProtoLogGroup
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_NONE
-import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_0
-import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_1
-import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_2
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED
 import com.android.wm.shell.shared.split.SplitScreenConstants.SnapPosition
-import com.android.wm.shell.shared.split.SplitScreenConstants.SplitIndex
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition
-import com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_A
-import com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_B
-import com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_C
 import com.android.wm.shell.splitscreen.SplitScreen.stageTypeToString
 import com.android.wm.shell.windowdecor.WindowDecorViewModel
 import java.util.Collections
@@ -59,11 +52,6 @@ class StageOrderOperator(
 ) {
 
     private val MAX_STAGES = 3
-    /**
-     * This somewhat acts as a replacement to stageTypes in the intermediary, so we want to start it
-     * after the @StageType constant values just to be safe and avoid potentially subtle bugs.
-     */
-    private var stageIds = listOf(STAGE_TYPE_A, STAGE_TYPE_B, STAGE_TYPE_C)
 
     /**
      * Active Stages, this list represent the current, ordered list of stages that are currently
@@ -88,7 +76,10 @@ class StageOrderOperator(
                     syncQueue,
                     iconProvider,
                     windowDecorViewModel,
-                    stageIds[i],
+                    // This somewhat acts as a replacement to stageTypes in the intermediary, so
+                    // we want to start it after the @StageType constant values just to be safe
+                    // and avoid potentially subtle bugs.
+                    i + 2,
                     bubbleController,
                 )
             )
@@ -197,20 +188,10 @@ class StageOrderOperator(
      * Returns the stageId from a given splitIndex. This will default to checking from all stages if
      * [isActive] is false, otherwise will only check active stages.
      */
-    fun getStageForIndex(@SplitIndex splitIndex: Int): StageTaskListener {
+    fun getStageForIndex(splitIndex: Int): StageTaskListener {
         // Probably should do a check for index to be w/in the bounds of the current split layout
         // that we're currently in
         val listToCheck = if (isActive) activeStages else allStages
-        if (splitIndex == SPLIT_INDEX_0) {
-            return listToCheck[0]
-        } else if (splitIndex == SPLIT_INDEX_1) {
-            return listToCheck[1]
-        } else if (splitIndex == SPLIT_INDEX_2) {
-            return listToCheck[2]
-        } else {
-            // Though I guess what if we're adding to the end? Maybe that indexing needs to be
-            // resolved elsewhere
-            throw IllegalStateException("No stage for the given splitIndex")
-        }
+        return listToCheck[splitIndex]
     }
 }

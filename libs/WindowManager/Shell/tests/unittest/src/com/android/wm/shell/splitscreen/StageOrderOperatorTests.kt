@@ -20,7 +20,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.icons.IconProvider
-import com.android.wm.shell.Flags.enableFlexibleSplit
+import com.android.wm.shell.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.SyncTransactionQueue
@@ -66,7 +66,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun activeStages_2_2app_50_50_split() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_50_50)
         assert(stageOrderOperator.activeStages.size == 2)
@@ -74,7 +74,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun activeStages_2_2app_33_66_split() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_33_66)
         assert(stageOrderOperator.activeStages.size == 2)
@@ -82,7 +82,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun activeStages_2_2app_66_33_split() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_66_33)
         assert(stageOrderOperator.activeStages.size == 2)
@@ -90,7 +90,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun activateSameCountStage_noOp() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_66_33)
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_66_33)
@@ -99,7 +99,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun deactivate_emptyActiveStages() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_66_33)
         stageOrderOperator.onExitingSplit()
@@ -108,7 +108,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun swapDividerPos_twoApps() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_66_33)
         val stageIndex0: StageTaskListener = stageOrderOperator.activeStages[0]
@@ -124,7 +124,7 @@ class StageOrderOperatorTests : ShellTestCase() {
 
     @Test
     fun swapDividerPos_twiceNoOp_twoApps() {
-        assumeTrue(enableFlexibleSplit())
+        assumeTrue(Flags.enable2x1Split() && Flags.enableShellModes())
 
         stageOrderOperator.onEnteringSplit(SNAP_TO_2_66_33)
         val stageIndex0: StageTaskListener = stageOrderOperator.activeStages[0]

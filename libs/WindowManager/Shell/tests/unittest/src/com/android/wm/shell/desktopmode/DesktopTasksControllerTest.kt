@@ -172,7 +172,6 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.UNKNO
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants
-import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_UNDEFINED
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
 import com.android.wm.shell.splitscreen.SplitMultiDisplayProvider
@@ -7583,7 +7582,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 anyOrNull(),
                 anyOrNull(),
                 eq(true),
-                eq(SPLIT_INDEX_UNDEFINED),
                 eq(DEFAULT_DISPLAY),
             )
         assertThat(ActivityOptions.fromBundle(optionsCaptor.firstValue).launchWindowingMode)
@@ -7606,7 +7604,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 anyOrNull(),
                 anyOrNull(),
                 eq(true),
-                eq(SPLIT_INDEX_UNDEFINED),
                 eq(DEFAULT_DISPLAY),
             )
         assertThat(ActivityOptions.fromBundle(optionsCaptor.firstValue).launchWindowingMode)
@@ -7707,7 +7704,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val optionsCaptor = argumentCaptor<Bundle>()
         runOpenInstance(task, taskToRequest.taskId)
         verify(splitScreenController)
-            .startTask(anyInt(), anyInt(), optionsCaptor.capture(), anyOrNull(), any())
+            .startTask(anyInt(), anyInt(), optionsCaptor.capture(), anyOrNull())
         assertThat(ActivityOptions.fromBundle(optionsCaptor.firstValue).launchWindowingMode)
             .isEqualTo(WINDOWING_MODE_MULTI_WINDOW)
     }
@@ -7720,7 +7717,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val optionsCaptor = argumentCaptor<Bundle>()
         runOpenInstance(task, taskToRequest.taskId)
         verify(splitScreenController)
-            .startTask(anyInt(), anyInt(), optionsCaptor.capture(), anyOrNull(), any())
+            .startTask(anyInt(), anyInt(), optionsCaptor.capture(), anyOrNull())
         assertThat(ActivityOptions.fromBundle(optionsCaptor.firstValue).launchWindowingMode)
             .isEqualTo(WINDOWING_MODE_MULTI_WINDOW)
     }

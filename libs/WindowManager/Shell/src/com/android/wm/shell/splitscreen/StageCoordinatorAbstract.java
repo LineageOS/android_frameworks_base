@@ -65,7 +65,6 @@ import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SnapPosition;
-import com.android.wm.shell.shared.split.SplitScreenConstants.SplitIndex;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition;
 import com.android.wm.shell.splitscreen.SplitScreen.StageType;
 import com.android.wm.shell.transition.DefaultMixedHandler;
@@ -171,8 +170,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
      *                      same window container transaction as the starting of the intent.
      */
     abstract void startTask(int taskId, @SplitPosition int position,
-            @Nullable Bundle options, @Nullable WindowContainerToken hideTaskToken,
-            @SplitIndex int index);
+            @Nullable Bundle options, @Nullable WindowContainerToken hideTaskToken);
 
     /**
      * Launches an activity into split.
@@ -183,8 +181,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
     abstract void startIntent(
             PendingIntent intent, Intent fillInIntent, @SplitPosition
             int position, @Nullable Bundle options, @Nullable WindowContainerToken hideTaskToken,
-            @Nullable WindowContainerTransaction transaction,
-            @SplitIndex int index, int displayId);
+            @Nullable WindowContainerTransaction transaction, int displayId);
 
     /**
      * Starts 2 tasks in one transition.
@@ -266,7 +263,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
      */
     abstract void prepareEnterSplitScreen(WindowContainerTransaction wct,
             @Nullable RunningTaskInfo taskInfo, @SplitPosition
-            int startPosition, boolean resizeAnim, @SplitIndex int index);
+            int startPosition, boolean resizeAnim);
 
     abstract void finishEnterSplitScreen(SurfaceControl.Transaction finishT);
 

@@ -37,7 +37,6 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 
 import static com.android.window.flags.Flags.enableAppRestartAfterUpdateSplitScreen;
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
-import static com.android.wm.shell.Flags.enableFlexibleSplit;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_FLEX_HYBRID;
@@ -56,16 +55,11 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.FLAG_IS_DIV
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_10_90;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_90_10;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_0;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_1;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_UNDEFINED;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.splitPositionToString;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.splitStateToSnapPosition;
-import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_A;
-import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_B;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_MAIN;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_SIDE;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_UNDEFINED;
@@ -177,7 +171,6 @@ import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.split.SplitBounds;
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition;
-import com.android.wm.shell.shared.split.SplitScreenConstants.SplitIndex;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition;
 import com.android.wm.shell.splitscreen.SplitScreen.StageType;
 import com.android.wm.shell.splitscreen.SplitScreenController.ExitReason;
@@ -198,8 +191,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 /**
  * Coordinates the staging (visibility, sizing, ...) of the split-screen stages.
@@ -222,7 +213,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private StageTaskListener mSideStage;
     @SplitPosition
     private int mSideStagePosition = SPLIT_POSITION_BOTTOM_OR_RIGHT;
-    private StageOrderOperator mStageOrderOperator;
 
     // The display ID that the split root task is currently on.
     private int mDisplayId;
@@ -482,35 +472,24 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 ? taskAppearedInfo.getTaskInfo().getToken() : null;
 
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "Creating main/side root task");
-        if (enableFlexibleSplit()) {
-            mStageOrderOperator = new StageOrderOperator(mContext,
-                    mTaskOrganizer,
-                    mDisplayId,
-                    this /*stageListenerCallbacks*/,
-                    mSyncQueue,
-                    iconProvider,
-                    mWindowDecorViewModel,
-                    mBubbleController);
-        } else {
-            mMainStage = new StageTaskListener(
-                    mContext,
-                    mTaskOrganizer,
-                    mDisplayId,
-                    this /*stageListenerCallbacks*/,
-                    mSyncQueue,
-                    iconProvider,
-                    mWindowDecorViewModel, STAGE_TYPE_MAIN,
-                    bubbleController);
-            mSideStage = new StageTaskListener(
-                    mContext,
-                    mTaskOrganizer,
-                    mDisplayId,
-                    this /*stageListenerCallbacks*/,
-                    mSyncQueue,
-                    iconProvider,
-                    mWindowDecorViewModel, STAGE_TYPE_SIDE,
-                    mBubbleController);
-        }
+        mMainStage = new StageTaskListener(
+                mContext,
+                mTaskOrganizer,
+                mDisplayId,
+                this /*stageListenerCallbacks*/,
+                mSyncQueue,
+                iconProvider,
+                mWindowDecorViewModel, STAGE_TYPE_MAIN,
+                bubbleController);
+        mSideStage = new StageTaskListener(
+                mContext,
+                mTaskOrganizer,
+                mDisplayId,
+                this /*stageListenerCallbacks*/,
+                mSyncQueue,
+                iconProvider,
+                mWindowDecorViewModel, STAGE_TYPE_SIDE,
+                mBubbleController);
         mTransitions = transitions;
         mDisplayController = displayController;
         mDisplayImeController = displayImeController;
@@ -620,11 +599,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     }
 
     public boolean isSplitScreenVisible() {
-        if (enableFlexibleSplit()) {
-            return runForActiveStagesAllMatch((stage) -> stage.mVisible);
-        } else {
-            return mSideStage.mVisible && mMainStage.mVisible;
-        }
+        return mSideStage.mVisible && mMainStage.mVisible;
     }
 
     /** Returns true if any of the stages in the split screen are focused, false otherwise */
@@ -633,48 +608,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return false;
         }
 
-        if (enableFlexibleSplit()) {
-            return mStageOrderOperator.getActiveStages().stream()
-                    .anyMatch(StageTaskListener::isFocused);
-        } else {
-            return mMainStage.isFocused() || mSideStage.isFocused();
-        }
+        return mMainStage.isFocused() || mSideStage.isFocused();
     }
 
 
     /**
      * @param includingTopTask reparents the current top task into the stage defined by index
      *                         (or mainStage in legacy split)
-     * @param index the index to move the current visible task into, if undefined will arbitrarily
-     *              choose a stage to launch into
      */
-    private void activateSplit(WindowContainerTransaction wct, boolean includingTopTask,
-            int index) {
-        if (enableFlexibleSplit()) {
-            mStageOrderOperator.onEnteringSplit(SNAP_TO_2_50_50);
-            if (index == SPLIT_INDEX_UNDEFINED || !includingTopTask) {
-                // If we aren't includingTopTask, then the call to activate on the stage is
-                // effectively a no-op. Previously the stage kept track of the "isActive" state,
-                // but now that gets set in the "onEnteringSplit" call above.
-                //
-                // index == UNDEFINED case might change, but as of now no use case where we activate
-                // without an index specified.
-                return;
-            }
-            @SplitIndex int oppositeIndex = index == SPLIT_INDEX_0 ? SPLIT_INDEX_1 : SPLIT_INDEX_0;
-            StageTaskListener activatingStage = mStageOrderOperator.getStageForIndex(oppositeIndex);
-            activatingStage.activate(wct, includingTopTask);
-        } else {
-            mMainStage.activate(wct, includingTopTask);
-        }
+    private void activateSplit(WindowContainerTransaction wct, boolean includingTopTask) {
+        mMainStage.activate(wct, includingTopTask);
     }
 
     public boolean isSplitActive() {
-        if (enableFlexibleSplit()) {
-            return mStageOrderOperator.isActive();
-        } else {
-            return mMainStage.isActive();
-        }
+        return mMainStage.isActive();
     }
 
     /**
@@ -684,25 +631,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * @param stageToTop stage which we want to put on top
      */
     private void deactivateSplit(WindowContainerTransaction wct, @StageType int stageToTop) {
-        if (enableFlexibleSplit()) {
-            StageTaskListener stageToDeactivate = mStageOrderOperator.getAllStages().stream()
-                    .filter(stage -> stage.getId() == stageToTop)
-                    .findFirst().orElse(null);
-            if (stageToDeactivate != null) {
-                stageToDeactivate.deactivate(wct, true /*reparentTasksToTop*/,
-                        getNewParentTokenForStage(stageToDeactivate, mRootTDAOrganizer));
-            } else {
-                // If no one stage is meant to go to the top, deactivate all stages to move any
-                // child tasks out from under their respective stage root tasks.
-                mStageOrderOperator.getAllStages().forEach(stage ->
-                        stage.deactivate(wct, false /*reparentTasksToTop*/, null));
-            }
-            mStageOrderOperator.onExitingSplit();
-        } else {
-            mMainStage.deactivate(
-                    wct, stageToTop == STAGE_TYPE_MAIN,
-                    getNewParentTokenForStage(mMainStage, mRootTDAOrganizer));
-        }
+        mMainStage.deactivate(
+                wct, stageToTop == STAGE_TYPE_MAIN,
+                getNewParentTokenForStage(mMainStage, mRootTDAOrganizer));
     }
 
     /** @return whether this transition-request has the launch-adjacent flag. */
@@ -720,19 +651,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     /** Current stage as seen in StageTaskListener#mChildrenTaskInfo */
     @Nullable
     StageTaskListener getCurrentStageOfTask(int taskId) {
-        if (enableFlexibleSplit()) {
-            return mStageOrderOperator.getActiveStages().stream()
-                    .filter(stage -> stage.containsTask(taskId))
-                    .findFirst()
-                    .orElse(null);
-        } else {
-            if (mMainStage.containsTask(taskId)) {
-                return mMainStage;
-            } else if (mSideStage.containsTask(taskId)) {
-                return mSideStage;
-            }
-            return null;
+        if (mMainStage.containsTask(taskId)) {
+            return mMainStage;
+        } else if (mSideStage.containsTask(taskId)) {
+            return mSideStage;
         }
+        return null;
     }
 
     boolean isRootOrStageRoot(int taskId) {
@@ -740,12 +664,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return true;
         }
 
-        if (enableFlexibleSplit()) {
-            return mStageOrderOperator.getActiveStages().stream()
-                    .anyMatch((stage) -> stage.isRootTaskId(taskId));
-        } else {
-            return mMainStage.isRootTaskId(taskId) || mSideStage.isRootTaskId(taskId);
-        }
+        return mMainStage.isRootTaskId(taskId) || mSideStage.isRootTaskId(taskId);
     }
 
     boolean moveToStage(RunningTaskInfo task, @SplitPosition int stagePosition,
@@ -754,8 +673,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 task.taskId, stagePosition, task.displayId);
         // TODO(b/349828130) currently pass in index_undefined until we can revisit these
         //  specific cases in the future. Only focusing on parity with starting intent/task
-        prepareEnterSplitScreen(wct, task, stagePosition, false /* resizeAnim */,
-                SPLIT_INDEX_UNDEFINED);
+        prepareEnterSplitScreen(wct, task, stagePosition, false /* resizeAnim */);
         mSplitTransitions.startEnterTransition(TRANSIT_TO_FRONT, wct,
                 null, this,
                 isSplitScreenVisible()
@@ -856,14 +774,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      *                      same window container transaction as the starting of the intent.
      */
     void startTask(int taskId, @SplitPosition int position, @Nullable Bundle options,
-            @Nullable WindowContainerToken hideTaskToken, @SplitIndex int index) {
-        ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "startTask: task=%d position=%d index=%d",
-                taskId, position, index);
+            @Nullable WindowContainerToken hideTaskToken) {
+        ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "startTask: task=%d position=%d",
+                taskId, position);
         mSplitRequest = new SplitRequest(taskId, position);
         final WindowContainerTransaction wct = new WindowContainerTransaction();
-        options = enableFlexibleSplit()
-                ? resolveStartStageForIndex(options, null /*wct*/, index)
-                : resolveStartStage(STAGE_TYPE_UNDEFINED, position, options, null /* wct */);
+        options = resolveStartStage(STAGE_TYPE_UNDEFINED, position, options, null /* wct */);
         if (hideTaskToken != null) {
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "Reordering hide-task to bottom");
             wct.reorder(hideTaskToken, false /* onTop */);
@@ -899,7 +815,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             prepareMovingSplitScreenRoot(wct, displayId, true /* onTop */);
         }
         prepareEnterSplitScreen(wct, null /* taskInfo */, position,
-                resizeAnim, index);
+                resizeAnim);
 
         mSplitTransitions.startEnterTransition(TRANSIT_TO_FRONT, wct, null, this,
                 extraTransitType, resizeAnim, resolveEffectiveSnapPosition());
@@ -912,7 +828,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      */
     void startIntent(PendingIntent intent, Intent fillInIntent, @SplitPosition int position,
             @Nullable Bundle options, @Nullable WindowContainerToken hideTaskToken,
-            @Nullable WindowContainerTransaction transaction, @SplitIndex int index,
+            @Nullable WindowContainerTransaction transaction,
             int displayId) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "startIntent: intent=%s position=%d", intent.getIntent(),
                 position);
@@ -922,9 +838,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (transaction != null) {
             wct.merge(transaction, true);
         }
-        options = enableFlexibleSplit()
-                ? resolveStartStageForIndex(options, null /*wct*/, index)
-                : resolveStartStage(STAGE_TYPE_UNDEFINED, position, options, null /* wct */);
+        options = resolveStartStage(STAGE_TYPE_UNDEFINED, position, options, null /* wct */);
         if (hideTaskToken != null) {
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "Reordering hide-task to bottom");
             wct.reorder(hideTaskToken, false /* onTop */);
@@ -957,7 +871,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         final boolean resizeAnim = shouldPlayResizeAnimation(position);
         prepareEnterSplitScreen(wct, null /* taskInfo */, position,
-                resizeAnim, index);
+                resizeAnim);
 
         mSplitTransitions.startEnterTransition(TRANSIT_TO_FRONT, wct, null, this,
                 extraTransitType, resizeAnim, resolveEffectiveSnapPosition());
@@ -1053,13 +967,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         setSideStagePosition(splitPosition, wct);
         options1 = options1 != null ? options1 : new Bundle();
-        StageTaskListener stageForTask1;
-        if (enableFlexibleSplit()) {
-            stageForTask1 = mStageOrderOperator.getStageForLegacyPosition(splitPosition,
-                    true /*checkAllStagesIfNotActive*/);
-        } else {
-            stageForTask1 = mSideStage;
-        }
+        StageTaskListener stageForTask1 = mSideStage;
         addActivityOptions(options1, stageForTask1);
         Bundle[] outOptions = new Bundle[]{options1, options2};
         prepareTasksForSplitScreen(new int[]{taskId1, taskId2}, wct, outOptions);
@@ -1100,13 +1008,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         setSideStagePosition(splitPosition, wct);
         options1 = options1 != null ? options1 : new Bundle();
-        StageTaskListener stageForTask1;
-        if (enableFlexibleSplit()) {
-            stageForTask1 = mStageOrderOperator.getStageForLegacyPosition(splitPosition,
-                    true /*checkAllStagesIfNotActive*/);
-        } else {
-            stageForTask1 = mSideStage;
-        }
+        StageTaskListener stageForTask1 = mSideStage;
         addActivityOptions(options1, stageForTask1);
         wct.sendPendingIntent(pendingIntent, fillInIntent, options1);
         Bundle[] outOptions = new Bundle[]{options2};
@@ -1167,13 +1069,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         setSideStagePosition(splitPosition, wct);
         options1 = options1 != null ? options1 : new Bundle();
-        StageTaskListener stageForTask1;
-        if (enableFlexibleSplit()) {
-            stageForTask1 = mStageOrderOperator.getStageForLegacyPosition(splitPosition,
-                    true /*checkAllStagesIfNotActive*/);
-        } else {
-            stageForTask1 = mSideStage;
-        }
+        StageTaskListener stageForTask1 = mSideStage;
         addActivityOptions(options1, stageForTask1);
         wct.startShortcut(mContext.getPackageName(), shortcutInfo, options1);
         Bundle[] outOptions = new Bundle[]{options2};
@@ -1316,7 +1212,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             // while task 1 is on the side stage.
             // TODO(b/349828130) currently pass in index_undefined until we can revisit these
             //  specific cases in the future. Only focusing on parity with starting intent/task
-            activateSplit(wct, false /* reparentToTop */, SPLIT_INDEX_UNDEFINED);
+            activateSplit(wct, false /* reparentToTop */);
         }
         mSplitState.setAnimatingToState(snapPosition);
         mSplitLayout.setDivideRatio(snapPosition);
@@ -1327,17 +1223,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         setRootForceTranslucent(false, wct);
         // All callers of this method set the correct activity options on mSideStage,
         // so we choose the opposite stage for this method
-        StageTaskListener stage;
-        if (enableFlexibleSplit()) {
-            stage = mStageOrderOperator
-                    .getStageForLegacyPosition(reverseSplitPosition(splitPosition),
-                            false /*checkAllStagesIfNotActive*/);
-        } else {
-            stage = mMainStage;
-        }
         // Make sure the launch options will put tasks in the corresponding split roots
         mainOptions = mainOptions != null ? mainOptions : new Bundle();
-        addActivityOptions(mainOptions, stage);
+        addActivityOptions(mainOptions, mMainStage);
 
         // Add task launch requests
         wct.startTask(mainTaskId, mainOptions);
@@ -1392,7 +1280,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             // while task 1 is on the side stage.
             // TODO(b/349828130) currently pass in index_undefined until we can revisit these
             //  specific cases in the future. Only focusing on parity with starting intent/task
-            activateSplit(wct, false /* reparentToTop */, SPLIT_INDEX_UNDEFINED);
+            activateSplit(wct, false /* reparentToTop */);
         }
 
         setSideStagePosition(splitPosition, wct);
@@ -1406,29 +1294,15 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         setRootForceTranslucent(false, wct);
 
         options1 = options1 != null ? options1 : new Bundle();
-        StageTaskListener stageForTask1;
-        if (enableFlexibleSplit()) {
-            stageForTask1 = mStageOrderOperator.getStageForLegacyPosition(splitPosition,
-                    true /*checkAllStagesIfNotActive*/);
-        } else {
-            stageForTask1 = mSideStage;
-        }
-        addActivityOptions(options1, stageForTask1);
+        addActivityOptions(options1, mSideStage);
         if (shortcutInfo1 != null) {
             wct.startShortcut(mContext.getPackageName(), shortcutInfo1, options1);
         } else {
             wct.sendPendingIntent(pendingIntent1, fillInIntent1, options1);
         }
 
-        StageTaskListener stageForTask2;
-        if (enableFlexibleSplit()) {
-            stageForTask2 = mStageOrderOperator.getStageForLegacyPosition(
-                    reverseSplitPosition(splitPosition), true /*checkAllStagesIfNotActive*/);
-        } else {
-            stageForTask2 = mMainStage;
-        }
         options2 = options2 != null ? options2 : new Bundle();
-        addActivityOptions(options2, stageForTask2);
+        addActivityOptions(options2, mMainStage);
         if (shortcutInfo2 != null) {
             wct.startShortcut(mContext.getPackageName(), shortcutInfo2, options2);
         } else {
@@ -1515,31 +1389,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mSideStage.evictInvisibleChildren(wct);
     }
 
-    /**
-     * @param index for the new stage that will be opening. Ex. if app is dragged to
-     *              index=1, then this will tell the stage at index=1 to launch the task
-     *              in the wct in that stage. This doesn't verify that the non-specified
-     *              indices' stages have their tasks correctly set/re-parented.
-     */
-    Bundle resolveStartStageForIndex(@Nullable Bundle options,
-            @Nullable WindowContainerTransaction wct,
-            @SplitIndex int index) {
-        StageTaskListener oppositeStage;
-        if (index == SPLIT_INDEX_UNDEFINED) {
-            // Arbitrarily choose a stage
-            oppositeStage = mStageOrderOperator.getStageForIndex(SPLIT_INDEX_1);
-        } else {
-            oppositeStage = mStageOrderOperator.getStageForIndex(index);
-        }
-        if (options == null) {
-            options = new Bundle();
-        }
-        updateStageWindowBoundsForIndex(wct, index);
-        addActivityOptions(options, oppositeStage);
-
-        return options;
-    }
-
     Bundle resolveStartStage(@StageType int stage, @SplitPosition int position,
             @Nullable Bundle options, @Nullable WindowContainerTransaction wct) {
         switch (stage) {
@@ -1615,15 +1464,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return INVALID_TASK_ID;
         }
 
-        if (enableFlexibleSplit()) {
-            StageTaskListener stage = mStageOrderOperator.getStageForLegacyPosition(splitPosition,
-                    true /*checkAllStagesIfNotActive*/);
-            return stage != null ? stage.getTopVisibleChildTaskId() : INVALID_TASK_ID;
-        } else {
-            return mSideStagePosition == splitPosition
-                    ? mSideStage.getTopVisibleChildTaskId()
-                    : mMainStage.getTopVisibleChildTaskId();
-        }
+        return mSideStagePosition == splitPosition
+                ? mSideStage.getTopVisibleChildTaskId()
+                : mMainStage.getTopVisibleChildTaskId();
     }
 
     int getTaskIdAt(int x, int displayId) {
@@ -1645,18 +1488,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "switchSplitPosition");
         final SurfaceControl.Transaction t = mTransactionPool.acquire();
         mTempRect1.setEmpty();
-        final StageTaskListener topLeftStage;
-        final StageTaskListener bottomRightStage;
-        if (enableFlexibleSplit()) {
-            topLeftStage = mStageOrderOperator.getStageForLegacyPosition(SPLIT_POSITION_TOP_OR_LEFT,
-                            false /*checkAllStagesIfNotActive*/);
-            bottomRightStage = mStageOrderOperator
-                    .getStageForLegacyPosition(SPLIT_POSITION_BOTTOM_OR_RIGHT,
-                    false /*checkAllStagesIfNotActive*/);
-        } else {
-            topLeftStage = getTopLeftStage();
-            bottomRightStage = getBottomRightStage();
-        }
+        final StageTaskListener topLeftStage = getTopLeftStage();
+        final StageTaskListener bottomRightStage = getBottomRightStage();
 
         final TouchInterceptLayer touchInterceptLayer = new TouchInterceptLayer();
         touchInterceptLayer.inflate(mRootTaskLeash, mSplitRootTaskInfo.displayId);
@@ -1676,9 +1509,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
                     touchInterceptLayer.release();
 
-                    if (enableFlexibleSplit()) {
-                        mStageOrderOperator.onDoubleTappedDivider();
-                    }
 
                     WindowContainerTransaction wct = new WindowContainerTransaction();
                     setSideStagePosition(reverseSplitPosition(mSideStagePosition), wct);
@@ -1708,12 +1538,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 });
 
         ProtoLog.v(WM_SHELL_SPLIT_SCREEN, "Switch split position: %s", reason);
-        if (enableFlexibleSplit()) {
-            // TODO(b/374825718) update logging for 2+ apps
-        } else {
-            mLogger.logSwap(getMainStagePosition(), mMainStage.getTopChildTaskUid(),
-                    getSideStagePosition(), mSideStage.getTopChildTaskUid(), isLeftRightSplit());
-        }
+        mLogger.logSwap(getMainStagePosition(), mMainStage.getTopChildTaskUid(),
+                getSideStagePosition(), mSideStage.getTopChildTaskUid(), isLeftRightSplit());
     }
 
     void setSideStagePosition(@SplitPosition int sideStagePosition,
@@ -1721,26 +1547,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (mSideStagePosition == sideStagePosition) return;
         mSideStagePosition = sideStagePosition;
         sendOnStagePositionChanged();
-        StageTaskListener stage = enableFlexibleSplit()
-                ? mStageOrderOperator.getStageForLegacyPosition(mSideStagePosition,
-                true /*checkAllStagesIfNotActive*/)
-                : mSideStage;
 
-        if (stage.mVisible) {
-            if (wct == null) {
-                // onLayoutChanged builds/applies a wct with the contents of updateWindowBounds.
-                onLayoutSizeChanged(mSplitLayout);
-            } else {
-                updateWindowBounds(mSplitLayout, wct);
-                sendOnBoundsChanged();
-            }
-        }
-    }
-
-    private void updateStageWindowBoundsForIndex(@Nullable WindowContainerTransaction wct,
-            @SplitIndex int index) {
-        StageTaskListener stage = mStageOrderOperator.getStageForIndex(index);
-        if (stage.mVisible) {
+        if (mSideStage.mVisible) {
             if (wct == null) {
                 // onLayoutChanged builds/applies a wct with the contents of updateWindowBounds.
                 onLayoutSizeChanged(mSplitLayout);
@@ -1790,11 +1598,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     void recordLastActiveStage() {
         if (!isSplitActive() || !isSplitScreenVisible()) {
             mLastActiveStage = STAGE_TYPE_UNDEFINED;
-        } else if (enableFlexibleSplit()) {
-            mStageOrderOperator.getActiveStages().stream()
-                    .filter(StageTaskListener::isFocused)
-                    .findFirst()
-                    .ifPresent(stage -> mLastActiveStage = stage.getId());
         } else {
             if (mMainStage.isFocused()) {
                 mLastActiveStage = STAGE_TYPE_MAIN;
@@ -2046,13 +1849,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mRecentTasks.ifPresent(recentTasks -> {
             // Notify recents if we are exiting in a way that breaks the pair, and disable further
             // updates to splits in the recents until we enter split again
-            if (enableFlexibleSplit()) {
-                runForActiveStages((stage) ->
-                        stage.doForAllChildTasks(taskId -> recentTasks.removeSplitPair(taskId)));
-            } else {
-                mMainStage.doForAllChildTasks(taskId -> recentTasks.removeSplitPair(taskId));
-                mSideStage.doForAllChildTasks(taskId -> recentTasks.removeSplitPair(taskId));
-            }
+            mMainStage.doForAllChildTasks(taskId -> recentTasks.removeSplitPair(taskId));
+            mSideStage.doForAllChildTasks(taskId -> recentTasks.removeSplitPair(taskId));
         });
         logExit(exitReason);
     }
@@ -2069,24 +1867,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (!isSplitActive()) return;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareExitSplitScreen: stageToTop=%s reason=%s",
                 stageTypeToString(stageToTop), exitReasonToString(exitReason));
-        if (enableFlexibleSplit()) {
-            mStageOrderOperator.getActiveStages().stream()
-                    .filter(stage -> stage.getId() != stageToTop)
-                    .forEach(stage ->
-                            stage.removeAllTasks(wct, false /*toTop*/,
-                                    getNewParentTokenForStage(stage, mRootTDAOrganizer)));
-        } else {
-            mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE,
-                    getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
-        }
+        mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE,
+                getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
 
         if (exitReason != EXIT_REASON_DESKTOP_MODE) {
             StageTaskListener toTopStage = stageToTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
-            if (enableFlexibleSplit()) {
-                toTopStage = mStageOrderOperator.getAllStages().stream()
-                        .filter(stage -> stage.getId() == stageToTop)
-                        .findFirst().orElse(null);
-            }
             final int targetWindowingMode = getTargetWindowingModeWhenExitSplit(
                     mRootTDAOrganizer, mDisplayId);
             toTopStage.doForAllChildTaskInfos(taskInfo -> {
@@ -2108,7 +1893,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private void prepareEnterSplitScreen(WindowContainerTransaction wct) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareEnterSplitScreen");
         prepareEnterSplitScreen(wct, null /* taskInfo */, SPLIT_POSITION_UNDEFINED,
-                !mIsDropEnteringSplitInvisible, SPLIT_INDEX_UNDEFINED);
+                !mIsDropEnteringSplitInvisible);
     }
 
     /**
@@ -2117,7 +1902,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      */
     void prepareEnterSplitScreen(WindowContainerTransaction wct,
             @Nullable RunningTaskInfo taskInfo, @SplitPosition int startPosition,
-            boolean resizeAnim, @SplitIndex int index) {
+            boolean resizeAnim) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareEnterSplitScreen: position=%d resize=%b "
                         + "displayId=%d",
                 startPosition, resizeAnim, taskInfo != null ? taskInfo.displayId : -1);
@@ -2130,7 +1915,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (isSplitActive()) {
             prepareBringSplit(wct, taskInfo, startPosition, resizeAnim);
         } else {
-            prepareActiveSplit(wct, taskInfo, startPosition, resizeAnim, index);
+            prepareActiveSplit(wct, taskInfo, startPosition, resizeAnim);
         }
     }
 
@@ -2155,21 +1940,14 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 mMainStage.evictAllChildren(wct);
             }
             // TODO(b/349828130) revisit bring split from BG to FG scenarios
-            if (enableFlexibleSplit()) {
-                runForActiveStages(stage -> stage.reparentTopTask(wct));
-            } else {
-                mMainStage.reparentTopTask(wct);
-            }
+            mMainStage.reparentTopTask(wct);
             prepareSplitLayout(wct, resizeAnim);
         }
     }
 
-    /**
-     * @param index The index that has already been assigned a stage
-     */
     private void prepareActiveSplit(WindowContainerTransaction wct,
             @Nullable RunningTaskInfo taskInfo, @SplitPosition int startPosition,
-            boolean resizeAnim, @SplitIndex int index) {
+            boolean resizeAnim) {
         boolean taskInfoNotNull = taskInfo != null;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareActiveSplit: task=%d isSplitVisible=%b "
                         + "displayId=%d",
@@ -2182,7 +1960,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             setSideStagePosition(startPosition, wct);
             mSideStage.addTask(taskInfo, wct);
         }
-        activateSplit(wct, true /* reparentToTop */, index);
+        activateSplit(wct, true /* reparentToTop */);
         prepareSplitLayout(wct, resizeAnim);
     }
 
@@ -2210,13 +1988,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "finishEnterSplitScreen");
         mSplitLayout.updateStateWithCurrentPosition();
         mSplitLayout.update(null, true /* resetImePosition */);
-        if (enableFlexibleSplit()) {
-            runForActiveStages((stage) ->
-                    stage.getSplitDecorManager().inflate(mContext, stage.mRootLeash));
-        } else {
-            mMainStage.getSplitDecorManager().inflate(mContext, mMainStage.mRootLeash);
-            mSideStage.getSplitDecorManager().inflate(mContext, mSideStage.mRootLeash);
-        }
+        mMainStage.getSplitDecorManager().inflate(mContext, mMainStage.mRootLeash);
+        mSideStage.getSplitDecorManager().inflate(mContext, mSideStage.mRootLeash);
         setDividerVisibility(true, finishT);
         // Ensure divider surface are re-parented back into the hierarchy at the end of the
         // transition. See Transition#buildFinishTransaction for more detail.
@@ -2224,14 +1997,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (dividerLeash != null && dividerLeash.isValid()) {
             finishT.reparent(dividerLeash, mRootTaskLeash);
         }
-        if (enableFlexibleSplit()) {
-            mStageOrderOperator.getActiveStages().forEach(stage -> {
-                finishT.reparent(stage.mDimLayer, stage.mRootLeash);
-            });
-        } else {
-            finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
-            finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
-        }
+        finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
+        finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
 
         updateSurfaceBounds(mSplitLayout, finishT, false /* applyResizingOffset */);
         finishT.show(mRootTaskLeash);
@@ -2242,10 +2009,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mSplitRequest = null;
         updateRecentTasksSplitPair();
 
-        if (enableFlexibleSplit()) {
-            // TODO(b/374825718) log 2+ apps
-            return;
-        }
         mLogger.logEnter(mSplitLayout.getDividerPositionAsFraction(),
                 getMainStagePosition(), mMainStage.getTopChildTaskUid(),
                 getSideStagePosition(), mSideStage.getTopChildTaskUid(), isLeftRightSplit());
@@ -2259,15 +2022,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     void getRefStageBounds(Rect outTopOrLeftBounds, Rect outBottomOrRightBounds) {
         outTopOrLeftBounds.set(mSplitLayout.getTopLeftRefBounds());
         outBottomOrRightBounds.set(mSplitLayout.getBottomRightRefBounds());
-    }
-
-    private void runForActiveStages(Consumer<StageTaskListener> consumer) {
-        mStageOrderOperator.getActiveStages().forEach(consumer);
-    }
-
-    private boolean runForActiveStagesAllMatch(Predicate<StageTaskListener> predicate) {
-        List<StageTaskListener> activeStages = mStageOrderOperator.getActiveStages();
-        return !activeStages.isEmpty() && activeStages.stream().allMatch(predicate);
     }
 
     @SplitPosition
@@ -2291,7 +2045,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      *
      * @param taskId the unique ID of the task to locate.
      * @return the {@link SplitPosition} of the stage containing the task;
-     * {@link #SPLIT_POSITION_UNDEFINED} if the task is not found in either stage.
      * @see #getSplitPosition(int)
      */
     @SplitPosition
@@ -2387,15 +2140,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             listener.onSplitBoundsChanged(mSplitLayout.getRootBounds(), getMainStageBounds(),
                     getSideStageBounds());
         }
-        if (enableFlexibleSplit()) {
-            // TODO(b/349828130) replace w/ stageID
-            mStageOrderOperator.getAllStages().forEach(
-                    stage -> stage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_UNDEFINED)
-            );
-        } else {
-            mSideStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_SIDE);
-            mMainStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_MAIN);
-        }
+        mSideStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_SIDE);
+        mMainStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_MAIN);
     }
 
     private void sendOnStagePositionChanged() {
@@ -2419,33 +2165,24 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             boolean present, boolean visible) {
         int stage;
         if (present) {
-            if (enableFlexibleSplit()) {
-                stage = stageListener.getId();
-            } else {
-                stage = stageListener == mSideStage ? STAGE_TYPE_SIDE : STAGE_TYPE_MAIN;
-            }
+            stage = stageListener == mSideStage ? STAGE_TYPE_SIDE : STAGE_TYPE_MAIN;
         } else {
             // No longer on any stage
             stage = STAGE_TYPE_UNDEFINED;
         }
-        if (!enableFlexibleSplit()) {
-            if (stage == STAGE_TYPE_MAIN) {
-                mLogger.logMainStageAppChange(getMainStagePosition(),
-                        mMainStage.getTopChildTaskUid(), isLeftRightSplit());
-            } else if (stage == STAGE_TYPE_SIDE) {
-                mLogger.logSideStageAppChange(getSideStagePosition(),
-                        mSideStage.getTopChildTaskUid(), isLeftRightSplit());
-            }
+        if (stage == STAGE_TYPE_MAIN) {
+            mLogger.logMainStageAppChange(getMainStagePosition(),
+                    mMainStage.getTopChildTaskUid(), isLeftRightSplit());
+        } else if (stage == STAGE_TYPE_SIDE) {
+            mLogger.logSideStageAppChange(getSideStagePosition(),
+                    mSideStage.getTopChildTaskUid(), isLeftRightSplit());
         }
         if (present) {
             updateRecentTasksSplitPair();
         } else {
             // TODO (b/349828130): Test b/333270112 for flex split (launch adjacent for flex
             //  currently not working)
-            boolean allRootsEmpty = enableFlexibleSplit()
-                    ? runForActiveStagesAllMatch(stageTaskListener ->
-                        stageTaskListener.getChildCount() == 0)
-                    : mMainStage.getChildCount() == 0 && mSideStage.getChildCount() == 0;
+            boolean allRootsEmpty = mMainStage.getChildCount() == 0 && mSideStage.getChildCount() == 0;
             if (allRootsEmpty) {
                 mRecentTasks.ifPresent(recentTasks -> {
                     // remove the split pair mapping from recentTasks, and disable further updates
@@ -2472,20 +2209,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
         int stageToTop = STAGE_TYPE_UNDEFINED;
         if (isSplitScreenVisible()) {
-            if (enableFlexibleSplit()) {
-                for (StageTaskListener activeStage : mStageOrderOperator.getActiveStages()) {
-                    // See if any other stage still has children
-                    if (activeStage.getChildCount() > 0) {
-                        stageToTop = activeStage.getId();
-                        break;
-                    }
-                }
-            } else {
-                final StageTaskListener remainingStage =
-                        stage == mMainStage ? mSideStage : mMainStage;
-                if (remainingStage.getChildCount() > 0) {
-                    stageToTop = remainingStage.getId();
-                }
+            final StageTaskListener remainingStage =
+                    stage == mMainStage ? mSideStage : mMainStage;
+            if (remainingStage.getChildCount() > 0) {
+                stageToTop = remainingStage.getId();
             }
         }
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
@@ -2514,25 +2241,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             List<Integer> sideStageTaskIds = new ArrayList<>();
             int mainStageTopTaskId = INVALID_TASK_ID;
             int sideStageTopTaskId = INVALID_TASK_ID;
-            if (enableFlexibleSplit()) {
-                List<StageTaskListener> activeStages = mStageOrderOperator.getActiveStages();
-                if (activeStages.size() == 2) {
-                    // doesn't matter which one we assign to? What matters is the order of 0 and 1?
-                    mainStageRootTaskInfo = activeStages.get(0).mRootTaskInfo;
-                    sideStageRootTaskInfo = activeStages.get(1).mRootTaskInfo;
-                    mainStageTaskIds = activeStages.get(0).getAllVisibleChildTaskIds();
-                    sideStageTaskIds = activeStages.get(1).getAllVisibleChildTaskIds();
-                    mainStageTopTaskId = activeStages.get(0).getTopVisibleChildTaskId();
-                    sideStageTopTaskId = activeStages.get(1).getTopVisibleChildTaskId();
-                }
-            } else {
-                mainStageRootTaskInfo = mMainStage.mRootTaskInfo;
-                sideStageRootTaskInfo = mSideStage.mRootTaskInfo;
-                mainStageTaskIds = mMainStage.getAllVisibleChildTaskIds();
-                sideStageTaskIds = mSideStage.getAllVisibleChildTaskIds();
-                mainStageTopTaskId = mMainStage.getTopVisibleChildTaskId();
-                sideStageTopTaskId = mSideStage.getTopVisibleChildTaskId();
-            }
+            mainStageRootTaskInfo = mMainStage.mRootTaskInfo;
+            sideStageRootTaskInfo = mSideStage.mRootTaskInfo;
+            mainStageTaskIds = mMainStage.getAllVisibleChildTaskIds();
+            sideStageTaskIds = mSideStage.getAllVisibleChildTaskIds();
+            mainStageTopTaskId = mMainStage.getTopVisibleChildTaskId();
+            sideStageTopTaskId = mSideStage.getTopVisibleChildTaskId();
 
             if (mainStageTopTaskId == INVALID_TASK_ID || sideStageTopTaskId == INVALID_TASK_ID
                     || mainStageRootTaskInfo == null || sideStageRootTaskInfo == null
@@ -2544,7 +2258,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             List<Integer> rightBottomTaskIds = sideStageTaskIds;
             int leftTopTaskId = mainStageTopTaskId;
             int rightBottomTaskId = sideStageTopTaskId;
-            if (!enableFlexibleSplit() && (mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT)) {
+            if (mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT) {
                 leftTopTaskIds = sideStageTaskIds;
                 rightBottomTaskIds = mainStageTaskIds;
                 leftTopTaskId = sideStageTopTaskId;
@@ -2672,40 +2386,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     @VisibleForTesting
     @Override
     public void onRootTaskAppeared() {
-        if (enableFlexibleSplit()) {
-            ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onRootTaskAppeared: rootTask=%s",
-                    mSplitRootTaskInfo);
-            mStageOrderOperator.getAllStages().forEach(stage -> {
-                ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
-                        "    onRootStageAppeared stageId=%s hasRoot=%b",
-                        stageTypeToString(stage.getId()), stage.mHasRootTask);
-            });
-        } else {
-            ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
-                    "onRootTaskAppeared: rootTask=%s mainRoot=%b sideRoot=%b",
-                    mSplitRootTaskInfo, mMainStage.mHasRootTask, mSideStage.mHasRootTask);
-        }
+        ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
+                "onRootTaskAppeared: rootTask=%s mainRoot=%b sideRoot=%b",
+                mSplitRootTaskInfo, mMainStage.mHasRootTask, mSideStage.mHasRootTask);
         boolean notAllStagesHaveRootTask;
-        if (enableFlexibleSplit()) {
-            notAllStagesHaveRootTask = mStageOrderOperator.getAllStages().stream()
-                    .anyMatch((stage) -> !stage.mHasRootTask);
-        } else {
-            notAllStagesHaveRootTask = !mMainStage.mHasRootTask
-                    || !mSideStage.mHasRootTask;
-        }
+        notAllStagesHaveRootTask = !mMainStage.mHasRootTask
+                || !mSideStage.mHasRootTask;
         // Wait unit all root tasks appeared.
         if (mSplitRootTaskInfo == null || notAllStagesHaveRootTask) {
             return;
         }
 
         final WindowContainerTransaction wct = new WindowContainerTransaction();
-        if (enableFlexibleSplit()) {
-            mStageOrderOperator.getAllStages().forEach(stage ->
-                    wct.reparent(stage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true));
-        } else {
-            wct.reparent(mMainStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
-            wct.reparent(mSideStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
-        }
+        wct.reparent(mMainStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
+        wct.reparent(mSideStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
 
         // Disallow child tasks to override bounds and always inherits from the stage root tasks
         wct.setDisallowOverrideBoundsForChildren(mMainStage.mRootTaskInfo.token, true);
@@ -2715,26 +2409,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         wct.setDisallowOverrideWindowingModeForChildren(mSideStage.mRootTaskInfo.token, true);
 
         setRootForceTranslucent(true, wct);
-        if (!enableFlexibleSplit()) {
-            // TODO: consider support 3 splits
+        // TODO: consider support 3 splits
 
-            if (!enableShellModes()) {
-                // Make the stages adjacent to each other so they occlude what's behind them.
-                wct.setAdjacentRoots(mMainStage.mRootTaskInfo.token, mSideStage.mRootTaskInfo.token);
-            }
-            mSplitLayout.getInvisibleBounds(mTempRect1);
-            wct.setBounds(mSideStage.mRootTaskInfo.token, mTempRect1);
+        if (!enableShellModes()) {
+            // Make the stages adjacent to each other so they occlude what's behind them.
+            wct.setAdjacentRoots(mMainStage.mRootTaskInfo.token, mSideStage.mRootTaskInfo.token);
         }
+        mSplitLayout.getInvisibleBounds(mTempRect1);
+        wct.setBounds(mSideStage.mRootTaskInfo.token, mTempRect1);
         mSyncQueue.queue(wct);
-        if (!enableFlexibleSplit()) {
-            mSyncQueue.runInSync(t -> {
-                t.setPosition(mSideStage.mRootLeash, mTempRect1.left, mTempRect1.top);
-            });
-            if (!enableShellModes()) {
-                mLaunchAdjacentController.setLaunchAdjacentRoot(mSideStage.mRootTaskInfo.token);
-            }
-        } else {
-            // TODO: consider support 3 splits
+        mSyncQueue.runInSync(t -> {
+            t.setPosition(mSideStage.mRootLeash, mTempRect1.left, mTempRect1.top);
+        });
+        if (!enableShellModes()) {
+            mLaunchAdjacentController.setLaunchAdjacentRoot(mSideStage.mRootTaskInfo.token);
         }
     }
 
@@ -2938,13 +2626,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                         : mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT;
         StageTaskListener toTopStage = mainStageToTop ? mMainStage : mSideStage;
         int dismissTop = mainStageToTop ? STAGE_TYPE_MAIN : STAGE_TYPE_SIDE;
-        if (enableFlexibleSplit()) {
-            toTopStage = mStageOrderOperator.getStageForLegacyPosition(closedBottomRightStage
-                            ? SPLIT_POSITION_TOP_OR_LEFT
-                            : SPLIT_POSITION_BOTTOM_OR_RIGHT,
-                    false /*checkAllStagesIfNotActive*/);
-            dismissTop = toTopStage.getId();
-        }
         toTopStage.resetBounds(wct);
         prepareExitSplitScreen(dismissTop, wct, EXIT_REASON_DRAG_DIVIDER);
         if (mSplitRootTaskInfo != null) {
@@ -2978,23 +2659,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         getSideStageBounds(mTempRect2);
         Rect displayBounds = mSplitLayout.getRootBounds();
 
-        if (enableFlexibleSplit()) {
-            StageTaskListener ltStage =
-                    mStageOrderOperator.getStageForLegacyPosition(SPLIT_POSITION_TOP_OR_LEFT,
-                    false /*checkAllStagesIfNotActive*/);
-            StageTaskListener brStage =
-                    mStageOrderOperator.getStageForLegacyPosition(SPLIT_POSITION_BOTTOM_OR_RIGHT,
-                            false /*checkAllStagesIfNotActive*/);
-            ltStage.onResizing(mTempRect1, mTempRect2, displayBounds, t, offsetX, offsetY,
-                    mShowDecorImmediately);
-            brStage.onResizing(mTempRect2, mTempRect1, displayBounds, t, offsetX, offsetY,
-                    mShowDecorImmediately);
-        } else {
-            mMainStage.onResizing(mTempRect1, mTempRect2, displayBounds, t, offsetX, offsetY,
-                    mShowDecorImmediately);
-            mSideStage.onResizing(mTempRect2, mTempRect1, displayBounds, t, offsetX, offsetY,
-                    mShowDecorImmediately);
-        }
+        mMainStage.onResizing(mTempRect1, mTempRect2, displayBounds, t, offsetX, offsetY,
+                mShowDecorImmediately);
+        mSideStage.onResizing(mTempRect2, mTempRect1, displayBounds, t, offsetX, offsetY,
+                mShowDecorImmediately);
         t.apply();
         mTransactionPool.release(t);
     }
@@ -3010,30 +2678,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (!sizeChanged) {
             // We still need to resize on decor for ensure all current status clear.
             final SurfaceControl.Transaction t = mTransactionPool.acquire();
-            if (enableFlexibleSplit()) {
-                runForActiveStages(stage -> stage.onResized(t));
-            } else {
-                mMainStage.onResized(t);
-                mSideStage.onResized(t);
-            }
+            mMainStage.onResized(t);
+            mSideStage.onResized(t);
             mTransactionPool.release(t);
             return;
         }
         final List<SplitDecorManager> decorManagers;
-        if (enableFlexibleSplit()) {
-            decorManagers = mStageOrderOperator.getActiveStages().stream()
-                    .map(StageTaskListener::getSplitDecorManager)
-                    .toList();
-        } else {
-            decorManagers = new ArrayList<>();
-            final SplitDecorManager mainDecor = mMainStage.getSplitDecorManager();
-            final SplitDecorManager sideDecor = mSideStage.getSplitDecorManager();
-            if (mainDecor != null) {
-                decorManagers.add(mainDecor);
-            }
-            if (sideDecor != null) {
-                decorManagers.add(sideDecor);
-            }
+        decorManagers = new ArrayList<>();
+        final SplitDecorManager mainDecor = mMainStage.getSplitDecorManager();
+        final SplitDecorManager sideDecor = mSideStage.getSplitDecorManager();
+        if (mainDecor != null) {
+            decorManagers.add(mainDecor);
+        }
+        if (sideDecor != null) {
+            decorManagers.add(sideDecor);
         }
         sendOnBoundsChanged();
         mSplitLayout.setDividerInteractive(false, false, "onSplitResizeStart");
@@ -3070,19 +2728,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * @return true if stage bounds actually .
      */
     private boolean updateWindowBounds(SplitLayout layout, WindowContainerTransaction wct) {
-        final StageTaskListener topLeftStage;
-        final StageTaskListener bottomRightStage;
-        if (enableFlexibleSplit()) {
-            topLeftStage = mStageOrderOperator
-                    .getStageForLegacyPosition(SPLIT_POSITION_TOP_OR_LEFT,
-                            true /*checkAllStagesIfNotActive*/);
-            bottomRightStage = mStageOrderOperator
-                    .getStageForLegacyPosition(SPLIT_POSITION_BOTTOM_OR_RIGHT,
-                            true /*checkAllStagesIfNotActive*/);
-        } else {
-            topLeftStage = getTopLeftStage();
-            bottomRightStage = getBottomRightStage();
-        }
+        final StageTaskListener topLeftStage = getTopLeftStage();
+        final StageTaskListener bottomRightStage = getBottomRightStage();
         boolean updated = layout.applyTaskChanges(wct, topLeftStage.mRootTaskInfo,
                 bottomRightStage.mRootTaskInfo);
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "updateWindowBounds: topLeftStage=%s bottomRightStage=%s",
@@ -3092,25 +2739,15 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
     void updateSurfaceBounds(@Nullable SplitLayout layout, @NonNull SurfaceControl.Transaction t,
             boolean applyResizingOffset) {
-        final StageTaskListener topLeftStage;
-        final StageTaskListener bottomRightStage;
-        if (enableFlexibleSplit()) {
-            topLeftStage = mStageOrderOperator
-                    .getStageForLegacyPosition(SPLIT_POSITION_TOP_OR_LEFT,
-                            true /*checkAllStagesIfNotActive*/);
-            bottomRightStage = mStageOrderOperator
-                    .getStageForLegacyPosition(SPLIT_POSITION_BOTTOM_OR_RIGHT,
-                            true /*checkAllStagesIfNotActive*/);
-        } else {
-            topLeftStage = getTopLeftStage();
-            bottomRightStage = getBottomRightStage();
-        }
+        final StageTaskListener topLeftStage = getTopLeftStage();
+        final StageTaskListener bottomRightStage = getBottomRightStage();
         (layout != null ? layout : mSplitLayout).applySurfaceChanges(t, topLeftStage.mRootLeash,
                 bottomRightStage.mRootLeash, topLeftStage.mDimLayer, bottomRightStage.mDimLayer,
                 applyResizingOffset);
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
                 "updateSurfaceBounds: topLeftStage=%s bottomRightStage=%s",
-                layout.getTopLeftBounds(), layout.getBottomRightBounds());
+                (layout != null ? layout : mSplitLayout).getTopLeftBounds(),
+                (layout != null ? layout : mSplitLayout).getBottomRightBounds());
     }
 
     @Override
@@ -3119,23 +2756,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return SPLIT_POSITION_UNDEFINED;
         }
 
-        if (enableFlexibleSplit()) {
-            // We could migrate to/return the new INDEX enums here since most callers just care that
-            // this value isn't SPLIT_POSITION_UNDEFINED, but
-            // ImePositionProcessor#getImeLayeringTargetPosition actually uses the
-            // leftTop/bottomRight value
-            StageTaskListener stageForToken = mStageOrderOperator.getAllStages().stream()
-                    .filter(stage -> stage.containsToken(token))
-                    .findFirst().orElse(null);
-            return stageForToken == null
-                    ? SPLIT_POSITION_UNDEFINED
-                    : mStageOrderOperator.getLegacyPositionForStage(stageForToken);
-        } else {
-            if (mMainStage.containsToken(token)) {
-                return getMainStagePosition();
-            } else if (mSideStage.containsToken(token)) {
-                return getSideStagePosition();
-            }
+        if (mMainStage.containsToken(token)) {
+            return getMainStagePosition();
+        } else if (mSideStage.containsToken(token)) {
+            return getSideStagePosition();
         }
 
         return SPLIT_POSITION_UNDEFINED;
@@ -3248,12 +2872,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      *  the bottomRight bounds under the flex split flag
      */
     private void getSideStageBounds(Rect rect) {
-        if (enableFlexibleSplit()) {
-            // Split Layout doesn't actually keep track of the bounds based on the stage,
-            // it only knows that bounds1 is leftTop position and bounds2 is bottomRight position
-            // We'll then assume this method is to get bounds of bottomRight stage
-            mSplitLayout.copyBottomRightBounds(rect);
-        }  else if (mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT) {
+        if (mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT) {
             mSplitLayout.copyTopLeftBounds(rect);
         } else {
             mSplitLayout.copyBottomRightBounds(rect);
@@ -3266,17 +2885,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      *  the leftTop bounds under the flex split flag
      */
     private void getMainStageBounds(Rect rect) {
-        if (enableFlexibleSplit()) {
-            // Split Layout doesn't actually keep track of the bounds based on the stage,
-            // it only knows that bounds1 is leftTop position and bounds2 is bottomRight position
-            // We'll then assume this method is to get bounds of topLeft stage
-            mSplitLayout.copyTopLeftBounds(rect);
+        if (mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT) {
+            mSplitLayout.copyBottomRightBounds(rect);
         } else {
-            if (mSideStagePosition == SPLIT_POSITION_TOP_OR_LEFT) {
-                mSplitLayout.copyBottomRightBounds(rect);
-            } else {
-                mSplitLayout.copyTopLeftBounds(rect);
-            }
+            mSplitLayout.copyTopLeftBounds(rect);
         }
     }
 
@@ -3285,23 +2897,14 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * this task (yet) so this can also be used to identify which stage to put a task into.
      */
     private StageTaskListener getStageOfTaskByParent(RunningTaskInfo taskInfo) {
-        if (enableFlexibleSplit()) {
-            return mStageOrderOperator.getActiveStages().stream()
-                    .filter((stage) -> stage.mRootTaskInfo != null &&
-                            taskInfo.parentTaskId == stage.mRootTaskInfo.taskId
-                    )
-                    .findFirst()
-                    .orElse(null);
-        } else {
-            // TODO(b/184679596): Find a way to either include task-org information in the
-            //  transition, or synchronize task-org callbacks so we can use stage.containsTask
-            if (mMainStage.mRootTaskInfo != null
-                    && taskInfo.parentTaskId == mMainStage.mRootTaskInfo.taskId) {
-                return mMainStage;
-            } else if (mSideStage.mRootTaskInfo != null
-                    && taskInfo.parentTaskId == mSideStage.mRootTaskInfo.taskId) {
-                return mSideStage;
-            }
+        // TODO(b/184679596): Find a way to either include task-org information in the
+        //  transition, or synchronize task-org callbacks so we can use stage.containsTask
+        if (mMainStage.mRootTaskInfo != null
+                && taskInfo.parentTaskId == mMainStage.mRootTaskInfo.taskId) {
+            return mMainStage;
+        } else if (mSideStage.mRootTaskInfo != null
+                && taskInfo.parentTaskId == mSideStage.mRootTaskInfo.taskId) {
+            return mSideStage;
         }
         return null;
     }
@@ -3323,11 +2926,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     @StageType
     private int getStageType(StageTaskListener stage) {
         if (stage == null) return STAGE_TYPE_UNDEFINED;
-        if (enableFlexibleSplit()) {
-            return stage.getId();
-        } else {
-            return stage == mMainStage ? STAGE_TYPE_MAIN : STAGE_TYPE_SIDE;
-        }
+        return stage == mMainStage ? STAGE_TYPE_MAIN : STAGE_TYPE_SIDE;
     }
 
     @Override
@@ -3407,12 +3006,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (isSplitActive()) {
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "handleRequest: transition=%d split active",
                     request.getDebugId());
-            StageTaskListener primaryStage = enableFlexibleSplit()
-                    ? mStageOrderOperator.getActiveStages().get(0)
-                    : mMainStage;
-            StageTaskListener secondaryStage = enableFlexibleSplit()
-                    ? mStageOrderOperator.getActiveStages().get(1)
-                    : mSideStage;
+            StageTaskListener primaryStage = mMainStage;
+            StageTaskListener secondaryStage = mSideStage;
             // Try to handle everything while in split-screen, so return a WCT even if it's empty.
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, "split is active so using split"
                             + "Transition to handle request. triggerTask=%d type=%s mainChildren=%d"
@@ -3504,13 +3099,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 return out;
             } else if (isSplitScreenVisible()) {
                 boolean allStagesHaveChildren;
-                if (enableFlexibleSplit()) {
-                    allStagesHaveChildren = runForActiveStagesAllMatch(stageTaskListener ->
-                            stageTaskListener.getChildCount() != 0);
-                } else {
-                    allStagesHaveChildren = mMainStage.getChildCount() != 0
-                            && mSideStage.getChildCount() != 0;
-                }
+                allStagesHaveChildren = mMainStage.getChildCount() != 0
+                        && mSideStage.getChildCount() != 0;
                 // If split is visible, only defer handling this transition if it's launching
                 // adjacent while there is already a split pair -- this may trigger PIP and
                 // that should be handled by the mixed handler.
@@ -3552,17 +3142,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * @return The provided taskId is the last child of any stage.
      */
     private boolean isLastTaskInAnyStage(int taskId) {
-        if (enableFlexibleSplit()) {
-            return mStageOrderOperator.getActiveStages().stream()
-                    .anyMatch(stageListener ->
-                            stageListener.containsTask(taskId)
-                                    && stageListener.getChildCount() == 1);
-        } else {
-            return (mMainStage.containsTask(taskId)
-                    && mMainStage.getChildCount() == 1)
-                    || (mSideStage.containsTask(taskId)
-                    && mSideStage.getChildCount() == 1);
-        }
+        return (mMainStage.containsTask(taskId)
+                && mMainStage.getChildCount() == 1)
+                || (mSideStage.containsTask(taskId)
+                && mSideStage.getChildCount() == 1);
     }
 
     /**
@@ -3642,13 +3225,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
 
         boolean removingLast;
-        if (enableFlexibleSplit()) {
-            removingLast = mStageOrderOperator.getActiveStages().stream()
-                    .anyMatch(stage -> stage.getId() == stageForTask && stage.getChildCount() == 1);
-        } else {
-            removingLast = (stageForTask == STAGE_TYPE_MAIN && mMainStage.getChildCount() == 1)
-                    || (stageForTask == STAGE_TYPE_SIDE && mSideStage.getChildCount() == 1);
-        }
+        removingLast = (stageForTask == STAGE_TYPE_MAIN && mMainStage.getChildCount() == 1)
+                || (stageForTask == STAGE_TYPE_SIDE && mSideStage.getChildCount() == 1);
         if (removingLast) {
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "Trigger task will break split");
             return true;
@@ -3774,13 +3352,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             // TODO (b/349828130): Also make sure having multiple changes per stage (2+ tasks in
             //  one stage) is being handled properly.
             SparseIntArray stageChanges = new SparseIntArray();
-            if (enableFlexibleSplit()) {
-                mStageOrderOperator.getActiveStages()
-                        .forEach(stage -> stageChanges.put(stage.getId(), -1));
-            } else {
-                stageChanges.put(STAGE_TYPE_MAIN, -1);
-                stageChanges.put(STAGE_TYPE_SIDE, -1);
-            }
+            stageChanges.put(STAGE_TYPE_MAIN, -1);
+            stageChanges.put(STAGE_TYPE_SIDE, -1);
 
 
             for (int iC = 0; iC < info.getChanges().size(); ++iC) {
@@ -4060,13 +3633,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     dismiss, info, startTransaction, finishTransaction);
             if (shouldAnimate && dismiss.mReason == EXIT_REASON_DRAG_DIVIDER) {
                 StageTaskListener toTopStage;
-                if (enableFlexibleSplit()) {
-                    toTopStage = mStageOrderOperator.getAllStages().stream()
-                            .filter(stage -> stage.getId() == dismiss.mDismissTop)
-                            .findFirst().orElseThrow();
-                } else {
-                    toTopStage = dismiss.mDismissTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
-                }
+                toTopStage = dismiss.mDismissTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
                 mSplitTransitions.playDragDismissAnimation(transition, info, startTransaction,
                         finishTransaction, finishCallback, toTopStage.mRootTaskInfo.token,
                         toTopStage.getSplitDecorManager(), mSplitRootTaskInfo.token);
@@ -4074,16 +3641,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             }
         } else if (mSplitTransitions.isPendingResize(transition)) {
             Map<WindowContainerToken, SplitDecorManager> tokenDecorMap = new HashMap<>();
-            if (enableFlexibleSplit()) {
-                runForActiveStages(stageTaskListener ->
-                        tokenDecorMap.put(stageTaskListener.mRootTaskInfo.getToken(),
-                                stageTaskListener.getSplitDecorManager()));
-            } else {
-                tokenDecorMap.put(mMainStage.mRootTaskInfo.getToken(),
-                        mMainStage.getSplitDecorManager());
-                tokenDecorMap.put(mSideStage.mRootTaskInfo.getToken(),
-                        mSideStage.getSplitDecorManager());
-            }
+            tokenDecorMap.put(mMainStage.mRootTaskInfo.getToken(),
+                    mMainStage.getSplitDecorManager());
+            tokenDecorMap.put(mSideStage.mRootTaskInfo.getToken(),
+                    mSideStage.getSplitDecorManager());
             mSplitTransitions.playResizeAnimation(transition, info, startTransaction,
                     finishTransaction, finishCallback, tokenDecorMap);
             return true;
@@ -4092,13 +3653,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         WindowContainerToken mainToken;
         WindowContainerToken sideToken;
-        if (enableFlexibleSplit()) {
-            mainToken = mStageOrderOperator.getActiveStages().get(0).mRootTaskInfo.token;
-            sideToken = mStageOrderOperator.getActiveStages().get(1).mRootTaskInfo.token;
-        } else {
-            mainToken = mMainStage.mRootTaskInfo.token;
-            sideToken = mSideStage.mRootTaskInfo.token;
-        }
+        mainToken = mMainStage.mRootTaskInfo.token;
+        sideToken = mSideStage.mRootTaskInfo.token;
         mSplitTransitions.playAnimation(transition, info, startTransaction, finishTransaction,
                 finishCallback, mainToken, sideToken, mSplitRootTaskInfo.token);
         return true;
@@ -4141,10 +3697,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             }
             StageTaskListener stage = getStageOfTaskByParent(taskInfo);
             final @StageType int stageType = getStageType(stage);
-            final boolean isMainStage = stageType
-                    == (enableFlexibleSplit() ? STAGE_TYPE_A : STAGE_TYPE_MAIN);
-            final boolean isSideStage = stageType
-                    == (enableFlexibleSplit() ? STAGE_TYPE_B : STAGE_TYPE_SIDE);
+            final boolean isMainStage = stageType == STAGE_TYPE_MAIN;
+            final boolean isSideStage = stageType == STAGE_TYPE_SIDE;
             final boolean isVisibleTask = isOpeningType(change.getMode())
                     || change.getMode() == TRANSIT_CHANGE;
             if (mainChild == null && isMainStage && isVisibleTask) {
@@ -4421,7 +3975,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         // TODO(b/349828130) currently pass in index_undefined until we can revisit these
         //  flex split + pip interactions in the future
         prepareEnterSplitScreen(wct, taskInfo, getActivateSplitPosition(taskInfo),
-                false /*resizeAnim*/, SPLIT_INDEX_UNDEFINED);
+                false /*resizeAnim*/);
 
         if (!isSplitScreenVisible() || mSplitRequest == null) {
             return;
@@ -4532,28 +4086,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         // Wait until after animation to update divider
 
         // Reset crops so they don't interfere with subsequent launches
-        if (enableFlexibleSplit()) {
-            runForActiveStages(stage -> t.setCrop(stage.mRootLeash, null /*crop*/));
-        } else {
-            t.setCrop(mMainStage.mRootLeash, null);
-            t.setCrop(mSideStage.mRootLeash, null);
-        }
+        t.setCrop(mMainStage.mRootLeash, null);
+        t.setCrop(mSideStage.mRootLeash, null);
         // Hide the non-top stage and set the top one to the fullscreen position.
         if (toStage != STAGE_TYPE_UNDEFINED) {
-            if (enableFlexibleSplit()) {
-                StageTaskListener stageToKeep = mStageOrderOperator.getAllStages().stream()
-                        .filter(stage -> stage.getId() == toStage)
-                        .findFirst().orElseThrow();
-                List<StageTaskListener> stagesToHide = mStageOrderOperator.getAllStages().stream()
-                        .filter(stage -> stage.getId() != toStage)
-                        .toList();
-                stagesToHide.forEach(stage -> t.hide(stage.mRootLeash));
-                t.setPosition(stageToKeep.mRootLeash, 0, 0);
-            } else {
-                t.hide(toStage == STAGE_TYPE_MAIN ? mSideStage.mRootLeash : mMainStage.mRootLeash);
-                t.setPosition(toStage == STAGE_TYPE_MAIN
-                        ? mMainStage.mRootLeash : mSideStage.mRootLeash, 0, 0);
-            }
+            t.hide(toStage == STAGE_TYPE_MAIN ? mSideStage.mRootLeash : mMainStage.mRootLeash);
+            t.setPosition(toStage == STAGE_TYPE_MAIN
+                    ? mMainStage.mRootLeash : mSideStage.mRootLeash, 0, 0);
         } else {
             for (int i = dismissingTasks.size() - 1; i >= 0; --i) {
                 finishT.hide(dismissingTasks.valueAt(i));
@@ -4568,12 +4107,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         // Hide divider and dim layer on transition finished.
         setDividerVisibility(false, t);
-        if (enableFlexibleSplit()) {
-            runForActiveStages(stage -> finishT.hide(stage.mRootLeash));
-        } else {
-            finishT.hide(mMainStage.mDimLayer);
-            finishT.hide(mSideStage.mDimLayer);
-        }
+        finishT.hide(mMainStage.mDimLayer);
+        finishT.hide(mSideStage.mDimLayer);
     }
 
     private boolean startPendingDismissAnimation(
@@ -4594,12 +4129,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return false;
         }
         dismissTransition.setFinishedCallback((callbackWct, callbackT) -> {
-            if (enableFlexibleSplit()) {
-                runForActiveStages(stage -> stage.getSplitDecorManager().release(callbackT));
-            } else {
-                mMainStage.getSplitDecorManager().release(callbackT);
-                mSideStage.getSplitDecorManager().release(callbackT);
-            }
+            mMainStage.getSplitDecorManager().release(callbackT);
+            mSideStage.getSplitDecorManager().release(callbackT);
             callbackWct.setReparentLeafTaskIfRelaunch(mSplitRootTaskInfo.token, false);
         });
         return true;
@@ -4621,13 +4152,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                         && change.getTaskInfo() != null) {
                     final int taskId = change.getTaskInfo().taskId;
                     boolean anyStagesHaveTask;
-                    if (enableFlexibleSplit()) {
-                        anyStagesHaveTask = mStageOrderOperator.getActiveStages().stream()
-                                .anyMatch(stage -> stage.getTopVisibleChildTaskId() == taskId);
-                    } else {
-                        anyStagesHaveTask = mMainStage.getTopVisibleChildTaskId() == taskId
-                                || mSideStage.getTopVisibleChildTaskId() == taskId;
-                    }
+                    anyStagesHaveTask = mMainStage.getTopVisibleChildTaskId() == taskId
+                            || mSideStage.getTopVisibleChildTaskId() == taskId;
                     if (anyStagesHaveTask) {
                         mPausingTasks.add(taskId);
                     }
@@ -4669,13 +4195,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     finishWct.getHierarchyOps().get(i);
             final IBinder container = op.getContainer();
             boolean anyStageContainsContainer;
-            if (enableFlexibleSplit()) {
-                anyStageContainsContainer = mStageOrderOperator.getActiveStages().stream()
-                        .anyMatch(stage -> stage.containsContainer(container));
-            } else {
-                anyStageContainsContainer = mMainStage.containsContainer(container)
-                        || mSideStage.containsContainer(container);
-            }
+            anyStageContainsContainer = mMainStage.containsContainer(container)
+                    || mSideStage.containsContainer(container);
             if (op.getType() == HIERARCHY_OP_TYPE_REORDER && op.getToTop()
                     && anyStageContainsContainer) {
                 return true;
@@ -4704,17 +4225,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (returnToApp) {
             // Reparent auxiliary surfaces (divider bar and dim layers) back onto their
             // original roots.
-            if (enableFlexibleSplit()) {
-                mStageOrderOperator.getActiveStages().forEach(stage -> {
-                    finishT.reparent(stage.mDimLayer, stage.mRootLeash);
-                    finishT.setLayer(stage.mDimLayer, RESTING_DIM_LAYER);
-                });
-            } else {
-                finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
-                finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
-                finishT.setLayer(mMainStage.mDimLayer, RESTING_DIM_LAYER);
-                finishT.setLayer(mSideStage.mDimLayer, RESTING_DIM_LAYER);
-            }
+            finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
+            finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
+            finishT.setLayer(mMainStage.mDimLayer, RESTING_DIM_LAYER);
+            finishT.setLayer(mSideStage.mDimLayer, RESTING_DIM_LAYER);
             updateSurfaceBounds(mSplitLayout, finishT,
                     false /* applyResizingOffset */);
             final SurfaceControl leash = mSplitLayout.getDividerLeash();
@@ -4751,18 +4265,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         // user entering recents.
         for (int i = mPausingTasks.size() - 1; i >= 0; --i) {
             final int taskId = mPausingTasks.get(i);
-            if (enableFlexibleSplit()) {
-                mStageOrderOperator.getActiveStages().stream()
-                        .filter(stage -> stage.containsTask(taskId))
-                        .findFirst()
-                        .ifPresent(stageToEvict ->
-                            stageToEvict.evictChild(finishWct, taskId, "recentsPairToPair"));
-            } else {
-                if (mMainStage.containsTask(taskId)) {
-                    mMainStage.evictChild(finishWct, taskId, "recentsPairToPair");
-                } else if (mSideStage.containsTask(taskId)) {
-                    mSideStage.evictChild(finishWct, taskId, "recentsPairToPair");
-                }
+            if (mMainStage.containsTask(taskId)) {
+                mMainStage.evictChild(finishWct, taskId, "recentsPairToPair");
+            } else if (mSideStage.containsTask(taskId)) {
+                mSideStage.evictChild(finishWct, taskId, "recentsPairToPair");
             }
         }
         // If pending enter hasn't consumed, the mix handler will invoke start pending
@@ -4804,23 +4310,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
 
         SurfaceControl.Transaction t = mTransactionPool.acquire();
-        if (enableFlexibleSplit()) {
-            List<StageTaskListener> stages = mStageOrderOperator.getActiveStages();
-            // TODO (b/349828130): Only add dim layers that are associated with offscreen apps.
-            for (int i = 0; i < stages.size(); i++) {
-                final StageTaskListener stage = stages.get(i);
-                mSplitState.getCurrentLayout().get(i).roundOut(mTempRect1);
-                mSplitTransitionModifier.addDimLayerToTransition(info, show, stage, mTempRect1, t);
-            }
-        } else {
-            // Only add dim layers are associated with offscreen apps.
-            if (mSplitState.get() == SNAP_TO_2_10_90) {
-                mSplitTransitionModifier.addDimLayerToTransition(info, show, getTopLeftStage(),
-                        mSplitLayout.getTopLeftBounds(), t);
-            } else if (mSplitState.get() == SNAP_TO_2_90_10) {
-                mSplitTransitionModifier.addDimLayerToTransition(info, show, getBottomRightStage(),
-                        mSplitLayout.getBottomRightBounds(), t);
-            }
+        // Only add dim layers are associated with offscreen apps.
+        if (mSplitState.get() == SNAP_TO_2_10_90) {
+            mSplitTransitionModifier.addDimLayerToTransition(info, show, getTopLeftStage(),
+                    mSplitLayout.getTopLeftBounds(), t);
+        } else if (mSplitState.get() == SNAP_TO_2_90_10) {
+            mSplitTransitionModifier.addDimLayerToTransition(info, show, getBottomRightStage(),
+                    mSplitLayout.getBottomRightBounds(), t);
         }
         t.apply();
         mTransactionPool.release(t);
@@ -4874,15 +4370,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      */
     private void setSplitsVisible(boolean visible) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "setSplitsVisible: visible=%b", visible);
-        if (enableFlexibleSplit()) {
-            runForActiveStages(stage -> {
-                stage.mVisible = visible;
-                stage.mHasChildren = visible;
-            });
-        } else {
-            mMainStage.mVisible = mSideStage.mVisible = visible;
-            mMainStage.mHasChildren = mSideStage.mHasChildren = visible;
-        }
+        mMainStage.mVisible = mSideStage.mVisible = visible;
+        mMainStage.mHasChildren = mSideStage.mHasChildren = visible;
 
         mStatusBarHider.onSplitVisibilityChanged(visible);
         sendSplitVisibilityChanged(visible);
@@ -4954,10 +4443,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * executed.
      */
     private void logExitToStage(@ExitReason int exitReason, boolean toMainStage) {
-        if (enableFlexibleSplit()) {
-            // TODO(b/374825718) update logging for 2+ apps
-            return;
-        }
         mLogger.logExit(exitReason,
                 toMainStage ? getMainStagePosition() : SPLIT_POSITION_UNDEFINED,
                 toMainStage ? mMainStage.getTopChildTaskUid() : 0 /* mainStageUid */,
