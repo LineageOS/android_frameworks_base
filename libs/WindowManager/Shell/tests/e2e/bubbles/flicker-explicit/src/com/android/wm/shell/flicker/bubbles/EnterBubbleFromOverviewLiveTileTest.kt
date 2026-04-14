@@ -24,6 +24,8 @@ import android.tools.device.apphelpers.CalculatorAppHelper
 import android.tools.traces.component.ComponentNameMatcher.Companion.TASK_BAR
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.Flags
+import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING
 import com.android.wm.shell.Utils.testSetupRule
 import com.android.wm.shell.flicker.bubbles.testcase.EnterBubbleTestCases
 import com.android.wm.shell.flicker.bubbles.utils.AssumptionRule
@@ -59,8 +61,10 @@ import org.junit.runners.MethodSorters
  * - [BubbleFlickerTestBase]
  * - [EnterBubbleTestCases]
  */
-// TODO(b/479182156) Remove this when bubbling is supported in desktop mode.
-@RequiresFlagsDisabled(Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING)
+// TODO(b/479182156) Remove FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING when bubbling is
+//  supported in desktop mode.
+// TODO(b/502625345) Migrate tests to execute with pinning enabled.
+@RequiresFlagsDisabled(FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING, FLAG_ENABLE_BUBBLE_PINNING)
 @RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)

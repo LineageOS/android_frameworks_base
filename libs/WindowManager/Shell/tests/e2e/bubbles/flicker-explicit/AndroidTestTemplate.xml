@@ -84,8 +84,10 @@
     </target_preparer>
     <!-- TODO(b/479182156) To prevent regressions of Bubble Anything on Desktop Windowing,
           disable this flag until it is supported. -->
+    <!-- TODO(b/502625345) Migrate tests to execute with pinning enabled. -->
     <target_preparer class="com.android.tradefed.targetprep.AFlagsTargetPreparer">
         <option name="flag-value" value="multitasking/com.android.wm.shell.disable_bubble_anything_desktop_windowing=false" />
+        <option name="flag-value" value="multitasking/com.android.wm.shell.enable_bubble_pinning=false" />
     </target_preparer>
     <test class="com.android.tradefed.testtype.AndroidJUnitTest">
         <option name="package" value="{PACKAGE}"/>
