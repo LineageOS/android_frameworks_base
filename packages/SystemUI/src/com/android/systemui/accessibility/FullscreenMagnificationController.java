@@ -18,8 +18,6 @@ package com.android.systemui.accessibility;
 
 import static android.view.WindowManager.LayoutParams;
 
-import static com.android.window.flags.Flags.scvhSurfaceControlLifetimeFix;
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -378,9 +376,7 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
             // Only attach if deemed necessary
             mAccessibilityManager.attachAccessibilityOverlayToDisplay(mDisplayId,
                     mBorderSurfaceControl);
-            if (scvhSurfaceControlLifetimeFix()) {
-                mShouldAttachOverlay = false;
-            }
+            mShouldAttachOverlay = false;
         }
         mDisplayManager.registerDisplayListener(mDisplayListener, mHandler);
 

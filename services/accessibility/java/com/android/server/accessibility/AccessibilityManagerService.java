@@ -74,7 +74,6 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 import static com.android.server.accessibility.AccessibilityUserState.doesShortcutTargetsStringContain;
 import static com.android.server.pm.UserManagerService.enforceCurrentUserIfVisibleBackgroundEnabled;
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
-import static com.android.window.flags.Flags.scvhSurfaceControlLifetimeFix;
 
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
@@ -7395,9 +7394,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             result = AccessibilityService.OVERLAY_RESULT_SUCCESS;
         }
 
-        if (scvhSurfaceControlLifetimeFix()) {
-            sc.release();
-        }
+        sc.release();
 
         if (callback != null) {
             // Send the result back to the service.

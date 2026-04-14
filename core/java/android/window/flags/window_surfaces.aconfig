@@ -85,17 +85,6 @@ flag {
 }
 
 flag {
-    name: "scvh_surface_control_lifetime_fix"
-    namespace: "window_surfaces"
-    description: "Fix lifetime issue with SurfaceControl's created by SCVH"
-    is_fixed_read_only: true
-    bug: "407989942"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "use_input_reported_focus_for_accessibility"
     namespace: "window_surfaces"
     description: "Use input-reported focus state when composing accessibility window info"
