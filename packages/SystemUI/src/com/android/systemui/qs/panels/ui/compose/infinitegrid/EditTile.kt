@@ -753,6 +753,7 @@ private fun RemoveButton(
             }
             .clickable(enabled = enabled, onClick = onClick)
             .padding(10.dp)
+            .semantics { role = Role.Button }
     ) {
         BasicText(
             text = stringResource(R.string.qs_customize_remove),
