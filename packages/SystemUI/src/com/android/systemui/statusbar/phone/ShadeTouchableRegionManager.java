@@ -180,7 +180,7 @@ public final class ShadeTouchableRegionManager implements Dumpable {
                     mSceneInteractor.isRemoteUserInteractionOngoing(),
                     this::onRemoteUserInteractionOngoingChanged);
             if (StatusBarForDesktop.isEnabled()) {
-                javaAdapter.alwaysCollectFlow(shadeModeInteractor.get().getShadeMode(),
+                javaAdapter.alwaysCollectFlow(shadeModeInteractor.get().getShadeModeFlow(),
                         this::onShadeModeChanged);
                 javaAdapter.alwaysCollectFlow(desktopInteractor.get().getUseDesktopStatusBar(),
                         this::onDesktopStatusBarStateChanged);
@@ -246,7 +246,7 @@ public final class ShadeTouchableRegionManager implements Dumpable {
     private void onDesktopStatusBarStateChanged(boolean enabled) {
         final boolean isDualShadeEnabled =
                 mShadeModeInteractorProvider.get()
-                        .getShadeMode().getValue().equals(ShadeMode.dual());
+                        .getShadeMode().equals(ShadeMode.dual());
         final boolean desktopStatusBarEnabled =
                 StatusBarForDesktop.isEnabled() && enabled && isDualShadeEnabled;
         if (mIsDesktopStatusBarEnabled == desktopStatusBarEnabled) {

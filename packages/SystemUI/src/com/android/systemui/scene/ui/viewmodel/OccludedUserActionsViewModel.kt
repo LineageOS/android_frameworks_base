@@ -39,7 +39,7 @@ constructor(
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
         val twoFingerSwipeEnabled =
             resources.getBoolean(R.bool.config_enableTwoFingerSwipeDownShade)
-        shadeModeInteractor.shadeMode.collect { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
             setActions(
                 when (shadeMode) {
                     ShadeMode.Single -> singleShadeActions(requireTwoPointersForTopEdgeForQs = true)

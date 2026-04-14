@@ -237,7 +237,7 @@ class StatusBarStateControllerImplTest(flags: FlagsParameterization) : SysuiTest
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             val deviceUnlockStatus by collectLastValue(deviceUnlockedInteractor.deviceUnlockStatus)
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
 
             fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Password)
             assertThat(deviceUnlockStatus!!.isUnlocked).isFalse()

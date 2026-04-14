@@ -62,8 +62,8 @@ constructor(
     /** The rounding of the notification stack. */
     val shadeScrimRounding: Flow<ShadeScrimRounding> =
         combine(
-                shadeModeInteractor.shadeMode,
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.shadeModeFlow,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 isExpandingFromHeadsUp,
             ) { shadeMode, isFullWidthShade, isExpandingFromHeadsUp ->
                 ShadeScrimRounding(

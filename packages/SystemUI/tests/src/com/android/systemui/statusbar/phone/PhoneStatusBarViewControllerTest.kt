@@ -621,7 +621,7 @@ class PhoneStatusBarViewControllerTest(flags: FlagsParameterization) : SysuiTest
         kosmos.runTest {
             enableDualShade(wideLayout = true)
 
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
 
             attachToWindow(view)

@@ -18,6 +18,10 @@ package com.android.systemui.shade.domain.interactor
 
 import android.content.testableContext
 import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.display.data.repository.displayStateRepository
@@ -30,8 +34,8 @@ import com.android.systemui.shade.data.repository.shadeConfigRepository
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 
 val Kosmos.shadeModeInteractor by Fixture {
@@ -39,6 +43,7 @@ val Kosmos.shadeModeInteractor by Fixture {
         applicationScope = applicationCoroutineScope,
         shadeConfigRepository = shadeConfigRepository,
         tableLogBuffer = logcatTableLogBuffer(this, "sceneFrameworkTableLogBuffer"),
+        snapshotFlowBuilder = snapshotFlowBuilder,
     )
 }
 
@@ -56,18 +61,26 @@ var Kosmos.fakeShadeModeInteractor: FakeShadeModeInteractorImpl by Fixture {
  * private val fakeShadeModeInteractor = kosmos.fakeShadeModeInteractor
  *
  * // To enable Split Shade for a unit test
- * fakeShadeModeInteractor.shadeMode = MutableStateFlow(ShadeMode.Split)
+ * fakeShadeModeInteractor.shadeMode = ShadeMode.Split
  *
  */
 class FakeShadeModeInteractorImpl : ShadeModeInteractor {
-    override var shadeMode: StateFlow<ShadeMode> = MutableStateFlow(ShadeMode.Dual)
-    override val isFullWidthShade: StateFlow<Boolean> = MutableStateFlow(false)
-    override val notificationStackHorizontalAlignment: StateFlow<Alignment.Horizontal> =
-        MutableStateFlow(Alignment.CenterHorizontally)
-    override var isSplitShade: Boolean = false
+    override var shadeMode: ShadeMode by mutableStateOf(ShadeMode.Dual)
+    override val shadeModeFlow: Flow<ShadeMode> = snapshotFlow { shadeMode }
+
+    override var isFullWidthShade: Boolean by mutableStateOf(false)
+    override val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlow { isFullWidthShade }
+
+    override var notificationStackHorizontalAlignment: Alignment.Horizontal by
+        mutableStateOf(Alignment.CenterHorizontally)
+    override val notificationStackHorizontalAlignmentFlow: Flow<Alignment.Horizontal> =
+        snapshotFlow {
+            notificationStackHorizontalAlignment
+        }
 }
 
 val Kosmos.shadeMode by Fixture { shadeModeInteractor.shadeMode }
+val Kosmos.shadeModeFlow by Fixture { shadeModeInteractor.shadeModeFlow }
 
 // TODO(b/391578667): Make this user-aware once supported by FakeSecureSettingsRepository.
 /**

@@ -17,6 +17,7 @@
 package com.android.systemui.shade
 
 import android.content.Context
+import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.TraceStateLogger
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.app.tracing.coroutines.TrackTracer.Companion.instantForGroup
@@ -54,14 +55,15 @@ constructor(
         scope.launchTraced(TAG) {
             launch {
                 val stateLogger = createTraceStateLogger("isFullWidthShade")
-                shadeModeInteractor.isFullWidthShade.collect { stateLogger.log(it.toString()) }
+                snapshotFlow { shadeModeInteractor.isFullWidthShade }
+                    .collect { stateLogger.log(it.toString()) }
             }
             launch {
                 val stateLogger = createTraceStateLogger("shadeMode")
-                shadeModeInteractor.shadeMode.collect { stateLogger.log(it.toString()) }
+                shadeModeInteractor.shadeModeFlow.collect { stateLogger.log(it.toString()) }
             }
             launch {
-                shadeInteractor.shadeExpansion.collect {
+                shadeInteractor.shadeExpansionFlow.collect {
                     instantForGroup(TRACK_GROUP_NAME, "shadeExpansion", it)
                 }
             }

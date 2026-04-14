@@ -44,7 +44,7 @@ class ShadeExpandedStateInteractorTest : SysuiTestCase() {
     @Test
     fun expandedElement_qsExpanded_returnsQSElement() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
 
             shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
             val currentlyExpandedElement = underTest.currentlyExpandedElement

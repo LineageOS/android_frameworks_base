@@ -105,7 +105,7 @@ constructor(
         val idleTransitionStateOrNull = transitionState as? ObservableTransitionState.Idle
         if (idleTransitionStateOrNull != null) {
             val sceneBehind = sceneBackInteractor.get().backStack.value.peek()
-            val shadeMode = shadeModeInteractor.get().shadeMode.value
+            val shadeMode = shadeModeInteractor.get().shadeMode
             return idleTransitionStateOrNull.let { idleState ->
                 evaluator.invoke(
                     SceneContainerPlugin.SceneContainerPluginState(

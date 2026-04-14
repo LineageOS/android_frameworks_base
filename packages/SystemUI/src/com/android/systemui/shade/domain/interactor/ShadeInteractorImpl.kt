@@ -78,16 +78,16 @@ constructor(
             .stateIn(scope, SharingStarted.Eagerly, initialValue = false)
 
     override val isShadeFullyExpanded: Flow<Boolean> =
-        baseShadeInteractor.shadeExpansion.map { it >= 1f }.distinctUntilChanged()
+        baseShadeInteractor.shadeExpansionFlow.map { it >= 1f }.distinctUntilChanged()
 
     override val isShadeAnyExpanded: StateFlow<Boolean> =
-        baseShadeInteractor.shadeExpansion
+        baseShadeInteractor.shadeExpansionFlow
             .map { it > 0 }
             .flowName("isShadeAnyExpanded")
             .stateIn(scope, SharingStarted.Eagerly, false)
 
     override val isShadeFullyCollapsed: Flow<Boolean> =
-        baseShadeInteractor.shadeExpansion.map { it <= 0f }.distinctUntilChanged()
+        baseShadeInteractor.shadeExpansionFlow.map { it <= 0f }.distinctUntilChanged()
 
     override val isUserInteracting: StateFlow<Boolean> =
         combine(

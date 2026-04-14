@@ -32,10 +32,12 @@ class ShadeInteractorEmptyImpl @Inject constructor() : ShadeInteractor {
     private val inactiveFlowFloat = MutableStateFlow(0f)
     override val isShadeEnabled: StateFlow<Boolean> = inactiveFlowBoolean
     override val isQsEnabled: StateFlow<Boolean> = inactiveFlowBoolean
-    override val shadeExpansion: StateFlow<Float> = inactiveFlowFloat
+    override val shadeExpansion: Float = 0f
+    override val shadeExpansionFlow: StateFlow<Float> = inactiveFlowFloat
     override val isNotificationsExpanded: StateFlow<Boolean> = inactiveFlowBoolean
     override val isShadeAnyExpanded: StateFlow<Boolean> = inactiveFlowBoolean
-    override val qsExpansion: StateFlow<Float> = inactiveFlowFloat
+    override val qsExpansionFlow: StateFlow<Float> = inactiveFlowFloat
+    override val qsExpansion: Float = 0f
     override val isQsExpanded: StateFlow<Boolean> = inactiveFlowBoolean
     override val isQsBypassingShade: Flow<Boolean> = inactiveFlowBoolean
     override val isQsFullscreen: Flow<Boolean> = inactiveFlowBoolean

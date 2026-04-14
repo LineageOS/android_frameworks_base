@@ -54,6 +54,7 @@ import dagger.assisted.AssistedInject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -182,7 +183,7 @@ constructor(
      * [onActivated()] while this overlay uses `alwaysCompose`.
      */
     suspend fun detectShadeModeChanges(): Nothing {
-        shadeModeInteractor.shadeMode.collect { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
             withContext(mainDispatcher) {
                 val loggingReason = "Fold while on quick settings shade"
                 when (shadeMode) {
@@ -195,6 +196,7 @@ constructor(
                 }
             }
         }
+        awaitCancellation()
     }
 
     /** Notifies that the bounds of the QuickSettings panel have changed. */

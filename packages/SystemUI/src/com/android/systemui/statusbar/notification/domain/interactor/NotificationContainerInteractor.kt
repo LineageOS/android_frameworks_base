@@ -37,11 +37,14 @@ constructor(
 
     override suspend fun onActivated() {
         // Unpin all HUNs only when the shade becomes fully expanded.
-        shadeInteractor.shadeExpansion
+        shadeInteractor.shadeExpansionFlow
             .pairwise()
             .filter { (prev, current) -> prev < 1f && current == 1f }
             .collect {
-                headsUpNotificationInteractor.unpinAll(true, "NotifContainerInteractor.shadeExpansion")
+                headsUpNotificationInteractor.unpinAll(
+                    true,
+                    "NotifContainerInteractor.shadeExpansion",
+                )
             }
     }
 }

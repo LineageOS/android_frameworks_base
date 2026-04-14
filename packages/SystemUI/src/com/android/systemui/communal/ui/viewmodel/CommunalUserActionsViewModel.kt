@@ -59,7 +59,7 @@ constructor(
                 } else {
                     combine(
                         deviceUnlockedInteractor.deviceUnlockStatus.map { it.isUnlocked },
-                        shadeModeInteractor.shadeMode,
+                        shadeModeInteractor.shadeModeFlow,
                     ) { isDeviceUnlocked, shadeMode ->
                         buildList {
                                 if (isDeviceUnlocked) {

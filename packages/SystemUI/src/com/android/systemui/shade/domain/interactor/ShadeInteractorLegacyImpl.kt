@@ -63,13 +63,13 @@ constructor(
      * The amount [0-1] that the shade has been opened. Uses stateIn to avoid redundant calculations
      * in downstream flows.
      */
-    override val shadeExpansion: StateFlow<Float> =
+    override val shadeExpansionFlow: StateFlow<Float> =
         combine(
                 repository.lockscreenShadeExpansion,
                 keyguardRepository.statusBarState,
                 repository.legacyShadeExpansion,
                 repository.qsExpansion,
-                shadeConfigRepository.legacyUseSplitShade,
+                shadeConfigRepository.legacyUseSplitShadeFlow,
             ) {
                 lockscreenShadeExpansion,
                 statusBarState,
@@ -90,10 +90,16 @@ constructor(
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, 0f)
 
+    override val shadeExpansion: Float
+        get() = shadeExpansionFlow.value
+
     @Deprecated("Do not use. isNotificationsExpanded is only relevant in SceneContainer")
     override val isNotificationsExpanded: StateFlow<Boolean> = MutableStateFlow(false)
 
-    override val qsExpansion: StateFlow<Float> = repository.qsExpansion
+    override val qsExpansionFlow: StateFlow<Float> = repository.qsExpansion
+
+    override val qsExpansion: Float
+        get() = qsExpansionFlow.value
 
     override val isQsExpanded: StateFlow<Boolean> = repository.legacyIsQsExpanded
 
@@ -101,7 +107,7 @@ constructor(
     override val isQsFullscreen: Flow<Boolean> = repository.legacyQsFullscreen
 
     override val anyExpansion: StateFlow<Float> =
-        createAnyExpansionFlow(scope, shadeExpansion, qsExpansion)
+        createAnyExpansionFlow(scope, shadeExpansionFlow, qsExpansionFlow)
 
     override val isAnyExpanded =
         repository.legacyExpandedOrAwaitingInputTransfer.stateIn(

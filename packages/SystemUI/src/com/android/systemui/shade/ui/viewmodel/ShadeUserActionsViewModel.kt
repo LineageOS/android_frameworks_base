@@ -50,7 +50,7 @@ constructor(
 
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
         combine(
-                shadeModeInteractor.shadeMode,
+                shadeModeInteractor.shadeModeFlow,
                 editModeViewModel.isEditing,
                 sceneBackInteractor.backScene
                     .filter { it != Scenes.Shade }

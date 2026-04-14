@@ -173,7 +173,7 @@ constructor(
         applicationScope.launch("listenForQsExpandedChange") {
             shadeInteractorLazy
                 .get()
-                .qsExpansion
+                .qsExpansionFlow
                 .map { it > 0f }
                 .distinctUntilChanged()
                 .collect { isQsExpanded ->

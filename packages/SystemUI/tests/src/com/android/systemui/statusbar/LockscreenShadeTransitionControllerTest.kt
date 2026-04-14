@@ -813,7 +813,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
     }
 
     private fun setSplitShadeEnabled(enabled: Boolean) {
-        if (enabled) fakeShadeModeInteractor.shadeMode = MutableStateFlow(ShadeMode.Split)
+        if (enabled) fakeShadeModeInteractor.shadeMode = (ShadeMode.Split)
         overrideResource(R.bool.config_use_split_notification_shade, enabled)
         configurationController.notifyConfigurationChanged()
     }

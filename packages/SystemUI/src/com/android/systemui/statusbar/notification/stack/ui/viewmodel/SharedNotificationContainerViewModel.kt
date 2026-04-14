@@ -153,7 +153,7 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.isActive
 
 /** View-model for the shared notification container, used by both the shade and keyguard spaces. */
-@SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to Views
+@SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to a Views
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class SharedNotificationContainerViewModel
@@ -233,8 +233,8 @@ constructor(
      */
     private val isAnyExpanded =
         combine(
-                shadeInteractor.shadeExpansion.map { it > 0f }.distinctUntilChanged(),
-                shadeInteractor.qsExpansion.map { it > 0f }.distinctUntilChanged(),
+                shadeInteractor.shadeExpansionFlow.map { it > 0f }.distinctUntilChanged(),
+                shadeInteractor.qsExpansionFlow.map { it > 0f }.distinctUntilChanged(),
             ) { shadeExpansion, qsExpansion ->
                 shadeExpansion || qsExpansion
             }
@@ -292,9 +292,9 @@ constructor(
     val configurationBasedDimensions: Flow<ConfigurationBasedDimensions> =
         if (SceneContainerFlag.isEnabled) {
                 combine(
-                    shadeModeInteractor.notificationStackHorizontalAlignment,
-                    shadeModeInteractor.shadeMode,
-                    shadeModeInteractor.isFullWidthShade,
+                    shadeModeInteractor.notificationStackHorizontalAlignmentFlow,
+                    shadeModeInteractor.shadeModeFlow,
+                    shadeModeInteractor.isFullWidthShadeFlow,
                     configurationInteractor.onAnyConfigurationChange,
                 ) { horizontalAlignment, shadeMode, isFullWidthShade, _ ->
                     with(context.resources) {
@@ -566,7 +566,7 @@ constructor(
                 interactor.topPosition
                     .sampleCombine(
                         keyguardTransitionInteractor.isInTransition,
-                        shadeInteractor.qsExpansion,
+                        shadeInteractor.qsExpansionFlow,
                     )
                     .onStart { emit(Triple(0f, false, 0f)) },
             ) { onLockscreen, bounds, paddingTop, (top, isInTransitionToAnyState, qsExpansion) ->
@@ -597,7 +597,7 @@ constructor(
      */
     private val alphaForShadeAndQsExpansion: Flow<Float> =
         if (SceneContainerFlag.isEnabled) {
-                shadeModeInteractor.shadeMode.flatMapLatest { shadeMode ->
+                shadeModeInteractor.shadeModeFlow.flatMapLatest { shadeMode ->
                     @Suppress("DEPRECATION") // to handle split shade
                     when (shadeMode) {
                         Single,
@@ -620,7 +620,7 @@ constructor(
                                         // On a narrow screen, the QS shade overlaps with
                                         // lockscreen notifications. Fade them out as the QS
                                         // shade expands.
-                                        emitAll(shadeInteractor.qsExpansion.map { 1f - it })
+                                        emitAll(shadeInteractor.qsExpansionFlow.map { 1f - it })
                                     }
                                 }
                     }
@@ -629,8 +629,8 @@ constructor(
                 interactor.configurationBasedDimensions.flatMapLatest { configurationBasedDimensions
                     ->
                     combineTransform(
-                        shadeInteractor.shadeExpansion,
-                        shadeInteractor.qsExpansion,
+                        shadeInteractor.shadeExpansionFlow,
+                        shadeInteractor.qsExpansionFlow,
                         keyguardTransitionInteractor.isInTransition(
                             // This branch is never triggered when scene container is enabled, the
                             // edge param is unused.

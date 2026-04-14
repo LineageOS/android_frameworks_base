@@ -90,7 +90,11 @@ interface BaseShadeInteractor {
     val isAnyExpansionGreaterThanZero: StateFlow<Boolean>
 
     /** The amount [0-1] that the Notifications Shade has been opened. */
-    val shadeExpansion: StateFlow<Float>
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeExpansion"))
+    val shadeExpansionFlow: StateFlow<Float>
+
+    /** The amount [0-1] that the Notifications Shade has been opened. Backed by Snapshot state */
+    val shadeExpansion: Float
 
     /** Whether the Notifications Shade is expanded a non-zero amount. */
     val isNotificationsExpanded: StateFlow<Boolean>
@@ -99,7 +103,11 @@ interface BaseShadeInteractor {
      * The amount [0-1] QS has been opened. Normal shade with notifications (QQS) visible will
      * report 0f. If split shade is enabled, value matches shadeExpansion.
      */
-    val qsExpansion: StateFlow<Float>
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("qsExpansion"))
+    val qsExpansionFlow: StateFlow<Float>
+
+    /** The amount [0-1] QS has been opened. Backed by Snapshot state. */
+    val qsExpansion: Float
 
     /** Whether Quick Settings Shade is expanded a non-zero amount. */
     val isQsExpanded: StateFlow<Boolean>

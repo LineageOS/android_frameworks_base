@@ -38,6 +38,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -112,7 +113,7 @@ constructor(
      * [onActivated()] while this scene uses `alwaysCompose`.
      */
     suspend fun detectShadeModeChanges(): Nothing {
-        shadeModeInteractor.shadeMode.collect { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
             withContext(mainDispatcher) {
                 val loggingReason = "Unfold while on Quick Settings"
                 when (shadeMode) {
@@ -129,6 +130,7 @@ constructor(
                 }
             }
         }
+        awaitCancellation()
     }
 
     @AssistedFactory

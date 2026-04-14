@@ -31,6 +31,7 @@ import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.shade.data.repository.FakeShadeRepository
 import com.android.systemui.shade.data.repository.ShadeConfigRepository
 import com.android.systemui.shared.settings.data.repository.FakeSecureSettingsRepository
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
@@ -59,6 +60,7 @@ object KeyguardInteractorFactory {
         bouncerRepository: FakeKeyguardBouncerRepository = FakeKeyguardBouncerRepository(),
         configurationRepository: FakeConfigurationRepository = FakeConfigurationRepository(),
         shadeRepository: FakeShadeRepository = FakeShadeRepository(),
+        snapshotFlowBuilder: SnapshotFlowBuilder = SnapshotFlowBuilder.Main,
         shadeConfigRepository: ShadeConfigRepository =
             ShadeConfigRepository(
                 backgroundDispatcher = backgroundDispatcher,
@@ -66,6 +68,7 @@ object KeyguardInteractorFactory {
                 configurationRepository = configurationRepository,
                 secureSettingsRepository = FakeSecureSettingsRepository(),
                 featureFlags = featureFlags,
+                snapshotFlowBuilder = snapshotFlowBuilder,
             ),
         wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor = mock(),
         lockPatternUtils: LockPatternUtils = mock(),

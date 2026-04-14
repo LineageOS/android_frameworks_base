@@ -51,7 +51,7 @@ constructor(
                 if (!isShadeTouchable) {
                     flowOf(emptyMap())
                 } else {
-                    shadeModeInteractor.shadeMode.map { shadeMode ->
+                    shadeModeInteractor.shadeModeFlow.map { shadeMode ->
                         buildList {
                                 addAll(
                                     when (shadeMode) {

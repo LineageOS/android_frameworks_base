@@ -197,7 +197,7 @@ class VariableDateViewController(
         )
         mView.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                shadeInteractor.qsExpansion.collect(::onQsExpansionFractionChanged)
+                shadeInteractor.qsExpansionFlow.collect(::onQsExpansionFractionChanged)
             }
         }
         post(::updateClock)

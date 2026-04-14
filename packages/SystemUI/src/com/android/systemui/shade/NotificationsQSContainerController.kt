@@ -146,7 +146,7 @@ constructor(
     @VisibleForTesting
     internal fun observeSplitShadeState() {
         backgroundScope.launch {
-            shadeModeInteractor.shadeMode.collect { shadeMode ->
+            shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
                 splitShadeEnabled = shadeMode is ShadeMode.Split
                 updateHeaderMarginsAndConstraints()
                 dimensionsChanged()

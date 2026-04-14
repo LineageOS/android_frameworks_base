@@ -202,7 +202,7 @@ constructor(
      */
     private suspend fun repeatWhenDualShadeMode(cancellable: suspend () -> Unit) {
         logD(TAG) { "Monitoring dual shade mode" }
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .map { it == ShadeMode.Dual }
             .distinctUntilChanged()
             .collectLatest { isDualShade ->

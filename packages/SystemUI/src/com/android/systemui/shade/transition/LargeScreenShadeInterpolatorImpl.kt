@@ -53,7 +53,7 @@ constructor(
     init {
         if (SceneContainerFlag.isEnabled) {
             backgroundScope.launch {
-                shadeModeInteractor.shadeMode.collect { shadeMode ->
+                shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
                     inSplitShade = shadeMode is ShadeMode.Split
                 }
             }

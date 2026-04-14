@@ -47,7 +47,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun fullShadeExpansionWhenShadeLocked() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
             shadeRepository.setLockscreenShadeExpansion(0.5f)
@@ -58,7 +58,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun fullShadeExpansionWhenStatusBarStateIsNotShadeLocked() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
 
@@ -72,7 +72,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun shadeExpansionWhenInSplitShadeAndQsExpanded() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             // WHEN split shade is enabled and QS is expanded
             fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
@@ -88,7 +88,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun shadeExpansionWhenNotInSplitShadeAndQsPartiallyExpanded() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             // WHEN split shade is not enabled and QS is expanded
             fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
@@ -104,7 +104,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun shadeExpansionWhenNotInSplitShadeAndQsFullyExpanded() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             // WHEN split shade is not enabled and QS is expanded
             fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
@@ -120,7 +120,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun shadeExpansionWhenNotInSplitShadeAndQsPartlyExpanded() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             // WHEN split shade is not enabled and QS partly expanded
             fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
@@ -136,7 +136,7 @@ class ShadeInteractorLegacyImplTest : SysuiTestCase() {
     @Test
     fun shadeExpansionWhenNotInSplitShadeAndQsCollapsed() =
         kosmos.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             // WHEN split shade is not enabled and QS collapsed
             fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)

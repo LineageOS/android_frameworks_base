@@ -22,12 +22,14 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.ShadeExpansionStateManager
+import com.android.systemui.shade.data.repository.shadeConfigRepository
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.transition.ScrimShadeTransitionController
 import com.android.systemui.statusbar.notification.stack.notificationStackScrollLayoutController
 import com.android.systemui.statusbar.notificationShadeDepthController
 import com.android.systemui.statusbar.pulseExpansionHandler
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 import com.android.systemui.util.mockito.mock
 
 @Deprecated("ShadeExpansionStateManager is deprecated. Remove your dependency on it instead.")
@@ -45,5 +47,7 @@ val Kosmos.shadeStartable by Fixture {
         pulseExpansionHandler = pulseExpansionHandler,
         nsslc = notificationStackScrollLayoutController,
         depthController = notificationShadeDepthController,
+        shadeConfigRepository = shadeConfigRepository,
+        snapshotFlowBuilder = snapshotFlowBuilder,
     )
 }

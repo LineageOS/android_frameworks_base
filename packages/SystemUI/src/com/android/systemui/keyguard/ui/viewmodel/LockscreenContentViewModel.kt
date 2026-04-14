@@ -33,7 +33,7 @@ import kotlinx.coroutines.coroutineScope
 class LockscreenContentViewModel
 @AssistedInject
 constructor(
-    shadeModeInteractor: ShadeModeInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
     private val keyguardTransitionAnimationCallbackDelegator:
         KeyguardTransitionAnimationCallbackDelegator,
     private val notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
@@ -42,7 +42,8 @@ constructor(
     @Assisted private val viewStateAccessor: ViewStateAccessor,
 ) : HydratedActivatable() {
     /** @see ShadeModeInteractor.shadeMode */
-    val shadeMode: ShadeMode by shadeModeInteractor.shadeMode.hydratedStateOf()
+    val shadeMode: ShadeMode
+        get() = shadeModeInteractor.shadeMode
 
     /** Alpha value applied to all LockscreenElements. */
     val alpha: Float

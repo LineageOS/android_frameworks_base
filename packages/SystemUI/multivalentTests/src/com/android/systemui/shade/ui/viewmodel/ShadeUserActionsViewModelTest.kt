@@ -50,7 +50,6 @@ import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
-import com.android.systemui.shade.domain.startable.shadeStartable
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -181,7 +180,6 @@ class ShadeUserActionsViewModelTest : SysuiTestCase() {
     fun downTransitionSceneKey_inSplitShade_null() =
         kosmos.runTest {
             enableSplitShade()
-            shadeStartable.start()
             val actions by collectLastValue(underTest.actions)
             assertThat((actions?.get(Swipe.Down) as? UserActionResult.ChangeScene)?.toScene)
                 .isNull()
@@ -191,7 +189,6 @@ class ShadeUserActionsViewModelTest : SysuiTestCase() {
     fun downTransitionSceneKey_notSplitShade_quickSettings() =
         kosmos.runTest {
             enableSingleShade()
-            shadeStartable.start()
             val actions by collectLastValue(underTest.actions)
             assertThat((actions?.get(Swipe.Down) as? UserActionResult.ChangeScene)?.toScene)
                 .isEqualTo(Scenes.QuickSettings)
@@ -225,7 +222,7 @@ class ShadeUserActionsViewModelTest : SysuiTestCase() {
     @Test
     fun upOrBackTransitionSceneKey_neverGoesBackToShadeScene() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeMode)
+            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
             // Skip this test on configurations running Split Shade, where Scenes.QuickSettings is
             // not available.
             assumeFalse(shadeMode is ShadeMode.Split)

@@ -146,7 +146,7 @@ class MediaHierarchyManagerTest : SysuiTestCase() {
         shadeExpansion = MutableStateFlow(0f)
         anyShadeExpanded = MutableStateFlow(false)
         whenever(shadeInteractor.isQsBypassingShade).thenReturn(isQsBypassingShade)
-        whenever(shadeInteractor.shadeExpansion).thenReturn(shadeExpansion)
+        whenever(shadeInteractor.shadeExpansionFlow).thenReturn(shadeExpansion)
         whenever(shadeInteractor.isAnyFullyExpanded).thenReturn(anyShadeExpanded)
         mediaHierarchyManager =
             MediaHierarchyManager(
@@ -877,7 +877,7 @@ class MediaHierarchyManagerTest : SysuiTestCase() {
         }
 
     private fun enableSplitShade() {
-        fakeShadeModeInteractor.shadeMode = MutableStateFlow(ShadeMode.Split)
+        fakeShadeModeInteractor.shadeMode = ShadeMode.Split
         context
             .getOrCreateTestableResources()
             .addOverride(R.bool.config_use_split_notification_shade, true)

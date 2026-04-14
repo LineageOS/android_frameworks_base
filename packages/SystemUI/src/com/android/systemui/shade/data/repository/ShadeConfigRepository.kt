@@ -18,26 +18,31 @@ package com.android.systemui.shade.data.repository
 
 import android.content.res.Resources
 import android.provider.Settings
-import androidx.annotation.BoolRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.flags.FeatureFlagsClassic
 import com.android.systemui.flags.Flags
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.emitOnStart
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Provides shade configuration values for the window currently hosting the shade. This is mainly a
@@ -51,35 +56,48 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @ShadeDisplayAware private val resources: Resources,
     @ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
-    secureSettingsRepository: SecureSettingsRepository,
-    featureFlags: FeatureFlagsClassic,
-) {
+    private val secureSettingsRepository: SecureSettingsRepository,
+    private val featureFlags: FeatureFlagsClassic,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
+) : HydratedActivatable() {
+
     /** @see ShadeModeInteractor.isFullWidthShade */
-    val isFullWidthShade: Flow<Boolean> =
-        booleanConfigFlow(R.bool.config_isFullWidthShade, sceneContainerOnly = false)
+    var isFullWidthShade: Boolean by
+        mutableStateOf(resources.getBoolean(R.bool.config_isFullWidthShade))
+        private set
+
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
+    val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlowBuilder.snapshotFlow { isFullWidthShade }
 
     /**
      * Whether Dual Shade should be enabled in the absence of an explicit preference set by the
      * user.
      */
-    val isDualShadeEnabledByDefault: Flow<Boolean> =
-        booleanConfigFlow(R.bool.config_dualShadeEnabledByDefault)
+    var isDualShadeEnabledByDefault: Boolean by
+        mutableStateOf(resources.getBoolean(R.bool.config_dualShadeEnabledByDefault))
+        private set
+
+    @Deprecated(
+        "Prefer the more performant non-Flow version.",
+        ReplaceWith("isDualShadeEnabledByDefault"),
+    )
+    val isDualShadeEnabledByDefaultFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { isDualShadeEnabledByDefault }
 
     /**
      * Whether an explicit preference set by the user enabled (`true`) or disabled (`false`) Dual
      * Shade. If no preference was set explicitly, this emits the same values as
      * [isDualShadeEnabledByDefault].
      */
-    val isDualShadeSettingEnabled: Flow<Boolean> =
-        if (SceneContainerFlag.isEnabled) {
-            isDualShadeEnabledByDefault.flatMapLatest { defaultValue ->
-                secureSettingsRepository
-                    .boolSetting(Settings.Secure.DUAL_SHADE, defaultValue = defaultValue)
-                    .flowOn(backgroundDispatcher)
-            }
-        } else {
-            flowOf(false)
-        }
+    var isDualShadeSettingEnabled: Boolean by mutableStateOf(false)
+        private set
+
+    @Deprecated(
+        "Prefer the more performant non-Flow version.",
+        ReplaceWith("isDualShadeSettingEnabled"),
+    )
+    val isDualShadeSettingEnabledFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { isDualShadeSettingEnabled }
 
     /**
      * Whether to allow the user to choose between Single and Dual Shade modes via the Settings app.
@@ -87,55 +105,78 @@ constructor(
      * (including any shortcuts to them), the user preference value is ignored, and
      * [isDualShadeEnabledByDefault] is used.
      */
-    val useDualShadeSetting: Flow<Boolean> =
-        booleanConfigFlow(com.android.settingslib.R.bool.config_useDualShadeSetting)
+    var useDualShadeSetting: Boolean by mutableStateOf(false)
+        private set
+
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("useDualShadeSetting"))
+    val useDualShadeSettingFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { useDualShadeSetting }
 
     /**
      * Whether notifications shade should be in the top end position (e.g. the right side of the
      * screen in an LTR locale) on wide screens. Only used in Dual Shade mode, when
      * `config_isFullWidthShade` is `false`. Ignored in all other cases.
      */
-    val isNotificationShadeOnTopEnd: Flow<Boolean> =
-        booleanConfigFlow(R.bool.config_notificationShadeOnTopEnd)
+    var isNotificationShadeOnTopEnd: Boolean by mutableStateOf(false)
+        private set
+
+    @Deprecated(
+        "Prefer the more performant non-Flow version.",
+        ReplaceWith("isNotificationShadeOnTopEnd"),
+    )
+    val isNotificationShadeOnTopEndFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { isNotificationShadeOnTopEnd }
 
     /**
      * Whether the shade layout should be Split Shade (`true`) or Single Shade (`false`). Only
      * applicable when Dual Shade is disabled.
      */
-    val legacyUseSplitShade: Flow<Boolean> =
-        configurationRepository.onConfigurationChange
-            .emitOnStart()
-            .map {
-                with(resources) {
-                    // Based on the logic in the deprecated `SplitShadeStateController`.
-                    getBoolean(R.bool.config_use_split_notification_shade) ||
-                        (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE) &&
-                            getBoolean(R.bool.force_config_use_split_notification_shade))
+    var legacyUseSplitShade: Boolean by mutableStateOf(false)
+        private set
+
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("legacyUseSplitShade"))
+    val legacyUseSplitShadeFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { legacyUseSplitShade }
+
+    private fun updateFromResources() {
+        isFullWidthShade = resources.getBoolean(R.bool.config_isFullWidthShade)
+        isDualShadeEnabledByDefault = resources.getBoolean(R.bool.config_dualShadeEnabledByDefault)
+        useDualShadeSetting =
+            resources.getBoolean(com.android.settingslib.R.bool.config_useDualShadeSetting)
+        isNotificationShadeOnTopEnd = resources.getBoolean(R.bool.config_notificationShadeOnTopEnd)
+
+        legacyUseSplitShade =
+            resources.getBoolean(R.bool.config_use_split_notification_shade) ||
+                (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE) &&
+                    resources.getBoolean(R.bool.force_config_use_split_notification_shade))
+    }
+
+    override suspend fun onActivated() {
+        coroutineScope {
+            launch {
+                configurationRepository.onConfigurationChange
+                    .emitOnStart()
+                    .flowOn(backgroundDispatcher)
+                    .collect { updateFromResources() }
+            }
+
+            if (SceneContainerFlag.isEnabled) {
+                launch {
+                    snapshotFlowBuilder
+                        .snapshotFlow { isDualShadeEnabledByDefault }
+                        .collectLatest { defaultValue ->
+                            secureSettingsRepository
+                                .boolSetting(
+                                    Settings.Secure.DUAL_SHADE,
+                                    defaultValue = defaultValue,
+                                )
+                                .flowOn(backgroundDispatcher)
+                                .collect { settingValue ->
+                                    isDualShadeSettingEnabled = settingValue
+                                }
+                        }
                 }
             }
-            .distinctUntilChanged()
-
-    /** @see isFullWidthShade (the `val` above) */
-    fun isFullWidthShade(): Boolean = resources.getBoolean(R.bool.config_isFullWidthShade)
-
-    /** @see isDualShadeEnabledByDefault (the `val` above) */
-    fun isDualShadeEnabledByDefault(): Boolean =
-        resources.getBoolean(R.bool.config_dualShadeEnabledByDefault)
-
-    // TODO(444424242): Instead of having a separate flow for each resource, read them all at the
-    //  same time whenever the configuration changes, and expose as a combined data class.
-    private fun booleanConfigFlow(
-        @BoolRes resID: Int,
-        sceneContainerOnly: Boolean = true,
-    ): Flow<Boolean> {
-        return if (sceneContainerOnly && !SceneContainerFlag.isEnabled) {
-            flowOf(false)
-        } else {
-            configurationRepository.onConfigurationChange
-                .emitOnStart()
-                .map { resources.getBoolean(resID) }
-                .flowOn(backgroundDispatcher)
-                .distinctUntilChanged()
         }
     }
 }

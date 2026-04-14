@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+// Force recompilation from disk
 package com.android.systemui.shade.domain.startable
 
 import android.platform.test.annotations.DisableFlags
@@ -46,10 +47,13 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.shade.ShadeExpansionChangeEvent
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
+import com.android.systemui.shade.data.repository.shadeConfigRepository
+import com.android.systemui.shade.data.repository.unactivatedShadeConfigRepository
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeMode
+import com.android.systemui.shade.domain.interactor.shadeModeFlow
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.notification.stack.notificationStackScrollLayoutController
@@ -90,6 +94,7 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Before
     fun setUp() {
         with(kosmos) {
+            shadeConfigRepository = unactivatedShadeConfigRepository
             shadeExpansionStateManager.addExpansionListener(notificationShadeDepthController)
 
             displaySubcomponentPerDisplayRepository.apply {
@@ -112,8 +117,8 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     @DisableFlags(Flags.FLAG_DUAL_SHADE)
     fun hydrateShadeMode_dualShadeDisabled() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeMode)
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
+            val shadeMode by collectLastValue(shadeModeFlow)
+            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             underTest.start()
 
             enableSingleShade()
@@ -133,8 +138,8 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun hydrateShadeMode_dualShadeEnabled() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeMode)
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
+            val shadeMode by collectLastValue(shadeModeFlow)
+            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             underTest.start()
 
             enableDualShade(wideLayout = false)

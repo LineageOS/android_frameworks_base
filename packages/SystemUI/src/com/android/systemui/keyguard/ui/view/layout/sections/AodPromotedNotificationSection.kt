@@ -76,7 +76,7 @@ constructor(
         val topPadding =
             context.resources.getDimensionPixelSize(R.dimen.below_clock_padding_start_icons)
         constraintSet.apply {
-            val isFullWidthShade = shadeModeInteractor.isFullWidthShade.value
+            val isFullWidthShade = shadeModeInteractor.isFullWidthShade
 
             if (isFullWidthShade) {
                 // When in full-width shade, place below smart space:

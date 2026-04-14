@@ -50,7 +50,7 @@ constructor(
     private var remoteInputActive = false
     private var isLandscape: Boolean
     private var shouldUseSplitNotificationShade: Boolean =
-        if (SceneContainerFlag.isEnabled) shadeModeInteractor.shadeMode.value is ShadeMode.Split
+        if (SceneContainerFlag.isEnabled) shadeModeInteractor.shadeMode is ShadeMode.Split
         else splitShadeStateController.shouldUseSplitNotificationShade(context.resources)
 
     init {
@@ -67,7 +67,7 @@ constructor(
 
     private fun observeSplitShadeState() {
         backgroundScope.launch {
-            shadeModeInteractor.shadeMode.collect { shadeMode ->
+            shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
                 shouldUseSplitNotificationShade = shadeMode is ShadeMode.Split
                 recomputeDisableFlags()
             }
