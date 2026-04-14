@@ -16,12 +16,11 @@
 
 package com.android.systemui.keyguard.domain.interactor.scenetransition
 
-import android.util.Log
+import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.keyguard.TAG
 import com.android.systemui.keyguard.data.repository.LockscreenSceneTransitionRepository
 import com.android.systemui.keyguard.domain.interactor.InternalKeyguardTransitionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -84,6 +83,8 @@ constructor(
     private var progressJob: Job? = null
     private var transitionCurrentSceneJob: Job? = null
 
+    private var currentTransition: ObservableTransitionState.Transition? = null
+
     override fun start() {
         listenForSceneTransitionProgress()
         listenForWakefulness()
@@ -109,7 +110,6 @@ constructor(
                             // each From*TransitionInteractor, but that would require adding a
                             // dependency on this class, which is not ideal. This seems like the
                             // most reasonable fix until we can eliminate KTF.
-                            Log.d(TAG, "Clearing nextLsState; it's a sleep state but we're awake")
                             setNextLockscreenTargetState(null)
                         }
                     }
@@ -135,7 +135,11 @@ constructor(
                         is ObservableTransitionState.Transition ->
                             state2 is ObservableTransitionState.Transition &&
                                 state2.fromContent == state1.fromContent &&
-                                state2.toContent == state1.toContent
+                                state2.toContent == state1.toContent &&
+                                // We need to make sure the flows we are collecting are the same
+                                // instance otherwise updates to the new flows will be missed
+                                state2.currentScene() === state1.currentScene() &&
+                                state2.progress === state1.progress
                     }
                 }
                 .pairwise(ObservableTransitionState.Idle(Scenes.Lockscreen))
@@ -281,27 +285,79 @@ constructor(
         // Special setup may be needed.
         maybeHandleSnapFromTransitionToTransition(prevTransition, transition)
 
-        // Collect the currentScene, which is the toScene, unless the transition is reversed, in
-        // which case it's the scene we're headed towards. For example, if Gone -> Lockscreen is
-        // reversed, toScene will remain Lockscreen and fromScene Gone as progress is reversed back
-        // to 0f, but currentScene will emit Gone immediately.
         transitionCurrentSceneJob =
             applicationScope.launch {
                 transition.currentScene().collect { currentScene ->
-                    if (transition.fromContent == Scenes.Lockscreen) {
-                        startTransitionToUndefined()
+                    if (isAlreadyRunning(transition) && isNotTransitioningTo(currentScene)) {
+                        // This case only happens when we already run the correct transition but
+                        // currentScene changed, so this means we need to reverse or even
+                        // re-reverse the KTF transition.
+                        // For example: Ls -> Gone (currentScene: Ls) is running, then user lifts
+                        // finger (=> currentScene: Gone). Nothing happens here due to
+                        // `isNotTransitioningTo(currentScene)`. Then power button is pressed
+                        // (=> currentScene: Ls), we reverse the KTF transition here and need to
+                        // reverse the progress. Then the phone is immediately unlocked again
+                        // (biometrics) (=> currentScene: Gone), we reverse the KTF transition
+                        // again, all through this branch.
+                        startTransitionToScene(currentScene)
+                        collectProgress(transition, reversed = currentScene != transition.toContent)
+                    } else if (transition.fromContent == Scenes.Lockscreen) {
+                        // This is the default case moving away from Ls. Note that we are starting
+                        // a transition to UNDEFINED even when currentScene is still Lockscreen.
+                        // This happens e.g. for a swipe transition where it starts with
+                        // currentScene Lockscreen until the user lifts their finger.
+                        startTransitionToUndefined(transition = transition)
                         collectProgress(transition)
-                    } else if (currentScene == Scenes.Lockscreen) {
-                        startTransitionFromUndefinedToLockscreenTargetState()
+                    } else if (transition.toContent == Scenes.Lockscreen) {
+                        // This is the default case moving into LS.
+                        startTransitionFromUndefinedToLockscreenTargetState(transition = transition)
                         collectProgress(transition)
                     } else {
-                        transitionKtfToFinishedInState(
-                            UNDEFINED,
-                            "transition not from LS and currentScene != LS",
-                        )
+                        // This means the transition is unrelated to KTF, as neither the from nor
+                        // the to scene are Lockscreen, so we just force KTF to UNDEFINED.
+                        transitionKtfToFinishedInState(UNDEFINED, "transition not from or to LS")
                     }
                 }
             }
+    }
+
+    private suspend fun startTransitionToScene(scene: ContentKey) {
+        if (scene == Scenes.Lockscreen) {
+            startTransitionFromUndefinedToLockscreenTargetState(
+                allowReverse = true,
+                transition = currentTransition,
+            )
+        } else {
+            startTransitionToUndefined(allowReverse = true, transition = currentTransition)
+        }
+    }
+
+    private fun isAlreadyRunning(transition: ObservableTransitionState.Transition): Boolean {
+        return isRunningMatching(transition) || isRunningReversedMatching(transition)
+    }
+
+    private fun isRunningMatching(transition: ObservableTransitionState.Transition): Boolean {
+        if (currentTransitionId == null) return false
+        return transition.fromContent == currentTransition?.fromContent &&
+            transition.toContent == currentTransition?.toContent
+    }
+
+    private fun isRunningReversedMatching(
+        transition: ObservableTransitionState.Transition
+    ): Boolean {
+        if (currentTransitionId == null) return false
+        return transition.fromContent == currentTransition?.toContent &&
+            transition.toContent == currentTransition?.fromContent
+    }
+
+    private fun isNotTransitioningTo(scene: ContentKey): Boolean {
+        if (currentTransitionId == null) return false
+        return !scene.match(internalTransitionInteractor.currentTransitionInfoInternal().to)
+    }
+
+    private fun ContentKey.match(state: KeyguardState): Boolean {
+        return (this == Scenes.Lockscreen && state != UNDEFINED) ||
+            (this != Scenes.Lockscreen && state == UNDEFINED)
     }
 
     /**
@@ -358,11 +414,18 @@ constructor(
         progressJob?.cancel()
         progressJob = null
         currentTransitionId = null
+        currentTransition = null
     }
 
-    private fun collectProgress(transition: ObservableTransitionState.Transition) {
+    private fun collectProgress(
+        transition: ObservableTransitionState.Transition,
+        reversed: Boolean = false,
+    ) {
         progressJob?.cancel()
-        progressJob = applicationScope.launch { transition.progress.collect { updateProgress(it) } }
+        progressJob =
+            applicationScope.launch {
+                transition.progress.collect { updateProgress(if (reversed) 1f - it else it) }
+            }
     }
 
     /**
@@ -387,13 +450,23 @@ constructor(
      * Starts a KTF transition from UNDEFINED to LOCKSCREEN/AOD/etc, but does not finish it. The
      * transition must be updated and finished manually.
      */
-    private suspend fun startTransitionFromUndefinedToLockscreenTargetState() {
+    private suspend fun startTransitionFromUndefinedToLockscreenTargetState(
+        allowReverse: Boolean = false,
+        transition: ObservableTransitionState.Transition? = null,
+    ) {
         if (internalTransitionInteractor.currentTransitionInfoInternal().to != UNDEFINED) {
             transitionKtfToFinishedInState(
                 UNDEFINED,
                 "startTransitionFromUndefined, but not UNDEFINED",
             )
         }
+        val targetState = getNextLockscreenTargetState()
+        val modeOnCanceled =
+            if (allowReverse && isReversedTransition(UNDEFINED, targetState)) {
+                TransitionModeOnCanceled.REVERSE
+            } else {
+                TransitionModeOnCanceled.RESET
+            }
 
         val newTransition =
             TransitionInfo(
@@ -401,24 +474,37 @@ constructor(
                     "${this::class.java.simpleName} " +
                         "(startTransitionFromUndefinedToLockscreenTargetState)",
                 from = UNDEFINED,
-                to = getNextLockscreenTargetState(),
+                to = targetState,
                 animator = null,
-                modeOnCanceled = TransitionModeOnCanceled.RESET,
+                modeOnCanceled = modeOnCanceled,
             )
         setNextLockscreenTargetState(null)
-        startTransition(newTransition)
+        startTransition(newTransition, transition)
+    }
+
+    private fun isReversedTransition(from: KeyguardState, to: KeyguardState): Boolean {
+        return internalTransitionInteractor.currentTransitionInfoInternal().from == to &&
+            internalTransitionInteractor.currentTransitionInfoInternal().to == from
     }
 
     /**
      * Starts a KTF transition to UNDEFINED, but does not finish it. The transition must be updated
      * and finished manually.
      */
-    private suspend fun startTransitionToUndefined() {
+    private suspend fun startTransitionToUndefined(
+        allowReverse: Boolean = false,
+        transition: ObservableTransitionState.Transition? = null,
+    ) {
         val currentState = internalTransitionInteractor.currentTransitionInfoInternal().to
-
         if (currentState == UNDEFINED) {
             return
         }
+        val modeOnCanceled =
+            if (allowReverse && isReversedTransition(currentState, UNDEFINED)) {
+                TransitionModeOnCanceled.REVERSE
+            } else {
+                TransitionModeOnCanceled.RESET
+            }
 
         val newTransition =
             TransitionInfo(
@@ -426,10 +512,10 @@ constructor(
                 from = currentState,
                 to = UNDEFINED,
                 animator = null,
-                modeOnCanceled = TransitionModeOnCanceled.RESET,
+                modeOnCanceled = modeOnCanceled,
             )
         setNextLockscreenTargetState(null)
-        startTransition(newTransition)
+        startTransition(newTransition, transition)
     }
 
     /** Sends STARTED and FINISHED steps to the provided state, then clears the transition. */
@@ -451,11 +537,15 @@ constructor(
         resetTransitionData()
     }
 
-    private suspend fun startTransition(transitionInfo: TransitionInfo) {
+    private suspend fun startTransition(
+        transitionInfo: TransitionInfo,
+        transition: ObservableTransitionState.Transition? = null,
+    ) {
         if (currentTransitionId != null) {
             resetTransitionData()
         }
         currentTransitionId = internalTransitionInteractor.startTransition(transitionInfo)
+        currentTransition = transition
     }
 
     private suspend fun updateProgress(progress: Float) {
