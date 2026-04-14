@@ -733,13 +733,6 @@ flag {
 }
 
 flag {
-  name: "headline_backend"
-  namespace: "systemui"
-  description: "New alerting backend for headline."
-  bug: "494327226"
-}
-
-flag {
    name: "hide_ringer_button_in_single_volume_mode"
    namespace: "systemui"
    description: "When the device is in single volume mode, hide the ringer button because it doesn't work"
@@ -1161,13 +1154,6 @@ flag {
         " a resources threading issue, which we worked around by tinting the notification"
         " backgrounds."
     bug: "294830092"
-}
-
-flag {
-     name: "notification_briefs"
-     namespace: "systemui"
-     description: "New mimimal UI for alterting notifications in the status bar."
-     bug: "492209301"
 }
 
 flag {
