@@ -48,6 +48,16 @@ flag {
 }
 
 flag {
+    name: "face_unlock_default_ripple_location_fix"
+    namespace: "users_and_accounts"
+    description: "Show face unlock ripple from top of the screen if camera is not in a cutout"
+    bug: "502492250"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "more_indicators_and_buttons_on_password_bouncer_2"
     namespace: "users_and_accounts"
     description: "Enable more indicators and buttons on PasswordBouncer, such as a 'reveal password' button"
