@@ -143,6 +143,7 @@ fun SystemUIDialogFactory.createBottomSheet(
     dismissOnDeviceLock: Boolean = SystemUIDialog.DEFAULT_DISMISS_ON_DEVICE_LOCK,
     content: @Composable (SystemUIDialog) -> Unit,
     isDraggable: Boolean = true,
+    shouldStashTaskbar: Boolean = true,
     // TODO(b/337205027): remove maxWidth parameter when aligned to M3 spec
     maxWidth: Dp = Dp.Unspecified,
     containerColorProvider: @Composable () -> Color = { MaterialTheme.colorScheme.surfaceContainer },
@@ -154,7 +155,7 @@ fun SystemUIDialogFactory.createBottomSheet(
         // TODO(b/475196806): Expose refreshBackgroundOnThemeChange as an argument (default true)
         //  after fixing duplicate BottomSheet background drawing.
         refreshBackgroundOnThemeChange = false,
-        delegate = EdgeToEdgeDialogDelegate(),
+        delegate = EdgeToEdgeDialogDelegate(shouldStashTaskbar = shouldStashTaskbar),
         content = { dialog ->
             val dragState =
                 if (isDraggable)
