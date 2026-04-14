@@ -668,8 +668,6 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
                 return EcCurve.CURVE_25519;
             }
         } else if (key.getAlgorithm().equals("XDH")) {
-            // TODO com.android.org.conscrypt.OpenSSLX25519PrivateKey does not implement XECKey,
-            //  this case is not required once it implements XECKey interface(b/214203951).
             return EcCurve.CURVE_25519;
         } else if (key instanceof EdECKey) {
             AlgorithmParameterSpec param = ((EdECPrivateKey) key).getParams();
