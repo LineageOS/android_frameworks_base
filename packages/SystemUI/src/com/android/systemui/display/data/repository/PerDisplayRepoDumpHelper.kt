@@ -37,4 +37,13 @@ class PerDisplayRepoDumpHelper @Inject constructor(private val dumpManager: Dump
             DumpableFromToString(instance),
         )
     }
+
+    /**
+     * Unregisters PerDisplayRepository in the dump manager.
+     *
+     * The repository will be identified by the given debug name.
+     */
+    fun onStop(debugName: String) {
+        dumpManager.unregisterDumpable("PerDisplayRepository-$debugName")
+    }
 }
