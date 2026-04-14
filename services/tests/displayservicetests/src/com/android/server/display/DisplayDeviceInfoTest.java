@@ -214,6 +214,73 @@ public class DisplayDeviceInfoTest {
         assertThat(ddi.getDisplayModeForSizeOverride()).isNull();
     }
 
+    @Test
+    public void testDisplayModeForSizeOverride_anisotropyCorrectedByDefault() {
+        var ddi = createInfo();
+        var defaultMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 1, /* parentId= */ INVALID_MODE_ID, /* sfModeId= */ INVALID_MODE_ID,
+                0, 100, 100);
+        var anisotropyCorrectedMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 2, /* parentId= */ 1, /* sfModeId= */ INVALID_MODE_ID,
+                FLAG_ANISOTROPY_CORRECTION, 200, 200);
+        ddi.supportedModes = new Display.Mode[] { defaultMode, anisotropyCorrectedMode };
+        ddi.type = Display.TYPE_EXTERNAL;
+        ddi.userPreferredModeId = INVALID_MODE_ID;
+        ddi.modeId = defaultMode.getModeId();
+
+        assertThat(ddi.getDisplayModeForSizeOverride()).isEqualTo(anisotropyCorrectedMode);
+    }
+
+    @Test
+    public void testDisplayModeForSizeOverride_anisotropyCorrectedByDefault_internalDisplay() {
+        var ddi = createInfo();
+        var defaultMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 1, /* parentId= */ INVALID_MODE_ID, /* sfModeId= */ INVALID_MODE_ID,
+                0, 100, 100);
+        var anisotropyCorrectedMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 2, /* parentId= */ 1, /* sfModeId= */ INVALID_MODE_ID,
+                FLAG_ANISOTROPY_CORRECTION, 200, 200);
+        ddi.supportedModes = new Display.Mode[] { defaultMode, anisotropyCorrectedMode };
+        ddi.type = Display.TYPE_INTERNAL;
+        ddi.userPreferredModeId = INVALID_MODE_ID;
+        ddi.modeId = defaultMode.getModeId();
+
+        assertThat(ddi.getDisplayModeForSizeOverride()).isNull();
+    }
+
+    @Test
+    public void testDisplayModeForSizeOverride_anisotropyCorrectedByDefault_noMatchingMode() {
+        var ddi = createInfo();
+        var defaultMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 1, /* parentId= */ INVALID_MODE_ID, /* sfModeId= */ INVALID_MODE_ID,
+                0, 100, 100);
+        var anisotropyCorrectedMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 2, /* parentId= */ 3, /* sfModeId= */ INVALID_MODE_ID,
+                FLAG_ANISOTROPY_CORRECTION, 200, 200);
+        ddi.supportedModes = new Display.Mode[] { defaultMode, anisotropyCorrectedMode };
+        ddi.type = Display.TYPE_EXTERNAL;
+        ddi.userPreferredModeId = INVALID_MODE_ID;
+        ddi.modeId = defaultMode.getModeId();
+
+        assertThat(ddi.getDisplayModeForSizeOverride()).isNull();
+    }
+
+    @Test
+    public void testDisplayModeForSizeOverride_userPreferredModeSelected_noSizeOverride() {
+        var ddi = createInfo();
+        var defaultMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 1, /* parentId= */ INVALID_MODE_ID, /* sfModeId= */ INVALID_MODE_ID,
+                0, 100, 100);
+        var anisotropyCorrectedMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 2, /* parentId= */ 1, /* sfModeId= */ INVALID_MODE_ID,
+                FLAG_ANISOTROPY_CORRECTION, 200, 200);
+        ddi.supportedModes = new Display.Mode[] { defaultMode, anisotropyCorrectedMode };
+        ddi.userPreferredModeId = defaultMode.getModeId();
+        ddi.modeId = defaultMode.getModeId();
+
+        assertThat(ddi.getDisplayModeForSizeOverride()).isNull();
+    }
+
     private static DisplayDeviceInfo createInfo() {
         var ddi = new DisplayDeviceInfo();
         ddi.name = "TestDisplayDeviceInfo";

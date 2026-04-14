@@ -18,7 +18,6 @@ package com.android.server.display;
 
 import static android.view.Display.Mode.FLAG_ANISOTROPY_CORRECTION;
 import static android.view.Display.Mode.FLAG_SIZE_OVERRIDE;
-import static android.view.Display.Mode.INVALID_MODE_ID;
 
 import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
 import static com.android.server.display.DisplayDeviceInfo.TOUCH_NONE;
@@ -44,7 +43,6 @@ import android.view.DisplayInfo;
 import android.view.Surface;
 import android.view.SurfaceControl;
 
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
 import com.android.server.display.mode.DisplayModeDirector;
 import com.android.server.display.utils.DebugTransactionDetails;
@@ -542,7 +540,7 @@ final class LogicalDisplay {
             float currentXDpi = deviceInfo.xDpi;
             float currentYDpi = deviceInfo.yDpi;
 
-            Display.Mode sizeOverrideMode = getUserPreferredModeForSizeOverrideLocked(deviceInfo);
+            Display.Mode sizeOverrideMode = deviceInfo.getDisplayModeForSizeOverride();
             if (sizeOverrideMode != null) {
                 currentWidth = sizeOverrideMode.getPhysicalWidth();
                 currentHeight = sizeOverrideMode.getPhysicalHeight();
@@ -636,34 +634,6 @@ final class LogicalDisplay {
                     DisplayInfo.DisplayInfoChangeSource.DISPLAY_MANAGER);
             mDirty = false;
         }
-    }
-
-    @Nullable
-    private Display.Mode getUserPreferredModeForSizeOverrideLocked(DisplayDeviceInfo deviceInfo) {
-        Display.Mode[] modes = deviceInfo.supportedModes;
-        int selectedModeId = deviceInfo.modeId;
-        int userPreferredModeId = deviceInfo.userPreferredModeId;
-
-        // external display with no userPreferredMode selected
-        if (userPreferredModeId == INVALID_MODE_ID && deviceInfo.type == Display.TYPE_EXTERNAL) {
-            // we will try to find corresponding anisotropy corrected mode
-            for (Display.Mode mode : modes) {
-                if (selectedModeId == mode.getParentModeId()
-                        && (mode.getFlags() & FLAG_ANISOTROPY_CORRECTION) != 0) {
-                    return mode;
-                }
-            }
-        }
-
-        if (userPreferredModeId == INVALID_MODE_ID) {
-            return null;
-        }
-        // user preferred mode is normal mode
-        if (userPreferredModeId == selectedModeId) {
-            return null;
-        }
-
-        return deviceInfo.getDisplayModeForSizeOverride();
     }
 
     private void updateFrameRateOverrides(DisplayDeviceInfo deviceInfo) {
@@ -813,7 +783,7 @@ final class LogicalDisplay {
 
         // For size override modes we want to scale logical width and height to physical/user mode
         // width and height ratio
-        Display.Mode userMode = getUserPreferredModeForSizeOverrideLocked(displayDeviceInfo);
+        Display.Mode userMode = displayDeviceInfo.getDisplayModeForSizeOverride();
         int overrideSizeFlags = FLAG_SIZE_OVERRIDE | FLAG_ANISOTROPY_CORRECTION;
         if (displayDeviceInfo.type == Display.TYPE_EXTERNAL && userMode != null
                 && (userMode.getFlags() & overrideSizeFlags) != 0) {

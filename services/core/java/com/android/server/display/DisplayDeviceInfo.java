@@ -16,6 +16,7 @@
 
 package com.android.server.display;
 
+import static android.view.Display.Mode.FLAG_ANISOTROPY_CORRECTION;
 import static android.view.Display.Mode.INVALID_MODE_ID;
 
 import android.annotation.Nullable;
@@ -512,9 +513,26 @@ final class DisplayDeviceInfo {
 
     @Nullable
     public Display.Mode getDisplayModeForSizeOverride() {
+        // external display with no userPreferredMode selected
+        if (userPreferredModeId == INVALID_MODE_ID && type == Display.TYPE_EXTERNAL) {
+            // we will try to find corresponding anisotropy corrected mode
+            for (Display.Mode mode : supportedModes) {
+                if (modeId == mode.getParentModeId()
+                        && (mode.getFlags() & FLAG_ANISOTROPY_CORRECTION) != 0) {
+                    return mode;
+                }
+            }
+        }
+
         if (userPreferredModeId == INVALID_MODE_ID) {
             return null;
         }
+
+        // user preferred mode is normal mode
+        if (userPreferredModeId == modeId) {
+            return null;
+        }
+
         Display.Mode userPreferredMode = null;
         for (Display.Mode mode : supportedModes) {
             if (userPreferredModeId == mode.getModeId()) {
@@ -526,11 +544,13 @@ final class DisplayDeviceInfo {
             return null;
         }
 
+        // SIZE_OVERRIDE: user selected mode applied immediately
         if ((userPreferredMode.getFlags() & Display.Mode.FLAG_SIZE_OVERRIDE) != 0) {
-            // SIZE_OVERRIDE: user selected mode applied immediately
             return userPreferredMode;
-        } else if ((userPreferredMode.getFlags() & Display.Mode.FLAG_ANISOTROPY_CORRECTION) != 0) {
-            // ANISOTROPY_CORRECTION: user selected mode applied after parent mode is applied
+        }
+
+        // ANISOTROPY_CORRECTION: user selected mode applied after parent mode is applied
+        if ((userPreferredMode.getFlags() & Display.Mode.FLAG_ANISOTROPY_CORRECTION) != 0) {
             Display.Mode currentMode = null;
             Display.Mode parentMode = null;
             for (Display.Mode mode : supportedModes) {
@@ -688,10 +708,14 @@ final class DisplayDeviceInfo {
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
+        Display.Mode modeForSizeOverride = getDisplayModeForSizeOverride();
+        int modeIdForSizeOverride =
+                modeForSizeOverride != null ? modeForSizeOverride.getModeId() : INVALID_MODE_ID;
         sb.append("DisplayDeviceInfo{\"");
         sb.append(name).append("\": uniqueId=\"").append(uniqueId).append("\", ");
         sb.append(width).append(" x ").append(height);
         sb.append(", modeId ").append(modeId);
+        sb.append(", modeIdForSizeOverride ").append(modeIdForSizeOverride);
         sb.append(", renderFrameRate ").append(renderFrameRate);
         sb.append(", hasArrSupport ").append(hasArrSupport);
         sb.append(", frameRateCategoryRate ").append(frameRateCategoryRate);
