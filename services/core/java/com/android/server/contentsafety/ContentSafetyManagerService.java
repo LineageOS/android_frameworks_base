@@ -204,6 +204,17 @@ public class ContentSafetyManagerService extends SystemService {
         }
     }
 
+
+    /**
+     * cleanupFeatureBundleMap clears the FeatureBundleMap used by ShellCommand in cts tests.
+     */
+    public void cleanupFeatureBundleMap() {
+        enforceShellOnly(Binder.getCallingUid(), "cleanupFeatureBundleMap");
+        synchronized (mLock) {
+            mFeatureBundleMap.clear();
+        }
+    }
+
     private void onDeviceConfigChange(@NonNull Set<String> keys) {
         if (keys.contains(KEY_SERVICE_ENABLED)) {
             mIsServiceEnabled = isServiceEnabled();
@@ -906,6 +917,10 @@ public class ContentSafetyManagerService extends SystemService {
             ComponentName serviceComponent,
             String requiredPermission) {
         try {
+            if (serviceComponent == null || TextUtils.isEmpty(serviceComponent.flattenToString())) {
+                throw new IllegalStateException("Remote Service is not configured to complete"
+                    + "the request");
+            }
             ServiceInfo serviceInfo =
                     mContext.getPackageManager()
                             .getServiceInfo(
@@ -1088,6 +1103,17 @@ public class ContentSafetyManagerService extends SystemService {
             mRemoteSandboxedService = null;
             mRemoteContentSafetySettingsService = null;
             mTemporaryServiceNames = new ComponentName[0];
+        }
+    }
+
+    /**
+     * setServiceEnabled used by Shell command to be used in cts tests.
+     * @param enabled the value that to be set.
+     */
+    public void setServiceEnabled(Boolean enabled) {
+        enforceShellOnly(Binder.getCallingUid(), "setServiceEnabled");
+        synchronized (mLock) {
+            mIsServiceEnabled = enabled;
         }
     }
 
