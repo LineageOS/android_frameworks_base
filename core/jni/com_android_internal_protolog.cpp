@@ -152,6 +152,16 @@ public:
         return false;
     }
 
+    void reportInvalidFormatSpecifier(const char* format, const char specifier) override {
+        ALOGE("Unknown format specifier '%c' in format string '%s'", specifier, format);
+        if (!mEnv->ExceptionCheck()) {
+            char errorMsg[256];
+            snprintf(errorMsg, sizeof(errorMsg),
+                     "ProtoLog format string: unknown format specifier '%c'", specifier);
+            reportArgumentError(errorMsg);
+        }
+    }
+
 private:
     bool checkType(int requestedType) {
         // If there is a pending exception (e.g. from a previous reportArgumentError), we must
