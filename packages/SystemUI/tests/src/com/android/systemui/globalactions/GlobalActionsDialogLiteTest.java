@@ -1666,6 +1666,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SCENE_CONTAINER)
     public void testDeviceGoesFromEnteredToLocked_dismissesDialog() throws InterruptedException {
         setMaxShownPowerItems(4);
         mRepository.setPossibleGlobalActions(List.of(
