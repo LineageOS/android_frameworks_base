@@ -86,10 +86,10 @@ class UsbUserPermissionManager {
     /** Record class for combining packageName + uid used for tracking permissions. */
     public record PackageAndUid(String packageName, int uid) {}
 
-    // Maps UsbDevice address to set of temporary permissions (for Package+UID).
+    // Maps a UsbDevice to a set of temporary permissions (for Package+UID).
     // Entries are removed when the device is disconnected.
     @GuardedBy("mLock")
-    private final ArrayMap<String, ArraySet<PackageAndUid>> mTemporaryDevicePermissionMap =
+    private final ArrayMap<UsbDevice, ArraySet<PackageAndUid>> mTemporaryDevicePermissionMap =
             new ArrayMap<>();
 
     // Maps UsbAccessory to set of temporary permissions (for Package+UID).
@@ -257,7 +257,7 @@ class UsbUserPermissionManager {
     void removeDevicePermissions(@NonNull UsbDevice device) {
         synchronized (mLock) {
             if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()) {
-                mTemporaryDevicePermissionMap.remove(device.getDeviceName());
+                mTemporaryDevicePermissionMap.remove(device);
             } else {
                 mDevicePermissionMap.remove(device.getDeviceName());
             }
@@ -326,7 +326,6 @@ class UsbUserPermissionManager {
 
         synchronized (mLock) {
             PackageAndUid identifier = new PackageAndUid(packageName, uid);
-            String deviceAddr = device.getDeviceName();
             boolean needsWrite = false;
 
             if (!isValidPackageUidPair(identifier)) {
@@ -339,9 +338,6 @@ class UsbUserPermissionManager {
             // Any connected device should have a fingerprint. If we can't find
             // the fingerprint, we can't persist the device permission so just
             // fall back to using a temporary permission.
-            //
-            // We use device address for temporary permissions because we will
-            // remove it via usbDeviceRemoved if necessary.
             if (isPersistent && fingerprint != null) {
                 needsWrite = true;
                 permissions = mPersistentDevicePermissionMap.get(fingerprint);
@@ -350,10 +346,10 @@ class UsbUserPermissionManager {
                     mPersistentDevicePermissionMap.put(fingerprint, permissions);
                 }
             } else {
-                permissions = mTemporaryDevicePermissionMap.get(deviceAddr);
+                permissions = mTemporaryDevicePermissionMap.get(device);
                 if (permissions == null) {
                     permissions = new ArraySet<>();
-                    mTemporaryDevicePermissionMap.put(deviceAddr, permissions);
+                    mTemporaryDevicePermissionMap.put(device, permissions);
                 }
             }
 
@@ -453,7 +449,6 @@ class UsbUserPermissionManager {
             }
 
             PackageAndUid identifier = new PackageAndUid(packageName, uid);
-            String deviceAddr = device.getDeviceName();
 
             // Check for persistent permissions first and fall back to
             // temporary permissions if not found.
@@ -466,7 +461,7 @@ class UsbUserPermissionManager {
             }
 
             ArraySet<PackageAndUid> tmpPermissionsForDevice =
-                    mTemporaryDevicePermissionMap.get(deviceAddr);
+                    mTemporaryDevicePermissionMap.get(device);
             if (tmpPermissionsForDevice != null) {
                 return tmpPermissionsForDevice.contains(identifier);
             }
@@ -1030,7 +1025,6 @@ class UsbUserPermissionManager {
         }
 
         PackageAndUid identifier = new PackageAndUid(packageName, uid);
-        String deviceAddr = device.getDeviceName();
         boolean removed = false;
 
         if (!isValidPackageUidPair(identifier)) {
@@ -1052,7 +1046,7 @@ class UsbUserPermissionManager {
             }
 
             ArraySet<PackageAndUid> temporaryPermissions =
-                    mTemporaryDevicePermissionMap.get(deviceAddr);
+                    mTemporaryDevicePermissionMap.get(device);
             if (temporaryPermissions != null) {
                 removed |= temporaryPermissions.remove(identifier);
             }
@@ -1075,7 +1069,6 @@ class UsbUserPermissionManager {
 
         if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()) {
             synchronized (mLock) {
-                String deviceAddr = device.getDeviceName();
                 if (fingerprint != null
                         && mPersistentDevicePermissionMap.get(fingerprint) != null) {
                     for (PackageAndUid entry : mPersistentDevicePermissionMap.get(fingerprint)) {
@@ -1084,7 +1077,7 @@ class UsbUserPermissionManager {
                 }
 
                 ArraySet<PackageAndUid> tmpPermissions =
-                        mTemporaryDevicePermissionMap.get(deviceAddr);
+                        mTemporaryDevicePermissionMap.get(device);
                 if (tmpPermissions != null) {
                     for (PackageAndUid entry : tmpPermissions) {
                         packages.add(entry.packageName);
