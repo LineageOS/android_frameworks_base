@@ -67,6 +67,73 @@ static const char IMAGE_FRAG_SHADER_SOURCE[] = R"(
         vec4 color = texture2D(uTexture, vUv);
         gl_FragColor = vec4(color.x, color.y, color.z, (1.0 - uFade)) * color.a;
     })";
+static const char IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE_2026[] = R"(
+    precision mediump float;
+    const float cWhiteMaskThreshold = 0.05;
+    uniform sampler2D uTexture;
+    uniform float uFade;
+    uniform float uColorProgress;
+    uniform vec3 uStartColor0;
+    uniform vec3 uStartColor1;
+    uniform vec3 uStartColor2;
+    uniform vec3 uStartColor3;
+    uniform vec3 uEndColor0;
+    uniform vec3 uEndColor1;
+    uniform vec3 uEndColor2;
+    uniform vec3 uEndColor3;
+    uniform vec4 uImageBoundingBox;
+    uniform vec2 uDisplaySize;
+    varying highp vec2 vUv;
+    void main() {
+        vec2 pixelPos = vUv * uDisplaySize;
+        if (pixelPos.x >= uImageBoundingBox.x &&
+            pixelPos.x <= uImageBoundingBox.x + uImageBoundingBox.z &&
+            pixelPos.y >= uImageBoundingBox.y &&
+            pixelPos.y <= uImageBoundingBox.y + uImageBoundingBox.w) {
+            vec2 localUv = vec2((pixelPos.x - uImageBoundingBox.x) / uImageBoundingBox.z,
+                                (pixelPos.y - uImageBoundingBox.y) / uImageBoundingBox.w);
+            vec4 mask = texture2D(uTexture, localUv);
+            float r = mask.r;
+            float g = mask.g;
+            float b = mask.b;
+            float a = mask.a;
+            // If all channels have values, render pixel as a shade of white.
+            float useWhiteMask = step(cWhiteMaskThreshold, r)
+                * step(cWhiteMaskThreshold, g)
+                * step(cWhiteMaskThreshold, b)
+                * step(cWhiteMaskThreshold, a);
+            vec3 color = r * mix(uStartColor0, uEndColor0, uColorProgress)
+                    + g * mix(uStartColor1, uEndColor1, uColorProgress)
+                    + b * mix(uStartColor2, uEndColor2, uColorProgress)
+                    + a * mix(uStartColor3, uEndColor3, uColorProgress);
+            color = mix(color, vec3((r + g + b + a) * 0.25), useWhiteMask);
+            gl_FragColor = vec4(color.x, color.y, color.z, (1.0 - uFade));
+        } else {
+            gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
+        }
+    })";
+static const char IMAGE_FRAG_SHADER_SOURCE_2026[] = R"(
+    precision mediump float;
+    uniform sampler2D uTexture;
+    uniform float uFade;
+    uniform vec4 uImageBoundingBox;
+    uniform vec2 uDisplaySize;
+    varying highp vec2 vUv;
+    void main() {
+        vec4 color = vec4(0.0);
+        vec2 pixelPos = vUv * uDisplaySize;
+        if (pixelPos.x >= uImageBoundingBox.x &&
+            pixelPos.x <= uImageBoundingBox.x + uImageBoundingBox.z &&
+            pixelPos.y >= uImageBoundingBox.y &&
+            pixelPos.y <= uImageBoundingBox.y + uImageBoundingBox.w) {
+            vec2 localUv = vec2((pixelPos.x - uImageBoundingBox.x) / uImageBoundingBox.z,
+                                (pixelPos.y - uImageBoundingBox.y) / uImageBoundingBox.w);
+            vec2 textureUv = vec2(localUv.x, localUv.y);
+            color = texture2D(uTexture, textureUv);
+        }
+
+        gl_FragColor = color * (1.0 - uFade);
+    })";
 static const char TEXT_FRAG_SHADER_SOURCE[] = R"(
     precision mediump float;
     uniform sampler2D uTexture;
