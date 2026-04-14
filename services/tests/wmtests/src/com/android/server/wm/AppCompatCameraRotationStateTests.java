@@ -27,11 +27,14 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 
 import android.annotation.NonNull;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.res.Configuration;
 import android.platform.test.annotations.Presubmit;
+import android.util.ArraySet;
 import android.view.Surface;
 
 import androidx.test.filters.SmallTest;
@@ -48,7 +51,7 @@ import java.util.function.Consumer;
  * Tests for {@link AppCompatCameraRotationState}.
  *
  * Build/Install/Run:
- *  atest WmTests:AppCompatCameraInfoProviderTests
+ *  atest WmTests:AppCompatCameraRotationStateTests
  */
 @SmallTest
 @Presubmit
@@ -107,6 +110,32 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
             // Sensor rotation should be returned on external displays, even if built-in display has
             // different rotation (for example from disabled auto-rotation).
             robot.checkIsCameraDisplayRotationPortrait(/* expected= */ false);
+        });
+    }
+
+    @Test
+    public void testIsPortraitCamera_portraitSensor_true() {
+        runTestScenario((robot) -> {
+            robot.configureActivityAndDisplay(ROTATION_0, ORIENTATION_PORTRAIT, TYPE_INTERNAL);
+            robot.makeCurrentDisplayDefault();
+            // Sensor orientations 0 and 180 are landscape, 90 and 270 are portrait.
+            robot.setupCameraSensor(90);
+
+            // Current rotation does not affect whether camera sensor is portrait or landscape.
+            robot.checkIsPortraitCamera(/* expected= */ true);
+        });
+    }
+
+    @Test
+    public void testIsPortraitCamera_landscapeSensor_false() {
+        runTestScenario((robot) -> {
+            robot.configureActivityAndDisplay(ROTATION_0, ORIENTATION_PORTRAIT, TYPE_INTERNAL);
+            robot.makeCurrentDisplayDefault();
+            // Sensor orientations 0 and 180 are landscape, 90 and 270 are portrait.
+            robot.setupCameraSensor(0);
+
+            // Current rotation does not affect whether camera sensor is portrait or landscape.
+            robot.checkIsPortraitCamera(/* expected= */ false);
         });
     }
 
@@ -240,10 +269,13 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
     private static class AppCompatCameraInfoProviderRobotTests extends AppCompatRobotBase {
         private AppCompatCameraRotationState mCameraInfoProvider;
         private final WindowManagerService mWm;
+        private final CameraStateMonitor mCameraStateMonitor;
 
         AppCompatCameraInfoProviderRobotTests(@NonNull WindowTestsBase windowTestBase) {
             super(windowTestBase);
             mWm = windowTestBase.mWm;
+            mCameraStateMonitor = mock(CameraStateMonitor.class);
+            setupCameraSensor(90);
             setupAppCompatConfiguration();
         }
 
@@ -255,7 +287,8 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
         @Override
         void onPostActivityCreation(@NonNull ActivityRecord activity) {
             super.onPostActivityCreation(activity);
-            mCameraInfoProvider = new AppCompatCameraRotationState(activity.mWmService);
+            mCameraInfoProvider = new AppCompatCameraRotationState(activity.mWmService,
+                    mCameraStateMonitor);
             mCameraInfoProvider.start();
         }
 
@@ -283,6 +316,14 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
             });
         }
 
+        private void setupCameraSensor(int sensorRotation) {
+            final CameraStateMonitor.AvailableCameraCharacteristics characteristics =
+                    new CameraStateMonitor.AvailableCameraCharacteristics(new ArraySet<>(),
+                            sensorRotation);
+            doReturn(characteristics).when(mCameraStateMonitor)
+                    .getAvailableCameraCharacteristics(anyString());
+        }
+
         void makeCurrentDisplayDefault() {
             doReturn(activity().displayContent()).when(mWm).getDefaultDisplayContentLocked();
         }
@@ -293,13 +334,21 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
         }
 
         void checkIsPortraitCamera(boolean expected) {
-            assertEquals(expected, mCameraInfoProvider
-                    .isCameraDeviceNaturalOrientationPortrait(activity().displayContent()));
+            final ActivityRecord activity = activity().top();
+            final String cameraId = "camera";
+            doReturn(cameraId).when(mCameraStateMonitor).getCameraId(activity);
+            doReturn(new CameraStateMonitor.AvailableCameraCharacteristics(new ArraySet<>(),
+                    expected ? 90 : 0))
+                    .when(mCameraStateMonitor).getAvailableCameraCharacteristics(cameraId);
+
+            assertEquals(expected, mCameraInfoProvider.isCameraDeviceNaturalOrientationPortrait(
+                    activity));
         }
 
         void checkIsCameraDisplayRotationPortrait(boolean expected) {
             assertEquals(expected, mCameraInfoProvider
-                    .isCameraDeviceOrientationPortrait(activity().displayContent()));
+                    .isCameraDeviceOrientationPortrait(activity().displayContent(),
+                            activity().top()));
         }
 
         void checkOrientationEventListenerSetUp(boolean expected) {

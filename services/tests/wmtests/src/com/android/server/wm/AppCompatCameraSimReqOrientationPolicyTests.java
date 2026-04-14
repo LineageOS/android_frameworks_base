@@ -526,12 +526,19 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
     }
 
     @Test
+    @EnableCompatChanges(CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT)
     @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
-    public void testOnCameraOpened_landscapeDisplay_sandboxedToPortrait() {
+    public void testOnCameraOpened_landscapeCameraSensor_sandboxedToPortrait() {
         runTestScenario((robot) -> {
             robot.configureActivityAndDisplay(SCREEN_ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
                     WINDOWING_MODE_FREEFORM);
-            robot.applyOnConf(c -> c.enableCameraCompatLandscapeToPortraitTreatment(true));
+            // Sensor orientations 0 and 180 are landscape, 90 and 270 are portrait.
+            robot.setupCameraSensor(0);
+            robot.applyOnConf(c -> {
+                c.enableCameraCompatLandscapeToPortraitTreatment(true);
+                c.enableCameraCompatSimReqOrientationTreatment(true);
+                c.enableCameraCompatLandscapeToPortraitTreatment(true);
+            });
             robot.rotateDisplay(ROTATION_0);
 
             robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
@@ -594,6 +601,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
         runTestScenario((robot) -> {
             robot.configureActivityAndDisplay(SCREEN_ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
                     WINDOWING_MODE_FREEFORM);
+            robot.setupCameraSensor(0);
             robot.setupSupportedRotateAndCropModes(new int[]{SCALER_ROTATE_AND_CROP_NONE,
                     SCALER_ROTATE_AND_CROP_AUTO});
             robot.applyOnConf(c -> c.enableCameraCompatLandscapeToPortraitTreatment(true));
@@ -778,6 +786,8 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
         private CameraManager.AvailabilityCallback mCameraAvailabilityCallback;
 
         private final CameraManager mMockCameraManager = mock(CameraManager.class);
+        private final CameraCharacteristics mMockCameraCharacteristics =
+                mock(CameraCharacteristics.class);
 
         AppCompatCameraSimReqOrientationPolicyRobotTests(@NonNull WindowTestsBase windowTestsBase) {
             super(windowTestsBase);
@@ -857,18 +867,24 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
                     SCALER_ROTATE_AND_CROP_180,
                     SCALER_ROTATE_AND_CROP_270,
                     SCALER_ROTATE_AND_CROP_AUTO});
-        }
-
-        private void setupSupportedRotateAndCropModes(int[] rotateAndCropModes) {
-            final CameraCharacteristics cameraCharacteristics = mock(CameraCharacteristics.class);
-            doReturn(rotateAndCropModes).when(cameraCharacteristics).get(
-                    CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES);
+            // Sensor orientations 0 and 180 are landscape, 90 and 270 are portrait.
+            setupCameraSensor(90);
             try {
-                doReturn(cameraCharacteristics).when(mMockCameraManager)
+                doReturn(mMockCameraCharacteristics).when(mMockCameraManager)
                         .getCameraCharacteristics(anyString());
             } catch (Exception e) {
                 throw new AssertionError("Unable to setup supported camera compat modes.", e);
             }
+        }
+
+        private void setupSupportedRotateAndCropModes(int[] rotateAndCropModes) {
+            doReturn(rotateAndCropModes).when(mMockCameraCharacteristics).get(
+                    CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES);
+        }
+
+        private void setupCameraSensor(int sensorOrientation) {
+            doReturn(sensorOrientation).when(mMockCameraCharacteristics).get(
+                    CameraCharacteristics.SENSOR_ORIENTATION);
         }
 
         private void setupHandler() {

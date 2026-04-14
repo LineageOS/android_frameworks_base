@@ -94,7 +94,8 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
         mCameraStateMonitor = cameraStateMonitor;
         mCameraStateNotifier = cameraStateNotifier;
         mActivityRefresher = activityRefresher;
-        mCameraDisplayRotationProvider = new AppCompatCameraRotationState(wmService);
+        mCameraDisplayRotationProvider = new AppCompatCameraRotationState(wmService,
+                mCameraStateMonitor);
     }
 
     void start() {
@@ -350,7 +351,7 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
                     /* checkOrientation= */ true)) {
                 final int displayRotation = getDesiredDisplaySandboxForCompat(activityRecord);
                 final int rotateAndCropRotation = getCameraRotationFromSandboxedDisplayRotation(
-                        activityRecord.getDisplayContent(), displayRotation);
+                        activityRecord, displayRotation);
                 if (isRotateAndCropModeSupported(activityRecord, rotateAndCropRotation)) {
                     // Full compatibility treatment will be applied: sandbox display rotation,
                     // rotate-and-crop the camera feed, and letterbox the app.
@@ -360,8 +361,7 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
                                     displayRotation != ROTATION_UNDEFINED)
                             .setRotateAndCropRotation(rotateAndCropRotation)
                             .setShouldOverrideSensorOrientation(
-                                    shouldOverrideSensorOrientation(
-                                            activityRecord.getDisplayContent()))
+                                    shouldOverrideSensorOrientation(activityRecord))
                             .setShouldAllowTransformInverseDisplay(false)
                             .build();
                 }
@@ -407,20 +407,20 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
      * orientation is sandboxed, camera feed needs to be rotated by the same amount to keep the
      * preview upright.
      */
-    private int getCameraRotationFromSandboxedDisplayRotation(
-            @NonNull DisplayContent displayContent, @Surface.Rotation int displayRotation) {
+    private int getCameraRotationFromSandboxedDisplayRotation(@NonNull ActivityRecord activity,
+            @Surface.Rotation int displayRotation) {
         if (displayRotation == ROTATION_UNDEFINED) {
             return ROTATION_UNDEFINED;
         }
         int realCameraRotation = mCameraDisplayRotationProvider
-                .getCameraDeviceRotation(displayContent);
+                .getCameraDeviceRotation(activity.getDisplayContent());
         // Most apps that assume camera sensor orientation expect portrait camera orientation.
         // If sensor orientation is changed (currently only landscape to portrait is supported),
         // this will affect rotate and crop; otherwise sensorRotationOffset should be 0.
         // The value of sensorRotationOffset is calculated by the difference between the real
         // sensor orientation and sandboxed: 0 for landscape cameras, and 90 for portrait cameras.
         // Camera Framework flips this value based on whether the camera is front or back.
-        final int sensorRotationOffset = shouldOverrideSensorOrientation(displayContent)
+        final int sensorRotationOffset = shouldOverrideSensorOrientation(activity)
                 ? 270 : 0;
         final int displayRotationInDegrees = getRotationToDegrees(displayRotation);
         final int realCameraRotationInDegrees = getRotationToDegrees(realCameraRotation);
@@ -480,10 +480,10 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
         }
     }
 
-    private boolean shouldOverrideSensorOrientation(@NonNull DisplayContent displayContent) {
+    private boolean shouldOverrideSensorOrientation(@NonNull ActivityRecord activityRecord) {
         return Flags.cameraCompatLandscapeCameraSupport()
                 && !mCameraDisplayRotationProvider
-                        .isCameraDeviceNaturalOrientationPortrait(displayContent);
+                        .isCameraDeviceNaturalOrientationPortrait(activityRecord);
     }
 
     /**
@@ -607,8 +607,7 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     }
 
     private boolean isTreatmentAllowedViaConfig(@NonNull ActivityRecord activity) {
-        return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(
-                activity.getDisplayContent())
+        return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(activity)
                 ? activity.mAppCompatController.getCameraOverrides()
                         .shouldApplyCameraCompatSimReqOrientationTreatment()
                 : activity.mAppCompatController.getCameraOverrides()
