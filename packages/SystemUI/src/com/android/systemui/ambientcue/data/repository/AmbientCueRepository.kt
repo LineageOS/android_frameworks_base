@@ -341,14 +341,12 @@ constructor(
 
     /** Public flow providing actions filtered by IME visibility. */
     override val actions: StateFlow<List<ActionModel>> =
-        combine(unfilteredActions, isImeVisible) { currentActions, imeVisible ->
-                currentActions.filter { action -> !imeVisible || action.isEnabledWithImeVisible }
-            }
-            .onEach { actions ->
+        combine(unfilteredActions, isImeVisible) { actions, imeVisible ->
                 if (actions.isNotEmpty()) {
                     isDeactivated.update { false }
                     targetTaskId.update { actions[0].taskId }
                 }
+                actions.filter { action -> !imeVisible || action.isEnabledWithImeVisible }
             }
             .stateIn(
                 scope = backgroundScope,
