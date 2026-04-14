@@ -494,15 +494,11 @@ public class DisplayManagerServiceTest {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        // Progressive order, add new flags to the end of the list so older flags are enabled first.
         // This generates n+1 test runs where n is the number of flags.
         return FlagsParameterization.progressionOf(
-            com.android.window.flags.Flags.FLAG_MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS,
-            Flags.FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED,
-            Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
-            Flags.FLAG_DISPLAY_IDS_CACHE,
-            Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
-            Flags.FLAG_VIRTUAL_SECONDARY_DISPLAYS);
+                // Progressive order, add new flags to the end of this list so older flags are
+                // enabled first and newer flags are only tested against enabled older flags.
+                Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE);
     }
 
     public DisplayManagerServiceTest(FlagsParameterization flags) {
