@@ -839,8 +839,9 @@ public class ProcessedPerfettoProtoLogImplTest {
         final ResultReader reader = new ResultReader(writer.write());
         final ProtoLogTrace protolog = reader.readProtoLogTrace();
 
-        Truth.assertThat(protolog.messages).hasSize(1);
-        Truth.assertThat(protolog.messages.getFirst().getMessage())
+        final var messages = getTestMessages(protolog);
+        Truth.assertThat(messages).hasSize(1);
+        Truth.assertThat(messages.getFirst().getMessage())
                         .isEqualTo("My null args: 0, 0.000000, false, null");
     }
 
