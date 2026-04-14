@@ -416,13 +416,6 @@ class ExpandableNotificationRowBuilder(
                 .setFlag(context, Notification.FLAG_CAN_COLORIZE, notification.isColorizedRequested)
                 .build()
 
-        // it is for mitigating Rank building process.
-        if (notification.isConversationStyleNotification) {
-            val rb = RankingBuilder(entry.ranking)
-            rb.setIsConversation(true)
-            entry.ranking = rb.build()
-        }
-
         return generateRow(entry, INFLATION_FLAGS, fakePackage)
     }
 
@@ -493,6 +486,12 @@ class ExpandableNotificationRowBuilder(
     ): ExpandableNotificationRow {
         // NOTE: This flag is read when the ExpandableNotificationRow is inflated, so it needs to be
         //  set, but we do not want to override an existing value that is needed by a specific test.
+
+        if (entry.sbn.notification.isConversationStyleNotification) {
+            val rb = RankingBuilder(entry.ranking)
+            rb.setIsConversation(true)
+            entry.ranking = rb.build()
+        }
 
         val row = initRow(entry, fakePackage)
         entry.row = row
