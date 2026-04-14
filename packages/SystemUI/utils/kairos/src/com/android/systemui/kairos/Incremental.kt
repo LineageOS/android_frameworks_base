@@ -30,7 +30,6 @@ import com.android.systemui.kairos.util.MapPatch
 import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.NameTaggingDisabled
-import com.android.systemui.kairos.util.forceInit
 import com.android.systemui.kairos.util.mapPatchFromFullDiff
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.kairos.util.plus
@@ -145,16 +144,43 @@ internal fun <K, V, U> Incremental<K, V>.mapValues(
  * [TransactionScope.sampleDeferred] before [loopback] is set, provided the [DeferredValue] is not
  * [queried][DeferredValue.value].
  */
-class IncrementalLoop<K, V>(name: String? = null) : Incremental<K, V>() {
+class IncrementalLoop<K, V>
+private constructor(
+    internal val nameData: NameData,
+    uninitializedErrorMessage: () -> String,
+    private val alreadySetErrorMessage: () -> String,
+) : Incremental<K, V>() {
 
-    internal val nameData: NameData =
-        name?.let { nameTag(name).toNameData("IncrementalLoop") } ?: NameTaggingDisabled
-
-    init {
-        nameData.forceInit()
+    /**
+     * A forward-reference to an [Incremental]. Useful for recursive definitions.
+     *
+     * This reference can be used like a standard [Incremental], but will throw an error if its
+     * [loopback] is unset before it is [observed][BuildScope.observe] or
+     * [sampled][TransactionScope.sample]. Note that it is safe to invoke
+     * [TransactionScope.sampleDeferred] before [loopback] is set, provided the [DeferredValue] is
+     * not [queried][DeferredValue.value].
+     */
+    companion object {
+        /** Returns a new [IncrementalLoop] with optional debugging information. */
+        operator fun <K, V> invoke(
+            name: NameTag? = null,
+            uninitializedErrorMessage: (() -> String)? = null,
+            alreadySetErrorMessage: (() -> String)? = null,
+        ): IncrementalLoop<K, V> {
+            val nameData = name.toNameData("IncrementalLoop")
+            return IncrementalLoop(
+                nameData,
+                uninitializedErrorMessage
+                    ?: {
+                        "IncrementalLoop($nameData) accessed before initialized"
+                    },
+                alreadySetErrorMessage ?: { "IncrementalLoop($nameData) has already been set." },
+            )
+        }
     }
 
-    private val deferred = CompletableLazy<Incremental<K, V>>(name = name)
+    private val deferred =
+        CompletableLazy<Incremental<K, V>>(uninitializedErrorMessage = uninitializedErrorMessage)
 
     override val init: Init<IncrementalImpl<K, V>> =
         init(nameData) { deferred.value.init.connect(initScope = this) }
@@ -166,9 +192,7 @@ class IncrementalLoop<K, V>(name: String? = null) : Incremental<K, V>() {
     var loopback: Incremental<K, V>? = null
         set(value) {
             value?.let {
-                check(!deferred.isInitialized()) {
-                    "IncrementalLoop($nameData).loopback has already been set."
-                }
+                check(!deferred.isInitialized()) { alreadySetErrorMessage() }
                 deferred.setValue(value)
                 field = value
             }

@@ -109,8 +109,6 @@ class MobileConnectionsRepositoryKairosAdapterTest :
                 kairosNetwork = kairosNetwork,
                 scope = testScope.backgroundScope,
                 connectivityRepository = connectivityRepository,
-                context = context,
-                carrierConfigRepo = carrierConfigRepo,
             )
 
         job?.cancel()

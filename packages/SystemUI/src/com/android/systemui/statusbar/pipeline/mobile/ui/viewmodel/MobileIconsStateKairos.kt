@@ -31,7 +31,7 @@ class MobileIconsStateKairos
 constructor(viewModel: MobileIconsViewModelKairos, private val kairosNetwork: KairosNetwork) :
     MobileIconsState, ExclusiveActivatable() {
 
-    private val builder = kairosBuilder()
+    private val builder = kairosBuilder("MobileIconsStateKairos")
 
     override val isStackable: Boolean by
         builder.hydratedComposeStateOf("isStackable", viewModel.isStackable, false)

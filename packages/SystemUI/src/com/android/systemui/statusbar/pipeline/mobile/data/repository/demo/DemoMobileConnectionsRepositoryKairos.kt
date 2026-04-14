@@ -54,8 +54,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.demo.model
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.prod.FullMobileConnectionRepository.Factory.Companion.MOBILE_CONNECTION_BUFFER_SIZE
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.demo.DemoModeWifiDataSourceKairos
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.demo.model.FakeWifiEventModel
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
@@ -67,7 +66,7 @@ constructor(
     private val wifiDataSource: DemoModeWifiDataSourceKairos,
     context: Context,
     private val logFactory: TableLogBufferFactory,
-) : MobileConnectionsRepositoryKairos, KairosBuilder by kairosBuilder() {
+) : MobileConnectionsRepositoryKairos, BaseKairosActivatableWithBuilder() {
 
     @AssistedFactory
     fun interface Factory {
@@ -91,48 +90,52 @@ constructor(
     private val wifiEventsBySubId: KeyedEvents<Int, FakeWifiEventModel.CarrierMerged> =
         carrierMergedEvents.groupBy { it.subscriptionId }
 
-    private val lastSeenSubId: State<Int?> = buildState {
-        mergeLeft(
-                mobileEventsWithSubId.mapCheap { it.first },
-                carrierMergedEvents.mapCheap { it.subscriptionId },
-            )
-            .holdState(null, nameTag("DemoMobileConnectionsRepositoryKairos.lastSeenSubId"))
-    }
+    private val lastSeenSubId: State<Int?> =
+        builder.buildState {
+            mergeLeft(
+                    mobileEventsWithSubId.mapCheap { it.first },
+                    carrierMergedEvents.mapCheap { it.subscriptionId },
+                )
+                .holdState(null, nameTag("DemoMobileConnectionsRepositoryKairos.lastSeenSubId"))
+        }
 
-    private val activeCarrierMergedSubscription: State<Int?> = buildState {
-        mergeLeft(
-                carrierMergedEvents.mapCheap { it.subscriptionId },
-                wifiEvents
-                    .filter {
-                        it is FakeWifiEventModel.Wifi || it is FakeWifiEventModel.WifiDisabled
-                    }
-                    .map { null },
-            )
-            .holdState(
-                null,
-                nameTag("DemoMobileConnectionsRepositoryKairos.activeCarrierMergedSubscription"),
-            )
-    }
-
-    private val activeMobileSubscriptions: State<Set<Int>> = buildState {
-        mobileDataSource.mobileEvents
-            .mapNotNull { event ->
-                when (event) {
-                    null -> null
-                    is Mobile -> event.subId?.let { subId -> { subs: Set<Int> -> subs + subId } }
-                    is MobileDisabled ->
-                        (event.subId ?: maybeGetOnlySubIdForRemoval())?.let { subId ->
-                            { subs: Set<Int> -> subs - subId }
+    private val activeCarrierMergedSubscription: State<Int?> =
+        builder.buildState {
+            mergeLeft(
+                    carrierMergedEvents.mapCheap { it.subscriptionId },
+                    wifiEvents
+                        .filter {
+                            it is FakeWifiEventModel.Wifi || it is FakeWifiEventModel.WifiDisabled
                         }
+                        .map { null },
+                )
+                .holdState(
+                    null,
+                    nameTag("DemoMobileConnectionsRepositoryKairos.activeCarrierMergedSubscription"),
+                )
+        }
+
+    private val activeMobileSubscriptions: State<Set<Int>> =
+        builder.buildState {
+            mobileDataSource.mobileEvents
+                .mapNotNull { event ->
+                    when (event) {
+                        null -> null
+                        is Mobile ->
+                            event.subId?.let { subId -> { subs: Set<Int> -> subs + subId } }
+                        is MobileDisabled ->
+                            (event.subId ?: maybeGetOnlySubIdForRemoval())?.let { subId ->
+                                { subs: Set<Int> -> subs - subId }
+                            }
+                    }
                 }
-            }
-            .foldState(
-                emptySet(),
-                nameTag("DemoMobileConnectionsRepositoryKairos.activeMobileSubscriptions"),
-            ) { f, s ->
-                f(s)
-            }
-    }
+                .foldState(
+                    emptySet(),
+                    nameTag("DemoMobileConnectionsRepositoryKairos.activeMobileSubscriptions"),
+                ) { f, s ->
+                    f(s)
+                }
+        }
 
     private val subscriptionIds: State<Set<Int>> =
         combine(activeMobileSubscriptions, activeCarrierMergedSubscription) { mobile, carrierMerged
@@ -171,7 +174,7 @@ constructor(
     }
 
     private val reposBySubId: Incremental<Int, DemoMobileConnectionRepositoryKairos> =
-        buildIncremental {
+        builder.buildIncremental {
             subscriptionsById
                 .asIncremental()
                 .mapValues { (id, _) -> buildSpec { newRepo(id) } }

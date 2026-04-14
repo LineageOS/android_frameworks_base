@@ -38,8 +38,7 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDesc
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 
 /** Common interface for all of the location-based mobile icon view models. */
 interface MobileIconViewModelKairosCommon {
@@ -65,20 +64,23 @@ interface MobileIconViewModelKairosCommon {
  * that subscription's information.
  *
  * There will be exactly one [MobileIconViewModelKairos] per filtered subscription offered from
- * [MobileIconsInteractorKairos.filteredSubscriptions].
+ * [MobileIconsInteractorKairos.filteredSubscriptions][com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractorKairos.filteredSubscriptions].
  */
 class MobileIconViewModelKairos(
     override val subscriptionId: Int,
     override val iconInteractor: MobileIconInteractorKairos,
     private val airplaneModeInteractor: AirplaneModeInteractor,
     private val constants: ConnectivityConstants,
-) : MobileIconViewModelKairosCommon, KairosBuilder by kairosBuilder() {
+) :
+    MobileIconViewModelKairosCommon,
+    BaseKairosActivatableWithBuilder({ "MobileIconViewModelKairos(subId=$subscriptionId)" }) {
 
-    private val isAirplaneMode: State<Boolean> = buildState {
-        airplaneModeInteractor.isAirplaneMode.toState(
-            nameTag("MobileIconViewModelKairos.isAirplaneMode")
-        )
-    }
+    private val isAirplaneMode: State<Boolean> =
+        builder.buildState {
+            airplaneModeInteractor.isAirplaneMode.toState(
+                nameTag("MobileIconViewModelKairos.isAirplaneMode")
+            )
+        }
 
     private val satelliteProvider by lazy {
         CarrierBasedSatelliteViewModelKairosImpl(subscriptionId, iconInteractor, isAirplaneMode)
@@ -88,24 +90,25 @@ class MobileIconViewModelKairos(
      * Similar to repository switching, this allows us to split up the logic of satellite/cellular
      * states, since they are different by nature
      */
-    private val vmProvider: KairosState<MobileIconViewModelKairosCommon> = buildState {
-        iconInteractor.isNonTerrestrial.mapLatestBuild(
-            nameTag("MobileIconViewModelKairos.vmProvider")
-        ) { nonTerrestrial ->
-            if (nonTerrestrial) {
-                satelliteProvider
-            } else {
-                activated {
-                    CellularIconViewModelKairos(
-                        subscriptionId,
-                        iconInteractor,
-                        airplaneModeInteractor,
-                        constants,
-                    )
+    private val vmProvider: KairosState<MobileIconViewModelKairosCommon> =
+        builder.buildState {
+            iconInteractor.isNonTerrestrial.mapLatestBuild(
+                nameTag("MobileIconViewModelKairos.vmProvider")
+            ) { nonTerrestrial ->
+                if (nonTerrestrial) {
+                    satelliteProvider
+                } else {
+                    activated {
+                        CellularIconViewModelKairos(
+                            subscriptionId,
+                            iconInteractor,
+                            airplaneModeInteractor,
+                            constants,
+                        )
+                    }
                 }
             }
         }
-    }
 
     override val isVisible: KairosState<Boolean> = vmProvider.flatMap { it.isVisible }
 
@@ -196,13 +199,15 @@ private class CellularIconViewModelKairos(
     override val iconInteractor: MobileIconInteractorKairos,
     airplaneModeInteractor: AirplaneModeInteractor,
     constants: ConnectivityConstants,
-) : MobileIconViewModelKairosCommon, KairosBuilder by kairosBuilder() {
+) :
+    MobileIconViewModelKairosCommon,
+    BaseKairosActivatableWithBuilder({ "CellularIconViewModelKairos(subId=$subscriptionId)" }) {
 
     override val isVisible: KairosState<Boolean> =
         if (!constants.hasDataCapabilities) {
             stateOf(false)
         } else {
-            buildState {
+            builder.buildState {
                 combine(
                         airplaneModeInteractor.isAirplaneMode.toState(
                             nameTag {
@@ -281,7 +286,7 @@ private class CellularIconViewModelKairos(
                     (!carrierNetworkChange && (dataEnabled && dataConnected && mobileIsDefault))
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag(
@@ -328,7 +333,7 @@ private class CellularIconViewModelKairos(
 
     override val roaming: KairosState<Boolean> =
         iconInteractor.isRoaming.also {
-            onActivated {
+            builder.onActivated {
                 logDiffsForTable(
                     name = nameTag { "CellularIconViewModelKairos(subId=$subscriptionId).roaming" },
                     it,

@@ -44,7 +44,7 @@ private constructor(
     @Inject
     constructor(
         demoModeWifiDataSource: DemoModeWifiDataSource
-    ) : this(demoModeWifiDataSource, kairosBuilder())
+    ) : this(demoModeWifiDataSource, kairosBuilder("DemoModeWifiDataSourceKairos"))
 
     val wifiEvents: Events<FakeWifiEventModel?> =
         kairosBuilder.buildEvents {

@@ -31,7 +31,8 @@ class MobileIconStateKairos(
     private val kairosNetwork: KairosNetwork,
 ) : MobileIconState, ExclusiveActivatable() {
 
-    private val builder = kairosBuilder()
+    private val builder =
+        kairosBuilder(name = { "MobileIconStateKairos(subId=${viewModel.subscriptionId})" })
 
     override val isVisible: Boolean by
         builder.hydratedComposeStateOf("isVisible", viewModel.isVisible, false)
