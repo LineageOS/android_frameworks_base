@@ -536,13 +536,16 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
     }
 
     /**
-     * Returns true if the given bounds are within the stables bounds of a given display.
+     * Returns true if the given bounds are equal to or smaller than the stables bounds of a given
+     * display.
      */
     private boolean areTaskBoundsValidForDisplay(@NonNull Rect taskBounds,
             @NonNull DisplayContent displayContent) {
         final Rect displayStableBounds = new Rect();
         displayContent.getStableRect(displayStableBounds);
-        return displayStableBounds.contains(taskBounds);
+
+        return taskBounds.width() <= displayStableBounds.width()
+                && taskBounds.height() <= displayStableBounds.height();
     }
 
     /**
