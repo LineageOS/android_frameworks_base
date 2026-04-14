@@ -471,6 +471,14 @@ public class TrustManagerService extends SystemService {
         }
     }
 
+    private void cancelTrustedAlarm(int userId) {
+        TrustedTimeoutAlarmListener trustTimeout = mTrustTimeoutAlarmListenerForUser.get(userId);
+        if (trustTimeout != null && trustTimeout.isQueued()) {
+            trustTimeout.setQueued(false);
+            mAlarmManager.cancel(trustTimeout);
+        }
+    }
+
     private void handleScheduleTrustedTimeout(int userId, boolean shouldOverride) {
         if (DEBUG) {
             Slogf.d(
@@ -741,12 +749,19 @@ public class TrustManagerService extends SystemService {
         if (isNowTrusted != wasTrusted) {
             refreshDeviceLockedForUser(userId);
             if (isNowTrusted) {
+                // TODO(b/499318554): Add a flag enabling this change for general devices.
                 boolean isTrustableTimeout =
-                        (flags & FLAG_GRANT_TRUST_TEMPORARY_AND_RENEWABLE) != 0;
+                        ((flags & FLAG_GRANT_TRUST_TEMPORARY_AND_RENEWABLE) != 0
+                        || (increaseWatchStrongAuthTimeout() && mInjector.isWatch()
+                            && aggregateIsTrustableOrWaitingForDowngrade(userId)));
                 // Every time we grant renewable trust we should override the idle trustable
                 // timeout. If this is for non-renewable trust, then we shouldn't override.
                 scheduleTrustTimeout(isTrustableTimeout /* override */,
                         isTrustableTimeout /* isTrustableTimeout */);
+            }
+            if (wasTrusted && increaseWatchStrongAuthTimeout() && mInjector.isWatch()) {
+                // TODO(b/499318554): Add a flag enabling this change for general devices.
+                cancelTrustedAlarm(userId);
             }
         }
 
@@ -1496,14 +1511,18 @@ public class TrustManagerService extends SystemService {
     }
 
     private boolean aggregateIsActiveUnlockRunning(int userId) {
-        if (!mStrongAuthTracker.isTrustAllowedForUser(userId)) {
-            return false;
-        }
         synchronized (mUserTrustState) {
             TrustState currentState = mUserTrustState.get(userId);
             if (currentState != TrustState.TRUSTED && currentState != TrustState.TRUSTABLE) {
                 return false;
             }
+        }
+        return aggregateIsTrustableOrWaitingForDowngrade(userId);
+    }
+
+    private boolean aggregateIsTrustableOrWaitingForDowngrade(int userId) {
+        if (!mStrongAuthTracker.isTrustAllowedForUser(userId)) {
+            return false;
         }
         for (int i = 0; i < mActiveAgents.size(); i++) {
             AgentInfo info = mActiveAgents.valueAt(i);

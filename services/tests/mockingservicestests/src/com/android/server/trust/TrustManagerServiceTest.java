@@ -32,6 +32,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED;
+import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_LOCKOUT;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -40,6 +41,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.atLeastOnce;
 
 import static java.util.Collections.singleton;
 
@@ -615,8 +617,9 @@ public class TrustManagerServiceTest {
         ArgumentCaptor<Long> whenCaptor = ArgumentCaptor.forClass(Long.class);
         long expectedHardTimeout = SystemClock.elapsedRealtime()
                 + DevicePolicyManager.DEFAULT_STRONG_AUTH_WATCH_TIMEOUT_MS;
-        // Verify that setExact is called only ONCE, to check that the idle timeout was not set.
-        verify(mAlarmManager, times(1)).setExact(
+        // Verify that setExact is called at least once (once when becomes TRUSTABLE and second time
+        // upon REFRESH_TRUSTABLE_TIMERS_AFTER_AUTH), to check that the idle timeout was not set.
+        verify(mAlarmManager, atLeastOnce()).setExact(
                 eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
                 whenCaptor.capture(),
                 eq(TrustManagerService.TRUST_TIMEOUT_ALARM_TAG),
@@ -628,6 +631,163 @@ public class TrustManagerServiceTest {
         long actualWhen = whenCaptor.getValue();
         assertThat(actualWhen).isAtLeast(expectedHardTimeout - 1000L);
         assertThat(actualWhen).isAtMost(expectedHardTimeout + 1000L);
+    }
+
+    @Test
+    @EnableFlags(FLAG_INCREASE_WATCH_STRONG_AUTH_TIMEOUT)
+    public void testGrantRenewableTrust_cancelsTrustedTimeoutAlarm_onWatch() throws Exception {
+        runGrantRenewableTrust_cancelsTrustedTimeoutAlarm(/* isWatch= */ true);
+    }
+
+    @Test
+    @EnableFlags(FLAG_INCREASE_WATCH_STRONG_AUTH_TIMEOUT)
+    public void testGrantRenewableTrust_doesNotCancelTrustedTimeoutAlarm_onPhone()
+        throws Exception {
+        runGrantRenewableTrust_cancelsTrustedTimeoutAlarm(/* isWatch= */ false);
+    }
+
+    private void runGrantRenewableTrust_cancelsTrustedTimeoutAlarm(boolean isWatch)
+        throws Exception {
+        mIsWatch = isWatch;
+        ComponentName trustAgentName =
+                ComponentName.unflattenFromString("com.android/.SystemTrustAgent");
+        ITrustAgentService trustAgent =
+                setUpTrustAgentWithStrongAuthRequired(trustAgentName, STRONG_AUTH_NOT_REQUIRED);
+        ITrustAgentServiceCallback callback = getCallback(trustAgent);
+        callback.setManagingTrust(true);
+        mService.waitForIdle();
+        attemptSuccessfulUnlock(TEST_USER_ID);
+        mService.waitForIdle();
+        when(mWindowManager.isKeyguardLocked()).thenReturn(false);
+
+        // Grant non-renewable trust -> TRUSTED. This sets the trusted timeout alarm.
+        AndroidFuture<GrantTrustResult> future1 = new AndroidFuture<>();
+        callback.grantTrust(
+                GRANT_TRUST_MESSAGE,
+                10000L,
+                0, // flags = 0
+                future1);
+        mService.waitForIdle();
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                anyLong(),
+                eq(TrustManagerService.TRUST_TIMEOUT_ALARM_TAG),
+                alarmCaptor.capture(),
+                any(Handler.class));
+        AlarmManager.OnAlarmListener trustedAlarm = alarmCaptor.getValue();
+
+        // This updates the agent's internal state so it knows it is allowed to downgrade.
+        AndroidFuture<GrantTrustResult> future2 = new AndroidFuture<>();
+        callback.grantTrust(
+                GRANT_TRUST_MESSAGE,
+                10000L,
+                FLAG_GRANT_TRUST_TEMPORARY_AND_RENEWABLE,
+                future2);
+        mService.waitForIdle();
+
+        // Simulate the device locking.
+        // Because the agent now has renewable trust, this triggers a downgrade
+        // from TRUSTED to TRUSTABLE.
+        when(mWindowManager.isKeyguardLocked()).thenReturn(true);
+        mTrustManager.reportKeyguardShowingChanged();
+        mService.waitForIdle();
+
+        if (isWatch) {
+            verify(mAlarmManager).cancel(trustedAlarm);
+        } else {
+            // On a phone, the cancellation logic should not be triggered
+            verify(mAlarmManager, never()).cancel(trustedAlarm);
+        }
+    }
+
+
+    @Test
+    @EnableFlags(FLAG_INCREASE_WATCH_STRONG_AUTH_TIMEOUT)
+    public void testSuccessfulUnlock_withRenewableTrust_doesNotScheduleTrustedAlarm_onWatch()
+        throws Exception {
+        runSuccessfulUnlock_withRenewableTrust(/* isWatch= */ true);
+    }
+
+    @Test
+    @EnableFlags(FLAG_INCREASE_WATCH_STRONG_AUTH_TIMEOUT)
+    public void testSuccessfulUnlock_withRenewableTrust_schedulesTrustedAlarm_onPhone()
+        throws Exception {
+        runSuccessfulUnlock_withRenewableTrust(/* isWatch= */ false);
+    }
+
+    public void runSuccessfulUnlock_withRenewableTrust(boolean isWatch) throws Exception {
+        mIsWatch = isWatch;
+        ComponentName trustAgentName =
+            ComponentName.unflattenFromString("com.android/.SystemTrustAgent");
+        when(mUserManager.getAliveUsers()).thenReturn(List.of(TEST_USER));
+
+        ITrustAgentService trustAgent = setUpTrustAgentWithStrongAuthRequired(
+                trustAgentName, StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_LOCKOUT);
+        ITrustAgentServiceCallback callback = getCallback(trustAgent);
+        when(mWindowManager.isKeyguardLocked()).thenReturn(false); // Device is unlocked
+
+        ArgumentCaptor<LockPatternUtils.StrongAuthTracker> strongAuthTrackerCap =
+            ArgumentCaptor.forClass(LockPatternUtils.StrongAuthTracker.class);
+        verify(mLockPatternUtils).registerStrongAuthTracker(strongAuthTrackerCap.capture());
+        LockPatternUtils.StrongAuthTracker capturedTracker = strongAuthTrackerCap.getValue();
+
+        callback.setManagingTrust(true);
+        mService.waitForIdle();
+
+        // Because Strong Auth is required, this will result in UNTRUSTED.
+        callback.grantTrust(
+            GRANT_TRUST_MESSAGE,
+            RENEWABLE_TRUST_DURATION,
+            FLAG_GRANT_TRUST_TEMPORARY_AND_RENEWABLE,
+            new AndroidFuture<GrantTrustResult>());
+        mService.waitForIdle();
+
+        Mockito.reset(mAlarmManager);
+
+        // This simulates the user authenticating and triggers updateTrust() with flags=0.
+        when(mLockPatternUtils.getStrongAuthForUser(TEST_USER_ID))
+                .thenReturn(STRONG_AUTH_NOT_REQUIRED);
+        capturedTracker.getStub().onStrongAuthRequiredChanged(STRONG_AUTH_NOT_REQUIRED,
+            TEST_USER_ID);
+        mService.waitForIdle();
+        mService.waitForIdle();
+
+        // Check that NO "TrustedTimeoutAlarmListener" was scheduled.
+        // Check that a "TrustableTimeoutAlarmListener" WAS scheduled.
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmCaptor =
+            ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+
+        verify(mAlarmManager, atLeastOnce()).setExact(
+            eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+            anyLong(),
+            eq(TrustManagerService.TRUST_TIMEOUT_ALARM_TAG),
+            alarmCaptor.capture(),
+            any(Handler.class));
+
+        boolean trustedAlarmScheduled = false;
+        boolean trustableAlarmScheduled = false;
+        for (AlarmManager.OnAlarmListener listener : alarmCaptor.getAllValues()) {
+            if (listener.getClass().getSimpleName().equals("TrustedTimeoutAlarmListener")) {
+                trustedAlarmScheduled = true;
+            }
+            if (listener.getClass().getSimpleName().equals("TrustableTimeoutAlarmListener")) {
+                trustableAlarmScheduled = true;
+            }
+        }
+
+        if (isWatch) {
+            // Ensures that even though updateTrust was called without renewable flags,
+            // it checks the agent's aggregate state and correctly sets the trustable alarm instead.
+            assertThat(trustedAlarmScheduled).isFalse();
+            assertThat(trustableAlarmScheduled).isTrue();
+        } else {
+            // On a phone, it falls back to default behavior and sets a Trusted alarm
+            assertThat(trustedAlarmScheduled).isTrue();
+            assertThat(trustableAlarmScheduled).isFalse();
+        }
     }
 
     @Test
