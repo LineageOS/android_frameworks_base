@@ -271,6 +271,14 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             mHandler.post(() -> updateAccessoryState(status));
         }
     };
+
+    private void waitForAoadService() {
+        Slog.w(TAG, "Waiting for aoad service to come back up.");
+        ServiceManager.waitForService("aoad");
+        Slog.w(TAG, "aoad up. reinitializing.");
+        getUsbAoaService(); // reinit
+    }
+
     private IUsbAoa getUsbAoaService() {
         if (mUsbAoaService != null) {
             return mUsbAoaService;
@@ -288,13 +296,14 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     b.linkToDeath(() -> {
                         Slog.w(TAG, "aoad died! Clearing service handle.");
                         mUsbAoaService = null;
+                        Slog.w(TAG, "Switching to handler to wait for aoad to come back up.");
+                        mHandler.post(this::waitForAoadService);
                     }, 0);
 
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to register callback or linkToDeath", e);
                     mUsbAoaService = null;
                 }
-
             } else {
                 Slog.e(TAG, "aoad service not found!");
             }
