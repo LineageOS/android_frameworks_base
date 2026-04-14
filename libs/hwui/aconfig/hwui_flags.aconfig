@@ -239,3 +239,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "bigger_shader_cache"
+  namespace: "core_graphics"
+  description: "Increase shader cache limits"
+  bug: "481830976"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
