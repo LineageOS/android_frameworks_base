@@ -272,6 +272,7 @@ class HierarchyUpdater(
                     this.mode = mode
                 }
             }
+        createdTask.parent?.reorderChild(createdTask, true)
         return createdTask
     }
 
@@ -377,6 +378,9 @@ class HierarchyUpdater(
 
     /**
      * Updates the containers in the hierarchy based on changes in the given transition.
+     *
+     * This is always called from top-down hierarchical order (ie. for a transition including
+     * changes for both parents and children, the parents will be updated before the children).
      */
     private fun updateHierarchyFromChange(
         change: TransitionInfo.Change,
@@ -410,22 +414,6 @@ class HierarchyUpdater(
 
         // Apply the change to the container
         container.updateFromWindowChange(hierarchy.root, change)
-
-        when (change.mode) {
-            WindowManager.TRANSIT_TO_FRONT -> {
-                container.parent!!.reorderChild(container, /* toTop= */ true)
-                ProtoLog.v(WM_SHELL_MODES, "\tMoving to front: %s", container.name)
-            }
-
-            WindowManager.TRANSIT_TO_BACK -> {
-                container.parent!!.reorderChild(container, /* toTop= */ false)
-                ProtoLog.v(WM_SHELL_MODES, "\tMoving to back: %s", container.name)
-            }
-
-            WindowManager.TRANSIT_CHANGE -> {
-                ProtoLog.v(WM_SHELL_MODES, "\tChanging: %s", container.name)
-            }
-        }
     }
 
     /**

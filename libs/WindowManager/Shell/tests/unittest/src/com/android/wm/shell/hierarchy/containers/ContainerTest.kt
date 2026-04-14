@@ -15,12 +15,15 @@
  */
 package com.android.wm.shell.hierarchy.containers
 
+import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.platform.test.annotations.EnableFlags
+import android.window.WindowContainerToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_MODES
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.hierarchy.ContainerHierarchy
+import com.android.wm.shell.hierarchy.properties.ContainerProperties
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -92,5 +95,118 @@ class ContainerTest : ShellTestCase() {
         val parent = StubContainer()
         parent.parent = hierarchy.root
         return parent
+    }
+
+    @Test
+    fun testReorderChild_mixedNormalAndAlwaysOnTopContainers() {
+        val parent = createParentContainer()
+        val normal1 = StubContainer(WindowContainerToken.createProxy("normal1"))
+        val normal2 = StubContainer(WindowContainerToken.createProxy("normal2"))
+        val alwaysOnTop1 =
+            StubContainer(
+                WindowContainerToken.createProxy("alwaysOnTop1"),
+                ContainerProperties().apply {
+                    // Always on top is only supported for multi-window containers
+                    config.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
+                    config.windowConfiguration.isAlwaysOnTop = true
+                })
+        val alwaysOnTop2 =
+            StubContainer(
+                WindowContainerToken.createProxy("alwaysOnTop2"),
+                ContainerProperties().apply {
+                    // Always on top is only supported for multi-window containers
+                    config.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
+                    config.windowConfiguration.isAlwaysOnTop = true
+                })
+
+        // Initial order: normal1, alwaysOnTop1, normal2
+        normal1.parent = parent
+        alwaysOnTop1.parent = parent
+        normal2.parent = parent
+
+        // Reorder normal container to top (should stay below always-on-top containers)
+        parent.reorderChild(normal2, true)
+        assertThat(parent.children).containsExactly(normal1, normal2, alwaysOnTop1).inOrder()
+
+        // Add second always-on-top container and move the first one to top
+        alwaysOnTop2.parent = parent
+        parent.reorderChild(alwaysOnTop1, true)
+        assertThat(parent.children).containsExactly(normal1, normal2, alwaysOnTop2, alwaysOnTop1)
+            .inOrder()
+
+        // Reorder always-on-top container to bottom (should stay above normal containers)
+        parent.reorderChild(alwaysOnTop1, false)
+        assertThat(parent.children).containsExactly(normal1, normal2, alwaysOnTop1, alwaysOnTop2)
+            .inOrder()
+
+        // Reorder normal container to bottom
+        parent.reorderChild(normal2, false)
+        assertThat(parent.children).containsExactly(normal2, normal1, alwaysOnTop1, alwaysOnTop2)
+            .inOrder()
+    }
+
+    @Test
+    fun testReorderChild_onlyNormalContainers() {
+        val parent = createParentContainer()
+        val normal1 = StubContainer()
+        val normal2 = StubContainer()
+
+        // Reorder when there is only a single normal child
+        normal1.parent = parent
+        parent.reorderChild(normal1, true)
+        assertThat(parent.children).containsExactly(normal1).inOrder()
+
+        // Reorder when children list consists of only normal containers
+        normal2.parent = parent
+        parent.reorderChild(normal1, true)
+        assertThat(parent.children).containsExactly(normal2, normal1).inOrder()
+        parent.reorderChild(normal1, false)
+        assertThat(parent.children).containsExactly(normal1, normal2).inOrder()
+    }
+
+    @Test
+    fun testReorderChild_onlyAlwaysOnTopContainers() {
+        val parent = createParentContainer()
+        val alwaysOnTop1 = StubContainer(window = ContainerProperties().apply {
+            config.windowConfiguration.isAlwaysOnTop = true
+        })
+        val alwaysOnTop2 = StubContainer(window = ContainerProperties().apply {
+            config.windowConfiguration.isAlwaysOnTop = true
+        })
+
+        // Initial order: alwaysOnTop1, alwaysOnTop2
+        alwaysOnTop1.parent = parent
+        alwaysOnTop2.parent = parent
+
+        // Reorder when children list consists of only always-on-top containers
+        parent.reorderChild(alwaysOnTop1, true)
+        assertThat(parent.children).containsExactly(alwaysOnTop2, alwaysOnTop1).inOrder()
+        parent.reorderChild(alwaysOnTop1, false)
+        assertThat(parent.children).containsExactly(alwaysOnTop1, alwaysOnTop2).inOrder()
+    }
+
+    @Test
+    fun testReorderChild_reordersAncestors() {
+        val grandparent = createParentContainer()
+        val parent1 = StubContainer(WindowContainerToken.createProxy("parent1"))
+        val parent2 = StubContainer(WindowContainerToken.createProxy("parent2"))
+        val child1 = StubContainer(WindowContainerToken.createProxy("child1"))
+        val child2 = StubContainer(WindowContainerToken.createProxy("child2"))
+
+        parent1.parent = grandparent
+        parent2.parent = grandparent
+        child1.parent = parent1
+        child2.parent = parent2
+
+        // Initial order of grandparent children: parent1, parent2
+        assertThat(grandparent.children).containsExactly(parent1, parent2).inOrder()
+
+        // Reorder child1 to top and verify ancestor is reordered
+        parent1.reorderChild(child1, true)
+        assertThat(grandparent.children).containsExactly(parent2, parent1).inOrder()
+
+        // Reorder child1 to bottom and verify ancestor is reorderd
+        parent1.reorderChild(child1, false)
+        assertThat(grandparent.children).containsExactly(parent1, parent2).inOrder()
     }
 }
