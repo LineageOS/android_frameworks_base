@@ -62,7 +62,7 @@ class PredictiveBackHandlerTest(flags: FlagsParameterization) {
         }
     }
 
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = false)
     @get:Rule val setFlagsRule = SetFlagsRule().apply { setFlagsParameterization(flags) }
 
     @Test

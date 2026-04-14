@@ -129,7 +129,7 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         fun getParams(): List<Boolean> = listOf(true, false)
     }
 
-    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = true)
+    @get:Rule val rule = createComposeRule()
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
