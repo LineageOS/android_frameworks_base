@@ -28,7 +28,6 @@ import android.os.Process
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
-import com.android.systemui.Flags
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.data.repository.StaticScreenCaptureDeviceStateRepository
@@ -130,22 +129,14 @@ open class ScreenRecordingService : ComponentService() {
         try {
             Log.d(tag, "Starting screen recording user=$userId $this")
             val notification = notificationInteractor.createRecordingNotification(audioSource)
-            if (Flags.screenRecordingServiceFix()) {
-                startForeground(notificationId, notification)
-                recorder.start()
-            } else {
-                recorder.start()
-                val notificationManager = getSystemService(NotificationManager::class.java)
-                notificationManager?.notify(null, notificationId, notification)
-            }
+            startForeground(notificationId, notification)
+            recorder.start()
         } catch (e: Exception) {
             screenRecordingPreferenceRepository.maybeRestoreSetting()
             Log.e(tag, "Error starting screen recording", e)
             notificationInteractor.notifyErrorStarting(notificationId)
             showToast(R.string.screenrecord_start_error)
-            if (Flags.screenRecordingServiceFix()) {
-                stopForeground(STOP_FOREGROUND_DETACH)
-            }
+            stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf()
         }
     }
@@ -173,9 +164,7 @@ open class ScreenRecordingService : ComponentService() {
             showToast(R.string.screenrecord_save_error)
         } finally {
             recorder.release()
-            if (Flags.screenRecordingServiceFix()) {
-                stopForeground(STOP_FOREGROUND_DETACH)
-            }
+            stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf()
         }
     }
@@ -195,9 +184,7 @@ open class ScreenRecordingService : ComponentService() {
             Log.e(tag, "Error stopping screen recording", e)
             showToast(R.string.screenrecord_save_error)
             recorder.release()
-            if (Flags.screenRecordingServiceFix()) {
-                stopForeground(STOP_FOREGROUND_DETACH)
-            }
+            stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf() // only stop if there is an error. Otherwise, leave it to saveRecording
         }
     }
