@@ -129,6 +129,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowRelayoutResult;
+import android.window.ActivityWindowInfo;
 import android.window.ClientWindowFrames;
 import android.window.ITaskFragmentOrganizer;
 import android.window.TaskFragmentOrganizer;
@@ -934,6 +935,61 @@ public class WindowStateTests extends WindowTestsBase {
         verify(parent, atMost(1)).destroySurface(anyBoolean(), anyBoolean());
         assertEquals(1, numRemovals[0]);
         assertEquals(1, numRemovals[1]);
+    }
+
+    @Test
+    public void testPerformMoveAnimation() {
+        final WindowState win = newWindowBuilder("app", TYPE_APPLICATION).build();
+        win.onSurfaceShownChanged(true);
+        final WindowFrames wf = win.getWindowFrames();
+        wf.setContentChanged(true);
+
+        // Parent container moved from (0, 0) to (100, 100)
+        wf.mLastFrame.set(100, 100, 200, 200);
+        wf.mLastRelFrame.set(100, 100, 200, 200);
+
+        wf.mFrame.set(250, 250, 350, 350);
+        wf.mRelFrame.set(150, 150, 250, 250);
+
+        spyOn(win);
+        // relOffsetX = (250 - 150) - (100 - 100) = 100 - 0 = 100
+        // relOffsetY = (250 - 150) - (100 - 100) = 100 - 0 = 100
+        // lastLeft = mLastFrame.left + relOffsetX = 100 + 100 = 200
+        // lastTop = mLastFrame.top + relOffsetY = 100 + 100 = 200
+        win.performMoveAnimationIfNeeded();
+
+        // Verification of oldPosition = (200, 200), newPosition = (250, 250)
+        verify(win).transformFrameToSurfacePosition(eq(200), eq(200), any());
+        verify(win).transformFrameToSurfacePosition(eq(250), eq(250), any());
+        verify(win).startAnimation(any(), any(), anyBoolean(),
+                eq(SurfaceAnimator.ANIMATION_TYPE_WINDOW_ANIMATION));
+
+        // The conditions that don't need the move animation.
+        clearInvocations(win);
+        win.mAnimatingExit = true;
+        win.performMoveAnimationIfNeeded();
+        verify(win, never()).startAnimation(any(), any(), anyBoolean(), anyInt());
+
+        win.mAnimatingExit = false;
+        wf.setContentChanged(false);
+        win.performMoveAnimationIfNeeded();
+        verify(win, never()).startAnimation(any(), any(), anyBoolean(), anyInt());
+
+        win.mSyncState = SYNC_STATE_WAITING_FOR_DRAW;
+        win.performMoveAnimationIfNeeded();
+        verify(win, never()).startAnimation(any(), any(), anyBoolean(), anyInt());
+
+        win.mSyncState = WindowContainer.SYNC_STATE_NONE;
+        win.mWinAnimator.mDrawState = WindowStateAnimator.DRAW_PENDING;
+        win.fillClientWindowFramesAndConfiguration(new ClientWindowFrames(),
+                new MergedConfiguration(mAtm.getConfiguration(),
+                        win.getMergedOverrideConfiguration()), new ActivityWindowInfo(),
+                true /* useLatestConfig */, true /* visible */);
+        win.getMergedOverrideConfiguration().windowConfiguration.setRotation(
+                win.getWindowConfiguration().getRotation() + 1);
+        win.reportResized();
+        win.performMoveAnimationIfNeeded();
+        verify(win, never()).startAnimation(any(), any(), anyBoolean(), anyInt());
     }
 
     @Test

@@ -139,6 +139,16 @@ flag {
 }
 
 flag {
+  name: "simplify_window_movement"
+  namespace: "windowing_frontend"
+  description: "Simplify window movement handling"
+  bug: "493116196"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "report_missed_enter_anim_on_resume"
   namespace: "windowing_frontend"
   description: "Notify onEnterAnimationComplete if process attaches after transition"

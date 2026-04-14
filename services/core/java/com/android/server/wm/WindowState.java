@@ -2217,6 +2217,54 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         super.onResize();
     }
 
+    void performMoveAnimationIfNeeded() {
+        if (mAnimatingExit || !mLastShownChangedReported) {
+            // Only animate for non-exiting shown window.
+            return;
+        }
+        if (mControllableInsetProvider != null) {
+            // Controlled by insets control target.
+            return;
+        }
+        if ((mAttrs.privateFlags & PRIVATE_FLAG_NO_MOVE_ANIMATION) != 0 || mDragResizing) {
+            return;
+        }
+        if (mOrientationChangeRedrawRequestTime != 0) {
+            // Don't animate across different orientations.
+            return;
+        }
+        if (mSyncState != SYNC_STATE_NONE) {
+            // Handled by SyncSet (e.g. as part of a transition).
+            return;
+        }
+        if (!mWindowFrames.hasContentChanged()) {
+            // Parent frame (e.g. layout gravity) remains unchanged.
+            return;
+        }
+
+        ProtoLog.v(WM_DEBUG_ANIM, "Start move animation on %s", this);
+        final WindowFrames wf = mWindowFrames;
+        int oldLeft = wf.mLastFrame.left;
+        int oldTop = wf.mLastFrame.top;
+        final int relOffsetX = (wf.mFrame.left - wf.mRelFrame.left)
+                - (wf.mLastFrame.left - wf.mLastRelFrame.left);
+        final int relOffsetY = (wf.mFrame.top - wf.mRelFrame.top)
+                - (wf.mLastFrame.top - wf.mLastRelFrame.top);
+        if (relOffsetX != 0 || relOffsetY != 0) {
+            // Apply offset if the parent is also moved.
+            oldLeft += relOffsetX;
+            oldTop += relOffsetY;
+        }
+        final Point oldPosition = new Point();
+        final Point newPosition = new Point();
+        transformFrameToSurfacePosition(oldLeft, oldTop, oldPosition);
+        transformFrameToSurfacePosition(wf.mFrame.left, wf.mFrame.top, newPosition);
+        final AnimationAdapter adapter = new LocalAnimationAdapter(
+                new MoveAnimationSpec(oldPosition.x, oldPosition.y, newPosition.x, newPosition.y),
+                mWmService.mSurfaceAnimationRunner);
+        startAnimation(getPendingTransaction(), adapter);
+    }
+
     /**
      * If the window has moved due to its containing content frame changing, then notify the
      * listeners and optionally animate it. Simply checking a change of position is not enough,
@@ -5558,7 +5606,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 mLastSurfaceInsets.set(mAttrs.surfaceInsets);
             }
             final boolean surfaceResizedWithoutMoveAnimation = surfaceSizeChanged
-                    && mWinAnimator.getShown() && !canPlayMoveAnimation() && okToDisplay()
+                    && mWinAnimator.getShown()
+                    && (com.android.window.flags.Flags.simplifyWindowMovement()
+                        ? ((mAttrs.privateFlags & PRIVATE_FLAG_NO_MOVE_ANIMATION) != 0
+                              || mDragResizing)
+                        : !canPlayMoveAnimation())
+                    && okToDisplay()
                     && mSyncState == SYNC_STATE_NONE;
             final ActivityRecord activityRecord = getActivityRecord();
             // If this window belongs to an activity that is relaunching due to an orientation
