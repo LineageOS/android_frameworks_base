@@ -59,6 +59,7 @@ final class TestGraphElements {
         private final boolean mIsHomeProcess;
         private final boolean mIsProcessRunning;
         private final boolean mHasActiveInstrumentation;
+        private final boolean mHasOverlayUi;
         private final boolean mHasForegroundServices;
         private final boolean mHasNonShortForegroundServices;
         private final boolean mAreAllShortForegroundServicesProcstateTimedOut;
@@ -83,6 +84,7 @@ final class TestGraphElements {
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;
             mIsHomeProcess = builder.mIsHomeProcess;
             mHasActiveInstrumentation = builder.mHasActiveInstrumentation;
+            mHasOverlayUi = builder.mHasOverlayUi;
             mHasForegroundServices = builder.mHasForegroundServices;
             mHasNonShortForegroundServices = builder.mHasNonShortForegroundServices;
             mAreAllShortForegroundServicesProcstateTimedOut =
@@ -138,6 +140,11 @@ final class TestGraphElements {
         @Override
         boolean hasActiveInstrumentation() {
             return mHasActiveInstrumentation;
+        }
+
+        @Override
+        boolean hasOverlayUi() {
+            return mHasOverlayUi;
         }
 
         @Override
@@ -242,6 +249,7 @@ final class TestGraphElements {
             private boolean mIsHomeProcess = false;
             private boolean mIsProcessRunning = true;
             private boolean mHasActiveInstrumentation = false;
+            private boolean mHasOverlayUi = false;
             private boolean mHasForegroundServices = false;
             private boolean mHasNonShortForegroundServices = false;
             private boolean mAreAllShortForegroundServicesProcstateTimedOut = false;
@@ -275,6 +283,11 @@ final class TestGraphElements {
 
             Builder withHasActiveInstrumentation(boolean hasActiveInstrumentation) {
                 mHasActiveInstrumentation = hasActiveInstrumentation;
+                return this;
+            }
+
+            Builder withHasOverlayUi(boolean hasOverlayUi) {
+                mHasOverlayUi = hasOverlayUi;
                 return this;
             }
 

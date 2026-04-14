@@ -1492,11 +1492,14 @@ public class OomAdjusterImpl extends OomAdjuster {
                 // LINT.ThenChange(
                 //     ProcStateController.java:ProcessEdge_evaluateForegroundServicePolicy)
 
+            // LINT.IfChange(computeOomAdjLSP_getHasOverlayUi)
             } else if (app.getHasOverlayUi()) {
                 adjType = "has-overlay-ui";
                 newAdj = PERCEPTIBLE_APP_ADJ;
                 newProcState = PROCESS_STATE_IMPORTANT_FOREGROUND;
             }
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateHasOverlayUiPolicy)
 
             if (adjType != null) {
                 adj = newAdj;

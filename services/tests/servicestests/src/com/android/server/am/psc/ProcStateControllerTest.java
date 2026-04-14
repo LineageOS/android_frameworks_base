@@ -415,6 +415,30 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void testEvaluateHasOverlayUiPolicy_HasOverlayUi() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasOverlayUi(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasOverlayUiPolicy(edge))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_FOREGROUND);
+    }
+
+    @Test
+    public void testEvaluateHasOverlayUiPolicy_NoOverlayUi() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasOverlayUi(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasOverlayUiPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
     public void testEvaluateHasExecutingServicesPolicy_HasExecutingServices() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasExecutingServices(true)
