@@ -371,6 +371,7 @@ class SingleShadeNestedScrollLayoutTest : SysuiTestCase() {
             TestContentScope {
                 SingleShadeNestedScrollLayout(
                     modifier = Modifier.testTag(TAG_LAYOUT).size(LayoutSize),
+                    shadeSession = rememberShadeSession(),
                     viewModel = kosmos.notificationsPlaceholderViewModel,
                     contentScrollState = contentScrollState,
                     scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect(),

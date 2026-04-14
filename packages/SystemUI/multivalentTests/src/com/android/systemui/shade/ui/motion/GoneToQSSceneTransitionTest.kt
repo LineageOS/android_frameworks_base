@@ -122,6 +122,7 @@ class GoneToQSSceneTransitionTest : SysuiTestCase() {
 
     private val quickSettingsScene =
         QuickSettingsScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,
@@ -134,6 +135,7 @@ class GoneToQSSceneTransitionTest : SysuiTestCase() {
 
     private val shadeScene =
         ShadeScene(
+            shadeSession = shadeSession,
             notificationStackScrollView = { kosmos.notificationScrollView },
             actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
             contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,

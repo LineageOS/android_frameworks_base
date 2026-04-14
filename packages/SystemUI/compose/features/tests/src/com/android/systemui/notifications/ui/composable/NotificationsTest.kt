@@ -34,6 +34,7 @@ import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.jank.interactionJankMonitor
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesShadeStateViewModelFactory
 import com.android.systemui.scene.session.shared.SessionStorage
 import com.android.systemui.scene.session.ui.composable.SaveableSession
@@ -71,6 +72,7 @@ class NotificationsTest : SysuiTestCase() {
                     PlaceableContainer(place = isPlaced) {
                         ScrollingNotificationPanel(
                             tag = "Test",
+                            shadeSession = shadeSession(),
                             stackScrollView = mock(NotificationScrollView::class.java),
                             viewModel = viewModel,
                             notificationRulesShadeStateViewModel =
@@ -109,7 +111,10 @@ class NotificationsTest : SysuiTestCase() {
      * This allows simulating the state where a node is attached/composed but not visible/placed.
      */
     @Composable
-    private fun PlaceableContainer(shouldPlace: Boolean, content: @Composable () -> Unit) {
+    private fun PlaceableContainer(
+        shouldPlace: Boolean,
+        content: @Composable () -> Unit
+    ) {
         Layout(content) { measurables, constraints ->
             val placeables = measurables.map { it.measure(constraints) }
             layout(constraints.maxWidth, constraints.maxHeight) {

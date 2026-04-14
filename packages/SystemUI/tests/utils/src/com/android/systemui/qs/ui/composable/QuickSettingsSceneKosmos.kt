@@ -21,12 +21,14 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.qs.ui.viewmodel.quickSettingsSceneContentViewModelFactory
 import com.android.systemui.qs.ui.viewmodel.quickSettingsUserActionsViewModelFactory
+import com.android.systemui.shade.ui.composable.fakeShadeSession
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 
 val Kosmos.quickSettingsScene by
     Kosmos.Fixture {
         QuickSettingsScene(
+            shadeSession = fakeShadeSession,
             notificationStackScrollView = { notificationScrollView },
             notificationsPlaceholderViewModelFactory = notificationsPlaceholderViewModelFactory,
             actionsViewModelFactory = quickSettingsUserActionsViewModelFactory,
