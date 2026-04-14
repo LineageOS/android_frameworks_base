@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
@@ -71,6 +72,7 @@ import com.android.compose.animation.scene.debug.withoutReadObservation
 import com.android.compose.animation.scene.mechanics.UserActionGestureScope
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
+import com.android.systemui.Flags
 import kotlinx.coroutines.CoroutineScope
 
 /** The type for the content of movable elements. */
@@ -229,9 +231,25 @@ internal class SceneTransitionLayoutImpl(
     private var scenesToAlwaysCompose: MutableList<Scene>? = null
     private var overlaysToAlwaysCompose: MutableList<Overlay>? = null
 
-    private val currentTransitionStates: () -> List<List<TransitionState>> = {
-        getAllNestedTransitionStates(layoutImpl = this)
-    }
+    private val currentTransitionStatesHolder =
+        if (Flags.stlNoTransitionReadDuringElementComposition()) {
+            // This state is properly initialized during the composition of [Content] below. We
+            // don't initialize here otherwise any instantiation of [SceneTransitionLayoutImpl] will
+            // subscribe to the current transitionStates.
+            mutableStateOf<List<List<TransitionState>>?>(null)
+        } else {
+            null
+        }
+
+    private val currentTransitionStates: () -> List<List<TransitionState>> =
+        if (currentTransitionStatesHolder != null) {
+            {
+                currentTransitionStatesHolder.value
+                    ?: error("currentTransitionStatesHolder was read before it was initialized")
+            }
+        } else {
+            { getAllNestedTransitionStates(layoutImpl = this) }
+        }
 
     init {
         updateContents(builder, layoutDirection, defaultEffectFactory)
@@ -501,12 +519,20 @@ internal class SceneTransitionLayoutImpl(
 
     @Composable
     internal fun Content(modifier: Modifier) {
+        // Update currentTransitionStatesHolder with the current transitions. This State is read by
+        // Modifier.element() during layout and drawing, and we update it here during composition to
+        // ensure that composition sees new values of transitionStates before layout and drawing.
+        if (currentTransitionStatesHolder != null) {
+            currentTransitionStatesHolder.value = getAllNestedTransitionStates(layoutImpl = this)
+        }
+
         val stateLogger =
             if (StlDebugConfig.logElements()) {
                 remember { StateLogger() }
             } else {
                 null
             }
+
         Box(
             modifier
                 .nestedScroll(nestedScrollConnection, nestedScrollDispatcher)
