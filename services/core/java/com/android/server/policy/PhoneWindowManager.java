@@ -111,6 +111,7 @@ import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.L
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.LID_OPEN;
 import static com.android.server.power.feature.flags.Flags.interactiveDozeExperience;
 import static com.android.systemui.shared.Flags.brightnessDialogOnSystemUser;
+import static com.android.systemui.shared.Flags.brightnessSystemUiDialog;
 import static com.android.window.flags.Flags.commitKeyguardOcclusionBeforeWakingUp;
 
 import android.accessibilityservice.AccessibilityService;
@@ -3743,6 +3744,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      * Ensures we launch on user 0 so the dialog can receive updates from system ui
      */
     private void launchBrightnessDialogOnUser0() {
+        if (brightnessSystemUiDialog()) {
+            Intent intent = new Intent(Intent.ACTION_SHOW_BRIGHTNESS_DIALOG);
+            intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
+            intent.putExtra(EXTRA_FROM_BRIGHTNESS_KEY, true);
+            mContext.sendBroadcastAsUser(intent, UserHandle.SYSTEM);
+            return;
+        }
         ActivityOptions options =
                 ActivityOptions.makeCustomAnimation(
                         mContext,
