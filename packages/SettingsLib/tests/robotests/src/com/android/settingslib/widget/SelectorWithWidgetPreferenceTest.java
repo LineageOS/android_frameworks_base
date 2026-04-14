@@ -41,6 +41,7 @@ import org.mockito.Mockito;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 
 @RunWith(RobolectricTestRunner.class)
@@ -265,5 +266,52 @@ public class SelectorWithWidgetPreferenceTest {
         assertThat(mIsClickListenerCalled).isFalse();
         mExtraWidget.callOnClick();
         assertThat(mIsClickListenerCalled).isTrue();
+    }
+
+    @Test
+    public void onBindViewHolder_withLocale_shouldSetTextLocaleToTitleAndSummary() {
+        // Set title, summary, and a specific locale
+        mPreference.setTitle("some title");
+        mPreference.setSummary("some summary");
+        mPreference.setTextLocale(Locale.CANADA_FRENCH);
+
+        View view = LayoutInflater.from(mContext)
+                .inflate(mPreference.getLayoutResource(), null /* root */);
+        PreferenceViewHolder preferenceViewHolder =
+                PreferenceViewHolder.createInstanceForTests(view);
+
+        // Bind the view holder
+        mPreference.onBindViewHolder(preferenceViewHolder);
+
+        TextView title = (TextView) preferenceViewHolder.findViewById(android.R.id.title);
+        TextView summary = (TextView) preferenceViewHolder.findViewById(android.R.id.summary);
+
+        // Verify that the locale is applied to both title and summary TextViews
+        assertThat(title.getTextLocale()).isEqualTo(Locale.CANADA_FRENCH);
+        assertThat(summary.getTextLocale()).isEqualTo(Locale.CANADA_FRENCH);
+    }
+
+    @Test
+    public void onBindViewHolder_emptyTitleAndSummary_shouldNotSetTextLocale() {
+        // Set empty title and summary, and a specific locale
+        mPreference.setTitle("");
+        mPreference.setSummary("");
+        mPreference.setTextLocale(Locale.CANADA_FRENCH);
+
+        View view = LayoutInflater.from(mContext)
+                .inflate(mPreference.getLayoutResource(), null /* root */);
+        PreferenceViewHolder preferenceViewHolder =
+                PreferenceViewHolder.createInstanceForTests(view);
+
+        TextView title = (TextView) preferenceViewHolder.findViewById(android.R.id.title);
+        TextView summary = (TextView) preferenceViewHolder.findViewById(android.R.id.summary);
+        Locale defaultLocale = title.getTextLocale();
+
+        // Bind the view holder
+        mPreference.onBindViewHolder(preferenceViewHolder);
+
+        // Verify that the locale is NOT applied because title and summary are empty
+        assertThat(title.getTextLocale()).isEqualTo(defaultLocale);
+        assertThat(summary.getTextLocale()).isEqualTo(defaultLocale);
     }
 }
