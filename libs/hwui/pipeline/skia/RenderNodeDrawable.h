@@ -24,6 +24,8 @@
 #include <SkMatrix.h>
 #include <utils/RefBase.h>
 
+class TransformCanvas;
+
 namespace android {
 namespace uirenderer {
 
@@ -34,6 +36,8 @@ namespace skiapipeline {
 
 class BackdropFilterDrawable;
 class SkiaDisplayList;
+class AlphaFilterCanvas;
+class BackdropPassCanvas;
 
 /**
  * This drawable wraps a RenderNode and enables it to be recorded into a list
@@ -127,6 +131,18 @@ private:
     void drawBackwardsProjectedNodes(SkCanvas* canvas, const SkiaDisplayList& displayList,
                                      int nestLevel = 0) const;
 
+    static bool isInBackdropPass();
+
+    static bool isInHolePunchPass();
+
+    static float getAccumulatedAlpha();
+
+    static void setAccumulatedAlpha(float alpha);
+
+    static void setInBackdropPass(bool inBackdropPass);
+
+    static void setInHolePunchPass(bool inHolePunchPass);
+
     /**
      * Applies the rendering properties of a view onto a SkCanvas.
      */
@@ -173,6 +189,9 @@ private:
      * Allow BackdropFilterDrawable to apply same render properties onto SkCanvas.
      */
     friend class BackdropFilterDrawable;
+    friend class AlphaFilterCanvas;
+    friend class BackdropPassCanvas;
+    friend class ::TransformCanvas;
 };
 
 }  // namespace skiapipeline

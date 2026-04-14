@@ -16,8 +16,7 @@
 
 #include "BackdropFilterDrawable.h"
 
-#include <SkImage.h>
-#include <SkSurface.h>
+#include <SkRRect.h>
 
 #include "RenderNode.h"
 #include "RenderNodeDrawable.h"
@@ -33,56 +32,46 @@ namespace skiapipeline {
 void BackdropFilterDrawable::forceDraw(SkCanvas* canvas) const {
     const RenderProperties& properties = mTargetRenderNode->properties();
     auto* backdropFilter = properties.layerProperties().getBackdropImageFilter();
-    auto* surface = canvas->getSurface();
-    if (!backdropFilter || !surface) {
+    if (!backdropFilter) {
         return;
     }
+
+    SkAutoCanvasRestore acr(canvas, true);
 
     SkRect srcBounds = SkRect::MakeWH(properties.getWidth(), properties.getHeight());
 
     float alphaMultiplier = 1.0f;
     RenderNodeDrawable::setViewProperties(mTargetRenderNode, canvas, &alphaMultiplier, true, false);
-    SkPaint paint;
-    paint.setAlpha(properties.layerProperties().alpha() * alphaMultiplier);
 
-    SkRect surfaceSubset;
-    canvas->getTotalMatrix().mapRect(&surfaceSubset, srcBounds);
-    if (!surfaceSubset.intersect(SkRect::MakeWH(surface->width(), surface->height()))) {
-        return;
-    }
-
-    auto backdropImage = surface->makeImageSnapshot(surfaceSubset.roundOut());
-
-    // Draw shadow and apply clips after snapshotting
+    // Draw shadow and apply clips
     if (mInReorderingSection && properties.getZ() > MathUtils::NON_ZERO_EPSILON) {
         EndReorderBarrierDrawable::ShadowInfo shadowInfo;
         if (EndReorderBarrierDrawable::computeShadowInfo(mTargetRenderNode, shadowInfo)) {
+            // TODO: Use difference clip to keep the shadow outside the blur bounds.
             EndReorderBarrierDrawable::drawShadow(canvas, mTargetRenderNode, shadowInfo);
         }
     }
+
     RenderNodeDrawable::applyViewClips(properties, canvas, properties.getClippingFlags());
 
-    SkIRect imageBounds = SkIRect::MakeWH(backdropImage->width(), backdropImage->height());
-    SkIPoint offset;
-    SkIRect imageSubset;
+    // Force clip the canvas to the view's bounds. This ensures that even if the view
+    // has clipToOutline=false, the backdrop render effect does not spill out.
+    Rect clipBounds;
+    const auto clipFlags = properties.getClippingFlags();
+    properties.getClippingRectForFlags(clipFlags | CLIP_TO_BOUNDS, &clipBounds);
+    canvas->clipRect(clipBounds.toSkRect());
 
-#ifdef __ANDROID__
-    if (canvas->recordingContext()) {
-        backdropImage =
-                SkImages::MakeWithFilter(canvas->recordingContext(), backdropImage, backdropFilter,
-                                         imageBounds, imageBounds, &imageSubset, &offset);
-    } else
-#endif
-    {
-        backdropImage = SkImages::MakeWithFilter(backdropImage, backdropFilter, imageBounds,
-                                                 imageBounds, &imageSubset, &offset);
+    // Skip BackdropFilterDrawable if signaled by TransformCanvas (e.g., during a hole punch pass).
+    if (RenderNodeDrawable::isInHolePunchPass()) {
+        return;
     }
+    float accumulatedAlpha = RenderNodeDrawable::getAccumulatedAlpha();
 
-    canvas->save();
-    canvas->resetMatrix();
-    canvas->drawImageRect(backdropImage, SkRect::Make(imageSubset), surfaceSubset,
-                          SkSamplingOptions(SkFilterMode::kLinear), &paint,
-                          SkCanvas::kFast_SrcRectConstraint);
+    SkPaint paint;
+    paint.setAlpha(properties.layerProperties().alpha() * alphaMultiplier * accumulatedAlpha);
+
+    SkCanvas::SaveLayerRec rec(&srcBounds, &paint, backdropFilter, 0);
+    canvas->saveLayer(rec);
     canvas->restore();
 }
 

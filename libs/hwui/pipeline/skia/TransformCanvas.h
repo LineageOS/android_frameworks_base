@@ -28,8 +28,8 @@ struct SkRect;
 
 class TransformCanvas : public SkPaintFilterCanvas {
 public:
-    TransformCanvas(SkCanvas* target, SkBlendMode blendmode) :
-        SkPaintFilterCanvas(target), mWrappedCanvas(target), mHolePunchBlendMode(blendmode) {}
+    TransformCanvas(SkCanvas* target, SkBlendMode blendmode);
+    ~TransformCanvas() override;
 
 protected:
     bool onFilter(SkPaint& paint) const override;
@@ -42,4 +42,5 @@ private:
     // We don't own the canvas so just maintain a raw pointer to it
     SkCanvas* mWrappedCanvas;
     const SkBlendMode mHolePunchBlendMode;
+    bool mPreviousInHolePunchPass;
 };
