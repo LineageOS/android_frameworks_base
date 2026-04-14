@@ -10946,6 +10946,8 @@ public final class ViewRootImpl implements ViewParent,
                 dispatchDetachedFromWindow();
             }
 
+            mImeFocusController.onWindowDismissed();
+
             destroyHardwareRenderer();
 
             if (mAdded && !mFirst) {

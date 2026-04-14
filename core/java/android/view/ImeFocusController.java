@@ -25,6 +25,7 @@ import android.util.Log;
 import android.util.proto.ProtoOutputStream;
 import android.view.inputmethod.InputMethodManager;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.inputmethod.InputMethodDebug;
 
 /**
@@ -51,6 +52,11 @@ public final class ImeFocusController {
                     InputMethodManager.class).getDelegate();
         }
         return mDelegate;
+    }
+
+    @VisibleForTesting
+    public void setImmDelegate(InputMethodManagerDelegate immDelegate) {
+        mDelegate = immDelegate;
     }
 
     /** Called when the view root is moved to a different display. */
