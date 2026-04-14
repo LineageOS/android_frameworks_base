@@ -18,7 +18,9 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 
 import android.animation.ValueAnimator
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.content.Context
 import android.graphics.Rect
+import android.os.Handler
 import android.os.IBinder
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
@@ -29,20 +31,27 @@ import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import androidx.core.animation.addListener
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
 
 /** Class to manage home screen peeking transitions and animations in desktop mode. */
 class DesktopHomeScreenPeekTransitionHandler(
+    private val context: Context,
     private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
     private val mainExecutor: ShellExecutor,
     private val transitions: Transitions,
     private val transactionSupplier: Supplier<SurfaceControl.Transaction>,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
+    private val interactionJankMonitor: InteractionJankMonitor,
+    @ShellMainThread private val handler: Handler,
 ) : Transitions.TransitionHandler {
 
     /**
@@ -94,7 +103,7 @@ class DesktopHomeScreenPeekTransitionHandler(
             return false
         }
         val homeChange = getHomeChange(info)
-        val isAnimatingToPeek = isChangePeekingHomeScreen(homeChange)
+        val isAnimatingToPeek = activeTransitions[transition] ?: false
         val wallpaperChange = getDesktopWallpaperActivityChange(info)
         val handledLocally = (desktopChanges + listOfNotNull(homeChange, wallpaperChange))
         info.changes.removeAll(handledLocally)
@@ -200,11 +209,29 @@ class DesktopHomeScreenPeekTransitionHandler(
                 }
                 transaction.apply()
             }
+            val cuj =
+                if (isAnimatingToPeek) {
+                    CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK
+                } else {
+                    CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
+                }
             addListener(
+                onStart = {
+                    val jankConfig =
+                        InteractionJankMonitor.Configuration.Builder.withSurface(
+                            cuj,
+                            context,
+                            desktopChanges.first().leash,
+                            handler,
+                        )
+                    interactionJankMonitor.begin(jankConfig)
+                },
                 onEnd = {
                     finishCallback.onTransitionFinished(/* wct= */ null)
+                    interactionJankMonitor.end(cuj)
                     ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation finished", TAG)
-                }
+                },
+                onCancel = { interactionJankMonitor.cancel(cuj) },
             )
         }
     }

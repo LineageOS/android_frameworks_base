@@ -18,7 +18,9 @@ package com.android.wm.shell.dagger.desktop;
 
 import android.annotation.NonNull;
 import android.content.Context;
+import android.os.Handler;
 
+import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
@@ -115,15 +117,18 @@ public class DesktopModule {
     @WMSingleton
     @Provides
     static DesktopHomeScreenPeekTransitionHandler providePeekTransitionHandler(
+            Context context,
             DesktopHomeScreenPeekState desktopHomeScreenPeekState,
             @ShellMainThread ShellExecutor mainExecutor,
             Transitions transitions,
             TransactionSupplier transactionSupplier,
-            DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider
+            DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
+            InteractionJankMonitor interactionJankMonitor,
+            @ShellMainThread Handler mainHandler
     ) {
-        return new DesktopHomeScreenPeekTransitionHandler(desktopHomeScreenPeekState,
+        return new DesktopHomeScreenPeekTransitionHandler(context, desktopHomeScreenPeekState,
                 mainExecutor, transitions, transactionSupplier,
-                desktopWallpaperActivityTokenProvider
+                desktopWallpaperActivityTokenProvider, interactionJankMonitor, mainHandler
         );
     }
 
