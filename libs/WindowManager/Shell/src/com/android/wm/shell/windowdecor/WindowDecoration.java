@@ -584,6 +584,9 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 && outResult.mBoxShadowSettings.boxShadows.length > 0) {
             startT.setBoxShadowSettings(mTaskSurface, outResult.mBoxShadowSettings);
             finishT.setBoxShadowSettings(mTaskSurface, outResult.mBoxShadowSettings);
+        } else {
+            startT.setBoxShadowSettings(mTaskSurface, new BoxShadowSettings());
+            finishT.setBoxShadowSettings(mTaskSurface, new BoxShadowSettings());
         }
 
         if (outResult.mShadowRadius != INVALID_SHADOW_RADIUS) {

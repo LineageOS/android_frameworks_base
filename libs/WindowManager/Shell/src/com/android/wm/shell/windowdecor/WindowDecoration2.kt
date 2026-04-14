@@ -455,6 +455,9 @@ abstract class WindowDecoration2<T>(
         if (boxShadowSettings != null && boxShadowSettings.boxShadows.isNotEmpty()) {
             startT.setBoxShadowSettings(taskSurface, boxShadowSettings)
             finishT.setBoxShadowSettings(taskSurface, boxShadowSettings)
+        } else {
+            startT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+            finishT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
         }
 
         if (shadowRadius != INVALID_SHADOW_RADIUS) {
