@@ -433,3 +433,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_notes_bubble_new_task"
+    namespace: "note"
+    description: "Gating the check for whether a note bubble should launch a new task in a separate window instead of a new bubble."
+    bug: "502134549"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

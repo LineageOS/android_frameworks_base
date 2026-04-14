@@ -158,11 +158,17 @@ public class BubbleTaskViewListener implements TaskView.Listener {
                                 PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT,
                                 /* options= */ null);
                     }
-                    if (rootToken != null) {
-                        options.setLaunchRootTask(rootToken);
-                    } else {
-                        options.setLaunchNextToBubble(true /* launchNextToBubble */);
+
+                    final boolean shouldSkipLaunchInNewBubble = Flags.fixNotesBubbleNewTask()
+                            && mBubble.isNote();
+                    if (!shouldSkipLaunchInNewBubble) {
+                        if (rootToken != null) {
+                            options.setLaunchRootTask(rootToken);
+                        } else {
+                            options.setLaunchNextToBubble(true /* launchNextToBubble */);
+                        }
                     }
+
                     mTaskView.startActivity(pi, fillInIntent, options, launchBounds);
                 } else if (isShortcutBubble) {
                     if (mBubble.isChat()) {

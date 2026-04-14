@@ -27,6 +27,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Icon
 import android.os.Binder
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.service.notification.NotificationListenerService.Ranking
@@ -348,6 +349,39 @@ class BubbleTaskViewListenerTest() {
         if (!BubbleFlagHelper.enableRootTaskForBubble()) {
             assertThat(optionsCaptor.lastValue.taskAlwaysOnTop).isTrue()
         }
+    }
+
+    @EnableFlags(Flags.FLAG_FIX_NOTES_BUBBLE_NEW_TASK)
+    @Test
+    fun onInitialized_noteBubble_withFixNotesBubbleNewTask() {
+        val b = createNoteBubble()
+        bubbleTaskViewListener.setBubble(b)
+
+        getInstrumentation().runOnMainSync { bubbleTaskViewListener.onInitialized() }
+        getInstrumentation().waitForIdleSync()
+
+        val intentCaptor = argumentCaptor<Intent>()
+        val optionsCaptor = argumentCaptor<ActivityOptions>()
+        verify(taskViewController)
+            .startActivity(any(), any(), intentCaptor.capture(), optionsCaptor.capture(), any())
+        assertThat(optionsCaptor.lastValue.launchRootTask).isNull()
+        assertThat(optionsCaptor.lastValue.launchNextToBubble).isFalse()
+    }
+
+    @DisableFlags(Flags.FLAG_FIX_NOTES_BUBBLE_NEW_TASK)
+    @Test
+    fun onInitialized_noteBubble_withFixNotesBubbleNewTaskDisabled() {
+        val b = createNoteBubble()
+        bubbleTaskViewListener.setBubble(b)
+
+        getInstrumentation().runOnMainSync { bubbleTaskViewListener.onInitialized() }
+        getInstrumentation().waitForIdleSync()
+
+        val intentCaptor = argumentCaptor<Intent>()
+        val optionsCaptor = argumentCaptor<ActivityOptions>()
+        verify(taskViewController)
+            .startActivity(any(), any(), intentCaptor.capture(), optionsCaptor.capture(), any())
+        assertThat(optionsCaptor.lastValue.launchRootTask).isEqualTo(rootTaskToken)
     }
 
     @Test
