@@ -265,12 +265,17 @@ public class NotificationContentView extends FrameLayout implements Notification
     public void reinflate() {
         mMinContractedHeight = getResources().getDimensionPixelSize(
                 R.dimen.min_notification_layout_height);
-        //TODO (b/217799515): single-line view height is the greater of two heights: text view
-        // height and icon height (when there's an icon). icon height is fixed to be
-        // conversation_single_line_face_pile_size (24dp), the text view's height is 16sp,
-        // its pixel height changes with the system's font scaling factor.
-        mMinSingleLineHeight = getResources().getDimensionPixelSize(
-                R.dimen.conversation_single_line_face_pile_size);
+
+        // Single-line view height is the greater of two heights: text view
+        // height and icon height (when there's an icon).
+        int iconHeight =
+                getResources()
+                        .getDimensionPixelSize(R.dimen.conversation_single_line_face_pile_size);
+        int textHeight =
+                getResources()
+                        .getDimensionPixelSize(com.android.internal.R.dimen.notification_text_size);
+        mMinSingleLineHeight = Math.max(iconHeight, textHeight);
+
         setAccessibilityDelegate(mAccessibilityDelegate);
     }
 
