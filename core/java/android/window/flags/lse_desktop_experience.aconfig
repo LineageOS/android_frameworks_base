@@ -914,6 +914,13 @@ flag {
 }
 
 flag {
+    name: "enable_shrink_window_to_display_size_on_drag"
+    namespace: "lse_desktop_experience"
+    description: "Enables shrinking the window to fit the new display when dragged across displays."
+    bug: "496061501"
+}
+
+flag {
     name: "enable_skip_app_header_view_update_during_recents_transitions"
     namespace: "lse_desktop_experience"
     description: "Skip updating the app header view during recents transitions."
