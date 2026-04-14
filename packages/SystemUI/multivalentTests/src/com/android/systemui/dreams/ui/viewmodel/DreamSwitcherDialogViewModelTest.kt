@@ -39,6 +39,7 @@ import com.android.systemui.plugins.activityStarter
 import com.android.systemui.settings.userTracker
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import org.junit.Before
 import org.junit.Test
@@ -138,6 +139,40 @@ class DreamSwitcherDialogViewModelTest : SysuiTestCase() {
             assertThat(dreamDialogController.fake.dialogShowing).isFalse()
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun timeout_afterDelayDialogDismisses() =
+        kosmos.runTest {
+            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+
+            testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS)
+            testScope.testScheduler.runCurrent()
+
+            assertThat(dreamDialogController.fake.dialogShowing).isFalse()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun timeout_interactionResetsTimeout() =
+        kosmos.runTest {
+            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+
+            testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS - DELTA_MS)
+            testScope.testScheduler.runCurrent()
+            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+
+            underTest.onUserInteraction()
+            testScope.testScheduler.runCurrent()
+            testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS - DELTA_MS)
+            testScope.testScheduler.runCurrent()
+            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+
+            testScope.testScheduler.advanceTimeBy(DELTA_MS)
+            testScope.testScheduler.runCurrent()
+
+            assertThat(dreamDialogController.fake.dialogShowing).isFalse()
+        }
+
     private fun Kosmos.setDreamPlaylist(
         vararg dreams: DreamItemModel,
         activeIndex: Int = 0,
@@ -148,6 +183,8 @@ class DreamSwitcherDialogViewModelTest : SysuiTestCase() {
     }
 
     private companion object {
+        const val DISMISS_DELAY_MS = 5000L
+        const val DELTA_MS = 1000L
         val TEST_DREAM_1_SETTINGS_ACTIVITY = ComponentName("pkg", "settings")
         val TEST_DREAM_1 =
             DreamItemModel(

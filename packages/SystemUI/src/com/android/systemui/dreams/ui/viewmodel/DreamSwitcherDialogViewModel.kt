@@ -21,6 +21,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.getValue
+import com.android.app.tracing.coroutines.coroutineScopeTraced
 import com.android.app.tracing.coroutines.withContextTraced
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -35,7 +36,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 
 /** View model for the dream switcher dialog. */
 class DreamSwitcherDialogViewModel
@@ -51,6 +59,25 @@ constructor(
 
     private companion object {
         const val TAG = "DreamSwitcherDialogViewModel"
+        const val DISMISS_DELAY_MS = 5000L
+    }
+
+    private val interactionChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** Called when user interaction is detected. */
+    fun onUserInteraction() {
+        interactionChannel.trySend(Unit)
+    }
+
+    override suspend fun onActivated() {
+        coroutineScopeTraced("$TAG#onActivated") {
+            launch {
+                merge(flowOf(Unit), interactionChannel.receiveAsFlow()).collectLatest {
+                    delay(DISMISS_DELAY_MS)
+                    dialogController.dismissDialog()
+                }
+            }
+        }
     }
 
     /** The list of dream items to display in the switcher dialog. */
@@ -69,6 +96,7 @@ constructor(
      * @param dream The dream that was selected.
      */
     fun onDreamSelected(dream: DreamItemUiModel) {
+        onUserInteraction()
         if (dream.active) {
             Log.d(TAG, "Dream is already active: $dream")
             return
