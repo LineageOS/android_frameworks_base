@@ -86,6 +86,12 @@ final class ContentRecorder implements WindowContainerListener {
     private SurfaceControl mRecordedSurface = null;
 
     /**
+     * The surface for recording the pointer during task recording.
+     */
+    @Nullable
+    private SurfaceControl mRecordedPointer = null;
+
+    /**
      * The last bounds of the region to record.
      */
     @Nullable
@@ -165,6 +171,21 @@ final class ContentRecorder implements WindowContainerListener {
             // Display no longer has content, or now has a surface to write to, so try to start
             // recording.
             startRecordingIfNeeded();
+        }
+
+        // If there is a task recording, show the mirrored pointer during task focus, and hide it
+        // otherwise.
+        if (isCurrentlyRecording()
+                && mContentRecordingSession.getContentToRecord() == RECORD_CONTENT_TASK
+                && mRecordedPointer != null) {
+            SurfaceControl.Transaction transaction =
+                    mDisplayContent.mWmService.mTransactionFactory.get();
+            if (!mRecordedWindowContainer.asTask().isFocused()) {
+                transaction.hide(mRecordedPointer);
+            } else {
+                transaction.show(mRecordedPointer);
+            }
+            transaction.apply();
         }
     }
 
@@ -260,8 +281,14 @@ final class ContentRecorder implements WindowContainerListener {
         }
         ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
                 "Content Recording: Display %d changed surface so stop recording", displayId);
-        mDisplayContent.mWmService.mTransactionFactory.get().remove(mRecordedSurface).apply();
+        SurfaceControl.Transaction transaction =
+                mDisplayContent.mWmService.mTransactionFactory.get().remove(mRecordedSurface);
         mRecordedSurface = null;
+        if (mRecordedPointer != null) {
+            transaction.remove(mRecordedPointer);
+            mRecordedPointer = null;
+        }
+        transaction.apply();
         // Do not un-set the token, in case new surface is ready and recording should begin again.
     }
 
@@ -279,17 +306,23 @@ final class ContentRecorder implements WindowContainerListener {
         // If the display is not on and it is a virtual display, then it no longer has an
         // associated surface to write output to.
         // If the display now has content, stop mirroring to it.
-        mDisplayContent.mWmService.mTransactionFactory.get()
-                // Remove the reference to mMirroredSurface, to clean up associated memory.
+        SurfaceControl.Transaction transaction =
+                mDisplayContent.mWmService.mTransactionFactory.get()
+                // Remove the reference to mRecordedSurface, to clean up associated memory.
                 .remove(mRecordedSurface)
                 // Reparent the SurfaceControl of this DisplayContent back to mSurfaceControl,
                 // to allow content to be added to it. This allows this DisplayContent to stop
                 // mirroring and show content normally.
                 .reparent(mDisplayContent.getWindowingLayer(), mDisplayContent.getSurfaceControl())
-                .reparent(mDisplayContent.getOverlayLayer(), mDisplayContent.getSurfaceControl())
-                .apply();
+                .reparent(mDisplayContent.getOverlayLayer(), mDisplayContent.getSurfaceControl());
         // Pause mirroring by destroying the reference to the mirrored layer.
         mRecordedSurface = null;
+        if (mRecordedPointer != null) {
+            // Remove the reference to mRecordedPointer, to clean up associated memory.
+            transaction.remove(mRecordedPointer);
+            mRecordedPointer = null;
+        }
+        transaction.apply();
         // Do not un-set the token, in case content is removed and recording should begin again.
     }
 
@@ -301,8 +334,14 @@ final class ContentRecorder implements WindowContainerListener {
         if (mRecordedSurface != null) {
             // Do not wait for the mirrored surface to be garbage collected, but clean up
             // immediately.
-            mDisplayContent.mWmService.mTransactionFactory.get().remove(mRecordedSurface).apply();
+            SurfaceControl.Transaction transaction =
+                    mDisplayContent.mWmService.mTransactionFactory.get().remove(mRecordedSurface);
             mRecordedSurface = null;
+            if (mRecordedPointer != null) {
+                transaction.remove(mRecordedPointer);
+                mRecordedPointer = null;
+            }
+            transaction.apply();
             clearContentRecordingSession();
             // Do not need to force remove the VirtualDisplay; this is handled by the media
             // projection service when the display is removed.
@@ -436,6 +475,21 @@ final class ContentRecorder implements WindowContainerListener {
                         // VirtualDisplay will show up as part of the mirrored content.
                         .reparent(mDisplayContent.getWindowingLayer(), null)
                         .reparent(mDisplayContent.getOverlayLayer(), null);
+
+        if (com.android.window.flags.Flags.showPointerInAppRecording()
+                && contentToRecord == RECORD_CONTENT_TASK) {
+            mRecordedPointer = SurfaceControl.mirrorWithCrop(
+                    mRecordedWindowContainer.mDisplayContent.getPointerOverlayLayer(),
+                    sourceSurface);
+            if (mRecordedPointer != null && mRecordedPointer.isValid()) {
+                transaction.reparent(mRecordedPointer, mDisplayContent.getSurfaceControl())
+                        .setLayer(mRecordedPointer, Integer.MAX_VALUE)
+                        .setLayer(mRecordedSurface, Integer.MAX_VALUE - 1);
+            } else {
+                mRecordedPointer = null;
+            }
+        }
+
         // Retrieve the size of the DisplayArea to mirror.
         updateMirroredSurface(transaction, mRecordedWindowContainer.getBounds(), surfaceSize);
         transaction.apply();
@@ -654,6 +708,12 @@ final class ContentRecorder implements WindowContainerListener {
                 // Position needs to be updated when the mirrored DisplayArea has changed, since
                 // the content will no longer be centered in the output surface.
                 .setPosition(mRecordedSurface, shiftedX /* x */, shiftedY /* y */);
+
+        if (mRecordedPointer != null) {
+            // Apply the transform to the mirrored pointer.
+            transaction.setMatrix(mRecordedPointer, scale.x, 0 /* dtdx */, 0 /* dtdy */, scale.y)
+                    .setPosition(mRecordedPointer, shiftedX /* x */, shiftedY /* y */);
+        }
         mLastRecordedBounds = new Rect(recordedContentBounds);
         mLastConsumingSurfaceSize.x = surfaceSize.x;
         mLastConsumingSurfaceSize.y = surfaceSize.y;
