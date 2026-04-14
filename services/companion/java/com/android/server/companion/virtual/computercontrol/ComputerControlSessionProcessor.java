@@ -40,6 +40,7 @@ import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
+import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.Intent;
@@ -111,12 +112,26 @@ public final class ComputerControlSessionProcessor {
     @GuardedBy("mSessions")
     private final ArraySet<ComputerControlSessionImpl> mSessions = new ArraySet<>();
 
+    @GuardedBy("mSessionStateListeners")
+    private final List<SessionLifecycleListener> mSessionLifecycleListeners = new ArrayList<>();
+
     private final Object mHandlerThreadLock = new Object();
     @GuardedBy("mHandlerThreadLock")
     @Nullable
     private ServiceThread mHandlerThread;
     @SuppressWarnings("NullAway") // Session lifecycle makes this @NonNull, though hard to enforce
     private Handler mHandler;
+
+    /** Listener for state updates across all running ComputerControlSessions. */
+    public interface SessionLifecycleListener {
+        /**
+         * Called when the state of a session changes.
+         *
+         * @param deviceId the ID of the virtual device associated with the session.
+         * @param state the new lifecycle state.
+         */
+        void onSessionStateChanged(int deviceId, @NonNull LifecycleState state);
+    }
 
     public ComputerControlSessionProcessor(
             Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
@@ -151,6 +166,23 @@ public final class ComputerControlSessionProcessor {
     /** Perform initialization tasks (if any). */
     public void initialize() {
         mAllowlistController.initialize();
+    }
+
+    /** Listen to state changes for all ComputerControlSessions. */
+    public void addSessionStateListener(@NonNull SessionLifecycleListener listener) {
+        synchronized (mSessionLifecycleListeners) {
+            mSessionLifecycleListeners.add(listener);
+        }
+    }
+
+    private void notifySessionStateChanged(int deviceId, @NonNull LifecycleState state) {
+        final List<SessionLifecycleListener> listeners;
+        synchronized (mSessionLifecycleListeners) {
+            listeners = new ArrayList<>(mSessionLifecycleListeners);
+        }
+        for (int i = 0; i < listeners.size(); i++) {
+            listeners.get(i).onSessionStateChanged(deviceId, state);
+        }
     }
 
     @VisibleForTesting
@@ -445,6 +477,10 @@ public final class ComputerControlSessionProcessor {
                             mSessions.remove(closedSession);
                         }
                     }, mReferenceDisplayAddress);
+
+            session.addLifecycleStateConsumer(
+                    (state) -> notifySessionStateChanged(session.getDeviceId(), state));
+
             synchronized (mSessions) {
                 mSessions.add(session);
             }
@@ -489,6 +525,20 @@ public final class ComputerControlSessionProcessor {
             }
         }
         return null;
+    }
+
+    /** Returns the intent for launching the preview screen for the session with the given ID. */
+    @Nullable
+    public PendingIntent getPreviewIntent(int deviceId) {
+        final var session = findSession(deviceId);
+        if (session == null) {
+            return null;
+        }
+        PendingIntent pi = session.getPreviewIntent();
+        if (pi == null) {
+            return null;
+        }
+        return mPendingIntentFactory.create(mContext, session.getOwnerUid(), pi.getIntent());
     }
 
     @GuardedBy("mSessions")
@@ -619,6 +669,7 @@ public final class ComputerControlSessionProcessor {
                 mSessions.valueAt(i).monitor();
             }
         }
+        synchronized (mSessionLifecycleListeners) { /* no-op */ }
         synchronized (mHandlerThreadLock) { /* no-op */ }
         mAllowlistController.monitor();
     }

@@ -70,6 +70,7 @@ import android.hardware.input.VirtualTouchscreen;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.Parcel;
@@ -112,6 +113,7 @@ import com.android.server.wm.WindowManagerInternal;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -144,6 +146,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private static final long DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS =
             TimeUnit.MILLISECONDS.convert(60, TimeUnit.MINUTES);
+
+    private static final Duration SCREEN_OFF_TIMEOUT = Duration.ofSeconds(30);
 
     // Timeout for waiting for all windows on the display to be drawn before taking a screenshot.
     private static final int WINDOW_DRAW_TIMEOUT_MS = 1000;
@@ -295,10 +299,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @GuardedBy("mNotificationLock")
     @Nullable
     private NotificationInfo mNotificationInfo = null;
-    private final Object mPreviewIntentLock = new Object();
-    @GuardedBy("mPreviewIntentLock")
     @Nullable
-    private PendingIntent mPreviewIntent = null;
+    private volatile PendingIntent mPreviewIntent = null;
 
     @GuardedBy("mInteractiveMirrors")
     // A list of active interactive mirrors. The presence of mirrors indicates foreground
@@ -336,6 +338,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ComputerControlPowerSynchronizer mPowerSync;
     private final ComputerControlPowerSynchronizer.Callback mPowerSyncCallback =
             new ComputerControlPowerSynchronizer.Callback() {
+                @Override
+                public void forceWindowDraw(Consumer<Boolean> callback) {
+                    requestScreenshotInternal(callback, /* waitForClientResult= */false);
+                }
+
                 @Override
                 public void turnDisplayOn() {
                     mVirtualDevice.wakeUp();
@@ -468,12 +475,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         final VirtualDeviceParams.Builder virtualDeviceParamsBuilder =
                 new VirtualDeviceParams.Builder()
-                    .setName(getName())
-                    .setLocalDeviceOnly(true)
-                    .setDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY, DEVICE_POLICY_CUSTOM)
-                    .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
-                            DEVICE_POLICY_CUSTOM)
-                    .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM);
+                        .setName(getName())
+                        .setLocalDeviceOnly(true)
+                        .setDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY, DEVICE_POLICY_CUSTOM)
+                        .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
+                                DEVICE_POLICY_CUSTOM)
+                        .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM)
+                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT);
         final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
 
         final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(
@@ -492,7 +500,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             // Create the display with a clean identity so it can be trusted. The virtual display's
             // token must not be leaked to the client.
             mVirtualDisplay = mVirtualDevice.createVirtualDisplay(
-                    virtualDisplayConfig, null, null);
+                    virtualDisplayConfig, mScheduler, new VirtualDisplay.Callback() {
+                        @Override
+                        public void onPaused() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(false);
+                        }
+
+                        @Override
+                        public void onResumed() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(true);
+                        }
+
+                        @Override
+                        public void onStopped() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(false);
+                        }
+                    });
             mVirtualDisplayId = mVirtualDisplay.getDisplay().getDisplayId();
             mDisplayUiContext = context.createDisplayContext(mVirtualDisplay.getDisplay());
             mWindowManagerInternal.setAnimationsDisabledForDisplay(mVirtualDisplayId, true);
@@ -507,7 +530,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     PowerManager.FULL_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE
                             | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                     TAG + ":powerSynchronizer", mVirtualDisplayId);
-            mPowerSync = new ComputerControlPowerSynchronizer(wakeLock, mPowerSyncCallback);
+            mPowerSync = new ComputerControlPowerSynchronizer(wakeLock, mPowerSyncCallback,
+                    mScheduler);
 
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
@@ -620,6 +644,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return mVirtualDeviceId;
     }
 
+    @Nullable
+    PendingIntent getPreviewIntent() {
+        return mPreviewIntent;
+    }
+
+    /** Adds a consumer that should be notified for state changes. */
+    public void addLifecycleStateConsumer(@NonNull Consumer<LifecycleState> stateConsumer) {
+        mLifecycle.addStateConsumer(stateConsumer);
+    }
+
     @NonNull
     String getName() {
         return mRequest.name();
@@ -628,6 +662,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @NonNull
     String getOwnerPackageName() {
         return mRequest.ownerPackageName();
+    }
+
+    int getOwnerUid() {
+        return mRequest.ownerUid();
     }
 
     boolean isAutomatingPackage(@NonNull String packageName) {
@@ -661,7 +699,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         synchronized (mAllowlistedPackages) { /* no-op */ }
         synchronized (mAllowedTaskIds) { /* no-op */ }
         synchronized (mNotificationLock) { /* no-op */ }
-        synchronized (mPreviewIntentLock) { /* no-op */ }
         synchronized (mWindowDrawLock) { /* no-op */ }
         synchronized (mInputInteractionLock) { /* no-op */ }
         synchronized (mInteractiveMirrors) {
@@ -1114,56 +1151,77 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void setPreviewIntent(@Nullable PendingIntent previewIntent) {
-        synchronized (mPreviewIntentLock) {
-            mPreviewIntent = previewIntent;
-        }
+        mPreviewIntent = previewIntent;
     }
 
     @Override
-    public boolean requestScreenshot() {
+    public void requestScreenshot(IInteractionResultReceiver receiver) {
+        Objects.requireNonNull(receiver);
         if (mLifecycle.getCurrentState() instanceof LifecycleState.Closed) {
             Slog.e(TAG, "Cannot request screenshot: Session is closed");
-            return false;
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return;
         }
 
-        // Limit screenshots to the task of allowlisted packages of the automated apps.
-        // In the Blocked state, this check ensures the agent only sees authorized content.
-        synchronized (mAllowedTaskIds) {
-            if (mIsTopActivityScreenshotAllowed == null) {
-                Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
-                return false;
+        mPowerSync.ensureDisplayOn(null, (success) -> {
+            if (!success) {
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                return;
             }
-            if (Boolean.FALSE.equals(mIsTopActivityScreenshotAllowed)) {
-                Slog.w(TAG, "Screenshot blocked: Top task not part of the initial automated set.");
-                return false;
-            }
-        }
 
+            synchronized (mAllowedTaskIds) {
+                if (mIsTopActivityScreenshotAllowed == null) {
+                    Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
+                    deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                    return;
+                }
+                if (!mIsTopActivityScreenshotAllowed) {
+                    Slog.w(TAG,
+                            "Screenshot blocked: Top task not part of the initial automated set.");
+                    deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+                    return;
+                }
+            }
+
+            requestScreenshotInternal((screenshotSuccess) -> {
+                deliverResult(receiver,
+                        screenshotSuccess
+                                ? IInteractionResultReceiver.Result.SUCCESS
+                                : IInteractionResultReceiver.Result.FAILED);
+            }, /* waitForClientResult= */true);
+        });
+    }
+
+    private void requestScreenshotInternal(@NonNull Consumer<Boolean> callback,
+            boolean waitForClientResult) {
         synchronized (mWindowDrawLock) {
             if (mIsWaitingForWindowDraw) {
                 Slog.w(TAG, "Cannot request screenshot: Window draw is already in progress");
-                return false;
+                callback.accept(false);
+                return;
             }
             if (mIsWaitingForScreenshotResult) {
                 Slog.w(TAG, "Cannot request screenshot: Awaiting result for previous request");
-                return false;
+                callback.accept(false);
+                return;
             }
             if (mScreenshotInteractionHandle != null) {
                 throw new IllegalStateException(
                         "Screenshot interaction handle already held when requesting screenshot");
             }
+
             final boolean success = mWindowManagerInternal.requestHardwareRendererOutputEnabled(
-                    mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS, this::onWindowsDrawnCallback,
-                    mScheduler);
+                    mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS,
+                    (drawSuccess) -> onWindowsDrawnCallback(drawSuccess, callback), mScheduler);
             if (!success) {
-                return false;
+                callback.accept(false);
+                return;
             }
             mIsWaitingForWindowDraw = true;
-            mIsWaitingForScreenshotResult = true;
+            mIsWaitingForScreenshotResult = waitForClientResult;
             mScreenshotInteractionHandle = mPowerSync.obtainInteractionHandle();
             Trace.asyncTraceForTrackBegin(mTraceTrack, "isWaitingForWindowDraw",
                     TRACE_COOKIE_WINDOW_DRAW);
-            return true;
         }
     }
 
@@ -1190,7 +1248,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return -1;
     }
 
-    private void onWindowsDrawnCallback(boolean success) {
+    private void onWindowsDrawnCallback(boolean success,
+            @NonNull Consumer<Boolean> callback) {
         if (!success) {
             Slog.w(TAG, "Timed out waiting for windows to be drawn!");
         }
@@ -1200,6 +1259,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 trackWindowDrawFinishLocked();
             }
         }
+        callback.accept(success);
     }
 
     @GuardedBy({"mInteractiveMirrors", "mWindowDrawLock"})
@@ -1758,41 +1818,55 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private ICancellationSignal performAsyncInteraction(
             IInteractionResultReceiver clientReceiver,
             Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder) {
-        AtomicReference<AsyncInteraction> currentInteractionRef = new AtomicReference<>();
-        AsyncInteractionResultSender sender = (result) -> {
-            AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
-            if (interaction == null) {
-                throw new IllegalStateException("Interaction result callback fired more than"
-                        + " once");
+        var displayOnCanceller = new CancellationSignal();
+        var currentInteractionRef = new AtomicReference<AsyncInteraction>();
+        mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
+            if (!displayOnSuccess) {
+                Slog.w(TAG, "Failed to ensure display is on for input interaction");
+                deliverResult(clientReceiver, IInteractionResultReceiver.Result.FAILED);
+                return;
             }
-            // Clean up the ongoing interaction, since it is now complete.
-            synchronized (mInputInteractionLock) {
-                if (mInputInteraction == interaction) {
-                    mInputInteraction = null;
+
+            AsyncInteractionResultSender sender = (result) -> {
+                AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
+                if (interaction == null) {
+                    throw new IllegalStateException("Interaction result callback fired more than"
+                            + " once");
                 }
+                // Clean up the ongoing interaction, since it is now complete.
+                synchronized (mInputInteractionLock) {
+                    if (mInputInteraction == interaction) {
+                        mInputInteraction = null;
+                    }
+                }
+
+                deliverResult(clientReceiver, result);
+            };
+
+            AsyncInteraction interaction = interactionBuilder.apply(sender);
+            currentInteractionRef.set(interaction);
+
+            synchronized (mInputInteractionLock) {
+                var ongoingInteraction = mInputInteraction;
+                mInputInteraction = interaction;
+                if (ongoingInteraction != null) {
+                    Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                    ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                }
+                interaction.run();
             }
+        });
 
-            deliverResult(clientReceiver, result);
-        };
-
-        AsyncInteraction interaction = interactionBuilder.apply(sender);
-        currentInteractionRef.set(interaction);
-
-        synchronized (mInputInteractionLock) {
-            var ongoingInteraction = mInputInteraction;
-            mInputInteraction = interaction;
-            if (ongoingInteraction != null) {
-                Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
-                ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
-            }
-            interaction.run();
-        }
         return new ICancellationSignal.Stub() {
             @Override
             @RequiresNoPermission
             public void cancel() {
-                Slog.d(TAG, "Canceling input interaction: remote cancel request");
-                interaction.cancel(/* isRemoteCancelRequest= */true);
+                displayOnCanceller.cancel();
+                var interaction = currentInteractionRef.get();
+                if (interaction != null) {
+                    Slog.d(TAG, "Canceling input interaction: remote cancel request");
+                    interaction.cancel(/* isRemoteCancelRequest= */true);
+                }
             }
         };
     }

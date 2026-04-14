@@ -21,6 +21,7 @@ import static android.companion.virtual.computercontrol.ComputerControlSessionPa
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionProcessor.MAXIMUM_CONCURRENT_SESSIONS;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,6 +44,7 @@ import android.app.IApplicationThread;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.companion.DeviceId;
@@ -150,6 +152,7 @@ public class ComputerControlSessionProcessorTest {
                     .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
                     .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
                     .setNotificationParams(NOTIFICATION_PARAMS)
+                    .setPreviewIntent(mock(PendingIntent.class))
                     .build();
     private static final ComputerControlSessionParams CROSS_DEVICE_PARAMS =
             new ComputerControlSessionParams.Builder()
@@ -159,6 +162,7 @@ public class ComputerControlSessionProcessorTest {
                     .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
                     .setCompanionDeviceId(COMPANION_DEVICE_ID)
                     .setNotificationParams(NOTIFICATION_PARAMS)
+                    .setPreviewIntent(mock(PendingIntent.class))
                     .build();
 
     @Rule
@@ -968,6 +972,33 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void isActiveComputerControlDisplay_invalidDisplay_returnsFalse() {
         assertFalse(mProcessor.isActiveComputerControlDisplay(999));
+    }
+
+    @Test
+    public void getPreviewIntent_returnsWrappedIntent() throws Exception {
+        Intent mockIntent = mock(Intent.class);
+        PendingIntent mockPendingIntent = mock(PendingIntent.class);
+        when(mockPendingIntent.getIntent()).thenReturn(mockIntent);
+
+        ComputerControlSessionParams params = new ComputerControlSessionParams.Builder()
+                .setName("getPreviewIntent_test")
+                .setTargetPackageNames(PARAMS.getTargetPackageNames())
+                .setAppInteractionAttribution(PARAMS.getAppInteractionAttribution())
+                .setPreviewIntent(mockPendingIntent)
+                .build();
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+
+        PendingIntent factoryResult = mock(PendingIntent.class);
+        when(mPendingIntentFactory.create(any(), anyInt(), eq(mockIntent)))
+                .thenReturn(factoryResult);
+
+        PendingIntent result = mProcessor.getPreviewIntent(DEVICE_ID);
+
+        assertSame(factoryResult, result);
     }
 
     private ComputerControlSessionParams generateUniqueParams(int index) {

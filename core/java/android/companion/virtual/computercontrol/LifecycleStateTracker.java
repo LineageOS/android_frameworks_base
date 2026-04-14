@@ -24,13 +24,13 @@ import android.annotation.Nullable;
 import android.companion.virtual.computercontrol.LifecycleState.Active;
 import android.companion.virtual.computercontrol.LifecycleState.Blocked;
 import android.companion.virtual.computercontrol.LifecycleState.Closed;
-import android.util.Pair;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -51,11 +51,12 @@ public final class LifecycleStateTracker implements ComputerControlSession.Lifec
     // Callbacks will start in an "uninitialized" state.
     private static final LifecycleState INITIAL_STATE = null;
 
-    private final List<Pair<ComputerControlSession.LifecycleCallback, Executor>> mCallbacks =
-            new ArrayList<>();
+    private final List<CallbackRecord> mCallbacks = new ArrayList<>();
     private final AtomicBoolean mIsNotifyingCallbacks = new AtomicBoolean(false);
 
     private LifecycleState mState = INITIAL_STATE;
+
+    private record CallbackRecord(Consumer<LifecycleState> stateConsumer, Object callbackToken) {}
 
     /**
      * Adds a lifecycle callback that should be notified for state changes. When a new callback is
@@ -65,24 +66,38 @@ public final class LifecycleStateTracker implements ComputerControlSession.Lifec
      */
     public void addCallback(@NonNull @CallbackExecutor Executor executor,
             @NonNull ComputerControlSession.LifecycleCallback callback) {
-        if (containsIf(mCallbacks, record -> record.first == callback)) {
-            throw new IllegalStateException("Callback already registered");
-        }
-        final var record = new Pair<>(callback, executor);
-        mCallbacks.add(record);
-        if (Objects.equals(mState, INITIAL_STATE)) {
-            return;
-        }
-        notifyCallback(mState, record);
+        addStateConsumerInternal(executor, state -> notifyCallback(state, callback), callback);
     }
 
     /**
      * Removes a lifecycle callback.
      */
     public void removeCallback(@NonNull ComputerControlSession.LifecycleCallback callback) {
-        if (!mCallbacks.removeIf(record -> record.first == callback)) {
+        if (!mCallbacks.removeIf(record -> record.callbackToken == callback)) {
             throw new IllegalStateException("Callback not registered");
         }
+    }
+
+    /**
+     * Adds a consumer that should be notified for state changes.
+     */
+    public void addStateConsumer(@NonNull @CallbackExecutor Executor executor,
+            @NonNull Consumer<LifecycleState> consumer) {
+        addStateConsumerInternal(executor, consumer, consumer);
+    }
+
+    private void addStateConsumerInternal(@NonNull @CallbackExecutor Executor executor,
+            @NonNull Consumer<LifecycleState> consumer, Object token) {
+        if (containsIf(mCallbacks, record -> record.callbackToken == token)) {
+            throw new IllegalStateException("Callback already registered");
+        }
+        var record =
+                new CallbackRecord(state -> executor.execute(() -> consumer.accept(state)), token);
+        mCallbacks.add(record);
+        if (Objects.equals(mState, INITIAL_STATE)) {
+            return;
+        }
+        record.stateConsumer.accept(mState);
     }
 
     /**
@@ -101,24 +116,19 @@ public final class LifecycleStateTracker implements ComputerControlSession.Lifec
                             + "The state must not be updated from inside a callback!");
         }
 
-        for (var callback : new ArrayList<>(mCallbacks)) {
-            notifyCallback(mState, callback);
+        for (var record : new ArrayList<>(mCallbacks)) {
+            record.stateConsumer.accept(mState);
         }
         mIsNotifyingCallbacks.set(false);
     }
 
     private static void notifyCallback(LifecycleState state,
-            Pair<ComputerControlSession.LifecycleCallback, Executor> record) {
-        final var callback = record.first;
-        record.second.execute(() -> {
-                    switch (state) {
-                        case Active active -> callback.onActive();
-                        case Blocked blocked -> callback.onBlocked(blocked.reason,
-                                blocked.blockingPackage);
-                        case Closed closed -> callback.onClosed(closed.reason);
-                    }
-                }
-        );
+            ComputerControlSession.LifecycleCallback callback) {
+        switch (state) {
+            case Active active -> callback.onActive();
+            case Blocked blocked -> callback.onBlocked(blocked.reason, blocked.blockingPackage);
+            case Closed closed -> callback.onClosed(closed.reason);
+        }
     }
 
     @Override

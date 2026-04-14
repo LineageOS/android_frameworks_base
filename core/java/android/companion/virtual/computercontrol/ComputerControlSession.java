@@ -95,6 +95,14 @@ public final class ComputerControlSession implements AutoCloseable {
             "android.companion.virtual.computercontrol.extra.AUTOMATING_PACKAGE_NAME";
 
     /** @hide */
+    public static final String EXTRA_IS_BLOCKED =
+            "android.companion.virtual.computercontrol.extra.IS_BLOCKED";
+
+    /** @hide */
+    public static final String EXTRA_PREVIEW_INTENT =
+            "android.companion.virtual.computercontrol.extra.PREVIEW_INTENT";
+
+    /** @hide */
     public static final int RESULT_STOP_AUTOMATION = Activity.RESULT_FIRST_USER;
 
     /**
@@ -247,7 +255,7 @@ public final class ComputerControlSession implements AutoCloseable {
 
     /**
      * Reason indicating that the session became unstable due to an interaction performed by the
-     * caller, such as {@link #tap(int, int)}.
+     * caller, such as {@link #tap}.
      */
     public static final int UNSTABLE_REASON_CALLER_INTERACTION = 1;
 
@@ -622,29 +630,33 @@ public final class ComputerControlSession implements AutoCloseable {
             // This remote call will trigger a new frame to be drawn, which will in turn trigger
             // onImageAvailable(). We assume that the next image that becomes available was the
             // result of this request.
-            if (!mSession.requestScreenshot()) {
-                onScreenshotError(callback, ScreenshotException.ERROR_INTERNAL, "Server error");
-                return;
-            }
-
+            mSession.requestScreenshot(new IInteractionResultReceiver.Stub() {
+                @Override
+                public void onInteractionResult(int result) {
+                    if (result == IInteractionResultReceiver.Result.SUCCESS) {
+                        synchronized (mImageReaderLock) {
+                            callback.isRequestSuccess.set(true);
+                            fireScreenshotCallbackIfReady(callback);
+                        }
+                    } else {
+                        onScreenshotError(callback, translateResultToScreenshotError(result),
+                                "Server error: " + result);
+                    }
+                }
+            });
         } catch (RemoteException e) {
             onScreenshotError(callback, ScreenshotException.ERROR_REMOTE, "Remote exception");
             return;
         }
+    }
 
-        synchronized (mImageReaderLock) {
-            callback.isRequestSuccess.set(true);
-            // If the callback has already been fired, ensure we notify the server that the request
-            // is complete.
-            if (mOneShotPendingScreenshotCallback != callback) {
-                try {
-                    mSession.notifyScreenshotResult();
-                } catch (RemoteException e) {
-                    e.rethrowFromSystemServer();
-                }
-            }
-            fireScreenshotCallbackIfReady(callback);
-        }
+    private static int translateResultToScreenshotError(int result) {
+        return switch (result) {
+            case IInteractionResultReceiver.Result.NOT_PERMITTED ->
+                    ScreenshotException.ERROR_PROHIBITED;
+            case IInteractionResultReceiver.Result.CANCELLED -> ScreenshotException.ERROR_CANCELED;
+            default -> ScreenshotException.ERROR_INTERNAL;
+        };
     }
 
     /** Local adapter for making screenshot requests synchronous. */
@@ -708,7 +720,7 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>To avoid misinterpreting the swipe as a fling, the individual touches are throttled, so
      * the entire action will take ~500ms. However, this is done in the background and this method
-     * returns immediately. Any ongoing swipe will be canceled if a new swipe is requested.</p>
+     * returns immediately.</p>
      *
      * <p>The coordinates are in relative display space, e.g. (0.5, 0.5) is the center of the
      * display.</p>
@@ -1324,7 +1336,7 @@ public final class ComputerControlSession implements AutoCloseable {
          * <p>When the session is active, the following will apply:
          *
          * <ul>
-         *   <li>Interactions with the session (e.g. {@link #tap(int, int)}) are allowed.
+         *   <li>Interactions with the session (e.g. {@link #tap}) are allowed.
          *   <li>Taking screenshots of the content using {@link #getScreenshot()} is allowed.
          *   <li>Getting Accessibility windows for the session using
          *     {@link #getAccessibilityWindows()} is allowed.

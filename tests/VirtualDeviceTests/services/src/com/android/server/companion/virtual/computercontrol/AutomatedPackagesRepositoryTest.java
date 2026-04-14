@@ -24,8 +24,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
+import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.Intent;
 import android.os.Binder;
 import android.os.Handler;
@@ -76,9 +78,13 @@ public class AutomatedPackagesRepositoryTest {
     private IAutomatedPackageListener mListener;
     @Mock
     private Consumer<Integer> mCloseVirtualDeviceMock;
+    @Mock
+    private PendingIntent mPreviewIntent;
 
     @Captor
     private ArgumentCaptor<List<String>> mPackageNamesCaptor;
+
+    private ComputerControlSessionProcessor.SessionLifecycleListener mSessionLifecycleListener;
 
     private AutomatedPackagesRepository mRepo;
 
@@ -97,7 +103,9 @@ public class AutomatedPackagesRepositoryTest {
         mTestHandlerThread.start();
         Looper looper = mTestHandlerThread.getLooper();
         mTestLooperManager = new TestLooperManager(looper);
-        mRepo = new AutomatedPackagesRepository(new Handler(looper));
+        mRepo = new AutomatedPackagesRepository(new Handler(looper),
+                listener -> mSessionLifecycleListener = listener,
+                deviceId -> mPreviewIntent);
     }
 
     @After
@@ -288,6 +296,11 @@ public class AutomatedPackagesRepositoryTest {
         assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo(PACKAGE1);
         assertThat(intent.getStringExtra(ComputerControlSession.EXTRA_AUTOMATING_PACKAGE_NAME))
                 .isEqualTo(DEVICE_OWNER);
+
+        assertThat(intent.getBooleanExtra(ComputerControlSession.EXTRA_IS_BLOCKED, true))
+                .isFalse();
+        assertThat(intent.getParcelableExtra(ComputerControlSession.EXTRA_PREVIEW_INTENT,
+                PendingIntent.class)).isEqualTo(mPreviewIntent);
         assertThat(intent.getFlags()).isEqualTo(
                 Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
         ResultReceiver resultReceiver =
@@ -311,6 +324,23 @@ public class AutomatedPackagesRepositoryTest {
         processOneHandlerMessage();
         verify(mCloseVirtualDeviceMock).accept(DEVICE_ID1);
         assertThat(mTestLooperManager.poll()).isNull();
+    }
+
+    @Test
+    public void createAutomatedAppLaunchWarningIntent_sessionBlocked() throws Exception {
+        mRepo.update(DEVICE_ID1, DEVICE_OWNER, new ArraySet<>(List.of(UID_USER1_PACKAGE1)));
+
+        mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1,
+                new LifecycleState.Blocked(ComputerControlSession.BLOCK_REASON_SECURE_CONTENT,
+                        PACKAGE1));
+
+        Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(PACKAGE1, USER1.getIdentifier(),
+                PACKAGE2, null, mCloseVirtualDeviceMock);
+
+        assertThat(intent).isNotNull();
+        assertThat(intent.getBooleanExtra(ComputerControlSession.EXTRA_IS_BLOCKED, false)).isTrue();
+        assertThat(intent.getParcelableExtra(ComputerControlSession.EXTRA_PREVIEW_INTENT,
+                PendingIntent.class)).isEqualTo(mPreviewIntent);
     }
 
     @Test

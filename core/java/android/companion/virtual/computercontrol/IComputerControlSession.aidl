@@ -97,11 +97,8 @@ interface IComputerControlSession {
      * drawn during a backgrounded session. Screenshot requests should be serialized, and the client
      * should wait for the frame to be produced in the ImageReader following a successful request
      * before requesting another one.
-     *
-     * @return {@code true} if a screenshot request was successfully processed,
-     *     {@code false} otherwise.
      */
-    boolean requestScreenshot();
+    void requestScreenshot(in IInteractionResultReceiver receiver);
 
     /**
      * Notifies the system that a previous screenshot result has been resolved.

@@ -306,6 +306,8 @@ public class ComputerControlSessionImplTest {
     private ITargetPackagesAdditionCallback mTargetPackagesAdditionCallback;
     @Mock
     private IResultReceiver mA11yEmbeddedConnectionReceiver;
+    @Mock
+    private VirtualDisplay.Callback mVirtualDisplayCallback;
 
     @Captor
     private ArgumentCaptor<Intent> mIntentArgumentCaptor;
@@ -786,6 +788,7 @@ public class ComputerControlSessionImplTest {
     public void tap_sendsTouchscreenEvents() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.tap(60, 200, mInteractionResultReceiver);
+        waitForIdle();
         verify(mInteractionResultReceiver).onInteractionResult(
                 IInteractionResultReceiver.Result.SUCCESS);
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
@@ -798,6 +801,7 @@ public class ComputerControlSessionImplTest {
     public void swipe_sendsTouchscreenEvents() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.swipe(60, 200, 180, 400, mInteractionResultReceiver);
+        waitForIdle();
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
                 new MatchesTouchEvent(60, 200, VirtualTouchEvent.ACTION_DOWN)));
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
@@ -823,6 +827,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         mSession.longPress(100, 200, mInteractionResultReceiver);
+        waitForIdle();
         verify(mVirtualTouchscreen).sendTouchEvent(argThat(
                 new MatchesTouchEvent(100, 200, VirtualTouchEvent.ACTION_DOWN)));
         verify(mVirtualTouchscreen, timeout(TOUCH_EVENT_DELAY_MS * (LONG_PRESS_STEP_COUNT + 1)))
@@ -840,8 +845,10 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         mSession.swipe(100, 200, 300, 400, mInteractionResultReceiver);
+        waitForIdle();
 
         mSession.swipe(400, 300, 200, 100, mInteractionResultReceiver);
+        waitForIdle();
         verify(mVirtualTouchscreen,
                 timeout(TOUCH_EVENT_DELAY_MS * (SWIPE_STEPS + 1)).times(1)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
@@ -850,18 +857,21 @@ public class ComputerControlSessionImplTest {
                 IInteractionResultReceiver.Result.FAILED);
 
         mSession.longPress(100, 200, mInteractionResultReceiver);
+        waitForIdle();
         verify(mVirtualTouchscreen, times(2)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
         verify(mInteractionResultReceiver, times(2)).onInteractionResult(
                 IInteractionResultReceiver.Result.FAILED);
 
         mSession.longPress(300, 400, mInteractionResultReceiver);
+        waitForIdle();
         verify(mVirtualTouchscreen, times(3)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
         verify(mInteractionResultReceiver, times(3)).onInteractionResult(
                 IInteractionResultReceiver.Result.FAILED);
 
         mSession.tap(500, 600, mInteractionResultReceiver);
+        waitForIdle();
         verify(mVirtualTouchscreen, times(4)).sendTouchEvent(
                 argThat(new MatchesTouchEvent(VirtualTouchEvent.ACTION_CANCEL)));
         verify(mInteractionResultReceiver, times(4)).onInteractionResult(
@@ -874,6 +884,7 @@ public class ComputerControlSessionImplTest {
 
         android.os.ICancellationSignal signal = mSession.swipe(100, 200, 300, 400,
                 mInteractionResultReceiver);
+        waitForIdle();
         signal.cancel();
 
         verify(mInteractionResultReceiver,
@@ -892,6 +903,7 @@ public class ComputerControlSessionImplTest {
 
         android.os.ICancellationSignal signal = mSession.longPress(100, 200,
                 mInteractionResultReceiver);
+        waitForIdle();
         signal.cancel();
 
         verify(mInteractionResultReceiver,
@@ -908,6 +920,7 @@ public class ComputerControlSessionImplTest {
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
                 session.tap(1, 1, null);
+                test.waitForIdle();
             }
         },
         INSERT_TEXT {
@@ -915,6 +928,7 @@ public class ComputerControlSessionImplTest {
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
                 session.insertText("text", false, false, null);
+                test.waitForIdle();
             }
         },
         PERFORM_ACTION {
@@ -922,6 +936,7 @@ public class ComputerControlSessionImplTest {
             void execute(ComputerControlSessionImplTest test, ComputerControlSessionImpl session)
                     throws Exception {
                 session.performAction(ComputerControlSession.ACTION_GO_BACK, null);
+                test.waitForIdle();
             }
         },
         LAUNCH_APPLICATION {
@@ -989,6 +1004,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         mSession.insertText("text", false /* replaceExisting */, false /* commit */,
                 mInteractionResultReceiver);
+        waitForIdle();
         verify(mRemoteComputerControlInputConnection).commitText(any(), eq("text"), eq(1));
         verify(mInteractionResultReceiver).onInteractionResult(
                 IInteractionResultReceiver.Result.SUCCESS);
@@ -1000,6 +1016,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         mSession.insertText("text", true /* replaceExisting */, false /* commit */,
                 mInteractionResultReceiver);
+        waitForIdle();
         verify(mRemoteComputerControlInputConnection).replaceText(any(), eq(0),
                 eq(Integer.MAX_VALUE), eq("text"), eq(1));
         verify(mInteractionResultReceiver).onInteractionResult(
@@ -1014,6 +1031,7 @@ public class ComputerControlSessionImplTest {
 
         mSession.insertText("text", false /* replaceExisting */, true /* commit */,
                 mInteractionResultReceiver);
+        waitForIdle();
         verify(mRemoteComputerControlInputConnection).commitText(any(), eq("text"), eq(1));
 
         verify(mInteractionResultReceiver, timeout(2 * KEY_EVENT_DELAY_MS)).onInteractionResult(
@@ -1032,6 +1050,7 @@ public class ComputerControlSessionImplTest {
 
         mSession.insertText("text", false /* replaceExisting */, true /* commit */,
                 mInteractionResultReceiver);
+        waitForIdle();
         verify(mRemoteComputerControlInputConnection).commitText(any(), eq("text"), eq(1));
         verify(mRemoteComputerControlInputConnection,
                 timeout(2 * KEY_EVENT_DELAY_MS)).performEditorAction(any(),
@@ -1048,6 +1067,7 @@ public class ComputerControlSessionImplTest {
 
         android.os.ICancellationSignal signal = mSession.insertText("text", false, true,
                 mInteractionResultReceiver);
+        waitForIdle();
         signal.cancel();
 
         verify(mRemoteComputerControlInputConnection,
@@ -1063,6 +1083,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         mSession.performAction(ComputerControlSession.ACTION_GO_BACK, mInteractionResultReceiver);
+        waitForIdle();
         verify(mInteractionResultReceiver).onInteractionResult(
                 IInteractionResultReceiver.Result.SUCCESS);
         verify(mVirtualDpad).sendKeyEvent(argThat(
@@ -1653,6 +1674,7 @@ public class ComputerControlSessionImplTest {
             interactionDevices.forEach(Mockito::clearInvocations);
 
             interactor.interact(mSession);
+            waitForIdle();
 
             assertTrue("There were no interactions with any devices in the active state",
                     interactionDevices.stream()
@@ -1676,6 +1698,7 @@ public class ComputerControlSessionImplTest {
                 interactionDevices.forEach(Mockito::clearInvocations);
 
                 interactor.interact(mSession);
+                waitForIdle();
 
                 assertTrue("There was an unexpected interaction with a device in blocked state",
                         interactionDevices.stream()
@@ -1734,11 +1757,14 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
-        assertThat(result).isTrue();
         verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(eq(VIRTUAL_DISPLAY_ID),
-                eq(1000L), any(), any());
+                eq(1000L), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -1750,10 +1776,14 @@ public class ComputerControlSessionImplTest {
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
         try (InBlockedState inBlockedState = new InBlockedState()) {
-            boolean result = mSession.requestScreenshot();
-            assertThat(result).isTrue();
+            mSession.requestScreenshot(mInteractionResultReceiver);
+            waitForIdle();
             verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
-                    eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any());
+                    eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(),
+                    any());
+            mWindowsDrawnCallbackCaptor.getValue().accept(true);
+            verify(mInteractionResultReceiver).onInteractionResult(
+                    IInteractionResultReceiver.Result.SUCCESS);
         }
     }
 
@@ -1769,7 +1799,8 @@ public class ComputerControlSessionImplTest {
         try (InBlockedState inBlockedState = new InBlockedState()) {
             clearInvocations(mVirtualDevice);
 
-            mSession.requestScreenshot();
+            mSession.requestScreenshot(mInteractionResultReceiver);
+            waitForIdle();
 
             verify(mPowerManagerWakeLock).acquire();
             verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
@@ -1791,13 +1822,14 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         mSession.notifyScreenshotResult();
-        boolean result = mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
-        assertThat(result).isFalse();
-        verify(mWindowManagerInternal, times(1)).requestHardwareRendererOutputEnabled(
-                anyInt(), anyLong(), any(), any());
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -1808,16 +1840,13 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        mSession.requestScreenshot();
-        boolean result = mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
-        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
-                mWindowsDrawnCallbackCaptor.capture(), any());
-
-        Consumer<Boolean> callback = mWindowsDrawnCallbackCaptor.getValue();
-        callback.accept(true);
-
-        assertThat(result).isFalse();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -1828,7 +1857,8 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(anyInt(), anyLong(), any(),
                 any())).thenReturn(true);
 
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
 
         verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(anyInt(), anyLong(),
                 mWindowsDrawnCallbackCaptor.capture(), any());
@@ -1841,7 +1871,8 @@ public class ComputerControlSessionImplTest {
                 .requestHardwareRendererOutputDisabled(eq(VIRTUAL_DISPLAY_ID));
 
         // Should be able to request again
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         verify(mWindowManagerInternal, times(2)).requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any());
     }
@@ -1859,7 +1890,8 @@ public class ComputerControlSessionImplTest {
                 mA11yEmbeddedConnectionReceiver, new SurfaceControl());
         assertThat(mirror).isNotNull();
 
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         verify(mWindowManagerInternal, times(2)).requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
 
@@ -1906,7 +1938,8 @@ public class ComputerControlSessionImplTest {
 
         IInteractiveMirror mirror = mSession.createInteractiveMirror(
                 mA11yEmbeddedConnectionReceiver, new SurfaceControl());
-        mSession.requestScreenshot();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         clearInvocations(mWindowManagerInternal);
 
         mirror.close();
@@ -2129,8 +2162,10 @@ public class ComputerControlSessionImplTest {
         doReturn(List.of()).when(mActivityTaskManagerInternal)
                 .getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isFalse();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -2144,8 +2179,10 @@ public class ComputerControlSessionImplTest {
         doReturn(List.of(mockActivityAssistInfo(ALLOWED_TASK_ID)))
                 .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isFalse();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -2156,10 +2193,13 @@ public class ComputerControlSessionImplTest {
                 eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any()))
                 .thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isTrue();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
         verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
-                eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any());
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -2177,8 +2217,13 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isTrue();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -2200,8 +2245,13 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isTrue();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -2225,8 +2275,10 @@ public class ComputerControlSessionImplTest {
                 eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any()))
                 .thenReturn(true);
 
-        boolean result = mSession.requestScreenshot();
-        assertThat(result).isFalse();
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.NOT_PERMITTED);
         verify(mWindowManagerInternal, never()).requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any());
     }
@@ -2466,9 +2518,11 @@ public class ComputerControlSessionImplTest {
 
         // Start a swipe, which is asynchronous.
         mSession.swipe(100, 200, 300, 400, mInteractionResultReceiver);
+        waitForIdle();
 
         // Perform the action.
         action.interact(mSession);
+        waitForIdle();
 
         // Verify the ongoing swipe was cancelled.
         verify(mInteractionResultReceiver,
@@ -2485,9 +2539,11 @@ public class ComputerControlSessionImplTest {
         // Start an insertText with a delayed commit action.
         mSession.insertText("text", false /* replaceExisting */, true /* commit */,
                 mInteractionResultReceiver);
+        waitForIdle();
 
         // Perform the action.
         action.interact(mSession);
+        waitForIdle();
 
         // Verify the commit action was cancelled.
         verify(mInteractionResultReceiver).onInteractionResult(
