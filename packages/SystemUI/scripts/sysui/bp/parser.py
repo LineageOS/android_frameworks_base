@@ -46,6 +46,46 @@ class Addition:
     def __eq__(self, other):
         return isinstance(other, Addition) and self.operands == other.operands
 
+class String:
+    def __init__(self, value):
+        self.value = value
+    def __repr__(self):
+        return f"String({repr(self.value)})"
+    def __eq__(self, other):
+        return isinstance(other, String) and self.value == other.value
+
+class Integer:
+    def __init__(self, value):
+        self.value = value
+    def __repr__(self):
+        return f"Integer({repr(self.value)})"
+    def __eq__(self, other):
+        return isinstance(other, Integer) and self.value == other.value
+
+class Bool:
+    def __init__(self, value):
+        self.value = value
+    def __repr__(self):
+        return f"Bool({repr(self.value)})"
+    def __eq__(self, other):
+        return isinstance(other, Bool) and self.value == other.value
+
+class List:
+    def __init__(self, value):
+        self.value = value
+    def __repr__(self):
+        return f"List({repr(self.value)})"
+    def __eq__(self, other):
+        return isinstance(other, List) and self.value == other.value
+
+class Map:
+    def __init__(self, value):
+        self.value = value
+    def __repr__(self):
+        return f"Map({repr(self.value)})"
+    def __eq__(self, other):
+        return isinstance(other, Map) and self.value == other.value
+
 class Variable:
     def __init__(self, name, value=None):
         self.name = name
@@ -122,7 +162,6 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = list(tokens)
         self.pos = 0
-        self.variables = OrderedDict() # name -> current value (Variable, VariableAppend, or Addition)
 
     def parse(self):
         result = []
@@ -135,21 +174,12 @@ class Parser:
                     self._eat(TokenKind.ASSIGN)
                     val = self._parse_expression()
                     var = Variable(id_val, val)
-                    self.variables[id_val] = var
                     result.append(var)
                 elif next_kind == TokenKind.ASSIGN_PLUS:
                     self._eat(TokenKind.ASSIGN_PLUS)
                     val = self._parse_expression()
                     var_append = VariableAppend(id_val, val)
                     result.append(var_append)
-                    if id_val in self.variables:
-                        prev = self.variables[id_val]
-                        if isinstance(prev, Addition):
-                            prev.operands.append(var_append)
-                        else:
-                            self.variables[id_val] = Addition([prev, var_append])
-                    else:
-                        self.variables[id_val] = var_append
                 elif next_kind == TokenKind.LBRACE:
                     module_type = id_val
                     module_props = self._parse_map()
@@ -172,6 +202,36 @@ class Parser:
         self.pos += 1
         return value
 
+    def _get_type_of_expression(self, obj):
+        if type(obj) in (String, Integer, Bool, List, Map):
+            return type(obj)
+        if isinstance(obj, (Variable, VariableAppend)) and obj.value is not None:
+            return self._get_type_of_expression(obj.value)
+        if isinstance(obj, Addition):
+            for op in obj.operands:
+                t = self._get_type_of_expression(op)
+                if t: return t
+        return None
+
+    def _apply_plus(self, left, right):
+        operands = []
+        def collect(obj):
+            if isinstance(obj, Addition):
+                for op in obj.operands: collect(op)
+            elif hasattr(obj, 'value') and isinstance(obj.value, Addition):
+                for op in obj.value.operands: collect(op)
+            else:
+                operands.append(obj)
+
+        collect(left)
+        collect(right)
+
+        addition = Addition(operands)
+        expr_type = self._get_type_of_expression(left) or self._get_type_of_expression(right)
+        if expr_type:
+            return expr_type(addition)
+        return addition
+
     def _parse_expression(self):
         left = self._parse_primary()
         operands = None
@@ -186,24 +246,40 @@ class Parser:
                     operands.append(right)
             else:
                 break
-        return Addition(operands) if operands else left
+
+        if operands:
+            expr_type = None
+            for op in operands:
+                t = self._get_type_of_expression(op)
+                if t:
+                    expr_type = t
+                    break
+
+            # Use _apply_plus logic for consistent flattening
+            res = left
+            # We already have 'left' in operands[0], so we iterate from 1
+            for op in operands[1:]:
+                res = self._apply_plus(res, op)
+            return res
+        return left
 
     def _parse_primary(self):
         kind, value = self._peek()
         if kind == TokenKind.STRING:
             s = self._eat(TokenKind.STRING)
             # Unquote and handle escapes (at least \")
-            return s[1:-1].replace('\\"', '"').replace('\\\\', '\\')
+            val = s[1:-1].replace('\\"', '"').replace('\\\\', '\\')
+            return String(val)
         elif kind == TokenKind.BOOL:
             b = self._eat(TokenKind.BOOL)
-            return b == 'true'
+            return Bool(b == 'true')
         elif kind == TokenKind.INT:
             i = self._eat(TokenKind.INT)
-            return int(i)
+            return Integer(int(i))
         elif kind == TokenKind.LBRACK:
-            return self._parse_list()
+            return List(self._parse_list())
         elif kind == TokenKind.LBRACE:
-            return self._parse_map()
+            return Map(self._parse_map())
         elif kind == TokenKind.ID:
             name = self._eat(TokenKind.ID)
             if self._peek()[0] == TokenKind.LPAR:
@@ -215,8 +291,6 @@ class Parser:
                         self._eat(TokenKind.COMMA)
                 self._eat(TokenKind.RPAR)
                 return OrderedDict([("@type", "function_call"), ("name", name), ("args", args)])
-            if name in self.variables:
-                return self.variables[name]
             return Variable(name)
         elif kind == TokenKind.LPAR:
             self._eat(TokenKind.LPAR)
@@ -279,8 +353,8 @@ def parse(path):
     Parses an Android.bp file into a list of declarations (Modules, Variables, VariableAppends).
     
     Declarations are returned in a list in the order they appear in the file.
-    Variable assignments within the file are captured and applied to module properties
-    as Variable objects (for references) or Additions.
+    All primitive values (String, Integer, Bool, List, Map) are wrapped in their respective classes.
+    Variable assignments and additions are faithfully recorded.
     
     Returns:
         A list of objects (Module, Variable, or VariableAppend).
@@ -306,6 +380,6 @@ def find_module_with_name(files, name):
     bps = parse_multiple(files)
     for bp in bps:
         for decl in bps[bp]:
-            if isinstance(decl, Module) and decl.get('name') == name:
+            if isinstance(decl, Module) and decl.get('name') == String(name):
                 return (bp, decl)
     raise LookupError(f"Could not find {name} in supplied files")

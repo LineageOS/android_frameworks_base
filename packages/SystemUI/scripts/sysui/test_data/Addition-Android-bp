@@ -1,0 +1,11 @@
+s = "a" + "b"
+i = 1 + 2
+l = ["a"] + ["b"]
+m = {a: "b"} + {c: "d"}
+
+rule {
+    str: s + "c",
+    int: i + 3,
+    lst: l + ["c"],
+    map: m + {e: "f"},
+}

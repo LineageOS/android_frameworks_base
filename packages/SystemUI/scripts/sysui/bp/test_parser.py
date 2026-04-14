@@ -33,43 +33,78 @@ class TestParseAll(unittest.TestCase):
         result = parser.parse("test_data/Good-Android-bp")
         expected = [
             parser.Module("rule_a", [
-                ("prop_string", "foo"),
-                ("prop_bool", True),
-                ("prop_int", 1245),
-                ("prop_list", ["a", "b"]),
-                ("prop_map", OrderedDict([
-                    ("c", "bar"),
-                    ("d", False),
-                    ("e", 3),
-                    ("f", ["baz"]),
-                    ("g", OrderedDict([("h", "i")]))
-                ])),
-                ("prop_addition", parser.Addition(["abra", "ca", "dabra"]))
+                ("prop_string", parser.String("foo")),
+                ("prop_bool", parser.Bool(True)),
+                ("prop_int", parser.Integer(1245)),
+                ("prop_list", parser.List([parser.String("a"), parser.String("b")])),
+                ("prop_map", parser.Map(OrderedDict([
+                    ("c", parser.String("bar")),
+                    ("d", parser.Bool(False)),
+                    ("e", parser.Integer(3)),
+                    ("f", parser.List([parser.String("baz")])),
+                    ("g", parser.Map(OrderedDict([("h", parser.String("i"))])))
+                ]))),
+                ("prop_addition", parser.String(parser.Addition([
+                    parser.String("abra"),
+                    parser.String("ca"),
+                    parser.String("dabra")
+                ])))
             ]),
             parser.Module("rule_a"),
             parser.Module("rule_b", [
-                ("another_prop", False)
+                ("another_prop", parser.Bool(False))
             ]),
         ]
         self.assertEqual(result, expected)
-        self.assertEqual(result[0].module_type, "rule_a")
-        self.assertEqual(result[2].module_type, "rule_b")
 
     def test_parseVariables(self):
         self.maxDiff = None
         result = parser.parse("test_data/Variables-Android-bp")
 
-        v_a = parser.Variable("a", "foo")
-        va_a = parser.VariableAppend("a", "bar")
-        v_b = parser.Variable("b", parser.Addition([v_a, va_a]))
+        v_a = parser.Variable("a", parser.String("foo"))
+        va_a = parser.VariableAppend("a", parser.String("bar"))
+        v_b = parser.Variable("b", parser.Variable("a"))
 
         expected = [
             v_a,
             va_a,
             v_b,
             parser.Module("rule", [
-                ("p", v_b),
+                ("p", parser.Variable("b")),
                 ("u", parser.Variable("unresolved"))
+            ])
+        ]
+        self.assertEqual(result, expected)
+
+    def test_Addition(self):
+        self.maxDiff = None
+        result = parser.parse("test_data/Addition-Android-bp")
+
+        v_s = parser.Variable(
+            "s", parser.String(parser.Addition([parser.String("a"), parser.String("b")])))
+        v_i = parser.Variable(
+            "i", parser.Integer(parser.Addition([parser.Integer(1), parser.Integer(2)])))
+        v_l = parser.Variable("l", parser.List(parser.Addition([
+            parser.List([parser.String("a")]),
+            parser.List([parser.String("b")])
+        ])))
+        v_m = parser.Variable("m", parser.Map(parser.Addition([
+            parser.Map(OrderedDict([("a", parser.String("b"))])),
+            parser.Map(OrderedDict([("c", parser.String("d"))]))
+        ])))
+
+        expected = [
+            v_s,
+            v_i,
+            v_l,
+            v_m,
+            parser.Module("rule", [
+                ("str", parser.String(parser.Addition([parser.Variable("s"), parser.String("c")]))),
+                ("int", parser.Integer(parser.Addition([parser.Variable("i"), parser.Integer(3)]))),
+                ("lst", parser.List(parser.Addition([parser.Variable("l"), parser.List([parser.String("c")])]))),
+                ("map", parser.Map(
+                    parser.Addition([parser.Variable("m"), parser.Map(OrderedDict([("e", parser.String("f"))]))]))
+                 ),
             ])
         ]
         self.assertEqual(result, expected)
