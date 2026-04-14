@@ -64,7 +64,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.phone.ComponentSystemUIDialog
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 import javax.inject.Inject
@@ -82,7 +82,7 @@ constructor(
     private val dialogFactory: SystemUIDialogFactory,
     @Application private val mainScope: CoroutineScope,
 ) : CoreStartable {
-    @VisibleForTesting var currentDialog: ComponentSystemUIDialog? = null
+    @VisibleForTesting var currentDialog: SystemUIDialog? = null
 
     @VisibleForTesting var dialogType: Int = 0
 

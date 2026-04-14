@@ -25,8 +25,6 @@ import android.view.WindowManager
 import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import com.android.systemui.dump.util.printSection
 import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
@@ -94,17 +92,13 @@ constructor(
             }
             it.setHideOverlayWindows(true)
         }
-        dialog.lifecycle.addObserver(
-            object : DefaultLifecycleObserver {
-                override fun onStop(owner: LifecycleOwner) {
-                    Assert.isMainThread()
-                    currentDialog = null
-                }
-            }
-        )
 
         currentDialog = dialog
         return dialog
+    }
+
+    override fun onStop(dialog: SystemUIDialog?) {
+        currentDialog = null
     }
 
     override fun getWidth(dialog: SystemUIDialog): Int {

@@ -25,8 +25,6 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.dump.util.printSection
@@ -88,17 +86,13 @@ constructor(
             }
             it.setHideOverlayWindows(true)
         }
-        dialog.lifecycle.addObserver(
-            object : DefaultLifecycleObserver {
-                override fun onStop(owner: LifecycleOwner) {
-                    Assert.isMainThread()
-                    currentDialog = null
-                }
-            }
-        )
 
         currentDialog = dialog
         return dialog
+    }
+
+    override fun onStop(dialog: SystemUIDialog?) {
+        currentDialog = null
     }
 
     override fun getWidth(dialog: SystemUIDialog): Int {
