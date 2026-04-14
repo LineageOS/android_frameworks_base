@@ -19,8 +19,6 @@ package com.android.server.devicepolicy.handlers;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
-import static android.app.admin.PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
-import static android.app.admin.PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED;
 import static android.app.role.RoleManager.ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER;
 import static android.app.role.RoleManager.ROLE_SYSTEM_SUPERVISION;
 
@@ -30,7 +28,6 @@ import static com.android.server.devicepolicy.PolicyDefinition.POLICY_FLAG_LOCAL
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyIdentifiers;
-import android.app.admin.IntegerPolicyValue;
 import android.app.admin.NoArgsPolicyKey;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyValue;
@@ -75,7 +72,8 @@ import java.util.stream.Collectors;
  */
 public class PolicyDefinitionFactory {
 
-    private interface Factory<T> {
+    @VisibleForTesting
+    public interface Factory<T> {
 
         @Nullable
         public PolicyDefinition<T> build(@NonNull PolicyDefinition.Builder<T> builder);
@@ -166,18 +164,6 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_POLICY,
-                builder -> {
-                    return builder.setResolutionMechanism(
-                                    new MostRestrictive<>(
-                                            List.of(
-                                                    new IntegerPolicyValue(
-                                                            MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED),
-                                                    new IntegerPolicyValue(
-                                                            MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED))))
-                            .build();
-                });
-        addFactory(
                 PolicyIdentifier.CONTENT_RESTRICTION_APPS,
                 builder -> {
                     return builder.setEnforcerCallback(
@@ -238,13 +224,14 @@ public class PolicyDefinitionFactory {
 
     @Nullable
     private static <T> PolicyDefinition<T> build(@NonNull PolicyMetadata<T> metadata) {
-        return new Helper(metadata).build();
+        return new Helper(metadata, FACTORIES).build();
     }
 
     @VisibleForTesting
-    public static <T> PolicyDefinition.Builder<T> createPrePopulatedBuilder(
-            @NonNull PolicyMetadata<T> metadata) {
-        return new Helper(metadata).createPrePopulatedBuilder();
+    @Nullable
+    public static <T> PolicyDefinition<T> build(
+            @NonNull PolicyMetadata<T> metadata, Map<PolicyIdentifier, Factory> factories) {
+        return new Helper(metadata, factories).build();
     }
 
     private static <T> void addFactory(PolicyIdentifier<T> identifier, Factory<T> factory) {
@@ -254,17 +241,21 @@ public class PolicyDefinitionFactory {
     private static class Helper<T> {
         private @NonNull PolicyIdentifier<T> mIdentifier;
         private @NonNull PolicyMetadata<T> mMetadata;
+        private @NonNull final Map<PolicyIdentifier, Factory> mFactories;
 
-        Helper(@NonNull PolicyMetadata<T> metadata) {
+        Helper(
+                @NonNull PolicyMetadata<T> metadata,
+                @NonNull Map<PolicyIdentifier, Factory> factories) {
             this.mIdentifier = metadata.getId();
             this.mMetadata = metadata;
+            this.mFactories = factories;
         }
 
         public PolicyDefinition<T> build() {
             var builder = createPrePopulatedBuilder();
 
-            if (FACTORIES.containsKey(mIdentifier)) {
-                return FACTORIES.get(mIdentifier).build(builder);
+            if (mFactories.containsKey(mIdentifier)) {
+                return mFactories.get(mIdentifier).build(builder);
             }
 
             return builder.build();
