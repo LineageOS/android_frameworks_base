@@ -51,6 +51,7 @@ constructor(
     private val adbOverrides = ConcurrentHashMap<String, Any>()
     private val mRegisteredKeys = ConcurrentHashMap<String, String>()
     private val mRegisteredOptions = ConcurrentHashMap<String, List<String>>()
+    private val mRegisteredDefaults = ConcurrentHashMap<String, () -> Any>()
 
     init {
         if (Build.IS_DEBUGGABLE) {
@@ -62,18 +63,19 @@ constructor(
         shellCommandHandler.addCommandCallback("tuning", this, this)
     }
 
-    private fun registerKey(key: String, type: String) {
+    private fun registerKey(key: String, type: String, defaultProvider: () -> Any) {
         mRegisteredKeys.putIfAbsent(key, type)
+        mRegisteredDefaults.putIfAbsent(key, defaultProvider)
     }
 
     override fun getInt(key: String, defaultValueProvider: () -> Int): Int {
-        registerKey(key, "Int")
+        registerKey(key, "Int", defaultValueProvider)
         val override = adbOverrides[key]
         return if (override is Int) override else baseConfig.getInt(key, defaultValueProvider)
     }
 
     override fun getFloat(key: String, defaultValueProvider: () -> Float): Float {
-        registerKey(key, "Float")
+        registerKey(key, "Float", defaultValueProvider)
         val override = adbOverrides[key]
         return when (override) {
             is Float -> override
@@ -83,7 +85,7 @@ constructor(
     }
 
     override fun getBoolean(key: String, defaultValueProvider: () -> Boolean): Boolean {
-        registerKey(key, "Boolean")
+        registerKey(key, "Boolean", defaultValueProvider)
         val override = adbOverrides[key]
         return if (override is Boolean) override
         else baseConfig.getBoolean(key, defaultValueProvider)
@@ -94,7 +96,7 @@ constructor(
         options: List<String>,
         defaultValueProvider: () -> String,
     ): String {
-        registerKey(key, "String")
+        registerKey(key, "String", defaultValueProvider)
         if (options.isNotEmpty()) {
             mRegisteredOptions[key] = options
         }
@@ -113,7 +115,7 @@ constructor(
             "set" -> {
                 if (args.size < 3) {
                     pw.println("Usage: set <key> <value>")
-                    return true
+                    return false
                 }
                 val key = args[1]
                 val valueStr = args[2]
@@ -148,18 +150,38 @@ constructor(
                 true
             }
             "reset" -> {
-                val keysToInvalidate = adbOverrides.keys().toList()
-                adbOverrides.clear()
-                keysToInvalidate.forEach { baseConfig.invalidateCache(it) }
-                val message = "Tuning values reset."
-                pw.println(message)
-                showFeedback(message)
-                true
+                if (args.size == 1) {
+                    // Reset all
+                    val keysToInvalidate = adbOverrides.keys().toList()
+                    adbOverrides.clear()
+                    keysToInvalidate.forEach { baseConfig.invalidateCache(it) }
+                    val message = "All tuning values reset."
+                    pw.println(message)
+                    showFeedback(message)
+                    true
+                } else if (args.size == 2) {
+                    // Reset single key
+                    val key = args[1]
+                    if (adbOverrides.containsKey(key)) {
+                        adbOverrides.remove(key)
+                        baseConfig.invalidateCache(key)
+                        val message = "Tuning value for '$key' reset."
+                        pw.println(message)
+                        showFeedback(message)
+                        true
+                    } else {
+                        pw.println("No active override for key '$key' to reset.")
+                        false
+                    }
+                } else {
+                    pw.println("Usage: reset [key]")
+                    false
+                }
             }
             "options" -> {
                 if (args.size < 2) {
                     pw.println("Usage: options <key>")
-                    return true
+                    return false
                 }
                 val key = args[1]
                 val options = mRegisteredOptions[key]
@@ -174,10 +196,19 @@ constructor(
                 if (mRegisteredKeys.isEmpty()) {
                     pw.println("No keys registered yet. (Use the feature first!)")
                 } else {
-                    pw.println("Current effective tuning values:")
+                    pw.println("Current tuning values:")
                     for ((key, type) in mRegisteredKeys.toSortedMap()) {
-                        val value = getCurrentValue(key, type)
-                        pw.println("  $key = $value ($type)")
+                        val override = adbOverrides[key]
+                        val value: Any?
+                        val source: String
+                        if (override != null) {
+                            value = override
+                            source = "[ADB Override]"
+                        } else {
+                            value = mRegisteredDefaults[key]?.invoke()
+                            source = "[Default]"
+                        }
+                        pw.println("  $key = $value ($type) $source")
                     }
                 }
                 true
@@ -186,16 +217,6 @@ constructor(
                 pw.println("Invalid command: $action")
                 false
             }
-        }
-    }
-
-    private fun getCurrentValue(key: String, type: String): Any {
-        return when (type) {
-            "Int" -> getInt(key) { 0 }
-            "Float" -> getFloat(key) { 0f }
-            "Boolean" -> getBoolean(key) { false }
-            "String" -> getString(key, mRegisteredOptions[key] ?: emptyList()) { "" }
-            else -> "Unknown Type"
         }
     }
 
@@ -228,8 +249,8 @@ constructor(
         pw.println(prefix + "    Lists all discovered tuning keys and their expected types.")
         pw.println(prefix + "tuning options <key>")
         pw.println(prefix + "    Lists the valid string options for a specific tuning key.")
-        pw.println(prefix + "tuning reset")
-        pw.println(prefix + "    Resets all ADB overrides.")
+        pw.println(prefix + "tuning reset [key]")
+        pw.println(prefix + "    Resets a specific ADB override, or all if no key is given.")
         pw.println(prefix + "tuning dump")
         pw.println(prefix + "    Dumps the current effective values of all registered keys.")
     }
