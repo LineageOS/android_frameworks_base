@@ -176,8 +176,7 @@ public class FullAdbRestoreEngine extends RestoreEngine {
             return false;
         }
 
-        TarBackupReader tarBackupReader = new TarBackupReader(instream, bytesRead -> {},
-                /* monitor= */ null);
+        TarBackupReader tarBackupReader = new TarBackupReader(instream, /* monitor= */ null);
 
         FileMetadata info;
         try {

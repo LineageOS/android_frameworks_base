@@ -190,8 +190,7 @@ public class FullRestoreEngine extends RestoreEngine {
             return;
         }
 
-        TarBackupReader tarBackupReader = new TarBackupReader(
-                instream, bytesRead -> {}, mMonitor);
+        TarBackupReader tarBackupReader = new TarBackupReader(instream, mMonitor);
 
         FileMetadata info;
         try {

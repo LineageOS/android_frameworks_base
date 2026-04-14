@@ -93,7 +93,6 @@ public class TarBackupReader {
     private static final int TAR_HEADER_LONG_RADIX = 8;
 
     private final InputStream mInputStream;
-    private final BytesReadListener mBytesReadListener;
 
 
     private BackupManagerMonitorEventSender mBackupManagerMonitorEventSender;
@@ -101,10 +100,8 @@ public class TarBackupReader {
     // Widget blob to be restored out-of-band.
     private byte[] mWidgetData = null;
 
-    public TarBackupReader(InputStream inputStream, BytesReadListener bytesReadListener,
-            IBackupManagerMonitor monitor) {
+    public TarBackupReader(InputStream inputStream, IBackupManagerMonitor monitor) {
         mInputStream = inputStream;
-        mBytesReadListener = bytesReadListener;
         mBackupManagerMonitorEventSender = new BackupManagerMonitorEventSender(monitor);
     }
 
@@ -293,9 +290,7 @@ public class TarBackupReader {
             Slog.i(TAG,
                     "   readAppManifestAndReturnSignatures() looking for " + info.size + " bytes");
         }
-        if (readExactly(mInputStream, buffer, 0, (int) info.size) == info.size) {
-            mBytesReadListener.onBytesRead(info.size);
-        } else {
+        if (readExactly(mInputStream, buffer, 0, (int) info.size) != info.size) {
             throw new IOException("Unexpected EOF in manifest");
         }
 
@@ -398,9 +393,7 @@ public class TarBackupReader {
         if (DEBUG) {
             Slog.i(TAG, "   readCrossPlatformManifest() looking for " + info.size + " bytes");
         }
-        if (readExactly(mInputStream, buffer, 0, (int) info.size) == info.size) {
-            mBytesReadListener.onBytesRead(info.size);
-        } else {
+        if (readExactly(mInputStream, buffer, 0, (int) info.size) != info.size) {
             throw new IOException("Unexpected EOF in cross-platform manifest");
         }
         CrossPlatformManifest manifest = CrossPlatformManifest.parseFrom(buffer);
@@ -615,9 +608,7 @@ public class TarBackupReader {
                 Slog.i(TAG, "Skipping tar padding: " + needed + " bytes");
             }
             byte[] buffer = new byte[needed];
-            if (readExactly(mInputStream, buffer, 0, needed) == needed) {
-                mBytesReadListener.onBytesRead(needed);
-            } else {
+            if (readExactly(mInputStream, buffer, 0, needed) != needed) {
                 throw new IOException("Unexpected EOF in padding");
             }
         }
@@ -633,9 +624,7 @@ public class TarBackupReader {
         }
 
         byte[] buffer = new byte[(int) info.size];
-        if (readExactly(mInputStream, buffer, 0, (int) info.size) == info.size) {
-            mBytesReadListener.onBytesRead(info.size);
-        } else {
+        if (readExactly(mInputStream, buffer, 0, (int) info.size) != info.size) {
             throw new IOException("Unexpected EOF in widget data");
         }
 
@@ -744,7 +733,6 @@ public class TarBackupReader {
         if (got < 512) {
             throw new IOException("Unable to read full block header");
         }
-        mBytesReadListener.onBytesRead(512);
         return true;
     }
 
@@ -763,7 +751,6 @@ public class TarBackupReader {
         if (readExactly(mInputStream, data, 0, data.length) < data.length) {
             throw new IOException("Unable to read full pax header");
         }
-        mBytesReadListener.onBytesRead(data.length);
 
         final int contentSize = (int) info.size;
         int offset = 0;
