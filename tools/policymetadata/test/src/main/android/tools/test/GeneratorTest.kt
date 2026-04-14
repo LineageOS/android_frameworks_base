@@ -172,6 +172,25 @@ class GeneratorTest {
         )
     }
 
+    private fun listOfPackageTestPolicy(name: String): PolicyMetadata.Builder =
+        PolicyMetadata.newBuilder()
+            .setIdentifier(simpleNameToFieldName(name))
+            .setTypeSpecificMetadata(
+                TypeSpecificPolicyMetadata.newBuilder()
+                    .setListMetadata(
+                        TypeSpecificPolicyMetadata.ListPolicyMetadata.newBuilder()
+                            .setPackageMetadata(
+                                TypeSpecificPolicyMetadata.PackagePolicyMetadata.newBuilder()
+                            )
+                            .setEmptyListAllowed(true)
+                            .setResolutionMechanism(
+                                ListPolicyMetadata.ResolutionMechanism.newBuilder()
+                                    .setCustom(true)
+                                    .build()
+                            )
+                    )
+            )
+
     @Test
     fun test_permissions_outputMatches() {
         val javaFile =
