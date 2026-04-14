@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 
@@ -41,7 +43,7 @@ fun PreShareUI(shareScreenViewModel: ScreenCaptureShareScreenViewModel) {
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.wrapContentWidth(),
+            modifier = Modifier.wrapContentWidth().semantics { isTraversalGroup = true },
         ) {
             val targetsViewModel = shareScreenViewModel.currentTargetsModel
 
@@ -50,6 +52,7 @@ fun PreShareUI(shareScreenViewModel: ScreenCaptureShareScreenViewModel) {
                 expanded = true,
                 onCloseClick = { shareScreenViewModel.onCloseClicked() },
                 shareButtonEnabled = targetsViewModel.selectedTarget.value != null,
+                modifier = Modifier.semantics { traversalIndex = -1f },
             )
             ShareContentSelector(shareScreenViewModel)
         }
