@@ -3,5 +3,3 @@
 include platform/frameworks/base:/core/java/android/permission/OWNERS
 
 per-file EmulatorClipboardMonitor.java = bohu@google.com,rkir@google.com
-
-olilan@google.com
