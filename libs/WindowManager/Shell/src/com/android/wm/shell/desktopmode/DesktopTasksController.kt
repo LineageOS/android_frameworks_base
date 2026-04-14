@@ -134,6 +134,7 @@ import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.Companion
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.DragToDesktopStateListener
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler.FULLSCREEN_ANIMATION_DURATION
 import com.android.wm.shell.desktopmode.api.IDesktopMode
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.desktopmode.data.DesktopDisplay
@@ -1658,14 +1659,18 @@ class DesktopTasksController(
                 enterReason = transitionSource.getEnterReason(),
             )
         val exitResult =
-            if (!Flags.disableDesktopWindowingFullImmersive()
-                    && desktopImmersiveController.isPresent) {
-                desktopImmersiveController.get().exitImmersiveIfApplicable(
-                    wct = wct,
-                    displayId = DEFAULT_DISPLAY,
-                    excludeTaskId = taskId,
-                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                )
+            if (
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                    desktopImmersiveController.isPresent
+            ) {
+                desktopImmersiveController
+                    .get()
+                    .exitImmersiveIfApplicable(
+                        wct = wct,
+                        displayId = DEFAULT_DISPLAY,
+                        excludeTaskId = taskId,
+                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                    )
             } else {
                 null
             }
@@ -1738,14 +1743,18 @@ class DesktopTasksController(
         )
         exitSplitIfApplicable(wct, task)
         val exitResult =
-            if (!Flags.disableDesktopWindowingFullImmersive()
-                && desktopImmersiveController.isPresent) {
-                desktopImmersiveController.get().exitImmersiveIfApplicable(
-                    wct = wct,
-                    displayId = displayId,
-                    excludeTaskId = task.taskId,
-                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                )
+            if (
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                    desktopImmersiveController.isPresent
+            ) {
+                desktopImmersiveController
+                    .get()
+                    .exitImmersiveIfApplicable(
+                        wct = wct,
+                        displayId = displayId,
+                        excludeTaskId = task.taskId,
+                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                    )
             } else {
                 null
             }
@@ -1848,14 +1857,18 @@ class DesktopTasksController(
                 transitionSource = DesktopModeTransitionSource.TASK_DRAG,
             )
         val exitResult =
-            if (!Flags.disableDesktopWindowingFullImmersive()
-                && desktopImmersiveController.isPresent) {
-                desktopImmersiveController.get().exitImmersiveIfApplicable(
-                    wct = wct,
-                    displayId = taskInfo.displayId,
-                    excludeTaskId = null,
-                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                )
+            if (
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                    desktopImmersiveController.isPresent
+            ) {
+                desktopImmersiveController
+                    .get()
+                    .exitImmersiveIfApplicable(
+                        wct = wct,
+                        displayId = taskInfo.displayId,
+                        excludeTaskId = null,
+                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                    )
             } else {
                 null
             }
@@ -1953,7 +1966,8 @@ class DesktopTasksController(
                 !Flags.disableDesktopWindowingFullImmersive() &&
                     desktopImmersiveController.isPresent
             ) {
-                desktopImmersiveController.get()
+                desktopImmersiveController
+                    .get()
                     .exitImmersiveIfApplicable(
                         wct = wct,
                         taskInfo = taskInfo,
@@ -2064,11 +2078,13 @@ class DesktopTasksController(
                     !Flags.disableDesktopWindowingFullImmersive() &&
                         desktopImmersiveController.isPresent
                 ) {
-                    desktopImmersiveController.get().exitImmersiveIfApplicable(
-                        wct = wct,
-                        taskInfo = taskInfo,
-                        reason = DesktopImmersiveController.ExitReason.MINIMIZED,
-                    )
+                    desktopImmersiveController
+                        .get()
+                        .exitImmersiveIfApplicable(
+                            wct = wct,
+                            taskInfo = taskInfo,
+                            reason = DesktopImmersiveController.ExitReason.MINIMIZED,
+                        )
                 } else {
                     null
                 }
@@ -2573,12 +2589,14 @@ class DesktopTasksController(
                 !Flags.disableDesktopWindowingFullImmersive() &&
                     desktopImmersiveController.isPresent
             ) {
-                desktopImmersiveController.get().exitImmersiveIfApplicable(
-                    wct = launchTransaction,
-                    displayId = displayId,
-                    excludeTaskId = launchingTaskId,
-                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                )
+                desktopImmersiveController
+                    .get()
+                    .exitImmersiveIfApplicable(
+                        wct = launchTransaction,
+                        displayId = displayId,
+                        excludeTaskId = launchingTaskId,
+                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                    )
             } else {
                 null
             }
@@ -4114,12 +4132,7 @@ class DesktopTasksController(
         }
         desktopImmersiveController
             .get()
-            .animateResizeChange(
-            change,
-            startTransaction,
-            finishTransaction,
-            finishCallback,
-        )
+            .animateResizeChange(change, startTransaction, finishTransaction, finishCallback)
     }
 
     private fun taskContainsDragAndDropCookie(taskInfo: RunningTaskInfo) =
@@ -4737,15 +4750,17 @@ class DesktopTasksController(
                 )
             }
             if (
-                !Flags.disableDesktopWindowingFullImmersive()
-                && desktopImmersiveController.isPresent
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                    desktopImmersiveController.isPresent
             ) {
-                desktopImmersiveController.get().exitImmersiveIfApplicable(
-                    transition = transition,
-                    wct = wct,
-                    displayId = targetDisplayId,
-                    reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                )
+                desktopImmersiveController
+                    .get()
+                    .exitImmersiveIfApplicable(
+                        transition = transition,
+                        wct = wct,
+                        displayId = targetDisplayId,
+                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                    )
             }
             val closingTopTransparentTaskId =
                 closeTopTransparentFullscreenTask(
@@ -4846,12 +4861,14 @@ class DesktopTasksController(
                     !Flags.disableDesktopWindowingFullImmersive() &&
                         desktopImmersiveController.isPresent
                 ) {
-                    desktopImmersiveController.get().exitImmersiveIfApplicable(
-                        transition,
-                        wct,
-                        task.displayId,
-                        reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
-                    )
+                    desktopImmersiveController
+                        .get()
+                        .exitImmersiveIfApplicable(
+                            transition,
+                            wct,
+                            task.displayId,
+                            reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
+                        )
                 }
             }
         } else if (repository.isActiveTask(task.taskId)) {
@@ -6497,10 +6514,7 @@ class DesktopTasksController(
                     repository.removeBoundsBeforeSnapOrMaximize(taskInfo.taskId)
                 }
                 if (
-                    !desktopState.isEligibleWindowDropTarget(
-                        motionEvent.displayId,
-                        taskInfo.taskId,
-                    )
+                    !desktopState.isEligibleWindowDropTarget(motionEvent.displayId, taskInfo.taskId)
                 ) {
                     // The task surface was moved off-screen during the drag operation.
                     // If the window is dropped on an ineligible display, this resets
@@ -7025,6 +7039,10 @@ class DesktopTasksController(
                 it.displayId == displayId && it.activeDeskId != INVALID_DISPLAY
             }
 
+    @VisibleForTesting
+    fun setTaskbarIconPositionLocator(taskbarIconPositionLocator: ITaskbarIconPositionLocator?) =
+        desktopMixedTransitionHandler.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
+
     /** The interface for calls from outside the host process. */
     @BinderThread
     private class IDesktopModeImpl(
@@ -7227,6 +7245,14 @@ class DesktopTasksController(
         ) {
             executeRemoteCallWithTaskPermission(controller, "startLaunchIntentTransition") { c ->
                 c.startLaunchIntentTransition(pendingIntent, options, displayId)
+            }
+        }
+
+        override fun setTaskbarIconPositionLocator(
+            iconPositionLocator: ITaskbarIconPositionLocator?
+        ) {
+            executeRemoteCallWithTaskPermission(controller, "setTaskbarIconPositionLocator") { c ->
+                c.setTaskbarIconPositionLocator(iconPositionLocator)
             }
         }
 

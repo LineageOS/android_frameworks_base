@@ -35,6 +35,7 @@ import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
@@ -177,6 +178,9 @@ class DesktopMixedTransitionHandler(
             pendingMixedTransitions.add(PendingMixedTransition.SwitchDesk(transition = transition))
         }
     }
+
+    fun setTaskbarIconPositionLocator(iconPositionLocator: ITaskbarIconPositionLocator?) =
+        desktopMinimizationTransitionHandler.setTaskbarIconPositionLocator(iconPositionLocator)
 
     /** Notifies this handler that there is a pending transition for it to handle. */
     fun addPendingMixedTransition(pendingMixedTransition: PendingMixedTransition) {
@@ -388,18 +392,22 @@ class DesktopMixedTransitionHandler(
                 )
             }
         }
-        if (immersiveExitChange != null
-            && !Flags.disableDesktopWindowingFullImmersive()
-            && desktopImmersiveController.isPresent) {
+        if (
+            immersiveExitChange != null &&
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                desktopImmersiveController.isPresent
+        ) {
             subAnimationCount = 2 + topTransparentAnimationCount
             // Animate the immersive exit change separately.
             info.changes.remove(immersiveExitChange)
-            desktopImmersiveController.get().animateResizeChange(
-                immersiveExitChange,
-                startTransaction,
-                finishTransaction,
-                finishCb,
-            )
+            desktopImmersiveController
+                .get()
+                .animateResizeChange(
+                    immersiveExitChange,
+                    startTransaction,
+                    finishTransaction,
+                    finishCb,
+                )
             // Let the leftover/default handler animate the remaining changes.
             return dispatchToLeftoverHandler(
                 transition,

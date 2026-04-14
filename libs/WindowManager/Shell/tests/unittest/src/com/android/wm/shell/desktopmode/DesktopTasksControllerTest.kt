@@ -138,6 +138,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createHomeTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler.FULLSCREEN_ANIMATION_DURATION
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -11396,6 +11397,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         verify(spyController).releaseVisualIndicator()
         assertThat(indicator1).isNotEqualTo(indicator2)
+    }
+
+    @Test
+    fun setTaskbarIconPositionLocator_callsDesktopMixedHandler() {
+        val taskbarIconPositionLocator = org.mockito.kotlin.mock<ITaskbarIconPositionLocator>()
+        controller.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
+        verify(desktopMixedTransitionHandler)
+            .setTaskbarIconPositionLocator(eq(taskbarIconPositionLocator))
     }
 
     private companion object {
