@@ -3098,6 +3098,15 @@ package android.os.vibrator {
     field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.PrebakedSegment> CREATOR;
   }
 
+  @FlaggedApi("android.os.vibrator.composition_api") public final class PresetSegment extends android.os.vibrator.VibrationEffectSegment {
+    method public int describeContents();
+    method public long getDuration();
+    method public int getPresetId();
+    method public float getScale();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.PresetSegment> CREATOR;
+  }
+
   public final class PrimitiveSegment extends android.os.vibrator.VibrationEffectSegment {
     method public int describeContents();
     method public int getDelay();
