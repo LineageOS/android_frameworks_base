@@ -171,6 +171,19 @@ class DualShadeEducationInteractorTest(private val forOverlay: OverlayKey) : Sys
             assertEducation(DualShadeEducationModel.None)
         }
 
+    @Test
+    fun isImportantForAccessibility_initiallyTrue() =
+        kosmos.runTest { assertThat(underTest.isImportantForAccessibility).isTrue() }
+
+    @Test
+    fun isImportantForAccessibility_false_whenBouncerShowing() =
+        kosmos.runTest {
+            assertThat(underTest.isImportantForAccessibility).isTrue()
+
+            showOverlay(Overlays.Bouncer)
+            assertThat(underTest.isImportantForAccessibility).isFalse()
+        }
+
     /**
      * Returns the complementary overlay for [forOverlay]; the one that, when shown, the tooltip
      * will show for [forOverlay].

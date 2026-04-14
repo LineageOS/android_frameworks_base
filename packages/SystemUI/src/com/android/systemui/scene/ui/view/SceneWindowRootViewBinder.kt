@@ -210,6 +210,7 @@ object SceneWindowRootViewBinder {
                         )
                     )
 
+                    view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     view.setSnapshotBinding { onVisibilityChangedInternal(viewModel.isVisible) }
                     awaitCancellation()
                 } finally {
@@ -286,10 +287,21 @@ object SceneWindowRootViewBinder {
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                 )
+
             setContent {
                 PlatformTheme {
                     ScreenDecorProvider(windowInsets = { windowInsets.value }) {
-                        DualShadeEducationalTooltips(viewModelFactory = viewModelFactory)
+                        DualShadeEducationalTooltips(
+                            viewModelFactory = viewModelFactory,
+                            onImportantForAccessibilityChange = { isImportant ->
+                                importantForAccessibility =
+                                    if (isImportant) {
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                                    } else {
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                                    }
+                            },
+                        )
                     }
                 }
             }
@@ -329,6 +341,7 @@ object SceneWindowRootViewBinder {
         windowInsets: State<WindowInsets?>,
     ): View {
         return ComposeView(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             layoutParams =
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
