@@ -45,8 +45,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
-import static com.android.server.job.Flags.FLAG_INCLUDE_JOB_NAME_IN_ANR_MESSAGE;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
@@ -612,9 +610,8 @@ public class JobServiceContextTest {
     }
 
     @Test
-    @EnableFlags(FLAG_INCLUDE_JOB_NAME_IN_ANR_MESSAGE)
     @EnableCompatChanges({JobServiceContext.ANR_PRE_UDC_APIS_ON_SLOW_RESPONSES})
-    public void testOnSlowAppResponseLocked_anrMessage_flagEnabled() {
+    public void testOnSlowAppResponseLocked_anrMessage() {
         mJobServiceContext.mVerb = JobServiceContext.VERB_STOPPING;
         final JobInfo job = createJobInfo(TEST_JOB_ID, mComponentName).build();
         final JobStatus jobStatus =
@@ -630,28 +627,6 @@ public class JobServiceContextTest {
                 eq(jobStatus.serviceProcessName), eq(jobStatus.getUid()),
                 timeoutRecordCaptor.capture());
         assertThat(timeoutRecordCaptor.getValue().mReason).contains(
-                jobStatus.getBatteryName());
-    }
-
-    @Test
-    @DisableFlags(FLAG_INCLUDE_JOB_NAME_IN_ANR_MESSAGE)
-    @EnableCompatChanges({JobServiceContext.ANR_PRE_UDC_APIS_ON_SLOW_RESPONSES})
-    public void testOnSlowAppResponseLocked_anrMessage_flagDisabled() {
-        mJobServiceContext.mVerb = JobServiceContext.VERB_STOPPING;
-        final JobInfo job = createJobInfo(TEST_JOB_ID, mComponentName).build();
-        final JobStatus jobStatus =
-                JobStatus.createFromJobInfo(job, mSourceUid, SOURCE_PACKAGE, 0, TAG, null);
-        jobStatus.serviceProcessName = "some.process";
-        mJobServiceContext.setRunningJobLockedForTest(jobStatus);
-
-        mJobServiceContext.handleOpTimeoutLocked();
-
-        final ArgumentCaptor<TimeoutRecord> timeoutRecordCaptor =
-                ArgumentCaptor.forClass(TimeoutRecord.class);
-        verify(mMockActivityManagerInternal).appNotResponding(
-                eq(jobStatus.serviceProcessName), eq(jobStatus.getUid()),
-                timeoutRecordCaptor.capture());
-        assertThat(timeoutRecordCaptor.getValue().mReason).doesNotContain(
                 jobStatus.getBatteryName());
     }
 

@@ -23,16 +23,6 @@ flag {
 }
 
 flag {
-    name: "include_job_name_in_anr_message"
-    namespace: "backstage_power"
-    description: "Include the job's component name in the slow app response ANR message."
-    bug: "453757844"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enforce_proxied_jobs_limit"
     namespace: "backstage_power"
     description: "Enforce a limit on the number of proxied jobs that can be scheduled indirectly (e.g. via SyncManager)"
