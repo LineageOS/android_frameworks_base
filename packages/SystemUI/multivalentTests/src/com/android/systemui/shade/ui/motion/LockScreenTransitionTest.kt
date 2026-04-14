@@ -16,7 +16,6 @@
 
 package com.android.systemui.shade.ui.motion
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
@@ -32,7 +31,6 @@ import com.android.compose.animation.scene.isElement
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_NOTIFICATION_SHADE_BLUR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.authController
@@ -87,8 +85,8 @@ import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Ignore
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -199,7 +197,6 @@ class LockScreenTransitionTest : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeLeftFromLockscreenToCommunalScene_recordingLockscreenAlpha() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -235,7 +232,6 @@ class LockScreenTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun recordLockscreenAlpha_duringSwipeDownToQS() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -266,7 +262,6 @@ class LockScreenTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
     fun recordQQSPanelSize_duringSwipeDownToQQS() {
         motionTestRule.runTest(60.seconds) {

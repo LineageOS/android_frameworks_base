@@ -17,7 +17,6 @@
 package com.android.systemui.shade.ui.motion
 
 import android.content.res.mainResources
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
 import androidx.compose.runtime.Composable
@@ -32,7 +31,6 @@ import androidx.test.filters.LargeTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
@@ -139,7 +137,6 @@ class GoneSceneToQuickQuickSettingsSceneTest : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeDownFromGoneSceneToQQS_recordingQQSPanelSize() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -182,7 +179,6 @@ class GoneSceneToQuickQuickSettingsSceneTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/480894331")
     fun swipeDownFromGoneSceneToQQS_recordingDayDatePosition() {
         motionTestRule.runTest(60.seconds) {
@@ -226,7 +222,6 @@ class GoneSceneToQuickQuickSettingsSceneTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeDownFromGoneSceneToQQS_recordingQQSTilesSquishiness() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -263,7 +258,6 @@ class GoneSceneToQuickQuickSettingsSceneTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeDownFromGoneSceneToQQS_recordingQQSTilesHeight() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -306,7 +300,6 @@ class GoneSceneToQuickQuickSettingsSceneTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeDownFromGoneSceneToQQS_recordingShadeHeaderClockAlpha() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()

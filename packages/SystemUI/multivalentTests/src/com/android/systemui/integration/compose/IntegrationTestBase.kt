@@ -19,17 +19,20 @@ package com.android.systemui.integration.compose
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.testKosmos
 import com.android.systemui.util.ScreenshotOnFailureRule
 import org.junit.Rule
 import org.junit.rules.RuleChain
 
 open class IntegrationTestBase : SysuiTestCase() {
-    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+    val kosmos = testKosmos().useStandardTestDispatcher()
+    val composeTestRule =
+        createAndroidComposeRule<ComponentActivity>(
+            effectContext = kosmos.testScope.coroutineContext
+        )
     val screenshotRule = ScreenshotOnFailureRule(composeTestRule)
-
     // Chain them together and annotate the chain as the JUnit Rule
     @get:Rule val chain: RuleChain = RuleChain.outerRule(composeTestRule).around(screenshotRule)
-
-    val kosmos = testKosmos()
 }

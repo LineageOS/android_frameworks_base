@@ -17,7 +17,6 @@
 package com.android.systemui.shade.ui.motion
 
 import android.content.res.mainResources
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
@@ -138,7 +137,6 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @EnableSceneContainer
     fun swipeUpOnQSShadeClosesQSShade() {
         allowTestableLooperAsMainThread()
@@ -182,7 +180,6 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @EnableSceneContainer
     @EnableFlags(Flags.FLAG_NOTIFICATION_SHADE_BLUR)
     fun goneSceneToQuickSettingsShadeOverlayTest() {
@@ -226,7 +223,6 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @EnableSceneContainer
     @EnableFlags(Flags.FLAG_NOTIFICATION_SHADE_BLUR)
     fun recordScrimAlpha_duringSwipeDownToQSShadeOverlay() {
@@ -265,7 +261,6 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @EnableSceneContainer
     fun recordEditIconButtonPosition_duringSwipeDownToOpenQS() {
         motionTestRule.runTest(60.seconds) {

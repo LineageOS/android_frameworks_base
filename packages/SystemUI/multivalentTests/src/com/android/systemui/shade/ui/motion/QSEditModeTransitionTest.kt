@@ -15,7 +15,6 @@
  */
 package com.android.systemui.shade.ui.motion
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
 import androidx.compose.runtime.Composable
@@ -30,7 +29,6 @@ import androidx.test.filters.LargeTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.jank.interactionJankMonitor
@@ -123,7 +121,6 @@ class QSEditModeTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/490473248")
     fun swipeUpInQSEditMode_recordingCurrentTilesGridPosition() {
         motionTestRule.runTest(60.seconds) {
@@ -164,7 +161,6 @@ class QSEditModeTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/490473248")
     fun removeTileNo1_recordingTileNo4Position() {
         motionTestRule.runTest(60.seconds) {
@@ -202,7 +198,6 @@ class QSEditModeTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/490473248")
     fun addTileNo1_recordingTileNo2Position() {
         motionTestRule.runTest(60.seconds) {
@@ -240,7 +235,6 @@ class QSEditModeTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/490473248")
     fun addTile_recordingCurrentTilesGridSize() {
         motionTestRule.runTest(60.seconds) {
