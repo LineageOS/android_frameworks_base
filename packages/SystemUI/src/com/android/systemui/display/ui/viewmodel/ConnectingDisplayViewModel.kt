@@ -26,6 +26,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
 import android.widget.Toast
 import android.widget.Toast.LENGTH_LONG
+import androidx.annotation.VisibleForTesting
 import com.android.app.displaylib.ExternalDisplayConnectionType
 import com.android.app.displaylib.ExternalDisplayConnectionType.DESKTOP
 import com.android.app.displaylib.ExternalDisplayConnectionType.MIRROR
@@ -43,6 +44,7 @@ import com.android.systemui.display.domain.interactor.ConnectedDisplayInteractor
 import com.android.systemui.display.domain.interactor.ConnectedDisplayInteractor.PendingDisplay
 import com.android.systemui.display.ui.view.ExternalDisplayConnectionContent
 import com.android.systemui.display.ui.view.ExternalDisplayConnectionDialogDelegate
+import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIBottomSheetDialog
 import com.android.systemui.statusbar.phone.SystemUIBottomSheetDialog.WindowLayout
@@ -79,6 +81,7 @@ constructor(
     private val context: Context,
     private val desktopState: DesktopState,
     private val secureSettings: SecureSettings,
+    private val keyguardRepository: KeyguardRepository,
     private val kioskModeRepository: KioskModeRepository,
     private val connectedDisplayInteractor: ConnectedDisplayInteractor,
     @Application private val scope: CoroutineScope,
@@ -98,10 +101,11 @@ constructor(
     @OptIn(FlowPreview::class)
     override fun start() {
         val pendingDisplayFlow = connectedDisplayInteractor.pendingDisplay
-        val disconnectFlow = connectedDisplayInteractor.connectedDisplayRemoval
+        val keyguardFlow = keyguardRepository.isKeyguardShowing
         val kioskModeFlow = kioskModeRepository.isInKioskMode
         val concurrentDisplaysInProgressFlow =
             connectedDisplayInteractor.concurrentDisplaysInProgress
+        val disconnectFlow = connectedDisplayInteractor.connectedDisplayRemoval
 
         // Listen for display disconnect events and send an a11y event when necessary
         disconnectFlow
@@ -116,15 +120,18 @@ constructor(
         //   connected while on the lockscreen).
         val debouncedPendingDisplayFlow = pendingDisplayFlow.debounce(200.milliseconds)
 
-        combine(debouncedPendingDisplayFlow, kioskModeFlow, concurrentDisplaysInProgressFlow) {
-                pendingDisplay,
-                isInKioskMode,
-                concurrentDisplaysInProgress ->
+        combine(
+                debouncedPendingDisplayFlow,
+                keyguardFlow,
+                concurrentDisplaysInProgressFlow,
+                kioskModeFlow,
+            ) { pendingDisplay, isKeyguardShowing, isInKioskMode, concurrentDisplaysInProgress ->
                 if (pendingDisplay == null) {
                     dismissDialog()
                 } else {
                     handleNewPendingDisplay(
                         pendingDisplay,
+                        isKeyguardShowing,
                         isInKioskMode,
                         concurrentDisplaysInProgress,
                     )
@@ -194,44 +201,55 @@ constructor(
         }
     }
 
-    private suspend fun handleNewPendingDisplay(
+    @VisibleForTesting
+    suspend fun handleNewPendingDisplay(
         pendingDisplay: PendingDisplay,
+        isKeyguardShowing: Boolean,
         isInKioskMode: Boolean,
         concurrentDisplaysInProgress: Boolean,
     ) {
+        val isConnectionAllowedWhileLocked =
+            com.android.window.flags.Flags.enableExternalDisplayConnectionWhileLocked()
         val isInExtendedMode = desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)
 
-        when {
-            isInKioskMode && isInExtendedMode -> {
+        if (isKeyguardShowing) {
+            // When flag is false, do nothing when keyguard showing
+            if (!isConnectionAllowedWhileLocked) return
+
+            // When flag is true, do nothing when not in extended mode
+            if (!isInExtendedMode) return
+        }
+
+        // When in extended mode, the behavior is the same whether the keyguard is showing or not.
+        if (isInExtendedMode) {
+            if (isInKioskMode) {
                 pendingDisplay.enableForMirroring()
-            }
-            isInKioskMode -> {
-                dismissDialog()
-                pendingDisplay.showConnectionDialog(
-                    concurrentDisplaysInProgress,
-                    isInKioskMode = true,
-                    isDesktopModeSupported = desktopState.canEnterDesktopMode,
-                )
-            }
-            isInExtendedMode -> {
+            } else {
                 pendingDisplay.enableForDesktop()
                 showExtendedDisplayConnectionToast()
             }
-            else -> {
-                when (pendingDisplay.connectionType) {
-                    DESKTOP -> {
-                        pendingDisplay.enableForDesktop()
-                        handleA11y(isConnected = true)
-                    }
-                    MIRROR -> pendingDisplay.enableForMirroring()
-                    NOT_SPECIFIED ->
-                        pendingDisplay.showConnectionDialog(
-                            concurrentDisplaysInProgress,
-                            isInKioskMode = false,
-                            isDesktopModeSupported = desktopState.canEnterDesktopMode,
-                        )
-                }
+            return
+        }
+
+        // From here on, we are NOT in extended mode AND the keyguard is NOT showing.
+        // Show a connection dialog if in kiosk mode, or if the connection type is not specified.
+        if (isInKioskMode || pendingDisplay.connectionType == NOT_SPECIFIED) {
+            pendingDisplay.showConnectionDialog(
+                showConcurrentDisplayInfo = concurrentDisplaysInProgress,
+                isInKioskMode = isInKioskMode,
+                isDesktopModeSupported = desktopState.canEnterDesktopMode,
+            )
+            return
+        }
+
+        // Auto-Connect based on saved preference
+        when (pendingDisplay.connectionType) {
+            DESKTOP -> {
+                pendingDisplay.enableForDesktop()
+                handleA11y(isConnected = true)
             }
+            MIRROR -> pendingDisplay.enableForMirroring()
+            else -> Log.wtf(TAG, "Unexpected connectionType: ${pendingDisplay.connectionType}")
         }
     }
 

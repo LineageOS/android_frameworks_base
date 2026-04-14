@@ -27,6 +27,7 @@ import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.display.domain.interactor.ConnectedDisplayInteractor.PendingDisplay
 import com.android.systemui.display.domain.interactor.ConnectedDisplayInteractor.State
 import com.android.systemui.keyguard.data.repository.KeyguardRepository
+import com.android.window.flags.Flags
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -158,13 +159,17 @@ constructor(
 
     // Provides the pending display only if the lockscreen is unlocked
     override val pendingDisplay: Flow<PendingDisplay?> =
-        displayRepository.pendingDisplay.combine(keyguardRepository.isKeyguardShowing) {
-            repositoryPendingDisplay,
-            keyguardShowing ->
-            if (repositoryPendingDisplay != null && !keyguardShowing) {
-                repositoryPendingDisplay.toInteractorPendingDisplay()
-            } else {
-                null
+        if (Flags.enableExternalDisplayConnectionWhileLocked()) {
+            displayRepository.pendingDisplay.map { it?.toInteractorPendingDisplay() }
+        } else {
+            displayRepository.pendingDisplay.combine(keyguardRepository.isKeyguardShowing) {
+                repositoryPendingDisplay,
+                keyguardShowing ->
+                if (repositoryPendingDisplay != null && !keyguardShowing) {
+                    repositoryPendingDisplay.toInteractorPendingDisplay()
+                } else {
+                    null
+                }
             }
         }
 
