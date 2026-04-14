@@ -805,14 +805,28 @@ public class WindowStateTests extends WindowTestsBase {
                 is(expectedCurrentLaunchCanTurnScreenOn));
     }
 
+    @DisableFlags(Flags.FLAG_AFFECT_SYSTEM_BAR_DURING_TRANSITION)
     @Test
-    public void testCanAffectSystemUiFlags() {
+    public void testCanAffectSystemUiFlags_visible() {
         final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
         app.mActivityRecord.setVisible(true);
         assertTrue(app.canAffectSystemUiFlags());
         app.mActivityRecord.setVisible(false);
         assertFalse(app.canAffectSystemUiFlags());
         app.mActivityRecord.setVisible(true);
+        app.mAttrs.alpha = 0.0f;
+        assertFalse(app.canAffectSystemUiFlags());
+    }
+
+    @EnableFlags(Flags.FLAG_AFFECT_SYSTEM_BAR_DURING_TRANSITION)
+    @Test
+    public void testCanAffectSystemUiFlags_visible_transition() {
+        final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
+        app.mActivityRecord.setVisibleRequested(true);
+        assertTrue(app.canAffectSystemUiFlags());
+        app.mActivityRecord.setVisibleRequested(false);
+        assertFalse(app.canAffectSystemUiFlags());
+        app.mActivityRecord.setVisibleRequested(true);
         app.mAttrs.alpha = 0.0f;
         assertFalse(app.canAffectSystemUiFlags());
     }
