@@ -469,6 +469,18 @@
 
         <!-- Needed for MediaRoute chooser dialog -->
         <item name="*android:isLightTheme">false</item>
+
+        <!-- Focus Rings attributes -->
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/materialColorOnSurface</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">@dimen/mtrl_focus_ring_inner_stroke_inset</item>
+
+        <!-- Drawable attributes -->
+        <item name="android:selectableItemBackground">@drawable/m3_focus_ring_item_background</item>
+        <item name="selectableItemBackground">@drawable/m3_focus_ring_item_background</item>
     </style>
 
     <style name="Theme.SystemUI.LightWallpaper">
