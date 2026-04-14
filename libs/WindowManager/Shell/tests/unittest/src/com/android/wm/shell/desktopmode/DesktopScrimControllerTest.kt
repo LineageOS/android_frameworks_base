@@ -26,8 +26,10 @@ import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.shared.desktopmode.DesktopScrimListener
 import com.android.wm.shell.sysui.ShellController
+import com.android.wm.shell.sysui.ShellInit
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +60,8 @@ class DesktopScrimControllerTest : ShellTestCase() {
     private val displayIds = intArrayOf(DEFAULT_DISPLAY)
 
     private val shellExecutor = TestShellExecutor()
+    private val shellInit = mock<ShellInit>()
+    private val desktopHomeScreenPeekState = mock<DesktopHomeScreenPeekState>()
     private lateinit var controller: DesktopScrimController
 
     @Before
@@ -72,6 +76,8 @@ class DesktopScrimControllerTest : ShellTestCase() {
                 rootTaskDisplayAreaOrganizer,
                 keyguardManager,
                 shellExecutor,
+                shellInit,
+                desktopHomeScreenPeekState,
             )
     }
 
@@ -254,5 +260,50 @@ class DesktopScrimControllerTest : ShellTestCase() {
         // The effect should be gone
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
     }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun onPeekStarted_hideDesktopScrim() {
+        controller.onInit()
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+        whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(true)
+
+        controller.onPeekStarted(DEFAULT_DISPLAY)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+    )
+    fun onUnpeekFinished_showDesktopScrim() {
+        controller.onInit()
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+        whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(false)
+        whenever(
+                desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
+                    any(),
+                    any(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    any(),
+                )
+            )
+            .thenReturn(true)
+
+        controller.onUnpeekFinished(DEFAULT_DISPLAY)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
     // TODO(b/489916353): Add tests to cover all other methods in DesktopScrimController
 }

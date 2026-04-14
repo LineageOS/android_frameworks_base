@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -112,7 +113,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
         whenever(peekState.getAllPeekedTaskBounds()).thenReturn(peekBounds)
 
         val transaction = transactionSupplier.get()
-        listenerCaptor.firstValue.onPeekFinished()
+        listenerCaptor.firstValue.onPeekFinished(DEFAULT_DISPLAY)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
         verify(peekState, atLeastOnce()).getAllPeekedTaskBounds()
@@ -128,7 +129,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
         verify(peekState).addListener(listenerCaptor.capture())
 
         val transaction = transactionSupplier.get()
-        listenerCaptor.firstValue.onUnpeekStarted()
+        listenerCaptor.firstValue.onUnpeekStarted(DEFAULT_DISPLAY)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
         verify(peekState, atLeastOnce()).addListener(any())

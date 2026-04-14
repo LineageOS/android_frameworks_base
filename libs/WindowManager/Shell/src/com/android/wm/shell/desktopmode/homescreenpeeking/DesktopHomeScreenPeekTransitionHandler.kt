@@ -23,7 +23,6 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
 import android.os.Trace
-import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_OPEN
@@ -163,7 +162,10 @@ class DesktopHomeScreenPeekTransitionHandler(
     /** Returns the change for the DesktopWallpaperActivity if it exists in the transition. */
     private fun getDesktopWallpaperActivityChange(info: TransitionInfo): TransitionInfo.Change? =
         info.changes.find {
-            it.taskInfo?.token == desktopWallpaperActivityTokenProvider.getToken(getDisplayId())
+            it.taskInfo?.token ==
+                desktopWallpaperActivityTokenProvider.getToken(
+                    desktopHomeScreenPeekState.getDisplayId()
+                )
         }
 
     /** Returns the change for the Home screen if it exists in the transition. */
@@ -336,10 +338,6 @@ class DesktopHomeScreenPeekTransitionHandler(
         }
         return change.startAbsBounds
     }
-
-    // Currently we only peek the default display, as Launcher is not present on other displays,
-    // but define this as a function here for future expansion.
-    fun getDisplayId() = DEFAULT_DISPLAY
 
     companion object {
         private const val TAG = "DesktopHomeScreenPeekTransitionHandler"

@@ -147,6 +147,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
 import com.android.wm.shell.desktopmode.data.persistence.DesktopTaskTilingState
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -283,6 +284,7 @@ class DesktopTasksController(
     private val desktopTasksTransitionObserver: DesktopTasksTransitionObserver,
     private val snapController: SnapController,
     private val desktopRemoteListener: DesktopRemoteListener,
+    desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -317,6 +319,8 @@ class DesktopTasksController(
             rootTaskDisplayAreaOrganizer,
             keyguardManager,
             mainExecutor,
+            shellInit,
+            desktopHomeScreenPeekState,
         )
 
     private val mOnAnimationFinishedCallback = { releaseVisualIndicator() }

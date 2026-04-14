@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 
 import android.app.ActivityManager
 import android.graphics.Rect
+import android.view.Display.DEFAULT_DISPLAY
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import kotlin.properties.Delegates
@@ -27,10 +28,12 @@ class DesktopHomeScreenPeekState {
     var peekState: PeekState by
         Delegates.observable(PeekState.UNPEEKING) { _, _, newState ->
             ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: %s", TAG, newState.name)
-            listeners.forEach { newState.notify(it) }
+            val displayId = getDisplayId()
+            listeners.forEach { newState.notify(it, displayId) }
         }
 
-    fun isPeeking() = peekState != PeekState.UNPEEKING
+    fun isPeeking(displayId: Int = getDisplayId()) =
+        peekState != PeekState.UNPEEKING && displayId == getDisplayId()
 
     /** The bounds of desktop tasks before they were peeked. */
     private var _taskBoundsBeforePeek: MutableMap<Int, Rect> = mutableMapOf()
@@ -103,26 +106,32 @@ class DesktopHomeScreenPeekState {
         listeners.remove(listener)
     }
 
+    // Currently we only peek the default display, as Launcher is not present on other displays,
+    // but define this as a function here for future expansion.
+    internal fun getDisplayId(): Int = DEFAULT_DISPLAY
+
     /** Listener for home screen peek state changes. */
     interface OnPeekStateChangeListener {
         /** Called when a peek transition starts. */
-        fun onPeekStarted() {}
+        fun onPeekStarted(displayId: Int) {}
 
         /** Called when a peek transition finishes. */
-        fun onPeekFinished() {}
+        fun onPeekFinished(displayId: Int) {}
 
         /** Called when an unpeek transition starts. */
-        fun onUnpeekStarted() {}
+        fun onUnpeekStarted(displayId: Int) {}
 
         /** Called when an unpeek transition finishes. */
-        fun onUnpeekFinished() {}
+        fun onUnpeekFinished(displayId: Int) {}
     }
 
-    enum class PeekState(val notify: (OnPeekStateChangeListener) -> Unit) {
-        PEEK_REQUESTED({ it.onPeekStarted() }),
-        PEEKING({ it.onPeekFinished() }),
-        UNPEEK_REQUESTED({ it.onUnpeekStarted() }),
-        UNPEEKING({ it.onUnpeekFinished() }),
+    enum class PeekState(
+        val notify: (listener: OnPeekStateChangeListener, displayId: Int) -> Unit
+    ) {
+        PEEK_REQUESTED({ listener, displayId -> listener.onPeekStarted(displayId) }),
+        PEEKING({ listener, displayId -> listener.onPeekFinished(displayId) }),
+        UNPEEK_REQUESTED({ listener, displayId -> listener.onUnpeekStarted(displayId) }),
+        UNPEEKING({ listener, displayId -> listener.onUnpeekFinished(displayId) }),
     }
 
     companion object {

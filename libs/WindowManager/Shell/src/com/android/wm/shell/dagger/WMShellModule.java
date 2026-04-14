@@ -160,6 +160,7 @@ import com.android.wm.shell.desktopmode.education.AppToWebEducationFilter;
 import com.android.wm.shell.desktopmode.education.data.AppHandleEducationDatastoreRepository;
 import com.android.wm.shell.desktopmode.education.data.AppToWebEducationDatastoreRepository;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory;
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
@@ -895,7 +896,8 @@ public abstract class WMShellModule {
             DesksController desksController,
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver,
             SnapController snapController,
-            DesktopRemoteListener desktopRemoteListener) {
+            DesktopRemoteListener desktopRemoteListener,
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState) {
         return new DesktopTasksController(
                 context,
                 desktopAnimationConfiguration,
@@ -957,7 +959,8 @@ public abstract class WMShellModule {
                 desksController,
                 desktopTasksTransitionObserver.get(),
                 snapController,
-                desktopRemoteListener);
+                desktopRemoteListener,
+                desktopHomeScreenPeekState);
     }
 
     @WMSingleton
@@ -983,7 +986,8 @@ public abstract class WMShellModule {
             ShellController shellController,
             InteractionJankMonitor interactionJankMonitor,
             DecorThemeUtil.Factory decorThemeUtilFactory,
-            @DynamicOverride DesksOrganizer desksOrganizer
+            @DynamicOverride DesksOrganizer desksOrganizer,
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState
     ) {
         return new DesktopTilingDecorViewModel(
                 context,
@@ -1007,7 +1011,8 @@ public abstract class WMShellModule {
                 shellController,
                 interactionJankMonitor,
                 decorThemeUtilFactory,
-                desksOrganizer
+                desksOrganizer,
+                desktopHomeScreenPeekState
         );
     }
 

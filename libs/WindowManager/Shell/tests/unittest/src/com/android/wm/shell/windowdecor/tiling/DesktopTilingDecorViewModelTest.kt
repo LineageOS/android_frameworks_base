@@ -19,8 +19,10 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Rect
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.util.SparseArray
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -37,6 +39,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
@@ -98,6 +101,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     private val jankMonitor: InteractionJankMonitor = mock()
     private val decorThemeUtilFactory: DecorThemeUtil.Factory = mock()
     private val desksOrganizer: DesksOrganizer = mock()
+    private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState = mock()
     private lateinit var desktopTilingDecorViewModel: DesktopTilingDecorViewModel
     @Captor private lateinit var callbackCaptor: ArgumentCaptor<Runnable>
 
@@ -128,6 +132,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
                 jankMonitor,
                 decorThemeUtilFactory,
                 desksOrganizer,
+                desktopHomeScreenPeekState,
             )
         whenever(contextMock.createContextAsUser(any(), any())).thenReturn(contextMock)
         whenever(displayControllerMock.getDisplayLayout(any())).thenReturn(displayLayout)
@@ -469,6 +474,40 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
 
         desktopTilingDecorViewModel.onDeskSwitchAnimationEnded(displayId = 1, deskId = 2)
 
+        verify(decoration2).showDividerBar(isTilingVisibleAfterRecents = false)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onPeekStarted_hidesDivider() {
+        val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
+        val decoration2: DesktopTilingWindowDecoration = mock()
+        decorationByDeskId.put(2, decoration2)
+        desktopTilingDecorViewModel.currentUserId = 1
+        desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
+        verify(shellInit).addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
+        callbackCaptor.value.run()
+
+        desktopTilingDecorViewModel.onPeekStarted(DEFAULT_DISPLAY)
+
+        verify(desktopHomeScreenPeekState).addListener(eq(desktopTilingDecorViewModel))
+        verify(decoration2).hideDividerBar()
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onUnpeekStarted_showsDivider() {
+        val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
+        val decoration2: DesktopTilingWindowDecoration = mock()
+        decorationByDeskId.put(2, decoration2)
+        desktopTilingDecorViewModel.currentUserId = 1
+        desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
+        verify(shellInit).addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
+        callbackCaptor.value.run()
+
+        desktopTilingDecorViewModel.onUnpeekFinished(DEFAULT_DISPLAY)
+
+        verify(desktopHomeScreenPeekState).addListener(eq(desktopTilingDecorViewModel))
         verify(decoration2).showDividerBar(isTilingVisibleAfterRecents = false)
     }
 

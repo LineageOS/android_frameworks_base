@@ -30,6 +30,7 @@ import androidx.core.util.valueIterator
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -42,6 +43,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
@@ -77,12 +79,15 @@ class DesktopTilingDecorViewModel(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val mainExecutor: ShellExecutor,
     private val desktopState: DesktopState,
-    private val shellInit: ShellInit,
+    shellInit: ShellInit,
     private val shellController: ShellController,
     private val interactionJankMonitor: InteractionJankMonitor,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
     private val desksOrganizer: DesksOrganizer,
-) : DisplayChangeController.OnDisplayChangingListener {
+    private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
+) :
+    DisplayChangeController.OnDisplayChangingListener,
+    DesktopHomeScreenPeekState.OnPeekStateChangeListener {
     @VisibleForTesting
     var tilingHandlerByUserAndDeskId = SparseArray<SparseArray<DesktopTilingWindowDecoration>>()
     var currentUserId: Int = -1
@@ -90,7 +95,13 @@ class DesktopTilingDecorViewModel(
     init {
         // TODO(b/374309287): Move this interface implementation to
         // [DesktopModeWindowDecorViewModel] when the migration is done.
-        shellInit.addInitCallback({ displayController.addDisplayChangingController(this) }, this)
+        shellInit.addInitCallback(
+            {
+                displayController.addDisplayChangingController(this)
+                desktopHomeScreenPeekState.addListener(this)
+            },
+            this,
+        )
     }
 
     fun snapToHalfScreen(
@@ -183,6 +194,30 @@ class DesktopTilingDecorViewModel(
         val activeUserHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
         for (tilingHandler in activeUserHandlers.valueIterator()) {
             tilingHandler.onRecentsAnimationEndedToSameDesk()
+        }
+    }
+
+    override fun onPeekStarted(displayId: Int) {
+        if (!Flags.enableHomeScreenPeeking()) {
+            return
+        }
+        val activeUserHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
+        for (tilingHandler in activeUserHandlers.valueIterator()) {
+            if (tilingHandler.displayId == displayId) {
+                tilingHandler.hideDividerBar()
+            }
+        }
+    }
+
+    override fun onUnpeekFinished(displayId: Int) {
+        if (!Flags.enableHomeScreenPeeking()) {
+            return
+        }
+        val activeUserHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
+        for (tilingHandler in activeUserHandlers.valueIterator()) {
+            if (tilingHandler.displayId == displayId) {
+                tilingHandler.showDividerBar(isTilingVisibleAfterRecents = false)
+            }
         }
     }
 

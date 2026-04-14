@@ -150,6 +150,7 @@ import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentReposi
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -320,6 +321,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var pinnedLayerController: PinnedLayerController
     @Mock private lateinit var desktopTasksTransitionObserver: DesktopTasksTransitionObserver
     @Mock private lateinit var desktopAnimationConfiguration: DesktopModeAnimationConfig
+    @Mock private lateinit var desktopHomeScreenPeekState: DesktopHomeScreenPeekState
 
     private lateinit var controller: DesktopTasksController
     private lateinit var shellInit: ShellInit
@@ -510,7 +512,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 fullscreenDisconnectHandler = Optional.of(fullscreenDisconnectHandler),
                 pinnedLayerController = Optional.of(pinnedLayerController),
                 pipDisplayDisconnectHandler = Optional.of(pipDisconnectHandler),
-                displayController = displayController
+                displayController = displayController,
             )
 
         shellInit.init()
@@ -597,6 +599,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopTasksTransitionObserver,
             snapController,
             desktopRemoteListener,
+            desktopHomeScreenPeekState,
         )
 
     @After

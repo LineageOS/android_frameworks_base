@@ -19,7 +19,6 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Rect
-import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
@@ -192,10 +191,6 @@ class DesktopHomeScreenPeekController(
         }
     }
 
-    // Currently we only peek the default display, as Launcher is not present on other displays,
-    // but define this as a function here for future expansion.
-    fun getDisplayId() = DEFAULT_DISPLAY
-
     /**
      * Calculates the destination peek bounds for a task.
      *
@@ -206,13 +201,13 @@ class DesktopHomeScreenPeekController(
     private fun calculatePeekBounds(task: ActivityManager.RunningTaskInfo): Rect {
         val taskBounds = task.configuration.windowConfiguration.bounds
         val displayLayout =
-            displayController.getDisplayLayout(getDisplayId())
+            displayController.getDisplayLayout(desktopHomeScreenPeekState.getDisplayId())
                 ?: DisplayLayout(context, context.display).also {
                     ProtoLog.e(
                         WM_SHELL_DESKTOP_MODE,
                         "%s: DisplayLayout for DisplayId %d is null.",
                         TAG,
-                        getDisplayId(),
+                        desktopHomeScreenPeekState.getDisplayId(),
                     )
                 }
         val screenWidth = displayLayout.width()
@@ -227,7 +222,7 @@ class DesktopHomeScreenPeekController(
     private fun getVisibleDesktopTasks(): List<ActivityManager.RunningTaskInfo> =
         userRepositories.getProfile(shellController.currentUserId).let { desktopRepository ->
             desktopRepository
-                .getActiveDeskId(getDisplayId())
+                .getActiveDeskId(desktopHomeScreenPeekState.getDisplayId())
                 ?.let { activeDeskId ->
                     desktopRepository.getExpandedTasksIdsInDeskOrdered(activeDeskId).mapNotNull {
                         taskId ->
@@ -241,7 +236,9 @@ class DesktopHomeScreenPeekController(
     private fun hideDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
         if (!desktopState.shouldShowHomeBehindDesktop) {
             val wallpaperActivityToken =
-                desktopWallpaperActivityTokenProvider.getToken(getDisplayId())
+                desktopWallpaperActivityTokenProvider.getToken(
+                    desktopHomeScreenPeekState.getDisplayId()
+                )
             if (wallpaperActivityToken != null) {
                 wct.setHidden(wallpaperActivityToken, true)
             }
@@ -252,7 +249,9 @@ class DesktopHomeScreenPeekController(
     private fun restoreDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
         if (!desktopState.shouldShowHomeBehindDesktop) {
             val wallpaperActivityToken =
-                desktopWallpaperActivityTokenProvider.getToken(getDisplayId())
+                desktopWallpaperActivityTokenProvider.getToken(
+                    desktopHomeScreenPeekState.getDisplayId()
+                )
             if (wallpaperActivityToken != null) {
                 wct.setHidden(wallpaperActivityToken, false)
                 wct.reorder(wallpaperActivityToken, true)
