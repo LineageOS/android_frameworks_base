@@ -16,39 +16,229 @@
 
 package com.android.mediaroutertest;
 
-import static com.google.common.truth.Truth.assertThat;
+import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
+import static android.media.MediaRouter2.SCANNING_STATE_WHILE_INTERACTIVE;
 
+import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import android.Manifest;
+import android.app.UiAutomation;
 import android.content.Context;
+import android.media.IMediaRouterService;
+import android.media.MediaRoute2Info;
 import android.media.MediaRouter2;
-import android.media.SuggestedDeviceInfo;
+import android.media.MediaRouter2.ScanRequest;
+import android.media.MediaRouter2.ScanToken;
+import android.media.RoutingSessionInfo;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.List;
-import java.util.Map;
 
+/** Tests for {@link MediaRouter2} API interactions with {@link IMediaRouterService}. */
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class MediaRouter2Test {
 
-    private MediaRouter2 mMediaRouter2;
+    private static final String SYSTEM_ROUTE_ID = "system_route";
+
+    private Context mContext;
+    private MediaRouter2 mLocalMediaRouter2;
+    private MediaRouter2 mProxyMediaRouter2;
+    private IMediaRouterService.Stub mMockService;
+    private UiAutomation mUiAutomation;
 
     @Before
-    public void setup() {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        mMediaRouter2 = MediaRouter2.getInstance(context);
+    public void setup() throws Exception {
+        mUiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        mUiAutomation.adoptShellPermissionIdentity(
+                Manifest.permission.MEDIA_CONTENT_CONTROL,
+                Manifest.permission.MEDIA_ROUTING_CONTROL);
+        mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        mMockService = mock(IMediaRouterService.Stub.class);
+        doReturn(mMockService).when(mMockService).queryLocalInterface(anyString());
+        MediaRoute2Info systemRoute =
+                new MediaRoute2Info.Builder(SYSTEM_ROUTE_ID, "System Route")
+                        .addFeature("feature")
+                        .build();
+        when(mMockService.getSystemRoutes(any(), anyBoolean())).thenReturn(List.of(systemRoute));
+        RoutingSessionInfo systemSession =
+                new RoutingSessionInfo.Builder("system_session", mContext.getPackageName())
+                        .setSystemSession(true)
+                        .addSelectedRoute(SYSTEM_ROUTE_ID)
+                        .build();
+        when(mMockService.getSystemSessionInfo()).thenReturn(systemSession);
+        when(mMockService.getSystemSessionInfoForPackage(any(), any())).thenReturn(systemSession);
+        when(mMockService.getRemoteSessions(any())).thenReturn(List.of());
+        MediaRouter2.instrument(mMockService);
+        mLocalMediaRouter2 = MediaRouter2.getInstance(mContext);
+        mProxyMediaRouter2 = MediaRouter2.getInstance(mContext, mContext.getPackageName());
+        clearInvocations(mMockService);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        MediaRouter2.clearInstrumentation();
+        mUiAutomation.dropShellPermissionIdentity();
     }
 
     @Test
-    public void getDeviceSuggestions_beforeLocalRouterRegistration_returnsEmptyMap() {
-        Map<String, List<SuggestedDeviceInfo>> deviceSuggestions =
-                mMediaRouter2.getDeviceSuggestions();
-        assertThat(deviceSuggestions).isEmpty();
+    public void requestScan_localRouter_callsUpdateScanningStateWithRouter2OnService()
+            throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+
+        mLocalMediaRouter2.requestScan(scanRequest);
+
+        verify(mMockService).registerRouter2(any(), anyString());
+        verify(mMockService)
+                .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
+    }
+
+    @Test
+    public void requestScan_proxyRouter_callsUpdateScanningStateOnService() throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+
+        mProxyMediaRouter2.requestScan(scanRequest);
+
+        verify(mMockService).updateScanningState(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
+    }
+
+    @Test
+    public void requestScan_proxyRouter_withScreenOffScan_callsUpdateScanningStateWithFullScan()
+            throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
+
+        mProxyMediaRouter2.requestScan(scanRequest);
+
+        verify(mMockService)
+                .updateScanningState(any(), eq(MediaRouter2.SCANNING_STATE_SCANNING_FULL));
+    }
+
+    @Test
+    public void requestScan_multipleScreenOnRequests_callsUpdateScanningStateOnlyOnce()
+            throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+
+        mLocalMediaRouter2.requestScan(scanRequest);
+        mLocalMediaRouter2.requestScan(scanRequest);
+
+        verify(mMockService, times(1))
+                .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
+    }
+
+    @Test
+    public void requestScan_screenOnThenScreenOff_callsUpdateScanningStateTwice() throws Exception {
+        ScanRequest screenOnRequest = new ScanRequest.Builder().build();
+        ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
+
+        mLocalMediaRouter2.requestScan(screenOnRequest);
+        mLocalMediaRouter2.requestScan(screenOffRequest);
+
+        verify(mMockService)
+                .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
+        verify(mMockService)
+                .updateScanningStateWithRouter2(
+                        any(), eq(MediaRouter2.SCANNING_STATE_SCANNING_FULL));
+    }
+
+    @Test
+    public void cancelScanRequest_multipleRequests_callsUpdateScanningStateOnlyOnLastCancel()
+            throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+        ScanToken token1 = mLocalMediaRouter2.requestScan(scanRequest);
+        ScanToken token2 = mLocalMediaRouter2.requestScan(scanRequest);
+        clearInvocations(mMockService);
+
+        mLocalMediaRouter2.cancelScanRequest(token1);
+        mLocalMediaRouter2.cancelScanRequest(token2);
+
+        verify(mMockService, times(1))
+                .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_NOT_SCANNING));
+    }
+
+    @Test
+    public void cancelScanRequest_lastScreenOffWithScreenOnRemaining_callsUpdateScanningState()
+            throws Exception {
+        ScanRequest screenOnRequest = new ScanRequest.Builder().build();
+        ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
+        mLocalMediaRouter2.requestScan(screenOnRequest);
+        ScanToken screenOffToken = mLocalMediaRouter2.requestScan(screenOffRequest);
+        clearInvocations(mMockService);
+
+        mLocalMediaRouter2.cancelScanRequest(screenOffToken);
+
+        verify(mMockService)
+                .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
+    }
+
+    @Test
+    public void cancelScanRequest_tokenCancelledTwice_throwsIllegalArgumentException() {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+        ScanToken token = mLocalMediaRouter2.requestScan(scanRequest);
+        mLocalMediaRouter2.cancelScanRequest(token);
+
+        assertThrows(
+                IllegalArgumentException.class, () -> mLocalMediaRouter2.cancelScanRequest(token));
+    }
+
+    @Test
+    public void requestScan_screenOffThenScreenOn_callsUpdateScanningStateOnlyOnce()
+            throws Exception {
+        ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
+        ScanRequest screenOnRequest = new ScanRequest.Builder().build();
+
+        mLocalMediaRouter2.requestScan(screenOffRequest);
+        mLocalMediaRouter2.requestScan(screenOnRequest);
+
+        verify(mMockService, times(1))
+                .updateScanningStateWithRouter2(
+                        any(), eq(MediaRouter2.SCANNING_STATE_SCANNING_FULL));
+        verify(mMockService, times(0))
+                .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
+    }
+
+    @Test
+    public void
+            cancelScanRequest_screenOnCancelWithScreenOffRemaining_doesNotCallUpdateScanningState()
+                    throws Exception {
+        ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
+        ScanRequest screenOnRequest = new ScanRequest.Builder().build();
+        mLocalMediaRouter2.requestScan(screenOffRequest);
+        ScanToken screenOnToken = mLocalMediaRouter2.requestScan(screenOnRequest);
+        clearInvocations(mMockService);
+
+        mLocalMediaRouter2.cancelScanRequest(screenOnToken);
+
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    public void requestScan_proxyRouter_multipleRequests_callsUpdateScanningStateOnlyOnce()
+            throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+
+        mProxyMediaRouter2.requestScan(scanRequest);
+        mProxyMediaRouter2.requestScan(scanRequest);
+
+        verify(mMockService, times(1))
+                .updateScanningState(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
     }
 }
