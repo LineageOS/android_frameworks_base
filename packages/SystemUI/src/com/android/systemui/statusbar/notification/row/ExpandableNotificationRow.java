@@ -582,6 +582,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                     0,
                     new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
+
+        // Make sure background visibility (for other backgrounds) is reevaluated.
+        updateBackground();
     }
 
     /**
