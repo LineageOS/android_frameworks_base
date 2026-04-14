@@ -881,6 +881,8 @@ class ContextImpl extends Context {
                 if (e.errno == OsConstants.EEXIST) {
                     // We must have raced with someone; that's okay
                 } else {
+                    // NOTE: if you change call below, you'll need to update ContextImplTest as
+                    // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
                     Log.w(TAG, "Failed to ensure " + file, e);
                 }
             }
