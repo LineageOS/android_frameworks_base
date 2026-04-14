@@ -126,7 +126,7 @@ public class MessengerImpl implements Messenger {
                     CompanionDeviceManager.MESSAGE_ONEWAY_CROSS_DEVICE_SYNC, mMessageListener);
             mListeners.clear();
             mAssociationsWithTransport.clear();
-            mAssociationStates.values().forEach(AssociationMessageState::destroyLocked);
+            mAssociationStates.values().forEach(AssociationMessageState::destroy);
             mAssociationStates.clear();
             mMainExecutor.cancel(mInvalidateRunnable);
             Log.i(TAG, "Messenger is destroyed");
@@ -145,7 +145,7 @@ public class MessengerImpl implements Messenger {
             MessageHandle handle =
                     mAssociationStates
                             .computeIfAbsent(associationId, AssociationMessageState::new)
-                            .addMessageLocked(networkId, message, maxDeliveryAttempts);
+                            .addMessage(networkId, message, maxDeliveryAttempts);
             invalidate();
             return handle;
         }
@@ -192,9 +192,9 @@ public class MessengerImpl implements Messenger {
                 mNextInvalidationTime = Long.MAX_VALUE;
                 long nextInvalidation = Long.MAX_VALUE;
                 for (AssociationMessageState state : mAssociationStates.values()) {
-                    state.invalidateLocked(now);
+                    state.invalidate(now);
                     nextInvalidation =
-                            Math.min(nextInvalidation, state.getNextInvalidationTimeLocked(now));
+                            Math.min(nextInvalidation, state.getNextInvalidationTime(now));
                 }
                 if (nextInvalidation != Long.MAX_VALUE) {
                     invalidate(nextInvalidation - now);
@@ -280,7 +280,7 @@ public class MessengerImpl implements Messenger {
                                 associationId, AssociationMessageState::new);
                 if (!messages.isEmpty()) {
                     for (Message m : messages) {
-                        if (state.noteReceivedMessageLocked(
+                        if (state.noteReceivedMessage(
                                 m.handleId(), batchedMessage.senderInstanceId())) {
                             notifyMessageLocked(associationId, m);
                         }
@@ -288,7 +288,7 @@ public class MessengerImpl implements Messenger {
                     // Send the ACK in next invalidation.
                     invalidate();
                 }
-                state.noteReceivedAcksLocked(ackIds);
+                state.noteReceivedAcks(ackIds);
             }
         } finally {
             Trace.endSection();
@@ -350,6 +350,8 @@ public class MessengerImpl implements Messenger {
         /** Message is being sent. */
         private static final int STATE_SENDING = 4;
 
+        private final Object mLock = MessengerImpl.this.mLock;
+
         public final int associationId;
 
         @GuardedBy("mLock")
@@ -389,61 +391,68 @@ public class MessengerImpl implements Messenger {
             this.associationId = associationId;
         }
 
-        @GuardedBy("mLock")
-        public MessageHandle addMessageLocked(
-                String networkId, byte[] message, int maxDeliveryAttempts) {
-            long handleId = mNextHandleId++;
-            MessageHandle handle =
-                    new MessageHandle(
-                            mLock,
-                            mClock,
-                            handleId,
-                            maxDeliveryAttempts,
-                            /* name= */ "messageHandle#"
-                                    + handleId
-                                    + ":association#"
-                                    + associationId,
-                            new Message(handleId, networkId, message));
-            mMessageHandles.put(handleId, handle);
-            return (MessageHandle)
-                    handle.whenComplete((unused, t) -> MessengerImpl.this.invalidate());
+        public MessageHandle addMessage(String networkId, byte[] message, int maxDeliveryAttempts) {
+            synchronized (mLock) {
+                long handleId = mNextHandleId++;
+                MessageHandle handle =
+                        new MessageHandle(
+                                mLock,
+                                mClock,
+                                handleId,
+                                maxDeliveryAttempts,
+                                /* name= */ "messageHandle#"
+                                        + handleId
+                                        + ":association#"
+                                        + associationId,
+                                new Message(handleId, networkId, message));
+                mMessageHandles.put(handleId, handle);
+                return (MessageHandle)
+                        handle.whenComplete((unused, t) -> MessengerImpl.this.invalidate());
+            }
         }
 
-        @GuardedBy("mLock")
-        public void invalidateLocked(long now) {
-            maybeTimeoutHandlesWaitingForAckLocked(now);
-            pruneHandlesLocked();
-            Pair<Integer, String> nextStateAndReason = getNextAssociationStateAndReasonLocked(now);
-            boolean changed =
-                    setStateLocked(nextStateAndReason.first, nextStateAndReason.second, now);
-            if (mState == STATE_SENDING) {
-                // Sending needs to be re-evaluated even if association state didn't change.
-                maybeSendCDMMessageLocked(now);
-            }
-            if (!changed) {
-                return;
-            }
-            if (mState == STATE_ATTACHING_TRANSPORT) {
-                if (DEBUG) {
-                    Log.d(TAG, "Requesting transport attachment for association " + associationId);
+        public void invalidate(long now) {
+            synchronized (mLock) {
+                maybeTimeoutHandlesWaitingForAckLocked(now);
+                pruneHandlesLocked();
+                Pair<Integer, String> nextStateAndReason =
+                        getNextAssociationStateAndReasonLocked(now);
+                boolean changed =
+                        setStateLocked(nextStateAndReason.first, nextStateAndReason.second, now);
+                if (mState == STATE_SENDING) {
+                    // Sending needs to be re-evaluated even if association state didn't change.
+                    maybeSendCDMMessageLocked(now);
                 }
-                mAttachTransportFuture =
-                        mCompanionActionController
-                                .attachTransport(associationId)
-                                .whenComplete((unused, t) -> MessengerImpl.this.invalidate());
-            } else if (mState != STATE_SENDING
-                    && mState != STATE_WAITING_FOR_TRANSPORT
-                    && mAttachTransportFuture != null) {
-                // We are neither attaching transport nor sending message nor waiting for transport.
-                // Should cancel any unfinished transport request and send detach request.
-                mAttachTransportFuture.cancel(true);
-                mAttachTransportFuture = null;
-                if (DEBUG) {
-                    Log.d(TAG, "Requesting transport detachment for association " + associationId);
+                if (!changed) {
+                    return;
                 }
-                var ignored = mCompanionActionController.detachTransport(associationId);
-                // For any pending messages, detaching is considered transport failure.
-                noteTransportFailureLocked(now, new Exception(mChangeReason));
+                if (mState == STATE_ATTACHING_TRANSPORT) {
+                    if (DEBUG) {
+                        Log.d(
+                                TAG,
+                                "Requesting transport attachment for association " + associationId);
+                    }
+                    mAttachTransportFuture =
+                            mCompanionActionController
+                                    .attachTransport(associationId)
+                                    .whenComplete((unused, t) -> MessengerImpl.this.invalidate());
+                } else if (mState != STATE_SENDING
+                        && mState != STATE_WAITING_FOR_TRANSPORT
+                        && mAttachTransportFuture != null) {
+                    // We are neither attaching transport nor sending message nor waiting for
+                    // transport.
+                    // Should cancel any unfinished transport request and send detach request.
+                    mAttachTransportFuture.cancel(true);
+                    mAttachTransportFuture = null;
+                    if (DEBUG) {
+                        Log.d(
+                                TAG,
+                                "Requesting transport detachment for association " + associationId);
+                    }
+                    var ignored = mCompanionActionController.detachTransport(associationId);
+                    // For any pending messages, detaching is considered transport failure.
+                    noteTransportFailureLocked(now, new Exception(mChangeReason));
+                }
             }
         }
 
@@ -548,43 +557,45 @@ public class MessengerImpl implements Messenger {
             }
         }
 
-        @GuardedBy("mLock")
-        private long getNextInvalidationTimeLocked(long now) {
-            switch (mState) {
-                case STATE_WAITING_TO_ATTACH_TRANSPORT -> {
-                    return mLastChangeTimestamp + RETRY_DELAY_MS;
-                }
-                case STATE_ATTACHING_TRANSPORT -> {
-                    // Invalidate immediately when a transport is already attached.
-                    return mAssociationsWithTransport.contains(associationId)
-                            ? now
-                            : Long.MAX_VALUE;
-                }
-                case STATE_WAITING_FOR_TRANSPORT -> {
-                    return mLastChangeTimestamp + WAITING_FOR_TRANSPORT_TIMEOUT;
-                }
-                case STATE_SENDING -> {
-                    long nextInvalidation = Long.MAX_VALUE;
-                    for (MessageHandle handle : mMessageHandles.values()) {
-                        if (handle.isDone()) {
-                            continue;
-                        }
-                        if (handle.getState() == MessageHandle.STATE_PENDING_RETRY) {
-                            nextInvalidation =
-                                    Math.min(
-                                            nextInvalidation,
-                                            handle.getLastChangeTime() + RETRY_DELAY_MS);
-                        } else if (handle.getState() == MessageHandle.STATE_SENDING) {
-                            nextInvalidation =
-                                    Math.min(
-                                            nextInvalidation,
-                                            handle.getLastChangeTime() + WAITING_FOR_ACK_TIMEOUT);
-                        }
+        public long getNextInvalidationTime(long now) {
+            synchronized (mLock) {
+                switch (mState) {
+                    case STATE_WAITING_TO_ATTACH_TRANSPORT -> {
+                        return mLastChangeTimestamp + RETRY_DELAY_MS;
                     }
-                    return nextInvalidation;
-                }
-                default -> {
-                    return Long.MAX_VALUE;
+                    case STATE_ATTACHING_TRANSPORT -> {
+                        // Invalidate immediately when a transport is already attached.
+                        return mAssociationsWithTransport.contains(associationId)
+                                ? now
+                                : Long.MAX_VALUE;
+                    }
+                    case STATE_WAITING_FOR_TRANSPORT -> {
+                        return mLastChangeTimestamp + WAITING_FOR_TRANSPORT_TIMEOUT;
+                    }
+                    case STATE_SENDING -> {
+                        long nextInvalidation = Long.MAX_VALUE;
+                        for (MessageHandle handle : mMessageHandles.values()) {
+                            if (handle.isDone()) {
+                                continue;
+                            }
+                            if (handle.getState() == MessageHandle.STATE_PENDING_RETRY) {
+                                nextInvalidation =
+                                        Math.min(
+                                                nextInvalidation,
+                                                handle.getLastChangeTime() + RETRY_DELAY_MS);
+                            } else if (handle.getState() == MessageHandle.STATE_SENDING) {
+                                nextInvalidation =
+                                        Math.min(
+                                                nextInvalidation,
+                                                handle.getLastChangeTime()
+                                                        + WAITING_FOR_ACK_TIMEOUT);
+                            }
+                        }
+                        return nextInvalidation;
+                    }
+                    default -> {
+                        return Long.MAX_VALUE;
+                    }
                 }
             }
         }
@@ -661,74 +672,80 @@ public class MessengerImpl implements Messenger {
                     new int[] {associationId});
         }
 
-        @GuardedBy("mLock")
-        public boolean noteReceivedMessageLocked(long handleId, long remoteInstanceId) {
-            if (mAckHandles.containsKey(handleId)) {
-                Log.w(
-                        TAG,
-                        "noteReceivedMessageLocked: received duplicated handle id "
-                                + handleId
-                                + " from association "
-                                + associationId
-                                + ". Ignoring.");
-                return false;
+        public boolean noteReceivedMessage(long handleId, long remoteInstanceId) {
+            synchronized (mLock) {
+                if (mAckHandles.containsKey(handleId)) {
+                    Log.w(
+                            TAG,
+                            "noteReceivedMessageLocked: received duplicated handle id "
+                                    + handleId
+                                    + " from association "
+                                    + associationId
+                                    + ". Ignoring.");
+                    return false;
+                }
+                if (remoteInstanceId != mRemoteInstanceId && mRemoteInstanceId != -1) {
+                    Log.i(
+                            TAG,
+                            "Detected remote instance id change in association "
+                                    + associationId
+                                    + ". Cleaning up local cache.");
+                    mAckHandles.values().forEach(h -> h.cancel(true));
+                    mAckHandles.clear();
+                    mMaxReceivedHandleId = -1;
+                }
+                mRemoteInstanceId = remoteInstanceId;
+                MessageHandle handle =
+                        new MessageHandle(
+                                mLock,
+                                mClock,
+                                handleId,
+                                /* maxAttempts= */ 1,
+                                /* name= */ "ackHandle#"
+                                        + handleId
+                                        + ":association#"
+                                        + associationId,
+                                /* message= */ null);
+                mAckHandles.put(handleId, handle);
+                handle.whenComplete((unused, t) -> MessengerImpl.this.invalidate());
+                boolean shouldDeliver = handleId > mMaxReceivedHandleId;
+                mMaxReceivedHandleId = Math.max(mMaxReceivedHandleId, handleId);
+                if (!shouldDeliver) {
+                    Log.w(
+                            TAG,
+                            "noteReceivedMessageLocked: received too old handle id "
+                                    + handleId
+                                    + " from association "
+                                    + associationId
+                                    + ". This is likely a duplicated message and will be "
+                                    + "ignored.");
+                }
+                return shouldDeliver;
             }
-            if (remoteInstanceId != mRemoteInstanceId && mRemoteInstanceId != -1) {
-                Log.i(
-                        TAG,
-                        "Detected remote instance id change in association "
-                                + associationId
-                                + ". Cleaning up local cache.");
-                mAckHandles.values().forEach(h -> h.cancel(true));
-                mAckHandles.clear();
-                mMaxReceivedHandleId = -1;
-            }
-            mRemoteInstanceId = remoteInstanceId;
-            MessageHandle handle =
-                    new MessageHandle(
-                            mLock,
-                            mClock,
-                            handleId,
-                            /* maxAttempts= */ 1,
-                            /* name= */ "ackHandle#" + handleId + ":association#" + associationId,
-                            /* message= */ null);
-            mAckHandles.put(handleId, handle);
-            handle.whenComplete((unused, t) -> MessengerImpl.this.invalidate());
-            boolean shouldDeliver = handleId > mMaxReceivedHandleId;
-            mMaxReceivedHandleId = Math.max(mMaxReceivedHandleId, handleId);
-            if (!shouldDeliver) {
-                Log.w(
-                        TAG,
-                        "noteReceivedMessageLocked: received too old handle id "
-                                + handleId
-                                + " from association "
-                                + associationId
-                                + ". This is likely a duplicated message and will be "
-                                + "ignored.");
-            }
-            return shouldDeliver;
         }
 
-        @GuardedBy("mLock")
-        public void noteReceivedAcksLocked(Collection<Long> acks) {
-            long now = mClock.elapsedRealtime();
-            for (Long ackId : acks) {
-                MessageHandle handle = mMessageHandles.get(ackId);
-                if (handle != null) {
-                    handle.noteSuccess(now);
+        public void noteReceivedAcks(Collection<Long> acks) {
+            synchronized (mLock) {
+                long now = mClock.elapsedRealtime();
+                for (Long ackId : acks) {
+                    MessageHandle handle = mMessageHandles.get(ackId);
+                    if (handle != null) {
+                        handle.noteSuccess(now);
+                    }
                 }
             }
         }
 
-        @GuardedBy("mLock")
-        public void destroyLocked() {
-            mMessageHandles.values().forEach(h -> h.cancel(true));
-            mMessageHandles.clear();
-            mAckHandles.values().forEach(h -> h.cancel(true));
-            mAckHandles.clear();
-            if (mAttachTransportFuture != null) {
-                mAttachTransportFuture.cancel(true);
-                mAttachTransportFuture = null;
+        public void destroy() {
+            synchronized (mLock) {
+                mMessageHandles.values().forEach(h -> h.cancel(true));
+                mMessageHandles.clear();
+                mAckHandles.values().forEach(h -> h.cancel(true));
+                mAckHandles.clear();
+                if (mAttachTransportFuture != null) {
+                    mAttachTransportFuture.cancel(true);
+                    mAttachTransportFuture = null;
+                }
             }
         }
 
