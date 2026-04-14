@@ -152,14 +152,8 @@ public:
         return false;
     }
 
-    void reportInvalidFormatSpecifier(const char* format, const char specifier) override {
-        ALOGE("Unknown format specifier '%c' in format string '%s'", specifier, format);
-        if (!mEnv->ExceptionCheck()) {
-            char errorMsg[256];
-            snprintf(errorMsg, sizeof(errorMsg),
-                     "ProtoLog format string: unknown format specifier '%c'", specifier);
-            reportArgumentError(errorMsg);
-        }
+    void reportError(const std::string& message) override {
+        reportArgumentError(message.c_str());
     }
 
 private:
