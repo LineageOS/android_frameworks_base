@@ -1073,24 +1073,20 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         // Select the same created-by-organizer root task from the source if possible.
         final Task candidateLaunchRoot = getCandidateLaunchRootFromOrganizedSource(sourceTask,
                 candidateTask, windowingMode, activityType);
-        final boolean considerPreservedRootTask =
-                candidateTask != null && candidateTask.getPreservedRootTaskIfEnabled() != null
-                    && (com.android.window.flags.Flags.skipIncompatibleRootTaskFromSource()
-                        || candidateLaunchRoot != null);
-        if (considerPreservedRootTask) {
-            // Reuse the existing root task if it should be preserved.
-            // However, if the source task is in a split screen and the candidate task is a
-            // multi-trampoline launch from the same app, we want the candidate task to be
-            // reparented to the split screen root task instead of reusing the preserved root
-            // task (e.g. bubble).
-            if (candidateLaunchRoot != null) {
+        if (candidateLaunchRoot != null && candidateTask != null) {
+            final Task preservedRootTask = candidateTask.getPreservedRootTaskIfEnabled();
+            if (preservedRootTask != null) {
+                // Reuse the existing root task if it should be preserved.
+                // However, if the source task is in a split screen and the candidate task is a
+                // multi-trampoline launch from the same app, we want the candidate task to be
+                // reparented to the split screen root task instead of reusing the preserved root
+                // task (e.g. bubble).
                 final boolean isSourceWithAdjacent = sourceTask.getTaskWithAdjacent() != null;
                 final boolean isSameAppTrampoline = originalCallerUid == candidateTask.effectiveUid;
-                if (isSourceWithAdjacent && isSameAppTrampoline) {
-                    return candidateLaunchRoot;
+                if (!(isSourceWithAdjacent && isSameAppTrampoline)) {
+                    return preservedRootTask;
                 }
             }
-            return candidateTask.getPreservedRootTaskIfEnabled();
         }
         return candidateLaunchRoot;
     }
