@@ -252,7 +252,11 @@ private fun DreamCarousel(
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         contentAlignment = Alignment.Center,
     ) {
-        val lazyListState = rememberLazyListState()
+        val selectedIndex = dreamInfos.indexOfFirst { it.active }
+        val lazyListState =
+            rememberLazyListState(
+                initialFirstVisibleItemIndex = if (selectedIndex > 0) selectedIndex else 0
+            )
 
         LaunchedEffect(lazyListState.isScrollInProgress) {
             if (lazyListState.isScrollInProgress) {
@@ -277,18 +281,16 @@ private fun DreamCarousel(
             item(key = "open_settings") { OpenSettingsCard(onClick = onSettingsClicked) }
         }
 
-        val selectedIndex = dreamInfos.indexOfFirst { it.active }
-
         // Auto-scroll effect (only trigger on initial load with valid data)
         LaunchedEffect(selectedIndex > 0) {
             if (selectedIndex == -1) return@LaunchedEffect
 
             val viewportWidth = lazyListState.layoutInfo.viewportSize.width
             if (viewportWidth == 0) {
-                lazyListState.animateScrollToItem(selectedIndex)
+                lazyListState.scrollToItem(selectedIndex)
             } else {
                 val scrollOffset = (viewportWidth / 2 - cardWidthPx / 2).toInt()
-                lazyListState.animateScrollToItem(selectedIndex, scrollOffset = -scrollOffset)
+                lazyListState.scrollToItem(selectedIndex, scrollOffset = -scrollOffset)
             }
         }
 
