@@ -21,7 +21,6 @@ import static com.android.server.backup.BackupManagerService.TAG;
 import static com.android.server.backup.UserBackupManagerService.BACKUP_MANIFEST_FILENAME;
 import static com.android.server.backup.UserBackupManagerService.BACKUP_METADATA_FILENAME;
 import static com.android.server.backup.UserBackupManagerService.CROSS_PLATFORM_MANIFEST_FILENAME;
-import static com.android.server.backup.UserBackupManagerService.SHARED_BACKUP_AGENT_PACKAGE;
 import static com.android.server.backup.crossplatform.PlatformConfigParser.PLATFORM_IOS;
 import static com.android.server.backup.internal.BackupHandler.MSG_RESTORE_OPERATION_TIMEOUT;
 
@@ -57,19 +56,14 @@ import com.android.server.backup.BackupAgentTimeoutParameters;
 import com.android.server.backup.BackupRestoreTask;
 import com.android.server.backup.FileMetadata;
 import com.android.server.backup.Flags;
-import com.android.server.backup.KeyValueAdbRestoreEngine;
 import com.android.server.backup.OperationStorage;
 import com.android.server.backup.OperationStorage.OpType;
 import com.android.server.backup.UserBackupManagerService;
 import com.android.server.backup.crossplatform.CrossPlatformManifest;
-import com.android.server.backup.adb.FullAdbBackupObbConnection;
-import com.android.server.backup.adb.AdbRestoreFinishedLatch;
-import com.android.server.backup.adb.AdbRestoreFinishedRunnable;
 import com.android.server.backup.utils.BackupEligibilityRules;
 import com.android.server.backup.utils.BackupManagerMonitorEventSender;
 import com.android.server.backup.utils.BytesReadListener;
 import com.android.server.backup.utils.FullBackupRestoreObserverUtils;
-import com.android.server.backup.adb.AdbRestoreUtils;
 import com.android.server.backup.utils.TarBackupReader;
 
 import java.io.File;
@@ -82,7 +76,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Full restore engine, used by both adb restore and transport-based full restore. */
+/**
+ * Full restore engine, used by transport-based full restore for restoring data for a single app.
+ */
 public class FullRestoreEngine extends RestoreEngine {
 
     private final UserBackupManagerService mBackupManagerService;
@@ -92,44 +88,21 @@ public class FullRestoreEngine extends RestoreEngine {
     // Task in charge of monitoring timeouts
     private final BackupRestoreTask mMonitorTask;
 
-    private final RestoreDeleteObserver mDeleteObserver = new RestoreDeleteObserver();
+    private final IBackupManagerMonitor mMonitor;
 
-    // Dedicated observer, if any
-    private IFullBackupRestoreObserver mObserver;
-
-    final IBackupManagerMonitor mMonitor;
-
-    // Where we're delivering the file data as we go
     private IBackupAgent mAgent;
 
-    // Are we permitted to only deliver a specific package's metadata?
-    final PackageInfo mOnlyPackage;
+    private final PackageInfo mPackageInfo;
 
-    final boolean mAllowApks;
+    private ApplicationInfo mAppInfo;
 
-    // Which package are we currently handling data for?
-    private String mAgentPackage;
+    private boolean mShouldRestorePackage;
 
-    // Info for working with the target app process
-    private ApplicationInfo mTargetApp;
-
-    // Machinery for restoring OBBs
-    private FullAdbBackupObbConnection mObbConnection = null;
-
-    // possible handling states for a given package in the restore dataset
-    private final HashMap<String, RestorePolicy> mPackagePolicies = new HashMap<>();
-
-    // installer package names for each encountered app, derived from the manifests
-    private final HashMap<String, String> mPackageInstallers = new HashMap<>();
-
-    // Signatures for a given package found in its manifest file
-    private final HashMap<String, Signature[]> mManifestSignatures = new HashMap<>();
-
-    // Packages we've already wiped data on when restoring their first file
-    private final HashSet<String> mClearedPackages = new HashSet<>();
+    // Whether the package has been cleared yet.
+    private boolean mHasPackageDataBeenCleared;
 
     // Working buffer
-    final byte[] mBuffer;
+    private final byte[] mBuffer;
 
     // Pipes for moving data
     private ParcelFileDescriptor[] mPipes = null;
@@ -142,10 +115,9 @@ public class FullRestoreEngine extends RestoreEngine {
     private long mAppVersion;
     private String mContentVersion = "";
 
-    final int mEphemeralOpToken;
+    private final int mEphemeralOpToken;
 
     private final BackupAgentTimeoutParameters mAgentTimeoutParameters;
-    private final boolean mIsAdbRestore;
 
     @GuardedBy("mPipesLock")
     private boolean mPipesClosed;
@@ -154,35 +126,30 @@ public class FullRestoreEngine extends RestoreEngine {
 
     private FileMetadata mReadOnlyParent = null;
 
-    private BackupManagerMonitorEventSender mBackupManagerMonitorEventSender;
+    private final BackupManagerMonitorEventSender mBackupManagerMonitorEventSender;
 
     public FullRestoreEngine(
             UserBackupManagerService backupManagerService,
             OperationStorage operationStorage,
             BackupRestoreTask monitorTask,
-            IFullBackupRestoreObserver observer,
             IBackupManagerMonitor monitor,
-            PackageInfo onlyPackage,
-            boolean allowApks,
+            PackageInfo packageInfo,
             int ephemeralOpToken,
-            boolean isAdbRestore,
             BackupEligibilityRules backupEligibilityRules) {
         mBackupManagerService = backupManagerService;
         mOperationStorage = operationStorage;
         mEphemeralOpToken = ephemeralOpToken;
         mMonitorTask = monitorTask;
-        mObserver = observer;
         mMonitor = monitor;
         mBackupManagerMonitorEventSender = new BackupManagerMonitorEventSender(monitor);
-        mOnlyPackage = onlyPackage;
-        mAllowApks = allowApks;
+        mPackageInfo = Objects.requireNonNull(packageInfo, "Package to restore cannot be null");
         mAgentTimeoutParameters =
                 Objects.requireNonNull(
                         backupManagerService.getAgentTimeoutParameters(),
                         "Timeout parameters cannot be null");
-        mIsAdbRestore = isAdbRestore;
         mUserId = backupManagerService.getUserId();
         mBackupEligibilityRules = backupEligibilityRules;
+        mAppInfo = mPackageInfo.applicationInfo;
 
         if (Flags.enableMaxSizeWritesToPipes()) {
             // Linux pipe capacity (buffer size) is 16 pages where each page is 4KB
@@ -196,8 +163,6 @@ public class FullRestoreEngine extends RestoreEngine {
     FullRestoreEngine(UserBackupManagerService backupManagerService) {
         mBackupManagerService = backupManagerService;
 
-        mIsAdbRestore = false;
-        mAllowApks = false;
         mEphemeralOpToken = 0;
         mUserId = 0;
         mBackupEligibilityRules = null;
@@ -206,7 +171,9 @@ public class FullRestoreEngine extends RestoreEngine {
         mOperationStorage = null;
         mMonitor = null;
         mMonitorTask = null;
-        mOnlyPackage = null;
+        mPackageInfo = null;
+        mAppInfo = null;
+        mBackupManagerMonitorEventSender = null;
     }
 
     public IBackupAgent getAgent() {
@@ -218,22 +185,14 @@ public class FullRestoreEngine extends RestoreEngine {
     }
 
     /** Reads the next file from the TAR stream and attempts to restore it. */
-    public boolean restoreOneFile(
-            InputStream instream,
-            boolean mustKillAgent,
-            byte[] buffer,
-            PackageInfo onlyPackage,
-            boolean allowApks,
-            int token,
-            IBackupManagerMonitor monitor) {
+    public void restoreOneFile(InputStream instream) {
         if (!isRunning()) {
             Slog.w(TAG, "Restore engine used after halting");
-            return false;
+            return;
         }
 
-        BytesReadListener bytesReadListener = bytesRead -> {};
-
-        TarBackupReader tarBackupReader = new TarBackupReader(instream, bytesReadListener, monitor);
+        TarBackupReader tarBackupReader = new TarBackupReader(
+                instream, bytesRead -> {}, mMonitor);
 
         FileMetadata info;
         try {
@@ -248,10 +207,7 @@ public class FullRestoreEngine extends RestoreEngine {
                 }
                 tearDownPipes();
                 setRunning(false);
-                if (mustKillAgent) {
-                    tearDownAgent(mTargetApp, mIsAdbRestore);
-                }
-                return false;
+                return;
             }
 
             if (DEBUG) {
@@ -259,66 +215,51 @@ public class FullRestoreEngine extends RestoreEngine {
             }
 
             final String pkg = info.packageName;
-            if (!pkg.equals(mAgentPackage)) {
-                // In the single-package case, it's a semantic error to expect
-                // one app's data but see a different app's on the wire
-                if (onlyPackage != null) {
-                    if (!pkg.equals(onlyPackage.packageName)) {
-                        logBMMEvent(
-                                BackupManagerMonitor
-                                        .LOG_EVENT_ID_RESTORE_DATA_DOES_NOT_BELONG_TO_PACKAGE,
-                                onlyPackage);
-                        Slog.w(TAG, "Expected data for " + onlyPackage + " but saw " + pkg);
-                        setResult(RestoreEngine.TRANSPORT_FAILURE);
-                        setRunning(false);
-                        return false;
-                    }
-                }
-
-                // okay, change in package; set up our various
-                // bookkeeping if we haven't seen it yet
-                if (!mPackagePolicies.containsKey(pkg)) {
-                    mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
-                }
-
-                // Clean up the previous agent relationship if necessary,
-                // and let the observer know we're considering a new app.
-                if (mAgent != null) {
-                    Slog.d(TAG, "Saw new package; finalizing old one");
-                    // Now we're really done
-                    tearDownPipes();
-                    tearDownAgent(mTargetApp, mIsAdbRestore);
-                    mTargetApp = null;
-                    mAgentPackage = null;
-                }
+            if (!pkg.equals(mPackageInfo.packageName)) {
+                logBMMEvent(
+                        BackupManagerMonitor
+                                .LOG_EVENT_ID_RESTORE_DATA_DOES_NOT_BELONG_TO_PACKAGE,
+                        mPackageInfo);
+                Slog.w(TAG, "Expected data for " + mPackageInfo + " but saw " + pkg);
+                setResult(RestoreEngine.TRANSPORT_FAILURE);
+                setRunning(false);
+                return;
             }
 
             if (info.path.equals(BACKUP_MANIFEST_FILENAME)) {
                 Signature[] signatures =
                         tarBackupReader.readAppManifestAndReturnSignatures(info);
                 // readAppManifestAndReturnSignatures() will have extracted the version from
-                // the manifest, so we save it to use in adb key-value restore later.
+                // the manifest; save it to pass to the agent during restore.
                 mAppVersion = info.version;
                 PackageManagerInternal pmi =
                         LocalServices.getService(PackageManagerInternal.class);
-                RestorePolicy restorePolicy =
-                        tarBackupReader.chooseRestorePolicy(
+                RestorePolicy restorePolicy = tarBackupReader.chooseRestorePolicy(
                                 mBackupManagerService.getPackageManager(),
-                                allowApks,
+                                /* allowApks= */ false,
                                 info,
                                 signatures,
                                 pmi,
                                 mUserId,
                                 mBackupEligibilityRules,
                                 mBackupManagerService.getContext());
-                mManifestSignatures.put(info.packageName, signatures);
-                mPackagePolicies.put(pkg, restorePolicy);
-                mPackageInstallers.put(pkg, info.installerPackageName);
+
+                // ACCEPT_IF_APK is not a valid policy for full restore.
+                if (restorePolicy == null || restorePolicy == RestorePolicy.ACCEPT_IF_APK) {
+                    Slog.e(TAG, "Invalid policy from manifest");
+                    setResult(RestoreEngine.TRANSPORT_FAILURE);
+                    setRunning(false);
+                    return;
+                }
+                if (restorePolicy == RestorePolicy.IGNORE) {
+                    setRunning(false);
+                    return;
+                }
+                mShouldRestorePackage = true;
                 // We've read only the manifest content itself at this point,
                 // so consume the footer before looping around to the next
                 // input file
                 tarBackupReader.skipTarPadding(info.size);
-                mObserver = FullBackupRestoreObserverUtils.sendOnRestorePackage(mObserver, pkg);
             } else if (Flags.enableCrossPlatformTransfer()
                     && info.path.equals(CROSS_PLATFORM_MANIFEST_FILENAME)) {
                 // We start by reading the manifest content so we consume the data before doing
@@ -326,9 +267,7 @@ public class FullRestoreEngine extends RestoreEngine {
                 CrossPlatformManifest manifest =
                         tarBackupReader.readCrossPlatformManifest(info);
                 if (mBackupEligibilityRules.getBackupDestination()
-                        != BackupDestination.CROSS_PLATFORM_TRANSFER) {
-                    mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
-                } else {
+                        == BackupDestination.CROSS_PLATFORM_TRANSFER) {
                     PlatformSpecificParams params =
                             findValidPlatformSpecificParams(
                                     info.packageName, manifest, mBackupEligibilityRules);
@@ -337,9 +276,8 @@ public class FullRestoreEngine extends RestoreEngine {
                                 TAG,
                                 "No source declared platform-specific params found that match"
                                         + " the target app");
-                        mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
                     } else {
-                        mPackagePolicies.put(pkg, RestorePolicy.ACCEPT);
+                        mShouldRestorePackage = true;
                         mTransportFlags |= BackupAgent.FLAG_CROSS_PLATFORM_DATA_TRANSFER_IOS;
                         mContentVersion = params.getContentVersion();
                     }
@@ -349,7 +287,6 @@ public class FullRestoreEngine extends RestoreEngine {
                 // so consume the footer before looping around to the next
                 // input file
                 tarBackupReader.skipTarPadding(info.size);
-                mObserver = FullBackupRestoreObserverUtils.sendOnRestorePackage(mObserver, pkg);
             } else if (info.path.equals(BACKUP_METADATA_FILENAME)) {
                 // Metadata blobs!
                 tarBackupReader.readMetadata(info);
@@ -359,77 +296,18 @@ public class FullRestoreEngine extends RestoreEngine {
                 // TODO: Refactor, so that there are no funny things like this.
                 // This is read during TarBackupReader.readMetadata().
                 mWidgetData = tarBackupReader.getWidgetData();
-                // This can be nulled during TarBackupReader.readMetadata().
-                monitor = tarBackupReader.getMonitor();
 
                 tarBackupReader.skipTarPadding(info.size);
             } else {
+
+                if (!mShouldRestorePackage) {
+                    setRunning(false);
+                    return;
+                }
+
                 // Non-manifest, so it's actual file data.  Is this a package
                 // we're ignoring?
-                boolean okay = true;
-                RestorePolicy policy = mPackagePolicies.get(pkg);
-                switch (policy) {
-                    case IGNORE:
-                        okay = false;
-                        break;
-
-                    case ACCEPT_IF_APK:
-                        // If we're in accept-if-apk state, then the first file we
-                        // see MUST be the apk.
-                        if (info.domain.equals(FullBackup.APK_TREE_TOKEN)) {
-                            Slog.d(TAG, "APK file; installing");
-                            // Try to install the app.
-                            String installerPackageName = mPackageInstallers.get(pkg);
-                            boolean isSuccessfullyInstalled =
-                                    AdbRestoreUtils.installApk(
-                                            instream,
-                                            mBackupManagerService.getContext(),
-                                            mDeleteObserver,
-                                            mManifestSignatures,
-                                            mPackagePolicies,
-                                            info,
-                                            installerPackageName,
-                                            bytesReadListener,
-                                            mUserId);
-                            // good to go; promote to ACCEPT
-                            mPackagePolicies.put(
-                                    pkg,
-                                    isSuccessfullyInstalled
-                                            ? RestorePolicy.ACCEPT
-                                            : RestorePolicy.IGNORE);
-                            // At this point we've consumed this file entry
-                            // ourselves, so just strip the tar footer and
-                            // go on to the next file in the input stream
-                            tarBackupReader.skipTarPadding(info.size);
-                            return true;
-                        } else {
-                            // File data before (or without) the apk.  We can't
-                            // handle it coherently in this case so ignore it.
-                            mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
-                            okay = false;
-                        }
-                        break;
-
-                    case ACCEPT:
-                        if (info.domain.equals(FullBackup.APK_TREE_TOKEN)) {
-                            Slog.d(TAG, "apk present but ACCEPT");
-                            // we can take the data without the apk, so we
-                            // *want* to do so.  skip the apk by declaring this
-                            // one file not-okay without changing the restore
-                            // policy for the package.
-                            okay = false;
-                        }
-                        break;
-
-                    default:
-                        // Something has gone dreadfully wrong when determining
-                        // the restore policy from the manifest.  Ignore the
-                        // rest of this package's data.
-                        Slog.e(TAG, "Invalid policy from manifest");
-                        okay = false;
-                        mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
-                        break;
-                }
+                boolean okay = mAppInfo != null;
 
                 // Is it a *file* we need to drop or is it not a canonical path?
                 if (!isRestorableFile(info) || !isCanonicalFilePath(info.path)) {
@@ -447,14 +325,9 @@ public class FullRestoreEngine extends RestoreEngine {
                     }
 
                     try {
-                        mTargetApp =
-                                mBackupManagerService
-                                        .getPackageManager()
-                                        .getApplicationInfoAsUser(pkg, 0, mUserId);
-
                         // If we haven't sent any data to this app yet, we probably
                         // need to clear it first. Check that.
-                        if (!mClearedPackages.contains(pkg)) {
+                        if (!mHasPackageDataBeenCleared) {
                             // Apps with their own backup agents are responsible for coherently
                             // managing a full restore.
                             // In some rare cases they can't, especially in case of deferred
@@ -463,8 +336,8 @@ public class FullRestoreEngine extends RestoreEngine {
                             // TODO: Fix this properly with manifest parameter.
                             boolean forceClear =
                                     shouldForceClearAppDataOnFullRestore(
-                                            mTargetApp.packageName);
-                            if (mTargetApp.backupAgentName == null || forceClear) {
+                                            mAppInfo.packageName);
+                            if (mAppInfo.backupAgentName == null || forceClear) {
                                 Slog.d(TAG, "Clearing app data preparatory to full restore");
                                 mBackupManagerService.clearApplicationDataBeforeRestore(pkg);
                             } else {
@@ -472,11 +345,11 @@ public class FullRestoreEngine extends RestoreEngine {
                                     Slog.d(
                                             TAG,
                                             "backup agent ("
-                                                    + mTargetApp.backupAgentName
+                                                    + mAppInfo.backupAgentName
                                                     + ") => no clear");
                                 }
                             }
-                            mClearedPackages.add(pkg);
+                            mHasPackageDataBeenCleared = true;
                         } else {
                             if (DEBUG) {
                                 Slog.d(
@@ -488,9 +361,8 @@ public class FullRestoreEngine extends RestoreEngine {
 
                         // All set; now set up the IPC and launch the agent
                         setUpPipes();
-                        mAgent = bindToAgent(info);
-                        mAgentPackage = pkg;
-                    } catch (IOException | NameNotFoundException e) {
+                        mAgent = bindToAgent();
+                    } catch (IOException e) {
                         // fall through to error handling
                     }
 
@@ -498,21 +370,15 @@ public class FullRestoreEngine extends RestoreEngine {
                         logBMMEvent(
                                 BackupManagerMonitor
                                         .LOG_EVENT_ID_UNABLE_TO_CREATE_AGENT_FOR_RESTORE,
-                                onlyPackage);
+                                mPackageInfo);
                         Slog.e(TAG, "Unable to create agent for " + pkg);
                         okay = false;
                         tearDownPipes();
-                        mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
-                    }
-                }
 
-                // Make sure we never give data to the wrong app.  This
-                // should never happen but a little paranoia here won't go amiss.
-                if (okay && !pkg.equals(mAgentPackage)) {
-                    Slog.e(
-                            TAG,
-                            "Restoring data for " + pkg + " but agent is for " + mAgentPackage);
-                    okay = false;
+                        setResult(RestoreEngine.TARGET_FAILURE);
+                        setRunning(false);
+                        return;
+                    }
                 }
 
                 if (shouldSkipReadOnlyDir(info)) {
@@ -527,92 +393,52 @@ public class FullRestoreEngine extends RestoreEngine {
                 if (okay) {
                     boolean agentSuccess = true;
                     long toCopy = info.size;
-                    final boolean isSharedStorage = pkg.equals(SHARED_BACKUP_AGENT_PACKAGE);
                     final long timeout =
-                            isSharedStorage
-                                    ? mAgentTimeoutParameters
-                                            .getSharedBackupAgentTimeoutMillis()
-                                    : mAgentTimeoutParameters.getRestoreAgentTimeoutMillis(
-                                            mTargetApp.uid);
+                        mAgentTimeoutParameters.getRestoreAgentTimeoutMillis(mAppInfo.uid);
                     try {
                         mBackupManagerService.prepareOperationTimeout(
-                                token, timeout, mMonitorTask, OpType.RESTORE_WAIT);
+                                mEphemeralOpToken, timeout, mMonitorTask, OpType.RESTORE_WAIT);
 
-                        if (FullBackup.OBB_TREE_TOKEN.equals(info.domain)) {
-                            Slog.d(TAG, "Restoring OBB file for " + pkg + " : " + info.path);
-                            mObbConnection.restoreObbFile(
-                                    pkg,
+                        if (DEBUG) {
+                            Slog.d(TAG, "Invoking agent to restore file " + info.path);
+                        }
+
+                        // fire up the app's agent listening on the socket.  If
+                        // the agent is running in the system process we can't
+                        // just invoke it asynchronously, so we provide a thread
+                        // for it here.
+                        if (mAppInfo.processName.equals("system")) {
+                            Slog.d(TAG, "system process agent - spinning a thread");
+                            RestoreFileRunnable runner =
+                                    new RestoreFileRunnable(
+                                            mBackupManagerService,
+                                            mAgent,
+                                            info,
+                                            mPipes[0],
+                                            mEphemeralOpToken);
+                            new Thread(runner, "restore-sys-runner").start();
+                        } else {
+                            mAgent.doRestoreFile(
                                     mPipes[0],
                                     info.size,
                                     info.type,
+                                    info.domain,
                                     info.path,
                                     info.mode,
                                     info.mtime,
-                                    token,
-                                    mBackupManagerService.getBackupManagerBinder());
-                        } else if (FullBackup.KEY_VALUE_DATA_TOKEN.equals(info.domain)) {
-                            // This is only possible during adb restore.
-                            // TODO: Refactor to clearly separate the flows.
-                            Slog.d(
-                                    TAG,
-                                    "Restoring key-value file for " + pkg + " : " + info.path);
-                            // Set the version saved from manifest entry.
-                            info.version = mAppVersion;
-                            KeyValueAdbRestoreEngine restoreEngine =
-                                    new KeyValueAdbRestoreEngine(
-                                            mBackupManagerService,
-                                            mBackupManagerService.getDataDir(),
-                                            info,
-                                            mPipes[0],
-                                            mAgent,
-                                            token);
-                            new Thread(restoreEngine, "restore-key-value-runner").start();
-                        } else {
-                            if (DEBUG) {
-                                Slog.d(TAG, "Invoking agent to restore file " + info.path);
-                            }
-                            // fire up the app's agent listening on the socket.  If
-                            // the agent is running in the system process we can't
-                            // just invoke it asynchronously, so we provide a thread
-                            // for it here.
-                            if (mTargetApp.processName.equals("system")) {
-                                Slog.d(TAG, "system process agent - spinning a thread");
-                                RestoreFileRunnable runner =
-                                        new RestoreFileRunnable(
-                                                mBackupManagerService,
-                                                mAgent,
-                                                info,
-                                                mPipes[0],
-                                                token);
-                                new Thread(runner, "restore-sys-runner").start();
-                            } else {
-                                mAgent.doRestoreFile(
-                                        mPipes[0],
-                                        info.size,
-                                        info.type,
-                                        info.domain,
-                                        info.path,
-                                        info.mode,
-                                        info.mtime,
-                                        token,
-                                        mBackupManagerService.getBackupManagerBinder(),
-                                        mAppVersion,
-                                        mTransportFlags,
-                                        mContentVersion);
-                            }
+                                    mEphemeralOpToken,
+                                    mBackupManagerService.getBackupManagerBinder(),
+                                    mAppVersion,
+                                    mTransportFlags,
+                                    mContentVersion);
                         }
-                    } catch (IOException e) {
-                        // couldn't dup the socket for a process-local restore
-                        Slog.d(TAG, "Couldn't establish restore");
-                        agentSuccess = false;
-                        okay = false;
                     } catch (RemoteException e) {
                         // whoops, remote entity went away.  We'll eat the content
                         // ourselves, then, and not copy it over.
                         logBMMEvent(
                                 BackupManagerMonitor
                                         .LOG_EVENT_ID_AGENT_CRASHED_BEFORE_RESTORE_DATA_IS_SENT,
-                                onlyPackage);
+                                mPackageInfo);
                         Slog.e(TAG, "Agent crashed during full restore");
                         agentSuccess = false;
                         okay = false;
@@ -628,8 +454,8 @@ public class FullRestoreEngine extends RestoreEngine {
                                 new FileOutputStream(mPipes[1].getFileDescriptor());
                         while (toCopy > 0) {
                             int toRead =
-                                    (toCopy > buffer.length) ? buffer.length : (int) toCopy;
-                            int nRead = instream.read(buffer, 0, toRead);
+                                    (toCopy > mBuffer.length) ? mBuffer.length : (int) toCopy;
+                            int nRead = instream.read(mBuffer, 0, toRead);
                             if (nRead <= 0) {
                                 break;
                             }
@@ -639,7 +465,7 @@ public class FullRestoreEngine extends RestoreEngine {
                             // are still good
                             if (pipeOkay) {
                                 try {
-                                    pipe.write(buffer, 0, nRead);
+                                    pipe.write(mBuffer, 0, nRead);
                                 } catch (IOException e) {
                                     Slog.e(
                                             TAG,
@@ -647,7 +473,7 @@ public class FullRestoreEngine extends RestoreEngine {
                                                     + e.getMessage());
                                     logBMMEvent(
                                             BackupManagerMonitor.LOG_EVENT_ID_FAILED_TO_SEND_DATA_TO_AGENT_DURING_RESTORE,
-                                            onlyPackage);
+                                            mPackageInfo);
                                     pipeOkay = false;
                                 }
                             }
@@ -659,7 +485,8 @@ public class FullRestoreEngine extends RestoreEngine {
 
                         // and now that we've sent it all, wait for the remote
                         // side to acknowledge receipt
-                        agentSuccess = mBackupManagerService.waitUntilOperationComplete(token);
+                        agentSuccess = mBackupManagerService.waitUntilOperationComplete(
+                                mEphemeralOpToken);
                     }
 
                     // okay, if the remote end failed at any point, deal with
@@ -667,29 +494,22 @@ public class FullRestoreEngine extends RestoreEngine {
                     if (!agentSuccess) {
                         logBMMEvent(
                                 BackupManagerMonitor.LOG_EVENT_ID_AGENT_FAILURE_DURING_RESTORE,
-                                onlyPackage);
+                                mPackageInfo);
                         Slog.w(TAG, "Agent failure restoring " + pkg + "; ending restore");
                         mBackupManagerService
                                 .getBackupHandler()
                                 .removeMessages(MSG_RESTORE_OPERATION_TIMEOUT);
                         tearDownPipes();
-                        tearDownAgent(mTargetApp, false);
-                        mAgent = null;
-                        mPackagePolicies.put(pkg, RestorePolicy.IGNORE);
+                        tearDownAgent(mAppInfo);
 
-                        // If this was a single-package restore, we halt immediately
-                        // with an agent error under these circumstances
-                        if (onlyPackage != null) {
-                            setResult(RestoreEngine.TARGET_FAILURE);
-                            setRunning(false);
-                            return false;
-                        }
+                        setResult(RestoreEngine.TARGET_FAILURE);
+                        setRunning(false);
+                        return;
                     }
                 }
 
-                // Problems setting up the agent communication, an explicitly
-                // dropped file, or an already-ignored package: skip to the
-                // next stream entry by reading and discarding this file.
+                // an explicitly dropped file: skip to the next stream entry by reading and
+                // discarding this file.
                 if (!okay) {
                     if (DEBUG) {
                         Slog.d(TAG, "[discarding file content]");
@@ -697,10 +517,10 @@ public class FullRestoreEngine extends RestoreEngine {
                     long bytesToConsume = (info.size + 511) & ~511;
                     while (bytesToConsume > 0) {
                         int toRead =
-                                (bytesToConsume > buffer.length)
-                                        ? buffer.length
+                                (bytesToConsume > mBuffer.length)
+                                        ? mBuffer.length
                                         : (int) bytesToConsume;
-                        long nRead = instream.read(buffer, 0, toRead);
+                        long nRead = instream.read(mBuffer, 0, toRead);
                         if (nRead <= 0) {
                             break;
                         }
@@ -712,19 +532,14 @@ public class FullRestoreEngine extends RestoreEngine {
             Slog.w(TAG, "io exception on restore socket read: " + e.getMessage());
             logBMMEvent(
                     BackupManagerMonitor.LOG_EVENT_ID_FAILED_TO_READ_DATA_FROM_TRANSPORT,
-                    onlyPackage);
+                    mPackageInfo);
             setResult(RestoreEngine.TRANSPORT_FAILURE);
             tearDownPipes();
             setRunning(false);
-            if (mustKillAgent) {
-                tearDownAgent(mTargetApp, mIsAdbRestore);
-            }
-            return false;
         }
-
-        return true;
     }
 
+    @VisibleForTesting
     boolean shouldSkipReadOnlyDir(FileMetadata info) {
         if (isValidParent(mReadOnlyParent, info)) {
             // This file has a read-only parent directory, we shouldn't
@@ -806,41 +621,11 @@ public class FullRestoreEngine extends RestoreEngine {
         }
     }
 
-    private void tearDownAgent(ApplicationInfo app, boolean doRestoreFinished) {
+    private void tearDownAgent(ApplicationInfo app) {
         if (mAgent != null) {
-            try {
-                // In the adb restore case, we do restore-finished here
-                if (doRestoreFinished) {
-                    final int token = mBackupManagerService.generateRandomIntegerToken();
-                    long fullBackupAgentTimeoutMillis =
-                            mAgentTimeoutParameters.getFullBackupAgentTimeoutMillis();
-                    final AdbRestoreFinishedLatch latch =
-                            new AdbRestoreFinishedLatch(
-                                    mBackupManagerService, mOperationStorage, token);
-                    mBackupManagerService.prepareOperationTimeout(
-                            token, fullBackupAgentTimeoutMillis, latch, OpType.RESTORE_WAIT);
-                    if (mTargetApp.processName.equals("system")) {
-                        if (DEBUG) {
-                            Slog.d(TAG, "system agent - restoreFinished on thread");
-                        }
-                        Runnable runner =
-                                new AdbRestoreFinishedRunnable(
-                                        mAgent, token, mBackupManagerService);
-                        new Thread(runner, "restore-sys-finished-runner").start();
-                    } else {
-                        mAgent.doRestoreFinished(
-                                token, mBackupManagerService.getBackupManagerBinder());
-                    }
-
-                    latch.await();
-                }
-
-                mBackupManagerService
-                        .getBackupAgentConnectionManager()
-                        .unbindAgent(app, /* allowKill= */ true);
-            } catch (RemoteException e) {
-                Slog.d(TAG, "Lost app trying to shut down");
-            }
+            mBackupManagerService
+                    .getBackupAgentConnectionManager()
+                    .unbindAgent(app, /* allowKill= */ true);
             mAgent = null;
         }
     }
@@ -917,14 +702,12 @@ public class FullRestoreEngine extends RestoreEngine {
         return packages.contains(packageName);
     }
 
-    private IBackupAgent bindToAgent(FileMetadata info) {
+    private IBackupAgent bindToAgent() {
         return mBackupManagerService
                 .getBackupAgentConnectionManager()
                 .bindToAgentSynchronous(
-                        mTargetApp,
-                        FullBackup.KEY_VALUE_DATA_TOKEN.equals(info.domain)
-                                ? ApplicationThreadConstants.BACKUP_MODE_RESTORE
-                                : ApplicationThreadConstants.BACKUP_MODE_RESTORE_FULL,
+                        mAppInfo,
+                        ApplicationThreadConstants.BACKUP_MODE_RESTORE_FULL,
                         mBackupEligibilityRules.getBackupDestination());
     }
 
