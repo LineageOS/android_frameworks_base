@@ -195,7 +195,7 @@ constructor(
                 label = "",
             )
 
-        val alpha by alphaFlow.collectAsStateWithLifecycle(initialValue = 1f)
+        val alpha by alphaFlow.collectAsStateWithLifecycle(initialValue = 0f)
 
         val painter =
             painterResource(
