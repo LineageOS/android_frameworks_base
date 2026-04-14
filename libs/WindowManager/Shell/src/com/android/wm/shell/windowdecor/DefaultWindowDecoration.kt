@@ -310,7 +310,7 @@ constructor(
     fun updateDisabledResizingEdge(disabledResizingEdge: DisabledEdge, shouldDelayUpdate: Boolean) {
         this.disabledResizingEdge = disabledResizingEdge
         if (shouldDelayUpdate) return
-        decorationContainerSurface?.let { updateDragResizeListenerIfNeeded(it) }
+        decorationContainerSurface?.let { updateDragResizeListenerIfNeeded(it, it) }
     }
 
     private fun isFluidResizingApp(): Boolean {
@@ -447,13 +447,9 @@ constructor(
                 Trace.endSection()
             }
 
-            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
-                updateDragResizeListenerIfNeeded(oldDecorationSurface)
-            } else {
-                decorationContainerSurface?.let {
-                    updateDragResizeListenerIfNeeded(oldDecorationSurface)
-                }
-            }
+            decorationContainerSurface?.let { surface ->
+                updateDragResizeListenerIfNeeded(surface, oldDecorationSurface)
+            } ?: closeDragResizeListener()
             updateOpenByDefaultFirstRunPromptIfNeeded(configChanged, targetTaskInfo)
         }
 
@@ -823,7 +819,10 @@ constructor(
         return showCaption
     }
 
-    private fun updateDragResizeListenerIfNeeded(prevContainerSurface: SurfaceControl?) {
+    private fun updateDragResizeListenerIfNeeded(
+        decorationContainerSurface: SurfaceControl,
+        prevContainerSurface: SurfaceControl?,
+    ) {
         val taskPositionChanged = !taskInfo.positionInParent.equals(taskPositionInParent)
         if (!taskInfo.isDragResizable(inFullImmersive)) {
             closeDragResizeListener()
@@ -833,7 +832,8 @@ constructor(
             }
             return
         }
-        updateDragResizeListener(prevContainerSurface) { geometryChanged ->
+        updateDragResizeListener(decorationContainerSurface, prevContainerSurface) { geometryChanged
+            ->
             if (geometryChanged || taskPositionChanged) {
                 updateExclusionRegion()
             }
@@ -841,6 +841,7 @@ constructor(
     }
 
     private fun updateDragResizeListener(
+        decorationContainerSurface: SurfaceControl,
         prevContainerSurface: SurfaceControl?,
         onUpdateFinished: (Boolean) -> Unit,
     ) {
@@ -858,9 +859,7 @@ constructor(
                     handler,
                     choreographer,
                     checkNotNull(display?.displayId) { "expected non-null display" },
-                    checkNotNull(decorationContainerSurface) {
-                        "Expected non-null decoration container surface"
-                    },
+                    decorationContainerSurface,
                     dragPositioningCallback,
                     surfaceControlBuilderSupplier,
                 ) {
