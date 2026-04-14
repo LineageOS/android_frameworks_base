@@ -730,7 +730,7 @@
     <style name="MediaOutput" />
     <style name="MediaOutput.Dialog" />
     <style name="MediaOutput.Dialog.QuickAccessButton" parent="@style/Widget.Material3.Button.OutlinedButton.Icon">
-        <item name="theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+        <item name="theme">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
         <item name="android:paddingStart">8dp</item>
         <item name="android:paddingEnd">12dp</item>
         <item name="android:insetTop">8dp</item>
