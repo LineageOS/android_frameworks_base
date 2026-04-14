@@ -205,12 +205,8 @@ public final class MediaRouter2 {
     private final Map<String, RoutingController> mNonSystemRoutingControllers = new ArrayMap<>();
 
     @GuardedBy("mLock")
-    private int mScreenOffScanRequestCount = 0;
-
-    @GuardedBy("mLock")
-    private int mScreenOnScanRequestCount = 0;
-
     private final SparseArray<ScanRequest> mScanRequestsMap = new SparseArray<>();
+
     private final AtomicInteger mNextRequestId = new AtomicInteger(1);
     private final Handler mHandler;
 
@@ -570,26 +566,18 @@ public final class MediaRouter2 {
         ScanToken token = new ScanToken(mNextRequestId.getAndIncrement());
 
         synchronized (mLock) {
-            boolean shouldUpdate =
-                    mScreenOffScanRequestCount == 0
-                            && (scanRequest.isScreenOffScan() || mScreenOnScanRequestCount == 0);
+            ScanningParams oldState =
+                    getScanningStateLocked(/* tokenToIgnore= */ null, /* requestToInclude= */ null);
+            ScanningParams newState =
+                    getScanningStateLocked(
+                            /* tokenToIgnore= */ null, /* requestToInclude= */ scanRequest);
 
-            if (shouldUpdate) {
+            if (!oldState.equals(newState)) {
                 try {
-                    mImpl.updateScanningState(
-                            scanRequest.isScreenOffScan()
-                                    ? SCANNING_STATE_SCANNING_FULL
-                                    : SCANNING_STATE_WHILE_INTERACTIVE);
-
+                    mImpl.updateScanningState(newState.scanningState);
                 } catch (RemoteException ex) {
                     throw ex.rethrowFromSystemServer();
                 }
-            }
-
-            if (scanRequest.isScreenOffScan()) {
-                mScreenOffScanRequestCount++;
-            } else {
-                mScreenOnScanRequestCount++;
             }
 
             mScanRequestsMap.put(token.mId, scanRequest);
@@ -608,35 +596,21 @@ public final class MediaRouter2 {
         Objects.requireNonNull(token, "token must not be null");
 
         synchronized (mLock) {
-            ScanRequest request = mScanRequestsMap.get(token.mId);
-
-            if (request == null) {
+            if (!mScanRequestsMap.contains(token.mId)) {
                 throw new IllegalArgumentException(
                         "The token does not match any active scan request");
             }
-
-            boolean shouldUpdate =
-                    request.isScreenOffScan()
-                            ? mScreenOffScanRequestCount == 1
-                            : mScreenOnScanRequestCount == 1 && mScreenOffScanRequestCount == 0;
-
-            if (shouldUpdate) {
+            ScanningParams oldState =
+                    getScanningStateLocked(/* tokenToIgnore= */ null, /* requestToInclude= */ null);
+            ScanningParams newState =
+                    getScanningStateLocked(
+                            /* tokenToIgnore= */ token, /* requestToInclude= */ null);
+            if (!oldState.equals(newState)) {
                 try {
-                    if (!request.isScreenOffScan() || mScreenOnScanRequestCount == 0) {
-                        mImpl.updateScanningState(SCANNING_STATE_NOT_SCANNING);
-                    } else {
-                        mImpl.updateScanningState(SCANNING_STATE_WHILE_INTERACTIVE);
-                    }
-
+                    mImpl.updateScanningState(newState.scanningState);
                 } catch (RemoteException ex) {
                     ex.rethrowFromSystemServer();
                 }
-            }
-
-            if (request.isScreenOffScan()) {
-                mScreenOffScanRequestCount--;
-            } else {
-                mScreenOnScanRequestCount--;
             }
 
             mScanRequestsMap.remove(token.mId);
@@ -1373,6 +1347,42 @@ public final class MediaRouter2 {
     public Set<AppId> getSystemSessionOverridesAppIds() {
         return mImpl.getSystemSessionOverridesAppIds();
     }
+
+    /**
+     * Returns the {@link ScanningParams} for the current set of {@link #mScanRequestsMap scan
+     * requests}.
+     *
+     * @param tokenToIgnore An optional {@link ScanToken} to ignore. This is useful to check the
+     *     scanning state in preparation for a scan request cancellation.
+     * @param requestToInclude An optional {@link ScanRequest} to include. This is useful to check
+     *     the scanning state in preparation for a scan request.
+     */
+    @GuardedBy("mLock")
+    private ScanningParams getScanningStateLocked(
+            @Nullable ScanToken tokenToIgnore, @Nullable ScanRequest requestToInclude) {
+        @ScanningState int state = SCANNING_STATE_NOT_SCANNING;
+        for (int i = 0; i < mScanRequestsMap.size(); i++) {
+            if (tokenToIgnore != null && mScanRequestsMap.keyAt(i) == tokenToIgnore.mId) {
+                continue;
+            }
+            if (mScanRequestsMap.valueAt(i).isScreenOffScan()) {
+                state = SCANNING_STATE_SCANNING_FULL;
+            } else if (state == SCANNING_STATE_NOT_SCANNING) {
+                state = SCANNING_STATE_WHILE_INTERACTIVE;
+            }
+        }
+
+        if (requestToInclude != null) {
+            if (requestToInclude.isScreenOffScan()) {
+                state = SCANNING_STATE_SCANNING_FULL;
+            } else if (state == SCANNING_STATE_NOT_SCANNING) {
+                state = SCANNING_STATE_WHILE_INTERACTIVE;
+            }
+        }
+        return new ScanningParams(state);
+    }
+
+    private record ScanningParams(@ScanningState int scanningState) {}
 
     void syncRoutesOnHandler(
             List<MediaRoute2Info> currentRoutes, RoutingSessionInfo currentSystemSessionInfo) {
