@@ -777,7 +777,7 @@
             android:label="@string/screen_share_a11y_announcement"
             android:showForAllUsers="true"
             android:exported="true"
-            android:theme="@style/Theme.SystemUI.MediaProjectionAlertDialog"
+            android:theme="@style/Theme.SystemUI.ShareScreenTranslucent"
             android:finishOnCloseSystemDialogs="true"
             android:launchMode="singleTop"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

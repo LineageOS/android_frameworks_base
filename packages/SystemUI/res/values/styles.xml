@@ -671,6 +671,10 @@
         <item name="android:alertDialogTheme">@style/Theme.SystemUI.Dialog.Alert</item>
     </style>
 
+    <style name="Theme.SystemUI.ShareScreenTranslucent" parent="Theme.SystemUI.MediaProjectionAlertDialog">
+        <item name="android:windowIsFloating">false</item>
+    </style>
+
     <style name="DualToneLightTheme">
         <item name="iconBackgroundColor">@color/light_mode_icon_color_dual_tone_background</item>
         <item name="fillColor">@color/light_mode_icon_color_dual_tone_fill</item>
