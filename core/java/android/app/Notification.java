@@ -12586,15 +12586,6 @@ public class Notification implements Parcelable
 
             final TemplateBindResult result = new TemplateBindResult();
             final RemoteViews contentView = getStandardView(layoutRes, p, result);
-
-            if (p.mViewType == StandardTemplateParams.VIEW_TYPE_HEADS_UP
-                    && layoutRes == mBuilder.getHeadsUpMetricLayoutResource()) {
-                // notification_main_column needs to have expander space.
-                // Otherwise,metric content and expander will overlap
-                result.mHeadingFullMarginSet.applyToView(contentView,
-                        R.id.notification_main_column);
-            }
-
             bindMetricStyleMetrics(contentView, p, metricsToBind, isExpandedView);
 
             if (useLabelAsTitle) {
