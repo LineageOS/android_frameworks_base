@@ -27,7 +27,6 @@ import android.bluetooth.BluetoothLeAudioCodecConfig;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.media.audio.Flags;
 import android.media.audio.common.AidlConversion;
 import android.media.audiofx.AudioEffect;
 import android.media.audiopolicy.AudioMix;
@@ -2895,8 +2894,7 @@ public class AudioSystem
             return PLATFORM_VOICE;
         } else if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
             return PLATFORM_TELEVISION;
-        } else if (Flags.enablePlatformPcType()
-                       && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC)) {
+        } else if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC)) {
             return PLATFORM_PC;
         } else {
             return PLATFORM_DEFAULT;
