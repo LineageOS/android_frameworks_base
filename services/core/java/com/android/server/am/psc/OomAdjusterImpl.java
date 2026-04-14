@@ -1670,6 +1670,10 @@ public class OomAdjusterImpl extends OomAdjuster {
         app.setHasStartedServices(false);
         app.setAdjSeq(mAdjSeq);
 
+        // b/475982332 Inconsistent behavior in ProcStateController:
+        // When the oom adj is larger than BACKUP_APP_ADJ, ProcStateController doesn't promote
+        // ProcState to {@link ActivityManager#PROCESS_STATE_BACKUP}.
+        // LINT.IfChange(computeOomAdjLSP_isBackupProcess)
         if (isBackupProcess(app)) {
             // If possible we want to avoid killing apps while they're being backed up
             if (adj > BACKUP_APP_ADJ) {
@@ -1691,6 +1695,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 }
             }
         }
+        // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateBackupProcessPolicy)
 
         app.setCurBoundByNonBgRestrictedApp(false);
 

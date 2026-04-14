@@ -17,6 +17,7 @@
 package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
+import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
@@ -460,6 +461,30 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateForceToImportantPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateBackupProcessPolicy_IsBackup() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsBackupProcess(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateBackupProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BACKUP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_BACKUP);
+    }
+
+    @Test
+    public void testEvaluateBackupProcessPolicy_IsNotBackup() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsBackupProcess(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateBackupProcessPolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 
