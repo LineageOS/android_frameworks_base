@@ -225,23 +225,6 @@ public final class ComputerControlAllowlistController implements
         mContext.enforceCallingOrSelfPermission(
                 POST_NOTIFICATIONS, "Requires POST_NOTIFICATIONS permission");
 
-        if (!hasComputerControlAccessPermission(packageUid) || packageUid == Process.SHELL_UID) {
-            final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
-            if (appInfo == null) {
-                return false;
-            }
-
-            // Being here means that the permission was obtained via shell permission identity.
-            if (isPackageTestOnly(appInfo)) {
-                Slog.i(TAG, "isPackageAllowedToCreateSession: Found test agent " + packageName);
-                return true;
-            } else {
-                Slog.e(TAG, "isPackageAllowedToCreateSession: Test agent " + packageName
-                        + " is not testOnly app");
-                return false;
-            }
-        }
-
         if (android.companion.virtualdevice.flags.Flags.computerControlRoleAssistantRequirement()) {
             final long token = Binder.clearCallingIdentity();
             try {
@@ -262,6 +245,22 @@ public final class ComputerControlAllowlistController implements
             }
         }
 
+        if (!hasComputerControlAccessPermission(packageUid) || packageUid == Process.SHELL_UID) {
+            final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
+            if (appInfo == null) {
+                return false;
+            }
+
+            // Being here means that the permission was obtained via shell permission identity.
+            if (isPackageTestOnly(appInfo)) {
+                Slog.i(TAG, "isPackageAllowedToCreateSession: Found test agent " + packageName);
+                return true;
+            } else {
+                Slog.e(TAG, "isPackageAllowedToCreateSession: Test agent " + packageName
+                        + " is not testOnly app");
+                return false;
+            }
+        }
         return isPackageApprovedToRunAutomation(packageName, ownerUser.getIdentifier());
     }
 
