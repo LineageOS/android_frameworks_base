@@ -149,7 +149,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         View view = new View(mContext);
         view.setAlpha(0f);
         ValueAnimator animator = mFullscreenMagnificationController.createShowTargetAnimator(view);
-        animator.end();
+        getInstrumentation().runOnMainSync(() -> animator.end());
         assertThat(view.getAlpha()).isEqualTo(1f);
     }
 
@@ -158,7 +158,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         View view = new View(mContext);
         view.setAlpha(1f);
         ValueAnimator animator = mFullscreenMagnificationController.createHideTargetAnimator(view);
-        animator.end();
+        getInstrumentation().runOnMainSync(() -> animator.end());
         assertThat(view.getAlpha()).isEqualTo(0f);
     }
 
@@ -184,7 +184,8 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         });
         waitForIdleSync();
         assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
-        mFullscreenMagnificationController.mShowHideBorderAnimator.end();
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
         waitForIdleSync();
 
         assertThat(mFullscreenMagnificationController.getState()).isEqualTo(DISABLED);
@@ -272,7 +273,8 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
                 .isTrue();
         waitForIdleSync();
         assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
-        mFullscreenMagnificationController.mShowHideBorderAnimator.end();
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
         waitForIdleSync();
     }
 }
