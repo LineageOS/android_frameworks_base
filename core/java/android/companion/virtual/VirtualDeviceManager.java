@@ -1368,7 +1368,9 @@ public final class VirtualDeviceManager {
          *
          * @param config camera configuration.
          * @return newly created camera.
-         * @throws UnsupportedOperationException if virtual camera isn't supported on this device.
+         * @throws UnsupportedOperationException if virtual camera isn't supported on this device
+         * (e.g., if the device does not support
+         * {@link android.content.pm.PackageManager#FEATURE_CAMERA_ANY}).
          * @see VirtualDeviceParams#POLICY_TYPE_CAMERA
          */
         @NonNull

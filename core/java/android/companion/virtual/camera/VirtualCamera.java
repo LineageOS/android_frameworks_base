@@ -20,10 +20,12 @@ import android.annotation.FlaggedApi;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.app.AppGlobals;
 import android.companion.virtual.IVirtualDevice;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtualdevice.flags.Flags;
+import android.content.pm.PackageManager;
 import android.hardware.HardwareBuffer;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
@@ -84,12 +86,22 @@ public final class VirtualCamera implements Closeable {
                     "Flag " + Flags.FLAG_VIRTUAL_CAMERA_SUPPORT_API + " is not enabled");
         }
 
-        final int checkWidth = 640;
-        final int checkHeight = 480;
-
         if (sVirtualCameraSupported != null) {
             return sVirtualCameraSupported;
         }
+
+        try {
+            if (!AppGlobals.getPackageManager()
+                    .hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY, 0)) {
+                sVirtualCameraSupported = false;
+                return false;
+            }
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+
+        final int checkWidth = 640;
+        final int checkHeight = 480;
 
         final long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
                 | HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
