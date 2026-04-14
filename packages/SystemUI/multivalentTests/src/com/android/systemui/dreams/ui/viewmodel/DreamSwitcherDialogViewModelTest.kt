@@ -56,17 +56,16 @@ class DreamSwitcherDialogViewModelTest : SysuiTestCase() {
 
     private lateinit var activatableJob: Job
 
-    private val Kosmos.underTest: DreamSwitcherDialogViewModel by
-        Kosmos.Fixture {
-            DreamSwitcherDialogViewModel(
-                context,
-                dreamInteractor,
-                userTracker,
-                testDispatcher,
-                activityStarter,
-                dreamDialogController,
-            )
-        }
+    private val Kosmos.underTest: DreamSwitcherDialogViewModel by Kosmos.Fixture {
+        DreamSwitcherDialogViewModel(
+            context,
+            dreamInteractor,
+            userTracker,
+            testDispatcher,
+            activityStarter,
+            dreamDialogController,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -77,101 +76,115 @@ class DreamSwitcherDialogViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun onDreamSelected_setsActiveDream() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
+    fun onDreamSelected_setsActiveDream() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
-            // Assert that the first dream is selected initially.
-            assertThat(underTest.dreamItems).hasSize(2)
-            assertThat(underTest.dreamItems.activeIndex).isEqualTo(0)
+        // Assert that the first dream is selected initially.
+        assertThat(underTest.dreamItems).hasSize(2)
+        assertThat(underTest.dreamItems.activeIndex).isEqualTo(0)
 
-            // The second dream is selected by the user.
-            underTest.onDreamSelected(underTest.dreamItems[1])
+        // The second dream is selected by the user.
+        underTest.onDreamSelected(underTest.dreamItems[1])
 
-            // Verify the ViewModel state is correctly updated.
-            assertThat(underTest.dreamItems.activeIndex).isEqualTo(1)
-        }
-
-    @Test
-    fun onEditDreamClicked_withSettingsActivity_startsActivity() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, activeIndex = 0)
-            assertThat(underTest.dreamItems).hasSize(1)
-
-            // User clicks the edit button for the first dream.
-            underTest.onEditDreamClicked(underTest.dreamItems[0])
-
-            val activityStartOptionsCaptor: KArgumentCaptor<ActivityStartOptions> = argumentCaptor()
-
-            verify(activityStarter)
-                .startActivityDismissingKeyguard(activityStartOptionsCaptor.capture())
-
-            val intent = activityStartOptionsCaptor.firstValue.intent
-            assertThat(intent.component).isEqualTo(TEST_DREAM_1_SETTINGS_ACTIVITY)
-        }
+        // Verify the ViewModel state is correctly updated.
+        assertThat(underTest.dreamItems.activeIndex).isEqualTo(1)
+    }
 
     @Test
-    fun onEditDreamClicked_withoutSettingsActivity_startsApp() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
-            assertThat(underTest.dreamItems).hasSize(1)
+    fun onEditDreamClicked_withSettingsActivity_startsActivity() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, activeIndex = 0)
+        assertThat(underTest.dreamItems).hasSize(1)
 
-            // User clicks to edit the dream, but the dream has no associated settings activity.
-            underTest.onEditDreamClicked(underTest.dreamItems[0])
+        // User clicks the edit button for the first dream.
+        underTest.onEditDreamClicked(underTest.dreamItems[0])
 
-            val activityStartOptionsCaptor: KArgumentCaptor<ActivityStartOptions> = argumentCaptor()
+        val activityStartOptionsCaptor: KArgumentCaptor<ActivityStartOptions> = argumentCaptor()
 
-            verify(activityStarter)
-                .startActivityDismissingKeyguard(activityStartOptionsCaptor.capture())
+        verify(activityStarter)
+            .startActivityDismissingKeyguard(activityStartOptionsCaptor.capture())
 
-            val intent = activityStartOptionsCaptor.firstValue.intent
-            assertThat(intent.component).isEqualTo(TEST_DREAM_2_LAUNCH_INTENT.component)
-        }
+        val intent = activityStartOptionsCaptor.firstValue.intent
+        assertThat(intent.component).isEqualTo(TEST_DREAM_1_SETTINGS_ACTIVITY)
+    }
 
     @Test
-    fun onEditDreamClicked_dismissesSwitcher() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, activeIndex = 0)
-            assertThat(underTest.dreamItems).hasSize(1)
+    fun onEditDreamClicked_withoutSettingsActivity_startsApp() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+        assertThat(underTest.dreamItems).hasSize(1)
 
-            underTest.onEditDreamClicked(underTest.dreamItems[0])
+        // User clicks to edit the dream, but the dream has no associated settings activity.
+        underTest.onEditDreamClicked(underTest.dreamItems[0])
 
-            assertThat(dreamDialogController.fake.dialogShowing).isFalse()
-        }
+        val activityStartOptionsCaptor: KArgumentCaptor<ActivityStartOptions> = argumentCaptor()
+
+        verify(activityStarter)
+            .startActivityDismissingKeyguard(activityStartOptionsCaptor.capture())
+
+        val intent = activityStartOptionsCaptor.firstValue.intent
+        assertThat(intent.component).isEqualTo(TEST_DREAM_2_LAUNCH_INTENT.component)
+    }
+
+    @Test
+    fun onEditDreamClicked_dismissesSwitcher() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, activeIndex = 0)
+        assertThat(underTest.dreamItems).hasSize(1)
+
+        underTest.onEditDreamClicked(underTest.dreamItems[0])
+
+        assertThat(dreamDialogController.fake.dialogShowing).isFalse()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun timeout_afterDelayDialogDismisses() =
-        kosmos.runTest {
-            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+    fun timeout_afterDelayDialogDismisses() = kosmos.runTest {
+        assertThat(dreamDialogController.fake.dialogShowing).isTrue()
 
-            testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS)
-            testScope.testScheduler.runCurrent()
+        testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS)
+        testScope.testScheduler.runCurrent()
 
-            assertThat(dreamDialogController.fake.dialogShowing).isFalse()
-        }
+        assertThat(dreamDialogController.fake.dialogShowing).isFalse()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun timeout_interactionResetsTimeout() =
-        kosmos.runTest {
-            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+    fun timeout_interactionResetsTimeout() = kosmos.runTest {
+        assertThat(dreamDialogController.fake.dialogShowing).isTrue()
 
-            testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS - DELTA_MS)
-            testScope.testScheduler.runCurrent()
-            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+        testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS - DELTA_MS)
+        testScope.testScheduler.runCurrent()
+        assertThat(dreamDialogController.fake.dialogShowing).isTrue()
 
-            underTest.onUserInteraction()
-            testScope.testScheduler.runCurrent()
-            testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS - DELTA_MS)
-            testScope.testScheduler.runCurrent()
-            assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+        underTest.onUserInteraction()
+        testScope.testScheduler.runCurrent()
+        testScope.testScheduler.advanceTimeBy(DISMISS_DELAY_MS - DELTA_MS)
+        testScope.testScheduler.runCurrent()
+        assertThat(dreamDialogController.fake.dialogShowing).isTrue()
 
-            testScope.testScheduler.advanceTimeBy(DELTA_MS)
-            testScope.testScheduler.runCurrent()
+        testScope.testScheduler.advanceTimeBy(DELTA_MS)
+        testScope.testScheduler.runCurrent()
 
-            assertThat(dreamDialogController.fake.dialogShowing).isFalse()
-        }
+        assertThat(dreamDialogController.fake.dialogShowing).isFalse()
+    }
+
+    @Test
+    fun hasEditAction_withSettingsActivity_returnsTrue() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, activeIndex = 0)
+        assertThat(underTest.hasEditAction).isTrue()
+    }
+
+    @Test
+    fun hasEditAction_withLaunchIntent_returnsTrue() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+        assertThat(underTest.hasEditAction).isTrue()
+    }
+
+    @Test
+    fun hasEditAction_withoutEditAction_returnsFalse() = kosmos.runTest {
+        val dreamWithoutAction =
+            DreamItemModel(componentName = ComponentName("pkg", "cls3"), title = "title3")
+        setDreamPlaylist(dreamWithoutAction, activeIndex = 0)
+        assertThat(underTest.hasEditAction).isFalse()
+    }
 
     private fun Kosmos.setDreamPlaylist(
         vararg dreams: DreamItemModel,

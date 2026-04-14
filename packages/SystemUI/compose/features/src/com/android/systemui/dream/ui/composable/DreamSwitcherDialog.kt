@@ -118,6 +118,7 @@ fun DreamSwitcherDialog(
 
     DreamSelectionDialog(
         dreamInfos = viewModel.dreamItems,
+        hasEditAction = viewModel.hasEditAction,
         onDreamSelected = viewModel::onDreamSelected,
         onEditClicked = viewModel::onEditDreamClicked,
         onSettingsClicked = viewModel::onOpenSettingsClicked,
@@ -129,6 +130,7 @@ fun DreamSwitcherDialog(
 @Composable
 fun DreamSelectionDialog(
     dreamInfos: List<DreamItemUiModel>,
+    hasEditAction: Boolean,
     onDreamSelected: (DreamItemUiModel) -> Unit,
     onEditClicked: (DreamItemUiModel) -> Unit,
     onSettingsClicked: () -> Unit,
@@ -159,6 +161,8 @@ fun DreamSelectionDialog(
             return@Column
         }
 
+        val selectedUiDreamInfo = dreamInfos.firstOrNull { it.active }
+
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -166,8 +170,12 @@ fun DreamSelectionDialog(
                         RoundedCornerShape(
                             topStart = Dimensions.ContainerCornerRadiusTop,
                             topEnd = Dimensions.ContainerCornerRadiusTop,
-                            bottomStart = Dimensions.ContainerCornerRadiusBottom,
-                            bottomEnd = Dimensions.ContainerCornerRadiusBottom,
+                            bottomStart =
+                                if (hasEditAction) Dimensions.ContainerCornerRadiusBottom
+                                else Dimensions.ContainerCornerRadiusTop,
+                            bottomEnd =
+                                if (hasEditAction) Dimensions.ContainerCornerRadiusBottom
+                                else Dimensions.ContainerCornerRadiusTop,
                         )
                     )
                     .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -199,8 +207,6 @@ fun DreamSelectionDialog(
                 Text(stringResource(R.string.dream_switcher_choose_screensaver))
             }
         }
-
-        val selectedUiDreamInfo = dreamInfos.firstOrNull { it.active }
 
         Box(modifier = Modifier.defaultMinSize(minHeight = Dimensions.ActionRowMinHeight)) {
             if (selectedUiDreamInfo != null) {
