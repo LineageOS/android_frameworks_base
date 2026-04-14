@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +31,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
@@ -64,7 +66,8 @@ object UnifiedBatteryViewBinder {
                                 }
                             val isDark by
                                 isAreaDark.collectAsStateWithLifecycle(IsAreaDark { true })
-                            val height = BatteryViewModel.getStatusBarBatteryHeight()
+                            val height =
+                                dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
                             UnifiedBattery(
                                 modifier =
                                     Modifier.height(height)

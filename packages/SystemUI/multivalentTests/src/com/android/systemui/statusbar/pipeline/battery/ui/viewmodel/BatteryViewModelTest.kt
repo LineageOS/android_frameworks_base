@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -42,28 +41,6 @@ import org.junit.runner.RunWith
 class BatteryViewModelTest : SysuiTestCase() {
 
     @get:Rule val rule = createComposeRule()
-
-    @Test
-    fun getStatusBarBatteryHeight_returnsDefaultHeight() {
-        val density = context.resources.displayMetrics.density
-        val fontScale = 1f
-
-        // 13sp = 13 * density * fontScale (in pixels)
-        overrideResource(R.dimen.status_bar_composable_icon_height_sp, 13f * density * fontScale)
-        overrideResource(R.dimen.status_bar_icon_scale_factor, 1.0f)
-
-        var height: Dp? = null
-        rule.setContent {
-            CompositionLocalProvider(
-                LocalContext provides context,
-                LocalDensity provides Density(density = density, fontScale = fontScale),
-            ) {
-                height = BatteryViewModel.getStatusBarBatteryHeight()
-            }
-        }
-
-        assertThat(height!!.value).isEqualTo(13f)
-    }
 
     @Test
     fun getStatusBarBatteryTextStyle_scaleIsOne_returnsDefaultFontSize() {
