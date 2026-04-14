@@ -52,6 +52,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.isGone
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_APP
@@ -277,6 +278,7 @@ private constructor(
                         },
                     ignoreCutouts =
                         Flags.showAppHandleLargeScreens() ||
+                            enableAppHandleOnFoldable() ||
                             BubbleFlagHelper.enableBubbleToFullscreen(),
                 )
             } else if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue) {

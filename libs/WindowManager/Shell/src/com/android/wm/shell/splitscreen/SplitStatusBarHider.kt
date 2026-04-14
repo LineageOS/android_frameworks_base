@@ -29,6 +29,7 @@ import android.view.WindowInsets.Type.statusBars
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.RootDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.split.SplitState
@@ -127,8 +128,9 @@ class SplitStatusBarHider(
      * Currently we request status bar overrides to hide whenever we're in leftRight split and in
      * 10:90/90:10 flexible split
      *
-     * If [com.android.window.flags.Flags.showAppHandleLargeScreens()] is true, then we only use
-     * [splitVisible] and [isFolded]. If it's not enabled, then all args except [isFolded] are used.
+     * If [com.android.window.flags.Flags.showAppHandleLargeScreens()] or
+     * [enableAppHandleOnFoldable()] is true, then we only use [splitVisible] and [isFolded]. If
+     * it's not enabled, then all args except [isFolded] are used.
      */
     private fun updateStatusBarBehavior(
         splitState: Int,
@@ -138,7 +140,10 @@ class SplitStatusBarHider(
     ) {
         // If appHandles are enabled, we want to always hide status bar when in an unfolded
         // state. Moving towards a split screen default immersive on large screen world
-        if (com.android.window.flags.Flags.showAppHandleLargeScreens()) {
+        if (
+            com.android.window.flags.Flags.showAppHandleLargeScreens() ||
+                enableAppHandleOnFoldable()
+        ) {
             updateStatusBarForAppHandle(isFolded, splitVisible)
             return
         }
@@ -190,13 +195,19 @@ class SplitStatusBarHider(
 
     /**
      * Similar to [updateStatusBarBehavior], except this should only run if the
-     * showAppHandleLargeScreens() flag is enabled. Will throw otherwise.
+     * showAppHandleLargeScreens or enableAppHandleOnFoldable() flag is enabled. Will throw
+     * otherwise.
      *
      * Puts device into immersive mode when split is visible and device is unfolded.
      */
     private fun updateStatusBarForAppHandle(isFolded: Boolean, splitVisible: Boolean) {
-        if (!com.android.window.flags.Flags.showAppHandleLargeScreens()) {
-            throw IllegalStateException("showAppHandleLargeScreens() should be enabled")
+        if (
+            !com.android.window.flags.Flags.showAppHandleLargeScreens() &&
+                !enableAppHandleOnFoldable()
+        ) {
+            throw IllegalStateException(
+                "showAppHandleLargeScreens or enableAppHandleOnFoldable() should be enabled"
+            )
         }
 
         val shouldPutStatusBarInImmersive = !isFolded && splitVisible
