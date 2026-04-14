@@ -42,6 +42,7 @@ var prepareForTestWithCombinedApis = android.GroupFixturePreparers(
 	android.FixtureModifyProductVariables(func(variables android.FixtureProductVariables) {
 		variables.Allow_missing_dependencies = proptools.BoolPtr(true)
 	}),
+	android.PrepareForTestWithHostTools("zipsync", "metalava", "soong_zip", "sbox"),
 )
 
 func getAllTestSdkLibraries() []string {
