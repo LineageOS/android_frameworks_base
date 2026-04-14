@@ -165,7 +165,6 @@ cc_defaults {
                 "libstatssocket_lazy",
                 "libtonemap",
                 "libgui_aidl",
-                "libgui_aidl_static",
                 "libipcrenderbuffer_static",
             ],
         },
