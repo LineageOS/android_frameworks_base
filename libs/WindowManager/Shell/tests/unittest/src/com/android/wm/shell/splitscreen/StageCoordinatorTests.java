@@ -27,7 +27,6 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_START_SHORTCUT;
 
-import static com.android.wm.shell.Flags.FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_UNDEFINED;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
@@ -873,7 +872,6 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT)
     public void startTasks_withFlexibleTwoAppSplit_hidesDividerWhenStagesInactive() {
         // Setup: Main stage is inactive, which should trigger the condition.
         when(mMainStage.isActive()).thenReturn(false);
@@ -890,7 +888,6 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT)
     public void startTasks_withFlexibleTwoAppSplit_hidesDividerWhenNotVisible() {
         // Setup: Both stages are active, but split screen is not visible.
         when(mMainStage.isActive()).thenReturn(true);
@@ -907,7 +904,6 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT)
     public void startTasks_withFlexibleTwoAppSplit_doesNotHideDividerWhenActiveAndVisible() {
         // Setup: Both stages are active and split screen is visible.
         when(mMainStage.isActive()).thenReturn(true);
@@ -920,22 +916,6 @@ public class StageCoordinatorTests extends ShellTestCase {
                 null /* remoteTransition */, null /* instanceId */);
 
         // Verification: The divider should not be hidden.
-        verify(mStageCoordinator, never()).setDividerVisibility(eq(false), any());
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_FLEXIBLE_TWO_APP_SPLIT)
-    public void startTasks_withoutFlexibleTwoAppSplit_doesNotHideDivider() {
-        // Setup: Flag is disabled, and conditions for hiding are met.
-        when(mMainStage.isActive()).thenReturn(false);
-        doReturn(false).when(mStageCoordinator).isSplitScreenVisible();
-
-        // Action: Start two tasks.
-        mStageCoordinator.startTasks(1 /* taskId1 */, null /* options1 */, 2 /* taskId2 */,
-                null /* options2 */, SPLIT_POSITION_TOP_OR_LEFT, SNAP_TO_2_50_50,
-                null /* remoteTransition */, null /* instanceId */);
-
-        // Verification: The divider should not be hidden because the flag is disabled.
         verify(mStageCoordinator, never()).setDividerVisibility(eq(false), any());
     }
 

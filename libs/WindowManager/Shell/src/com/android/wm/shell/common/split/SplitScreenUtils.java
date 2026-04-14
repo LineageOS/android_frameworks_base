@@ -43,7 +43,6 @@ import android.window.DisplayAreaInfo;
 import android.window.WindowContainerToken;
 
 import com.android.internal.util.ArrayUtils;
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.recents.RecentTasksController;
@@ -213,7 +212,7 @@ public class SplitScreenUtils {
      * or a foldable (either screen), we allow it.
      */
     public static boolean allowOffscreenRatios(Resources res) {
-        return Flags.enableFlexibleTwoAppSplit() && (!isLargeScreen(res) || isFoldable(res));
+        return !isLargeScreen(res) || isFoldable(res);
     }
 
     /**

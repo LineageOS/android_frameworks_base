@@ -449,19 +449,11 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
      * Returns the divider position as a fraction from 0 to 1.
      */
     public float getDividerPositionAsFraction() {
-        if (Flags.enableFlexibleTwoAppSplit()) {
-            return Math.min(1f, Math.max(0f, mIsLeftRightSplit
-                    ? (getTopLeftBounds().right + getBottomRightBounds().left) / 2f
-                    / getDisplayWidth()
-                    : (getTopLeftBounds().bottom + getBottomRightBounds().top) / 2f
-                            / getDisplayHeight()));
-        } else {
-            return Math.min(1f, Math.max(0f, mIsLeftRightSplit
-                    ? (float) ((getTopLeftBounds().right + getBottomRightBounds().left) / 2f)
-                    / getBottomRightBounds().right
-                    : (float) ((getTopLeftBounds().bottom + getBottomRightBounds().top) / 2f)
-                            / getBottomRightBounds().bottom));
-        }
+        return Math.min(1f, Math.max(0f, mIsLeftRightSplit
+                ? (getTopLeftBounds().right + getBottomRightBounds().left) / 2f
+                / getDisplayWidth()
+                : (getTopLeftBounds().bottom + getBottomRightBounds().top) / 2f
+                        / getDisplayHeight()));
     }
 
     private void updateInvisibleRect() {
@@ -477,10 +469,6 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
      * offscreen apps.
      */
     public void populateTouchZones() {
-        if (!Flags.enableFlexibleTwoAppSplit()) {
-            return;
-        }
-
         if (!mOffscreenTouchZones.isEmpty()) {
             removeTouchZones();
         }
@@ -510,10 +498,6 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
 
     /** Removes all touch zones. */
     public void removeTouchZones() {
-        if (!Flags.enableFlexibleTwoAppSplit()) {
-            return;
-        }
-
         // TODO (b/349828130): It would be good to reuse a Transaction from StageCoordinator's
         //  mTransactionPool here, but passing it through SplitLayout and specifically
         //  SplitLayout.release() is complicated because that function is purposely called with a
@@ -561,7 +545,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
 
         if (displayId != oldDisplayId) {
             // Recreate ResizingEffectPolicy to disable the dim layer on connected displays
-            int parallaxType = (Flags.enableFlexibleTwoAppSplit() && displayId == DEFAULT_DISPLAY)
+            int parallaxType = displayId == DEFAULT_DISPLAY
                     ? PARALLAX_FLEX_HYBRID : PARALLAX_ALIGN_CENTER;
             mSurfaceEffectPolicy = new ResizingEffectPolicy(parallaxType, this);
         }
@@ -624,14 +608,12 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
                 (float) (mIsLeftRightSplit ? mRootBounds.width() : mRootBounds.height());
         int estimatedPosition = (int) (length * snapRatio);
 
-        if (Flags.enableFlexibleTwoAppSplit()) {
-            // If we are able to find an exact match for the previous snapPosition (before
-            // rotation), use it. If not, just rely on the position estimate.
-            int previousState = mSplitState.get();
-            Integer exactPosition = mDividerSnapAlgorithm.getPositionBySnapPosition(previousState);
-            if (exactPosition != null) {
-                estimatedPosition = exactPosition;
-            }
+        // If we are able to find an exact match for the previous snapPosition (before
+        // rotation), use it. If not, just rely on the position estimate.
+        int previousState = mSplitState.get();
+        Integer exactPosition = mDividerSnapAlgorithm.getPositionBySnapPosition(previousState);
+        if (exactPosition != null) {
+            estimatedPosition = exactPosition;
         }
 
         // Init divider position by estimated position using current bounds snap algorithm.
@@ -954,10 +936,8 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
     private void updateLayouts() {
         // Update SplitState map
 
-        if (Flags.enableFlexibleTwoAppSplit()) {
-            mSplitState.populateLayouts(
-                    mRootBounds, mDividerSize, mIsLeftRightSplit, mPinnedTaskbarInsets.toRect());
-        }
+        mSplitState.populateLayouts(
+                mRootBounds, mDividerSize, mIsLeftRightSplit, mPinnedTaskbarInsets.toRect());
 
         // Get new DividerSnapAlgorithm
 
@@ -1108,9 +1088,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         // Find the "left/top"-most position of the app surface -- usually 0, but sometimes negative
         // if the left/top app is offscreen.
         int leftTop = 0;
-        if (Flags.enableFlexibleTwoAppSplit()) {
-            leftTop = mIsLeftRightSplit ? getTopLeftBounds().left : getTopLeftBounds().top;
-        }
+        leftTop = mIsLeftRightSplit ? getTopLeftBounds().left : getTopLeftBounds().top;
 
         final int dividerPos = mDividerSnapAlgorithm.calculateNonDismissingSnapTarget(
                 leftTop + (mIsLeftRightSplit
@@ -1201,10 +1179,8 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         final ActivityManager.RunningTaskInfo taskInfo = isApp ? stage.getRunningTaskInfo() : null;
         final SplitDecorManager decorManager = isApp ? stage.getDecorManager() : null;
         final SurfaceControl dimLayer =  isApp ? stage.getDimLayer() : null;
-        boolean goingOffscreen = Flags.enableFlexibleTwoAppSplit()
-                ? !mSplitState.isOffscreen(start) && mSplitState.isOffscreen(end) : false;
-        boolean comingOnscreen = Flags.enableFlexibleTwoAppSplit()
-                ? mSplitState.isOffscreen(start) && !mSplitState.isOffscreen(end) : false;
+        boolean goingOffscreen = !mSplitState.isOffscreen(start) && mSplitState.isOffscreen(end);
+        boolean comingOnscreen = mSplitState.isOffscreen(start) && !mSplitState.isOffscreen(end);
 
         Rect tempStart = new Rect(start);
         Rect tempEnd = new Rect(end);
@@ -1330,8 +1306,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
             // App surfaces are dimmed when offscreen. So if the app is moving from onscreen to
             // offscreen or vice versa, we set the dim layer's alpha on every frame for a smooth
             // transition.
-            if (Flags.enableFlexibleTwoAppSplit()
-                    && mSplitState.currentStateHasOffscreenApps()
+            if (mSplitState.currentStateHasOffscreenApps()
                     && dimLayer != null) {
                 float instantaneousAlpha = 0f;
                 if (goingOffscreen) {

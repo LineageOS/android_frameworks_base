@@ -164,8 +164,7 @@ public class DividerSnapAlgorithm {
         mPinnedTaskbarInsets.set(pinnedTaskbarInsets);
         final boolean enableNonDefaultDisplaySplitBugfix =
                 DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue();
-        if (Flags.enableFlexibleTwoAppSplit()
-                && (!enableNonDefaultDisplaySplitBugfix || displayId == DEFAULT_DISPLAY)) {
+        if (!enableNonDefaultDisplaySplitBugfix || displayId == DEFAULT_DISPLAY) {
             mSnapMode = SNAP_FLEXIBLE_HYBRID;
         } else {
             // Set SNAP_MODE_MINIMIZED, SNAP_MODE_16_9, or SNAP_FIXED_RATIO depending on config
@@ -219,9 +218,9 @@ public class DividerSnapAlgorithm {
             return snap(position, hardToDismiss);
         }
         if (velocity < 0) {
-            return Flags.enableFlexibleTwoAppSplit() ? snapToPrev(position) : mFirstSplitTarget;
+            return snapToPrev(position);
         } else {
-            return Flags.enableFlexibleTwoAppSplit() ? snapToNext(position) : mLastSplitTarget;
+            return snapToNext(position);
         }
     }
 
@@ -608,7 +607,7 @@ public class DividerSnapAlgorithm {
 
     @Nullable
     public MotionSpec getMotionSpec(Resources resources) {
-        if (Flags.enableFlexibleTwoAppSplit() && mMotionSpec == null) {
+        if (mMotionSpec == null) {
             mMotionSpec = MagneticDividerUtils.generateMotionSpec(mTargets, resources);
         }
         return mMotionSpec;

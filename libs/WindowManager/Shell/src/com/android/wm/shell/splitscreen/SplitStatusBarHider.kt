@@ -29,7 +29,6 @@ import android.view.WindowInsets.Type.statusBars
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.Flags.enableFlexibleTwoAppSplit
 import com.android.wm.shell.RootDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.split.SplitState
@@ -83,12 +82,10 @@ class SplitStatusBarHider(
     private val systemBarOwner = Binder()
 
     init {
-        if (enableFlexibleTwoAppSplit()) {
-            splitState.registerSplitStateChangeListener(splitStateListener)
-            // TODO(b/362720126): Make this display aware instead of using default display
-            displayToken =
-                checkNotNull(rootDisplayAreaOrganizer.getDisplayTokenForDisplay(DEFAULT_DISPLAY))
-        }
+        splitState.registerSplitStateChangeListener(splitStateListener)
+        // TODO(b/362720126): Make this display aware instead of using default display
+        displayToken =
+            checkNotNull(rootDisplayAreaOrganizer.getDisplayTokenForDisplay(DEFAULT_DISPLAY))
     }
 
     /**
@@ -139,10 +136,6 @@ class SplitStatusBarHider(
         splitVisible: Boolean,
         isFolded: Boolean,
     ) {
-        if (!enableFlexibleTwoAppSplit()) {
-            return
-        }
-
         // If appHandles are enabled, we want to always hide status bar when in an unfolded
         // state. Moving towards a split screen default immersive on large screen world
         if (com.android.window.flags.Flags.showAppHandleLargeScreens()) {
