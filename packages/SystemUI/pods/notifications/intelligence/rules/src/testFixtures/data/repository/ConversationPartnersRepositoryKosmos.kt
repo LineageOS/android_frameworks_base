@@ -16,6 +16,7 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
+import android.app.NotificationRule
 import android.content.packageManager
 import com.android.systemui.keyboard.shortcut.fakeLauncherApps
 import com.android.systemui.kosmos.Kosmos
@@ -42,8 +43,10 @@ val Kosmos.fakeConversationPartnersRepository by
 class FakeConversationPartnersRepository : ConversationPartnersRepository {
     var conversationPartners = emptyList<PersonModel.ConversationPartner>()
 
-    override suspend fun lookupConversationPartner(id: String): PersonModel.ConversationPartner? {
-        return conversationPartners.find { it.id == id }
+    override suspend fun lookupConversationPartner(
+        id: NotificationRule.PerUserPackageIdentifier
+    ): PersonModel.ConversationPartner? {
+        return conversationPartners.find { it.id == id.identifier }
     }
 
     override suspend fun fetchRecentConversationPartners(): List<PersonModel.ConversationPartner> {

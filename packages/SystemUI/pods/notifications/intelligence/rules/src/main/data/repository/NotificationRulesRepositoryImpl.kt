@@ -278,7 +278,7 @@ constructor(
 
     private suspend fun createPeopleModel(
         contacts: List<Uri>,
-        conversationPartnerIds: List<String>,
+        conversationPartnerIds: List<NotificationRule.PerUserPackageIdentifier>,
     ): PeopleModel? {
         val contacts = contacts.mapNotNull { contactsRepository.lookupContact(it) }
         val conversationPartners =

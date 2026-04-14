@@ -17,6 +17,7 @@
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.app.NotificationRule
+import android.os.UserHandle
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleConversionHelper.toExternalModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
@@ -34,8 +35,19 @@ object NotificationRuleToExternalHelpers {
                             contacts.forEach { addContact(it.lookupUri) }
 
                             val conversationPartners =
-                                people.people.filterIsInstance<PersonModel.ConversationPartner>()
-                            conversationPartners.forEach { addShortcutId(it.id) }
+                                people.people
+                                    .filterIsInstance<PersonModel.ConversationPartner>()
+                                    .filter { it.app != null }
+                            conversationPartners.forEach {
+                                val app = it.app!!
+                                addShortcutId(
+                                    NotificationRule.PerUserPackageIdentifier(
+                                        UserHandle.getUserHandleForUid(app.uid),
+                                        app.packageName,
+                                        it.id,
+                                    )
+                                )
+                            }
                         }
                         internalFilter.includedApps?.let { apps ->
                             apps.apps.forEach { addIncludedPackageUid(it.uid) }

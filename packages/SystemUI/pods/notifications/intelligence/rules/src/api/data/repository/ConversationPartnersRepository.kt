@@ -16,12 +16,15 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
+import android.app.NotificationRule
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 
 /** A repository to fetch conversation partners. */
 interface ConversationPartnersRepository {
     /** Returns the conversation partner with the given ID, or null if it couldn't be found. */
-    suspend fun lookupConversationPartner(id: String): PersonModel.ConversationPartner?
+    suspend fun lookupConversationPartner(
+        id: NotificationRule.PerUserPackageIdentifier
+    ): PersonModel.ConversationPartner?
 
     /** Fetches all recent conversation partners. */
     suspend fun fetchRecentConversationPartners(): List<PersonModel.ConversationPartner>

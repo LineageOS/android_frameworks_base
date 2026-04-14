@@ -1306,7 +1306,7 @@ package android.app {
     method @NonNull public java.util.List<Integer> getIncludedPackageUids();
     method @NonNull public java.util.List<String> getKeywords();
     method public int getMessageType();
-    method @NonNull public java.util.List<String> getShortcutIds();
+    method @NonNull public java.util.List<android.app.NotificationRule.PerUserPackageIdentifier> getShortcutIds();
     method @NonNull public java.util.List<Integer> getStaticBundleTypes();
     method @NonNull public java.util.List<android.os.UserHandle> getUsers();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -1334,9 +1334,19 @@ package android.app {
     method @NonNull public android.app.NotificationRule.Filter.Builder setIncludedPackageUids(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setKeywords(@Nullable java.util.List<String>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setMessageType(int);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setShortcutIds(@Nullable java.util.List<String>);
+    method @NonNull public android.app.NotificationRule.Filter.Builder setShortcutIds(@Nullable java.util.List<android.app.NotificationRule.PerUserPackageIdentifier>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setStaticBundleTypes(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setUsers(@Nullable java.util.List<android.os.UserHandle>);
+  }
+
+  @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.PerUserPackageIdentifier implements android.os.Parcelable {
+    ctor public NotificationRule.PerUserPackageIdentifier(@NonNull android.os.UserHandle, @NonNull String, @NonNull String);
+    method public int describeContents();
+    method @NonNull public String getIdentifier();
+    method @NonNull public String getPackageName();
+    method @NonNull public android.os.UserHandle getUser();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.PerUserPackageIdentifier> CREATOR;
   }
 
   public final class RemoteLockscreenValidationResult implements android.os.Parcelable {

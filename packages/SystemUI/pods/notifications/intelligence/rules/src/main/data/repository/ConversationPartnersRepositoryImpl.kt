@@ -16,6 +16,7 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
+import android.app.NotificationRule
 import android.app.people.ConversationChannel
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
@@ -46,7 +47,9 @@ constructor(
 ) : ConversationPartnersRepository {
     private val logger = Logger(logBuffer, "ConversationsRepo")
 
-    override suspend fun lookupConversationPartner(id: String): PersonModel.ConversationPartner? {
+    override suspend fun lookupConversationPartner(
+        id: NotificationRule.PerUserPackageIdentifier
+    ): PersonModel.ConversationPartner? {
         // TODO: b/478225883 - Look up conversation in PeopleManager once we also have the package
         // and user info associated with this conversation partner.
         return null

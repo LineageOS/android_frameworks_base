@@ -134,6 +134,7 @@ public final class NotificationRule implements Parcelable {
 
     private static final String FILTERS_TAG = "filters";
     private static final String FILTER_TAG = "filter";
+    private static final String PKG_ATTR = "pkg";
     private static final String INCLUDED_PACKAGES_TAG = "includedPackages";
     private static final String EXCLUDED_PACKAGES_TAG = "excludedPackages";
     private static final String CONTACT_LEVEL_ATTR = "contactLevel";
@@ -1478,7 +1479,7 @@ public final class NotificationRule implements Parcelable {
         int mContactLevel = CONTACT_LEVEL_ANY;
         int mConversationLevel = CONVERSATION_LEVEL_ANY;
         final List<Uri> mContacts = new ArrayList<>();
-        final List<String> mShortcutIds = new ArrayList<>();
+        final List<PerUserPackageIdentifier> mShortcutIds = new ArrayList<>();
         final List<String> mKeywords = new ArrayList<>();
         final List<UserHandle> mUsers = new ArrayList<>();
         final List<String> mCategories = new ArrayList<>();
@@ -1488,7 +1489,7 @@ public final class NotificationRule implements Parcelable {
 
         private Filter(List<Integer> includedPackages, List<Integer> excludedPackages,
                 int contactLevel, int conversationLevel, List<Uri> contacts,
-                List<String> shortcutIds,
+                List<PerUserPackageIdentifier> shortcutIds,
                 List<String> keywords, List<UserHandle> users,
                 List<String> categories, List<Integer> staticBundleTypes, int flags,
                 int messageType) {
@@ -1548,10 +1549,10 @@ public final class NotificationRule implements Parcelable {
         }
 
         /**
-         * Returns the list of shortcut IDs that this rule applies to.
+         * Returns the list of UserHandle : package : shortcut IDs that this rule applies to.
          * <p>Compare to {@link Notification#getShortcutId()}.
          */
-        public @NonNull List<String> getShortcutIds() {
+        public @NonNull List<PerUserPackageIdentifier> getShortcutIds() {
             return mShortcutIds;
         }
 
@@ -1672,7 +1673,8 @@ public final class NotificationRule implements Parcelable {
             mContactLevel = in.readInt();
             mConversationLevel = in.readInt();
             mContacts.addAll(in.readArrayList(Uri.class.getClassLoader(), Uri.class));
-            in.readStringList(mShortcutIds);
+            mShortcutIds.addAll(in.readArrayList(
+                    PerUserPackageIdentifier.class.getClassLoader(), PerUserPackageIdentifier.class));
             mKeywords.addAll(in.readArrayList(null, String.class));
             mUsers.addAll(in.readArrayList(UserHandle.class.getClassLoader(), UserHandle.class));
             in.readStringList(mCategories);
@@ -1688,7 +1690,7 @@ public final class NotificationRule implements Parcelable {
             dest.writeInt(mContactLevel);
             dest.writeInt(mConversationLevel);
             dest.writeList(mContacts);
-            dest.writeStringList(mShortcutIds);
+            dest.writeList(mShortcutIds);
             dest.writeList(mKeywords);
             dest.writeList(mUsers);
             dest.writeStringList(mCategories);
@@ -1718,7 +1720,10 @@ public final class NotificationRule implements Parcelable {
                     } else if (EXCLUDED_PACKAGES_TAG.equals(tag)) {
                         builder.addExcludedPackageUid(parser.getAttributeInt(null, VALUE_ATTR, 0));
                     } else if (SHORTCUT_ID_TAG.equals(tag)) {
-                        builder.addShortcutId(parser.getAttributeValue(null, VALUE_ATTR));
+                        int userId = parser.getAttributeInt(null, USER_ATTR, 0);
+                        builder.addShortcutId(new PerUserPackageIdentifier(UserHandle.of(userId),
+                                parser.getAttributeValue(null, PKG_ATTR),
+                                parser.getAttributeValue(null, VALUE_ATTR)));
                     } else if (KEYWORD_TAG.equals(tag)) {
                         builder.addKeyword(parser.getAttributeValue(null, VALUE_ATTR));
                     } else if (CONTACTS_TAG.equals(tag)) {
@@ -1762,9 +1767,11 @@ public final class NotificationRule implements Parcelable {
                 out.attributeInt(null, VALUE_ATTR, uid);
                 out.endTag(null, EXCLUDED_PACKAGES_TAG);
             }
-            for (String shortcutId : getShortcutIds()) {
+            for (PerUserPackageIdentifier shortcutId : getShortcutIds()) {
                 out.startTag(null, SHORTCUT_ID_TAG);
-                out.attribute(null, VALUE_ATTR, shortcutId);
+                out.attributeInt(null, USER_ATTR, shortcutId.getUser().getIdentifier());
+                out.attribute(null, PKG_ATTR, shortcutId.getPackageName());
+                out.attribute(null, VALUE_ATTR, shortcutId.getIdentifier());
                 out.endTag(null, SHORTCUT_ID_TAG);
             }
             for (String category : getCategories()) {
@@ -1814,7 +1821,7 @@ public final class NotificationRule implements Parcelable {
             int mContactLevel = CONTACT_LEVEL_ANY;
             int mConversationLevel = CONVERSATION_LEVEL_ANY;
             final List<Uri> mContacts = new ArrayList<>();
-            final List<String> mShortcutIds  = new ArrayList<>();
+            final List<PerUserPackageIdentifier> mShortcutIds  = new ArrayList<>();
             final List<String> mKeywords = new ArrayList<>();
             final List<UserHandle> mUsers = new ArrayList<>();
             final List<String> mCategories = new ArrayList<>();
@@ -1939,11 +1946,11 @@ public final class NotificationRule implements Parcelable {
             /**
              * Apply this rule to any notification that is affiliated with one of these shortcuts
              * <p>Compare to {@link Notification#getShortcutId()}.
-             * @param shortcutIds A set of {@link ShortcutInfo#getId() shortcut ids} that this rule
-             *                    should apply to.
+             * @param shortcutIds A set of user specific {@link ShortcutInfo#getId() shortcut ids}
+             *                    that this rule should apply to.
              */
             @NonNull
-            public Builder setShortcutIds(@Nullable List<String> shortcutIds) {
+            public Builder setShortcutIds(@Nullable List<PerUserPackageIdentifier> shortcutIds) {
                 mShortcutIds.clear();
                 if (shortcutIds != null) {
                     mShortcutIds.addAll(shortcutIds);
@@ -1955,7 +1962,7 @@ public final class NotificationRule implements Parcelable {
              * @hide
              */
             @NonNull
-            public Builder addShortcutId(@NonNull String shortcutId) {
+            public Builder addShortcutId(@NonNull PerUserPackageIdentifier shortcutId) {
                 mShortcutIds.add(shortcutId);
                 return this;
             }
@@ -2082,5 +2089,100 @@ public final class NotificationRule implements Parcelable {
                         mUsers, mCategories, mStaticBundleTypes, mFlags, mMessageType);
             }
         }
+    }
+
+    /**
+     * A class that represents a user and package specific object identifier.
+     *
+     * For example, a per user, per package {@link ShortcutInfo#getId() shortcut id}.
+     */
+    public static final class PerUserPackageIdentifier implements Parcelable {
+        private final UserHandle mUser;
+        private final String mPkg;
+        private final String mIdentifier;
+
+        public PerUserPackageIdentifier(@NonNull UserHandle user, @NonNull String packageName,
+                @NonNull String identifier) {
+            this.mUser = user;
+            this.mPkg = packageName;
+            this.mIdentifier = identifier;
+        }
+
+        private PerUserPackageIdentifier(Parcel in) {
+            mUser = in.readParcelable(null, UserHandle.class);
+            mPkg = in.readString8();
+            mIdentifier = in.readString8();
+        }
+
+        /**
+         * Returns the user of this entity
+         */
+        public @NonNull UserHandle getUser() {
+            return mUser;
+        }
+
+        /**
+         * Returns the package of this entity.
+         */
+        public @NonNull String getPackageName() {
+            return mPkg;
+        }
+
+        /**
+         * Returns the identifier of this entity.
+         *
+         * For example, an {@link ShortcutInfo#getId() shortcut id}.
+         */
+        public @NonNull String getIdentifier() {
+            return mIdentifier;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof PerUserPackageIdentifier)) return false;
+            PerUserPackageIdentifier that = (PerUserPackageIdentifier) o;
+            return Objects.equals(mUser, that.mUser) && Objects.equals(mPkg, that.mPkg)
+                    && Objects.equals(mIdentifier, that.mIdentifier);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mUser, mPkg, mIdentifier);
+        }
+
+        @Override
+        public String toString() {
+            return "PerUserPackageIdentifier{" +
+                    "mUser=" + mUser +
+                    ", mPkg='" + mPkg + '\'' +
+                    ", mIdentifier='" + mIdentifier + '\'' +
+                    '}';
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            dest.writeParcelable(mUser, flags);
+            dest.writeString8(mPkg);
+            dest.writeString8(mIdentifier);
+        }
+
+        @NonNull
+        public static final Creator<PerUserPackageIdentifier> CREATOR =
+                new Creator<>() {
+                    @Override
+                    public PerUserPackageIdentifier createFromParcel(Parcel in) {
+                        return new PerUserPackageIdentifier(in);
+                    }
+
+                    @Override
+                    public PerUserPackageIdentifier[] newArray(int size) {
+                        return new PerUserPackageIdentifier[size];
+                    }
+                };
     }
 }

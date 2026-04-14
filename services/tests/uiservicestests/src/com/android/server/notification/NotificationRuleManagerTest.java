@@ -184,7 +184,9 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         List<Integer> includedPackages = List.of(5678, 8765);
         int flagMask = FLAG_PROMOTED_ONGOING;
         List<String> keywords = List.of("keyword", "another");
-        List<String> shortcutIds = List.of("abc", "def");
+        List<NotificationRule.PerUserPackageIdentifier> shortcutIds = List.of(
+                new NotificationRule.PerUserPackageIdentifier(UserHandle.SYSTEM, "pkg", "abc"),
+                new NotificationRule.PerUserPackageIdentifier(UserHandle.SYSTEM, "pkg", "def"));
         List<Integer> staticBundleTypes = List.of(Adjustment.TYPE_NEWS, Adjustment.TYPE_PROMOTION);
         List<UserHandle> userHandles = List.of(UserHandle.SYSTEM, UserHandle.CURRENT);
         List<Integer> days = List.of(0, 1);
