@@ -81,8 +81,6 @@ import androidx.window.extensions.embedding.SplitAttributes.SplitType.RatioSplit
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.window.flags.Flags;
-
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -225,10 +223,6 @@ class DividerPresenter implements View.OnTouchListener {
             @NonNull TaskFragmentParentInfo parentInfo,
             @Nullable SplitContainer topSplitContainer,
             boolean isTaskFragmentVanished) {
-        if (!Flags.activityEmbeddingInteractiveDividerFlag()) {
-            return;
-        }
-
         synchronized (mLock) {
             // Clean up the decor surface if top SplitContainer is null.
             if (topSplitContainer == null) {
@@ -479,9 +473,6 @@ class DividerPresenter implements View.OnTouchListener {
     static int getBoundsOffsetForDivider(
             @NonNull SplitAttributes splitAttributes,
             @SplitPresenter.ContainerPosition int position) {
-        if (!Flags.activityEmbeddingInteractiveDividerFlag()) {
-            return 0;
-        }
         final DividerAttributes dividerAttributes = splitAttributes.getDividerAttributes();
         if (dividerAttributes == null) {
             return 0;
