@@ -53,7 +53,7 @@ typealias UpdateFramesPerProperty<T> =
 object PhysicsAnimatorTestUtils {
     var timeoutMs: Long = 2000
     private var startBlocksUntilAnimationsEnd = false
-    private val animationThreadHandler = Handler(Looper.getMainLooper())
+    private var animationThreadHandler = Handler(Looper.getMainLooper())
     private val allAnimatedObjects = HashSet<Any>()
     private val animatorTestHelpers = HashMap<PhysicsAnimator<*>, AnimatorTestHelper<*>>()
 
@@ -73,6 +73,12 @@ object PhysicsAnimatorTestUtils {
         allAnimatedObjects.clear()
     }
 
+    /** Sets the looper to use for posting animation updates. */
+    @JvmStatic
+    fun setLooper(looper: Looper) {
+        animationThreadHandler = Handler(looper)
+    }
+
     @JvmStatic
     fun tearDown() {
         if (Looper.myLooper() == animationThreadHandler.looper) {
@@ -89,6 +95,7 @@ object PhysicsAnimatorTestUtils {
         animatorTestHelpers.clear()
         animators.clear()
         allAnimatedObjects.clear()
+        animationThreadHandler = Handler(Looper.getMainLooper())
     }
 
     /**
