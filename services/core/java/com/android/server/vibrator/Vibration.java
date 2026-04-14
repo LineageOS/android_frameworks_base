@@ -27,6 +27,7 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.vibrator.BasicPwleSegment;
 import android.os.vibrator.PrebakedSegment;
+import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
@@ -351,6 +352,8 @@ abstract class Vibration {
                 dumpEffect(proto, SegmentProto.PWLE, (PwleSegment) segment);
             } else if (segment instanceof BasicPwleSegment) {
                 dumpEffect(proto, SegmentProto.BASIC_PWLE, (BasicPwleSegment) segment);
+            } else if (segment instanceof PresetSegment) {
+                dumpEffect(proto, SegmentProto.PRESET, (PresetSegment) segment);
             }
             proto.end(token);
         }
@@ -397,6 +400,14 @@ abstract class Vibration {
             proto.write(PrimitiveSegmentProto.PRIMITIVE_ID, segment.getPrimitiveId());
             proto.write(PrimitiveSegmentProto.SCALE, segment.getScale());
             proto.write(PrimitiveSegmentProto.DELAY, segment.getDelay());
+            proto.end(token);
+        }
+
+        private void dumpEffect(ProtoOutputStream proto, long fieldId,
+                PresetSegment segment) {
+            final long token = proto.start(fieldId);
+            proto.write(PresetSegmentProto.PRESET_ID, segment.getPresetId());
+            proto.write(PresetSegmentProto.SCALE, segment.getScale());
             proto.end(token);
         }
     }

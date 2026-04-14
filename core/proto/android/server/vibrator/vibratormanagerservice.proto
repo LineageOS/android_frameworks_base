@@ -42,6 +42,12 @@ message PrimitiveSegmentProto {
     optional int32 delay = 3;
 }
 
+message PresetSegmentProto {
+    option (.android.msg_privacy).dest = DEST_AUTOMATIC;
+    optional int32 preset_id = 1;
+    optional float scale = 2;
+}
+
 message PwleSegmentProto {
     option (.android.msg_privacy).dest = DEST_AUTOMATIC;
     optional float startAmplitude = 1;
@@ -68,6 +74,7 @@ message SegmentProto {
     reserved 4; // prev ramp segment
     optional PwleSegmentProto pwle = 5;
     optional BasicPwleSegmentProto basic_pwle = 6;
+    optional PresetSegmentProto preset = 7;
 }
 
 // A com.android.os.VibrationEffect object.
