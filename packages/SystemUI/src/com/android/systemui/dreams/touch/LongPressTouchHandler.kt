@@ -18,9 +18,11 @@ package com.android.systemui.dreams.touch
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.ambient.touch.TouchHandler
 import com.android.systemui.ambient.touch.TouchHandler.TouchSession
 import com.android.systemui.dreams.DreamOverlayContainerView
+import com.android.systemui.dreams.ui.metrics.DreamSwitcherUiEvent
 import com.android.systemui.dreams.ui.viewmodel.DreamDialogController
 import com.android.systemui.statusbar.VibratorHelper
 import javax.inject.Inject
@@ -33,6 +35,7 @@ constructor(
     private val containerView: DreamOverlayContainerView,
     private val dialogController: DreamDialogController,
     private val logger: DreamTouchHandlerLogger,
+    private val uiEventLogger: UiEventLogger,
 ) : TouchHandler {
     override fun onSessionStart(session: TouchSession) {
         session.registerInputListener { event ->
@@ -49,6 +52,7 @@ constructor(
             if (dialogController.showDialog()) {
                 session.pilfer()
                 logger.logLongPressDetected()
+                uiEventLogger.log(DreamSwitcherUiEvent.DREAM_SWITCHER_LONG_PRESS)
                 vibratorHelper.performHapticFeedback(
                     containerView,
                     HapticFeedbackConstants.LONG_PRESS,

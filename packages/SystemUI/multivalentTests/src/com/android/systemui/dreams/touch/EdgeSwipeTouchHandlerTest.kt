@@ -24,10 +24,12 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.UiEventLogger
 import com.android.internal.policy.GestureNavigationSettingsObserver
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.ambient.touch.TouchHandler
 import com.android.systemui.dreams.DreamOverlayContainerView
+import com.android.systemui.dreams.ui.metrics.DreamSwitcherUiEvent
 import com.android.systemui.haptics.fake
 import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.kosmos.Kosmos
@@ -62,6 +64,8 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
 
     private val Kosmos.inputListenerCaptor by
         Kosmos.Fixture { argumentCaptor<InputChannelCompat.InputEventListener>() }
+
+    private val Kosmos.uiEventLogger: UiEventLogger by Kosmos.Fixture { mock() }
 
     private val Kosmos.containerView: DreamOverlayContainerView by
         Kosmos.Fixture {
@@ -110,6 +114,7 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
                 userContextProvider = userContextProvider,
                 vibratorHelper = vibratorHelper,
                 logger = dreamTouchHandlerLogger,
+                uiEventLogger = uiEventLogger,
                 gestureNavigationSettingsObserverFactory = gestureNavigationSettingsObserverFactory,
             )
         }
@@ -391,21 +396,7 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
             val gestureListener = gestureListenerCaptor.firstValue
             val inputListener = inputListenerCaptor.firstValue
 
-            val startX = 10f
-            val downEvent =
-                createMotionEvent(x = startX, y = 100f, action = MotionEvent.ACTION_DOWN)
-            gestureListener.onDown(downEvent)
-
-            val threshold = EDGE_WIDTH_PX * 2f
-
-            // Up event past threshold
-            val upEvent =
-                createMotionEvent(
-                    x = startX + threshold + 10f,
-                    y = 100f,
-                    action = MotionEvent.ACTION_UP,
-                )
-            inputListener.onInputEvent(upEvent)
+            performSwipe(Swipe.RIGHT, gestureListener, inputListener)
 
             val endedCalls = dreamSwipeDelegate.fake.swipeEndedCalls
             assertThat(endedCalls).hasSize(1)
@@ -552,6 +543,52 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
             assertThat(endedCalls[0].committed).isFalse() // Not committed (cancelled)
         }
 
+    @Test
+    fun onSwipeFromLeftEdge_committed_logsUiEvent() =
+        kosmos.runTest {
+            underTest.onSessionStart(session)
+            verify(session).registerGestureListener(gestureListenerCaptor.capture())
+            verify(session).registerInputListener(inputListenerCaptor.capture())
+            val gestureListener = gestureListenerCaptor.firstValue
+            val inputListener = inputListenerCaptor.firstValue
+
+            performSwipe(Swipe.RIGHT, gestureListener, inputListener)
+
+            verify(uiEventLogger).log(DreamSwitcherUiEvent.DREAM_SWITCHER_SWIPE_FROM_LEFT_EDGE)
+        }
+
+    @Test
+    fun onSwipeFromRightEdge_committed_logsUiEvent() =
+        kosmos.runTest {
+            underTest.onSessionStart(session)
+            verify(session).registerGestureListener(gestureListenerCaptor.capture())
+            verify(session).registerInputListener(inputListenerCaptor.capture())
+            val gestureListener = gestureListenerCaptor.firstValue
+            val inputListener = inputListenerCaptor.firstValue
+
+            performSwipe(Swipe.LEFT, gestureListener, inputListener)
+
+            verify(uiEventLogger).log(DreamSwitcherUiEvent.DREAM_SWITCHER_SWIPE_FROM_RIGHT_EDGE)
+        }
+
+    private fun performSwipe(
+        direction: Swipe,
+        gestureListener: GestureDetector.OnGestureListener,
+        inputListener: InputChannelCompat.InputEventListener,
+    ) {
+        val startX = if (direction == Swipe.RIGHT) 10f else SCREEN_WIDTH_PX - 10f
+
+        val downEvent = createMotionEvent(x = startX, y = 100f, action = MotionEvent.ACTION_DOWN)
+        gestureListener.onDown(downEvent)
+
+        val threshold = EDGE_WIDTH_PX * 2f
+        val endX =
+            if (direction == Swipe.RIGHT) startX + threshold + 10f else startX - threshold - 10f
+
+        val upEvent = createMotionEvent(x = endX, y = 100f, action = MotionEvent.ACTION_UP)
+        inputListener.onInputEvent(upEvent)
+    }
+
     private fun createMotionEvent(x: Float, y: Float, action: Int): MotionEvent {
         return MotionEvent.obtain(0, 0, action, x, y, 0)
     }
@@ -559,5 +596,10 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
     private companion object {
         const val SCREEN_WIDTH_PX = 1000
         const val EDGE_WIDTH_PX = 50
+
+        enum class Swipe {
+            RIGHT,
+            LEFT,
+        }
     }
 }
