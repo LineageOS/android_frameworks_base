@@ -55,12 +55,15 @@ constructor(
                 iconResId = R.drawable.ic_cell_off
             }
 
-            icon =
-                Icon.Loaded(
-                    resources.getDrawable(iconResId, theme),
-                    contentDescription = null,
-                    iconResId,
-                )
+            if (iconResId != config.uiConfig.iconRes) {
+                icon =
+                    Icon.Loaded(
+                        resources.getDrawable(iconResId, theme),
+                        contentDescription = null,
+                        iconResId,
+                    )
+            }
+
             supportedActions = buildSet {
                 add(QSTileState.UserAction.CLICK)
                 add(QSTileState.UserAction.LONG_CLICK)
