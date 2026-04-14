@@ -334,9 +334,13 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             backgroundTasks.run();
         }
 
-        mDataSource.registerOnStartCallback(this::onTracingInstanceStart);
-        mDataSource.registerOnFlushCallback(this::onTracingFlush);
-        mDataSource.registerOnStopCallback(this::onTracingInstanceStop);
+        if (!android.tracing.Flags.javaNativeProtolog()) {
+            // Use native callbacks directly instead if this flag is enabled
+            mDataSource.registerOnStartCallback(this);
+            mDataSource.registerOnStopCallback(this);
+        }
+
+        mDataSource.registerOnFlushCallback(this);
     }
 
     @Override

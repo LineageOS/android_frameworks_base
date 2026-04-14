@@ -64,6 +64,7 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
         implements ProtoLogConfigurationService, IBinder.DeathRecipient {
     private static final String LOG_TAG = "ProtoLogConfigurationService";
 
+    @NonNull
     private final ProtoLogDataSource mDataSource;
 
     /**
