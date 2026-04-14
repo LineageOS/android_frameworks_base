@@ -21,16 +21,13 @@ import android.annotation.SuppressLint
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.MainThread
-import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.Flags
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.util.Assert
-import com.android.systemui.util.Compile
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import kotlin.coroutines.CoroutineContext
@@ -360,21 +357,7 @@ private val ViewTreeObserver.isWindowVisible
  * an extension function, and plumbing dagger-injected instances for static usage has little
  * benefit.
  */
-private val MAIN_DISPATCHER_SINGLETON by lazy {
-    // If Dispatchers.Main has been replaced by a test dispatcher (e.g. via Dispatchers.setMain),
-    // stay on Main to respect the test's clock/Looper.
-    val mainName = Dispatchers.Main.javaClass.name
-    val isTest =
-        Compile.IS_DEBUG &&
-            (mainName.contains("kotlinx.coroutines.test") || mainName.contains("Unconfined"))
-
-    if (isTest || !Flags.useAndroidUiDispatcher()) {
-        Dispatchers.Main
-    } else {
-        AndroidUiDispatcher.Main
-    } + newTracingContext("RepeatWhenAttached")
-}
-
+private val MAIN_DISPATCHER_SINGLETON = Dispatchers.Main + newTracingContext("RepeatWhenAttached")
 private const val DEFAULT_TRACE_NAME = "repeatWhenAttached"
 private const val CURRENT_CLASS_NAME = "com.android.systemui.lifecycle.RepeatWhenAttachedKt"
 private const val JAVA_ADAPTER_CLASS_NAME = "com.android.systemui.util.kotlin.JavaAdapterKt"
