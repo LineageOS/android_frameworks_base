@@ -16,6 +16,7 @@
 
 package android.os.vibrator;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -76,6 +77,8 @@ public abstract class VibrationEffectSegment implements Parcelable {
      *
      * @hide
      */
+    @TestApi
+    @FlaggedApi(android.os.vibrator.Flags.FLAG_COMPOSITION_API)
     public long getStartTimeMillis() {
         return mStartTimeMillis;
     }

@@ -40,24 +40,20 @@ import org.junit.runners.JUnit4;
 public class PresetSegmentTest {
     private static final float TOLERANCE = 1e-2f;
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-    // TODO(b/469962388) Replace these with VibrationEffect.Preset.PRESET_**** constants.
-    private static final int PRESET_ID_CLICK = VibrationEffect.Composition.PRIMITIVE_CLICK;
-    private static final int PRESET_ID_NOOP = VibrationEffect.Composition.PRIMITIVE_NOOP;
-    private static final int PRESET_ID_THUD = VibrationEffect.Composition.PRIMITIVE_THUD;
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testCreation() {
         PresetSegment preset = new PresetSegment(
-                PRESET_ID_CLICK, 1, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10);
 
         assertEquals(-1, preset.getDuration());
-        assertEquals(PRESET_ID_CLICK, preset.getPresetId());
+        assertEquals(VibrationEffect.Preset.PRESET_CLICK, preset.getPresetId());
         assertEquals(1f, preset.getScale(), TOLERANCE);
         assertEquals(10, preset.getStartTimeMillis());
 
         PresetSegment relativePreset = new PresetSegment(
-                PRESET_ID_CLICK, 1, -1);
+                VibrationEffect.Preset.PRESET_CLICK, 1, -1);
         assertEquals(-1, relativePreset.getStartTimeMillis());
     }
 
@@ -65,7 +61,7 @@ public class PresetSegmentTest {
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testSerialization() {
         PresetSegment original = new PresetSegment(
-                PRESET_ID_CLICK, 0.5f, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 0.5f, 10);
         Parcel parcel = Parcel.obtain();
         original.writeToParcel(parcel, 0);
         parcel.setDataPosition(0);
@@ -77,23 +73,23 @@ public class PresetSegmentTest {
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testValidate() {
-        new PresetSegment(PRESET_ID_CLICK, 1, 0).validate();
-        new PresetSegment(PRESET_ID_NOOP, 0, -1).validate();
+        new PresetSegment(VibrationEffect.Preset.PRESET_CLICK, 1, 0).validate();
+        new PresetSegment(VibrationEffect.Preset.PRESET_NOOP, 0, -1).validate();
 
         assertThrows(IllegalArgumentException.class,
                 () -> new PresetSegment(-1, 1, 10).validate());
         assertThrows(IllegalArgumentException.class,
-                () -> new PresetSegment(PRESET_ID_CLICK, -1, 0)
+                () -> new PresetSegment(VibrationEffect.Preset.PRESET_CLICK, -1, 0)
                         .validate());
         assertThrows(IllegalArgumentException.class,
-                () -> new PresetSegment(PRESET_ID_CLICK, 1.1f, 0)
+                () -> new PresetSegment(VibrationEffect.Preset.PRESET_CLICK, 1.1f, 0)
                         .validate());
     }
 
     @Test
     public void testResolve_ignoresAndReturnsSameEffect() {
         PresetSegment preset = new PresetSegment(
-                PRESET_ID_CLICK, 1, 0);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 0);
         assertSame(preset, preset.resolve(1000));
     }
 
@@ -101,7 +97,7 @@ public class PresetSegmentTest {
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testApplyEffectStrength_ignoresAndReturnsSameEffect() {
         PresetSegment preset = new PresetSegment(
-                PRESET_ID_CLICK, 1, 0);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 0);
         assertSame(preset,
                 preset.applyEffectStrength(VibrationEffect.EFFECT_STRENGTH_STRONG));
     }
@@ -110,7 +106,7 @@ public class PresetSegmentTest {
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testScale() {
         PresetSegment initial = new PresetSegment(
-                PRESET_ID_CLICK, 1, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10);
 
         assertEquals(1f, initial.scale(1).getScale(), TOLERANCE);
         assertEquals(0.5f, initial.scale(0.5f).getScale(), TOLERANCE);
@@ -129,7 +125,7 @@ public class PresetSegmentTest {
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testApplyAdaptiveScale() {
         PresetSegment initial = new PresetSegment(
-                PRESET_ID_CLICK, 1, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10);
 
         assertEquals(1f, initial.applyAdaptiveScale(1).getScale(), TOLERANCE);
         assertEquals(0.5f, initial.applyAdaptiveScale(0.5f).getScale(), TOLERANCE);
@@ -147,32 +143,32 @@ public class PresetSegmentTest {
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testDuration() {
         assertEquals(-1, new PresetSegment(
-                PRESET_ID_CLICK, 1, 10).getDuration());
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10).getDuration());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testDuration_withVibratorSupportingPrimitives_returnsVibratorDuration() {
         VibratorInfo vibratorInfo = createVibratorInfoWithSupportedPrimitive(
-                PRESET_ID_CLICK, /* durationMs= */ 10);
+                VibrationEffect.Preset.PRESET_CLICK, /* durationMs= */ 10);
         assertEquals(10, new PresetSegment(
-                PRESET_ID_CLICK, 1, 5).getDuration(vibratorInfo));
+                VibrationEffect.Preset.PRESET_CLICK, 1, 5).getDuration(vibratorInfo));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testDuration_withVibratorNotSupportingPrimitive_returnsUnknown() {
         VibratorInfo vibratorInfo = createVibratorInfoWithSupportedPrimitive(
-                PRESET_ID_CLICK);
+                VibrationEffect.Preset.PRESET_CLICK);
         assertEquals(-1, new PresetSegment(
-                PRESET_ID_NOOP, 1, 5).getDuration(vibratorInfo));
+                VibrationEffect.Preset.PRESET_NOOP, 1, 5).getDuration(vibratorInfo));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testDuration_withInvalidPrimitiveId_returnsUnknown() {
         VibratorInfo vibratorInfo = createVibratorInfoWithSupportedPrimitive(
-                PRESET_ID_CLICK);
+                VibrationEffect.Preset.PRESET_CLICK);
         // ID out of range for getDuration check
         assertEquals(-1, new PresetSegment(
                 100, 1, 5).getDuration(vibratorInfo));
@@ -181,23 +177,23 @@ public class PresetSegmentTest {
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testVibrationFeaturesSupport_primitiveSupportedByVibrator() {
-        assertTrue(createSegment(PRESET_ID_CLICK)
+        assertTrue(createSegment(VibrationEffect.Preset.PRESET_CLICK)
                 .areVibrationFeaturesSupported(
                         createVibratorInfoWithSupportedPrimitive(
-                                PRESET_ID_CLICK)));
-        assertTrue(createSegment(PRESET_ID_THUD)
+                                VibrationEffect.Preset.PRESET_CLICK)));
+        assertTrue(createSegment(VibrationEffect.Preset.PRESET_THUD)
                 .areVibrationFeaturesSupported(
                         createVibratorInfoWithSupportedPrimitive(
-                                PRESET_ID_THUD)));
+                                VibrationEffect.Preset.PRESET_THUD)));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testVibrationFeaturesSupport_primitiveNotSupportedByVibrator() {
-        assertFalse(createSegment(PRESET_ID_CLICK)
+        assertFalse(createSegment(VibrationEffect.Preset.PRESET_CLICK)
                 .areVibrationFeaturesSupported(
                         createVibratorInfoWithSupportedPrimitive(
-                                PRESET_ID_THUD)));
+                                VibrationEffect.Preset.PRESET_THUD)));
     }
 
     @Test
@@ -206,24 +202,23 @@ public class PresetSegmentTest {
         assertFalse(createSegment(100)
                 .areVibrationFeaturesSupported(
                         createVibratorInfoWithSupportedPrimitive(
-                                PRESET_ID_CLICK)));
+                                VibrationEffect.Preset.PRESET_CLICK)));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testIsHapticFeedbackCandidate_returnsTrue() {
         assertTrue(new PresetSegment(
-                PRESET_ID_CLICK, 1, 10).isHapticFeedbackCandidate());
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10).isHapticFeedbackCandidate());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testToString() {
         PresetSegment segment = new PresetSegment(
-                PRESET_ID_CLICK, 1, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10);
         String str = segment.toString();
-        // TODO(b/469962388): Uncomment this once VibrationEffect.Preset.presetToString is added.
-        // assertThat(str).contains("CLICK");
+        assertThat(str).contains("CLICK");
         assertThat(str).contains("1.0");
         assertThat(str).contains("startTimeMillis=10");
     }
@@ -232,28 +227,60 @@ public class PresetSegmentTest {
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testEquals() {
         PresetSegment segment = new PresetSegment(
-                PRESET_ID_CLICK, 1, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10);
         assertThat(segment).isEqualTo(new PresetSegment(
-                PRESET_ID_CLICK, 1, 10));
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10));
         assertThat(segment).isNotEqualTo(new PresetSegment(
-                PRESET_ID_THUD, 1, 10));
+                VibrationEffect.Preset.PRESET_THUD, 1, 10));
         assertThat(segment).isNotEqualTo(new PresetSegment(
-                PRESET_ID_CLICK, 0.5f, 10));
+                VibrationEffect.Preset.PRESET_CLICK, 0.5f, 10));
         assertThat(segment).isNotEqualTo(new PresetSegment(
-                PRESET_ID_CLICK, 1, 20));
+                VibrationEffect.Preset.PRESET_CLICK, 1, 20));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testApplyStartTime() {
         PresetSegment segment = new PresetSegment(
-                PRESET_ID_CLICK, 1, 10);
+                VibrationEffect.Preset.PRESET_CLICK, 1, 10);
         assertThat(segment.getStartTimeMillis()).isEqualTo(10);
 
         PresetSegment withNewStartTime = segment.applyStartTime(100);
         assertThat(withNewStartTime.getStartTimeMillis()).isEqualTo(100);
         assertThat(withNewStartTime.getPresetId()).isEqualTo(segment.getPresetId());
         assertThat(withNewStartTime.getScale()).isEqualTo(segment.getScale());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testAreVibrationFeaturesSupported_handlesAllPresets() throws Exception {
+        // This test ensures that every preset defined in VibrationEffect.Preset is correctly
+        // handled by PresetSegment. This serves as a reminder to update PresetSegment
+        // (or its dependencies like VibrationEffect.Preset.isPrimitive) when new presets are added.
+        for (int presetId : getAllPresetIds()) {
+            VibratorInfo supported = createVibratorInfoWithSupportedPrimitive(presetId);
+            VibratorInfo unsupported = new VibratorInfo.Builder(1).build();
+
+            PresetSegment segment = new PresetSegment(presetId, 1f, -1);
+            assertTrue("Preset " + VibrationEffect.Preset.presetToString(presetId)
+                    + " should be supported when vibrator supports it. If this is a new preset "
+                    + "that is not a primitive, please update this test and PresetSegment "
+                    + "accordingly.",
+                    segment.areVibrationFeaturesSupported(supported));
+            assertFalse("Preset " + VibrationEffect.Preset.presetToString(presetId)
+                    + " should not be supported when vibrator does not support it",
+                    segment.areVibrationFeaturesSupported(unsupported));
+        }
+    }
+
+    private static java.util.List<Integer> getAllPresetIds() throws Exception {
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        for (java.lang.reflect.Field field : VibrationEffect.Preset.class.getDeclaredFields()) {
+            if (field.getName().startsWith("PRESET_") && field.getType() == int.class) {
+                ids.add(field.getInt(null));
+            }
+        }
+        return ids;
     }
 
     private static PresetSegment createSegment(int presetId) {

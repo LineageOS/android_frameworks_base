@@ -32,6 +32,10 @@ import java.util.Objects;
  * Represents a predefined haptic effect (a preset) as a segment in a VibrationEffect. This segment
  * has an absolute start time, unlike the relative delays in legacy PrimitiveSegment.
  *
+ * <p>When adding a new preset to {@link VibrationEffect.Preset}, remember to update
+ * {@link #getDuration(VibratorInfo)} and {@link #areVibrationFeaturesSupported(VibratorInfo)}
+ * in this class, as well as {@link VibrationEffect.Preset#isPrimitive(int)}.
+ *
  * @hide
  */
 @TestApi
@@ -52,8 +56,7 @@ public final class PresetSegment extends VibrationEffectSegment {
      *     segment.
      * @hide
      */
-    // TODO(b/469962388): Uncomment the VibrationEffect.Preset annotation once it's added.
-    public PresetSegment(/* @VibrationEffect.Preset.PresetType */ int presetId, float scale,
+    public PresetSegment(@VibrationEffect.Preset.PresetType int presetId, float scale,
             long startTimeMillis) {
         super(startTimeMillis);
         mPresetId = presetId;
@@ -64,8 +67,7 @@ public final class PresetSegment extends VibrationEffectSegment {
         this(in.readInt(), in.readFloat(), in.readLong());
     }
 
-    // TODO(b/469962388): Uncomment the VibrationEffect.Preset annotation once it's added.
-    // @VibrationEffect.Preset.PresetType
+    @VibrationEffect.Preset.PresetType
     public int getPresetId() {
         return mPresetId;
     }
@@ -79,15 +81,14 @@ public final class PresetSegment extends VibrationEffectSegment {
         return -1; // Duration of a preset is unknown / device-dependent
     }
 
+    // LINT.IfChange
     /** @hide */
     @Override
     public long getDuration(@Nullable VibratorInfo vibratorInfo) {
         if (vibratorInfo == null) {
             return getDuration();
         }
-        // TODO(b/469962388) Replace this with VibrationEffect.Preset.PRESET_**** constants.
-        if (mPresetId >= VibrationEffect.Composition.PRIMITIVE_NOOP
-                && mPresetId <= VibrationEffect.Composition.PRIMITIVE_LOW_TICK) {
+        if (VibrationEffect.Preset.isPrimitive(mPresetId)) {
             int duration = vibratorInfo.getPrimitiveDuration(mPresetId);
             return duration > 0 ? duration : getDuration();
         }
@@ -97,13 +98,12 @@ public final class PresetSegment extends VibrationEffectSegment {
     /** @hide */
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
-        // TODO(b/469962388) Replace this with VibrationEffect.Preset.PRESET_**** constants.
-        if (mPresetId >= VibrationEffect.Composition.PRIMITIVE_NOOP
-                && mPresetId <= VibrationEffect.Composition.PRIMITIVE_LOW_TICK) {
+        if (VibrationEffect.Preset.isPrimitive(mPresetId)) {
             return vibratorInfo.isPrimitiveSupported(mPresetId);
         }
         return false;
     }
+    // LINT.ThenChange(../VibrationEffect.java)
 
     /** @hide */
     @Override
@@ -188,8 +188,7 @@ public final class PresetSegment extends VibrationEffectSegment {
     public String toString() {
         return "PresetSegment{"
                 + "presetId="
-                // + VibrationEffect.Preset.presetToString(mPresetId)
-                + mPresetId
+                + VibrationEffect.Preset.presetToString(mPresetId)
                 + ", scale="
                 + mScale
                 + (getStartTimeMillis() > 0 ? ", startTimeMillis=" + getStartTimeMillis() : "")
@@ -203,8 +202,7 @@ public final class PresetSegment extends VibrationEffectSegment {
         return String.format(
                 Locale.ROOT,
                 "PresetSegment{id=%s, scale=%.2f, startTimeMillis=%d}",
-                // VibrationEffect.Preset.presetToString(mPresetId),
-                mPresetId,
+                VibrationEffect.Preset.presetToString(mPresetId),
                 mScale,
                 getStartTimeMillis());
     }
