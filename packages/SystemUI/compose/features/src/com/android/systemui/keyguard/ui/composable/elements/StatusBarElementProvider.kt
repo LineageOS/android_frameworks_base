@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height as heightDp
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -130,12 +131,17 @@ constructor(
 
         val viewModel =
             rememberViewModel("KeyguardStatusBarViewModel") { viewModelFactory.create() }
+
+        DisposableEffect(view) {
+            val disposable = KeyguardStatusBarViewBinder.bind(view, viewModel)
+            onDispose { disposable.dispose() }
+        }
+
         AndroidView(
             factory = {
                 notificationPanelView.get().findViewById<View>(R.id.keyguard_header)?.let {
                     (it.parent as ViewGroup).removeView(it)
                 }
-                KeyguardStatusBarViewBinder.bind(view, viewModel)
 
                 if (SystemStatusIconsInCompose.isEnabled) {
                     val systemIconsContainerView =

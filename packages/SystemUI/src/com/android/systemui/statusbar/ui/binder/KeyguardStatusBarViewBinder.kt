@@ -32,12 +32,13 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.phone.KeyguardStatusBarView
 import com.android.systemui.statusbar.phone.fragment.StatusBarSystemEventDefaultAnimator
 import com.android.systemui.statusbar.ui.viewmodel.KeyguardStatusBarViewModel
+import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Binds [KeyguardStatusBarViewModel] to [KeyguardStatusBarView]. */
 object KeyguardStatusBarViewBinder {
     @JvmStatic
-    fun bind(view: KeyguardStatusBarView, viewModel: KeyguardStatusBarViewModel) {
+    fun bind(view: KeyguardStatusBarView, viewModel: KeyguardStatusBarViewModel): DisposableHandle {
 
         val systemInfoView = view.requireViewById<View>(R.id.system_icons_container)
         val resources = view.resources
@@ -53,7 +54,7 @@ object KeyguardStatusBarViewBinder {
         var currentAnimator: Animator? = null
         var lastAnimState: SystemEventAnimationState? = null
 
-        view.repeatWhenAttached {
+        return view.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.isVisible.collect { isVisible ->
