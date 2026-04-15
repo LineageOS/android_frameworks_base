@@ -33,6 +33,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.ravenwood.restest_apk.R;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.xmlpull.v1.XmlPullParser;
@@ -50,6 +51,7 @@ public class RavenwoodResApkTest {
 
     // Make sure all the relevant flags are enabled.
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testCheckAconfigFlags() {
         assertTrue("layoutReadwriteFlags", android.content.res.Flags.layoutReadwriteFlags());
         assertTrue("useNewAconfigStorage", android.content.res.Flags.useNewAconfigStorage());
@@ -75,16 +77,19 @@ public class RavenwoodResApkTest {
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testReadStringNoFlag() {
         assertThat(sContext.getString(R.string.test_string_1)).isEqualTo("Test String 1");
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testReadStringRoFlagEnabled() {
         assertThat(sContext.getString(R.string.test_string_enabled)).isEqualTo("Enabled");
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testReadStringRoFlagDisabled() {
         assertThrows(android.content.res.Resources.NotFoundException.class, () -> {
             sContext.getString(R.string.test_string_disabled);
@@ -117,26 +122,31 @@ public class RavenwoodResApkTest {
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testElementNoFlag() throws Exception {
         assertThat(getTextsFromEnabledChildren()).contains("no-flags");
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testElementWithRoFlagEnabled() throws Exception {
         assertThat(getTextsFromEnabledChildren()).contains("ro-enabled");
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testElementWithRoFlagDisabled() throws Exception {
         assertThat(getTextsFromEnabledChildren()).doesNotContain("ro-disabled");
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testElementWithRwFlagEnabled() throws Exception {
         assertThat(getTextsFromEnabledChildren()).contains("rw-enabled");
     }
 
     @Test
+    @Ignore("b/502653612 Flags are blocked now")
     public void testElementWithRwFlagDisabled() throws Exception {
         assertThat(getTextsFromEnabledChildren()).doesNotContain("rw-disabled");
     }

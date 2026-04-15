@@ -22,10 +22,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.android.internal.os.Flags;
 import com.android.ravenwoodtest.bivalenttest.RavenwoodJniTest;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
+@Ignore("b/502653612 Flags are blocked now")
 public class RavenwoodAconfigNativeFlagsTest {
     static {
         RavenwoodJniTest.initializeJni();
