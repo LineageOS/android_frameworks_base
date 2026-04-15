@@ -238,3 +238,13 @@ flag {
   description: "Enables Meta + Back keyboard shortcuts to cycle focus between windows."
   bug: "498702058"
 }
+
+flag {
+  name: "skip_drawing_cache_for_layers"
+  namespace: "launcher"
+  description: "Skip building drawing cache when view has a layer defined"
+  bug: "502625068"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
