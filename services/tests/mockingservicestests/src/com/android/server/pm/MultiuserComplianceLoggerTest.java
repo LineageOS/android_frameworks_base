@@ -21,7 +21,7 @@ import static android.os.UserHandle.USER_SYSTEM;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
-import static com.android.server.pm.MultiuserNonComplianceLogger.PROP_SHOW_HSU_NOTIFICATION_TITLE;
+import static com.android.server.pm.MultiuserComplianceLogger.PROP_SHOW_HSU_NOTIFICATION_TITLE;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -44,7 +44,7 @@ import android.util.IndentingPrintWriter;
 import android.util.Log;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
-import com.android.server.pm.MultiuserNonComplianceLogger.HsuNotification;
+import com.android.server.pm.MultiuserComplianceLogger.HsuNotification;
 import com.android.server.testutils.TestHandler;
 
 import com.google.common.testing.EqualsTester;
@@ -58,9 +58,9 @@ import org.mockito.Mock;
 import java.io.IOException;
 import java.io.StringWriter;
 
-public final class MultiuserNonComplianceLoggerTest {
+public final class MultiuserComplianceLoggerTest {
 
-    private static final String TAG = MultiuserNonComplianceLoggerTest.class.getSimpleName();
+    private static final String TAG = MultiuserComplianceLoggerTest.class.getSimpleName();
     private static final boolean DEBUG = false;
 
     @Rule
@@ -79,11 +79,11 @@ public final class MultiuserNonComplianceLoggerTest {
 
     private final Context mTargetContext = getInstrumentation().getTargetContext();
     private final TestHandler mHandler = new TestHandler(/* callback= */ null);
-    private MultiuserNonComplianceLogger mLogger;
+    private MultiuserComplianceLogger mLogger;
 
     @Before
     public void setFixtures() {
-        mLogger = new MultiuserNonComplianceLogger(mMockContext, mHandler);
+        mLogger = new MultiuserComplianceLogger(mMockContext, mHandler);
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
 
@@ -489,7 +489,7 @@ public final class MultiuserNonComplianceLoggerTest {
                 .testEquals();
     }
 
-    private String dump(MultiuserNonComplianceLogger logger) {
+    private String dump(MultiuserComplianceLogger logger) {
         try {
             try (StringWriter sw = new StringWriter()) {
                 logger.dump(new IndentingPrintWriter(sw));

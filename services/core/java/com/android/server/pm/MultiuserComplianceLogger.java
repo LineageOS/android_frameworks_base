@@ -42,7 +42,7 @@ import java.util.Objects;
  * features, such as the API calls to check for "main user" (deprecated) and the activities and
  * notifications on headless system user.
  */
-final class MultiuserNonComplianceLogger {
+final class MultiuserComplianceLogger {
 
     private static final String PROP_ENABLE_IT = "fw.user.log_non_compliance";
 
@@ -183,7 +183,7 @@ final class MultiuserNonComplianceLogger {
         }
     }
 
-    MultiuserNonComplianceLogger(Context context, Handler handler) {
+    MultiuserComplianceLogger(Context context, Handler handler) {
         mContext = context;
         mHandler = handler;
         if (Build.isDebuggable()
