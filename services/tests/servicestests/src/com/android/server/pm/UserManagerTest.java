@@ -34,7 +34,10 @@ import static org.testng.Assert.assertThrows;
 
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.content.pm.UserProperties;
@@ -73,6 +76,7 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -453,6 +457,87 @@ public final class UserManagerTest {
                 () -> mUserManager.getProfileAccessibilityString(user1.id));
         assertThrows(Resources.NotFoundException.class,
                 () -> mUserManager.getProfileAccessibilityString(UserHandle.USER_SYSTEM));
+    }
+
+    @MediumTest
+    @Test
+    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
+    public void testSetUserAdmin_sendsBroadcast() throws Exception {
+        assumeTrue("Test requires QUERY_USERS permission",
+                PackageManager.PERMISSION_GRANTED == mContext.checkCallingOrSelfPermission(
+                        android.Manifest.permission.QUERY_USERS));
+
+        UserInfo user = createUser("User 1", /* flags= */ 0);
+        assertThat(user).isNotNull();
+        assertThat(user.isAdmin()).isFalse();
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicInteger receivedUserId = new AtomicInteger(-1);
+        BroadcastReceiver receiver = registerAdminStatusReceiver(user.id, latch, receivedUserId);
+
+        try {
+            mUserManager.setUserAdmin(user.id);
+            assertTrue("Broadcast not received", latch.await(10, TimeUnit.SECONDS));
+            assertEquals(user.id, receivedUserId.get());
+        } finally {
+            mContext.unregisterReceiver(receiver);
+        }
+    }
+
+    @MediumTest
+    @Test
+    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
+    public void testRevokeUserAdmin_sendsBroadcast() throws Exception {
+        assumeTrue("Test requires QUERY_USERS permission",
+                PackageManager.PERMISSION_GRANTED == mContext.checkCallingOrSelfPermission(
+                        android.Manifest.permission.QUERY_USERS));
+
+        UserInfo user = createUser("User 1", /* flags= */ UserInfo.FLAG_ADMIN);
+        assertThat(user).isNotNull();
+        assertThat(user.isAdmin()).isTrue();
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicInteger receivedUserId = new AtomicInteger(-1);
+        BroadcastReceiver receiver = registerAdminStatusReceiver(user.id, latch, receivedUserId);
+
+        try {
+            mUserManager.revokeUserAdmin(user.id);
+            assertTrue("Broadcast not received", latch.await(10, TimeUnit.SECONDS));
+            assertEquals(user.id, receivedUserId.get());
+        } finally {
+            mContext.unregisterReceiver(receiver);
+        }
+    }
+
+    /**
+     * Helper method to register a BroadcastReceiver that listens for the
+     * {@link UserManager#ACTION_USER_ADMIN_STATUS_CHANGED} broadcast.
+     *
+     * When the broadcast is received for the {@code expectedUserId}, it captures
+     * the user ID from the intent into {@code receivedUserId} and counts down the
+     * {@code latch} to unblock the waiting test.
+     */
+    private BroadcastReceiver registerAdminStatusReceiver(
+            int expectedUserId, CountDownLatch latch,
+            AtomicInteger receivedUserId) {
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (UserManager.ACTION_USER_ADMIN_STATUS_CHANGED.equals(intent.getAction())) {
+                    UserHandle userHandle = intent.getParcelableExtra(Intent.EXTRA_USER,
+                            UserHandle.class);
+                    if (userHandle != null && userHandle.getIdentifier() == expectedUserId) {
+                        receivedUserId.set(userHandle.getIdentifier());
+                        latch.countDown();
+                    }
+                }
+            }
+        };
+
+        mContext.registerReceiver(receiver,
+                new IntentFilter(UserManager.ACTION_USER_ADMIN_STATUS_CHANGED),
+                Context.RECEIVER_EXPORTED);
+        return receiver;
     }
 
     @MediumTest

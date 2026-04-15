@@ -2816,6 +2816,11 @@ public class UserManagerService extends IUserManager.Stub {
         Slogf.i(LOG_TAG, "setUserAdmin(%d): succeeded", userId);
         mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                 USER_JOURNEY_GRANT_ADMIN, ERROR_CODE_UNSPECIFIED);
+
+        if (Flags.userAdminStatusChangedBroadcast()) {
+            sendUserAdminStatusChangedBroadcast(userId);
+        }
+
         return true;
     }
 
@@ -2868,7 +2873,21 @@ public class UserManagerService extends IUserManager.Stub {
         mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                 USER_JOURNEY_REVOKE_ADMIN, ERROR_CODE_UNSPECIFIED);
         Slogf.i(LOG_TAG, "revokeUserAdmin(%d): succeeded", userId);
+
+        if (Flags.userAdminStatusChangedBroadcast()) {
+            sendUserAdminStatusChangedBroadcast(userId);
+        }
+
         return true;
+    }
+
+    private void sendUserAdminStatusChangedBroadcast(@UserIdInt int userId) {
+        final Intent intent = new Intent(UserManager.ACTION_USER_ADMIN_STATUS_CHANGED);
+        intent.putExtra(Intent.EXTRA_USER, UserHandle.of(userId));
+        intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY
+                | Intent.FLAG_RECEIVER_FOREGROUND);
+        mContext.sendBroadcastAsUser(intent, UserHandle.ALL,
+            android.Manifest.permission.QUERY_USERS);
     }
 
     /**

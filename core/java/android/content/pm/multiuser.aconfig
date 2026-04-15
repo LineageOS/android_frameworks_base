@@ -147,6 +147,7 @@ flag {
 
 flag {
     name: "user_admin_status_changed_broadcast"
+    is_exported: true
     namespace: "multiuser"
     description: "Add broadcast for user admin status changes"
     bug: "498306821"
