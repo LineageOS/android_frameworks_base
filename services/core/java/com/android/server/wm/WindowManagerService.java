@@ -748,6 +748,7 @@ public class WindowManagerService extends IWindowManager.Stub
     public boolean mAlwaysSeqId;
 
     boolean mDisableTransitionAnimation;
+    boolean mDisableSynchronizedInsetsAnimation;
 
     final RotationWatcherController mRotationWatcherController;
     final WallpaperVisibilityListeners mWallpaperVisibilityListeners =
@@ -1370,6 +1371,8 @@ public class WindowManagerService extends IWindowManager.Stub
                 com.android.internal.R.bool.config_deviceSupportsHighPerfTransitions);
         mDisableTransitionAnimation = context.getResources().getBoolean(
                 com.android.internal.R.bool.config_disableTransitionAnimation);
+        mDisableSynchronizedInsetsAnimation = context.getResources().getBoolean(
+                com.android.internal.R.bool.config_disableSynchronizedInsetsAnimation);
         mPerDisplayFocusEnabled = context.getResources().getBoolean(
                 com.android.internal.R.bool.config_perDisplayFocusEnabled);
         mAssistantOnTopOfDream = context.getResources().getBoolean(
