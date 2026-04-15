@@ -19,7 +19,6 @@ package android.app.admin.metadata;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
-import android.app.admin.ResolutionMechanism;
 
 import java.util.Set;
 

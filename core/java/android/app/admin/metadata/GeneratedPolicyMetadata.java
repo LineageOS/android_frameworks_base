@@ -25,8 +25,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Provide access to the policy metadata generated at compile time using information from the
- * {@link android.app.admin.PolicyIdentifier}.
+ * Provide access to the policy metadata generated at compile time using information from the {@link
+ * android.app.admin.PolicyIdentifier}.
  *
  * @hide
  */
