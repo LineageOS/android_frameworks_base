@@ -65,7 +65,8 @@ public final class TaskContinuityManagerService extends SystemService {
                 }
 
                 @Override
-                public void onPrimaryClipAccessed(String packageName, int userId) {
+                public void onPrimaryClipAccessed(
+                        String packageName, int uid, int userId, int clipAccessFlags) {
                     // TODO: Implement the function to show send clip access events to
                     // original device.
                 }

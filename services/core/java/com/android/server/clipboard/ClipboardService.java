@@ -791,14 +791,28 @@ public class ClipboardService extends SystemService {
                     return null;
                 }
 
+                int clipAccessSourceFlags = getClipAccessSourceFlags(
+                        callingPackage, callingUid, intendingUserId, clipboard);
                 boolean wasAccessShown = showAccessNotificationLocked(
-                        callingPackage, callingUid, intendingUserId, clipboard, deviceId);
+                        callingPackage, callingUid, intendingUserId, clipboard, deviceId,
+                        clipAccessSourceFlags);
                 notifyTextClassifierLocked(clipboard, callingPackage, callingUid);
                 if (clipboard.primaryClip != null) {
                     scheduleWriteClipDataStatsLocked(clipboard.primaryClip,
                             clipboard.primaryClipUid, callingUid, wasAccessShown);
                     scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId,
                             clipboard.primaryClip);
+                }
+
+                for (ClipboardManagerInternal.PrimaryClipListener
+                        listener : mPrimaryClipListeners) {
+                    mWorkerHandler.post(PooledLambda.obtainRunnable(
+                            ClipboardManagerInternal.PrimaryClipListener::onPrimaryClipAccessed,
+                            listener,
+                            callingPackage,
+                            callingUid,
+                            clipboard.userId,
+                            clipAccessSourceFlags));
                 }
                 return clipboard.primaryClip;
             }
@@ -1341,15 +1355,15 @@ public class ClipboardService extends SystemService {
                 description.setTimestamp(System.currentTimeMillis());
             }
         }
-        if (android.companion.Flags.universalClipboard()) {
-            for (ClipboardManagerInternal.PrimaryClipListener listener : mPrimaryClipListeners) {
-                mWorkerHandler.post(PooledLambda.obtainRunnable(
-                        ClipboardManagerInternal.PrimaryClipListener::onPrimaryClipChanged,
-                        listener,
-                        clip,
-                        clipboard.userId));
-            }
+
+        for (ClipboardManagerInternal.PrimaryClipListener listener : mPrimaryClipListeners) {
+            mWorkerHandler.post(PooledLambda.obtainRunnable(
+                    ClipboardManagerInternal.PrimaryClipListener::onPrimaryClipChanged,
+                    listener,
+                    clip,
+                    clipboard.userId));
         }
+
         sendClipChangedBroadcast(clipboard);
     }
 
@@ -1767,46 +1781,11 @@ public class ClipboardService extends SystemService {
      */
     @GuardedBy("mLock")
     private boolean showAccessNotificationLocked(String callingPackage, int uid,
-            @UserIdInt int userId, Clipboard clipboard, int accessDeviceId) {
+            @UserIdInt int userId, Clipboard clipboard, int accessDeviceId, int flags) {
         if (clipboard.primaryClip == null) {
             return false;
         }
-        // Don't notify if a trusted component has confirmed the user decided on clip access.
-        if (shouldSuppressAccessNotificationForUidLocked(uid)) {
-            return false;
-        }
-        if (Settings.Secure.getIntForUser(getContext().getContentResolver(),
-                Settings.Secure.CLIPBOARD_SHOW_ACCESS_NOTIFICATIONS,
-                (mShowAccessNotifications ? 1 : 0), userId) == 0) {
-            return false;
-        }
-        // Don't notify if the app accessing the clipboard is the same as the current owner.
-        if (UserHandle.isSameApp(getPccAwareUid(uid), getPccAwareUid(clipboard.primaryClipUid))) {
-            return false;
-        }
-        // Exclude special cases: IME, ContentCapture, Autofill.
-        if (isDefaultIme(userId, callingPackage)) {
-            return false;
-        }
-        if (mContentCaptureInternal != null
-                && mContentCaptureInternal.isContentCaptureServiceForUser(uid, userId)) {
-            return false;
-        }
-        if (mAutofillInternal != null
-                && mAutofillInternal.isAugmentedAutofillServiceForUser(uid, userId)) {
-            return false;
-        }
-        if (mPm.checkPermission(Manifest.permission.SUPPRESS_CLIPBOARD_ACCESS_NOTIFICATION,
-                callingPackage) == PackageManager.PERMISSION_GRANTED) {
-            return false;
-        }
-        // Don't notify if this access is coming from the privileged app which owns the device.
-        if (clipboard.deviceId != DEVICE_ID_DEFAULT && mVdmInternal != null
-                && mVdmInternal.getDeviceOwnerUid(clipboard.deviceId) == uid) {
-            return false;
-        }
-        // Don't notify if already notified for this uid and clip.
-        if (clipboard.mNotifiedUids.get(uid)) {
+        if (flags != 0) {
             return false;
         }
 
@@ -1843,6 +1822,46 @@ public class ClipboardService extends SystemService {
 
         clipboard.mNotifiedUids.put(uid, true);
         return wasAccessShown[0];
+    }
+
+    @GuardedBy("mLock")
+    private @ClipboardManagerInternal.ClipAccessFlags int getClipAccessSourceFlags(
+            String callingPackage, int uid, @UserIdInt int userId, Clipboard clipboard) {
+        int flags = 0;
+        if (shouldSuppressAccessNotificationForUidLocked(uid)) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_USER_AUTHORIZED;
+        }
+        if (Settings.Secure.getIntForUser(getContext().getContentResolver(),
+                Settings.Secure.CLIPBOARD_SHOW_ACCESS_NOTIFICATIONS,
+                (mShowAccessNotifications ? 1 : 0), userId) == 0) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_SETTING_DISABLED;
+        }
+        if (UserHandle.isSameApp(getPccAwareUid(uid), getPccAwareUid(clipboard.primaryClipUid))) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_SAME_APP;
+        }
+        if (isDefaultIme(userId, callingPackage)) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_IME;
+        }
+        if (mContentCaptureInternal != null
+                && mContentCaptureInternal.isContentCaptureServiceForUser(uid, userId)) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_CONTENT_CAPTURE;
+        }
+        if (mAutofillInternal != null
+                && mAutofillInternal.isAugmentedAutofillServiceForUser(uid, userId)) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_AUTOFILL;
+        }
+        if (mPm.checkPermission(Manifest.permission.SUPPRESS_CLIPBOARD_ACCESS_NOTIFICATION,
+                callingPackage) == PackageManager.PERMISSION_GRANTED) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_SUPPRESS_NOTIFICATION_PERMISSION;
+        }
+        if (clipboard.deviceId != DEVICE_ID_DEFAULT && mVdmInternal != null
+                && mVdmInternal.getDeviceOwnerUid(clipboard.deviceId) == uid) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_VDM_OWNER;
+        }
+        if (clipboard.mNotifiedUids.get(uid)) {
+            flags |= ClipboardManagerInternal.FLAG_CLIP_ACCESS_ALREADY_NOTIFIED_LOCALLY;
+        }
+        return flags;
     }
 
     /**
