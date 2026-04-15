@@ -55,6 +55,7 @@ import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.enableUseMeasureCacheDuringForceLayout;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
+import static android.view.flags.Flags.skipDrawingCacheForLayers;
 import static android.view.flags.Flags.toolkitFrameRateBySizeReadOnly;
 import static android.view.flags.Flags.toolkitMetricsForFrameRateDecision;
 import static android.view.flags.Flags.toolkitSetFrameRateReadOnly;
@@ -25238,7 +25239,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         Bitmap cache = null;
         int layerType = getLayerType(); // TODO: signify cache state with just 'cache' local
         if (layerType == LAYER_TYPE_SOFTWARE || !drawingWithRenderNode) {
-             if (layerType != LAYER_TYPE_NONE) {
+            if (!skipDrawingCacheForLayers() && layerType != LAYER_TYPE_NONE) {
                  // If not drawing with RenderNode, treat HW layers as SW
                  layerType = LAYER_TYPE_SOFTWARE;
                  buildDrawingCache(true);
@@ -25346,7 +25347,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                     if (!onSetAlpha(multipliedAlpha)) {
                         if (drawingWithRenderNode) {
                             renderNode.setAlpha(alpha * getAlpha() * getTransitionAlpha());
-                        } else if (layerType == LAYER_TYPE_NONE) {
+                        } else if (skipDrawingCacheForLayers() || layerType == LAYER_TYPE_NONE) {
                             canvas.saveLayerAlpha(sx, sy, sx + getWidth(), sy + getHeight(),
                                     multipliedAlpha);
                         }
@@ -25363,7 +25364,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
         if (!drawingWithRenderNode) {
             // apply clips directly, since RenderNode won't do it for this draw
-            if ((parentFlags & ViewGroup.FLAG_CLIP_CHILDREN) != 0 && cache == null) {
+            boolean shouldClipChildren = (parentFlags & ViewGroup.FLAG_CLIP_CHILDREN) != 0
+                    || (skipDrawingCacheForLayers() && mLayerPaint != null);
+            if (shouldClipChildren && cache == null) {
                 if (offsetForScroll) {
                     canvas.clipRect(sx, sy, sx + getWidth(), sy + getHeight());
                 } else {
@@ -25386,6 +25389,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 mPrivateFlags &= ~PFLAG_DIRTY_MASK;
                 ((RecordingCanvas) canvas).drawRenderNode(renderNode);
             } else {
+                int saveCount = canvas.getSaveCount();
+                if (skipDrawingCacheForLayers() && mLayerPaint != null) {
+                    // The layer bounds is taken from the clip bounds set previously
+                    canvas.saveLayer(null, mLayerPaint);
+                }
                 // Fast path for layouts with no backgrounds
                 if ((mPrivateFlags & PFLAG_SKIP_DRAW) == PFLAG_SKIP_DRAW) {
                     mPrivateFlags &= ~PFLAG_DIRTY_MASK;
@@ -25393,6 +25401,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 } else {
                     draw(canvas);
                 }
+                canvas.restoreToCount(saveCount);
             }
         } else if (cache != null) {
             mPrivateFlags &= ~PFLAG_DIRTY_MASK;
