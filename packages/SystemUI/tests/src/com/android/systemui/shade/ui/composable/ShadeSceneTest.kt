@@ -18,8 +18,6 @@ package com.android.systemui.shade.ui.composable
 
 import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,24 +30,15 @@ import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
-import com.android.systemui.scene.session.shared.SessionStorage
-import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.scene.session.ui.composable.Session
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
-import com.android.systemui.shade.ui.viewmodel.shadeSceneContentViewModelFactory
-import com.android.systemui.shade.ui.viewmodel.shadeUserActionsViewModelFactory
-import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.testKosmos
@@ -82,40 +71,16 @@ class ShadeSceneTest : SysuiTestCase() {
     fun testSingleShadeHierarchy() =
         with(kosmos) {
             testScope.runTest {
-                val shadeSession =
-                    object : SaveableSession, Session by Session(SessionStorage()) {
-                        @Composable
-                        override fun <T : Any> rememberSaveableSession(
-                            vararg inputs: Any?,
-                            saver: Saver<T, out Any>,
-                            key: String?,
-                            init: () -> T,
-                        ): T = rememberSession(key, inputs = inputs, init = init)
-                    }
-
                 usingMediaInComposeFragment = true
 
                 enableSingleShade()
                 runCurrent()
 
-                val scene =
-                    ShadeScene(
-                        shadeSession = shadeSession,
-                        notificationStackScrollView = { notificationScrollView },
-                        actionsViewModelFactory = shadeUserActionsViewModelFactory,
-                        contentViewModelFactory = shadeSceneContentViewModelFactory,
-                        notificationsPlaceholderViewModelFactory =
-                            notificationsPlaceholderViewModelFactory,
-                        notificationRulesParentViewModelFactory =
-                            kosmos.notificationRulesParentViewModelFactory,
-                        jankMonitor = interactionJankMonitor,
-                    )
-
                 // Set the single shade content.
                 composeTestRule.setContent {
                     PlatformTheme {
                         WithStatusIconContext(tintedIconManagerFactory) {
-                            with(scene) {
+                            with(shadeScene) {
                                 TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
                             }
                         }
@@ -137,40 +102,16 @@ class ShadeSceneTest : SysuiTestCase() {
     @Test
     fun splitShadeHierarchy() =
         kosmos.runTest {
-            val shadeSession =
-                object : SaveableSession, Session by Session(SessionStorage()) {
-                    @Composable
-                    override fun <T : Any> rememberSaveableSession(
-                        vararg inputs: Any?,
-                        saver: Saver<T, out Any>,
-                        key: String?,
-                        init: () -> T,
-                    ): T = rememberSession(key, inputs = inputs, init = init)
-                }
-
             usingMediaInComposeFragment = true
 
             enableSplitShade()
             runCurrent()
 
-            val scene =
-                ShadeScene(
-                    shadeSession = shadeSession,
-                    notificationStackScrollView = { notificationScrollView },
-                    actionsViewModelFactory = shadeUserActionsViewModelFactory,
-                    contentViewModelFactory = shadeSceneContentViewModelFactory,
-                    notificationsPlaceholderViewModelFactory =
-                        notificationsPlaceholderViewModelFactory,
-                    notificationRulesParentViewModelFactory =
-                        kosmos.notificationRulesParentViewModelFactory,
-                    jankMonitor = interactionJankMonitor,
-                )
-
             // Set the shade content.
             composeTestRule.setContent {
                 PlatformTheme {
                     WithStatusIconContext(tintedIconManagerFactory) {
-                        with(scene) {
+                        with(shadeScene) {
                             TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
                         }
                     }

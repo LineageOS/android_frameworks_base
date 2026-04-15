@@ -20,7 +20,6 @@ import android.content.res.mainResources
 import android.platform.test.annotations.MotionTest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.onRoot
@@ -37,7 +36,6 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.fakeFeatureFlagsClassic
-import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.controls.shared.model.MediaData
@@ -45,7 +43,6 @@ import com.android.systemui.media.remedia.data.repository.fakeActiveMedia
 import com.android.systemui.media.remedia.data.repository.fakeMediaRepository
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.motion.createSysUiComposeMotionTestRule
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.notifications.ui.composable.Notifications.Elements.NotificationScrim
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.qs.footer.domain.interactor.FakeFooterActionInteractor
@@ -55,9 +52,6 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
-import com.android.systemui.scene.session.shared.SessionStorage
-import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.scene.session.ui.composable.Session
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.GoneScene
@@ -69,8 +63,7 @@ import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.ui.composable.ShadeScene
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
-import com.android.systemui.shade.ui.viewmodel.shadeSceneContentViewModelFactory
-import com.android.systemui.shade.ui.viewmodel.shadeUserActionsViewModelFactory
+import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationScrollViewModel
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
@@ -258,12 +251,12 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
                     }
 
                 val goneScene = createGoneScene()
-                val shadeScene = createShadeScene()
 
                 ObserveReadsRoot {
                     SceneContainer(
                         viewModel = viewModel,
-                        sceneByKey = mapOf(Scenes.Gone to goneScene, Scenes.Shade to shadeScene),
+                        sceneByKey =
+                            mapOf(Scenes.Gone to goneScene, Scenes.Shade to kosmos.shadeScene),
                         initialSceneKey = Scenes.Gone,
                         transitionsBuilder = kosmos.sceneContainerTransitions,
                         overlayByKey = mapOf(),
@@ -293,32 +286,6 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
                         )
                     }
                 },
-        )
-    }
-
-    @Composable
-    private fun createShadeScene(): ShadeScene {
-        val shadeSession =
-            object : SaveableSession, Session by Session(SessionStorage()) {
-                @Composable
-                override fun <T : Any> rememberSaveableSession(
-                    vararg inputs: Any?,
-                    saver: Saver<T, out Any>,
-                    key: String?,
-                    init: () -> T,
-                ): T = rememberSession(key, inputs = inputs, init = init)
-            }
-
-        return ShadeScene(
-            shadeSession = shadeSession,
-            notificationStackScrollView = { kosmos.notificationScrollView },
-            actionsViewModelFactory = kosmos.shadeUserActionsViewModelFactory,
-            contentViewModelFactory = kosmos.shadeSceneContentViewModelFactory,
-            notificationsPlaceholderViewModelFactory =
-                kosmos.notificationsPlaceholderViewModelFactory,
-            notificationRulesParentViewModelFactory =
-                kosmos.notificationRulesParentViewModelFactory,
-            jankMonitor = kosmos.interactionJankMonitor,
         )
     }
 }
