@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.NonNull;
 import android.util.Log;
 
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
@@ -137,6 +138,20 @@ public final class LooperDoctor {
          */
         public LooperDoctor build() {
             return new LooperDoctor(this);
+        }
+    }
+
+    private static final LooperDoctor sLooperDoctor = new LooperDoctor.Builder().build();
+
+    /**
+     * Convenience function to install LooperDoctor on the Looper of a HandlerThread.
+     *
+     * @param thread The HandlerThread whose Looper we should install
+     *                a LooperDoctor onto.
+     */
+    public static void install(@NonNull HandlerThread thread) {
+        if (Flags.messageQueueMonitoringEnabled()) {
+            thread.getLooper().setLooperDoctor(sLooperDoctor);
         }
     }
 
