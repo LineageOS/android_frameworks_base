@@ -1318,6 +1318,7 @@
 
         <service android:name=".selectiontoolbar.app.service.SysUiSelectionToolbarRenderService2"
             android:exported="true"
+            android:visibleToInstantApps="true"
             />
 
         <service android:name="com.android.systemui.personalcontext.SysuiVisualizerService"
