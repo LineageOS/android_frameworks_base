@@ -96,27 +96,23 @@ constructor(
         SystemStatusIconsInCompose.expectInNewMode()
     }
 
-    private val airplaneModeIcon by lazy { airplaneModeIconViewModelFactory.create(context) }
-    private val bluetoothIcon by lazy { bluetoothIconViewModelFactory.create(context) }
-    private val connectedDisplayIcon by lazy {
-        connectedDisplayIconViewModelFactory.create(context)
-    }
-    private val dataSaverIcon by lazy { dataSaverIconViewModelFactory.create(context) }
-    private val deviceSatelliteIcon by lazy {
-        deviceBasedSatelliteIconViewModelFactory.create(context)
-    }
-    private val ethernetIcon by lazy { ethernetIconViewModelFactory.create(context) }
-    private val headsetIcon by lazy { headsetIconsViewModelFactory.create(context) }
-    private val hotspotIcon by lazy { hotspotIconViewModelFactory.create(context) }
-    private val managedProfileIcon by lazy { managedProfileIconViewModelFactory.create(context) }
-    private val mobileIcons by lazy { mobileSystemStatusIconsViewModelFactory.create(context) }
-    private val muteIcon by lazy { muteIconViewModelFactory.create(context) }
-    private val nextAlarmIcon by lazy { nextAlarmIconViewModelFactory.create(context) }
-    private val ttyIcon by lazy { ttyIconViewModelFactory.create(context) }
-    private val vibrateIcon by lazy { vibrateIconViewModelFactory.create(context) }
-    private val vpnIcon by lazy { vpnIconViewModelFactory.create(context) }
-    private val wifiIcon by lazy { wifiIconViewModelFactory.create(context) }
-    private val zenModeIcon by lazy { zenModeIconViewModelFactory.create(context) }
+    private val airplaneModeIcon = airplaneModeIconViewModelFactory.create(context)
+    private val bluetoothIcon = bluetoothIconViewModelFactory.create(context)
+    private val connectedDisplayIcon = connectedDisplayIconViewModelFactory.create(context)
+    private val dataSaverIcon = dataSaverIconViewModelFactory.create(context)
+    private val deviceSatelliteIcon = deviceBasedSatelliteIconViewModelFactory.create(context)
+    private val ethernetIcon = ethernetIconViewModelFactory.create(context)
+    private val headsetIcon = headsetIconsViewModelFactory.create(context)
+    private val hotspotIcon = hotspotIconViewModelFactory.create(context)
+    private val managedProfileIcon = managedProfileIconViewModelFactory.create(context)
+    private val mobileIcons = mobileSystemStatusIconsViewModelFactory.create(context)
+    private val muteIcon = muteIconViewModelFactory.create(context)
+    private val nextAlarmIcon = nextAlarmIconViewModelFactory.create(context)
+    private val ttyIcon = ttyIconViewModelFactory.create(context)
+    private val vibrateIcon = vibrateIconViewModelFactory.create(context)
+    private val vpnIcon = vpnIconViewModelFactory.create(context)
+    private val wifiIcon = wifiIconViewModelFactory.create(context)
+    private val zenModeIcon = zenModeIconViewModelFactory.create(context)
 
     private val externalIconViewModels: Flow<List<SystemStatusIconViewModel.External>> =
         externalSystemStatusIconInteractor.icons.map { icons ->
@@ -129,7 +125,7 @@ constructor(
             }
         }
 
-    private val unOrderedIconViewModels: List<SystemStatusIconViewModel> by lazy {
+    private val unOrderedIconViewModels: List<SystemStatusIconViewModel> =
         listOf(
             airplaneModeIcon,
             bluetoothIcon,
@@ -149,11 +145,9 @@ constructor(
             wifiIcon,
             zenModeIcon,
         )
-    }
 
-    private val viewModelMap: Map<String, SystemStatusIconViewModel> by lazy {
+    private val viewModelMap: Map<String, SystemStatusIconViewModel> =
         unOrderedIconViewModels.associateBy { it.slotName }
-    }
 
     private val internalIconViewModels: Flow<List<SystemStatusIconViewModel>> =
         combine(
