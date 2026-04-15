@@ -25,9 +25,10 @@ import android.app.NotificationRule.Action.PRIMARY_ACTION_LOW
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 
 /**
- * Helper object for converting between the external and internal model representations of a rule.
+ * Helper object for converting between the external and internal model representations of a rule
+ * action.
  */
-object NotificationRuleConversionHelper {
+object NotificationRuleActionConversionHelper {
     val validPrimaryActionValues =
         listOf(
             PRIMARY_ACTION_HIGHLIGHT_AND_ALERT,

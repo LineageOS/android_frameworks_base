@@ -33,6 +33,11 @@ data class RuleModel(
      * TODO: b/478225883 - Support a list of filters.
      */
     val filter: FilterModel?,
+    /**
+     * Conditions for when a notification rule should be active. Null if there are no conditions.
+     * See [android.app.NotificationRule.Condition].
+     */
+    val conditions: ConditionsModel? = null,
     /** True if this is a system-owned rule. See [android.app.NotificationRule.isSystemRule]. */
     val isSystemRule: Boolean = false,
 )

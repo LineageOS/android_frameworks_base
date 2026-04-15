@@ -52,6 +52,12 @@ data class DraftFilterModel(
         }
 }
 
+/** The equivalent of [ConditionsModel] for draft rules. */
+data class DraftConditionsModel(
+    val times: List<TimeModel> = emptyList()
+    // TODO: b/478225883 - Support ambiguous values for the location condition.
+)
+
 /**
  * Represents a **draft** of a notification rule. Notification rules control when and how
  * notifications are presented.
@@ -67,29 +73,37 @@ sealed interface DraftRuleModel {
     /** The filter on the rule. See [android.app.NotificationRule.Filter]. */
     val filter: DraftFilterModel
 
+    /** The conditions for when the rule is active. See [android.app.NotificationRule.Condition]. */
+    val conditions: DraftConditionsModel
+
     /** True if any parts of the rule are still ambiguous. */
     val hasAmbiguousValues: Boolean
         get() = filter.hasAmbiguousValues
 
     /** This represents a new rule being created. */
-    data class New(override val action: ActionModel, override val filter: DraftFilterModel) :
-        DraftRuleModel
+    data class New(
+        override val action: ActionModel,
+        override val filter: DraftFilterModel = DraftFilterModel(),
+        override val conditions: DraftConditionsModel = DraftConditionsModel(),
+    ) : DraftRuleModel
 
     /** This represents a pre-existing rule being edited. */
     data class PreExisting(
         val id: Int,
         override val action: ActionModel,
-        override val filter: DraftFilterModel,
+        override val filter: DraftFilterModel = DraftFilterModel(),
+        override val conditions: DraftConditionsModel = DraftConditionsModel(),
     ) : DraftRuleModel
 
     /** Copies this draft, changing the given values. */
     fun copyDraft(
         action: ActionModel = this.action,
         filter: DraftFilterModel = this.filter,
+        conditions: DraftConditionsModel = this.conditions,
     ): DraftRuleModel {
         return when (this) {
-            is New -> this.copy(action = action, filter = filter)
-            is PreExisting -> this.copy(action = action, filter = filter)
+            is New -> this.copy(action = action, filter = filter, conditions = conditions)
+            is PreExisting -> this.copy(action = action, filter = filter, conditions = conditions)
         }
     }
 
@@ -97,7 +111,12 @@ sealed interface DraftRuleModel {
         /** Converts a rule to a draft version so it can be edited. */
         fun RuleModel.toDraft(): DraftRuleModel {
             require(!isSystemRule) { "System rules cannot be edited" }
-            return PreExisting(id = id, action = action, filter = filter.toDraft())
+            return PreExisting(
+                id = id,
+                action = action,
+                filter = filter.toDraft(),
+                conditions = conditions.toDraft(),
+            )
         }
 
         private fun FilterModel?.toDraft(): DraftFilterModel {
@@ -117,6 +136,10 @@ sealed interface DraftRuleModel {
             }
         }
 
+        private fun ConditionsModel?.toDraft(): DraftConditionsModel {
+            return DraftConditionsModel(times = this?.times ?: emptyList())
+        }
+
         /**
          * Converts a new draft rule to a fully fledged rule.
          *
@@ -127,6 +150,7 @@ sealed interface DraftRuleModel {
                 id = id,
                 action = this.action,
                 filter = this.filter.toFullFilter(),
+                conditions = this.conditions.toFullConditions(),
                 // Users can never create system rules
                 isSystemRule = false,
             )
@@ -142,6 +166,7 @@ sealed interface DraftRuleModel {
                 id = this.id,
                 action = this.action,
                 filter = this.filter.toFullFilter(),
+                conditions = this.conditions.toFullConditions(),
                 // Users can never edit system rules
                 isSystemRule = false,
             )
@@ -168,6 +193,14 @@ sealed interface DraftRuleModel {
                     )
                 }
                 null -> null
+            }
+        }
+
+        private fun DraftConditionsModel.toFullConditions(): ConditionsModel? {
+            return if (this.times.isNotEmpty()) {
+                ConditionsModel(times = this.times)
+            } else {
+                null
             }
         }
     }
@@ -197,12 +230,12 @@ sealed interface ActionModel {
 }
 
 /** Represents a single aspect of a notification rule. */
-public sealed interface RuleValue<T> {
+sealed interface RuleValue<T> {
     /** This aspect is fully specified and has the value [value]. */
-    public data class Specified<T>(val value: T) : RuleValue<T>
+    data class Specified<T>(val value: T) : RuleValue<T>
 
     /** This aspect is underspecified and must be clarified by the user in the edit UI. */
-    public data class Ambiguous<T>(
+    data class Ambiguous<T>(
         /** The text to show in the UI before the user clarifies the value. */
         val placeholderText: String
     ) : RuleValue<T>

@@ -29,8 +29,9 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleConversionHelper.toInternalModel
-import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleConversionHelper.validPrimaryActionValues
+import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleActionConversionHelper.toInternalModel
+import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleActionConversionHelper.validPrimaryActionValues
+import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleTimeConditionConversionHelper.toInternalModel
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleToExternalHelpers.toExternalRuleFormat
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
@@ -254,6 +255,7 @@ constructor(
                 } else {
                     null
                 },
+            conditions = this.conditions.toInternalModel(),
             isSystemRule = NotificationRule.isSystemRule(this.id),
         )
     }

@@ -18,7 +18,8 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.app.NotificationRule
 import android.os.UserHandle
-import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleConversionHelper.toExternalModel
+import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleActionConversionHelper.toExternalModel
+import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleTimeConditionConversionHelper.toExternalModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
 
@@ -61,8 +62,13 @@ object NotificationRuleToExternalHelpers {
                 null
             }
 
+        val conditions = this.conditions.toExternalModel()
+
         return NotificationRule.Builder(this.id, this.action.toExternalModel())
-            .apply { filter?.let { addFilter(it) } }
+            .apply {
+                filter?.let { addFilter(it) }
+                conditions?.let { setConditions(conditions) }
+            }
             .build()
     }
 }

@@ -41,6 +41,7 @@ import com.android.systemui.log.assertLogsWtf
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.DraftConditionsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftFilterModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
@@ -49,8 +50,11 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.People
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ResponseModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleValue
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeOfDay
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import java.time.DayOfWeek
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertThrows
@@ -605,6 +609,233 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_recurringTimeCondition() =
+        kosmos.runTest {
+            val recurringTimeCondition =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(1, 2, 3),
+                    /* startHour= */ 10,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 20,
+                    /* endMinute= */ 21,
+                )
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(recurringTimeCondition))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNotNull()
+            assertThat(result[0].conditions!!.times).hasSize(1)
+            assertThat(result[0].conditions!!.times[0])
+                .isEqualTo(
+                    TimeModel.Recurring(
+                        days = listOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+                        startTime = TimeOfDay(hour = 10, minute = 11),
+                        endTime = TimeOfDay(hour = 20, minute = 21),
+                    )
+                )
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_multipleRecurringTimeConditions() =
+        kosmos.runTest {
+            val recurringTimeCondition1 =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(1),
+                    /* startHour= */ 10,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 20,
+                    /* endMinute= */ 21,
+                )
+            val recurringTimeCondition2 =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(4),
+                    /* startHour= */ 10,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 20,
+                    /* endMinute= */ 21,
+                )
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(recurringTimeCondition1, recurringTimeCondition2))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNotNull()
+            assertThat(result[0].conditions!!.times).hasSize(2)
+            assertThat(result[0].conditions!!.times[0])
+                .isEqualTo(
+                    TimeModel.Recurring(
+                        days = listOf(DayOfWeek.SUNDAY),
+                        startTime = TimeOfDay(hour = 10, minute = 11),
+                        endTime = TimeOfDay(hour = 20, minute = 21),
+                    )
+                )
+            assertThat(result[0].conditions!!.times[1])
+                .isEqualTo(
+                    TimeModel.Recurring(
+                        days = listOf(DayOfWeek.WEDNESDAY),
+                        startTime = TimeOfDay(hour = 10, minute = 11),
+                        endTime = TimeOfDay(hour = 20, minute = 21),
+                    )
+                )
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_recurringTimeCondition_emptyDays_notProcessed() =
+        kosmos.runTest {
+            val recurringTimeCondition =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(),
+                    /* startHour= */ 10,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 20,
+                    /* endMinute= */ 21,
+                )
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(recurringTimeCondition))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNull()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_recurringTimeCondition_invalidDay_notProcessed() =
+        kosmos.runTest {
+            val recurringTimeCondition =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(10),
+                    /* startHour= */ 10,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 20,
+                    /* endMinute= */ 21,
+                )
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(recurringTimeCondition))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNull()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_recurringTimeCondition_validAndInvalidDays_hasOnlyValidDays() =
+        kosmos.runTest {
+            val recurringTimeCondition =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(7, 10),
+                    /* startHour= */ 10,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 20,
+                    /* endMinute= */ 21,
+                )
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(recurringTimeCondition))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNotNull()
+            assertThat(result[0].conditions!!.times).hasSize(1)
+            assertThat((result[0].conditions!!.times[0] as TimeModel.Recurring).days)
+                .containsExactly(DayOfWeek.SATURDAY)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_recurringTimeCondition_startTimeAfterEndTime_notProcessed() =
+        kosmos.runTest {
+            val recurringTimeCondition =
+                NotificationRule.Condition.createTimeCondition(
+                    listOf(1),
+                    /* startHour= */ 20,
+                    /* startMinute= */ 11,
+                    /* endHour= */ 10,
+                    /* endMinute= */ 21,
+                )
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(recurringTimeCondition))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNull()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun fetchInitialRules_locationCondition_notProcessed() =
+        kosmos.runTest {
+            val locationCondition =
+                NotificationRule.Condition.createLocationCondition(1.0, 2.0, 3.0f)
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .setConditions(listOf(locationCondition))
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].conditions).isNull()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun fetchInitialRules_multipleRules_inOrder() =
         kosmos.runTest {
             putRulesIntoNotificationManager(
@@ -683,6 +914,17 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                             includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
                             keywords = KeywordsModel(listOf("dog")),
                         ),
+                    conditions =
+                        DraftConditionsModel(
+                            times =
+                                listOf(
+                                    TimeModel.Recurring(
+                                        days = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+                                        startTime = TimeOfDay(hour = 1, minute = 2),
+                                        endTime = TimeOfDay(hour = 3, minute = 4),
+                                    )
+                                )
+                        ),
                 )
 
             testScope.launch { underTest.saveRule(draftRule) }
@@ -707,6 +949,17 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                             .addKeyword("dog")
                             .build()
                     )
+                    .setConditions(
+                        listOf(
+                            NotificationRule.Condition.createTimeCondition(
+                                listOf(2, 3),
+                                /* startHour= */ 1,
+                                /* startMinute= */ 2,
+                                /* endHour= */ 3,
+                                /* endMinute= */ 4,
+                            )
+                        )
+                    )
                     .build()
             verify(notificationManager).addNotificationRule(expectedRule, 0)
 
@@ -722,6 +975,16 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(savedRule.filter!!.includedApps)
                 .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
             assertThat(savedRule.filter!!.keywords).isEqualTo(KeywordsModel(listOf("dog")))
+            assertThat(savedRule.conditions).isNotNull()
+            assertThat(savedRule.conditions!!.times)
+                .containsExactly(
+                    TimeModel.Recurring(
+                        days = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+                        startTime = TimeOfDay(hour = 1, minute = 2),
+                        endTime = TimeOfDay(hour = 3, minute = 4),
+                    )
+                )
+
             assertThat(savedRule.isSystemRule).isFalse()
         }
 
@@ -745,6 +1008,17 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                             includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
                             keywords = KeywordsModel(listOf("dog")),
                         ),
+                    conditions =
+                        DraftConditionsModel(
+                            times =
+                                listOf(
+                                    TimeModel.Recurring(
+                                        days = listOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+                                        startTime = TimeOfDay(hour = 1, minute = 2),
+                                        endTime = TimeOfDay(hour = 3, minute = 4),
+                                    )
+                                )
+                        ),
                 )
 
             testScope.launch { underTest.saveRule(updatedRuleDraft) }
@@ -762,6 +1036,17 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                             .addKeyword("dog")
                             .build()
                     )
+                    .setConditions(
+                        listOf(
+                            NotificationRule.Condition.createTimeCondition(
+                                listOf(5, 6),
+                                /* startHour= */ 1,
+                                /* startMinute= */ 2,
+                                /* endHour= */ 3,
+                                /* endMinute= */ 4,
+                            )
+                        )
+                    )
                     .build()
             verify(notificationManager).updateNotificationRule(expectedRule)
 
@@ -776,6 +1061,15 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(savedRule.filter!!.includedApps)
                 .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
             assertThat(savedRule.filter!!.keywords).isEqualTo(KeywordsModel(listOf("dog")))
+            assertThat(savedRule.conditions).isNotNull()
+            assertThat(savedRule.conditions!!.times)
+                .containsExactly(
+                    TimeModel.Recurring(
+                        days = listOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+                        startTime = TimeOfDay(hour = 1, minute = 2),
+                        endTime = TimeOfDay(hour = 3, minute = 4),
+                    )
+                )
             assertThat(savedRule.isSystemRule).isFalse()
         }
 

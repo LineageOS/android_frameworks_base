@@ -23,6 +23,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel.Companion.toDraft
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel.Companion.toFullRule
 import com.google.common.truth.Truth.assertThat
+import java.time.DayOfWeek
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,7 +73,7 @@ class DraftRuleModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun toDraft_allFilledIn() {
+    fun toDraft_allFiltersFilledIn() {
         val contacts = PeopleModel(listOf(FAKE_CONTACT))
         val includedApps = IncludedAppsModel(listOf(FAKE_APP))
         val keywords = KeywordsModel(listOf("cat", "dog", "fish"))
@@ -93,11 +94,57 @@ class DraftRuleModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun toDraft_nullConditions() {
+        val rule = RuleModel(id = 3, action = ActionModel.Silence, filter = null, conditions = null)
+
+        val draftRule = rule.toDraft()
+
+        assertThat(draftRule.conditions).isEqualTo(DraftConditionsModel(times = emptyList()))
+    }
+
+    @Test
+    fun toDraft_withTimeCondition() {
+        val timeCondition =
+            TimeModel.Recurring(
+                days = listOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+                startTime = TimeOfDay(hour = 10, minute = 11),
+                endTime = TimeOfDay(hour = 20, minute = 21),
+            )
+        val rule =
+            RuleModel(
+                id = 3,
+                action = ActionModel.Silence,
+                filter = null,
+                conditions = ConditionsModel(times = listOf(timeCondition)),
+            )
+
+        val draftRule = rule.toDraft()
+
+        assertThat(draftRule.conditions.times).containsExactly(timeCondition)
+    }
+
+    @Test
     fun copyDraft_noArgs_isEqual() {
         val draft =
             DraftRuleModel.New(
                 ActionModel.HighlightAndAlert,
-                DraftFilterModel(people = RuleValue.Ambiguous("test")),
+                filter = DraftFilterModel(people = RuleValue.Ambiguous("test")),
+                conditions =
+                    DraftConditionsModel(
+                        times =
+                            listOf(
+                                TimeModel.Recurring(
+                                    days =
+                                        listOf(
+                                            DayOfWeek.SUNDAY,
+                                            DayOfWeek.MONDAY,
+                                            DayOfWeek.TUESDAY,
+                                        ),
+                                    startTime = TimeOfDay(hour = 10, minute = 11),
+                                    endTime = TimeOfDay(hour = 20, minute = 21),
+                                )
+                            )
+                    ),
             )
 
         val copy = draft.copyDraft()
@@ -142,6 +189,47 @@ class DraftRuleModelTest : SysuiTestCase() {
             .isEqualTo(
                 DraftRuleModel.New(action = ActionModel.HighlightAndAlert, filter = newFilter)
             )
+    }
+
+    @Test
+    fun copyDraft_changesConditionOnly() {
+        val draft =
+            DraftRuleModel.New(
+                ActionModel.HighlightAndAlert,
+                filter = DraftFilterModel(),
+                conditions =
+                    DraftConditionsModel(
+                        times =
+                            listOf(
+                                TimeModel.Recurring(
+                                    days =
+                                        listOf(
+                                            DayOfWeek.SUNDAY,
+                                            DayOfWeek.MONDAY,
+                                            DayOfWeek.TUESDAY,
+                                        ),
+                                    startTime = TimeOfDay(hour = 10, minute = 11),
+                                    endTime = TimeOfDay(hour = 20, minute = 21),
+                                )
+                            )
+                    ),
+            )
+
+        val newConditions =
+            DraftConditionsModel(
+                times =
+                    listOf(
+                        TimeModel.Recurring(
+                            days = listOf(DayOfWeek.SATURDAY),
+                            startTime = TimeOfDay(hour = 10, minute = 11),
+                            endTime = TimeOfDay(hour = 20, minute = 21),
+                        )
+                    )
+            )
+
+        val copy = draft.copy(conditions = newConditions)
+
+        assertThat(copy.conditions).isEqualTo(newConditions)
     }
 
     @Test
@@ -253,6 +341,35 @@ class DraftRuleModelTest : SysuiTestCase() {
         assertThat(fullRule.id).isEqualTo(10)
         assertThat(fullRule.action).isEqualTo(ActionModel.Highlight)
         assertThat(fullRule.filter).isNull()
+    }
+
+    @Test
+    fun toFullRule_new_emptyTimeConditions() {
+        val newRule =
+            DraftRuleModel.New(
+                action = ActionModel.Highlight,
+                filter = DraftFilterModel(),
+                conditions = DraftConditionsModel(times = emptyList()),
+            )
+
+        val fullRule = newRule.toFullRule(id = 10)
+
+        assertThat(fullRule.conditions).isNull()
+    }
+
+    @Test
+    fun toFullRule_preExisting_emptyTimeConditions() {
+        val preExistingRule =
+            DraftRuleModel.PreExisting(
+                id = 10,
+                action = ActionModel.Highlight,
+                filter = DraftFilterModel(),
+                conditions = DraftConditionsModel(times = emptyList()),
+            )
+
+        val fullRule = preExistingRule.toFullRule()
+
+        assertThat(fullRule.conditions).isNull()
     }
 
     companion object {
