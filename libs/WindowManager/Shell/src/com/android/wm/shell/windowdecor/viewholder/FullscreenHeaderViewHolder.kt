@@ -41,7 +41,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isVisible
 import androidx.core.view.postDelayed
-import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -129,15 +128,6 @@ class FullscreenHeaderViewHolder(
     private lateinit var currentTaskInfo: RunningTaskInfo
 
     init {
-        if (!Flags.interceptTouchEventForAppHeaderDragMove()) {
-            captionView.setOnTouchListener(gestureInterceptor)
-            captionHandle.setOnTouchListener(gestureInterceptor)
-            closeWindowButton.setOnTouchListener(gestureInterceptor)
-            exitFullscreenWindowButton.setOnTouchListener(gestureInterceptor)
-            minimizeWindowButton.setOnTouchListener(gestureInterceptor)
-            openMenuButton.setOnTouchListener(gestureInterceptor)
-        }
-
         rootView.setOnGenericMotionListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_HOVER_ENTER,

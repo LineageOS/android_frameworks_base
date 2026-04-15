@@ -1131,16 +1131,6 @@ flag {
 }
 
 flag {
-    name: "intercept_touch_event_for_app_header_drag_move"
-    namespace: "lse_desktop_experience"
-    description: "Use View#onInterceptTouchEvent() to handle drag moves on app headers."
-    bug: "466261318"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "launch_games_in_fullscreen_by_allowlist"
     namespace: "lse_desktop_experience"
     description: "Launch games in fullscreen by allowlist in desktop-first displays."
