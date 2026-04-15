@@ -2109,7 +2109,7 @@ public class BubbleStackView extends FrameLayout
     void setupLocalMenu(AccessibilityNodeInfo info) {
         Resources res = mContext.getResources();
 
-        if (!Flags.fixAdjustAccessibilityActionsForStackViewState() || !mIsExpanded) {
+        if (!mIsExpanded) {
             // Custom local actions.
             AccessibilityAction moveTopLeft = new AccessibilityAction(R.id.action_move_top_left,
                     res.getString(R.string.bubble_accessibility_action_move_top_left));

@@ -274,16 +274,6 @@ flag {
 }
 
 flag {
-    name: "fix_adjust_accessibility_actions_for_stack_view_state"
-    namespace: "multitasking"
-    description: "Adjust accessibility actions for stack view expanded state"
-    bug: "469259914"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_bubble_notification_showing_in_lock_screen"
     namespace: "multitasking"
     description: "Fixes a bug where bubble notification persist on lock screen"
