@@ -168,6 +168,12 @@ public class UserManager {
     public static final String USER_TYPE_FULL_DEMO = "android.os.usertype.full.DEMO";
 
     /**
+     * User type representing a kiosk user, which is a full user.
+     * @hide
+     */
+    public static final String USER_TYPE_FULL_KIOSK = "android.os.usertype.full.KIOSK";
+
+    /**
      * User type representing a "restricted profile" user, which is a full user that is subject to
      * certain restrictions from a parent user. Note, however, that it is NOT technically a profile.
      * @hide

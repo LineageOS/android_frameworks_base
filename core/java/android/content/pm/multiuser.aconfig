@@ -355,6 +355,13 @@ flag {
 }
 
 flag {
+    name: "kiosk_user"
+    namespace: "multiuser"
+    description: "Enables Kiosk User type"
+    bug: "500450490"
+}
+
+flag {
     name: "hsu_app_management"
     namespace: "multiuser"
     description: "Enables managing apps installed on the headless system user (User 0) from the Settings app"

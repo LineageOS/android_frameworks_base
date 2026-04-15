@@ -1036,8 +1036,8 @@ public final class UserProperties implements Parcelable {
     private @ProfileApiVisibility int mProfileApiVisibility;
 
     /**
-     * Returns whether a user (usually a profile) is allowed to have items such as Apps Pending
-     * Installation, Widgets, Custom App Shortcuts, etc. on Launcher home screen.
+     * Returns whether a user (usually a profile) is disallowed from having items such as
+     * Apps Pending Installation, Widgets, Custom App Shortcuts, etc. on Launcher home screen.
      *
      * <p> For a typical user/profile, this property will be false, allowing framework APIs to
      * provide information about such items to Launcher(s). When set true, framework APIs will
