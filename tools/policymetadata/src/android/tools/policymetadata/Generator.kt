@@ -254,47 +254,90 @@ object Generator {
         policyId: CodeBlock = policy.getPolicyIdCodeBlock(),
     ): CodeBlock.Builder = this.addPolicyId(policyId).addPolicyInformation(policy)
 
-    private val enumPolicyMetadataType: ClassName =
-        ClassName.get(METADATA_PACKAGE, "EnumPolicyMetadata")
-
     // Returns a CodeBlock containing `new EnumPolicyMetadata(<...>)`
     private fun generateEnumPolicyMetadata(
         policy: PolicyMetadata,
         enumMetadata: EnumPolicyMetadata = policy.typeSpecificMetadata.enumMetadata,
         policyId: CodeBlock = policy.getPolicyIdCodeBlock(),
-    ) =
-        CodeBlock.builder()
-            .add("new \$T(\n", enumPolicyMetadataType)
-            .indent()
-            .addPolicyArguments(policy, policyId)
-            .add(",\n")
-            .add(
-                "/* resolutionMechanism= */ \$L,\n",
-                generateEnumResolutionMechanism(enumMetadata.resolutionMechanism),
-            )
-            .add(
-                "/* allowedValues= */ \$L\n",
-                generateSetBuilder(enumMetadata.valuesList.map { it.intValue }),
-            )
-            .unindent()
-            .add(")")
-            .build()
+    ) = EnumGenerator(policy, policyId, enumMetadata).generate()
 
-    private val booleanPolicyMetadataType = ClassName.get(METADATA_PACKAGE, "BooleanPolicyMetadata")
+    class EnumGenerator(
+        val policy: PolicyMetadata,
+        val policyId: CodeBlock,
+        val metadata: EnumPolicyMetadata,
+    ) {
+        private val enumPolicyMetadataType: ClassName =
+            ClassName.get(METADATA_PACKAGE, "EnumPolicyMetadata")
+
+        fun generate() =
+            CodeBlock.builder()
+                .add("new \$T(\n", enumPolicyMetadataType)
+                .indent()
+                .addPolicyArguments(policy, policyId)
+                .add(",\n")
+                .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism())
+                .add(
+                    "/* allowedValues= */ \$L\n",
+                    generateSetBuilder(metadata.valuesList.map { it.intValue }),
+                )
+                .unindent()
+                .add(")")
+                .build()
+
+        private fun generateResolutionMechanism(): CodeBlock =
+            when (metadata.resolutionMechanism.mechanismCase) {
+                EnumResolutionMechanismProto.MechanismCase.MOST_RESTRICTIVE ->
+                    generateMostRestrictiveResolutionMechanism(
+                        metadata.resolutionMechanism.mostRestrictive.mostToLeastRestrictiveList
+                    )
+                EnumResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
+                EnumResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
+                    CodeBlock.of("new \$T()", notCoexistableType)
+                EnumResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
+                    throw IllegalArgumentException("Resolution mechanism not set")
+            }
+
+        private fun generateMostRestrictiveResolutionMechanism(values: List<Int>): CodeBlock {
+            val parameterizedMostRestrictiveType =
+                ParameterizedTypeName.get(mostRestrictiveType, integerType)
+
+            val policyValues = values.map { CodeBlock.of("new \$T(\$L)", integerType, it) }
+
+            return CodeBlock.builder()
+                .add("new \$T(\n", parameterizedMostRestrictiveType)
+                .indent()
+                .add("\$T.of(\n", listType)
+                .indent()
+                .add(CodeBlock.join(policyValues, ",\n"))
+                .add("\n")
+                .unindent()
+                .add(")\n")
+                .unindent()
+                .add(")")
+                .build()
+        }
+    }
 
     // Returns a CodeBlock containing `new BooleanPolicyMetadata(<...>)`
     private fun generateBooleanPolicyMetadata(
         policy: PolicyMetadata,
         policyId: CodeBlock = policy.getPolicyIdCodeBlock(),
-    ): CodeBlock =
-        CodeBlock.builder()
-            .add("new \$T(\n", booleanPolicyMetadataType)
-            .indent()
-            .addPolicyArguments(policy, policyId)
-            .add("\n")
-            .unindent()
-            .add(")")
-            .build()
+    ): CodeBlock = BooleanGenerator(policy, policyId).generate()
+
+    class BooleanGenerator(val policy: PolicyMetadata, val policyId: CodeBlock) {
+        private val booleanPolicyMetadataType =
+            ClassName.get(METADATA_PACKAGE, "BooleanPolicyMetadata")
+
+        fun generate() =
+            CodeBlock.builder()
+                .add("new \$T(\n", booleanPolicyMetadataType)
+                .indent()
+                .addPolicyArguments(policy, policyId)
+                .add("\n")
+                .unindent()
+                .add(")")
+                .build()
+    }
 
     private fun generateIntegerPolicyMetadata(
         policy: PolicyMetadata,
@@ -483,125 +526,98 @@ object Generator {
             }
     }
 
-    private val listPolicyMetadataType = ClassName.get(METADATA_PACKAGE, "ListPolicyMetadata")
-
     // Returns a CodeBlock containing `new ListPolicyMetadata<TYPE>(....)`
-    private fun generateListPolicyMetadata(policy: PolicyMetadata): CodeBlock {
-        val listMetadata = policy.typeSpecificMetadata.listMetadata
-        val elementType = getListElementType(listMetadata)
-        val elementMetadata = generateListPolicyElementMetadata(policy)
-        return CodeBlock.builder()
-            .add("new \$T(\n", ParameterizedTypeName.get(listPolicyMetadataType, elementType))
-            .indent()
-            .addPolicyId(policy.identifier.fieldName)
-            .add("/* elementMetadata= */ ")
-            .add(elementMetadata)
-            .add(",\n")
-            .add(
-                "/* resolutionMechanism= */ \$L,\n",
-                generateListResolutionMechanism(listMetadata.resolutionMechanism, elementType),
-            )
-            .add("/* emptyListAllowed= */ \$L\n", listMetadata.emptyListAllowed)
-            .unindent()
-            .add(")")
-            .build()
-    }
+    private fun generateListPolicyMetadata(
+        policy: PolicyMetadata,
+        policyId: CodeBlock = policy.getPolicyIdCodeBlock(),
+        listMetadata: ListPolicyMetadata = policy.typeSpecificMetadata.listMetadata,
+    ): CodeBlock = ListGenerator(policy, policyId, listMetadata).generate()
 
-    // Returns a CodeBlock containing the policy metadata for a list element
-    //    new ElementTypePolicyMetadata(<element-policy-id>, ...)
-    private fun generateListPolicyElementMetadata(policy: PolicyMetadata): CodeBlock {
-        val listMetadata = policy.typeSpecificMetadata.listMetadata
-        val policyId = policy.generateListElementPolicyId(getListElementType(listMetadata))
-        return when (listMetadata.listElementMetadataCase) {
-            ListElementMetadataCase.ENUM_METADATA ->
-                generateEnumPolicyMetadata(policy, listMetadata.enumMetadata, policyId)
-            ListElementMetadataCase.INTEGER_METADATA ->
-                generateIntegerPolicyMetadata(policy, policyId, listMetadata.integerMetadata)
-            ListElementMetadataCase.STRING_METADATA ->
-                generateStringPolicyMetadata(policy, listMetadata.stringMetadata, policyId)
-            ListElementMetadataCase.PACKAGE_METADATA ->
-                generatePackagePolicyMetadata(policy, policyId)
-            ListElementMetadataCase.LISTELEMENTMETADATA_NOT_SET ->
-                throw IllegalArgumentException("List Element type specific metadata unset")
-        }
-    }
+    class ListGenerator(
+        val policy: PolicyMetadata,
+        val policyId: CodeBlock,
+        val metadata: ListPolicyMetadata,
+    ) {
+        private val listPolicyMetadataType = ClassName.get(METADATA_PACKAGE, "ListPolicyMetadata")
 
-    private fun getListElementType(listMetadata: ListPolicyMetadata): ClassName =
-        when (listMetadata.listElementMetadataCase) {
-            ListElementMetadataCase.ENUM_METADATA -> ClassName.get(Integer::class.javaObjectType)
-            ListElementMetadataCase.INTEGER_METADATA -> ClassName.get(Integer::class.javaObjectType)
-            ListElementMetadataCase.STRING_METADATA -> ClassName.get(String::class.java)
-            ListElementMetadataCase.PACKAGE_METADATA ->
-                ClassName.get("android.app.admin", "PackageIdentifier")
-            ListElementMetadataCase.LISTELEMENTMETADATA_NOT_SET ->
-                throw IllegalArgumentException("List Element type specific metadata unset")
+        fun generate(): CodeBlock {
+            val elementType = getListElementType(metadata)
+            val elementMetadata = generateListPolicyElementMetadata(policy)
+            return CodeBlock.builder()
+                .add("new \$T(\n", ParameterizedTypeName.get(listPolicyMetadataType, elementType))
+                .indent()
+                .addPolicyId(policyId)
+                .add("/* elementMetadata= */ ")
+                .add(elementMetadata)
+                .add(",\n")
+                .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism(elementType))
+                .add("/* emptyListAllowed= */ \$L\n", metadata.emptyListAllowed)
+                .unindent()
+                .add(")")
+                .build()
         }
 
-    private fun PolicyMetadata.generateListElementPolicyId(elementType: ClassName) =
-        CodeBlock.builder()
-            .add(
-                "new \$T(\$L.getId() + \$S)",
-                ParameterizedTypeName.get(policyIdentifierType, elementType),
-                this.identifier.fieldName,
-                "#elements",
-            )
-            .build()
+        private fun generateResolutionMechanism(elementType: ClassName): CodeBlock {
+            return when (metadata.resolutionMechanism.mechanismCase) {
+                ListResolutionMechanismProto.MechanismCase.UNION ->
+                    generateListUnionResolutionMechanism(elementType)
+                ListResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
+                ListResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
+                    throw IllegalArgumentException("Resolution mechanism not set")
+            }
+        }
 
-    private fun generateEnumResolutionMechanism(proto: EnumResolutionMechanismProto): CodeBlock {
-        return when (proto.mechanismCase) {
-            EnumResolutionMechanismProto.MechanismCase.MOST_RESTRICTIVE ->
-                generateMostRestrictiveResolutionMechanism(
-                    proto.mostRestrictive.mostToLeastRestrictiveList
+        private fun generateListUnionResolutionMechanism(elementType: ClassName): CodeBlock {
+            val parameterizedListUnionType =
+                ParameterizedTypeName.get(
+                    listUnionType,
+                    ParameterizedTypeName.get(listType, elementType),
                 )
-            EnumResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
-            EnumResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
-                CodeBlock.of("new \$T()", notCoexistableType)
-            EnumResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
-                throw IllegalArgumentException("Resolution mechanism not set")
+
+            return CodeBlock.builder().add("new \$T()", parameterizedListUnionType).build()
         }
-    }
 
-    private fun generateListResolutionMechanism(
-        proto: ListResolutionMechanismProto,
-        elementType: ClassName,
-    ): CodeBlock {
-        return when (proto.mechanismCase) {
-            ListResolutionMechanismProto.MechanismCase.UNION ->
-                generateListUnionResolutionMechanism(elementType)
-            ListResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
-            ListResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
-                throw IllegalArgumentException("Resolution mechanism not set")
+        // Returns a CodeBlock containing the policy metadata for a list element
+        //    new ElementTypePolicyMetadata(<element-policy-id>, ...)
+        private fun generateListPolicyElementMetadata(policy: PolicyMetadata): CodeBlock {
+            val listMetadata = policy.typeSpecificMetadata.listMetadata
+            val policyId = policy.generateListElementPolicyId(getListElementType(listMetadata))
+            return when (listMetadata.listElementMetadataCase) {
+                ListElementMetadataCase.ENUM_METADATA ->
+                    generateEnumPolicyMetadata(policy, listMetadata.enumMetadata, policyId)
+                ListElementMetadataCase.INTEGER_METADATA ->
+                    generateIntegerPolicyMetadata(policy, policyId, listMetadata.integerMetadata)
+                ListElementMetadataCase.STRING_METADATA ->
+                    generateStringPolicyMetadata(policy, listMetadata.stringMetadata, policyId)
+                ListElementMetadataCase.PACKAGE_METADATA ->
+                    generatePackagePolicyMetadata(policy, policyId)
+                ListElementMetadataCase.LISTELEMENTMETADATA_NOT_SET ->
+                    throw IllegalArgumentException("List Element type specific metadata unset")
+            }
         }
-    }
 
-    private fun generateMostRestrictiveResolutionMechanism(values: List<Int>): CodeBlock {
-        val parameterizedMostRestrictiveType =
-            ParameterizedTypeName.get(mostRestrictiveType, integerType)
+        private fun getListElementType(listMetadata: ListPolicyMetadata): ClassName =
+            when (listMetadata.listElementMetadataCase) {
+                ListElementMetadataCase.ENUM_METADATA ->
+                    ClassName.get(Integer::class.javaObjectType)
+                ListElementMetadataCase.INTEGER_METADATA ->
+                    ClassName.get(Integer::class.javaObjectType)
+                ListElementMetadataCase.STRING_METADATA -> ClassName.get(String::class.java)
+                ListElementMetadataCase.PACKAGE_METADATA ->
+                    ClassName.get("android.app.admin", "PackageIdentifier")
+                ListElementMetadataCase.LISTELEMENTMETADATA_NOT_SET ->
+                    throw IllegalArgumentException("List Element type specific metadata unset")
+            }
 
-        val policyValues = values.map { CodeBlock.of("new \$T(\$L)", integerType, it) }
-
-        return CodeBlock.builder()
-            .add("new \$T(\n", parameterizedMostRestrictiveType)
-            .indent()
-            .add("\$T.of(\n", listType)
-            .indent()
-            .add(CodeBlock.join(policyValues, ",\n"))
-            .add("\n")
-            .unindent()
-            .add(")\n")
-            .unindent()
-            .add(")")
-            .build()
-    }
-
-    private fun generateListUnionResolutionMechanism(elementType: ClassName): CodeBlock {
-        val parameterizedListUnionType =
-            ParameterizedTypeName.get(
-                listUnionType,
-                ParameterizedTypeName.get(listType, elementType),
-            )
-
-        return CodeBlock.builder().add("new \$T()", parameterizedListUnionType).build()
+        private fun PolicyMetadata.generateListElementPolicyId(elementType: ClassName) =
+            CodeBlock.builder()
+                .add(
+                    "new \$T(\$L.getId() + \$S)",
+                    ParameterizedTypeName.get(policyIdentifierType, elementType),
+                    this.identifier.fieldName,
+                    "#elements",
+                )
+                .build()
     }
 
     private val integerType = ClassName.get(Integer::class.javaObjectType)
