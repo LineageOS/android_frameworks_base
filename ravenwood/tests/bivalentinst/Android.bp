@@ -56,9 +56,8 @@ android_ravenwood_test {
     package_name: "com.android.ravenwood.bivalentinsttest_nonself_inst",
     manifest: "AndroidManifest-nonself-inst.xml",
 
-    // TODO: switch to use instrumentation_for
-    target_package_name: "com.android.ravenwood.bivalentinst_target_app",
-    target_resource_apk: "RavenwoodBivalentInstTestTarget",
+    instrumentation_for: "RavenwoodBivalentInstTestTarget",
+    instrumentation_target_package: "com.android.ravenwood.bivalentinst_target_app",
 
     auto_gen_config: true,
     build_resources: true,
