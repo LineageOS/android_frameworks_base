@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Parser for Android.bp files with high-fidelity comment and structure preservation."""
+
 from collections import OrderedDict
 import copy
 from enum import Enum, auto
@@ -19,6 +21,7 @@ import os
 import re
 
 class TokenKind(Enum):
+    """Enumeration of token types found in Android.bp files."""
     STRING = auto()
     BOOL = auto()
     INT = auto()
@@ -42,6 +45,7 @@ class TokenKind(Enum):
     MISMATCH = auto()
 
 class Property:
+    """Represents a key-value pair in a module or map, including inline comments."""
     def __init__(self, name, value):
         self.name = name
         self.value = value
@@ -53,6 +57,7 @@ class Property:
         return f"Property({repr(self.name)}, {repr(self.value)})"
 
 class Comment:
+    """Base class for all comment types, storing text and start column."""
     def __init__(self, text, col=None):
         self.text = text
         self.col = col
@@ -88,12 +93,14 @@ class EndComment(Comment):
         super().__init__(text, col)
 
 class BlankLine:
+    """Represents a line containing only whitespace."""
     def __eq__(self, other):
         return type(self) is type(other)
     def __repr__(self):
         return "BlankLine()"
 
 class Addition(list):
+    """Represents a sequence of values joined by '+' operators."""
     def __init__(self, operands):
         super().__init__(operands)
     def __repr__(self):
@@ -102,6 +109,7 @@ class Addition(list):
         return isinstance(other, Addition) and list(self) == list(other)
 
 class Primitive:
+    """Base class for primitive values (String, Integer, Bool) with inline comments."""
     def __init__(self, value, pre_comments=None, post_comments=None):
         self.value = value
         self.pre_comments = pre_comments or []
@@ -120,18 +128,23 @@ class Primitive:
         return res
 
 class Identifier(Primitive):
+    """Represents a key in a Map or Module."""
     pass
 
 class String(Primitive):
+    """Represents a string literal."""
     pass
 
 class Integer(Primitive):
+    """Represents an integer literal."""
     pass
 
 class Bool(Primitive):
+    """Represents a boolean literal."""
     pass
 
 class List(list):
+    """Represents a list ([...]) including interleaved comments and blank lines."""
     @property
     def value(self): return list(self)
     def __repr__(self):
@@ -218,6 +231,7 @@ class Map(ImmutableMapping):
         return Map(items)
 
 class Variable:
+    """Represents a variable definition (name = value)."""
     def __init__(self, name, value=None):
         self.name = name
         self.value = value
@@ -231,6 +245,7 @@ class Variable:
                 self.value == other.value)
 
 class VariableAppend:
+    """Represents a variable append operation (name += value)."""
     def __init__(self, name, value):
         self.name = name
         self.value = value
@@ -261,6 +276,7 @@ class Module(ImmutableMapping):
         return Module(self.module_type, items)
 
 def tokenize(s):
+    """Tokenizes Android.bp source text into a sequence of rich token tuples."""
     _TOKEN_SPECIFICATION = [
         (TokenKind.STRING,            r'"(?:[^"\\]|\\.)*"'),
         (TokenKind.BOOL,              r'\b(?:true|false)\b'),
@@ -285,7 +301,8 @@ def tokenize(s):
     ]
 
     kind_map = {f"KIND_{i}": kind for i, (kind, _) in enumerate(_TOKEN_SPECIFICATION)}
-    tok_regex = '|'.join('(?P<KIND_%d>%s)' % (i, spec[1]) for i, spec in enumerate(_TOKEN_SPECIFICATION))
+    tok_regex = '|'.join(
+        '(?P<KIND_%d>%s)' % (i, spec[1]) for i, spec in enumerate(_TOKEN_SPECIFICATION))
     
     raw_tokens = []
     line_start = 0
@@ -343,6 +360,7 @@ def tokenize(s):
         i += 1
 
 class Parser:
+    """Recursive descent parser for Android.bp tokens."""
     def __init__(self, tokens):
         self.tokens = self._collsapse_newlines(tokens)
         self.pos = 0
@@ -421,9 +439,11 @@ class Parser:
         return None, None, False, False, 0
 
     def _eat(self, expected_kind=None):
+        """Consumes and returns the next token, optionally verifying its type."""
         kind, value, before, after, col = self._peek()
         if expected_kind and kind != expected_kind:
-            raise RuntimeError(f'Expected {expected_kind}, got {kind} ({value}) at token {self.pos}')
+            raise RuntimeError(
+                f'Expected {expected_kind}, got {kind} ({value}) at token {self.pos}')
         self.pos += 1
         return value
 
@@ -461,8 +481,9 @@ class Parser:
         return comments
 
     def _get_type_of_expression(self, obj):
+        """Returns the semantic primitive type of an object, unwrapping additions/variables."""
         if type(obj) in (String, Integer, Bool, List, Map):
-            return type(obj)
+                return type(obj)
         if isinstance(obj, (Variable, VariableAppend)) and obj.value is not None:
             return self._get_type_of_expression(obj.value)
         if isinstance(obj, Addition):
@@ -473,6 +494,7 @@ class Parser:
         return None
 
     def _apply_plus(self, left, right):
+        """Implements the '+' operator logic, preserving high-fidelity structure."""
         operands = []
         def collect(obj):
             if isinstance(obj, Addition):
@@ -490,6 +512,7 @@ class Parser:
         return addition
 
     def _parse_expression(self):
+        """Parses a full expression, potentially involving additions."""
         left = self._parse_primary()
         operands = None
         while True:
@@ -579,6 +602,7 @@ class Parser:
         return res
 
     def _parse_list(self):
+        """Parses a list literal including standalone comments and blank lines."""
         self._eat(TokenKind.LBRACK)
         elements = []
         while True:
@@ -610,6 +634,7 @@ class Parser:
         return elements
 
     def _parse_map_items(self):
+        """Parses map items including standalone metadata and interleaved properties."""
         self._eat(TokenKind.LBRACE)
         items = []
         while True:
@@ -660,11 +685,15 @@ class Parser:
 
 def parse(path):
     """
-    Parses an Android.bp file into a list of declarations
-    
+    Parses an Android.bp file into a list of declarations.
+
     Declarations are returned in a list in the order they appear in the file.
     All primitive values (String, Integer, Bool, List, Map) are wrapped in their respective classes.
-    Variable assignments and additions are faithfully recorded.
+    Variable assignments and additions are faithfully recorded. Standalone and inline comments
+    as well as blank lines are preserved.
+
+    Args:
+        path: File system path to the Android.bp file.
     
     Returns:
         A list of objects (Module, Variable, BlockComment, EndComment, or BlankLine).
@@ -681,12 +710,14 @@ def parse(path):
         raise RuntimeError(f"Error parsing {path}:\n {e}")
 
 def parse_multiple(files):
+    """Parses multiple Android.bp files and returns an OrderedDict of results."""
     res = OrderedDict()
     for f in files:
         res[f] = parse(f)
     return res
 
 def find_module_with_name(files, name):
+    """Searches through supplied BP files for a module with the given name property."""
     bps = parse_multiple(files)
     for bp in bps:
         for decl in bps[bp]:
