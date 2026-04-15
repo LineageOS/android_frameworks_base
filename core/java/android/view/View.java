@@ -11838,13 +11838,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public void addExtraDataToAccessibilityNodeInfo(
             @NonNull AccessibilityNodeInfo info, @NonNull String extraDataKey,
             @Nullable Bundle arguments) {
-        if (android.view.accessibility.Flags.fixAddExtraDataToAccessibilityNodeInfoDelegation()) {
-            if (mAccessibilityDelegate != null) {
-                mAccessibilityDelegate.addExtraDataToAccessibilityNodeInfo(
-                        this, info, extraDataKey, arguments);
-            } else {
-                addExtraDataToAccessibilityNodeInfoInternal(info, extraDataKey, arguments);
-            }
+        if (mAccessibilityDelegate != null) {
+            mAccessibilityDelegate.addExtraDataToAccessibilityNodeInfo(
+                    this, info, extraDataKey, arguments);
         } else {
             addExtraDataToAccessibilityNodeInfoInternal(info, extraDataKey, arguments);
         }
