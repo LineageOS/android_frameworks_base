@@ -17,52 +17,42 @@
 package android.processor.devicepolicy.test
 
 import android.processor.devicepolicy.protos.PolicyMetadata
-import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata
-import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPolicyMetadata
 import android.tools.policymetadata.Generator
 import org.junit.Test
 
 class ListOfPackageGeneratorTest {
 
-    private fun listOfPackageTestPolicy(
-        name: String,
-        resolutionMechanism: ListPolicyMetadata.ResolutionMechanism =
-            ListPolicyMetadata.ResolutionMechanism.newBuilder().setCustom(true).build(),
-    ): PolicyMetadata.Builder =
-        PolicyMetadata.newBuilder()
-            .setIdentifier(simpleNameToFieldName(name))
-            .setTypeSpecificMetadata(
-                TypeSpecificPolicyMetadata.newBuilder()
-                    .setListMetadata(
-                        TypeSpecificPolicyMetadata.ListPolicyMetadata.newBuilder()
-                            .setPackageMetadata(
-                                TypeSpecificPolicyMetadata.PackagePolicyMetadata.newBuilder()
-                            )
-                            .setResolutionMechanism(resolutionMechanism)
-                    )
-            )
+    private fun listOfPackageTestPolicy(name: String): PolicyMetadata.Builder =
+        PolicyMetadata.newBuilder().apply {
+            identifier = simpleNameToFieldName(name)
+            typeSpecificMetadataBuilder.listMetadataBuilder.apply {
+                resolutionMechanismBuilder.custom = true
+                packageMetadataBuilder.apply {}
+            }
+        }
 
     @Test
     fun test_outputMatches() {
         val javaFile =
             Generator.generate(
-                listOfPackageTestPolicy("test.package.PolicyContainer.MY_TEST_PACKAGE_LIST_POLICY")
-                    .addAllAllowedScopes(listOf(PolicyMetadata.PolicyScope.POLICY_SCOPE_DEVICE))
-                    .setAffectedResource(PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE)
+                listOfPackageTestPolicy("test.package.Parent.PACKAGE_LIST_POLICY").apply {
+                    addAllowedScopes(PolicyMetadata.PolicyScope.POLICY_SCOPE_PARENT_USER)
+                    affectedResource = PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE
+                }
             )
 
         javaFile.assertContainsPolicy(
             includes =
                 listOf("android.app.admin.PolicyIdentifier", "android.app.admin.PackageIdentifier"),
-            staticImports = listOf("test.package.PolicyContainer.MY_TEST_PACKAGE_LIST_POLICY"),
+            staticImports = listOf("test.package.Parent.PACKAGE_LIST_POLICY"),
             code =
                 """
                     policies.add(new ListPolicyMetadata<PackageIdentifier>(
-                        /* id= */ MY_TEST_PACKAGE_LIST_POLICY,
+                        /* id= */ PACKAGE_LIST_POLICY,
                         /* elementMetadata= */ new PackagePolicyMetadata(
-                            /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_PACKAGE_LIST_POLICY.getId() + "#elements"),
+                            /* id= */ new PolicyIdentifier<PackageIdentifier>(PACKAGE_LIST_POLICY.getId() + "#elements"),
                             /* allowedScopes= */ Set.of(
-                                2
+                                3
                             ),
                             /* affectedResource= */ 1,
                             /* requiredPermission= */ null,
@@ -73,6 +63,40 @@ class ListOfPackageGeneratorTest {
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false
                     ));
+                """,
+        )
+    }
+
+    @Test
+    fun test_conflictResolutionUnion_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                listOfPackageTestPolicy("test.package.PolicyContainer.MY_TEST_LIST_POLICY").apply {
+                    typeSpecificMetadataBuilder.listMetadataBuilder.resolutionMechanismBuilder
+                        .union = true
+                }
+            )
+
+        javaFile.assertContainsPolicy(
+            includes =
+                listOf("android.app.admin.PolicyIdentifier", "android.app.admin.PackageIdentifier"),
+            staticImports = listOf("test.package.PolicyContainer.MY_TEST_LIST_POLICY"),
+            code =
+                """
+                  policies.add(new ListPolicyMetadata<PackageIdentifier>(
+                      /* id= */ MY_TEST_LIST_POLICY,
+                      /* elementMetadata= */ new PackagePolicyMetadata(
+                          /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_LIST_POLICY.getId() + "#elements"),
+                          /* allowedScopes= */ Set.of(),
+                          /* affectedResource= */ 0,
+                          /* requiredPermission= */ null,
+                          /* requiredCrossUserPermission= */ null,
+                          /* allowedDpcTypes= */ Set.of(),
+                          /* resolutionMechanism= */ null
+                      ),
+                      /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<PackageIdentifier>>(),
+                      /* emptyListAllowed= */ false
+                  ));
                 """,
         )
     }
