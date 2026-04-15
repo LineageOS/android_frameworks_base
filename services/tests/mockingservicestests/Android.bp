@@ -249,6 +249,7 @@ test_module_config {
         "com.android.server.am.BroadcastRecordTest",
         "com.android.server.am.BroadcastQueueImplTest",
         "com.android.server.am.BroadcastControllerTest",
+        "com.android.server.am.BroadcastLoopersTest",
     ],
 }
 

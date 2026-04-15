@@ -7,3 +7,13 @@ flag {
     description: "Enables the mechanism to limit the number of pending enqueued broadcasts for each sender UID"
     bug: "452063905"
 }
+
+flag {
+    name: "cleanup_inactive_broadcast_loopers"
+    namespace: "backstage_power"
+    description: "Enable proactive pruning of inactive/quitting loopers in BroadcastLoopers to prevent memory leaks."
+    bug: "498923938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
