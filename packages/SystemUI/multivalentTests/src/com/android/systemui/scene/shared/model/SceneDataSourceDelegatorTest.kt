@@ -45,21 +45,21 @@ class SceneDataSourceDelegatorTest : SysuiTestCase() {
     fun currentScene_withoutDelegate_startsWithInitialScene() =
         testScope.runTest {
             val currentScene by collectLastValue(underTest.currentScene)
-            underTest.setDelegate(null)
+            underTest.clearDelegate()
 
             assertThat(currentScene).isEqualTo(initialSceneKey)
         }
 
     @Test
-    fun currentScene_withoutDelegate_doesNothing() =
+    fun currentScene_withoutDelegate_retainsState() =
         testScope.runTest {
             val currentScene by collectLastValue(underTest.currentScene)
-            underTest.setDelegate(null)
+            underTest.clearDelegate()
             assertThat(currentScene).isNotEqualTo(Scenes.Gone)
 
             underTest.changeScene(toScene = Scenes.Gone)
 
-            assertThat(currentScene).isEqualTo(initialSceneKey)
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
         }
 
     @Test
@@ -86,6 +86,45 @@ class SceneDataSourceDelegatorTest : SysuiTestCase() {
             val currentScene by collectLastValue(underTest.currentScene)
 
             fakeSceneDataSource.changeScene(toScene = Scenes.Gone)
+
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+        }
+
+    @Test
+    fun setDelegate_transfersState() =
+        testScope.runTest {
+            val currentScene by collectLastValue(underTest.currentScene)
+            underTest.clearDelegate()
+
+            underTest.changeScene(toScene = Scenes.Gone)
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+
+            underTest.setDelegate(
+                fakeSceneDataSource,
+                supportedScenes = setOf(Scenes.Gone, initialSceneKey),
+                supportedOverlays = emptySet(),
+            )
+
+            assertThat(fakeSceneDataSource.currentScene.value).isEqualTo(Scenes.Gone)
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+        }
+
+    @Test
+    fun clearDelegate_transfersState() =
+        testScope.runTest {
+            val currentScene by collectLastValue(underTest.currentScene)
+
+            underTest.setDelegate(
+                fakeSceneDataSource,
+                supportedScenes = setOf(Scenes.Gone, initialSceneKey),
+                supportedOverlays = emptySet(),
+            )
+
+            underTest.changeScene(toScene = Scenes.Gone)
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+            assertThat(fakeSceneDataSource.currentScene.value).isEqualTo(Scenes.Gone)
+
+            underTest.clearDelegate()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
         }

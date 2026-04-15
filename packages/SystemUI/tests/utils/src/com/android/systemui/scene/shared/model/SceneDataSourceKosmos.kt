@@ -35,7 +35,13 @@ val Kosmos.sceneDataSourceDelegator by Fixture {
             applicationScope = applicationCoroutineScope,
             config = sceneContainerConfig,
         )
-        .apply { setDelegate(fakeSceneDataSource) }
+        .apply {
+            setDelegate(
+                fakeSceneDataSource,
+                supportedScenes = sceneContainerConfig.sceneKeys.toSet(),
+                supportedOverlays = sceneContainerConfig.overlayKeys.toSet(),
+            )
+        }
 }
 
 val Kosmos.sceneDataSource by Fixture { sceneDataSourceDelegator }
