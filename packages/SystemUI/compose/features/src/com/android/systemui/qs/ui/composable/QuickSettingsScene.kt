@@ -378,9 +378,12 @@ private fun ContentScope.QuickSettingsContent(
         val scrollState = rememberScrollState()
         // When animating into the scene, we don't want it to be able to scroll, as it could mess
         // up with the expansion animation.
-        val isScrollable =
-            layoutState.isIdle(Scenes.QuickSettings) ||
-                layoutState.isTransitioning(from = Scenes.QuickSettings)
+        val isScrollable by remember {
+            derivedStateOf {
+                layoutState.isIdle(Scenes.QuickSettings) ||
+                    layoutState.isTransitioning(from = Scenes.QuickSettings)
+            }
+        }
 
         LaunchedEffectWithLifecycle(isScrollable) {
             if (!isScrollable) {
