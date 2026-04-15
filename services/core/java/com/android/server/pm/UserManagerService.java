@@ -419,7 +419,7 @@ public class UserManagerService extends IUserManager.Stub {
     private final Object mAppRestrictionsLock = NamedLock.create("mAppRestrictionsLock");
 
     private final Handler mHandler;
-    private final MultiuserNonComplianceLogger mNonComplianceLogger;
+    private final MultiuserComplianceLogger mComplianceLogger;
 
     private final ThreadPoolExecutor mInternalExecutor;
 
@@ -1184,7 +1184,8 @@ public class UserManagerService extends IUserManager.Stub {
         mPackagesLock = packagesLock;
         mUsers = users != null ? users : new SparseArray<>();
         mHandler = new MainHandler();
-        mNonComplianceLogger = new MultiuserNonComplianceLogger(mContext, mHandler);
+        mComplianceLogger = new MultiuserComplianceLogger(mContext, mHandler);
+
         mInternalExecutor = new ThreadPoolExecutor(/* corePoolSize */ 0, /* maximumPoolSize */ 1,
                 /* keepAliveTime */ 24, TimeUnit.HOURS, new LinkedBlockingQueue<>());
         mUserVisibilityMediator = new UserVisibilityMediator(mHandler);
@@ -1435,7 +1436,7 @@ public class UserManagerService extends IUserManager.Stub {
     @Override
     public @CanBeNULL @UserIdInt int getMainUserId() {
         checkQueryOrCreateUsersPermission("get main user id");
-        mNonComplianceLogger.logGetMainUserCall(Binder.getCallingUid());
+        mComplianceLogger.logGetMainUserCall(Binder.getCallingUid());
         return getMainUserIdUnchecked();
     }
 
@@ -1460,7 +1461,7 @@ public class UserManagerService extends IUserManager.Stub {
 
     @Override
     public boolean isMainUser(int userId) {
-        mNonComplianceLogger.logIsMainUserCall(Binder.getCallingUid());
+        mComplianceLogger.logIsMainUserCall(Binder.getCallingUid());
         UserInfo user = getUserInfo(userId);
         return user != null && user.isMainUnlogged();
     }
@@ -8198,11 +8199,11 @@ public class UserManagerService extends IUserManager.Stub {
                     return;
                 case "--non-compliance":
                     if (args.length > 1 && args[1].equals("reset")) {
-                        mNonComplianceLogger.reset();
+                        mComplianceLogger.reset();
                         pw.println("Reset");
                     } else {
                         try (IndentingPrintWriter ipw = new IndentingPrintWriter(pw)) {
-                            mNonComplianceLogger.dump(ipw);
+                            mComplianceLogger.dump(ipw);
                         }
                     }
                     return;
@@ -8358,7 +8359,7 @@ public class UserManagerService extends IUserManager.Stub {
             ipw.println();
             ipw.println("Non-compliant events:");
             ipw.increaseIndent();
-            mNonComplianceLogger.dump(ipw);
+            mComplianceLogger.dump(ipw);
             ipw.decreaseIndent();
         }
 
@@ -9109,9 +9110,9 @@ public class UserManagerService extends IUserManager.Stub {
                 return;
             }
             if (GenericAllowlist.isAllowed(status)) {
-                mNonComplianceLogger.logLaunchedHsuActivity(activity);
+                mComplianceLogger.logLaunchedHsuActivity(activity);
             } else {
-                mNonComplianceLogger.logBlockedHsuActivity(activity);
+                mComplianceLogger.logBlockedHsuActivity(activity);
             }
         }
 
@@ -9126,9 +9127,9 @@ public class UserManagerService extends IUserManager.Stub {
                 return;
             }
             if (GenericAllowlist.isAllowed(status)) {
-                mNonComplianceLogger.logPostedHsuNotification(sbn);
+                mComplianceLogger.logPostedHsuNotification(sbn);
             } else {
-                mNonComplianceLogger.logBlockedHsuNotification(sbn);
+                mComplianceLogger.logBlockedHsuNotification(sbn);
             }
         }
 
