@@ -546,8 +546,11 @@ public class UserInfo implements Parcelable {
         }
         if (UserManager.isUserTypePrivateProfile(userType)) {
             // Even if we eventually allow other users to have profiles too, only MainUsers are
-            // eligible to have a Private Space, for some reason.
-            return isMainUnlogged();
+            // eligible to have a Private Space, for some reason. Allow it via a config flag.
+            return isMainUnlogged()
+                    || (android.multiuser.Flags.privateProfilesForAll()
+                            && Resources.getSystem().getBoolean(com.android.internal.R.bool
+                                    .config_supportPrivateProfileOnNonMainUser));
         }
         // Other types of profiles currently can only be created for the MainUser since we haven't
         // yet expanded their support.
