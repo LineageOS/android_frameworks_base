@@ -1523,7 +1523,7 @@ static jlong android_media_AudioTrack_flushFromFrame(JNIEnv* env, jobject thiz, 
         return (jint)AUDIO_JAVA_ERROR;
     }
     auto aidlFlushFromFrameAccuracy = javaInt2FlushFromFrameAccuracy(accuracy);
-    if (!aidlFlushFromFrameAccuracy.ok()) {
+    if (!aidlFlushFromFrameAccuracy.has_value()) {
         jniThrowExceptionFmt(env, "java/lang/IllegalArgumentException",
                              "Illegal flush from frame accuracy = %d", accuracy);
         return (jlong)AUDIO_JAVA_ERROR;

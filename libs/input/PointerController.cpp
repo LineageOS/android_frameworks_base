@@ -108,7 +108,7 @@ PointerController::PointerController(const sp<PointerControllerPolicyInterface>&
                 [](const sp<android::gui::WindowInfosListener>& listener) {
                     android::base::Result<gui::WindowInfosUpdate> result =
                             SurfaceComposerClient::getDefault()->addWindowInfosListener(listener);
-                    LOG_IF(FATAL, !result.ok()) << "Can't add window info listener";
+                    LOG_IF(FATAL, !result.has_value()) << "Can't add window info listener";
                     return result->displayInfos;
                 },
                 [](const sp<android::gui::WindowInfosListener>& listener) {

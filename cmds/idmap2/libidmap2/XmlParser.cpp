@@ -108,7 +108,7 @@ Result<std::string> GetStringValue(const ResXMLParser& parser, const Res_value& 
                                    const std::string& label) {
   switch (value.dataType) {
     case Res_value::TYPE_STRING: {
-      if (auto str = parser.getStrings().string8ObjectAt(value.data); str.ok()) {
+      if (auto str = parser.getStrings().string8ObjectAt(value.data); str.has_value()) {
         return std::string(str->c_str());
       }
       break;

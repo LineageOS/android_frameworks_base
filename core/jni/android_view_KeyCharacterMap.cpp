@@ -253,7 +253,7 @@ static jobject nativeObtainMapWithOverlay(JNIEnv* env, jobject clazz, jlong base
     base::Result<std::shared_ptr<KeyCharacterMap>> ret =
             KeyCharacterMap::loadContents(nameChars.c_str(), overlayChars.c_str(),
                                           KeyCharacterMap::Format::OVERLAY);
-    if (!ret.ok()) {
+    if (!ret.has_value()) {
         return nullptr;
     }
     std::shared_ptr<KeyCharacterMap> overlay = *ret;

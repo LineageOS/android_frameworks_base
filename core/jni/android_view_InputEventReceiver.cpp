@@ -481,7 +481,7 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                 mInputConsumer->consume(&mInputEventFactory, consumeBatches, frameTime, &seq,
                                         &inputEvent);
         status_t status;
-        if (result.ok()) {
+        if (result.has_value()) {
             status = OK;
         } else {
             status = result.error().code();

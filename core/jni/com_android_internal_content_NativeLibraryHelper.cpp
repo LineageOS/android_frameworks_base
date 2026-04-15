@@ -382,7 +382,7 @@ public:
             ZipFileRO* zipFile) {
         // Do not specify a suffix to find both .so files and gdbserver.
         auto result = zipFile->startIterationOrError(APK_LIB.data(), nullptr /* suffix */);
-        if (!result.ok()) {
+        if (!result.has_value()) {
             return base::unexpected(result.error());
         }
 
@@ -394,7 +394,7 @@ public:
         ZipEntryRO nextEntry;
         while (true) {
             auto next = mZipFile->nextEntryOrError(mCookie);
-            if (!next.ok()) {
+            if (!next.has_value()) {
                 return base::unexpected(next.error());
             }
             nextEntry = next.value();
@@ -444,7 +444,7 @@ iterateOverNativeFiles(JNIEnv *env, jlong apkHandle, jstring javaCpuAbi,
     }
 
     auto result = NativeLibrariesIterator::create(zipFile);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         return INSTALL_FAILED_INVALID_APK;
     }
     std::unique_ptr<NativeLibrariesIterator> it(std::move(result.value()));
@@ -457,7 +457,7 @@ iterateOverNativeFiles(JNIEnv *env, jlong apkHandle, jstring javaCpuAbi,
 
     while (true) {
         auto next = it->next();
-        if (!next.ok()) {
+        if (!next.has_value()) {
             return INSTALL_FAILED_INVALID_APK;
         }
         auto entry = next.value();
@@ -492,7 +492,7 @@ static int findSupportedAbi(JNIEnv* env, jlong apkHandle, jobjectArray supported
     }
 
     auto result = NativeLibrariesIterator::create(zipFile);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         return INSTALL_FAILED_INVALID_APK;
     }
     std::unique_ptr<NativeLibrariesIterator> it(std::move(result.value()));
@@ -508,7 +508,7 @@ static int findSupportedAbi(JNIEnv* env, jlong apkHandle, jobjectArray supported
     int status = NO_NATIVE_LIBRARIES;
     while (true) {
         auto next = it->next();
-        if (!next.ok()) {
+        if (!next.has_value()) {
             return INSTALL_FAILED_INVALID_APK;
         }
         auto entry = next.value();
@@ -769,7 +769,7 @@ static jobject com_android_internal_content_NativeLibraryHelper_checkApkAlignmen
     }
 
     auto result = NativeLibrariesIterator::create(zipFile);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         ALOGE("Can't iterate over native libs for file:%s", zipFile->getZipFileName());
         return nullptr;
     }
@@ -790,7 +790,7 @@ static jobject com_android_internal_content_NativeLibraryHelper_checkApkAlignmen
 
     while (true) {
         auto next = it->next();
-        if (!next.ok()) {
+        if (!next.has_value()) {
             ALOGE("next iterator not found Error:%d", next.error());
             return nullptr;
         }

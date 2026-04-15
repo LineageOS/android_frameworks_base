@@ -74,7 +74,7 @@ std::ostream& operator<<(std::ostream& out, const audio_config_base_t& config) {
 template <typename AidlType, typename LegacyType, typename ConvFunc>
 int aidl2legacy(JNIEnv* env, AidlType aidl, const ConvFunc& conv, LegacyType fallbackValue) {
     const auto result = conv(aidl);
-    if (result.ok()) {
+    if (result.has_value()) {
         return result.value();
     }
     std::ostringstream msg;
@@ -87,7 +87,7 @@ int aidl2legacy(JNIEnv* env, AidlType aidl, const ConvFunc& conv, LegacyType fal
 template <typename LegacyType, typename AidlType, typename ConvFunc>
 int legacy2aidl(JNIEnv* env, LegacyType legacy, const ConvFunc& conv, AidlType fallbackValue) {
     const auto result = conv(legacy);
-    if (result.ok()) {
+    if (result.has_value()) {
         return static_cast<std::underlying_type_t<AidlType>>(result.value());
     }
     std::ostringstream msg;
@@ -102,7 +102,7 @@ int aidlParcel2legacy(JNIEnv* env, jobject jParcel, const ConvFunc& conv, int fa
         AidlType aidl{};
         if (status_t status = aidl.readFromParcel(parcel); status == OK) {
             auto legacy = conv(aidl);
-            if (legacy.ok()) {
+            if (legacy.has_value()) {
                 return legacy.value();
             }
         } else {
@@ -120,7 +120,7 @@ int aidlParcel2legacy(JNIEnv* env, jobject jParcel, const ConvFunc& conv, int fa
 template <typename LegacyType, typename ConvFunc>
 jobject legacy2aidlParcel(JNIEnv* env, LegacyType legacy, const ConvFunc& conv) {
     auto aidl = conv(legacy);
-    if (!aidl.ok()) {
+    if (!aidl.has_value()) {
         std::ostringstream msg;
         msg << "Failed to convert legacy " << type_info<LegacyType>::name << " value " << legacy;
         jniThrowException(env, "java/lang/IllegalArgumentException", msg.str().c_str());

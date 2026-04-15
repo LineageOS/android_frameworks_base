@@ -227,7 +227,7 @@ status_t NativeInputEventSender::processConsumerResponse(JNIEnv* env) {
     bool skipCallbacks = false; // stop calling Java functions after an exception occurs
     for (;;) {
         Result<InputPublisher::ConsumerResponse> result = mInputPublisher.receiveConsumerResponse();
-        if (!result.ok()) {
+        if (!result.has_value()) {
             const status_t status = result.error().code();
             if (status == WOULD_BLOCK) {
                 return OK;

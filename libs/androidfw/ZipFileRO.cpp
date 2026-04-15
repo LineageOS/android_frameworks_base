@@ -156,7 +156,7 @@ bool ZipFileRO::startIteration(void** cookie) {
 
 bool ZipFileRO::startIteration(void** cookie, const char* prefix, const char* suffix) {
     auto result = startIterationOrError(prefix, suffix);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         return false;
     }
     *cookie = result.value();
@@ -179,7 +179,7 @@ ZipFileRO::startIterationOrError(const char* prefix, const char* suffix) {
 
 ZipEntryRO ZipFileRO::nextEntry(void* cookie) {
     auto result = nextEntryOrError(cookie);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         return nullptr;
     }
     return result.value();
