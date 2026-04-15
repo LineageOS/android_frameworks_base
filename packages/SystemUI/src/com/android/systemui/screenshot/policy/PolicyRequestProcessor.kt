@@ -60,29 +60,29 @@ class PolicyRequestProcessor(
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
 ) : ScreenshotRequestProcessor {
     override suspend fun process(original: ScreenshotData): ScreenshotData {
-
-        if (original.type == TAKE_SCREENSHOT_PROVIDED_IMAGE) {
-            // The request contains an already captured screenshot, accept it as is.
-            Log.i(TAG, "Screenshot bitmap provided. No modifications applied.")
-            return original
-        }
         val displayContent = displayTasks.getDisplayContent(original.displayId)
-        val original =
+
+        val screenshotData =
             if (
-                (screenshotDisableLongScreenshotForSystemShade() &&
-                    displayContent.systemUiState.shadeExpanded) ||
-                    screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled
+                screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled ||
+                    (screenshotDisableLongScreenshotForSystemShade() &&
+                        displayContent.systemUiState.shadeExpanded)
             ) {
-                // Suppress long screenshot if the shade is expanded or large-screen capture
-                // is enabled; ScreenshotController will hide the long screenshot chip.
+                Log.d(TAG, "Suppressing long screenshot")
                 original.copy(suppressLongScreenshot = true)
             } else {
                 original
             }
 
+        if (screenshotData.type == TAKE_SCREENSHOT_PROVIDED_IMAGE) {
+            // The request contains an already captured screenshot, accept it as is.
+            Log.i(TAG, "Screenshot bitmap provided. No modifications applied.")
+            return screenshotData
+        }
+
         Log.i(TAG, "Applying screenshot policy....")
         val type = policy.apply(displayContent, defaultComponent, defaultOwner)
-        return modify(original, type)
+        return modify(screenshotData, type)
     }
 
     /** Produce a new [ScreenshotData] using [CaptureParameters] */

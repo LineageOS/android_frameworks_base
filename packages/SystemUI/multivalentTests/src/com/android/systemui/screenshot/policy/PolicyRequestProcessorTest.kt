@@ -26,6 +26,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_CHORD
 import android.view.WindowManager.TAKE_SCREENSHOT_FULLSCREEN
+import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
@@ -337,6 +338,39 @@ class PolicyRequestProcessorTest : SysuiTestCase() {
             val result = requestProcessor.process(initialRequest)
 
             assertThat(result.suppressLongScreenshot).isTrue()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
+    fun testProcess_largeScreen_providedImage_suppressesLongScreenshot() =
+        kosmos.runTest {
+            kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+
+            val requestProcessor =
+                PolicyRequestProcessor(
+                    Dispatchers.Unconfined,
+                    createImageCapture(),
+                    policy = ScreenshotPolicy(kosmos.profileTypeRepository),
+                    policies = emptyList(),
+                    defaultOwner = defaultOwner,
+                    defaultComponent = defaultComponent,
+                    displayTasks = { emptyDisplayContent },
+                    screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
+                )
+            val initialRequest =
+                screenshotRequest.copy(
+                    type = TAKE_SCREENSHOT_PROVIDED_IMAGE,
+                    suppressLongScreenshot = false,
+                )
+
+            val result = requestProcessor.process(initialRequest)
+
+            assertWithMessage("Long screenshot should be suppressed")
+                .that(result.suppressLongScreenshot)
+                .isTrue()
+            assertWithMessage("Type should remain PROVIDED_IMAGE")
+                .that(result.type)
+                .isEqualTo(TAKE_SCREENSHOT_PROVIDED_IMAGE)
         }
 
     private fun createImageCapture(
