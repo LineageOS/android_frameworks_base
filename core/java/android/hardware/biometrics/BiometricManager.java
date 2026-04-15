@@ -23,7 +23,6 @@ import static android.Manifest.permission.USE_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.Manifest.permission.WRITE_DEVICE_CONFIG;
 import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME;
-import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
 import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK_ICONS;
 
 import static com.android.internal.util.FrameworkStatsLog.AUTH_DEPRECATED_APIUSED__DEPRECATED_API__API_BIOMETRIC_MANAGER_CAN_AUTHENTICATE;
@@ -206,31 +205,26 @@ public class BiometricManager {
     /**
      * An icon representing a password.
      */
-    @FlaggedApi(FLAG_ADD_FALLBACK)
     public static final int ICON_TYPE_PASSWORD = 0;
 
     /**
      * An icon representing a QR code.
      */
-    @FlaggedApi(FLAG_ADD_FALLBACK)
     public static final int ICON_TYPE_QR_CODE = 1;
 
     /**
      * An icon representing a user account.
      */
-    @FlaggedApi(FLAG_ADD_FALLBACK)
     public static final int ICON_TYPE_ACCOUNT = 2;
 
     /**
      * A generic icon.
      */
-    @FlaggedApi(FLAG_ADD_FALLBACK)
     public static final int ICON_TYPE_GENERIC = 3;
 
     /**
      * An icon representing settings (a gear).
      */
-    @FlaggedApi(FLAG_ADD_FALLBACK)
     public static final int ICON_TYPE_SETTING = 4;
 
     /**
