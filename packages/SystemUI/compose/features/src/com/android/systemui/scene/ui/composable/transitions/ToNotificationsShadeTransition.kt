@@ -57,7 +57,7 @@ fun TransitionBuilder.toNotificationsShadeTransition(
     verticalContainerReveal(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
 
     fractionRange(start = .16f, end = 0.8f) { fade(NotificationsShade.Elements.StatusBar) }
-    fractionRange(start = .33f, end = 0.8f) { fade(Notifications.Elements.StackPlaceholder) }
+    fractionRange(start = .33f, end = 0.5f) { fade(Notifications.Elements.StackPlaceholder) }
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
 }
 
