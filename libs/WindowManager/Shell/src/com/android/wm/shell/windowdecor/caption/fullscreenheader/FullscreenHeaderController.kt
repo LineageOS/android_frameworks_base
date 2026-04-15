@@ -503,6 +503,7 @@ class FullscreenHeaderController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_fullscreen_header,
                     splitScreenController = splitScreenController,
+                    shouldShowAppInfoPill = false,
                     shouldShowWindowingPill =
                         !Flags.enableConsolidatedWindowOptions() &&
                             desktopState.canEnterDesktopModeOrShowAppHandle,
@@ -513,6 +514,7 @@ class FullscreenHeaderController(
                     shouldShowDesktopModeButton =
                         desktopState.isDesktopModeSupportedOnDisplay(display),
                     shouldShowRestartButton = shouldShowRestartButton,
+                    shouldOffsetMenuBelowCaption = Flags.enableHandleMenuBelowHeader(),
                     appToWebData = appToWebData,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     captionView = viewHolder.rootView,
@@ -533,7 +535,21 @@ class FullscreenHeaderController(
                         },
                         onOpenByDefaultClickListener = { createOpenByDefaultDialog() },
                         onCloseMenuClickListener = { closeHandleMenu() },
-                        onOutsideTouchListener = { closeHandleMenu() },
+                        onOutsideTouchListener = { x, y ->
+                            if (!Flags.enableHandleMenuBelowHeader()) {
+                                closeHandleMenu()
+                                return@show
+                            }
+                            // Ignore outside touch if it interacts with the open handle menu button
+                            val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+                            val openHandleMenuButtonBounds =
+                                viewHolder.getOpenMenuButtonBounds().apply {
+                                    offset(taskBounds.left, taskBounds.top)
+                                }
+                            if (!openHandleMenuButtonBounds.contains(x.toInt(), y.toInt())) {
+                                closeHandleMenu()
+                            }
+                        },
                         onHandleMenuClicked = { closeHandleMenu() },
                         forceShowSystemBars = false,
                     )

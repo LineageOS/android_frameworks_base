@@ -658,6 +658,16 @@ flag {
 }
 
 flag {
+    name: "enable_handle_menu_below_header"
+    namespace: "lse_desktop_experience"
+    description: "Positions the handle menu below the app and fullscreen header"
+    bug: "479397730"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_hide_minimize_button_in_fullscreen"
     namespace: "lse_desktop_experience"
     description: "Enables hiding minimize button in fullscreen"

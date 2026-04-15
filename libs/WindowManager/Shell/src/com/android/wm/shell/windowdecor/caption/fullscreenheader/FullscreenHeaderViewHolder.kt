@@ -533,9 +533,23 @@ class FullscreenHeaderViewHolder(
         captionView.visibility = v
     }
 
-    override fun onHandleMenuOpened() {}
+    private fun rotateIcon(orientation: Float) {
+        expandMenuButton.rotation = orientation
+    }
 
-    override fun onHandleMenuClosed() {}
+    override fun onHandleMenuOpened() {
+        // TODO: b/479397730 - Add icon orientation switch animation
+        if (Flags.enableHandleMenuBelowHeader()) {
+            rotateIcon(CLOSE_MENU_ICON_ORIENTATION)
+        }
+    }
+
+    override fun onHandleMenuClosed() {
+        // TODO: b/479397730 - Add icon orientation switch animation
+        if (Flags.enableHandleMenuBelowHeader()) {
+            rotateIcon(OPEN_MENU_ICON_ORIENTATION)
+        }
+    }
 
     fun onExitFullscreenWindowHoverExit() {
         exitFullscreenButtonView.cancelHoverAnimation()
@@ -565,6 +579,11 @@ class FullscreenHeaderViewHolder(
             /* right = */ appChipBoundsInWindow[0] + openMenuButton.width,
             /* bottom = */ appChipBoundsInWindow[1] + openMenuButton.height,
         )
+    }
+
+    /** Returns the position of the handle menu on the screen relative to the caption bounds. */
+    fun getOpenMenuButtonBounds(): Rect {
+        return Rect().apply { openMenuButton.getBoundsInWindow(this, /* clipToParent= */ false) }
     }
 
     fun requestAccessibilityFocus() {
@@ -678,6 +697,8 @@ class FullscreenHeaderViewHolder(
 
     companion object {
         private const val CLICK_DELAY: Long = 500
+        private const val OPEN_MENU_ICON_ORIENTATION = 0F
+        private const val CLOSE_MENU_ICON_ORIENTATION = 180F
     }
 
     /** Factory for creating [FullscreenHeaderViewHolder] instances. */
