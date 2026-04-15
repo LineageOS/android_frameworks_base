@@ -16,8 +16,6 @@
 
 package com.android.systemui.screenshot.scroll;
 
-import static com.android.systemui.Flags.deleteAfterScrollCapture;
-
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityOptions;
@@ -467,8 +465,7 @@ public class LongScreenshotActivity extends Activity {
             Log.e(TAG, "failed to export", e);
             return;
         }
-        if (deleteAfterScrollCapture() && mOriginalScreenshotUri != null
-                && !Uri.EMPTY.equals(mOriginalScreenshotUri)) {
+        if (mOriginalScreenshotUri != null) {
             Log.i(TAG,
                     "Scroll capture saved, deleting original screenshot " + mOriginalScreenshotUri);
             getContentResolver().delete(mOriginalScreenshotUri, null, null);

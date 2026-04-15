@@ -234,28 +234,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(SysuiFlags.FLAG_DELETE_AFTER_SCROLL_CAPTURE)
     @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
-    fun scrollChipClicked_callsOnClick_legacy() =
-        kosmos.runTest {
-            actionsProvider = createActionsProvider()
-
-            val onScrollClick = mock<ScrollClickCallback>()
-            actionsProvider.onScrollChipReady(onScrollClick)
-            val actionButtonCaptor = argumentCaptor<() -> Unit>()
-            // share, edit, scroll
-            verify(actionsCallback, times(3))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
-            actionButtonCaptor.thirdValue.invoke()
-
-            verify(onScrollClick).invoke(Uri.EMPTY)
-        }
-
-    @Test
-    @EnableFlags(
-        SysuiFlags.FLAG_DELETE_AFTER_SCROLL_CAPTURE,
-        SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-    )
     fun scrollChipClicked_callsOnClick() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -292,32 +271,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
-    @DisableFlags(SysuiFlags.FLAG_DELETE_AFTER_SCROLL_CAPTURE)
-    fun scrollChipClicked_afterUpdate_runsNewAction_legacy() =
-        kosmos.runTest {
-            actionsProvider = createActionsProvider()
-
-            val onScrollClick = mock<ScrollClickCallback>()
-            val onScrollClick2 = mock<ScrollClickCallback>()
-
-            actionsProvider.onScrollChipReady(onScrollClick)
-            actionsProvider.onScrollChipInvalidated()
-            actionsProvider.onScrollChipReady(onScrollClick2)
-            val actionButtonCaptor = argumentCaptor<() -> Unit>()
-            // share, edit, scroll
-            verify(actionsCallback, times(3))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
-            actionButtonCaptor.thirdValue.invoke()
-
-            verify(onScrollClick2).invoke(Uri.EMPTY)
-            verify(onScrollClick, never()).invoke(any())
-        }
-
-    @Test
-    @EnableFlags(
-        SysuiFlags.FLAG_DELETE_AFTER_SCROLL_CAPTURE,
-        SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-    )
     fun scrollChipClicked_afterUpdate_runsNewAction() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()

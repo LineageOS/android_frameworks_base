@@ -25,7 +25,6 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.appcompat.content.res.AppCompatResources
 import com.android.internal.logging.UiEventLogger
-import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.res.R
@@ -211,11 +210,7 @@ constructor(
                 ),
                 showDuringEntrance = true,
             ) {
-                if (Flags.deleteAfterScrollCapture()) {
-                    onDeferrableActionTapped { result -> onScrollClick?.invoke(result.uri) }
-                } else {
-                    onScrollClick?.invoke(Uri.EMPTY)
-                }
+                onDeferrableActionTapped { result -> onScrollClick?.invoke(result.uri) }
             }
             addedScrollChip = true
         }
