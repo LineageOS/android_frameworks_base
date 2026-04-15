@@ -102,6 +102,7 @@ import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
+import android.util.SparseLongArray;
 import android.util.SparseSetArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -263,6 +264,11 @@ public class UsageStatsService extends SystemService implements
     private final SparseSetArray<String> mPendingLaunchTimeChangePackages = new SparseSetArray<>();
 
     private BroadcastResponseStatsTracker mResponseStatsTracker;
+
+    // Store the last queryEvent() begin and end timestamps (System.currentTimeMillis) for each UID
+    private final SparseLongArray mLastQueryEndTimestamp = new SparseLongArray();
+    private final SparseLongArray mLastQueryBeginTimestamp = new SparseLongArray();
+
 
     private static class ActivityData {
         private final String mTaskRootPackage;
@@ -662,6 +668,7 @@ public class UsageStatsService extends SystemService implements
             final String action = intent.getAction();
             if (Intent.ACTION_USER_REMOVED.equals(action)) {
                 if (userId >= 0) {
+                    clearLastQueryTimestampForUser(userId);
                     mHandler.obtainMessage(MSG_REMOVE_USER, userId, 0).sendToTarget();
                 }
             } else if (Intent.ACTION_USER_STARTED.equals(action)) {
@@ -679,7 +686,7 @@ public class UsageStatsService extends SystemService implements
             if (uid == -1) {
                 return;
             }
-
+            clearLastQueryTimestamp(uid);
             mHandler.obtainMessage(MSG_UID_REMOVED, uid, 0).sendToTarget();
         }
     }
@@ -886,7 +893,7 @@ public class UsageStatsService extends SystemService implements
                 if (!mkdirSuccess && !newParent.exists()) {
                     throw new IllegalStateException(
                             "Failed to create usage stats directory during migration: "
-                            + newParent.getAbsolutePath());
+                                    + newParent.getAbsolutePath());
                 }
             }
             copyRecursively(newParent, files[i]);
@@ -1002,10 +1009,10 @@ public class UsageStatsService extends SystemService implements
 
     private void loadGlobalComponentUsageLocked() {
         AtomicFile af = new AtomicFile(new File(COMMON_USAGE_STATS_DIR,
-                    GLOBAL_COMPONENT_USAGE_FILE_NAME));
+                GLOBAL_COMPONENT_USAGE_FILE_NAME));
         if (!af.exists()) {
             af = new AtomicFile(new File(LEGACY_COMMON_USAGE_STATS_DIR,
-                        GLOBAL_COMPONENT_USAGE_FILE_NAME));
+                    GLOBAL_COMPONENT_USAGE_FILE_NAME));
             if (!af.exists()) {
                 return;
             }
@@ -1263,7 +1270,7 @@ public class UsageStatsService extends SystemService implements
                     break;
                 case Event.SHORTCUT_INVOCATION:
                 case Event.CHOOSER_ACTION:
-                // case Event.STANDBY_BUCKET_CHANGED:
+                    // case Event.STANDBY_BUCKET_CHANGED:
                 case Event.FOREGROUND_SERVICE_START:
                 case Event.FOREGROUND_SERVICE_STOP:
                     logAppUsageEventReportedAtomLocked(event.mEventType, uid, event.mPackage);
@@ -1370,7 +1377,7 @@ public class UsageStatsService extends SystemService implements
     }
 
     private String getUsageSourcePackage(Event event) {
-        switch(mUsageSource) {
+        switch (mUsageSource) {
             case USAGE_SOURCE_CURRENT_ACTIVITY:
                 return event.mPackage;
             case USAGE_SOURCE_TASK_ROOT_ACTIVITY:
@@ -2063,8 +2070,8 @@ public class UsageStatsService extends SystemService implements
                             ipw.increaseIndent();
                             for (String pkg : mLastTimeComponentUsedGlobal.keySet()) {
                                 ipw.println("package=" + pkg
-                                            + " lastUsed=" + UserUsageStatsService.formatDateTime(
-                                                    mLastTimeComponentUsedGlobal.get(pkg), true));
+                                        + " lastUsed=" + UserUsageStatsService.formatDateTime(
+                                        mLastTimeComponentUsedGlobal.get(pkg), true));
                             }
                             ipw.decreaseIndent();
                         }
@@ -2261,6 +2268,31 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
+    /**
+     * Removes the last query timestamp for a specific UID.
+     */
+    private void clearLastQueryTimestamp(int uid) {
+        synchronized (mLastQueryEndTimestamp) {
+            mLastQueryEndTimestamp.delete(uid);
+            mLastQueryBeginTimestamp.delete(uid);
+        }
+    }
+
+    /**
+     * Removes all last query timestamps associated with a specific user.
+     */
+    private void clearLastQueryTimestampForUser(int userId) {
+        synchronized (mLastQueryEndTimestamp) {
+            for (int i = mLastQueryEndTimestamp.size() - 1; i >= 0; i--) {
+                final int uid = mLastQueryEndTimestamp.keyAt(i);
+                if (UserHandle.getUserId(uid) == userId) {
+                    mLastQueryEndTimestamp.removeAt(i);
+                    mLastQueryBeginTimestamp.delete(uid);
+                }
+            }
+        }
+    }
+
     final class BinderService extends IUsageStatsManager.Stub {
 
         private boolean hasQueryPermission(String callingPackage) {
@@ -2295,8 +2327,8 @@ public class UsageStatsService extends SystemService implements
             //TODO(b/169395065) Figure out if this flow makes sense in Device Owner mode.
             if (callingUid == Process.SYSTEM_UID
                     || (dpmInternal != null
-                        && (dpmInternal.isActiveProfileOwner(callingUid)
-                        || dpmInternal.isActiveDeviceOwner(callingUid)))) {
+                    && (dpmInternal.isActiveProfileOwner(callingUid)
+                    || dpmInternal.isActiveDeviceOwner(callingUid)))) {
                 // Caller is the system or the profile owner, so proceed.
                 return true;
             }
@@ -2347,11 +2379,11 @@ public class UsageStatsService extends SystemService implements
          * within the context of the {@code targetUserId}. This includes handling cases where
          * the call originates from a PCC (Private Compute Core) UID.
          *
-         * @param packageUid The UID of the package in question.
-         * @param callingUid The UID of the calling application.
+         * @param packageUid   The UID of the package in question.
+         * @param callingUid   The UID of the calling application.
          * @param targetUserId The user ID associated with the package.
          * @return {@code true} if the calling UID is considered to be from the same app,
-         *         {@code false} otherwise.
+         * {@code false} otherwise.
          */
         private boolean isCallerFromSameUserAndApp(int packageUid, int callingUid,
                 int targetUserId) {
@@ -2402,7 +2434,14 @@ public class UsageStatsService extends SystemService implements
                 final UsageEvents events = UsageStatsService.this.queryEventsWithQueryFilters(
                         userId, beginTime, endTime, flags, eventTypeFilter,
                         pkgNameFilter);
-                logQueryEventStats(callingUid, events, beginTime, endTime);
+                // Only track interval stats if the query is for all packages or specifically
+                // for the calling package itself, and it's not a cross-user query.
+                // This prevents system or cross-app queries from distorting the metrics
+                // for a specific app's query patterns.
+                final boolean includeIntervalStats = (pkgNameFilter == null
+                        || (pkgNameFilter.size() == 1 && pkgNameFilter.contains(callingPackage)))
+                        && (userId == UserHandle.getUserId(callingUid));
+                logQueryEventStats(callingUid, events, beginTime, endTime, includeIntervalStats);
                 return events;
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -2410,27 +2449,51 @@ public class UsageStatsService extends SystemService implements
         }
 
         private void logQueryEventStats(int callingUid, @Nullable UsageEvents events,
-                long beginTime, long endTime) {
-            final long eventCount = events != null ? events.getEventCount() : 0L;
+                long beginTime, long endTime, boolean includeIntervalStats) {
+            final int eventCount = events != null ? Math.max(events.getEventCount(), 0) : 0;
             // Handle sentinel values (e.g., Long.MAX_VALUE) by clamping to the current time.
             // This normalization ensures accurate calculation of the queried duration and
             // logical continuity.
-            final long effectiveEndTime = Math.min(endTime, System.currentTimeMillis());
+            final long effectiveEndTime = Math.max(0,
+                    Math.min(endTime, System.currentTimeMillis()));
             // Clamp beginTime to 0 to prevent overflow issues when subtracting from
             // effectiveEndTime.
             final long effectiveBeginTime = Math.max(0, beginTime);
             final long timeSpan = Math.max(0, effectiveEndTime - effectiveBeginTime);
 
+            final int intervalType;
+            final long gapOrDistance;
+
+            // Do not track queries from SYSTEM_UID. These originate from various system apps
+            // (e.g., Settings, Phone) and would distort the overlapping timespan
+            // calculations.
+            final boolean shouldTrackInterval =
+                    includeIntervalStats && (callingUid != Process.SYSTEM_UID);
+
+            if (shouldTrackInterval) {
+                final QueryIntervalStats stats = getAndUpdateIntervalStats(callingUid,
+                        effectiveBeginTime, effectiveEndTime);
+                intervalType = stats.intervalType();
+                gapOrDistance = stats.gapOrDistance();
+            } else {
+                // Default to continuous for system UIDs and when interval stats are not
+                // requested.
+                intervalType =
+                        FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__CONTINUOUS;
+                gapOrDistance = 0L;
+            }
+
             FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
-                    callingUid, eventCount, timeSpan);
+                    callingUid, eventCount, timeSpan,
+                    intervalType, gapOrDistance);
         }
 
         private void reportUserInteractionInnerHelper(String packageName, @UserIdInt int userId,
                 PersistableBundle extras) {
             if (!canReportUsageStats()) {
                 throw new SecurityException(
-                    "Only the system or holders of the REPORT_USAGE_STATS"
-                        + " permission are allowed to call reportUserInteraction");
+                        "Only the system or holders of the REPORT_USAGE_STATS"
+                                + " permission are allowed to call reportUserInteraction");
             }
             if (userId != UserHandle.getCallingUserId()) {
                 // Cross-user event reporting.
@@ -2523,6 +2586,47 @@ public class UsageStatsService extends SystemService implements
             return null;
         }
 
+        /**
+         * Holder for interval relationship data between sequential queries.
+         */
+        private record QueryIntervalStats(int intervalType, long gapOrDistance) {}
+
+        /**
+         * Records the current query timestamp for the given UID and calculates the relationship
+         * with the previous query.
+         */
+        private QueryIntervalStats getAndUpdateIntervalStats(int uid, long beginTime,
+                long endTime) {
+            synchronized (mLastQueryEndTimestamp) {
+                final long previousEndTime = mLastQueryEndTimestamp.get(uid, -1);
+                final long previousBeginTime = mLastQueryBeginTimestamp.get(uid, -1);
+                final int type;
+                final long gapOrOverlap;
+
+                if (previousEndTime == -1) {
+                    type =
+                        FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY;
+                    gapOrOverlap = 0;
+                } else if (beginTime >= previousEndTime) {
+                    type = FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__CONTINUOUS;
+                    gapOrOverlap = beginTime - previousEndTime;
+                } else if (endTime <= previousBeginTime) {
+                    // Disjoint past query
+                    type = FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__CONTINUOUS;
+                    gapOrOverlap = 0;
+                } else {
+                    // True overlap
+                    type = FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__OVERLAP;
+                    gapOrOverlap = Math.min(endTime, previousEndTime)
+                            - Math.max(beginTime, previousBeginTime);
+                }
+
+                mLastQueryEndTimestamp.put(uid, endTime);
+                mLastQueryBeginTimestamp.put(uid, beginTime);
+                return new QueryIntervalStats(type, gapOrOverlap);
+            }
+        }
+
         @Override
         public UsageEvents queryEvents(long beginTime, long endTime, String callingPackage) {
             if (!hasQueryPermission(callingPackage)) {
@@ -2573,7 +2677,7 @@ public class UsageStatsService extends SystemService implements
                 final UsageEvents events = UsageStatsService.this.queryEventsForPackage(
                         callingUserId, beginTime, endTime, callingPackage, includeTaskRoot);
 
-                logQueryEventStats(callingUid, events, beginTime, endTime);
+                logQueryEventStats(callingUid, events, beginTime, endTime, true);
                 return events;
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -2617,7 +2721,7 @@ public class UsageStatsService extends SystemService implements
             try {
                 final UsageEvents events = UsageStatsService.this.queryEventsForPackage(
                         userId, beginTime, endTime, pkg, true);
-                logQueryEventStats(callingUid, events, beginTime, endTime);
+                logQueryEventStats(callingUid, events, beginTime, endTime, true);
                 return events;
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -2889,8 +2993,8 @@ public class UsageStatsService extends SystemService implements
 
             if (!canReportUsageStats()) {
                 throw new SecurityException(
-                    "Only the system or holders of the REPORT_USAGE_STATS"
-                        + " permission are allowed to call reportChooserSelection");
+                        "Only the system or holders of the REPORT_USAGE_STATS"
+                                + " permission are allowed to call reportChooserSelection");
             }
 
             // Verify if this package exists before reporting an event for it.
@@ -2944,7 +3048,7 @@ public class UsageStatsService extends SystemService implements
         @Override
         public void registerAppUsageObserver(int observerId,
                 String[] packages, long timeLimitMs, PendingIntent
-                callbackIntent, String callingPackage) {
+                        callbackIntent, String callingPackage) {
             if (!hasObserverPermission()) {
                 throw new SecurityException("Caller doesn't have OBSERVE_APP_USAGE permission");
             }
@@ -3390,7 +3494,7 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public void reportLocusUpdate(@NonNull ComponentName activity, @UserIdInt int userId,
-                @Nullable LocusId locusId, @NonNull  IBinder appToken) {
+                @Nullable LocusId locusId, @NonNull IBinder appToken) {
             if (locusId == null) return;
             Event event = new Event(LOCUS_ID_SET, SystemClock.elapsedRealtime());
             event.mLocusId = locusId.getId();
@@ -3430,7 +3534,8 @@ public class UsageStatsService extends SystemService implements
         }
 
         @Override
-        @StandbyBuckets public int getAppStandbyBucket(String packageName, int userId,
+        @StandbyBuckets
+        public int getAppStandbyBucket(String packageName, int userId,
                 long nowElapsed) {
             return mAppStandby.getAppStandbyBucket(packageName, userId, nowElapsed, false);
         }
