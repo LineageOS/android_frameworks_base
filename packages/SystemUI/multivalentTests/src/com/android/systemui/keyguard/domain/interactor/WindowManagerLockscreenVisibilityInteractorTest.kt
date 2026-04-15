@@ -48,7 +48,6 @@ import com.android.systemui.scene.data.repository.HideOverlay
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setSceneTransition
-import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.data.repository.unlockDevice
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -1236,120 +1235,6 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun lockscreenVisibilityWithScenes_fromLockscreenToGone_wakingUp_isFalse() =
-        kosmos.runTest {
-            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
-
-            // Start on Lockscreen
-            setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.FINISHED,
-                        from = KeyguardState.UNDEFINED,
-                        to = KeyguardState.AOD,
-                    ),
-            )
-            runCurrent()
-            assertThat(lockscreenVisibility).isTrue()
-
-            // Trigger transition to GONE (waking up)
-            setTransition(
-                sceneTransition =
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.Lockscreen,
-                        toScene = Scenes.Gone,
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                        progress = flowOf(0.5f),
-                        currentScene = flowOf(Scenes.Lockscreen),
-                    ),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.AOD,
-                        to = KeyguardState.UNDEFINED,
-                    ),
-            )
-            runCurrent()
-
-            // Lockscreen visibility should be false because we are waking up
-            assertThat(lockscreenVisibility).isFalse()
-        }
-
-    @Test
-    @EnableSceneContainer
-    fun lockscreenVisibilityWithScenes_fromLockscreenToGone_notWakingUp_isTrue() =
-        kosmos.runTest {
-            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
-
-            // Start on Lockscreen
-            setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.FINISHED,
-                        from = KeyguardState.AOD,
-                        to = KeyguardState.LOCKSCREEN,
-                    ),
-            )
-            runCurrent()
-            assertThat(lockscreenVisibility).isTrue()
-
-            // Trigger transition to GONE (not waking up, from LOCKSCREEN)
-            setTransition(
-                sceneTransition =
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.Lockscreen,
-                        toScene = Scenes.Gone,
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                        progress = flowOf(0.5f),
-                        currentScene = flowOf(Scenes.Lockscreen),
-                    ),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.GONE,
-                    ),
-            )
-            runCurrent()
-
-            // Lockscreen visibility should be true because we are NOT waking up
-            assertThat(lockscreenVisibility).isTrue()
-        }
-
-    @Test
-    @EnableSceneContainer
-    fun lockscreenVisibilityWithScenes_fromDreamToGone_isFalse() =
-        kosmos.runTest {
-            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
-
-            // Start on Dream scene
-            setTransition(sceneTransition = Idle(Scenes.Dream))
-            runCurrent()
-
-            // Trigger scene transition to GONE
-            setTransition(
-                sceneTransition =
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.Dream,
-                        toScene = Scenes.Gone,
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                        progress = flowOf(0.5f),
-                        currentScene = flowOf(Scenes.Dream),
-                    )
-            )
-            runCurrent()
-
-            // Lockscreen visibility should be false because it's from Dream
-            assertThat(lockscreenVisibility).isFalse()
-        }
-
-    @Test
-    @EnableSceneContainer
     fun lockscreenVisibilityWithScenes_aodDisabled() =
         kosmos.runTest {
             kosmos.fakeKeyguardRepository.setAodAvailable(false)
@@ -1531,45 +1416,19 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
             enableSingleShade()
             runCurrent()
 
-            setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.FINISHED,
-                        from = KeyguardState.AOD,
-                        to = KeyguardState.LOCKSCREEN,
-                    ),
-            )
-            runCurrent()
+            setSceneTransition(Idle(Scenes.Lockscreen))
 
             val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
             assertThat(lockscreenVisibility).isTrue()
 
             kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
-            setTransition(
-                sceneTransition = Transition(from = Scenes.Lockscreen, to = Scenes.Gone),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.UNDEFINED,
-                    ),
+            setSceneTransition(
+                Transition(from = Scenes.Lockscreen, to = Scenes.Gone),
                 unlockDevice = true,
             )
-            runCurrent()
             assertThat(lockscreenVisibility).isTrue()
 
-            setTransition(
-                sceneTransition = Idle(Scenes.Gone),
-                stateTransition =
-                    TransitionStep(
-                        transitionState = TransitionState.FINISHED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.UNDEFINED,
-                    ),
-                unlockDevice = true,
-            )
-            runCurrent()
+            setSceneTransition(Idle(Scenes.Gone), unlockDevice = true)
             assertThat(lockscreenVisibility).isFalse()
         }
 

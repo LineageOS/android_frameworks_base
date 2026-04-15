@@ -63,7 +63,7 @@ class WindowManagerLockscreenVisibilityInteractor
 constructor(
     private val keyguardInteractor: KeyguardInteractor,
     transitionRepository: KeyguardTransitionRepository,
-    private val transitionInteractor: KeyguardTransitionInteractor,
+    transitionInteractor: KeyguardTransitionInteractor,
     surfaceBehindInteractor: KeyguardSurfaceBehindInteractor,
     fromLockscreenInteractor: FromLockscreenTransitionInteractor,
     fromBouncerInteractor: FromPrimaryBouncerTransitionInteractor,
@@ -251,20 +251,6 @@ constructor(
             .distinctUntilChanged()
 
     /**
-     * Returns visibility for transitions to GONE.
-     *
-     * If waking up directly to GONE, the lockscreen is hidden. If transitioning to GONE from an
-     * awake state, the lockscreen is shown (or kept showing) during the transition.
-     */
-    private fun keyguardToGoneLsVisibility(fromScene: SceneKey): Flow<Pair<Boolean, String>> =
-        transitionInteractor.startedKeyguardTransitionStep.map { transition ->
-            val isWakingUp =
-                fromScene == Scenes.Dream || deviceIsAsleepInState(transition.from, fromScene)
-            !isWakingUp to
-                "${fromScene.debugName} (${transition.from}) -> Gone: isWakingUp=$isWakingUp"
-        }
-
-    /**
      * The lockscreen is visible when dreaming if the device is locked, or if the lockscreen scene
      * is in the backstack. The latter check ensures that we still consider it visible if the
      * lockscreen is showing but not locked, such as with the Swipe auth method.
@@ -315,13 +301,11 @@ constructor(
 
                                 is Transition.ChangeScene ->
                                     when {
-                                        // Handles lockscreen visibility for transitions to GONE:
-                                        // - Hides it when waking up directly to GONE.
-                                        // - Shows/keeps it showing when transitioning from an awake
-                                        // state.
-                                        it.fromScene.isKeyguardScene() &&
-                                            it.toScene == Scenes.Gone ->
-                                            keyguardToGoneLsVisibility(it.fromScene)
+                                        // If transitioning from Dream, report that the keyguard is
+                                        // not visible if the device is unlocked. This allows the
+                                        // dream to go directly to the gone state when dismissed.
+                                        it.fromScene == Scenes.Dream && it.toScene == Scenes.Gone ->
+                                            flowOf(false to "ChangeScene from dream to gone")
                                         // If transitioning between keyguard and another scene, keep
                                         // lockscreen visible until the transition ends.
                                         it.fromScene.isKeyguardScene() ->
