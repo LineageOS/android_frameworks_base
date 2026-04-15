@@ -24,6 +24,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import javax.inject.Inject
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -52,14 +53,16 @@ constructor(private val shadeStatusBarComponentsInteractor: ShadeStatusBarCompon
 
     /** Runs the given [block] each time that [key] becomes disabled. */
     suspend fun repeatWhenDisabled(key: ContentKey, block: suspend (disabled: ContentKey) -> Unit) {
-        shadeStatusBarComponentsInteractor.disableFlags
-            .map { isDisabled(key) }
-            .distinctUntilChanged()
-            .collectLatest { isDisabled ->
-                if (isDisabled) {
-                    block(key)
+        coroutineScope {
+            shadeStatusBarComponentsInteractor.disableFlags
+                .map { isDisabled(key) }
+                .distinctUntilChanged()
+                .collectLatest { isDisabled ->
+                    if (isDisabled) {
+                        block(key)
+                    }
                 }
-            }
+        }
     }
 
     /**
