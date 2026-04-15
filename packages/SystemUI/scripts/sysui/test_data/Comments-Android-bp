@@ -3,13 +3,13 @@
 */
 
 // Top End Comment
-v = "a" /* Inline A */ + /* Inline B */ "b" // End after addition
+v = /* before a */ "a" /* after a */ + /* before b */ "b" // after b
 
 rule {
     // Inside Module
     p: "v" /* Inline in Property */,
 
-    u: false,
+/* Comment before key */    u /* Comment after key */: false,
 
    l: [
        "a", // Comment inside list
@@ -18,7 +18,7 @@ rule {
    ],
 
    m: {
-       "x": /* Commment before value */ "y" /* Comment after value */, /* Comment after comma */
+       "x": /* Comment before value */ "y" /* Comment after value */, /* Comment after comma */
        /* Comment on its own line */
    },
 }

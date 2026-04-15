@@ -50,21 +50,42 @@ class Property:
                 self.name == other.name and
                 self.value == other.value)
     def __repr__(self):
-        return f"Property({self.name}, {self.value})"
+        return f"Property({repr(self.name)}, {repr(self.value)})"
 
 class Comment:
-    def __init__(self, text):
+    def __init__(self, text, col=None):
         self.text = text
+        self.col = col
     def __eq__(self, other):
-        return type(self) is type(other) and self.text == other.text
+        return (type(self) is type(other) and
+                self.text == other.text and
+                self.col == other.col)
     def __repr__(self):
+        if self.col is not None:
+            return f"{type(self).__name__}(col={self.col}, {repr(self.text)})"
         return f"{type(self).__name__}({repr(self.text)})"
 
+    @classmethod
+    def value_to_comment(cls, kind, value, col):
+        return (BlockComment(value, col=col)
+                if kind == TokenKind.BLOCK_COMMENT
+                else EndComment(value, col=col))
+
 class BlockComment(Comment):
-    pass
+    """Represents a multiline block comment (/* ... */)."""
+    def __init__(self, text, col=None):
+        """Strips '/*' and '*/' markers from the comment text."""
+        if text.startswith("/*") and text.endswith("*/"):
+            text = text[2:-2]
+        super().__init__(text, col)
 
 class EndComment(Comment):
-    pass
+    """Represents a single-line end comment (// ...)."""
+    def __init__(self, text, col=None):
+        """Strips '//' marker and leading whitespace from the comment text."""
+        if text.startswith("//"):
+            text = text[2:].lstrip()
+        super().__init__(text, col)
 
 class BlankLine:
     def __eq__(self, other):
@@ -80,29 +101,35 @@ class Addition(list):
     def __eq__(self, other):
         return isinstance(other, Addition) and list(self) == list(other)
 
-class String:
-    def __init__(self, value):
+class Primitive:
+    def __init__(self, value, pre_comments=None, post_comments=None):
         self.value = value
-    def __repr__(self):
-        return f"String({repr(self.value)})"
+        self.pre_comments = pre_comments or []
+        self.post_comments = post_comments or []
     def __eq__(self, other):
-        return isinstance(other, String) and self.value == other.value
+        return (type(self) is type(other) and
+                self.value == other.value and
+                self.pre_comments == other.pre_comments and
+                self.post_comments == other.post_comments)
+    def __repr__(self):
+        res = f"{type(self).__name__}("
+        if self.pre_comments: res += f"pre={self.pre_comments}, "
+        res += repr(self.value)
+        if self.post_comments: res += f", post={self.post_comments}"
+        res += ")"
+        return res
 
-class Integer:
-    def __init__(self, value):
-        self.value = value
-    def __repr__(self):
-        return f"Integer({repr(self.value)})"
-    def __eq__(self, other):
-        return isinstance(other, Integer) and self.value == other.value
+class Identifier(Primitive):
+    pass
 
-class Bool:
-    def __init__(self, value):
-        self.value = value
-    def __repr__(self):
-        return f"Bool({repr(self.value)})"
-    def __eq__(self, other):
-        return isinstance(other, Bool) and self.value == other.value
+class String(Primitive):
+    pass
+
+class Integer(Primitive):
+    pass
+
+class Bool(Primitive):
+    pass
 
 class List(list):
     @property
@@ -133,8 +160,8 @@ class ImmutableMapping(list):
             return super().__getitem__(key)
         for item in self:
             if isinstance(item, Property):
-                # if isinstance(key, Identifier) and item.name == key:
-                #     return item
+                if isinstance(key, Identifier) and item.name == key:
+                    return item
                 if item.name.value == key:
                     return item
         raise KeyError(key)
@@ -261,51 +288,58 @@ def tokenize(s):
     tok_regex = '|'.join('(?P<KIND_%d>%s)' % (i, spec[1]) for i, spec in enumerate(_TOKEN_SPECIFICATION))
     
     raw_tokens = []
+    line_start = 0
     for mo in re.finditer(tok_regex, s):
         group_name = mo.lastgroup
         kind = kind_map[group_name]
         value = mo.group()
+        start = mo.start()
+        col = start - line_start + 1
         if kind == TokenKind.MISMATCH:
-            raise RuntimeError(f'Unexpected character: {value!r}')
-        raw_tokens.append((kind, value))
+            raise RuntimeError(f'Unexpected character: {value!r} at column {col}')
+        raw_tokens.append((kind, value, col))
+        if '\n' in value:
+            line_start = start + value.rfind('\n') + 1
 
     i = 0
     while i < len(raw_tokens):
-        kind, value = raw_tokens[i]
+        kind, value, col = raw_tokens[i]
+
         if kind == TokenKind.WS:
             i += 1
             continue
+
         if kind == TokenKind.NL:
-            yield TokenKind.NL, value
             i += 1
+            yield TokenKind.NL, None, col != 1, False, col
             continue
+
         if kind in (TokenKind.END_COMMENT, TokenKind.BLOCK_COMMENT):
-            before_is_standalone = True
+            before_has_content = False
             # First step backwards through the tokens, finding any non-whitespace tokens on the
             # same line as the comment.
             for k in range(i - 1, -1, -1):
-                pk, pv = raw_tokens[k]
+                pk, pv, pc = raw_tokens[k]
                 if pk == TokenKind.NL: break
                 if pk != TokenKind.WS:
-                    before_is_standalone = False
+                    before_has_content = True
                     break
-            after_is_standalone = True
+
+            after_has_content = False
             # Then step forwards through the tokens, finding any non-whitespace tokens on the same
             # line as the comment.
             for k in range(i + 1, len(raw_tokens)):
-                nk, nv = raw_tokens[k]
+                nk, nv, nc = raw_tokens[k]
                 if nk == TokenKind.NL: break
                 if nk != TokenKind.WS:
-                    after_is_standalone = False
+                    after_has_content = True
                     break
 
-            # If the only thing on this line is a comment, yield it
-            # We don't currently support inline-comments with non-comment tokens.
-            if before_is_standalone and after_is_standalone:
-                yield kind, value
+            yield kind, value, before_has_content, after_has_content, col
             i += 1
             continue
-        yield kind, value
+
+        yield kind, value, False, False, col
         i += 1
 
 class Parser:
@@ -318,7 +352,7 @@ class Parser:
         i = 0
         tokens = list(tokens)
         while i < len(tokens):
-            kind, value = tokens[i]
+            kind, value, before, after, col = tokens[i]
             i += 1
             if kind == TokenKind.NL:
                 # The first newline we encounter simply represents going to the next line.
@@ -329,25 +363,23 @@ class Parser:
                     has_multiple_nl = True
                     i += 1
                 if has_multiple_nl:
-                    filtered.append((TokenKind.BLANK_LINE, None))
+                    filtered.append((TokenKind.BLANK_LINE, None, False, False, 1))
             else:
-                filtered.append((kind, value))
+                filtered.append((kind, value, before, after, col))
         return filtered
 
     def parse(self):
         result = []
         while self.pos < len(self.tokens):
-            kind, value = self._peek()
-            if kind == TokenKind.BLOCK_COMMENT:
-                result.append(BlockComment(self._eat(TokenKind.BLOCK_COMMENT)))
-            elif kind == TokenKind.END_COMMENT:
-                result.append(EndComment(self._eat(TokenKind.END_COMMENT)))
-            elif kind == TokenKind.BLANK_LINE:
-                self._eat(TokenKind.BLANK_LINE)
-                result.append(BlankLine())
-            elif kind == TokenKind.ID:
+            comment_or_blank = self._parse_standalone_comment_or_blank_line()
+            if comment_or_blank is not None:
+                result.append(comment_or_blank)
+                continue
+
+            kind, value, _, _, col = self._peek()
+            if kind == TokenKind.ID:
                 id_val = self._eat(TokenKind.ID)
-                next_kind, _ = self._peek()
+                next_kind, _, _, _, _ = self._peek()
                 if next_kind == TokenKind.ASSIGN:
                     self._eat(TokenKind.ASSIGN)
                     val = self._parse_expression()
@@ -364,21 +396,69 @@ class Parser:
                     result.append(Module(module_type, items))
                 else:
                     raise RuntimeError(f'Unexpected token after ID {id_val}: {next_kind}')
+            elif kind in (TokenKind.BLOCK_COMMENT, TokenKind.END_COMMENT):
+                result.append(Comment.value_to_comment(
+                    kind, self._eat(TokenKind.BLOCK_COMMENT), col=col))
             else:
                 raise RuntimeError(f'Unexpected token at top level: {kind} ({value})')
         return result
 
     def _peek(self):
+        """Peeks at the current token without consuming it.
+
+        Returns:
+            A 5-tuple representing the current token:
+              - kind (TokenKind or None): The kind of the token.
+              - value (str or None): The string content of the token.
+              - before (bool): True if there is content before the token on the same line.
+              - after (bool): True if there is content after the token on the same line.
+              - col (int): The 1-indexed column number where the token starts on its line.
+            If the parser has reached the end of the token stream, returns
+            (None, None, False, False, 0).
+        """
         if self.pos < len(self.tokens):
             return self.tokens[self.pos]
-        return None, None
+        return None, None, False, False, 0
 
     def _eat(self, expected_kind=None):
-        kind, value = self._peek()
+        kind, value, before, after, col = self._peek()
         if expected_kind and kind != expected_kind:
             raise RuntimeError(f'Expected {expected_kind}, got {kind} ({value}) at token {self.pos}')
         self.pos += 1
         return value
+
+    def _parse_standalone_comment_or_blank_line(self):
+        kind, value, before, after, col = self._peek()
+        if kind in (TokenKind.BLOCK_COMMENT, TokenKind.END_COMMENT) and not before and not after:
+            self.pos += 1
+            return Comment.value_to_comment(kind, value, col)
+        elif kind == TokenKind.BLANK_LINE:
+            self._eat(TokenKind.BLANK_LINE)
+            return BlankLine()
+        return None
+
+    def _attach_trailing_comments(self, last_item, trailing):
+        if not trailing:
+            return
+        if isinstance(last_item, Primitive):
+            last_item.post_comments.extend(trailing)
+        elif isinstance(last_item, Property) and isinstance(last_item.value, Primitive):
+            last_item.value.post_comments.extend(trailing)
+
+    def _consume_comments(self, is_post=False):
+        comments = []
+        while True:
+            kind, value, before, after, col = self._peek()
+            if kind in (TokenKind.BLOCK_COMMENT, TokenKind.END_COMMENT):
+                condition = before if is_post else after
+                if condition:
+                    self.pos += 1
+                    comments.append(Comment.value_to_comment(kind, value, col))
+                else:
+                    break
+            else:
+                break
+        return comments
 
     def _get_type_of_expression(self, obj):
         if type(obj) in (String, Integer, Bool, List, Map):
@@ -388,7 +468,8 @@ class Parser:
         if isinstance(obj, Addition):
             for op in obj:
                 t = self._get_type_of_expression(op)
-                if t: return t
+                if t:
+                    return t
         return None
 
     def _apply_plus(self, left, right):
@@ -412,7 +493,7 @@ class Parser:
         left = self._parse_primary()
         operands = None
         while True:
-            kind, value = self._peek()
+            kind, value, before, after, col = self._peek()
             if kind == TokenKind.PLUS:
                 self._eat(TokenKind.PLUS)
                 right = self._parse_primary()
@@ -422,6 +503,7 @@ class Parser:
                     operands.append(right)
             else:
                 break
+
         if operands:
             res = left
             for op in operands[1:]:
@@ -429,22 +511,39 @@ class Parser:
             return res
         return left
 
-    def _parse_primary(self):
-        kind, value = self._peek()
+    def _parse_primary(self, pre_comment=None):
+        """Parses a primary expression including primitive types, structures, or variables.
+
+        This includes String, Bool, Integer, List, Map, function calls, variables,
+        and parenthesized expressions. It also consumes and attaches pre-comments and
+        post-comments to parsed primitive elements.
+
+        Args:
+            pre_comment: A list of pre-comments already consumed for this primary expression,
+              used during recursive comment accumulation.
+
+        Returns:
+            A parsed element (String, Bool, Integer, List, Map, Variable, or dict representing
+            a function call), or a list of Comments if only comments were encountered.
+        """
+        if pre_comment is None:
+            pre_comment = self._consume_comments()
+        kind, value, before, after, col = self._peek()
+        res = None
         if kind == TokenKind.STRING:
             s = self._eat(TokenKind.STRING)
             val = s[1:-1].replace('\\"', '"').replace('\\\\', '\\')
-            return String(val)
+            res = String(val)
         elif kind == TokenKind.BOOL:
             b = self._eat(TokenKind.BOOL)
-            return Bool(b == 'true')
+            res = Bool(b == 'true')
         elif kind == TokenKind.INT:
             i = self._eat(TokenKind.INT)
-            return Integer(int(i))
+            res = Integer(int(i))
         elif kind == TokenKind.LBRACK:
-            return List(self._parse_list())
+            res = List(self._parse_list())
         elif kind == TokenKind.LBRACE:
-            return Map(self._parse_map_items())
+            res = Map(self._parse_map_items())
         elif kind == TokenKind.ID:
             name = self._eat(TokenKind.ID)
             if self._peek()[0] == TokenKind.LPAR:
@@ -455,38 +554,54 @@ class Parser:
                     if self._peek()[0] == TokenKind.COMMA:
                         self._eat(TokenKind.COMMA)
                 self._eat(TokenKind.RPAR)
-                return OrderedDict([("@type", "function_call"), ("name", name), ("args", args)])
-            return Variable(name)
+                res = OrderedDict([("@type", "function_call"), ("name", name), ("args", args)])
+            else:
+                res = Variable(name)
         elif kind == TokenKind.LPAR:
             self._eat(TokenKind.LPAR)
-            expr = self._parse_expression()
+            res = self._parse_expression()
             self._eat(TokenKind.RPAR)
-            return expr
+        elif kind in (TokenKind.BLOCK_COMMENT, TokenKind.END_COMMENT):
+             # If there is no content before or after this token, just return it.
+             if not before and not after:
+                 return pre_comment
+             # Else continue parsing this line, treating this comment as part of `pre`.
+             new_pre = pre_comment + [Comment.value_to_comment(kind, value, col)]
+             self.pos += 1
+             return self._parse_primary(pre_comment=new_pre)
         else:
-            raise RuntimeError(f'Unexpected token in expression: {kind} ({value})')
+            return pre_comment
+
+        if isinstance(res, Primitive):
+            res.pre_comments = pre_comment
+            res.post_comments = self._consume_comments(is_post=True)
+        return res
 
     def _parse_list(self):
         self._eat(TokenKind.LBRACK)
         elements = []
         while True:
-            kind, value = self._peek()
+            kind, value, before, after, col = self._peek()
             if kind == TokenKind.RBRACK:
                 self._eat(TokenKind.RBRACK)
                 break
-            if kind == TokenKind.BLOCK_COMMENT:
-                elements.append(BlockComment(self._eat(TokenKind.BLOCK_COMMENT)))
+
+            comment_or_blank = self._parse_standalone_comment_or_blank_line()
+            if comment_or_blank is not None:
+                elements.append(comment_or_blank)
                 continue
-            elif kind == TokenKind.END_COMMENT:
-                elements.append(EndComment(self._eat(TokenKind.END_COMMENT)))
-                continue
-            elif kind == TokenKind.BLANK_LINE:
-                self._eat(TokenKind.BLANK_LINE)
-                elements.append(BlankLine())
-                continue
-            elements.append(self._parse_expression())
-            peek_kind = self._peek()[0]
+
+            expr = self._parse_expression()
+            if isinstance(expr, list) and all(isinstance(i, Comment) for i in expr):
+                elements.extend(expr)
+            else:
+                elements.append(expr)
+
+            peek_kind, _, pk_before, pk_after, pk_col = self._peek()
             if peek_kind == TokenKind.COMMA:
                 self._eat(TokenKind.COMMA)
+                trailing = self._consume_comments(is_post=True)
+                self._attach_trailing_comments(elements[-1], trailing)
             elif peek_kind == TokenKind.RBRACK:
                 pass
             else:
@@ -497,20 +612,18 @@ class Parser:
         self._eat(TokenKind.LBRACE)
         items = []
         while True:
-            kind, value = self._peek()
+            kind, value, before, after, col = self._peek()
             if kind == TokenKind.RBRACE:
                 self._eat(TokenKind.RBRACE)
                 break
-            if kind == TokenKind.BLOCK_COMMENT:
-                items.append(BlockComment(self._eat(TokenKind.BLOCK_COMMENT)))
+
+            comment_or_blank = self._parse_standalone_comment_or_blank_line()
+            if comment_or_blank is not None:
+                items.append(comment_or_blank)
                 continue
-            elif kind == TokenKind.END_COMMENT:
-                items.append(EndComment(self._eat(TokenKind.END_COMMENT)))
-                continue
-            elif kind == TokenKind.BLANK_LINE:
-                self._eat(TokenKind.BLANK_LINE)
-                items.append(BlankLine())
-                continue
+
+            pre_name = self._consume_comments()
+            kind, value, before, after, col = self._peek()
             if kind == TokenKind.ID:
                 key = self._eat(TokenKind.ID)
             elif kind == TokenKind.STRING:
@@ -518,14 +631,27 @@ class Parser:
                 key = key[1:-1].replace('\\"', '"').replace('\\\\', '\\')
             elif kind == TokenKind.BOOL:
                 key = str(self._eat(TokenKind.BOOL) == 'true').lower()
+            elif kind in (TokenKind.BLOCK_COMMENT, TokenKind.END_COMMENT):
+                items.extend(pre_name)
+                self.pos += 1
+                items.append(Comment.value_to_comment(kind, value, col))
+                continue
+            elif kind == TokenKind.RBRACE:
+                items.extend(pre_name)
+                break
             else:
                 raise RuntimeError(f'Expected ID, STRING or BOOL key, got {kind} ({value})')
+
+            post_name = self._consume_comments(is_post=True)
             self._eat(TokenKind.COLON)
             val = self._parse_expression()
-            items.append(Property(key, val))
-            peek_kind = self._peek()[0]
+            name_id = Identifier(key, pre_comments=pre_name, post_comments=post_name)
+            items.append(Property(name_id, val))
+            peek_kind, _, pk_before, pk_after, pk_col = self._peek()
             if peek_kind == TokenKind.COMMA:
                 self._eat(TokenKind.COMMA)
+                trailing = self._consume_comments(is_post=True)
+                self._attach_trailing_comments(items[-1], trailing)
             elif peek_kind == TokenKind.RBRACE:
                 pass
             else:
