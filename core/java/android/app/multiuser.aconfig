@@ -10,3 +10,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "improve_message_on_invalid_context_storage_access"
+    namespace: "multiuser"
+    description: "Calls UserManager to report user-related issues on Context (for example, access to CE Storage when user is still locked)."
+    bug: "494608516"
+}

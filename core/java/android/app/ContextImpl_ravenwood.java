@@ -53,7 +53,8 @@ public class ContextImpl_ravenwood {
         return PERMISSION_DENIED;
     }
 
-    static File ensurePrivateDirExists(File file, int mode, int gid, String xattr) {
+    static File ensurePrivateDirExists(ContextImpl ctx, File file, int mode, int gid,
+            String xattr) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             file.mkdirs();
