@@ -132,3 +132,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "allow_extended_shutdown_broadcast_timeout"
+    namespace: "power"
+    description: "Allow to extend the ACTION_SHUTDOWN broadcast timeout"
+    bug: "463977495"
+}
