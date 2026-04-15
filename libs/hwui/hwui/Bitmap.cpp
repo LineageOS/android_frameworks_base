@@ -590,35 +590,33 @@ BitmapPalette Bitmap::computePalette(const SkImageInfo& info, const void* addr, 
           sampledCount, hue.min(), hue.max(), hue.average(), saturation.min(), saturation.max(),
           saturation.average(), info.width(), info.height());
 
-    if (CC_UNLIKELY(view_accessibility_flags::force_invert_color())) {
-        // The following palettes only apply when the app is applying Force Invert and are not
-        // used by classic Force Dark.
-        // TODO: b/411725862 - Improve the barcode heuristic by incorporating actual barcode specs
-        if (sampledCount > 80) {
-            // The image should be majority pure black and white, but not entirely one color.
-            int expectedBlackAndWhiteSamples = sampledCount * 0.9;
-            int expectedBlackOrWhiteSamples = sampledCount * 0.25;
-            int blackSamples = valueHistogram[0];
-            int whiteSamples = valueHistogram[valueHistogram.size() - 1];
-            if (blackSamples + whiteSamples >= expectedBlackAndWhiteSamples &&
-                blackSamples >= expectedBlackOrWhiteSamples &&
-                whiteSamples >= expectedBlackOrWhiteSamples) {
-                return BitmapPalette::Barcode;
-            }
+    // The following palettes only apply when the app is applying Force Invert and are not
+    // used by classic Force Dark.
+    // TODO: b/411725862 - Improve the barcode heuristic by incorporating actual barcode specs
+    if (sampledCount > 80) {
+        // The image should be majority pure black and white, but not entirely one color.
+        int expectedBlackAndWhiteSamples = sampledCount * 0.9;
+        int expectedBlackOrWhiteSamples = sampledCount * 0.25;
+        int blackSamples = valueHistogram[0];
+        int whiteSamples = valueHistogram[valueHistogram.size() - 1];
+        if (blackSamples + whiteSamples >= expectedBlackAndWhiteSamples &&
+            blackSamples >= expectedBlackOrWhiteSamples &&
+            whiteSamples >= expectedBlackOrWhiteSamples) {
+            return BitmapPalette::Barcode;
         }
+    }
 
-        // Identify if the image is grayscale by checking if most samples have low saturation,
-        // but it is not purely black or purely white.
-        int expectedGrayScaleSamples = sampledCount * 0.9;
-        int graySamples = saturationHistogram[0];
-        if (graySamples > expectedGrayScaleSamples && value.delta() > 0.05f) {
-            return BitmapPalette::GrayScale;
-        }
+    // Identify if the image is grayscale by checking if most samples have low saturation,
+    // but it is not purely black or purely white.
+    int expectedGrayScaleSamples = sampledCount * 0.9;
+    int graySamples = saturationHistogram[0];
+    if (graySamples > expectedGrayScaleSamples && value.delta() > 0.05f) {
+        return BitmapPalette::GrayScale;
+    }
 
-        if (saturation.delta() > 0.1f ||
-            (hue.delta() > 20 && saturation.average() > 0.2f && value.average() < 0.9f)) {
-            return BitmapPalette::Colorful;
-        }
+    if (saturation.delta() > 0.1f ||
+        (hue.delta() > 20 && saturation.average() > 0.2f && value.average() < 0.9f)) {
+        return BitmapPalette::Colorful;
     }
 
     if (hue.delta() <= 20 && saturation.delta() <= .1f) {

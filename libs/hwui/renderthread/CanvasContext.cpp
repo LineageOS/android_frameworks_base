@@ -40,7 +40,6 @@
 #include "../Properties.h"
 #include "AnimationContext.h"
 #include "ColorArea.h"
-#include "FeatureFlags.h"
 #include "Frame.h"
 #include "LayerUpdateQueue.h"
 #include "Properties.h"
@@ -1307,8 +1306,7 @@ SkRect CanvasContext::computeDirtyRect(const Frame& frame, SkRect* dirty) {
 }
 
 void CanvasContext::determineColors(const RenderNode* target) {
-    if (CC_UNLIKELY(view_accessibility_flags::force_invert_color() &&
-                    mForceDarkType == ForceDarkType::FORCE_INVERT_COLOR_DARK)) {
+    if (CC_UNLIKELY(mForceDarkType == ForceDarkType::FORCE_INVERT_COLOR_DARK)) {
         ATRACE_FORMAT("determineColors(): Color area calculation pre-pass");
 
         // first pass: figure out if the app is light or dark mode

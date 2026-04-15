@@ -964,9 +964,6 @@ RENDERTHREAD_TEST(RenderNodeDrawable, simple) {
 }
 
 RENDERTHREAD_TEST(RenderNodeDrawable, forceInvertBitmapBarcodePalette) {
-    if (!view_accessibility_flags::force_invert_color()) {
-        GTEST_SKIP() << "Test only applies when force_invert_color flag is enabled";
-    }
     Properties::setIsForceInvertEnabled(true);
     static const int CANVAS_WIDTH = 100;
     static const int CANVAS_HEIGHT = 200;
