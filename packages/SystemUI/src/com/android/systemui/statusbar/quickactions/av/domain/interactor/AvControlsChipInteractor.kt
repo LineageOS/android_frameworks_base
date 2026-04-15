@@ -32,6 +32,7 @@ import com.android.systemui.privacy.PrivacyType
 import com.android.systemui.shade.data.repository.PrivacyChipRepository
 import com.android.systemui.statusbar.data.repository.StatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
 import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorAccess
@@ -128,6 +129,7 @@ constructor(
     private val appOpsManager: AppOpsManager,
     private val activityManager: IActivityManager,
     private val activityStarter: ActivityStarter,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) : AvControlsChipInteractor {
 
     @AssistedFactory
@@ -293,19 +295,27 @@ constructor(
     }
 
     override val model: StateFlow<AvControlsChipModel> =
-        combine(_sensorAccessList, privacyChipRepository.privacyItems) {
-                sensorAccessList,
-                privacyItems ->
-                AvControlsChipModel(
-                    sensorActivityModel =
-                        createSensorActivityModel(
-                            cameraActive =
-                                privacyItems.any { it.privacyType == PrivacyType.TYPE_CAMERA },
-                            microphoneActive =
-                                privacyItems.any { it.privacyType == PrivacyType.TYPE_MICROPHONE },
-                        ),
-                    sensorAccessList = sensorAccessList,
-                )
+        combine(
+                _sensorAccessList,
+                privacyChipRepository.privacyItems,
+                deviceProvisioningInteractor.isDeviceProvisioned,
+            ) { sensorAccessList, privacyItems, isDeviceProvisioned ->
+                if (com.android.systemui.Flags.privacyIndicatorOobeHide() && !isDeviceProvisioned) {
+                    AvControlsChipModel(sensorActivityModel = SensorActivityModel.Inactive)
+                } else {
+                    AvControlsChipModel(
+                        sensorActivityModel =
+                            createSensorActivityModel(
+                                cameraActive =
+                                    privacyItems.any { it.privacyType == PrivacyType.TYPE_CAMERA },
+                                microphoneActive =
+                                    privacyItems.any {
+                                        it.privacyType == PrivacyType.TYPE_MICROPHONE
+                                    },
+                            ),
+                        sensorAccessList = sensorAccessList,
+                    )
+                }
             }
             .stateIn(
                 scope = backgroundScope,
