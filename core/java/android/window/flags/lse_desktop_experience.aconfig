@@ -243,6 +243,16 @@ flag {
 }
 
 flag {
+    name: "enable_clipping_remembered_bounds_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables clipping of remembered bounds to the stable bounds."
+    bug: "391869747"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_close_lid_wm_shell_bugfix"
     namespace: "lse_desktop_experience"
     description: "Enables Shell-side bugfixes for close lid feature."

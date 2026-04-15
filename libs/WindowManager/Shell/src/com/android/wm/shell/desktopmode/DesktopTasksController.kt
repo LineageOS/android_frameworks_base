@@ -44,6 +44,7 @@ import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Region
 import android.os.Binder
 import android.os.Bundle
@@ -2816,18 +2817,35 @@ class DesktopTasksController(
             return null
         }
         val ratio = repository.getRememberedBoundsRatio(packageName) ?: return null
+        val clippedRatio =
+            if (
+                Flags.enableClippingRememberedBoundsBugfix() &&
+                    (ratio.width() > 1f || ratio.height() > 1f)
+            ) {
+                RectF(
+                    ratio.left,
+                    ratio.top,
+                    ratio.left + ratio.width().coerceAtMost(1f),
+                    ratio.top + ratio.height().coerceAtMost(1f),
+                )
+            } else {
+                ratio
+            }
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
         logV(
-            "calculateRememberedBounds: Use ratio=%s for %s (task#%d)",
+            "calculateRememberedBounds: Use clippedRatio=%s (original ratio=%s) in " +
+                "stableBounds=%s for %s (task#%d)",
+            clippedRatio,
             ratio,
+            stableBounds,
             packageName,
             taskInfo?.taskId,
         )
-        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
         return Rect().apply {
-            left = (stableBounds.left + stableBounds.width() * ratio.left).toInt()
-            top = (stableBounds.top + stableBounds.height() * ratio.top).toInt()
-            right = (stableBounds.left + stableBounds.width() * ratio.right).toInt()
-            bottom = (stableBounds.top + stableBounds.height() * ratio.bottom).toInt()
+            left = (stableBounds.left + stableBounds.width() * clippedRatio.left).toInt()
+            top = (stableBounds.top + stableBounds.height() * clippedRatio.top).toInt()
+            right = (stableBounds.left + stableBounds.width() * clippedRatio.right).toInt()
+            bottom = (stableBounds.top + stableBounds.height() * clippedRatio.bottom).toInt()
         }
     }
 
