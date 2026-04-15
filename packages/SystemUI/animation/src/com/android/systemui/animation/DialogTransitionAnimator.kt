@@ -114,7 +114,7 @@ constructor(
      * A controller that takes care of applying the dialog launch and exit animations to the source
      * that triggered the animation.
      */
-    interface Controller {
+    interface Controller : WindowSyncTransitionController {
         /** The [ViewRootImpl] of this controller. */
         val viewRoot: ViewRootImpl?
 
@@ -131,22 +131,6 @@ constructor(
 
         /** The CUJ associated to this controller. */
         val cuj: DialogCuj?
-
-        /**
-         * Move the drawing of the source in the overlay of [viewGroup].
-         *
-         * Once this method is called, and until [stopDrawingInOverlay] is called, the source
-         * controlled by this Controller should be drawn in the overlay of [viewGroup] so that it is
-         * drawn above all other elements in the same [viewRoot].
-         */
-        fun startDrawingInOverlayOf(viewGroup: ViewGroup)
-
-        /**
-         * Move the drawing of the source back in its original location.
-         *
-         * @see startDrawingInOverlayOf
-         */
-        fun stopDrawingInOverlay()
 
         /**
          * Create the [TransitionAnimator.Controller] that will be called to animate the source

@@ -262,6 +262,7 @@ internal class ExpandableControllerImpl(
     private val transitionDelegate: TransitionDelegate =
         TransitionDelegate(
             shape,
+            color,
             composeViewRoot,
             density,
             layoutDirection,

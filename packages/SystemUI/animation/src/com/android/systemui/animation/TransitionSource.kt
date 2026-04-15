@@ -64,6 +64,14 @@ interface TransitionSource {
         isEphemeral: Boolean = true,
     ): ActivityTransitionAnimator.Controller?
 
+    /**
+     * Create a [SharedContainerTransitionAnimator.Controller] that can be used to animate this
+     * [TransitionSource] into another or another into this one, or return `null` if this
+     * [TransitionSource] should not be part of an animation (e.g. if it is currently not attached
+     * or visible).
+     */
+    fun containerTransitionController(): SharedContainerTransitionAnimator.Controller? = null
+
     companion object {
         /**
          * Create an [TransitionSource] that will animate [view] when expanded/collapsed.

@@ -44,6 +44,13 @@ flag {
 }
 
 flag {
+    name: "animation_library_shared_container"
+    namespace: "systemui"
+    description: "New component to component animator within the same window or across different ones."
+    bug: "446829778"
+}
+
+flag {
     name: "animation_library_shell_migration"
     namespace: "systemui"
     description: "Migrate from the old remote animation APIs to the new Shell RemoteTransition-based ones."

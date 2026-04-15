@@ -143,6 +143,7 @@ fun Expandable(
     color: Color,
     shape: Shape,
     modifier: Modifier = Modifier,
+    expandable: Expandable? = null,
     contentColor: Color = contentColorFor(color),
     borderStroke: BorderStroke? = null,
     onClick: ((Expandable) -> Unit)? = null,
@@ -154,6 +155,7 @@ fun Expandable(
     content: @Composable (Expandable) -> Unit,
 ) {
     Expandable(
+        expandable = expandable,
         controller =
             rememberExpandableController(
                 color,
@@ -405,7 +407,8 @@ private fun Modifier.expandable(
 
     // TODO(b/412899675): create a Modifier extension for lifecycle based registration of
     // TransitionSource
-    val drawContent = !isAnimating && !controller.isDialogShowing
+    val drawContent =
+        !isAnimating && !controller.isDialogShowing && expandable.shouldBeVisible(default = true)
     return this.thenIf(onClick != null) { Modifier.minimumInteractiveComponentSize() }
         .thenIf(drawContent) {
             Modifier.border(controller)
