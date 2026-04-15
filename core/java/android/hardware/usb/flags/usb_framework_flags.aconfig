@@ -89,9 +89,9 @@ flag {
 }
 
 flag {
-    name: "enable_uaoa_p11"
+    name: "enable_uaoa_next"
     namespace: "usb"
-    description: "Enables AOA userspace implementation only for p11 series devices"
+    description: "Enables AOA userspace implementation for new devices"
     bug: "501092669"
 }
 
