@@ -605,9 +605,8 @@ public class DisplayRotation {
             final ActionChain chain = mService.mAtmService.mChainTracker.startTransit("updateRot");
             if (!chain.isCollecting()) {
                 if (mDisplayContent.getLastHasContent()) {
-                    final var endRotationInsetsState =
-                            com.android.window.flags.Flags.sendNewInsetsStateWithRotation()
-                                    ? mDisplayContent.getInsetsStateForRotation(mRotation) : null;
+                    final var endRotationInsetsState = mDisplayContent.getInsetsStateForRotation(
+                            mRotation);
                     final TransitionRequestInfo.DisplayChange change;
                     if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                         change = new TransitionRequestInfo.DisplayChange(mDisplayContent

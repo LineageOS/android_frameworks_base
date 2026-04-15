@@ -848,7 +848,6 @@ public class DisplayRotationTests {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SEND_NEW_INSETS_STATE_WITH_ROTATION)
     public void testUpdateRotationUnchecked_sendNewInsetsStateWithRotation() throws Exception {
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);

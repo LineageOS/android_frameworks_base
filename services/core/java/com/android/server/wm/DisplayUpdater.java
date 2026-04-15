@@ -384,9 +384,7 @@ class DisplayUpdater implements MultiDisplayListener {
         displayChange.setStartRotation(fromRotation);
         displayChange.setDisconnectReparentDisplay(disconnectReparentDisplay);
         displayChange.setPhysicalDisplayChanged(physicalDisplayChanged);
-        if (com.android.window.flags.Flags.sendNewInsetsStateWithRotation()) {
-            displayChange.setEndInsetsState(displayContent.getInsetsStateForRotation(toRotation));
-        }
+        displayChange.setEndInsetsState(displayContent.getInsetsStateForRotation(toRotation));
         return displayChange;
     }
 
