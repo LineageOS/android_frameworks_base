@@ -44,6 +44,10 @@ constructor(
         (!ignoreTestHarness && ActivityManager.isRunningInUserTestHarness()) ||
             context.resources.getBoolean(R.bool.config_disableDualShadeEducationalTooltips)
 
+    /** Whether the educational tooltips are important for accessibility. */
+    val isImportantForAccessibility: Boolean
+        get() = visibleTooltip != null && interactor.isImportantForAccessibility
+
     /**
      * The tooltip to show, or `null` if none should be shown.
      *

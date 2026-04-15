@@ -45,6 +45,7 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadi
 import com.android.systemui.common.ui.compose.windowinsets.ScreenDecorProvider
 import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.rememberScreenCornerRadius
+import com.android.systemui.common.ui.view.setImportantForAccessibilityYesNo
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.initOnBackPressedDispatcherOwner
 import com.android.systemui.keyboard.shortcut.ui.composable.InteractionsConfig
@@ -210,7 +211,12 @@ object SceneWindowRootViewBinder {
                         )
                     )
 
-                    view.setSnapshotBinding { onVisibilityChangedInternal(viewModel.isVisible) }
+                    view.setSnapshotBinding {
+                        view.setImportantForAccessibilityYesNo(
+                            viewModel.isImportantForAccessibility
+                        )
+                        onVisibilityChangedInternal(viewModel.isVisible)
+                    }
                     awaitCancellation()
                 } finally {
                     // Here when destroyed.
@@ -238,6 +244,9 @@ object SceneWindowRootViewBinder {
         return ComposeView(context).apply {
             setSnapshotBinding {
                 accessibilityPaneTitle = viewModel.accessibilityTitle?.let(context::getString)
+                // Hide this view from accessibility if it's occluded by something else, such as
+                // the bouncer overlay. This prevents accessibility tools such as TalkBack from
+                // being able to focus on elements behind the bouncer.
                 importantForAccessibility =
                     if (viewModel.isImportantForAccessibility) {
                         View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
@@ -286,10 +295,14 @@ object SceneWindowRootViewBinder {
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                 )
+
             setContent {
                 PlatformTheme {
                     ScreenDecorProvider(windowInsets = { windowInsets.value }) {
-                        DualShadeEducationalTooltips(viewModelFactory = viewModelFactory)
+                        DualShadeEducationalTooltips(
+                            viewModelFactory = viewModelFactory,
+                            onImportantForAccessibilityChange = ::setImportantForAccessibilityYesNo,
+                        )
                     }
                 }
             }
@@ -329,6 +342,7 @@ object SceneWindowRootViewBinder {
         windowInsets: State<WindowInsets?>,
     ): View {
         return ComposeView(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             layoutParams =
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
