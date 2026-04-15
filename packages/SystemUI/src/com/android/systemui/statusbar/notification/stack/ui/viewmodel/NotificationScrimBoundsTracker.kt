@@ -21,19 +21,14 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
-import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 
 /**
  * Tracks the global coordinates and corner radius of the notification scrim.
  *
  * This allows other components (like Shade or QS) to preemptively clip their contents so they don't
- * draw under the scrim, solving issues with Out-Of-Process Rendering (OOPR).
- *
- * It is a singleton so that during cross-scene transitions (e.g., from Lockscreen to QS), the
- * flying notification scrim coordinates can be read correctly by the destination scene.
+ * draw under the scrim.
  */
-@SysUISingleton
 class NotificationScrimBoundsTracker @Inject constructor() {
     var scrimBoundsInWindow: Rect? by mutableStateOf(null)
     var scrimCornerRadius: Float by mutableFloatStateOf(0f)
