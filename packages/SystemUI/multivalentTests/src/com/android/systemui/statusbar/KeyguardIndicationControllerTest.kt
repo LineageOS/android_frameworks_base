@@ -45,10 +45,9 @@ import com.android.systemui.keyguard.shared.model.AuthenticationFlags
 import com.android.systemui.res.R
 import com.google.common.truth.Truth.assertThat
 import java.text.NumberFormat
-import kotlin.test.assertFalse
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -353,7 +352,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
         mController.showTransientIndication(TEST_STRING_RES)
 
         // THEN wake lock is RELEASED, not held
-        Assert.assertFalse("WakeLock expected: RELEASED, was: HELD", mWakeLock.isHeld)
+        assertFalse("WakeLock expected: RELEASED, was: HELD", mWakeLock.isHeld)
     }
 
     @Test
@@ -645,7 +644,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
         mController.setVisible(true)
         reset(mRotateTextViewController)
 
-        // WHEN a fingerprint error user cancelled message is received
+        // WHEN a fingerprint error user canceled message is received
         mController
             .getKeyguardCallback()
             .onBiometricError(
@@ -1446,7 +1445,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
         // GIVEN face sends an onBiometricHelp
         mKeyguardUpdateMonitorCallback.onBiometricHelp(1, "placeholder", BiometricSourceType.FACE)
 
-        // WHEN face sends a FACE_ACQURIED_START
+        // WHEN face sends a FACE_ACQUIRED_START
         val acquireInfo = BiometricFaceConstants.FACE_ACQUIRED_START
         mKeyguardUpdateMonitorCallback.onBiometricAcquired(BiometricSourceType.FACE, acquireInfo)
 
@@ -1465,7 +1464,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
             BiometricSourceType.FINGERPRINT,
         )
 
-        // WHEN face sends a FACE_ACQURIED_START
+        // WHEN face sends a FACE_ACQUIRED_START
         val acquireInfo = BiometricFaceConstants.FACE_ACQUIRED_START
         mKeyguardUpdateMonitorCallback.onBiometricAcquired(BiometricSourceType.FACE, acquireInfo)
 
@@ -1939,7 +1938,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
 
     @Test
     @DisableFlags(Flags.FLAG_ADD_NEW_UNLOCK_HINT_ON_KEYGUARD)
-    fun newUnlockHintDisabledHidesBothUnlockHints() {
+    fun newUnlockHintDisabledHidesAllUnlockHints() {
         assertFalse(Flags.addNewUnlockHintOnKeyguard())
         whenever(mBouncerInteractor.isImproveLargeScreenInteractionEnabled).thenReturn(true)
 
@@ -1952,11 +1951,14 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
         verifyHideIndication(
             KeyguardIndicationRotateTextViewController.INDICATION_TYPE_KEY_TO_UNLOCK_HINT
         )
+        verifyHideIndication(
+            KeyguardIndicationRotateTextViewController.INDICATION_TYPE_ENTER_TO_UNLOCK_HINT
+        )
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ADD_NEW_UNLOCK_HINT_ON_KEYGUARD)
-    fun improveLargeScreenInteractionDisabledHidesBothUnlockHints() {
+    fun improveLargeScreenInteractionDisabledHidesAllUnlockHints() {
         assertTrue(Flags.addNewUnlockHintOnKeyguard())
         whenever(mBouncerInteractor.isImproveLargeScreenInteractionEnabled).thenReturn(false)
 
@@ -1969,6 +1971,9 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
         verifyHideIndication(
             KeyguardIndicationRotateTextViewController.INDICATION_TYPE_KEY_TO_UNLOCK_HINT
         )
+        verifyHideIndication(
+            KeyguardIndicationRotateTextViewController.INDICATION_TYPE_ENTER_TO_UNLOCK_HINT
+        )
     }
 
     @Test
@@ -1976,8 +1981,9 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
         Flags.FLAG_ADD_NEW_UNLOCK_HINT_ON_KEYGUARD,
         Flags.FLAG_PRESS_ANY_KEY_TO_ACCESS_BOUNCER_2,
     )
-    fun newUnlockHintAndImproveLargeScreenInteractionEnabledShowsBothUnlockHints() {
+    fun newUnlockHintAndImproveLargeScreenInteractionEnabledShowsAnyKeyUnlockHint() {
         assertTrue(Flags.addNewUnlockHintOnKeyguard())
+        assertTrue(Flags.pressAnyKeyToAccessBouncer2())
         whenever(mBouncerInteractor.isImproveLargeScreenInteractionEnabled).thenReturn(true)
 
         createController()
@@ -2001,6 +2007,7 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
     @DisableFlags(Flags.FLAG_PRESS_ANY_KEY_TO_ACCESS_BOUNCER_2)
     @EnableFlags(Flags.FLAG_ADD_NEW_UNLOCK_HINT_ON_KEYGUARD)
     fun newUnlockHintAndImproveLargeScreenInteractionEnabledShowsEnterUnlockHint() {
+        assertFalse(Flags.pressAnyKeyToAccessBouncer2())
         assertTrue(Flags.addNewUnlockHintOnKeyguard())
         whenever(mBouncerInteractor.isImproveLargeScreenInteractionEnabled).thenReturn(true)
 
