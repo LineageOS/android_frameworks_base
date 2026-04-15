@@ -43,6 +43,7 @@ import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.KeyguardManager;
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
@@ -268,6 +269,8 @@ public class ComputerControlSessionProcessorTest {
         when(context.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOpsManager);
         when(context.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
+        when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
+                anyString())).thenReturn(mock(NotificationChannel.class));
         when(context.getSystemService(DevicePolicyManager.class)).thenReturn(mDevicePolicyManager);
         when(context.getSystemService(UserManager.class)).thenReturn(mUserManager);
 
@@ -549,7 +552,19 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void callerNotAllowListed_throwsException() throws Exception {
+    public void callerWithoutValidNotificationChannel_sessionNotCreated() throws Exception {
+        when(mNotificationManagerInternal.getNotificationChannel(
+                anyString(), anyInt(), anyString())).thenReturn(null);
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
+    }
+
+    @Test
+    public void callerNotAllowListed_throwsException() {
         when(mAllowlistController.isPackageAllowedToCreateSession(anyString(), any(), any(),
                 anyInt())).thenReturn(false);
 
@@ -559,7 +574,7 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void anyTargetAppNotAllowListed_throwsException() throws Exception {
+    public void anyTargetAppNotAllowListed_throwsException() {
         when(mAllowlistController.isPackageAutomatable(
                 eq(ANOTHER_TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(false);
 

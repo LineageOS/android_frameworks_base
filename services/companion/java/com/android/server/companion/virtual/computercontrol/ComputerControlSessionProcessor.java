@@ -66,6 +66,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
+import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
@@ -100,6 +101,7 @@ public final class ComputerControlSessionProcessor {
     private final DevicePolicyManagerInternal mDevicePolicyManagerInternal;
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
+    private final NotificationManagerInternal mNotificationManagerInternal;
     private final VirtualDeviceFactory mVirtualDeviceFactory;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlAllowlistController mAllowlistController;
@@ -158,6 +160,7 @@ public final class ComputerControlSessionProcessor {
         mDevicePolicyManager = context.getSystemService(DevicePolicyManager.class);
         mDevicePolicyManagerInternal = LocalServices.getService(DevicePolicyManagerInternal.class);
         mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
+        mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
         mAllowlistController = allowlistController;
         mReferenceDisplayAddress = context.getString(
                 R.string.config_computerControlReferenceDisplayPhysicalAddress);
@@ -595,17 +598,34 @@ public final class ComputerControlSessionProcessor {
             return false;
         }
 
-        // Enforce that the caller has a visible non-toast Window on any display AND that the
-        // reported deviceId is valid.
         if (request.params().getTargetComputerControlVersion()
-                        >= MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17
-                // This returns true only if the uid has a visible non-toast window on any display.
-                && !isUidForeground(
-                        request.ownerUid(), request.attributionSource().getDeviceId())) {
-            Slog.e(TAG, "Agent app " + request.ownerPackageName()
-                    + " does not have a non-toast visible window on any display.");
-            dispatchSessionCreationFailed(request, ComputerControlSession.ERROR_PERMISSION_DENIED);
-            return false;
+                >= MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
+            // Enforce that the caller has a visible non-toast Window on any display AND that the
+            // reported deviceId is valid.
+            // This returns true only if the uid has a visible non-toast window on any display.
+            if (!isUidForeground(request.ownerUid(), request.attributionSource().getDeviceId())) {
+                Slog.e(TAG, "Agent app " + request.ownerPackageName()
+                        + " does not have a non-toast visible window on any display.");
+                dispatchSessionCreationFailed(request,
+                        ComputerControlSession.ERROR_PERMISSION_DENIED);
+                return false;
+            }
+
+            final ComputerControlSessionParams.NotificationParams notificationParams =
+                    request.params().getNotificationParams();
+            if (notificationParams != null) {
+                final String channelId = notificationParams.getNotification().getChannelId();
+                final boolean channelExists = mNotificationManagerInternal != null
+                        && mNotificationManagerInternal.getNotificationChannel(
+                                request.ownerPackageName(), request.ownerUid(), channelId) != null;
+                if (!channelExists) {
+                    Slog.e(TAG, "Notification channel " + channelId + " does not exist for "
+                            + request.ownerPackageName());
+                    dispatchSessionCreationFailed(request,
+                            ComputerControlSession.ERROR_PERMISSION_DENIED);
+                    return false;
+                }
+            }
         }
         return true;
     }

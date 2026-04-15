@@ -97,9 +97,12 @@ public final class ComputerControlSession implements AutoCloseable {
             android.companion.virtual.computercontrol.ComputerControlSession.ERROR_DEVICE_LOCKED;
 
     /**
-     * Error code indicating that the caller does not have permission to create a session, which is
-     * possible if the user did not approve the creation of a new session, or if the caller does not
-     * have a visible non-toast window on any display.
+     * Error code indicating that the caller does not have permission to perform the operation.
+     *
+     * <p>This can occur if the user did not approve the creation of a new session. Starting from
+     * version 5, this is also possible if the user did not approve the addition of new packages,
+     * or if the caller does not have a visible non-toast window on any display or does not have a
+     * valid notification channel.</p>
      */
     public static final int ERROR_PERMISSION_DENIED =
             android.companion.virtual.computercontrol.ComputerControlSession
