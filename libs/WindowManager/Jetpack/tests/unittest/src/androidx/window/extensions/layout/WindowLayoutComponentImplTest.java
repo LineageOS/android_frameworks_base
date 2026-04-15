@@ -19,6 +19,7 @@ package androidx.window.extensions.layout;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -281,6 +282,8 @@ public class WindowLayoutComponentImplTest {
         final DisplayEngagementModeState state = mock(DisplayEngagementModeState.class);
         when(state.getDisplayId()).thenReturn(displayId);
         when(state.getEngagementModeFlags()).thenReturn(expectedMode);
+
+        clearInvocations(consumer);
 
         // Trigger the callback to simulate an engagement mode change from the system.
         callbackCaptor.getValue().accept(state);
