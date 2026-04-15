@@ -24,8 +24,8 @@ class NotificationSettingsInteractor(private val repository: NotificationSetting
     val isNotificationHistoryEnabled = repository.isNotificationHistoryEnabled
 
     /** Should notifications be visible on the lockscreen? */
-    suspend fun isShowNotificationsOnLockScreenEnabled(): StateFlow<Boolean> =
-        repository.isShowNotificationsOnLockScreenEnabled()
+    fun isShowNotificationsOnLockScreenEnabled(): StateFlow<Boolean> =
+        repository.isShowNotificationsOnLockScreenEnabled
 
     suspend fun setShowNotificationsOnLockscreenEnabled(enabled: Boolean) {
         repository.setShowNotificationsOnLockscreenEnabled(enabled)
@@ -33,7 +33,7 @@ class NotificationSettingsInteractor(private val repository: NotificationSetting
 
     /** Toggles the setting to show or hide notifications on the lock screen. */
     suspend fun toggleShowNotificationsOnLockscreenEnabled() {
-        val current = repository.isShowNotificationsOnLockScreenEnabled().value
+        val current = repository.isShowNotificationsOnLockScreenEnabled.value
         repository.setShowNotificationsOnLockscreenEnabled(!current)
     }
 

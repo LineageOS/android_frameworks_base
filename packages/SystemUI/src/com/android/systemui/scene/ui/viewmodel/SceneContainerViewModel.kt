@@ -101,6 +101,7 @@ constructor(
     private val toastDisplayer: Lazy<SceneContainerToastDisplayer>,
     @Assisted private val motionEventHandlerReceiver: (MotionEventHandler?) -> Unit,
     private val accessibilityInteractor: AccessibilityInteractor,
+    lockscreenNotificationsShadeViewModelFactory: LockscreenNotificationsShadeViewModel.Factory,
 ) : HydratedActivatable() {
 
     /** The scene that should be rendered. */
@@ -109,6 +110,8 @@ constructor(
 
     val blurViewModel: SceneTransitionBlurViewModel = sceneTransitionBlurViewModelFactory.create()
     val toBouncerTransitionViewModel = toBouncerTransitionViewModelFactory.create()
+    val lockscreenNotificationsShadeViewModel =
+        lockscreenNotificationsShadeViewModelFactory.create()
 
     /** Whether the container is visible. */
     val isVisible: Boolean
@@ -226,6 +229,9 @@ constructor(
             launch("SceneContainerHapticsViewModel") { hapticsViewModel.activate() }
             launch("NotificationContainerInteractor") { notificationContainerInteractor.activate() }
             launch("BurnInMovementState") { burnInMovementState.activate() }
+            launch("LockscreenNotificationsShadeViewModel") {
+                lockscreenNotificationsShadeViewModel.activate()
+            }
         }
     }
 

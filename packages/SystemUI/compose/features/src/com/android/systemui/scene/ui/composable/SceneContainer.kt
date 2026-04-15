@@ -30,6 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,6 +66,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.ribbon.ui.composable.BottomRightCornerRibbon
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.view.SceneJankMonitor
 import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
@@ -244,6 +247,26 @@ private fun InternalSceneContainer(
             transitionState,
             (transitionState as? TransitionState.Transition)?.progress ?: 1f,
         )
+    }
+
+    val shadeAuthRequest by
+        remember(
+            viewModel.lockscreenNotificationsShadeViewModel
+                .notifsHiddenByShowNotificationsOnLockscreenSetting
+        ) {
+            derivedStateOf {
+                viewModel.lockscreenNotificationsShadeViewModel.createAuthRequest(
+                    state.transitionState
+                )
+            }
+        }
+
+    ObserveReads {
+        if (shadeAuthRequest.required) {
+            viewModel.lockscreenNotificationsShadeViewModel.requestAuthToShowShade(
+                onCancelSceneKey = shadeAuthRequest.onCancelSceneKey ?: Scenes.Lockscreen
+            )
+        }
     }
 
     val hasAnyEnabledBackHandler =

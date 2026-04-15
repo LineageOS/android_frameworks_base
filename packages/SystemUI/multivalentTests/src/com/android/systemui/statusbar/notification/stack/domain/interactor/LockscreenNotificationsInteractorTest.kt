@@ -23,10 +23,14 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.scene.data.repository.sceneContainerRepository
@@ -35,11 +39,14 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
+import com.android.systemui.shared.notifications.domain.interactor.notificationSettingsInteractor
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 
 @SmallTest
@@ -65,6 +72,40 @@ class LockscreenNotificationsInteractorTest : SysuiTestCase() {
             setTransitionState(ObservableTransitionState.Idle(Scenes.Lockscreen))
 
             isConstrained(lockScreenConfig)
+        }
+
+    @Test
+    fun notifsHiddenByShowNotificationsOnLockscreenSetting() =
+        kosmos.runTest {
+            val hidden by
+                collectLastValue(underTest.notifsHiddenByShowNotificationsOnLockscreenSetting)
+
+            // WHEN Setting is ENABLED
+            kosmos.notificationSettingsInteractor.setShowNotificationsOnLockscreenEnabled(true)
+            // AND Device is locked
+            kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+            runCurrent()
+            // THEN notifications are NOT hidden
+            assertThat(hidden).isFalse()
+
+            // WHEN Setting is DISABLED
+            kosmos.notificationSettingsInteractor.setShowNotificationsOnLockscreenEnabled(false)
+            // AND device is UNLOCKED
+            kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = true, deviceUnlockSource = null)
+            runCurrent()
+            // THEN notifications are NOT hidden
+            assertThat(hidden).isFalse()
+
+            // WHEN Setting is DISABLED
+            kosmos.notificationSettingsInteractor.setShowNotificationsOnLockscreenEnabled(false)
+            // AND device is LOCKED
+            kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+            runCurrent()
+            // THEN notifications ARE hidden
+            assertThat(hidden).isTrue()
         }
 
     @Test

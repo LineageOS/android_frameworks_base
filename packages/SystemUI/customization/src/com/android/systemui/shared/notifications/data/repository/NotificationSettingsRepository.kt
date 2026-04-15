@@ -45,15 +45,15 @@ class NotificationSettingsRepository(
             .distinctUntilChanged()
 
     /**
-     *  Bundles are expanded:
-     *  - auto: only if there's one bundle
-     *  - always: always
-     *  - never: never
+     * Bundles are expanded:
+     * - auto: only if there's one bundle
+     * - always: always
+     * - never: never
      *
-     *  Notifications in a bundle are expanded:
-     *  - always: never
-     *  - never: never
-     *  - auto: notifications that look like singletons if there are multiple bundles
+     * Notifications in a bundle are expanded:
+     * - always: never
+     * - never: never
+     * - auto: notifications that look like singletons if there are multiple bundles
      */
     val shouldExpandBundles: StateFlow<Int> =
         secureSettingsRepository
@@ -66,12 +66,12 @@ class NotificationSettingsRepository(
             )
 
     /** The current state of the notification setting. */
-    suspend fun isShowNotificationsOnLockScreenEnabled(): StateFlow<Boolean> =
+    val isShowNotificationsOnLockScreenEnabled: StateFlow<Boolean> =
         secureSettingsRepository
-            .intSetting(name = Settings.Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS)
+            .intSetting(name = Settings.Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS, defaultValue = 1)
             .map { it == 1 }
             .flowOn(backgroundDispatcher)
-            .stateIn(scope = backgroundScope)
+            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = true)
 
     suspend fun setShowNotificationsOnLockscreenEnabled(enabled: Boolean) {
         withContext(backgroundDispatcher) {
