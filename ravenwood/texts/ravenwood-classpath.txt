@@ -24,10 +24,7 @@ framework-updatable.ravenwood.jar
 icu4j-icudata-jarjar.jar
 icu4j-icutzdata-jarjar.jar
 
-{TEST_JARS}
-
-# Below are the API stubs. We put them after the test jar in the classpath so
-# that the test jar can include its own, non-stub version of mainline classes.
+# Below are the API stubs from Mainline modules.
 
 # System API stubs (== without proper method bodies) including
 # @SystemApi(MODULE_LIBRARIES), from all updatable mainline modules.
@@ -43,3 +40,5 @@ framework-updatable-stubs-module_libs_api.jar
 # So if these modules contain such APIs, we still don't have them
 # on Ravenwood.
 all-modules-system-stubs.jar
+
+{TEST_JARS}
