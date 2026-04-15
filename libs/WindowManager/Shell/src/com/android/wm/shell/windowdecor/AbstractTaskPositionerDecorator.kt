@@ -18,4 +18,12 @@ package com.android.wm.shell.windowdecor
 
 /** Abstract decorator for a [TaskPositioner]. */
 abstract class AbstractTaskPositionerDecorator(private val taskPositioner: TaskPositioner) :
-    TaskPositioner by taskPositioner
+    TaskPositioner by taskPositioner {
+    override fun onDragPositioningMove(
+        displayId: Int,
+        x: Float,
+        y: Float,
+    ): DragPositioningCallback.OnDragPositioningResult {
+        return taskPositioner.onDragPositioningMove(displayId, x, y)
+    }
+}

@@ -60,6 +60,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
+import com.android.wm.shell.windowdecor.DragPositioningCallback.OnDragPositioningResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -485,8 +486,10 @@ class DragResizeInputListener implements AutoCloseable {
                     mDragStarted = true;
                     final float rawX = e.getRawX(dragPointerIndex);
                     final float rawY = e.getRawY(dragPointerIndex);
-                    final Rect taskBounds = mCallback.onDragPositioningMove(e.getDisplayId(),
-                            rawX, rawY);
+                    final OnDragPositioningResult onDragPositioningResult =
+                            mCallback.onDragPositioningMove(e.getDisplayId(), rawX, rawY);
+                    // TODO(b/444328529): Update the cursor icon if
+                    // onDragPositioningResult.violatingSizeConstraints is true.
                     result = true;
                     break;
                 }
