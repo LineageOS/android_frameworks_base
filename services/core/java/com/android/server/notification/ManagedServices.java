@@ -130,15 +130,15 @@ abstract public class ManagedServices {
     static final String ATT_USER_ID = "user";
     static final String ATT_IS_PRIMARY = "primary";
     static final String ATT_VERSION = "version";
-    static final String ATT_DEFAULTS = "defaults";
+    protected static final String ATT_DEFAULTS = "defaults";
     static final String ATT_USER_SET = "user_set_services";
     static final String ATT_USER_SET_OLD = "user_set";
     static final String ATT_USER_CHANGED = "user_changed";
 
     static final String DB_VERSION = "4";
 
-    static final int APPROVAL_BY_PACKAGE = 0;
-    static final int APPROVAL_BY_COMPONENT = 1;
+    protected static final int APPROVAL_BY_PACKAGE = 0;
+    protected static final int APPROVAL_BY_COMPONENT = 1;
 
     /**
      * Maximum number of entries allowed in the lists of packages/components contained in
@@ -231,7 +231,7 @@ abstract public class ManagedServices {
         mEnabledServicesPackageNamesByUser.put(UserHandle.USER_CURRENT, new ArraySet<>());
     }
 
-    abstract protected Config getConfig();
+    abstract public Config getConfig();
 
     private String getCaption() {
         return mConfig.caption;
@@ -271,7 +271,7 @@ abstract public class ManagedServices {
 
     protected abstract void loadDefaultsFromConfig();
 
-    boolean isDefaultComponentOrPackage(String packageOrComponent) {
+    protected boolean isDefaultComponentOrPackage(String packageOrComponent) {
         synchronized (mDefaultsLock) {
             ComponentName cn = ComponentName.unflattenFromString(packageOrComponent);
             if (cn == null) {
@@ -282,13 +282,13 @@ abstract public class ManagedServices {
         }
     }
 
-    ArraySet<ComponentName> getDefaultComponents() {
+    protected ArraySet<ComponentName> getDefaultComponents() {
         synchronized (mDefaultsLock) {
             return new ArraySet<>(mDefaultComponents);
         }
     }
 
-    ArraySet<String> getDefaultPackages() {
+    protected ArraySet<String> getDefaultPackages() {
         synchronized (mDefaultsLock) {
             return new ArraySet<>(mDefaultPackages);
         }
@@ -308,7 +308,8 @@ abstract public class ManagedServices {
      * @return a list of components that were permitted
      */
     @NonNull
-    ArrayMap<Boolean, ArrayList<ComponentName>> resetComponents(String packageName, int userId) {
+    protected ArrayMap<Boolean, ArrayList<ComponentName>> resetComponents(String packageName,
+            int userId) {
         // components that we want to enable
         ArrayList<ComponentName> componentsToEnable;
         // components that were removed
@@ -567,7 +568,7 @@ abstract public class ManagedServices {
         }
     }
 
-    void writeDefaults(TypedXmlSerializer out) throws IOException {
+    protected void writeDefaults(TypedXmlSerializer out) throws IOException {
         synchronized (mDefaultsLock) {
             List<String> componentStrings = new ArrayList<>(mDefaultComponents.size());
             for (int i = 0; i < mDefaultComponents.size(); i++) {
@@ -988,7 +989,7 @@ abstract public class ManagedServices {
      *
      * @return true if the change (enabling or disabling) was applied; false otherwise
      */
-    protected boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
+    public boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
             boolean isPrimary, boolean enabled, boolean userSet) {
         Slog.i(TAG,
                 (enabled ? " Allowing " : "Disallowing ") + mConfig.caption + " "
@@ -1079,7 +1080,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected String getApproved(int userId, boolean primary) {
+    public String getApproved(int userId, boolean primary) {
         synchronized (mApproved) {
             final ArrayMap<Boolean, ArraySet<String>> allowedByType =
                     mApproved.getOrDefault(userId, new ArrayMap<>());
@@ -1383,7 +1384,7 @@ abstract public class ManagedServices {
      * Add a service to our callbacks. The lifecycle of this service is managed externally,
      * but unlike a system service, it should not be considered privileged.
      * */
-    protected void registerGuestService(ManagedServiceInfo guest) {
+    public void registerGuestService(ManagedServiceInfo guest) {
         checkNotNull(guest.service);
         if (!checkType(guest.service)) {
             throw new IllegalArgumentException();

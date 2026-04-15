@@ -404,7 +404,7 @@ public class ZenModeConfig implements Parcelable {
         sleeping.id = EVERY_NIGHT_DEFAULT_RULE_ID;
         sleeping.conditionId = toScheduleConditionId(scheduleInfo);
         sleeping.component = ComponentName.unflattenFromString(
-                "android/com.android.server.notification.ScheduleConditionProvider");
+                "android/com.android.server.modes.ScheduleConditionProvider");
         sleeping.enabled = false;
         sleeping.zenMode = ZEN_MODE_IMPORTANT_INTERRUPTIONS;
         sleeping.pkg = "android";
@@ -2233,6 +2233,11 @@ public class ZenModeConfig implements Parcelable {
     /** Generate the rule id for the implicit rule for the specified package. */
     public static String implicitRuleId(String forPackage) {
         return IMPLICIT_RULE_ID_PREFIX + forPackage;
+    }
+
+    /** Returns the {@link ComponentName} of the countdown condition provider. */
+    public static ComponentName getCountdownConditionProvider() {
+        return new ComponentName(SYSTEM_AUTHORITY, "CountdownConditionProvider");
     }
 
     /** Returns whether the rule id corresponds to an implicit rule. */

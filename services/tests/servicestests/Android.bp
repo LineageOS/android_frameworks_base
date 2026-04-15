@@ -135,6 +135,8 @@ android_test {
         "libbpf_minimal",
         "libc++",
         "libcutils",
+        "libdexmakerjvmtiagent",
+        "libmultiplejvmtiagentsinterferenceagent",
         "liblog",
         "liblzma",
         "libnativehelper",

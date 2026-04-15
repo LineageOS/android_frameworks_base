@@ -16,6 +16,9 @@
 
 package com.android.server.notification;
 
+import static com.android.server.notification.NotificationRecord.CONTACT_LEVEL_NONE;
+import static com.android.server.notification.NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
+
 import android.annotation.Nullable;
 import android.app.Notification;
 import android.app.Person;
@@ -78,21 +81,6 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
     static final String[] PHONE_LOOKUP_PROJECTION =
             { ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER,
                     ContactsContract.CommonDataKinds.Phone.NUMBER };
-
-    /** Indicates that the notification does not reference any valid contacts. */
-    static final float NONE = 0f;
-
-    /**
-     * Affinity will be equal to or greater than this value on notifications
-     * that reference a valid contact.
-     */
-    static final float VALID_CONTACT = 0.5f;
-
-    /**
-     * Affinity will be equal to or greater than this value on notifications
-     * that reference a starred contact.
-     */
-    static final float STARRED_CONTACT = 1f;
 
     protected boolean mEnabled;
     private Context mBaseContext;
@@ -170,11 +158,6 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         // ignore: config has no relevant information yet.
     }
 
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-
-    }
-
     /**
      * @param extras extras of the notification with EXTRA_PEOPLE populated
      * @param timeoutMs timeout in milliseconds to wait for contacts response
@@ -184,12 +167,12 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
     public float getContactAffinity(UserHandle userHandle, Bundle extras, int timeoutMs,
             float timeoutAffinity) {
         if (DEBUG) Slog.d(TAG, "checking affinity for " + userHandle);
-        if (extras == null) return NONE;
+        if (extras == null) return CONTACT_LEVEL_NONE;
         final String key = Long.toString(System.nanoTime());
         final float[] affinityOut = new float[1];
         Context context = getContextAsUser(userHandle);
         if (context == null) {
-            return NONE;
+            return CONTACT_LEVEL_NONE;
         }
         final PeopleRankingReconsideration prr =
                 validatePeople(context, key, extras, null, affinityOut, null);
@@ -253,7 +236,8 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             record.mergePhoneNumbers(phoneNumbersOut);
         }
         if (rr == null) {
-            mUsageStats.registerPeopleAffinity(record, affinity > NONE, affinity == STARRED_CONTACT,
+            mUsageStats.registerPeopleAffinity(record, affinity > CONTACT_LEVEL_NONE,
+                    affinity == NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT,
                     true /* cached */);
         } else {
             rr.setRecord(record);
@@ -263,7 +247,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
 
     private PeopleRankingReconsideration validatePeople(Context context, String key, Bundle extras,
             List<String> peopleOverride, float[] affinityOut, ArraySet<String> phoneNumbersOut) {
-        float affinity = NONE;
+        float affinity = CONTACT_LEVEL_NONE;
         if (extras == null) {
             return null;
         }
@@ -423,7 +407,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         private static final long CONTACT_REFRESH_MILLIS = 60 * 60 * 1000;  // 1hr
 
         private final long mExpireMillis;
-        private float mAffinity = NONE;
+        private float mAffinity = CONTACT_LEVEL_NONE;
         private boolean mHasPhone = false;
         private String mPhoneLookupKey = null;
         private ArraySet<String> mPhoneNumbers = new ArraySet<>();
@@ -433,7 +417,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         }
 
         public void mergeContact(Cursor cursor) {
-            mAffinity = Math.max(mAffinity, VALID_CONTACT);
+            mAffinity = Math.max(mAffinity, NotificationRecord.CONTACT_LEVEL_CONTACT);
 
             // Contact ID
             int id;
@@ -460,7 +444,8 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             if (starIdx >= 0) {
                 boolean isStarred = cursor.getInt(starIdx) != 0;
                 if (isStarred) {
-                    mAffinity = Math.max(mAffinity, STARRED_CONTACT);
+                    mAffinity = Math.max(mAffinity,
+                            NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
                 }
                 if (DEBUG) Slog.d(TAG, "contact STARRED is: " + isStarred);
             } else {
@@ -514,12 +499,12 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         }
 
         private boolean isInvalid() {
-            return mAffinity == NONE || isExpired();
+            return mAffinity == CONTACT_LEVEL_NONE || isExpired();
         }
 
         public float getAffinity() {
             if (isInvalid()) {
-                return NONE;
+                return CONTACT_LEVEL_NONE;
             }
             return mAffinity;
         }
@@ -530,7 +515,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         private final LinkedList<String> mPendingLookups;
         private final Context mContext;
 
-        private float mContactAffinity = NONE;
+        private float mContactAffinity = CONTACT_LEVEL_NONE;
         private ArraySet<String> mPhoneNumbers = null;
         private NotificationRecord mRecord;
 
@@ -603,8 +588,8 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             }
 
             if (mRecord != null) {
-                mUsageStats.registerPeopleAffinity(mRecord, mContactAffinity > NONE,
-                        mContactAffinity == STARRED_CONTACT, false /* cached */);
+                mUsageStats.registerPeopleAffinity(mRecord, mContactAffinity > CONTACT_LEVEL_NONE,
+                        mContactAffinity == CONTACT_LEVEL_STARRED_CONTACT, false /* cached */);
             }
         }
 

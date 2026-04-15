@@ -48,6 +48,7 @@ import static android.service.notification.Adjustment.KEY_USER_SENTIMENT;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEUTRAL;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_POSITIVE;
 
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
@@ -98,6 +99,8 @@ import com.android.server.uri.UriGrantsManagerInternal;
 import dalvik.annotation.optimization.NeverCompile;
 
 import java.io.PrintWriter;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Array;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -132,6 +135,51 @@ public final class NotificationRecord {
     NotificationUsageStats.SingleNotificationStats stats;
     boolean isCanceled;
     IBinder permissionOwner;
+
+    /**
+     * Indicates that the notification does not reference any valid contacts.
+     * @hide
+     */
+    public static final float CONTACT_LEVEL_NONE = 0f;
+    /**
+     * Affinity will be equal to or greater than this value on notifications
+     * that reference a valid contact.
+     * @hide
+     */
+    public static final float CONTACT_LEVEL_CONTACT = 0.5f;
+    /**
+     * Affinity will be equal to or greater than this value on notifications
+     * that reference a starred contact.
+     * @hide
+     */
+    public static final float CONTACT_LEVEL_STARRED_CONTACT = 1f;
+    /**
+     * Intended to bypass all other ranking, notification should be placed above all others.
+     * In the automotive case, the notification would be used to tell a driver to pull over
+     * immediately
+     * @hide
+     */
+    public static final int CRITICALITY_CRITICAL = 0;
+    /**
+     * Indicates a notification should be place above all notifications except those marked as
+     * critical. In the automotive case this is a check engine light.
+     * @hide
+     */
+    public static final int CRITICALITY_LOW = 1;
+    /**
+     * Normal notification.
+     * @hide
+     */
+    public static final int CRITICALITY_NORMAL = 2;
+
+    /** @hide */
+    @IntDef(flag = true, prefix = {"CRITICALITY_"}, value = {
+            CRITICALITY_CRITICAL,
+            CRITICALITY_LOW,
+            CRITICALITY_NORMAL
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface Criticality{}
 
     // These members are used by NotificationSignalExtractors
     // to communicate with the ranking module.
@@ -180,7 +228,7 @@ public final class NotificationRecord {
     private int mImportance = IMPORTANCE_UNSPECIFIED;
     private float mRankingScore = 0f;
     // Field used in global sort key to bypass normal notifications
-    private int mCriticality = CriticalNotificationExtractor.NORMAL;
+    private int mCriticality = CRITICALITY_NORMAL;
     // A MetricsEvent.NotificationImportanceExplanation, tracking source of mImportance.
     private int mImportanceExplanationCode = MetricsEvent.IMPORTANCE_EXPLANATION_UNKNOWN;
     // A MetricsEvent.NotificationImportanceExplanation for initial importance.
@@ -1290,11 +1338,11 @@ public final class NotificationRecord {
      *
      * @param criticality used in a string based sort thus 0 is the most critical
      */
-    public void setCriticality(int criticality) {
+    public void setCriticality(@Criticality int criticality) {
         mCriticality = criticality;
     }
 
-    public int getCriticality() {
+    public @Criticality int getCriticality() {
         return mCriticality;
     }
 
@@ -2038,7 +2086,7 @@ public final class NotificationRecord {
         return true;
     }
 
-    StatusBarNotification getSbn() {
+    public StatusBarNotification getSbn() {
         return sbn;
     }
 

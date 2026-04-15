@@ -41,7 +41,6 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.permission.PermissionManager;
 import android.service.notification.INotificationListener;
-import android.service.notification.StatusBarNotification;
 import android.telecom.TelecomManager;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
@@ -56,14 +55,12 @@ import com.android.internal.logging.UiEventLogger;
 import com.android.server.LocalServices;
 import com.android.server.bitmapoffload.BitmapOffloadInternal;
 import com.android.server.lights.LightsManager;
-import com.android.server.notification.ManagedServices.ManagedServiceInfo;
+import com.android.server.modes.ConditionProviders;
 import com.android.server.notification.NotificationRecordLogger.NotificationReportedEvent;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.utils.quota.MultiRateLimiter;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
-
-import org.mockito.Mock;
 
 import java.io.File;
 import java.io.FileOutputStream;
