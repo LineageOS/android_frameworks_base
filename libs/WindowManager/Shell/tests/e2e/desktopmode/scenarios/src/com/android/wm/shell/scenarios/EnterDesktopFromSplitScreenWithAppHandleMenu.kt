@@ -22,6 +22,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
 import android.tools.device.apphelpers.CalculatorAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.KeyEvent.KEYCODE_META_RIGHT
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -29,7 +30,10 @@ import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.KeyEventHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
+import com.android.window.flags.Flags
+import com.android.wm.shell.Utils
 import org.junit.After
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -49,6 +53,12 @@ abstract class EnterDesktopFromSplitScreenWithAppHandleMenu(
 
     @Before
     fun setup() {
+        // Entering split screen from fullscreen no longer works through app handle menu
+        // TODO(b/499840635): Update tests to check the new behavior
+        Assume.assumeFalse(
+            Utils.isInDesktopFirstMode(wmHelper, DEFAULT_DISPLAY) &&
+                Flags.enableFullscreenWindowControls()
+        )
         testApp.launchViaIntent(
             wmHelper,
             options =

@@ -18,10 +18,14 @@ package com.android.wm.shell.scenarios
 
 import android.platform.test.annotations.WithDesktopTest
 import android.tools.Rotation
+import android.view.Display.DEFAULT_DISPLAY
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
+import com.android.window.flags.Flags
+import com.android.wm.shell.Utils
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import org.junit.After
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -43,6 +47,12 @@ constructor(
 
     @Before
     fun setup() {
+        // Entering desktop mode with drag doesn't work with the fullscreen window control
+        // TODO(b/499840635): Update tests to check the new behavior
+        Assume.assumeFalse(
+            Utils.isInDesktopFirstMode(wmHelper, DEFAULT_DISPLAY) &&
+                Flags.enableFullscreenWindowControls()
+        )
         mailAppDesktopHelper.enterDesktopMode(wmHelper, device)
         mailAppDesktopHelper.openTasks(wmHelper, numTasks = numWindows)
         mailAppDesktopHelper.exitDesktopModeToFullScreenViaKeyboard(wmHelper)
