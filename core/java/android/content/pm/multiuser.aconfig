@@ -360,3 +360,13 @@ flag {
     description: "Enables managing apps installed on the headless system user (User 0) from the Settings app"
     bug: "369617679"
 }
+
+flag {
+    name: "check_permission_cmd_is_user_visible"
+    namespace: "multiuser"
+    description: "Checks caller has proper permission when caller cmd user is-user-visible"
+    bug: "469077650"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
