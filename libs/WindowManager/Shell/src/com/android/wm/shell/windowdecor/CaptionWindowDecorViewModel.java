@@ -24,7 +24,7 @@ import static android.content.pm.PackageManager.FEATURE_PC;
 import static android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 
-import static com.android.wm.shell.windowdecor.DragPositioningCallbackUtility.getInputMethodFromMotionEvent;
+import static com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.getInputMethodFromMotionEvent;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager.RunningTaskInfo;
@@ -74,6 +74,9 @@ import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback;
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility;
+import com.android.wm.shell.windowdecor.dragresize.FluidResizeTaskPositioner;
 import com.android.wm.shell.windowdecor.extension.TaskInfoKt;
 
 /**

@@ -56,6 +56,9 @@ import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestHeaderDimensions.Companion.CUSTOMIZABLE_REGION_MARGIN_START
+import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder
+import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
+import com.android.wm.shell.windowdecor.caption.util.LargeHeaderDimensions
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
@@ -66,9 +69,7 @@ import com.android.wm.shell.windowdecor.common.viewhost.DefaultWindowDecorViewHo
 import com.android.wm.shell.windowdecor.common.viewhost.SurfaceControlViewHostAdapter
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
-import com.android.wm.shell.windowdecor.viewholder.AppHeaderViewHolder
-import com.android.wm.shell.windowdecor.viewholder.util.HeaderDimensions
-import com.android.wm.shell.windowdecor.viewholder.util.LargeHeaderDimensions
+import com.android.wm.shell.windowdecor.dragresize.MultiDisplayVeiledResizeTaskPositioner
 import kotlinx.coroutines.CoroutineScope
 import org.mockito.kotlin.mock
 

@@ -1,0 +1,117 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.windowdecor.caption.fullscreenheader
+
+import android.app.ActivityManager.RunningTaskInfo
+import android.app.AppCompatTaskInfo
+import android.graphics.Rect
+import android.testing.AndroidTestingRunner
+import android.testing.TestableLooper
+import android.view.View
+import androidx.test.filters.SmallTest
+import com.android.wm.shell.R
+import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
+import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
+import com.android.wm.shell.transition.FocusTransitionObserver
+import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
+import com.android.wm.shell.windowdecor.WindowDecorationActions
+import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
+import com.android.wm.shell.windowdecor.common.DrawableInsets
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+/**
+ * Tests for [FullscreenHeaderViewHolder].
+ *
+ * Build/Install/Run: atest WMShellUnitTests:FullscreenHeaderViewHolderTest
+ */
+@SmallTest
+@TestableLooper.RunWithLooper
+@RunWith(AndroidTestingRunner::class)
+class FullscreenHeaderViewHolderTest : ShellTestCase() {
+
+    private val mockWindowDecorationActions = mock<WindowDecorationActions>()
+    private val mockGestureInterceptor = mock<WindowDecorLinearLayout.GestureInterceptor>()
+    private val mockOnLongClickListener = mock<View.OnLongClickListener>()
+    private val mockOnGenericMotionListener = mock<View.OnGenericMotionListener>()
+    private val mockOnExitFullscreenHoverAnimationFinishedListener = mock<() -> Unit>()
+    private val mockDesktopModeUiEventLogger = mock<DesktopModeUiEventLogger>()
+    private val mockHeaderDimensions = mock<HeaderDimensions>()
+    private val mockFocusTransitionObserver = mock<FocusTransitionObserver>()
+    private val mockTaskInfo = mock<RunningTaskInfo>()
+    private val mockAppCompatTaskInfo = mock<AppCompatTaskInfo>()
+    private val decorThemeUtilFactory = DecorThemeUtil.Factory()
+
+    @Before
+    fun setup() {
+        val emptyRect = Rect(0, 0, 0, 0)
+        val emptyInsets = DrawableInsets(0)
+        whenever(mockHeaderDimensions.windowControlButtonHeight).thenReturn(10)
+        whenever(mockHeaderDimensions.windowControlButtonWidth).thenReturn(10)
+        whenever(mockHeaderDimensions.windowControlButtonPadding).thenReturn(emptyRect)
+        whenever(mockHeaderDimensions.appChipBackgroundInsets).thenReturn(emptyInsets)
+        whenever(mockHeaderDimensions.minimizeBackgroundInsets).thenReturn(emptyInsets)
+        whenever(mockHeaderDimensions.maximizeBackgroundInsets).thenReturn(emptyInsets)
+        whenever(mockHeaderDimensions.closeBackgroundInsets).thenReturn(emptyInsets)
+        whenever(mockHeaderDimensions.buttonCornerRadius).thenReturn(0)
+
+        mockTaskInfo.taskId = 1
+        mockTaskInfo.appCompatTaskInfo = mockAppCompatTaskInfo
+    }
+
+    @Test
+    fun captionHandle_performA11yActionExitFullscreen_sendsFullscreenHeaderSource() {
+        val viewHolder =
+            FullscreenHeaderViewHolder(
+                context = mContext,
+                windowDecorationActions = mockWindowDecorationActions,
+                gestureInterceptor = mockGestureInterceptor,
+                onLongClickListener = mockOnLongClickListener,
+                onCaptionGenericMotionListener = mockOnGenericMotionListener,
+                onExitFullscreenHoverAnimationFinishedListener =
+                    mockOnExitFullscreenHoverAnimationFinishedListener,
+                desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
+                dimensions = mockHeaderDimensions,
+                focusTransitionObserver = mockFocusTransitionObserver,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+            )
+
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        val captionHandle = viewHolder.rootView.requireViewById<View>(R.id.caption_handle)
+
+        // Trigger the accessibility action
+        captionHandle.performAccessibilityAction(R.id.action_exit_fullscreen, null)
+
+        // Verify the transition source is FULLSCREEN_HEADER
+        verify(mockWindowDecorationActions)
+            .onToDesktop(mockTaskInfo.taskId, DesktopModeTransitionSource.FULLSCREEN_HEADER)
+    }
+}

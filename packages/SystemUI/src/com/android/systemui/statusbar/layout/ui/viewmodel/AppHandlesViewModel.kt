@@ -23,8 +23,8 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
-import com.android.wm.shell.windowdecor.viewholder.AppHandlePositionCallback
-import com.android.wm.shell.windowdecor.viewholder.AppHandles
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallback
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

@@ -369,7 +369,10 @@ public class DragDetector {
         mIsDragEvent = mDidHoldForMinDuration && pastTouchSlop;
     }
 
-    void setTouchSlop(int touchSlop) {
+    /**
+     * Sets how much slop to allow for touches.
+     */
+    public void setTouchSlop(int touchSlop) {
         mTouchSlop = touchSlop;
     }
 

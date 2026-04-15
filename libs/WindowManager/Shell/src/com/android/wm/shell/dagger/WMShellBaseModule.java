@@ -162,8 +162,8 @@ import com.android.wm.shell.unfold.UnfoldAnimationController;
 import com.android.wm.shell.unfold.UnfoldTransitionHandler;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 import com.android.wm.shell.windowdecor.WindowDecorations;
-import com.android.wm.shell.windowdecor.viewholder.AppHandleNotifier;
-import com.android.wm.shell.windowdecor.viewholder.AppHandles;
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleNotifier;
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles;
 
 import com.google.android.msdl.domain.MSDLPlayer;
 

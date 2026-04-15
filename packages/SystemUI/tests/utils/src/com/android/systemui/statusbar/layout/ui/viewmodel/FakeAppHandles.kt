@@ -16,9 +16,9 @@
 
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
-import com.android.wm.shell.windowdecor.viewholder.AppHandleIdentifier
-import com.android.wm.shell.windowdecor.viewholder.AppHandlePositionCallback
-import com.android.wm.shell.windowdecor.viewholder.AppHandles
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallback
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles
 import java.util.concurrent.Executor
 
 class FakeAppHandles : AppHandles {

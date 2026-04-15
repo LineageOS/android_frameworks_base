@@ -25,7 +25,7 @@ import static android.view.MotionEvent.ACTION_MOVE;
 import static android.view.MotionEvent.ACTION_UP;
 
 import static com.android.wm.shell.desktopmode.DesktopModeEventLogger.getInputMethodType;
-import static com.android.wm.shell.windowdecor.DragPositioningCallbackUtility.getInputMethodFromMotionEvent;
+import static com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.getInputMethodFromMotionEvent;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
@@ -60,10 +60,11 @@ import com.android.wm.shell.desktopmode.data.DesktopRepository;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.AppHandleMotionEventHandler;
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.CaptionTouchStatusListener;
+import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder;
 import com.android.wm.shell.windowdecor.common.InputPilferer;
 import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker;
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback;
 import com.android.wm.shell.windowdecor.extension.TaskInfoKt;
-import com.android.wm.shell.windowdecor.viewholder.AppHeaderViewHolder;
 
 import java.util.function.Function;
 import java.util.function.Supplier;
