@@ -58,8 +58,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -645,31 +647,30 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 )
                             )
                         }
-                        .onGloballyPositioned { coordinates ->
-                            if (coordinates.isAttached) {
-                                viewModel.scrimBoundsTracker.scrimBoundsInWindow =
-                                    coordinates.boundsInWindow()
-                            } else {
-                                viewModel.scrimBoundsTracker.scrimBoundsInWindow = null
-                                viewModel.scrimBoundsTracker.scrimCornerRadius = 0f
-                            }
-                        }
                         .onUnplaced { viewModel.onScrimBoundsChanged(null) }
                         .graphicsLayer {
-                            val cornerRadius =
+                            shape =
                                 calculateCornerRadius(
-                                    scrimCornerRadius,
-                                    screenCornerRadius,
-                                    { expansionFraction },
-                                    shouldAnimateScrimCornerRadius(
-                                        layoutState,
-                                        shouldPunchHoleBehindScrim,
-                                        viewModel.notificationsShadeContentKey,
-                                    ),
-                                )
-                            viewModel.scrimBoundsTracker.scrimCornerRadius = cornerRadius.toPx()
-                            shape = scrimRounding.value.toRoundedCornerShape(cornerRadius)
+                                        scrimCornerRadius,
+                                        screenCornerRadius,
+                                        { expansionFraction },
+                                        shouldAnimateScrimCornerRadius(
+                                            layoutState,
+                                            shouldPunchHoleBehindScrim,
+                                            viewModel.notificationsShadeContentKey,
+                                        ),
+                                    )
+                                    .let { scrimRounding.value.toRoundedCornerShape(it) }
                             clip = true
+                        }
+                        // The DstOut blend mode is used to punch a transparent hole through
+                        // the scrim's background, cutting out the QQS tiles. When used in
+                        // conjunction with CompositingStrategy.Offscreen on the parent,
+                        // it will only affects content on the current Scene.
+                        .thenIf(shouldPunchHoleBehindScrim) {
+                            Modifier.drawBehind {
+                                drawRect(Color.Black, blendMode = BlendMode.DstOut)
+                            }
                         }
                         .graphicsLayer {
                             alpha =
