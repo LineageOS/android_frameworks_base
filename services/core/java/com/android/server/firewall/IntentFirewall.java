@@ -16,7 +16,6 @@
 
 package com.android.server.firewall;
 
-import static android.security.Flags.enableIntentFirewallComponentClassFilter;
 
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -191,7 +190,7 @@ public class IntentFirewall {
             candidateRules = new ArrayList<>();
         }
         resolver.queryByComponent(resolvedComponent, candidateRules);
-        if (enableIntentFirewallComponentClassFilter() && resolvedComponent != null) {
+        if (resolvedComponent != null) {
             resolver.queryByComponentClass(resolvedComponent.getClassName(), candidateRules);
         }
 
@@ -422,14 +421,12 @@ public class IntentFirewall {
                 for (int i=0; i<rule.getComponentFilterCount(); i++) {
                     resolver.addComponentFilter(rule.getComponentFilter(i), rule);
                 }
-                if (enableIntentFirewallComponentClassFilter()) {
-                    for (int i = 0; i < rule.getComponentClassExactFilterCount(); i++) {
-                        resolver.addComponentClassExactFilter(
-                                rule.getComponentClassExactFilter(i), rule);
-                    }
-                    if (rule.getComponentClassPatternFilterCount() > 0) {
-                        resolver.addComponentClassPatternFilter(rule);
-                    }
+                for (int i = 0; i < rule.getComponentClassExactFilterCount(); i++) {
+                    resolver.addComponentClassExactFilter(
+                            rule.getComponentClassExactFilter(i), rule);
+                }
+                if (rule.getComponentClassPatternFilterCount() > 0) {
+                    resolver.addComponentClassPatternFilter(rule);
                 }
             }
         }
@@ -517,7 +514,7 @@ public class IntentFirewall {
                 }
 
                 mComponentFilters.add(componentName);
-            } else if (enableIntentFirewallComponentClassFilter() && mRuleType == TYPE_ACTIVITY
+            } else if (mRuleType == TYPE_ACTIVITY
                     && currentTag.equals(TAG_COMPONENT_CLASS_FILTER)) {
                 if (parser.getAttributeCount() != 1) {
                     throw new XmlPullParserException(
