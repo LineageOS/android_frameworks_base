@@ -90,6 +90,14 @@ constructor(
             }
             .hydratedStateOf(initialValue = emptyList())
 
+    /** Whether the currently active dream has an edit action (settings or launch app). */
+    val hasEditAction: Boolean
+        get() {
+            val selected = dreamItems.firstOrNull { it.active } ?: return false
+            return (selected.settingsActivity != null && selected.title != null) ||
+                selected.appInfo?.launchIntent != null
+        }
+
     /**
      * Called when a dream is selected by the user.
      *
