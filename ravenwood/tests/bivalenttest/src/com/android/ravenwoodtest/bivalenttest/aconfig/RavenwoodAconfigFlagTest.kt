@@ -25,12 +25,14 @@ import com.android.internal.os.Flags
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 
 @RunWith(AndroidJUnit4::class)
+@Ignore("b/502653612 Flags are blocked now")
 class RavenwoodAconfigSimpleReadTests {
     @Test
     fun testFalseFlags() {
@@ -46,6 +48,7 @@ class RavenwoodAconfigSimpleReadTests {
 }
 
 @RunWith(AndroidJUnit4::class)
+@Ignore("b/502653612 Flags are blocked now")
 class RavenwoodAconfigCheckFlagsRuleTests {
     @Rule
     @JvmField
@@ -77,6 +80,7 @@ class RavenwoodAconfigCheckFlagsRuleTests {
 }
 
 @RunWith(AndroidJUnit4::class)
+@Ignore("b/502653612 Flags are blocked now")
 class RavenwoodAconfigSetFlagsRuleWithDefaultTests {
     @Rule
     @JvmField
