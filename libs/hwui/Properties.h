@@ -401,7 +401,6 @@ public:
     static void setDrawingEnabled(bool enable);
 
     static bool initializeGlAlways();
-    static bool resampleGainmapRegions();
 
 private:
     static StretchEffectBehavior stretchEffectBehavior;

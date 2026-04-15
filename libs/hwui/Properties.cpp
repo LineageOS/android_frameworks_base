@@ -261,11 +261,5 @@ bool Properties::initializeGlAlways() {
     return base::GetBoolProperty(PROPERTY_INITIALIZE_GL_ALWAYS, hwui_flags::initialize_gl_always());
 }
 
-bool Properties::resampleGainmapRegions() {
-    static bool sResampleGainmapRegions = base::GetBoolProperty(
-            "debug.hwui.resample_gainmap_regions", hwui_flags::resample_gainmap_regions());
-    return sResampleGainmapRegions;
-}
-
 }  // namespace uirenderer
 }  // namespace android
