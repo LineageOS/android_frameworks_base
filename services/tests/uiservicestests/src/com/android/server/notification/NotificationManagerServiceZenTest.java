@@ -547,11 +547,6 @@ public class NotificationManagerServiceZenTest extends UiServiceTestCase {
                     return wl;
                 });
 
-        // TODO (b/291907312): remove feature flag
-        // NOTE: Prefer using the @EnableFlags annotation where possible. Do not add any android.app
-        //  flags here.
-        mSetFlagsRule.disableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-
         initNMS();
     }
 
@@ -674,14 +669,16 @@ public class NotificationManagerServiceZenTest extends UiServiceTestCase {
     public void tearDown() throws Exception {
         if (mFile != null) mFile.delete();
 
-        mService.clearNotifications();
+        if (mService != null) {
+            mService.clearNotifications();
+        }
         if (mTestableLooper != null) {
             mTestableLooper.processAllMessages();
         }
 
         try {
             mService.onDestroy();
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        } catch (Exception e) {
             Log.e(TAG, "failed to destroy", e);
             // can throw if a broadcast receiver was never registered
         }
