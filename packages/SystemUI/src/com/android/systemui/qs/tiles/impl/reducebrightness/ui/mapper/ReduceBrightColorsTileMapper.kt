@@ -36,15 +36,17 @@ constructor(
 
     override fun map(config: QSTileConfig, data: ReduceBrightColorsTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            val iconRes: Int
+            val iconResId: Int
             if (data.isEnabled) {
                 activationState = QSTileState.ActivationState.ACTIVE
-                iconRes = R.drawable.qs_extra_dim_icon_on
+                iconResId = R.drawable.qs_extra_dim_icon_on
             } else {
                 activationState = QSTileState.ActivationState.INACTIVE
-                iconRes = R.drawable.qs_extra_dim_icon_off
+                iconResId = R.drawable.qs_extra_dim_icon_off
             }
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
             label =
                 resources.getString(com.android.internal.R.string.reduce_bright_colors_feature_name)
             contentDescription = label
