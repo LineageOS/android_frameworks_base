@@ -32,7 +32,7 @@
     <!-- no translation found for tile_states_default:1 (7086813178962737808) -->
     <!-- no translation found for tile_states_default:2 (9192445505551219506) -->
   <string-array name="tile_states_internet">
-    <item msgid="5499482407653291407">"Non disponible"</item>
+    <item msgid="5499482407653291407">"Non disponibles"</item>
     <item msgid="3048856902433862868">"Désactivé"</item>
     <item msgid="6877982264300789870">"Activé"</item>
   </string-array>
@@ -84,7 +84,7 @@
   <string-array name="tile_states_location">
     <item msgid="3316542218706374405">"Non disponible"</item>
     <item msgid="4813655083852587017">"Désactivée"</item>
-    <item msgid="6744077414775180687">"Activée"</item>
+    <item msgid="6744077414775180687">"Activé"</item>
   </string-array>
   <string-array name="tile_states_hotspot">
     <item msgid="3145597331197351214">"Non disponible"</item>
