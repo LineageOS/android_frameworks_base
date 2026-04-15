@@ -76,9 +76,9 @@ oneway interface IVirtualDeviceActivityListener {
      *
      * @param displayId The display ID on which the activity launch is requested.
      * @param componentName The component name of the activity whose launch is requested.
-     * @param userId The user ID associated with the activity whose launch is requested.
+     * @param user The user associated with the activity whose launch is requested.
      */
-    void onActivityLaunchRequested(int displayId, in ComponentName componentName, int userId);
+    void onActivityLaunchRequested(int displayId, in ComponentName componentName, in UserHandle user);
 
     /**
      * Called when an activity requests biometric authentication.

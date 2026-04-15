@@ -476,9 +476,9 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
 
         @Override
         public void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
-                @UserIdInt int userId) {
+                @NonNull UserHandle user) {
             try {
-                mActivityListener.onActivityLaunchRequested(displayId, componentName, userId);
+                mActivityListener.onActivityLaunchRequested(displayId, componentName, user);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Unable to call mActivityListener for activity launch request: "
                         + componentName, e);

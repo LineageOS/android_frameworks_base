@@ -1337,7 +1337,7 @@ public class ComputerControlSessionImplTest {
 
         mActivityListenerArgumentCaptor
                 .getValue()
-                .onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, USER_ID);
+                .onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
         waitForIdle();
 
         verify(mAppInteractionService)
@@ -1359,7 +1359,7 @@ public class ComputerControlSessionImplTest {
 
         mActivityListenerArgumentCaptor
                 .getValue()
-                .onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT, USER_ID);
+                .onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT, mUserHandle);
         waitForIdle();
 
         verify(mAppInteractionService, never())
@@ -1412,7 +1412,7 @@ public class ComputerControlSessionImplTest {
 
         mActivityListenerArgumentCaptor
                 .getValue()
-                .onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, USER_ID);
+                .onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
         waitForIdle();
     }
 
@@ -1424,7 +1424,7 @@ public class ComputerControlSessionImplTest {
                 mActivityListenerArgumentCaptor.capture());
 
         mActivityListenerArgumentCaptor.getValue().onActivityLaunchRequested(VIRTUAL_DISPLAY_ID,
-                BLOCKED_COMPONENT, USER_ID);
+                BLOCKED_COMPONENT, mUserHandle);
         waitForIdle();
 
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH,
@@ -1438,7 +1438,8 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).addActivityListener(any(),
                 mActivityListenerArgumentCaptor.capture());
         final var activityListener = mActivityListenerArgumentCaptor.getValue();
-        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT, USER_ID);
+        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT,
+                mUserHandle);
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH,
                 UNDECLARED_TARGET_PACKAGE);
@@ -1462,7 +1463,8 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).addActivityListener(any(),
                 mActivityListenerArgumentCaptor.capture());
         final var activityListener = mActivityListenerArgumentCaptor.getValue();
-        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT, USER_ID);
+        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT,
+                mUserHandle);
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH,
                 UNDECLARED_TARGET_PACKAGE);
@@ -1492,7 +1494,8 @@ public class ComputerControlSessionImplTest {
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
         clearInvocations(mLifecycleCallback);
 
-        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT, USER_ID);
+        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT,
+                mUserHandle);
         waitForIdle();
         verifyNoInteractions(mLifecycleCallback);
         mSession.requestUnblock();
@@ -1527,7 +1530,8 @@ public class ComputerControlSessionImplTest {
         final var activityListener = mActivityListenerArgumentCaptor.getValue();
 
         // First blocked activity, then secure window.
-        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT, USER_ID);
+        activityListener.onActivityLaunchRequested(VIRTUAL_DISPLAY_ID, BLOCKED_COMPONENT,
+                mUserHandle);
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH,
                 UNDECLARED_TARGET_PACKAGE);
