@@ -1,0 +1,79 @@
+metric_template_spec {
+  id_prefix: "wattson_thread_sysui_cuj"
+
+  # ==========================================================
+  # Dimensions
+  # ==========================================================
+
+  dimensions: "period_id"
+  dimensions: "period_name"
+
+  # ==========================================================
+  # Values
+  # ==========================================================
+
+  value_columns: "period_dur"
+  value_columns: "total_sysui_estimated_mws"
+  value_columns: "total_sysui_estimated_mw"
+  value_columns: "total_estimated_mws"
+  value_columns: "total_estimated_mw"
+
+  # ==========================================================
+  # Query (Data Source)
+  # ==========================================================
+
+  query {
+    sql {
+      sql: "WITH thread_metrics AS (
+              SELECT
+                  metrics.period_id,
+                  cuj.cuj_name as period_name,
+                  metrics.period_dur,
+                  metrics.estimated_mws,
+                  metrics.estimated_mw,
+                  metrics.process_name,
+                  metrics.thread_name,
+                  (
+                    metrics.process_name GLOB '*composer*service*' OR
+                    metrics.process_name GLOB '*power*service*' OR
+                    metrics.process_name GLOB '*graphics.allocator*service*' OR
+                    metrics.process_name = 'system_server' OR
+                    metrics.process_name GLOB '*surfaceflinger*' OR
+                    metrics.process_name GLOB '*systemui*' OR
+                    metrics.process_name GLOB '*nexuslauncher*' OR
+                    metrics.process_name GLOB 'mali*thread' OR
+                    metrics.process_name = 'csf_kcpu_worker' OR
+                    metrics.process_name GLOB 'decon*kthread'
+                  ) AS is_special_sysui_process
+              FROM wattson_threads_aggregation!(wattson_window_atrace_apps) AS metrics
+              JOIN android_jank_cuj AS cuj ON cuj.cuj_id = metrics.period_id
+            )
+            SELECT
+                period_id,
+                period_name,
+                period_dur,
+                SUM(COALESCE(estimated_mws, 0)) as total_estimated_mws,
+                SUM(COALESCE(estimated_mw, 0)) as total_estimated_mw,
+                SUM(CASE
+                  -- 1. Match specific SystemUI processes
+                  WHEN is_special_sysui_process THEN COALESCE(estimated_mws, 0)
+                  -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
+                  WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mws, 0)
+                  ELSE 0
+                END) AS total_sysui_estimated_mws
+                SUM(CASE
+                  -- 1. Match specific SystemUI processes
+                  WHEN is_special_sysui_process THEN COALESCE(estimated_mw, 0)
+                  -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
+                  WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mw, 0)
+                  ELSE 0
+                END) AS total_sysui_estimated_mw
+            FROM thread_metrics
+            GROUP BY period_id, period_name"
+
+    }
+    referenced_modules: "wattson.aggregation"
+    referenced_modules: "wattson.windows"
+    referenced_modules: "android.cujs.base"
+  }
+}
