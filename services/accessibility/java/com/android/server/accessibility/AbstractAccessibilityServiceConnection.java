@@ -218,6 +218,8 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
 
     boolean mRequestAccessibilityButton;
 
+    boolean mRequireShortcut;
+
     boolean mReceivedAccessibilityButtonCallbackSinceBind;
 
     boolean mLastAccessibilityButtonCallbackState;
@@ -468,6 +470,8 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                 & AccessibilityServiceInfo.FLAG_REQUEST_FINGERPRINT_GESTURES) != 0;
         mRequestAccessibilityButton = (info.flags
                 & AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
+        mRequireShortcut = android.view.accessibility.Flags.newShortcutLifecycle()
+                && (info.flags & AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT) != 0;
         mRequestImeApis = (info.flags
                 & AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR) != 0;
     }
