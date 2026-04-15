@@ -37,7 +37,6 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.SystemServerClassLoaderFactory;
-import com.android.internal.pm.RoSystemFeatures;
 import com.android.internal.util.Preconditions;
 import com.android.server.SystemService.TargetUser;
 import com.android.server.SystemService.UserCompletedEventType;
@@ -297,7 +296,8 @@ public final class SystemServiceManager implements Dumpable {
 
     @android.ravenwood.annotation.RavenwoodKeep
     private boolean parallelOnBootPhaseEnabled() {
-        return Flags.parallelizeOnbootphase() && !RoSystemFeatures.hasFeatureWatch(mContext);
+        return Flags.parallelizeOnbootphase()
+            && !mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
     }
 
     /**

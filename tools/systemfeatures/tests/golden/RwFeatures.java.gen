@@ -9,55 +9,13 @@ package com.android.systemfeatures;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 import android.content.pm.FeatureInfo;
-import android.content.pm.PackageManager;
 import android.util.ArrayMap;
 
 /**
  * @hide
  */
 public final class RwFeatures {
-    /**
-     * Check for FEATURE_AUTO.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureAuto(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_AUTO);
-    }
-
-    /**
-     * Check for FEATURE_VULKAN.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureVulkan(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_VULKAN);
-    }
-
-    /**
-     * Check for FEATURE_WATCH.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureWatch(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_WATCH);
-    }
-
-    /**
-     * Check for FEATURE_WIFI.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureWifi(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_WIFI);
-    }
-
-    private static boolean hasFeatureFallback(Context context, String featureName) {
-        return context.getPackageManager().hasSystemFeature(featureName);
-    }
-
     /**
      * @hide
      */

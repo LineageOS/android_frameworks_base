@@ -6,64 +6,13 @@ package com.android.systemfeatures;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 import android.content.pm.FeatureInfo;
-import android.content.pm.PackageManager;
 import android.util.ArrayMap;
 
 /**
  * @hide
  */
 public final class RwFeaturesFromXml {
-    /**
-     * Check for FEATURE_BLUETOOTH.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureBluetooth(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_BLUETOOTH);
-    }
-
-    /**
-     * Check for FEATURE_EMBEDDED.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureEmbedded(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_EMBEDDED);
-    }
-
-    /**
-     * Check for FEATURE_PC.
-     *
-     * @hide
-     */
-    public static boolean hasFeaturePc(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_PC);
-    }
-
-    /**
-     * Check for FEATURE_WATCH.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureWatch(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_WATCH);
-    }
-
-    /**
-     * Check for FEATURE_WIFI.
-     *
-     * @hide
-     */
-    public static boolean hasFeatureWifi(Context context) {
-        return hasFeatureFallback(context, PackageManager.FEATURE_WIFI);
-    }
-
-    private static boolean hasFeatureFallback(Context context, String featureName) {
-        return context.getPackageManager().hasSystemFeature(featureName);
-    }
-
     /**
      * @hide
      */

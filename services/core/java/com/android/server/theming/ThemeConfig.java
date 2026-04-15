@@ -17,6 +17,7 @@
 package com.android.server.theming;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.theming.FieldColorSource;
 import android.content.theming.ThemeSettings;
 import android.content.theming.ThemeStyle;
@@ -24,7 +25,6 @@ import android.graphics.Color;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.pm.RoSystemFeatures;
 
 import com.google.ux.material.libmonet.dynamiccolor.ColorSpec.SpecVersion;
 import com.google.ux.material.libmonet.dynamiccolor.DynamicScheme.Platform;
@@ -52,7 +52,8 @@ public record ThemeConfig(
         boolean canSwitchToHeadlessSystemUser) {
     public ThemeConfig(Context context, SystemPropertiesReader reader) {
         this(
-                /* platform */ RoSystemFeatures.hasFeatureWatch(context)
+                /* platform */ context.getPackageManager()
+                                .hasSystemFeature(PackageManager.FEATURE_WATCH)
                         ? Platform.WATCH
                         : Platform.PHONE,
                 /* specVersion */ SpecVersion.SPEC_2026,
