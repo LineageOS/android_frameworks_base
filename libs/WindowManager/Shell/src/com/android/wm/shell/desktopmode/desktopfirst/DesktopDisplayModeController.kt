@@ -190,7 +190,7 @@ class DesktopDisplayModeController(
             // LINT.IfChange(setIsTaskMoveAllowed)
             val wct = WindowContainerTransaction()
             wct.setIsTaskMoveAllowed(tdaInfo.token, taskMoveAllowed)
-            transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+            shellTaskOrganizer.applyTransaction(wct)
             // LINT.ThenChange(/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/multidesks/RootTaskDesksOrganizer.kt:updateTaskMoveAllowed)
 
             // Already in the target mode.

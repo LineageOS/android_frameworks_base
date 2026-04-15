@@ -282,8 +282,23 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    fun defaultDisplay_taskMoveAllowed() {
+    fun defaultDisplay_taskMoveAllowed_noWindowingModeChange() {
         defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        setExtendedMode(true)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+
+        controller.updateDefaultDisplayWindowingMode()
+
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
+        verify(transitions, never()).startTransition(any(), any(), any())
+        arg.firstValue.assertTaskMoveAllowed(defaultTDA.token, allowed = true)
+    }
+
+    @Test
+    fun defaultDisplay_taskMoveAllowed_withWindowingModeChange() {
+        defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         setExtendedMode(true)
         whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
             .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
@@ -297,7 +312,23 @@ class DesktopDisplayModeControllerTest(
 
     @Test
     @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
-    fun externalDisplay_taskMoveAllowed() {
+    fun externalDisplay_taskMoveAllowed_noWindowingModeChange() {
+        externalTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        setExtendedMode(true)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+
+        controller.updateExternalDisplayWindowingMode(EXTERNAL_DISPLAY_ID)
+
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
+        verify(transitions, never()).startTransition(any(), any(), any())
+        arg.firstValue.assertTaskMoveAllowed(externalTDA.token, allowed = true)
+    }
+
+    @Test
+    @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    fun externalDisplay_taskMoveAllowed_withWindowingModeChange() {
         externalTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         setExtendedMode(true)
         whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
