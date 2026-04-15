@@ -4,9 +4,9 @@ import traceback
 import unittest
 from collections import OrderedDict
 
-from . import locate
-from .parser import (
-    parse, parse_multiple, tokenize, find_module_with_name, EndComment, BlockComment, BlankLine,
+from .. import locate
+from ..parser import (
+    parse, parse_multiple, find_module_with_name, tokenize, EndComment, BlockComment, BlankLine,
     Identifier, Module, Property, String, Bool, Integer, List, Map,
     Addition, TokenKind, Variable, VariableAppend
 )
