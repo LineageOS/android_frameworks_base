@@ -280,9 +280,7 @@ public class BubbleBarLayerView extends FrameLayout
         super.onDetachedFromWindow();
         getViewTreeObserver().removeOnComputeInternalInsetsListener(this);
 
-        if (com.android.wm.shell.Flags.fixBubbleSwipeUpDismissBubbleBar()) {
-            stopMonitoringSwipeUpGesture();
-        }
+        stopMonitoringSwipeUpGesture();
 
         if (mExpandedView != null) {
             mEducationViewController.hideEducation(/* animated = */ false);
@@ -535,9 +533,7 @@ public class BubbleBarLayerView extends FrameLayout
         } else {
             mAnimationHelper.animateExpansion(expandedBubble, endRunnable);
         }
-        if (com.android.wm.shell.Flags.fixBubbleSwipeUpDismissBubbleBar()) {
-            startMonitoringSwipeUpGesture();
-        }
+        startMonitoringSwipeUpGesture();
     }
 
     /**
@@ -619,9 +615,7 @@ public class BubbleBarLayerView extends FrameLayout
      * @param endAction an action to run and the end of the collapse animation.
      */
     public void collapse(@Nullable Runnable endAction) {
-        if (com.android.wm.shell.Flags.fixBubbleSwipeUpDismissBubbleBar()) {
-            stopMonitoringSwipeUpGesture();
-        }
+        stopMonitoringSwipeUpGesture();
         if (!mIsExpanded) {
             if (endAction != null) {
                 endAction.run();

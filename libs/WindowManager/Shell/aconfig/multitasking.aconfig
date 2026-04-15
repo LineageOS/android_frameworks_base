@@ -186,16 +186,6 @@ flag {
 }
 
 flag {
-    name: "fix_bubble_swipe_up_dismiss_bubble_bar"
-    namespace: "multitasking"
-    description: "Allows you to swipe up to dismiss a bubble in bubble bar"
-    bug: "399910368"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "resolve_trampoline_destination_packages"
     namespace: "multitasking"
     description: "Fixes a bug where resolving package name for task trampoline."
