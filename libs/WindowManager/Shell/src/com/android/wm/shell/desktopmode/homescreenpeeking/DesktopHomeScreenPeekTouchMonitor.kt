@@ -36,9 +36,10 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState.OnPeekStateChangeListener
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
-import com.android.wm.shell.shared.annotations.ShellMainThread
 
 /**
  * Monitors touch events for Desktop Home Screen Peeking.
@@ -55,22 +56,20 @@ import com.android.wm.shell.shared.annotations.ShellMainThread
 class DesktopHomeScreenPeekTouchMonitor(
     private val context: Context,
     private val displayController: DisplayController,
-    @ShellMainThread private val shellExecutor: ShellExecutor,
+    private val shellExecutor: ShellExecutor,
     private val peekController: DesktopHomeScreenPeekController,
     private val peekState: DesktopHomeScreenPeekState,
-    private val rootSurface: SurfaceControl,
     private val displayId: Int,
     private val transactionSupplier: TransactionSupplier,
+    private val desksOrganizer: DesksOrganizer,
 ) {
     /** Factory to create an instance of [DesktopHomeScreenPeekTouchMonitor]. */
     fun interface PeekTouchMonitorFactory {
-        fun create(rootSurface: SurfaceControl, displayId: Int): DesktopHomeScreenPeekTouchMonitor
+        fun create(displayId: Int): DesktopHomeScreenPeekTouchMonitor
     }
 
-    private var viewHost: SurfaceControlViewHost? = null
-    private var inputSurface: SurfaceControl? = null
-    private var peekWindowManager: PeekWindowManager? = null
-    private var touchView: View? = null
+    private var inputLayer: TouchMonitorInputLayer? = null
+    private var currentParentDeskId: Int? = INVALID_DESK_ID
 
     private val peekStateListener =
         object : OnPeekStateChangeListener {
@@ -86,9 +85,9 @@ class DesktopHomeScreenPeekTouchMonitor(
         }
 
     /** Initializes the touch monitor and starts listening to peek state changes. */
-    fun onInitialized() =
+    fun onInitialized(parentSurface: SurfaceControl) =
         shellExecutor.execute {
-            if (createInputLayer()) {
+            if (createInputLayer(parentSurface)) {
                 peekState.addListener(peekStateListener)
             }
         }
@@ -97,20 +96,43 @@ class DesktopHomeScreenPeekTouchMonitor(
     fun release() =
         shellExecutor.execute {
             peekState.removeListener(peekStateListener)
-            viewHost?.release()
-            inputSurface?.let {
+            inputLayer?.viewHost?.release()
+            inputLayer?.inputSurface?.let {
                 transactionSupplier.get().remove(it).apply()
                 it.release()
             }
-            inputSurface = null
+            inputLayer = null
+            currentParentDeskId = INVALID_DESK_ID
         }
+
+    /** Reparents the touch interception surface to the desk with the given [deskId]. */
+    fun setParentDesk(deskId: Int) {
+        shellExecutor.execute {
+            if (currentParentDeskId == deskId) return@execute
+            inputLayer?.inputSurface?.let { surface ->
+                val t = transactionSupplier.get()
+                if (desksOrganizer.reparentToDesk(deskId, surface, t)) {
+                    t.setLayer(surface, Int.MAX_VALUE).apply()
+                    currentParentDeskId = deskId
+                } else {
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "%s: Reparent failed, touch monitor still parented to desk ID %d",
+                        TAG,
+                        currentParentDeskId,
+                    )
+                }
+            }
+        }
+    }
 
     /**
      * Updates the touchable region of the windowless window. If enabled, the region is set to the
      * union of all peeked task bounds. If false, the touchable region is cleared.
      */
     private fun updateRegion(enable: Boolean) {
-        val view = touchView ?: return
+        val currentInputLayer = inputLayer ?: return
+        val view = currentInputLayer.touchView
         val region = Region()
         if (enable) {
             val layout = displayController.getDisplayLayout(displayId)
@@ -123,8 +145,9 @@ class DesktopHomeScreenPeekTouchMonitor(
             }
         }
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: updating touchable region: %s", TAG, region)
-        peekWindowManager?.setTouchableRegion(view, region)
-        inputSurface?.let { surface ->
+        currentInputLayer.peekWindowManager.setTouchableRegion(view, region)
+        // Show/hide the surface.
+        currentInputLayer.inputSurface.let { surface ->
             val t = transactionSupplier.get()
             if (enable) t.show(surface) else t.hide(surface)
             t.apply()
@@ -139,7 +162,7 @@ class DesktopHomeScreenPeekTouchMonitor(
      * disabled state.
      */
     @SuppressLint("ClickableViewAccessibility")
-    private fun createInputLayer(): Boolean {
+    private fun createInputLayer(rootSurface: SurfaceControl): Boolean {
         val display = displayController.getDisplay(displayId)
         if (display == null) {
             ProtoLog.w(
@@ -161,31 +184,24 @@ class DesktopHomeScreenPeekTouchMonitor(
             )
             return false
         }
-        createSurface().also { surface ->
-            inputSurface = surface
-            showOnTop(surface)
-            // Set up a custom WindowManager to handle the surface's input channel,
-            // and bind a ViewHost to render our view hierarchy into the surface.
+        val inputSurface = createSurface(rootSurface)
+        showOnTop(inputSurface)
+        val peekWindowManager =
             PeekWindowManager(
-                    displayContext.resources.configuration,
-                    surface,
-                    inputTransferToken = null,
-                )
-                .also { wm ->
-                    peekWindowManager = wm
-                    viewHost = SurfaceControlViewHost(displayContext, display, wm, TAG)
-                }
-        }
-        createTouchView(displayContext).also { view ->
-            touchView = view
-            setView(view, layout)
-        }
+                displayContext.resources.configuration,
+                inputSurface,
+                inputTransferToken = null,
+            )
+        val viewHost = SurfaceControlViewHost(displayContext, display, peekWindowManager, TAG)
+        val touchView = createTouchView(displayContext)
+        inputLayer = TouchMonitorInputLayer(viewHost, inputSurface, peekWindowManager, touchView)
+        setView(touchView, layout)
         updateRegion(enable = false) // Disable touch region by default.
         return true
     }
 
     /** Returns a new SurfaceControl container layer attached to the rootSurface. */
-    private fun createSurface() =
+    private fun createSurface(rootSurface: SurfaceControl) =
         SurfaceControl.Builder()
             .setName(TAG)
             .setContainerLayer()
@@ -232,20 +248,22 @@ class DesktopHomeScreenPeekTouchMonitor(
      * application overlay that spans the entire display layout without stealing focus.
      */
     private fun setView(touchView: View, layout: DisplayLayout) =
-        viewHost?.setView(
-            touchView,
-            LayoutParams(
-                    layout.width(),
-                    layout.height(),
-                    TYPE_APPLICATION_OVERLAY,
-                    FLAG_NOT_FOCUSABLE or FLAG_NOT_TOUCH_MODAL,
-                    PixelFormat.TRANSPARENT,
-                )
-                .apply {
-                    privateFlags = PRIVATE_FLAG_TRUSTED_OVERLAY
-                    title = "PeekInputMonitor"
-                },
-        )
+        inputLayer
+            ?.viewHost
+            ?.setView(
+                touchView,
+                LayoutParams(
+                        layout.width(),
+                        layout.height(),
+                        TYPE_APPLICATION_OVERLAY,
+                        FLAG_NOT_FOCUSABLE or FLAG_NOT_TOUCH_MODAL,
+                        PixelFormat.TRANSPARENT,
+                    )
+                    .apply {
+                        privateFlags = PRIVATE_FLAG_TRUSTED_OVERLAY
+                        title = "PeekInputMonitor"
+                    },
+            )
 
     /** WindowlessWindowManager implementation that exposes setTouchRegion. */
     private class PeekWindowManager(
@@ -256,6 +274,13 @@ class DesktopHomeScreenPeekTouchMonitor(
         fun setTouchableRegion(view: View, region: Region) =
             view.windowToken?.let { setTouchRegion(it, region) }
     }
+
+    private data class TouchMonitorInputLayer(
+        val viewHost: SurfaceControlViewHost,
+        val inputSurface: SurfaceControl,
+        val peekWindowManager: PeekWindowManager,
+        val touchView: View,
+    )
 
     companion object {
         private const val TAG = "DesktopHomeScreenPeekTouchMonitor"

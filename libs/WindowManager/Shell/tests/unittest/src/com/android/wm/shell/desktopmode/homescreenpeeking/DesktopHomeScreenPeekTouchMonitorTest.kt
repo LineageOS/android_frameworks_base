@@ -30,6 +30,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,10 +38,12 @@ import org.junit.runners.JUnit4
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -59,6 +62,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     private val rootSurface = mock<SurfaceControl>()
     private val displayLayout = mock<DisplayLayout>()
     private val transactionSupplier = mock<TransactionSupplier>()
+    private val desksOrganizer = mock<DesksOrganizer>()
 
     private lateinit var monitor: DesktopHomeScreenPeekTouchMonitor
 
@@ -82,9 +86,9 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
                 shellExecutor,
                 peekController,
                 peekState,
-                rootSurface,
                 Display.DEFAULT_DISPLAY,
                 transactionSupplier,
+                desksOrganizer,
             )
     }
 
@@ -93,7 +97,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     fun onInitialized_registersListenerAndConfiguresLayer() {
         val transaction = transactionSupplier.get()
 
-        monitor.onInitialized()
+        monitor.onInitialized(rootSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
         verify(peekState).addListener(any())
@@ -104,7 +108,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onPeekFinished_updatesRegionAndShowsSurface() {
-        monitor.onInitialized()
+        monitor.onInitialized(rootSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
         verify(peekState).addListener(listenerCaptor.capture())
@@ -123,7 +127,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onUnpeekStarted_clearsRegionAndHidesSurface() {
-        monitor.onInitialized()
+        monitor.onInitialized(rootSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
         verify(peekState).addListener(listenerCaptor.capture())
@@ -138,9 +142,47 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun setParentDesk_reparentsSurface() {
+        val transaction = transactionSupplier.get()
+        monitor.onInitialized(rootSurface)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        clearInvocations(transaction)
+        val deskId = 1
+        whenever(desksOrganizer.reparentToDesk(eq(deskId), any(), any())).thenReturn(true)
+
+        monitor.setParentDesk(deskId)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        verify(desksOrganizer).reparentToDesk(eq(deskId), any(), eq(transaction))
+        verify(transaction).setLayer(any(), eq(Int.MAX_VALUE))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun setParentDesk_sameDesk_skipsReparenting() {
+        val transaction = transactionSupplier.get()
+        monitor.onInitialized(rootSurface)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        val deskId = 1
+        whenever(desksOrganizer.reparentToDesk(eq(deskId), any(), any())).thenReturn(true)
+
+        // First call
+        monitor.setParentDesk(deskId)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        verify(desksOrganizer).reparentToDesk(eq(deskId), any(), eq(transaction))
+
+        // Second call with same deskId
+        monitor.setParentDesk(deskId)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        // verify it was only called once
+        verify(desksOrganizer, times(1)).reparentToDesk(eq(deskId), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun release_unregistersListenerAndRemovesSurface() {
         val transaction = transactionSupplier.get()
-        monitor.onInitialized()
+        monitor.onInitialized(rootSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
         monitor.release()

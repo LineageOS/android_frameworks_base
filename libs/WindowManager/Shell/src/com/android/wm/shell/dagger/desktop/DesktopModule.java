@@ -21,6 +21,7 @@ import android.content.Context;
 import android.os.Handler;
 
 import com.android.internal.jank.InteractionJankMonitor;
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
@@ -38,6 +39,7 @@ import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpape
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitorManager;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -165,13 +167,25 @@ public class DesktopModule {
             @ShellMainThread ShellExecutor mainExecutor,
             Lazy<DesktopHomeScreenPeekController> desktopHomeScreenPeekController,
             DesktopHomeScreenPeekState desktopHomeScreenPeekState,
-            TransactionSupplier transactionSupplier) {
-        return (rootSurface, displayId) -> {
-            DesktopHomeScreenPeekTouchMonitor monitor = new DesktopHomeScreenPeekTouchMonitor(
-                    context, displayController, mainExecutor, desktopHomeScreenPeekController.get(),
-                    desktopHomeScreenPeekState, rootSurface, displayId, transactionSupplier);
-            monitor.onInitialized();
-            return monitor;
-        };
+            TransactionSupplier transactionSupplier,
+            @DynamicOverride @NonNull DesksOrganizer desksOrganizer) {
+        return (displayId) -> new DesktopHomeScreenPeekTouchMonitor(
+                context, displayController, mainExecutor, desktopHomeScreenPeekController.get(),
+                desktopHomeScreenPeekState, displayId, transactionSupplier, desksOrganizer);
+    }
+
+    @WMSingleton
+    @Provides
+    static DesktopHomeScreenPeekTouchMonitorManager provideDesktopHomeScreenPeekTouchMonitorManager(
+            DisplayController displayController,
+            RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
+            DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory touchMonitorFactory,
+            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
+            @ShellMainThread ShellExecutor mainExecutor,
+            ShellInit shellInit,
+            ShellDesktopState shellDesktopState) {
+        return new DesktopHomeScreenPeekTouchMonitorManager(displayController,
+                rootTaskDisplayAreaOrganizer, touchMonitorFactory, desktopUserRepositories,
+                mainExecutor, shellDesktopState, shellInit);
     }
 }
