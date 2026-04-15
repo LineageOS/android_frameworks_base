@@ -183,7 +183,7 @@ public class UniversalClipboardController extends FeatureController {
                     String htmlContent = transfer.textStream.toString(StandardCharsets.UTF_8);
                     newClipToSet =
                             ClipData.newHtmlText(
-                                    "Remote HTML clip",
+                                    transfer.metadata.label(),
                                     Html.fromHtml(htmlContent, Html.FROM_HTML_MODE_COMPACT),
                                     htmlContent);
                 } else if (transfer.metadata
@@ -191,7 +191,7 @@ public class UniversalClipboardController extends FeatureController {
                         .equals(ClipDescription.MIMETYPE_TEXT_PLAIN)) {
                     newClipToSet =
                             ClipData.newPlainText(
-                                    "Remote plain text clip",
+                                    transfer.metadata.label(),
                                     transfer.textStream.toString(StandardCharsets.UTF_8));
                 }
                 mActiveTransfers.remove(transferId);

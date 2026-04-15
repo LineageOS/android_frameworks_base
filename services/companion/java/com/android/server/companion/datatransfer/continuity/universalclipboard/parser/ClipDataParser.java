@@ -58,13 +58,18 @@ public class ClipDataParser {
         List<UniversalClipboardClipChunkData> chunks =
                 generateChunks(transferId, textBytes, chunkSize);
 
+        ClipDescription description = clipData.getDescription();
+        CharSequence labelCs = description != null ? description.getLabel() : null;
+        String label = labelCs != null ? labelCs.toString() : "";
+
         UniversalClipboardClipMetadata metadata =
                 generateMetadata(
                         transferId,
                         mimeType,
                         textBytes.length,
-                        clipData.getDescription(),
-                        chunks.size());
+                        description,
+                        chunks.size(),
+                        label);
 
         return new ParsedClipData(metadata, chunks);
     }
@@ -103,9 +108,11 @@ public class ClipDataParser {
             @NonNull String mimeType,
             long totalSize,
             @Nullable ClipDescription description,
-            int expectedChunkCount) {
+            int expectedChunkCount,
+            @NonNull String label) {
         Objects.requireNonNull(transferId);
         Objects.requireNonNull(mimeType);
+        Objects.requireNonNull(label);
 
         boolean isSensitive =
                 description != null
@@ -123,6 +130,7 @@ public class ClipDataParser {
                 .setTotalSize(totalSize)
                 .setTimestampWhenCopiedMs(timestamp)
                 .setExpectedChunkCount(expectedChunkCount)
+                .setLabel(label)
                 .build();
     }
 

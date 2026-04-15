@@ -74,6 +74,7 @@ message UniversalClipboardClipMetadata {
   string device_name = 5;
   int64 timestamp_when_copied_ms = 6;
   int32 expected_chunk_count = 7;
+  string label = 8;
 }
 
 message UniversalClipboardClipChunkData {

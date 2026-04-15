@@ -31,7 +31,8 @@ public record UniversalClipboardClipMetadata(
         boolean isSensitive,
         @NonNull String deviceName,
         long timestampWhenCopiedMs,
-        int expectedChunkCount)
+        int expectedChunkCount,
+        @NonNull String label)
         implements Proto {
     public static class Builder extends Proto.Builder<UniversalClipboardClipMetadata> {
         private String transferId = "";
@@ -41,6 +42,7 @@ public record UniversalClipboardClipMetadata(
         private String deviceName = "";
         private long timestampWhenCopiedMs = 0L;
         private int expectedChunkCount = 0;
+        private String label = "";
 
         public UniversalClipboardClipMetadata.Builder setTransferId(@NonNull String transferId) {
             this.transferId = Objects.requireNonNull(transferId);
@@ -75,6 +77,11 @@ public record UniversalClipboardClipMetadata(
 
         public UniversalClipboardClipMetadata.Builder setExpectedChunkCount(int expectedChunkCount) {
             this.expectedChunkCount = expectedChunkCount;
+            return this;
+        }
+
+        public UniversalClipboardClipMetadata.Builder setLabel(@NonNull String label) {
+            this.label = Objects.requireNonNull(label);
             return this;
         }
 
@@ -120,13 +127,18 @@ public record UniversalClipboardClipMetadata(
                             pis.readInt(
                                     android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT));
                 }
+                case (int) android.companion.UniversalClipboardClipMetadata.LABEL -> {
+                    setLabel(
+                            pis.readString(
+                                    android.companion.UniversalClipboardClipMetadata.LABEL));
+                }
             }
         }
 
         @Override
         public UniversalClipboardClipMetadata build() {
             return new UniversalClipboardClipMetadata(
-                    transferId, mimeType, totalSize, isSensitive, deviceName, timestampWhenCopiedMs, expectedChunkCount);
+                    transferId, mimeType, totalSize, isSensitive, deviceName, timestampWhenCopiedMs, expectedChunkCount, label);
         }
     }
 
@@ -143,5 +155,6 @@ public record UniversalClipboardClipMetadata(
                 android.companion.UniversalClipboardClipMetadata.TIMESTAMP_WHEN_COPIED_MS,
                 timestampWhenCopiedMs());
         pos.write(android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT, expectedChunkCount());
+        pos.write(android.companion.UniversalClipboardClipMetadata.LABEL, label());
     }
 }
