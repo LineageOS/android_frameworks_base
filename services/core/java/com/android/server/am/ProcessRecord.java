@@ -1229,12 +1229,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mReceivers;
     }
 
-    @Override
+    /** Returns whether this process is frozen. */
     public boolean isFrozen() {
         return mOptRecord.isFrozen();
     }
 
-    @Override
+    /** Returns whether this process has been scheduled for freezing. */
     public boolean isPendingFreeze() {
         return mOptRecord.isPendingFreeze();
     }
@@ -1487,7 +1487,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return sb.toString();
     }
 
-    @Override
+    /** Returns a short string representation of the process, including PID, name, and UID. */
     public String toShortString() {
         final String shortStringName = mShortStringName;
         if (shortStringName != null) {
@@ -1659,7 +1659,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         }
     }
 
-    @Override
+    /** Returns an array of package names associated with this process. */
     public String[] getProcessPackageNames() {
         return mPkgList.getPackageNames();
     }

@@ -20584,9 +20584,13 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
-        public void onProcessFreezabilityChanged(ProcessRecordInternal app, boolean freezePolicy,
-                @OomAdjReason int oomAdjReason, boolean immediate, @OomAdjust int oldOomAdj,
-                @OomAdjust int newOomAdj) {
+        public void onProcessFreezabilityChanged(@NonNull ProcessRecordInternal appInternal,
+                boolean freezePolicy, @OomAdjReason int oomAdjReason, boolean immediate,
+                @OomAdjust int oldOomAdj, @OomAdjust int newOomAdj) {
+            // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
+            // so it's safe to cast the type.
+            final ProcessRecord app = (ProcessRecord) appInternal;
+
             if (!mCachedAppOptimizer.useFreezer()) {
                 return;
             }
@@ -20674,26 +20678,28 @@ public class ActivityManagerService extends IActivityManager.Stub
                 // This process should be frozen.
                 if (immediate && !app.isFrozen()) {
                     // And it will be frozen immediately.
-                    mCachedAppOptimizer.freezeAppAsyncAtEarliestLSP((ProcessRecord) app);
+                    mCachedAppOptimizer.freezeAppAsyncAtEarliestLSP(app);
                 } else if (!app.isFrozen() && !app.isPendingFreeze()) {
-                    mCachedAppOptimizer.freezeAppAsyncLSP((ProcessRecord) app);
+                    mCachedAppOptimizer.freezeAppAsyncLSP(app);
                 }
             } else {
                 // This process should not be frozen.
                 if (app.isFrozen() || app.isPendingFreeze()) {
-                    mCachedAppOptimizer.unfreezeAppLSP((ProcessRecord) app,
+                    mCachedAppOptimizer.unfreezeAppLSP(app,
                             CachedAppOptimizer.getUnfreezeReasonCodeFromOomAdjReason(oomAdjReason));
                 }
             }
         }
 
         @Override
-        public void onProcStateUpdated(ProcessRecordInternal appInternal,
+        public void onProcStateUpdated(@NonNull ProcessRecordInternal appInternal,
                 @ActivityManager.ProcessState int oldProcState,
                 @ActivityManager.ProcessState int newProcState,
                 @OomAdjust int newOomAdj,
                 long now, long nowElapsed, boolean forceUpdatePssTime, boolean doingAll,
                 boolean reportDebugMsgs) {
+            // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
+            // so it's safe to cast the type.
             final ProcessRecord app = (ProcessRecord) appInternal;
 
             synchronized (mAppProfiler.mProfilerLock) {
@@ -20761,7 +20767,11 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
-        public void onProcessChanged(ProcessRecordInternal app, int changes) {
+        public void onProcessChanged(@NonNull ProcessRecordInternal appInternal, int changes) {
+            // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
+            // so it's safe to cast the type.
+            final ProcessRecord app = (ProcessRecord) appInternal;
+
             if (DEBUG_PROCESS_OBSERVERS) {
                 Slog.i(TAG_PROCESS_OBSERVERS, "Changes in " + app + ": " + changes);
             }
