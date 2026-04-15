@@ -828,7 +828,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) = kosmos.runTest {
         try {
             block()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.d(TAG, "Printing View hierarchy:")
             composeTestRule.onRoot().printToLog(TAG)
             throw e
