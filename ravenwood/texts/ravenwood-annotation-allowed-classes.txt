@@ -334,6 +334,7 @@ android.os.InputConstants
 android.os.IpcDataCache
 android.os.LocaleList
 android.os.Looper
+android.os.LooperDoctor
 android.os.Message
 android.os.MessageHeap
 android.os.MessageQueue

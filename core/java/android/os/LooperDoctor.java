@@ -49,6 +49,7 @@ import java.util.concurrent.locks.LockSupport;
  *
  * @hide
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class LooperDoctor {
     private static final String TAG = "LooperDoctor";
     private static final boolean DEBUG = false;
