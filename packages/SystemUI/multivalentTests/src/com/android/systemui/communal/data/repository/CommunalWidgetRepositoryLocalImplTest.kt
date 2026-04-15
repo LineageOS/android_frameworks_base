@@ -43,7 +43,6 @@ import com.android.systemui.communal.data.db.CommunalWidgetDao
 import com.android.systemui.communal.data.db.CommunalWidgetItem
 import com.android.systemui.communal.data.db.defaultWidgetPopulation
 import com.android.systemui.communal.data.model.CommunalWidgetId
-import com.android.systemui.communal.data.model.FEATURE_ENABLED
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.CommunalSettingsRepository
 import com.android.systemui.communal.data.repository.communalSettingsRepository
@@ -154,7 +153,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
     fun setUp() {
         kosmos.userManager = mock<UserManager> { on { mainUser } doReturn mainUser }
         kosmos.communalSettingsRepository.setSuppressionReasons(
-            listOf(SuppressionReason.ReasonUnknown(FEATURE_ENABLED))
+            listOf(SuppressionReason.ReasonUnknown)
         )
         setAppWidgetIds(emptyList())
         overrideResource(R.array.config_communalWidgetAllowlist, fakeAllowlist.toTypedArray())

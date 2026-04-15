@@ -145,7 +145,7 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(isAvailable).isTrue()
 
             communalSettingsInteractor.setSuppressionReasons(
-                listOf(SuppressionReason.ReasonUnknown())
+                listOf(SuppressionReason.ReasonUnknown)
             )
 
             assertThat(isAvailable).isFalse()

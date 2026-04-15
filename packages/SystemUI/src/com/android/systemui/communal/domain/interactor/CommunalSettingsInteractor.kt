@@ -17,9 +17,6 @@
 package com.android.systemui.communal.domain.interactor
 
 import android.content.pm.UserInfo
-import com.android.systemui.communal.data.model.FEATURE_AUTO_OPEN
-import com.android.systemui.communal.data.model.FEATURE_ENABLED
-import com.android.systemui.communal.data.model.FEATURE_MANUAL_OPEN
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.CommunalSettingsRepository
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
@@ -58,20 +55,18 @@ constructor(
 ) {
     /** Whether communal is enabled at all. */
     val isCommunalEnabled: StateFlow<Boolean> =
-        repository
-            .isEnabled(FEATURE_ENABLED)
+        repository.isEnabled
             .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
 
     /** Whether manually opening the hub is enabled */
     val manualOpenEnabled: StateFlow<Boolean> =
-        repository
-            .isEnabled(FEATURE_MANUAL_OPEN)
+        repository.isEnabled
             .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
 
     /** Whether auto-opening the hub is enabled */
     val autoOpenEnabled: StateFlow<Boolean> =
-        repository
-            .isEnabled(FEATURE_AUTO_OPEN)
+        repository.isEnabled
+            .map { !it }
             .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
 
     /** Whether communal hub is allowed by device policy for the current user */

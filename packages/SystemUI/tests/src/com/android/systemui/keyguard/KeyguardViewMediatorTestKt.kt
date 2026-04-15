@@ -56,7 +56,6 @@ import com.android.systemui.animation.RemoteTransitionHelper
 import com.android.systemui.animation.activityTransitionAnimator
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.classifier.falsingCollector
-import com.android.systemui.communal.data.model.FEATURE_AUTO_OPEN
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.communalSceneRepository
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
@@ -421,7 +420,7 @@ class KeyguardViewMediatorTestKt : SysuiTestCase() {
 
     private fun Kosmos.disableHubShowingAutomatically() {
         communalSettingsInteractor.setSuppressionReasons(
-            listOf(SuppressionReason.ReasonUnknown(FEATURE_AUTO_OPEN))
+            listOf(SuppressionReason.ReasonUnknown)
         )
     }
 }
