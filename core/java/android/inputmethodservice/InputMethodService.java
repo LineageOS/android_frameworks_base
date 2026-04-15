@@ -1266,6 +1266,11 @@ public class InputMethodService extends AbstractInputMethodService {
             return;
         }
 
+        if (Flags.removeImsWindowWithNoDelay()) {
+            removeImeSurface();
+            return;
+        }
+
         if (mLastWasInFullscreenMode) {
             // Caching surface / delaying surface removal can cause mServedView to detach in certain
             // cases in RecyclerView (b/187772544).
