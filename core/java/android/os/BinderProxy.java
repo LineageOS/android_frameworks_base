@@ -727,10 +727,12 @@ public final class BinderProxy implements IBinder {
         FrozenStateChangeCallback nativeCallback = null;
         synchronized (mFrozenStateChangeCallbacks) {
             if (NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
-                if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
+                boolean alreadyRegistered =
+                        mFrozenStateChangeCallbackExecutors.containsKey(callback);
+                mFrozenStateChangeCallbackExecutors.put(callback, executor);
+                if (alreadyRegistered) {
                     return;
                 }
-                mFrozenStateChangeCallbackExecutors.put(callback, executor);
                 nativeCallback = callback;
             } else {
                 if (mFrozenStateChangeCallbacks.containsKey(callback)) {

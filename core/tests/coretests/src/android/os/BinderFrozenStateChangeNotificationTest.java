@@ -251,6 +251,40 @@ public class BinderFrozenStateChangeNotificationTest {
         }
     }
 
+    @Test
+    public void lastExecutorUsed() throws Exception {
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        final IBinder binder = mBfsccTestAppCmdService.asBinder();
+        final LinkedBlockingQueue<String> results = new LinkedBlockingQueue<>();
+        final IBinder.FrozenStateChangeCallback callback = (IBinder who, int state) -> {};
+
+        final Executor executor1 =
+                (Runnable r) -> {
+                    results.offer("executor1");
+                    r.run();
+                };
+        final Executor executor2 =
+                (Runnable r) -> {
+                    results.offer("executor2");
+                    r.run();
+                };
+
+        binder.addFrozenStateChangeCallback(executor1, callback);
+        // The first registration triggers an immediate notification.
+        // It might be executor1 or executor2 depending on how fast we register executor2,
+        // so we wait for it here to be sure.
+        assertNotNull("Initial notification should be received",
+                results.poll(CALLBACK_WAIT_TIMEOUT_SECS, TimeUnit.SECONDS));
+
+        binder.addFrozenStateChangeCallback(executor2, callback);
+
+        freezeApp1();
+        assertEquals("The last registered executor should be used.",
+                "executor2", results.poll(CALLBACK_WAIT_TIMEOUT_SECS, TimeUnit.SECONDS));
+        assertTrue("No more callbacks should be in the queue.", results.isEmpty());
+        unfreezeApp1();
+    }
+
     @After
     public void tearDown() {
         if (mTestAppConnection != null) {
