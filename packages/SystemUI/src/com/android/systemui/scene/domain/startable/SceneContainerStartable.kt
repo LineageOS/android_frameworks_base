@@ -1138,11 +1138,24 @@ constructor(
                                 dreamingNotDozing || isOccluded
                             }
 
-                        // If we're dreaming/occluded, DreamStartable or handleOcclusionAndDreaming
-                        // will take us to Scenes.Dream or Scenes.Occluded. In this case, avoid
-                        // forcing the lockscreen scene as this would result in the lockscreen
-                        // displaying over the occluding activity.
-                        if (!isOccludedOrDreaming) {
+                        val needsToSwitchToLockscreen =
+                            when {
+                                isOccludedOrDreaming -> {
+                                    // Dreaming or occluded. In this case, DreamStartable or
+                                    // handleOcclusionAndDreaming will take us to Scenes.Dream or
+                                    // Scenes.Occluded. There's no need to switch to
+                                    // Scenes.Lockscreen.
+                                    false
+                                }
+                                sceneInteractor.transitionState.currentScene == Scenes.Communal -> {
+                                    // If on Communal (e.g. Glanceable Hub), we should remain there
+                                    // when locking the device.
+                                    false
+                                }
+                                else -> true
+                            }
+
+                        if (needsToSwitchToLockscreen) {
                             // If keyguard was re-enabled, show instantly for security purposes
                             switchToScene(
                                 Scenes.Lockscreen,
