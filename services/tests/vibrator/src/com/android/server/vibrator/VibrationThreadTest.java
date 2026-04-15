@@ -57,6 +57,7 @@ import android.os.Vibrator;
 import android.os.test.TestLooper;
 import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
+import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwlePoint;
 import android.os.vibrator.PwleSegment;
@@ -824,6 +825,33 @@ public class VibrationThreadTest {
                 .containsExactly(
                         expectedPrimitive(PRIMITIVE_CLICK, 1, 0),
                         expectedPrimitive(PRIMITIVE_TICK, 0.5f, 0))
+                .inOrder();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_singleVibratorPreset_runsVibrationAsPrimitive() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect effect =
+                new VibrationEffect.Builder()
+                        .addPreset(
+                                0,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 1f))
+                        .build();
+        HalVibration vibration = startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        verify(mManagerHooks).noteVibratorOn(eq(UID), eq(20L));
+        verify(mManagerHooks).noteVibratorOff(eq(UID));
+        verify(mHalCallbacks).onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+        assertThat(mVibrators.get(VIBRATOR_ID).isVibrating()).isFalse();
+        assertThat(vibratorHelper.getEffectSegments())
+                .containsExactly(expectedPrimitive(PRIMITIVE_CLICK, 1, 0))
                 .inOrder();
     }
 

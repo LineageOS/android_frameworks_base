@@ -32,6 +32,7 @@ import android.os.ParcelableHolder;
 import android.os.RemoteException;
 import android.os.vibrator.HapticGeneratorSession;
 import android.os.vibrator.PrebakedSegment;
+import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
@@ -194,7 +195,7 @@ class VintfUtils {
      * {@link VibrationEffectContent} variants.
      *
      * <p>This supports converting {@link PrebakedSegment}, {@link PrimitiveSegment},
-     * {@link StepSegment}, and {@link PwleSegment}.
+     * {@link StepSegment}, {@link PresetSegment} and {@link PwleSegment}.
      *
      * @param segments The vibration effect segments to convert.
      * @return A list of HAL VibrationEffectContent variants, or null if the conversion fails due to
@@ -208,6 +209,7 @@ class VintfUtils {
 
         for (int i = 0; i < segments.length; i++) {
             VibrationEffectSegment segment = segments[i];
+            // TODO: Handle the startTime for each segment.
             switch (segment) {
                 case PrebakedSegment prebaked -> {
                     android.hardware.vibrator.PredefinedEffect predefinedEffect =
@@ -221,6 +223,15 @@ class VintfUtils {
                     compositeEffect.primitive = primitive.getPrimitiveId();
                     compositeEffect.scale = primitive.getScale();
                     compositeEffect.delayMs = primitive.getDelay();
+                    effects.add(VibrationEffectContent.composite(compositeEffect));
+                }
+                case PresetSegment preset -> {
+                    CompositeEffect compositeEffect = new CompositeEffect();
+                    compositeEffect.primitive = preset.getPresetId();
+                    compositeEffect.scale = preset.getScale();
+                    // Preset segments don't use internal delays within the segment definition for
+                    // the generator payload as it operates at the effect composition level.
+                    compositeEffect.delayMs = 0;
                     effects.add(VibrationEffectContent.composite(compositeEffect));
                 }
                 case PwleSegment pwleSegment -> {

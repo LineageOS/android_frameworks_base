@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.vibrator.PrebakedSegment;
+import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
@@ -167,6 +168,7 @@ final class VibrationStepConductor {
                     vibrator, pendingVibratorOffDeadline);
         }
 
+        // TODO: handle the start time here.
         VibrationEffectSegment segment = effect.getSegments().get(segmentIndex);
         if (segment instanceof PrebakedSegment) {
             return new PerformPrebakedVibratorStep(this, startTime, vibrator, effect,
@@ -174,6 +176,10 @@ final class VibrationStepConductor {
         }
         if (segment instanceof PrimitiveSegment) {
             return new ComposePrimitivesVibratorStep(this, startTime, vibrator, effect,
+                    segmentIndex, pendingVibratorOffDeadline);
+        }
+        if (segment instanceof PresetSegment) {
+            return new ComposePresetsVibratorStep(this, startTime, vibrator, effect,
                     segmentIndex, pendingVibratorOffDeadline);
         }
         if (segment instanceof PwleSegment) {

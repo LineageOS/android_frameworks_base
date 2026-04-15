@@ -24,6 +24,7 @@ import android.os.SystemClock;
 import android.os.Trace;
 import android.os.VibrationEffect;
 import android.os.vibrator.PrebakedSegment;
+import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
@@ -311,7 +312,8 @@ final class StartCombinedVibrationStep extends Step {
                     return IVibratorManager.CAP_PREPARE_ON;
                 } else if (firstSegment instanceof PrebakedSegment) {
                     return IVibratorManager.CAP_PREPARE_PERFORM;
-                } else if (firstSegment instanceof PrimitiveSegment) {
+                } else if (firstSegment instanceof PrimitiveSegment
+                        || firstSegment instanceof PresetSegment) {
                     return IVibratorManager.CAP_PREPARE_COMPOSE;
                 }
             } else {

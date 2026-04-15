@@ -74,7 +74,9 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
                 // Validate primitive segments based on device support
                 new PrimitiveSegmentsValidator(),
                 // Validate prebaked segments based on device support
-                new PrebakedSegmentsValidator()
+                new PrebakedSegmentsValidator(),
+                // Validate preset segments based on device support
+                new PresetSegmentsValidator()
         );
         mAvailableVibrators = vibrators;
         mAvailableVibratorIds = new int[vibrators.size()];
