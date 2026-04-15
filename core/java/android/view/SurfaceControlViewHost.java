@@ -609,7 +609,7 @@ public class SurfaceControlViewHost {
 
         mViewRoot.die(immediate);
         WindowManagerGlobal.getInstance().removeWindowlessRoot(mViewRoot);
-        if (Flags.scvhSurfaceControlLifetimeFix() && mOwnsSurfaceControl) {
+        if (mOwnsSurfaceControl) {
             mSurfaceControl.release();
         }
         mReleased = true;
