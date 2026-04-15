@@ -820,13 +820,17 @@ public class WindowStateTests extends WindowTestsBase {
 
     @EnableFlags(Flags.FLAG_AFFECT_SYSTEM_BAR_DURING_TRANSITION)
     @Test
-    public void testCanAffectSystemUiFlags_visible_transition() {
+    public void testCanAffectSystemUiFlags_visible_finishing() {
         final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
-        app.mActivityRecord.setVisibleRequested(true);
+        app.mActivityRecord.setVisible(true);
         assertTrue(app.canAffectSystemUiFlags());
-        app.mActivityRecord.setVisibleRequested(false);
+        app.mActivityRecord.setVisible(false);
         assertFalse(app.canAffectSystemUiFlags());
-        app.mActivityRecord.setVisibleRequested(true);
+        app.mActivityRecord.setVisible(true);
+        app.mActivityRecord.finishing = true;
+        assertFalse(app.canAffectSystemUiFlags());
+        app.mActivityRecord.setVisible(true);
+        app.mActivityRecord.finishing = false;
         app.mAttrs.alpha = 0.0f;
         assertFalse(app.canAffectSystemUiFlags());
     }
