@@ -112,9 +112,13 @@ public class A11yMenuOverlayLayout {
     private AccessibilityManager mAccessibilityManager;
 
     public A11yMenuOverlayLayout(AccessibilityMenuService service) {
+        this(service, A11yMenuViewPager.DEFAULT_PAGE_INDEX);
+    }
+
+    public A11yMenuOverlayLayout(AccessibilityMenuService service, int initialPage) {
         mService = service;
         mDisplayManager = mService.getSystemService(DisplayManager.class);
-        configureLayout();
+        configureLayout(initialPage);
         mHandler = new Handler(Looper.getMainLooper());
         mAccessibilityManager = mService.getSystemService(AccessibilityManager.class);
     }
@@ -349,6 +353,7 @@ public class A11yMenuOverlayLayout {
     public boolean hideMenu() {
         if (mLayout.getVisibility() == View.VISIBLE) {
             mLayout.setVisibility(View.GONE);
+            mService.onMenuHidden();
             return true;
         }
         return false;
@@ -356,17 +361,16 @@ public class A11yMenuOverlayLayout {
 
     /** Toggles a11y menu layout visibility. */
     public void toggleVisibility() {
-        if (mLayout.getVisibility() == View.VISIBLE) {
-            mLayout.setVisibility(View.GONE);
-        } else {
-            // Reconfigure the shortcut list in case the set of restricted actions has changed.
-            mA11yMenuViewPager.configureViewPagerAndFooter(
-                    mLayout, createShortcutList(), getPageIndex());
-            updateViewLayout();
-
-            mService.performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
-            mLayout.setVisibility(View.VISIBLE);
+        if (hideMenu()) {
+            return;
         }
+        // Reconfigure the shortcut list in case the set of restricted actions has changed.
+        mA11yMenuViewPager.configureViewPagerAndFooter(
+                mLayout, createShortcutList(), getPageIndex());
+        updateViewLayout();
+
+        mService.performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+        mLayout.setVisibility(View.VISIBLE);
     }
 
     /** Shows hint text on a minimal Snackbar-like text view. */

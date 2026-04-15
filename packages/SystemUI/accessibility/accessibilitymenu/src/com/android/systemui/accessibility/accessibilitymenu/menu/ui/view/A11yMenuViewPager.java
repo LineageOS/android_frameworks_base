@@ -170,9 +170,9 @@ public class A11yMenuViewPager {
         }
         mA11yMenuFooter.updateRightToLeftDirection(
                 a11yMenuLayout.getResources().getConfiguration());
-        updateFooterState();
         registerOnGlobalLayoutListener();
         goToPage(pageIndex, /*shouldAnimate=*/ false);
+        updateFooterState();
     }
 
     /** Initializes viewPager and its adapter. */

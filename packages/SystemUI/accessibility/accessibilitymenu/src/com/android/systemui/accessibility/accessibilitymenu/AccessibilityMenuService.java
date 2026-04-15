@@ -19,6 +19,7 @@ package com.android.systemui.accessibility.accessibilitymenu;
 import android.Manifest;
 import android.accessibilityservice.AccessibilityButtonController;
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -48,6 +49,7 @@ import androidx.preference.PreferenceManager;
 import com.android.settingslib.display.BrightnessUtils;
 import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut.ShortcutId;
 import com.android.systemui.accessibility.accessibilitymenu.menu.ui.view.A11yMenuOverlayLayout;
+import com.android.systemui.accessibility.accessibilitymenu.menu.ui.view.A11yMenuViewPager;
 
 import java.util.List;
 
@@ -64,6 +66,7 @@ public class AccessibilityMenuService extends AccessibilityService
     public static final String INTENT_OPEN_BLOCKED = "OPEN_BLOCKED";
 
     private static final String TAG = "A11yMenuService";
+    private static final String PREF_SAVED_PAGE_INDEX = "saved_page_index";
     private static final long BUFFER_MILLISECONDS_TO_PREVENT_UPDATE_FAILURE = 100L;
     private static final long HIDE_UI_DELAY_MS = 100L;
 
@@ -194,7 +197,14 @@ public class AccessibilityMenuService extends AccessibilityService
 
     @Override
     protected void onServiceConnected() {
-        mA11yMenuLayout = new A11yMenuOverlayLayout(this);
+        mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
+        mPrefs.registerOnSharedPreferenceChangeListener(mSharedPreferenceChangeListener);
+
+        int initialPage = mPrefs.getInt(
+                PREF_SAVED_PAGE_INDEX,
+                A11yMenuViewPager.DEFAULT_PAGE_INDEX
+        );
+        mA11yMenuLayout = new A11yMenuOverlayLayout(this, initialPage);
 
         IntentFilter hideMenuFilter = new IntentFilter();
         hideMenuFilter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -210,9 +220,6 @@ public class AccessibilityMenuService extends AccessibilityService
                 Manifest.permission.WRITE_SECURE_SETTINGS, null,
                 Context.RECEIVER_EXPORTED);
 
-        mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
-        mPrefs.registerOnSharedPreferenceChangeListener(mSharedPreferenceChangeListener);
-
 
         mDisplayManager = getSystemService(DisplayManager.class);
         mDisplayManager.registerDisplayListener(mDisplayListener, null);
@@ -220,6 +227,15 @@ public class AccessibilityMenuService extends AccessibilityService
         mKeyguardManager = getSystemService(KeyguardManager.class);
 
         sInitialized = true;
+
+        if (isShortcutRequired()) {
+            toggleVisibility();
+        }
+    }
+
+    private boolean isShortcutRequired() {
+        return android.view.accessibility.Flags.newShortcutLifecycle()
+                && (getServiceInfo().flags & AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT) != 0;
     }
 
     @Override
@@ -419,6 +435,24 @@ public class AccessibilityMenuService extends AccessibilityService
             Intent intent = new Intent(INTENT_OPEN_BLOCKED);
             intent.setPackage(PACKAGE_NAME + PACKAGE_TESTS);
             sendBroadcast(intent);
+            if (isShortcutRequired()) {
+                mHandler.postDelayed(this::disableSelf, HIDE_UI_DELAY_MS);
+            }
+        }
+    }
+
+    /**
+     * Called when the menu is hidden.
+     */
+    public void onMenuHidden() {
+        if (isShortcutRequired()) {
+            if (mA11yMenuLayout != null) {
+                mPrefs.edit().putInt(
+                        PREF_SAVED_PAGE_INDEX,
+                        mA11yMenuLayout.getPageIndex()
+                ).apply();
+            }
+            mHandler.postDelayed(this::disableSelf, HIDE_UI_DELAY_MS);
         }
     }
 }
