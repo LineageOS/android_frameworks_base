@@ -582,7 +582,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         tag = "NestedScroll",
                         viewModel = viewModel,
                         modifier =
-                            Modifier.notificationStackHeight(view = stackScrollView)
+                            Modifier.fillMaxWidth()
+                                .notificationStackHeight(view = stackScrollView)
                                 .onSizeChanged { size ->
                                     onStackHeightChanged(size.height + stackVerticalPaddingPx())
                                 },
