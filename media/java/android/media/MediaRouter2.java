@@ -16,6 +16,8 @@
 
 package android.media;
 
+import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
+import static android.media.MediaRoute2Info.RoutingType;
 import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_LOCAL_ROUTER_UNSPECIFIED;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED;
@@ -61,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -137,6 +140,7 @@ public final class MediaRouter2 {
 
     // The maximum time for the old routing controller available after transfer.
     private static final int TRANSFER_TIMEOUT_MS = 30_000;
+    /* package */ static final int[] ROUTING_TYPES_REMOTE = new int[] {ROUTING_TYPE_REMOTE};
 
     private record InstanceInvalidatedCallbackRecord(Executor executor, Runnable runnable) {}
 
@@ -572,7 +576,7 @@ public final class MediaRouter2 {
 
             if (!oldState.equals(newState)) {
                 try {
-                    mImpl.updateScanningState(newState.scanningState);
+                    mImpl.updateScanningState(newState.scanningState, newState.routingTypes);
                 } catch (RemoteException ex) {
                     throw ex.rethrowFromSystemServer();
                 }
@@ -605,9 +609,9 @@ public final class MediaRouter2 {
                             /* tokenToIgnore= */ token, /* requestToInclude= */ null);
             if (!oldState.equals(newState)) {
                 try {
-                    mImpl.updateScanningState(newState.scanningState);
+                    mImpl.updateScanningState(newState.scanningState, newState.routingTypes);
                 } catch (RemoteException ex) {
-                    ex.rethrowFromSystemServer();
+                    throw ex.rethrowFromSystemServer();
                 }
             }
 
@@ -1358,14 +1362,19 @@ public final class MediaRouter2 {
     private ScanningParams getScanningStateLocked(
             @Nullable ScanToken tokenToIgnore, @Nullable ScanRequest requestToInclude) {
         @ScanningState int state = SCANNING_STATE_NOT_SCANNING;
+        Set<@RoutingType Integer> routingTypes = new HashSet<>();
         for (int i = 0; i < mScanRequestsMap.size(); i++) {
             if (tokenToIgnore != null && mScanRequestsMap.keyAt(i) == tokenToIgnore.mId) {
                 continue;
             }
-            if (mScanRequestsMap.valueAt(i).isScreenOffScan()) {
+            ScanRequest request = mScanRequestsMap.valueAt(i);
+            if (request.isScreenOffScan()) {
                 state = SCANNING_STATE_SCANNING_FULL;
             } else if (state == SCANNING_STATE_NOT_SCANNING) {
                 state = SCANNING_STATE_WHILE_INTERACTIVE;
+            }
+            if (Flags.enableMirroringInMediaRouter2()) {
+                routingTypes.addAll(request.getRoutingTypes());
             }
         }
 
@@ -1375,11 +1384,15 @@ public final class MediaRouter2 {
             } else if (state == SCANNING_STATE_NOT_SCANNING) {
                 state = SCANNING_STATE_WHILE_INTERACTIVE;
             }
+            if (Flags.enableMirroringInMediaRouter2()) {
+                routingTypes.addAll(requestToInclude.getRoutingTypes());
+            }
         }
-        return new ScanningParams(state);
+        return new ScanningParams(state, routingTypes);
     }
 
-    private record ScanningParams(@ScanningState int scanningState) {}
+    private record ScanningParams(
+            @ScanningState int scanningState, Set<@RoutingType Integer> routingTypes) {}
 
     void syncRoutesOnHandler(
             List<MediaRoute2Info> currentRoutes, RoutingSessionInfo currentSystemSessionInfo) {
@@ -2112,9 +2125,12 @@ public final class MediaRouter2 {
      */
     public static final class ScanRequest {
         private final boolean mIsScreenOffScan;
+        private final Set<@RoutingType Integer> mRoutingTypes;
 
-        private ScanRequest(boolean isScreenOffScan) {
+        private ScanRequest(
+                boolean isScreenOffScan, @NonNull Set<@RoutingType Integer> routingTypes) {
             mIsScreenOffScan = isScreenOffScan;
+            mRoutingTypes = Set.copyOf(routingTypes);
         }
 
         /**
@@ -2127,19 +2143,41 @@ public final class MediaRouter2 {
         }
 
         /**
+         * Returns the {@link MediaRoute2Info#getSupportedRoutingTypes() routing types} associated
+         * with this scan request.
+         *
+         * <p>The default value is {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}. Note that only
+         * {@link MediaRouter2#getInstance(Context, String, Executor, Runnable) proxy routers}
+         * support scanning for routing types other than {@link
+         * MediaRoute2Info#ROUTING_TYPE_REMOTE}.
+         *
+         * @see Builder#setRoutingTypes(Set)
+         * @see #requestScan(ScanRequest)
+         */
+        @NonNull
+        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+        public Set<@RoutingType Integer> getRoutingTypes() {
+            return mRoutingTypes;
+        }
+
+        /**
          * Builder class for {@link ScanRequest}.
          *
          * @see #requestScan(ScanRequest)
          */
         public static final class Builder {
-            boolean mIsScreenOffScan;
+            private boolean mIsScreenOffScan;
+            private Set<@RoutingType Integer> mRoutingTypes;
 
             /**
              * Creates a builder for a {@link ScanRequest} instance.
              *
              * @see #requestScan(ScanRequest)
              */
-            public Builder() {}
+            public Builder() {
+                mRoutingTypes = new ArraySet<>();
+                mRoutingTypes.add(ROUTING_TYPE_REMOTE);
+            }
 
             /**
              * Sets whether the app is requesting to scan even while the screen is off, bypassing
@@ -2155,10 +2193,48 @@ public final class MediaRouter2 {
                 return this;
             }
 
+            /**
+             * Sets the {@link MediaRoute2Info#getSupportedRoutingTypes()} routing types} to scan
+             * for.
+             *
+             * <p>The default value is {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}. Only {@link
+             * MediaRouter2#getInstance(Context, String, Executor, Runnable) proxy routers} are
+             * allowed to scan for routing types other than {@link
+             * MediaRoute2Info#ROUTING_TYPE_REMOTE}.
+             *
+             * @see #requestScan(ScanRequest)
+             */
+            @NonNull
+            @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+            public Builder setRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
+                if (routingTypes.isEmpty()) {
+                    throw new IllegalStateException("routing types must not be empty");
+                }
+                mRoutingTypes = new ArraySet<>(routingTypes);
+                return this;
+            }
+
+            /**
+             * Adds a {@link MediaRoute2Info#getSupportedRoutingTypes() routing type} to scan for.
+             *
+             * <p>The default value is {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}. Only {@link
+             * MediaRouter2#getInstance(Context, String, Executor, Runnable) proxy routers} are
+             * allowed to scan for routing types other than {@link
+             * MediaRoute2Info#ROUTING_TYPE_REMOTE}.
+             *
+             * @see #requestScan(ScanRequest)
+             */
+            @NonNull
+            @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+            public Builder addRoutingType(@RoutingType int routingType) {
+                mRoutingTypes.add(routingType);
+                return this;
+            }
+
             /** Returns a new {@link ScanRequest} instance. */
             @NonNull
             public ScanRequest build() {
-                return new ScanRequest(mIsScreenOffScan);
+                return new ScanRequest(mIsScreenOffScan, mRoutingTypes);
             }
         }
     }
@@ -3026,7 +3102,9 @@ public final class MediaRouter2 {
      */
     private interface MediaRouter2Impl {
 
-        void updateScanningState(@ScanningState int scanningState) throws RemoteException;
+        void updateScanningState(
+                @ScanningState int scanningState, Set<@RoutingType Integer> routingTypes)
+                throws RemoteException;
 
         void startScan();
 
@@ -3222,8 +3300,14 @@ public final class MediaRouter2 {
         }
 
         @Override
-        public void updateScanningState(int scanningState) throws RemoteException {
-            mMediaRouterService.updateScanningState(mClient, scanningState);
+        public void updateScanningState(int scanningState, Set<@RoutingType Integer> routingTypes)
+                throws RemoteException {
+            int[] routingTypesArray =
+                    Flags.enableMirroringInMediaRouter2()
+                                    && scanningState != SCANNING_STATE_NOT_SCANNING
+                            ? routingTypes.stream().mapToInt(Integer::intValue).sorted().toArray()
+                            : new int[0];
+            mMediaRouterService.updateScanningState(mClient, scanningState, routingTypesArray);
         }
 
         @Override
@@ -3232,7 +3316,11 @@ public final class MediaRouter2 {
                 if (mScanRequestCount.getAndIncrement() == 0) {
                     try {
                         mMediaRouterService.updateScanningState(
-                                mClient, SCANNING_STATE_WHILE_INTERACTIVE);
+                                mClient,
+                                SCANNING_STATE_WHILE_INTERACTIVE,
+                                Flags.enableMirroringInMediaRouter2()
+                                        ? ROUTING_TYPES_REMOTE
+                                        : new int[0]);
                     } catch (RemoteException ex) {
                         throw ex.rethrowFromSystemServer();
                     }
@@ -3254,8 +3342,11 @@ public final class MediaRouter2 {
                                 })
                         == 0) {
                     try {
+                        // routingTypes are ignored while not scanning.
                         mMediaRouterService.updateScanningState(
-                                mClient, SCANNING_STATE_NOT_SCANNING);
+                                mClient,
+                                SCANNING_STATE_NOT_SCANNING,
+                                /* routingTypes= */ new int[0]);
                     } catch (RemoteException ex) {
                         throw ex.rethrowFromSystemServer();
                     }
@@ -4313,7 +4404,17 @@ public final class MediaRouter2 {
 
         @Override
         @GuardedBy("mLock")
-        public void updateScanningState(int scanningState) throws RemoteException {
+        public void updateScanningState(int scanningState, Set<@RoutingType Integer> routingTypes)
+                throws RemoteException {
+            if (Flags.enableMirroringInMediaRouter2()) {
+                if (scanningState != SCANNING_STATE_NOT_SCANNING
+                        && (routingTypes.size() != 1
+                                || routingTypes.iterator().next()
+                                        != MediaRoute2Info.ROUTING_TYPE_REMOTE)) {
+                    throw new IllegalArgumentException(
+                            "Local routers only support ROUTING_TYPE_REMOTE.");
+                }
+            }
             if (scanningState != SCANNING_STATE_NOT_SCANNING) {
                 registerRouterStubIfNeededLocked();
             }

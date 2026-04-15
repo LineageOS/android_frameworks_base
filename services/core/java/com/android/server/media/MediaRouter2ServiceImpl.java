@@ -19,6 +19,7 @@ package com.android.server.media;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
 import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
+import static android.media.MediaRoute2Info.RoutingType;
 import static android.media.MediaRoute2ProviderService.REASON_UNKNOWN_ERROR;
 import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
@@ -796,14 +797,19 @@ class MediaRouter2ServiceImpl {
     }
 
     public void updateScanningState(
-            @NonNull IMediaRouter2Manager manager, @ScanningState int scanningState) {
+            @NonNull IMediaRouter2Manager manager,
+            @ScanningState int scanningState,
+            @NonNull @RoutingType int[] routingTypes) {
         Objects.requireNonNull(manager, "manager must not be null");
         validateScanningStateValue(scanningState);
 
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                updateScanningStateLocked(manager, scanningState);
+                updateScanningStateLocked(
+                        manager,
+                        scanningState,
+                        Arrays.stream(routingTypes).boxed().collect(Collectors.toSet()));
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -2118,7 +2124,9 @@ class MediaRouter2ServiceImpl {
 
     @GuardedBy("mLock")
     private void updateScanningStateLocked(
-            @NonNull IMediaRouter2Manager manager, @ScanningState int scanningState) {
+            @NonNull IMediaRouter2Manager manager,
+            @ScanningState int scanningState,
+            @NonNull Set<@RoutingType Integer> routingTypes) {
         final IBinder binder = manager.asBinder();
         ManagerRecord managerRecord = mAllManagerRecords.get(binder);
         if (managerRecord == null) {
@@ -2139,13 +2147,14 @@ class MediaRouter2ServiceImpl {
                 TAG,
                 TextUtils.formatSimple(
                         "updateScanningState | manager: %d, ownerPackageName: %s,"
-                            + " targetPackageName: %s, scanningState: %d",
+                                + " targetPackageName: %s, scanningState: %d, routingTypes: %s",
                         managerRecord.mManagerId,
                         managerRecord.mOwnerPackageName,
                         managerRecord.mTargetPackageName,
-                        getScanningStateString(scanningState)));
+                        getScanningStateString(scanningState),
+                        routingTypes));
 
-        managerRecord.updateScanningState(scanningState);
+        managerRecord.updateScanningState(scanningState, routingTypes);
     }
 
     @GuardedBy("mLock")
@@ -3415,12 +3424,14 @@ class MediaRouter2ServiceImpl {
             Slog.w(TAG, message);
         }
 
-        private void updateScanningState(@ScanningState int scanningState) {
+        private void updateScanningState(
+                @ScanningState int scanningState, Set<@RoutingType Integer> routingTypes) {
             if (mScanningState == scanningState) {
                 return;
             }
 
             mScanningState = scanningState;
+            // TODO: b/479156700 - Propagate routing types to providers.
 
             mUserRecord.mHandler.sendMessage(
                     obtainMessage(

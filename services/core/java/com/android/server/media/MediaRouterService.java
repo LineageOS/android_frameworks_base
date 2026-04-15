@@ -662,8 +662,8 @@ public final class MediaRouterService extends IMediaRouterService.Stub
     // Binder call
     @Override
     public void updateScanningState(
-            IMediaRouter2Manager manager, @ScanningState int scanningState) {
-        mService2.updateScanningState(manager, scanningState);
+            IMediaRouter2Manager manager, @ScanningState int scanningState, int[] routingTypes) {
+        mService2.updateScanningState(manager, scanningState, routingTypes);
     }
 
     // Binder call

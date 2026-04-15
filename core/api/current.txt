@@ -26501,12 +26501,15 @@ package android.media {
   }
 
   public static final class MediaRouter2.ScanRequest {
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public java.util.Set<Integer> getRoutingTypes();
     method public boolean isScreenOffScan();
   }
 
   public static final class MediaRouter2.ScanRequest.Builder {
     ctor public MediaRouter2.ScanRequest.Builder();
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public android.media.MediaRouter2.ScanRequest.Builder addRoutingType(int);
     method @NonNull public android.media.MediaRouter2.ScanRequest build();
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public android.media.MediaRouter2.ScanRequest.Builder setRoutingTypes(@NonNull java.util.Set<Integer>);
     method @NonNull public android.media.MediaRouter2.ScanRequest.Builder setScreenOffScan(boolean);
   }
 
