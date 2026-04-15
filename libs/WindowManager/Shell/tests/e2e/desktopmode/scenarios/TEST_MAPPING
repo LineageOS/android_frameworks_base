@@ -7,6 +7,12 @@
   ],
   "wm": [
     {
+      "name": "FunctionalTestsDesktopMode-homescreen-DesktopVisibleHomeTest",
+      "keywords": [
+        "desktop"
+      ]
+    },
+    {
       "name": "FunctionalTestsDesktopMode-CatchAll",
       "keywords": [
         "desktop"

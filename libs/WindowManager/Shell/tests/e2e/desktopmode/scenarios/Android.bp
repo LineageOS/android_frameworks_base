@@ -125,6 +125,7 @@ test_module_config {
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToOverviewFromDesktopTest",
         "com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenPeekTest",
         "com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenUnpeekTest",
+        "com.android.wm.shell.functional.homescreen.DesktopVisibleHomeTest",
         "com.android.wm.shell.functional.ime.AppMovesAboveImeTest",
         "com.android.wm.shell.functional.immersive.EnterImmersiveViaHeaderMenuTest",
         "com.android.wm.shell.functional.keyboardshortcuts.ActionTabSwitchToDesktopAppTest",
@@ -922,4 +923,11 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenUnpeekTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-homescreen-DesktopVisibleHomeTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.homescreen.DesktopVisibleHomeTest"],
 }
