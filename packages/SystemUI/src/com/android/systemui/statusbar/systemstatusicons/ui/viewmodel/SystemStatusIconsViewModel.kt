@@ -35,6 +35,7 @@ import com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel.Mobi
 import com.android.systemui.statusbar.systemstatusicons.profile.ui.viewmodel.ManagedProfileIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel.MuteIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel.VibrateIconViewModel
+import com.android.systemui.statusbar.systemstatusicons.shared.SharedSystemStatusIconCache
 import com.android.systemui.statusbar.systemstatusicons.tty.ui.viewmodel.TtyIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.vpn.ui.viewmodel.VpnIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel.WifiIconViewModel
@@ -58,6 +59,9 @@ interface SystemStatusIconsViewModel {
     /** A list of view models for all system status icons. Should be a hydrated value. */
     val iconViewModels: List<SystemStatusIconViewModel>
 
+    /** Cache for shared system status icons. */
+    val sharedSystemStatusIconCache: SharedSystemStatusIconCache
+
     interface Factory {
         fun create(
             context: Context,
@@ -69,6 +73,7 @@ interface SystemStatusIconsViewModel {
 class SystemStatusIconsViewModelImpl
 @AssistedInject
 constructor(
+    override val sharedSystemStatusIconCache: SharedSystemStatusIconCache,
     @Assisted context: Context,
     @Assisted val systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     orderedIconSlotNamesInteractor: OrderedIconSlotNamesInteractor,
