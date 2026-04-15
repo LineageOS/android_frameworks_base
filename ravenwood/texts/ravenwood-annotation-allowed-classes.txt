@@ -807,8 +807,15 @@ com.android.server.am.psc.CapabilityController
 com.android.server.am.psc.ConnectionRecordInternal
 com.android.server.am.psc.OomAdjuster
 com.android.server.am.psc.ProcStateController
+com.android.server.am.psc.ProcessEdge
 com.android.server.am.psc.ProcessGraph
+com.android.server.am.psc.ProcessNode
+com.android.server.am.psc.ProcessRecordInternal
 com.android.server.am.psc.ProcessServiceRecordInternal
+com.android.server.am.psc.ProviderBindingEdge
+com.android.server.am.psc.ServiceBindingEdge
+com.android.server.am.psc.ServiceRecordInternal
+com.android.server.am.psc.ServiceStateUpdate
 com.android.server.am.psc.SyncBatchSession
 com.android.server.power.PowerManagerBatchProxy
 com.android.server.utils.TimingsTraceAndSlog

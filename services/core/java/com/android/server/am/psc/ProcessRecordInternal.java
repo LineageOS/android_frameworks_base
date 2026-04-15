@@ -43,6 +43,7 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.IndentingPrintWriter;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
@@ -58,6 +59,7 @@ import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
 
 /** The state info of the process, including proc state, oom adj score, et al. */
+@RavenwoodKeepWholeClass
 public abstract class ProcessRecordInternal {
     /**
      * An observer interface for {@link ProcessRecordInternal} to notify about changes to its
