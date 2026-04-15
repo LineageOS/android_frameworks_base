@@ -5103,12 +5103,10 @@ public class BatteryStatsImpl extends BatteryStats {
     public void noteScreenStateLocked(int display, int displayState,
             @Display.StateReason int displayStateReason, long elapsedRealtimeMs, long uptimeMs,
             long currentTimeMs) {
-        if (Flags.batteryStatsScreenStateEvent()) {
-            mHistory.recordEvent(
-                    elapsedRealtimeMs, uptimeMs, HistoryItem.EVENT_DISPLAY_STATE_CHANGED,
-                    getScreenStateTag(display, displayState, displayStateReason),
-                    Process.INVALID_UID);
-        }
+        mHistory.recordEvent(
+                elapsedRealtimeMs, uptimeMs, HistoryItem.EVENT_DISPLAY_STATE_CHANGED,
+                getScreenStateTag(display, displayState, displayStateReason),
+                Process.INVALID_UID);
 
         displayState = getSanitizedDisplayState(displayState);
 
