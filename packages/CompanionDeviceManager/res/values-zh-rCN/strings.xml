@@ -70,7 +70,7 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"更改媒体输出"</string>
     <string name="permission_storage" msgid="6831099350839392343">"照片和媒体内容"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"通知"</string>
-    <string name="permission_app_streaming" msgid="4488910074894929222">"镜像屏幕并串流应用内容"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"屏幕镜像和应用串流"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"将数据流式传输到<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"镜像屏幕"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"串流应用内容"</string>
