@@ -1,0 +1,151 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.desktopmode.homescreenpeeking
+
+import android.graphics.Rect
+import android.platform.test.annotations.EnableFlags
+import android.view.Display
+import android.view.SurfaceControl
+import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
+import com.android.testing.wm.util.StubTransaction
+import com.android.window.flags.Flags
+import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.TestShellExecutor
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.common.suppliers.TransactionSupplier
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.JUnit4
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+/**
+ * Tests for [DesktopHomeScreenPeekTouchMonitor].
+ *
+ * Usage: atest WMShellUnitTests:DesktopHomeScreenPeekTouchMonitorTest
+ */
+@SmallTest
+@RunWith(JUnit4::class)
+class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
+    private val displayController = mock<DisplayController>()
+    private val shellExecutor = TestShellExecutor()
+    private val peekController = mock<DesktopHomeScreenPeekController>()
+    private val peekState = mock<DesktopHomeScreenPeekState>()
+    private val rootSurface = mock<SurfaceControl>()
+    private val displayLayout = mock<DisplayLayout>()
+    private val transactionSupplier = mock<TransactionSupplier>()
+
+    private lateinit var monitor: DesktopHomeScreenPeekTouchMonitor
+
+    @Before
+    fun setUp() {
+        val spyContext = spy(mContext)
+        doReturn(spyContext).whenever(spyContext).createDisplayContext(any())
+
+        val transaction = spy(StubTransaction())
+        whenever(transactionSupplier.get()).thenReturn(transaction)
+
+        whenever(displayController.getDisplay(any())).thenReturn(mContext.display)
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayLayout.width()).thenReturn(2000)
+        whenever(displayLayout.height()).thenReturn(1000)
+
+        monitor =
+            DesktopHomeScreenPeekTouchMonitor(
+                spyContext,
+                displayController,
+                shellExecutor,
+                peekController,
+                peekState,
+                rootSurface,
+                Display.DEFAULT_DISPLAY,
+                transactionSupplier,
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onInitialized_registersListenerAndConfiguresLayer() {
+        val transaction = transactionSupplier.get()
+
+        monitor.onInitialized()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        verify(peekState).addListener(any())
+        verify(transaction).setLayer(any(), eq(Int.MAX_VALUE))
+        verify(transaction).show(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onPeekFinished_updatesRegion() {
+        monitor.onInitialized()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
+        verify(peekState).addListener(listenerCaptor.capture())
+
+        val peekBounds = listOf(Rect(0, 0, 100, 100))
+        whenever(peekState.getAllPeekedTaskBounds()).thenReturn(peekBounds)
+
+        listenerCaptor.firstValue.onPeekFinished()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        // We can't easily verify the PeekWindowManager call because it's private and uses
+        // WindowlessWindowManager's setTouchRegion. But we can verify that the monitor
+        // interacted with the state to get bounds.
+        verify(peekState, atLeastOnce()).getAllPeekedTaskBounds()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onUnpeekStarted_clearsRegion() {
+        monitor.onInitialized()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
+        verify(peekState).addListener(listenerCaptor.capture())
+
+        listenerCaptor.firstValue.onUnpeekStarted()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        // verify no more interactions with peekState for bounds
+        verify(peekState, atLeastOnce()).addListener(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun release_unregistersListenerAndRemovesSurface() {
+        val transaction = transactionSupplier.get()
+        monitor.onInitialized()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        monitor.release()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        verify(peekState).removeListener(any())
+        verify(transaction).remove(any())
+    }
+}

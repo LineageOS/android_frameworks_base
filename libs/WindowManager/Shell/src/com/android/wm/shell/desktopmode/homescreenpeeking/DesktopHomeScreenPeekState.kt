@@ -81,6 +81,9 @@ class DesktopHomeScreenPeekState {
         return _taskBoundsDuringPeek[taskId]
     }
 
+    /** Returns a read-only collection of all task bounds currently in the peek state. */
+    fun getAllPeekedTaskBounds(): Collection<Rect> = _taskBoundsDuringPeek.values
+
     /** Resets the peek state back to default values. */
     fun clearPeekState() {
         peekState = PeekState.UNPEEKING
