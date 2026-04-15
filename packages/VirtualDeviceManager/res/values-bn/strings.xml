@@ -30,4 +30,12 @@
 </xliff:g>আপনি এখন টাস্ক বন্ধ করলে, প্রোগ্রেস হারিয়ে যেতে পারে। রিস্টার্ট করতে, <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> অ্যাপ খুলুন।"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"টাস্ক বন্ধ করুন ও অ্যাপ খুলুন"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"বন্ধ করুন"</string>
+    <!-- no translation found for automated_app_launch_action_needed_title (1179063158602474582) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_description (6369097499526355638) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_open_button (628019383469753232) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_stop_task_button (8972736040105409841) -->
+    <skip />
 </resources>

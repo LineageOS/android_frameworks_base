@@ -30,4 +30,12 @@
 </xliff:g>지금 작업을 중지하면 진행 상황이 손실될 수 있습니다. 다시 시작하려면 <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> 앱을 여세요."</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"작업 중지 및 앱 열기"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"닫기"</string>
+    <!-- no translation found for automated_app_launch_action_needed_title (1179063158602474582) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_description (6369097499526355638) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_open_button (628019383469753232) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_stop_task_button (8972736040105409841) -->
+    <skip />
 </resources>
