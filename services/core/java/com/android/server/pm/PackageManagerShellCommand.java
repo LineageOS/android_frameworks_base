@@ -413,6 +413,8 @@ class PackageManagerShellCommand extends ShellCommand {
                     return runSetDeveloperVerificationResult();
                 case "clear-developer-verification-result":
                     return runClearDeveloperVerificationResult();
+                case "setup-fsv":
+                    return runSetupFsv();
                 default: {
                     if (ART_SERVICE_COMMANDS.contains(cmd)) {
                         return runArtServiceCommand();
@@ -5370,12 +5372,34 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("    If the package name is not specified, clear all previously set");
         pw.println("    developer verification enforcement policy and results of future sessions");
         pw.println("");
+        pw.println("  setup-fsv PATH");
+        pw.println("    Manually enable fs-verity for the file at PATH using VerityUtils.");
+        pw.println("");
         pw.println("");
         printArtServiceHelp();
         pw.println("");
         mDomainVerificationShell.printHelp(pw);
         pw.println("");
         Intent.printIntentArgsHelp(pw, "");
+    }
+
+    private int runSetupFsv() {
+        final PrintWriter pw = getOutPrintWriter();
+        final String path = getNextArg();
+        if (path == null) {
+            pw.println("Error: no path specified");
+            return 1;
+        }
+
+        try {
+            com.android.internal.security.VerityUtils.setUpFsverity(path);
+            pw.println("Success: fs-verity enabled for " + path);
+            return 0;
+        } catch (java.io.IOException e) {
+            pw.println("Error: failed to set up fs-verity for " + path);
+            e.printStackTrace(pw);
+            return 1;
+        }
     }
 
     private void printArtServiceHelp() {
