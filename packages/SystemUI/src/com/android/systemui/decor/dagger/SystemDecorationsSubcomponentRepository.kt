@@ -20,6 +20,7 @@ import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.data.repository.PerDisplayRepoDumpHelper
 import javax.inject.Inject
 
 /** Provides the [SystemDecorationsSubcomponent] for the current display. */
@@ -54,11 +55,14 @@ constructor(
     instanceProvider: SystemDecorationsSubcomponentInstanceProvider,
     systemDecorationsSubcomponentInstanceLifecycleManager:
         SystemDecorationsSubcomponentInstanceLifecycleManager,
+    private val perDisplayRepoDumpHelper: PerDisplayRepoDumpHelper,
 ) : SystemDecorationsSubcomponentRepository, SystemUIDisplaySubcomponent.LifecycleListener {
+
+    private val debugName = "SystemDecorationsSubcomponentRepository(displayId=$displayId)"
 
     private val systemDecorationsComponentPerDisplayRepository =
         repositoryFactory.create(
-            debugName = "SystemDecorationsSubcomponentRepository(displayId=$displayId)",
+            debugName = debugName,
             instanceProvider = instanceProvider,
             overrideLifecycleManager = systemDecorationsSubcomponentInstanceLifecycleManager,
         )
@@ -66,6 +70,10 @@ constructor(
     override fun start() {
         // Calling our getter to initialize the system decorations component if needed.
         systemDecorationsComponent
+    }
+
+    override fun stop() {
+        perDisplayRepoDumpHelper.onStop(debugName)
     }
 
     /**
