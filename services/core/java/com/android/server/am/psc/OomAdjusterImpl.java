@@ -110,6 +110,9 @@ import com.android.server.am.Flags;
 import com.android.server.am.ProcessList;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
+import com.android.server.am.psc.ProcessGraph.SystemNode;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 
 import java.lang.annotation.Retention;
@@ -632,8 +635,10 @@ public class OomAdjusterImpl extends OomAdjuster {
             mCapabilityController = null;
         }
         if (Flags.enableProcstateControllerComputation()) {
-            mProcStateController = new ProcStateController();
+            mGraphGlobalArgs = new ProcessGraph.GlobalArgs(globalState, oomConstants);
+            mProcStateController = new ProcStateController(mGraphGlobalArgs);
         } else {
+            mGraphGlobalArgs = null;
             mProcStateController = null;
         }
     }
@@ -644,6 +649,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             ProcessRecordNode.NODE_TYPE_ADJ, ADJ_SLOT_VALUES.length);
     private final OomAdjusterArgs mTmpOomAdjusterArgs = new OomAdjusterArgs();
 
+    private final ProcessGraph.GlobalArgs mGraphGlobalArgs;
     private final CapabilityController mCapabilityController;
     private final ProcStateController mProcStateController;
     /** A list of edges for partial graph updates in {@link #partialUpdateProcessGraphLSP}. */
@@ -788,6 +794,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         computeConnectionsLSP();
 
         if (Flags.enableProcstateControllerComputation()) {
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop, topApp.getProcessNode(), now);
             mProcStateController.fullUpdate(SystemNode.getInstance());
         }
         // Capability computation needs updated process state values, so this should be after
@@ -893,7 +900,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         //                     computation can be moved before computeConnectionsLSP.
         if (Flags.enableCapabilityControllerComputation()
                 || Flags.enableProcstateControllerComputation()) {
-            partialUpdateProcessGraphLSP(targets, reachables);
+            partialUpdateProcessGraphLSP(targets, reachables, topApp, now);
         }
 
         // If all processes have an assigned adj, no need to calculate and assign cached adjs.
@@ -921,10 +928,13 @@ public class OomAdjusterImpl extends OomAdjuster {
      * @param targets    The set of target processes that have triggered the update.
      * @param reachables The list of processes that are reachable from {@code targets} and may
      *                   change in the update.
+     * @param topApp     The current top application.
+     * @param now        The current system time in milliseconds.
      */
     @GuardedBy({"mServiceLock", "mProcLock"})
     private void partialUpdateProcessGraphLSP(ArraySet<ProcessRecordInternal> targets,
-            ArrayList<ProcessRecordInternal> reachables) {
+            ArrayList<ProcessRecordInternal> reachables, final ProcessRecordInternal topApp,
+            final long now) {
         if (!mEdgesToUpdate.isEmpty()) {
             Slog.e(TAG, "mEdgesToUpdate is not empty at the beginning of a partial update");
             mEdgesToUpdate.clear();
@@ -943,6 +953,7 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // Only triggers computations without using its result.
         if (Flags.enableProcstateControllerComputation()) {
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop, topApp.getProcessNode(), now);
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
@@ -1086,8 +1097,8 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
     }
     // LINT.ThenChange(
-    //     ProcessNode.java:forEachOutgoingEdge|
-    //     ServiceBindingEdge.java:getServiceHost
+    //     ProcessGraph.java:ProcessNode_forEachOutgoingEdge|
+    //     ProcessGraph.java:ServiceBindingEdge_getServiceHost
     // )
 
     /**
@@ -1163,8 +1174,8 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
     }
     // LINT.ThenChange(
-    //     ProcessNode.java:forEachIncomingEdge|
-    //     ServiceBindingEdge.java:getServiceClient
+    //     ProcessGraph.java:ProcessNode_forEachIncomingEdge|
+    //     ProcessGraph.java:ServiceBindingEdge_getServiceClient
     // )
 
     /**

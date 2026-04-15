@@ -26,6 +26,14 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.BucketPriorityQueue;
 import android.util.Slog;
 
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.GraphNode;
+import com.android.server.am.psc.ProcessGraph.ProcessEdge;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
+import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
+import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
+
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -47,8 +55,14 @@ import java.util.function.Consumer;
 final class ProcStateController {
     private static final String TAG = "ProcStateController";
 
+    /** The global state required for process state evaluation. */
+    private final @NonNull GlobalArgs mGlobalArgs;
     private final BucketPriorityQueue<GraphEdge> mEdgeQueue =
             new BucketPriorityQueue<>(MAX_PROCESS_STATE);
+
+    ProcStateController(@NonNull GlobalArgs globalArgs) {
+        mGlobalArgs = globalArgs;
+    }
 
     /**
      * Performs a full update of process states for all processes in the system.
@@ -56,6 +70,8 @@ final class ProcStateController {
      * <p>This method initiates a system-wide traversal starting from the root {@code systemNode}.
      * It resets the state of all directly reachable nodes and propagates the most important
      * states through the process graph using a Dijkstra-like algorithm.
+     *
+     * <p>The caller is responsible for updating {@link #mGlobalArgs} before calling this method.
      *
      * @param systemNode The root node representing the system from which traversal begins.
      */
@@ -74,12 +90,34 @@ final class ProcStateController {
     /**
      * Performs a partial update of process states for a specific set of graph edges.
      *
+     * <p>The caller is responsible for updating {@link #mGlobalArgs} before calling this method.
+     *
      * @param edges          The list of graph edges that have changed and need re-evaluation.
      * @param reachableNodes The list of nodes that are affected by these changes and need
      *                       re-computation.
      */
     void partialUpdate(@NonNull List<GraphEdge> edges, @NonNull List<ProcessNode> reachableNodes) {
-        // TODO: b/479360024 - Implement the method.
+        // Reset the edges and the reachable nodes.
+        for (int i = edges.size() - 1; i >= 0; i--) {
+            final GraphEdge edge = edges.get(i);
+            edge.resetProcState();
+        }
+        for (int i = reachableNodes.size() - 1; i >= 0; i--) {
+            final ProcessNode node = reachableNodes.get(i);
+            node.setProcState(PROCESS_STATE_UNKNOWN);
+        }
+
+        if (!mEdgeQueue.isEmpty()) {
+            Slog.wtf(TAG, "mEdgeQueue is not empty before partialUpdate, dropping stale edges.");
+            mEdgeQueue.clear();
+        }
+
+        for (int i = reachableNodes.size() - 1; i >= 0; i--) {
+            final ProcessNode node = reachableNodes.get(i);
+            node.forEachIncomingEdge(mEvaluateAndEnqueueEdgeIfFeasibleConsumer);
+        }
+
+        propagate();
     }
 
     /**
@@ -128,17 +166,36 @@ final class ProcStateController {
      * @param edge The graph edge to be evaluated and enqueued.
      */
     private void evaluateAndEnqueueEdge(@NonNull GraphEdge edge) {
-        edge.updateProcState();
+        edge.updateProcState(mGlobalArgs);
         mEdgeQueue.add(edge, edge.getProcState());
     }
     private final Consumer<GraphEdge> mEvaluateAndEnqueueEdgeConsumer =
             this::evaluateAndEnqueueEdge;
 
     /**
+     * Evaluates the process state of the edge and enqueues it if the source node has a known
+     * process state.
+     */
+    private void evaluateAndEnqueueEdgeIfFeasible(@NonNull GraphEdge edge) {
+        final GraphNode source = edge.getSource();
+        if (source.getProcState() == PROCESS_STATE_UNKNOWN) {
+            return;
+        }
+
+        if (edge.getProcState() == PROCESS_STATE_UNKNOWN) {
+            edge.updateProcState(mGlobalArgs);
+        }
+        mEdgeQueue.add(edge, edge.getProcState());
+    }
+    private final Consumer<GraphEdge> mEvaluateAndEnqueueEdgeIfFeasibleConsumer =
+            this::evaluateAndEnqueueEdgeIfFeasible;
+
+    /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to
      * its target.
      */
-    static @ProcessState int evaluateProcState(@NonNull ProcessEdge edge) {
+    static @ProcessState int evaluateProcState(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
         final ProcessNode node = edge.getTarget();
 
         // LINT.IfChange(evaluateProcState_isProcessNotRunning)
@@ -155,7 +212,8 @@ final class ProcStateController {
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
      * its target.
      */
-    static @ProcessState int evaluateProcState(@NonNull ServiceBindingEdge edge) {
+    static @ProcessState int evaluateProcState(@NonNull ServiceBindingEdge edge,
+            @NonNull GlobalArgs globalArgs) {
         // TODO: b/479360024 - Implement the method.
         return MAX_PROCESS_STATE;
     }
@@ -164,7 +222,8 @@ final class ProcStateController {
      * Evaluates the {@link ProcessState} propagated from the given {@link ProviderBindingEdge} to
      * its target.
      */
-    static @ProcessState int evaluateProcState(@NonNull ProviderBindingEdge edge) {
+    static @ProcessState int evaluateProcState(@NonNull ProviderBindingEdge edge,
+            @NonNull GlobalArgs globalArgs) {
         // TODO: b/479360024 - Implement the method.
         return MAX_PROCESS_STATE;
     }

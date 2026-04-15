@@ -21,6 +21,7 @@ import android.app.ActivityManager.ProcessState;
 import android.os.Binder;
 
 import com.android.server.am.Flags;
+import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
 
 /**
  * An abstract class encapsulating common internal properties for a link between a content provider

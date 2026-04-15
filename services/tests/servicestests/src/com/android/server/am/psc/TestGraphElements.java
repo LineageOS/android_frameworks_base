@@ -38,6 +38,12 @@ import android.content.pm.ServiceInfo.ForegroundServiceType;
 import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
 import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 import com.android.server.am.psc.OomAdjusterImpl.Connection.CpuTimeTransmissionType;
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.GraphNode;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
+import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
+import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
 
 import java.util.ArrayList;
 import java.util.function.Consumer;
@@ -329,7 +335,7 @@ final class TestGraphElements {
         private final @ProcessCapability int mCapabilityFilter;
         private final @CpuTimeReasons int mCpuTimeReasons;
         private final @ImplicitCpuTimeReasons int mImplicitCpuTimeReasons;
-        private final @ProcessState int mEvaluatedProcState;
+        private @ProcessState int mEvaluatedProcState;
 
         private TestEdge(@NonNull GraphNode source, @NonNull TestProcessNode target,
                 @ProcessCapability int capabilityFilter, @CpuTimeReasons int cpuTimeReasons,
@@ -380,8 +386,12 @@ final class TestGraphElements {
         }
 
         @Override
-        protected int evaluateProcState() {
+        protected int evaluateProcState(@NonNull GlobalArgs globalArgs) {
             return mEvaluatedProcState;
+        }
+
+        void setEvaluatedProcState(@ProcessState int evaluatedProcState) {
+            mEvaluatedProcState = evaluatedProcState;
         }
 
         static class Builder {
