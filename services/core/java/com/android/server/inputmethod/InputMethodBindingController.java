@@ -75,7 +75,6 @@ import com.android.server.wm.WindowManagerInternal;
 
 import java.io.PrintWriter;
 import java.util.Objects;
-import java.util.concurrent.CountDownLatch;
 
 /**
  * A controller managing the state of the input method binding.
@@ -262,13 +261,6 @@ final class InputMethodBindingController {
     @BackDispositionMode
     @GuardedBy("ImfLock.class")
     private int mBackDisposition = BACK_DISPOSITION_DEFAULT;
-
-    /**
-     * Latch used in testing to wait for the main binding to receive the service connection. This
-     * will be unset after it is notified.
-     */
-    @Nullable
-    private CountDownLatch mLatchForTesting;
 
     /**
      * Binding flags used only while the binding controller is not {@link #mActive}.
@@ -654,10 +646,6 @@ final class InputMethodBindingController {
                 }
             } finally {
                 Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-                if (mLatchForTesting != null) {
-                    mLatchForTesting.countDown(); // Notify the finish to tests
-                    mLatchForTesting = null;
-                }
             }
         }
 
@@ -1282,17 +1270,6 @@ final class InputMethodBindingController {
     @GuardedBy("ImfLock.class")
     void setBackDisposition(@BackDispositionMode int backDisposition) {
         mBackDisposition = backDisposition;
-    }
-
-    /**
-     * Sets a latch used to wait for the main binding to receive the service connection. It will
-     * be unset after it is notified.
-     *
-     * @param latch the latch to set.
-     */
-    @VisibleForTesting
-    void setLatchForTesting(@NonNull CountDownLatch latch) {
-        mLatchForTesting = latch;
     }
 
     /**
