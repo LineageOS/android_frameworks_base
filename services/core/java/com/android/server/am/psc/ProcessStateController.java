@@ -689,6 +689,17 @@ public class ProcessStateController {
 
     /*********************** Process Miscellaneous Events **********************/
     /**
+     * Sets whether the given process is currently running.
+     *
+     * @param proc The process record.
+     * @param running Whether the process is currently running.
+     */
+    @GuardedBy({"mLock", "mProcLock"})
+    public void setProcessRunning(@NonNull ProcessRecordInternal proc, boolean running) {
+        proc.setProcessRunning(running);
+    }
+
+    /**
      * Note whether the given process has been killed.
      */
     @GuardedBy({"mLock", "mProcLock"})
