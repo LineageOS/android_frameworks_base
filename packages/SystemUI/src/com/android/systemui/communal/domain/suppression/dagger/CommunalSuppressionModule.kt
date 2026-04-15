@@ -20,7 +20,6 @@ import android.os.UserHandle
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.domain.interactor.CarProjectionInteractor
-import com.android.systemui.communal.domain.interactor.CommunalAutoOpenInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.domain.suppression.mapToReasonIfNotAllowed
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -81,14 +80,6 @@ interface CommunalSuppressionModule {
             return interactor
                 .isUserUnlocked(UserHandle.CURRENT)
                 .mapToReasonIfNotAllowed(SuppressionReason.ReasonUserLocked)
-        }
-
-        @Provides
-        @IntoSet
-        fun provideAutoOpenSuppressor(
-            interactor: CommunalAutoOpenInteractor
-        ): Flow<SuppressionReason?> {
-            return interactor.suppressionReason
         }
 
         @Provides

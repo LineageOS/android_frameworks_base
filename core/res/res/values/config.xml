@@ -2938,9 +2938,6 @@
     <!-- Whether to restrict dreams to wireless charging. -->
     <bool name="config_onlyDreamWhenWirelessChargingDefault">false</bool>
 
-    <!-- The default for the setting that controls when to auto-start hub mode.
-          0 means "never" -->
-    <integer name="config_whenToStartHubModeDefault">0</integer>
     <!-- Whether to restrict auto-showing glanceable hub to wireless charging. -->
     <bool name="config_onlyShowGlanceableHubWhenWirelessChargingDefault">false</bool>
     <!-- Whether glanceable hub is enabled by default. -->
