@@ -364,14 +364,14 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private static final int INCREMENTAL_STORAGE_UNHEALTHY_MONITORING_MS = 60000;
 
     /**
-     * If an app being installed targets {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE API 34} and
+     * If an app being installed targets {@link Build.VERSION_CODES#VANILLA_ICE_CREAM API 35} and
      * above, the app can be installed without user action.
      * See {@link PackageInstaller.SessionParams#setRequireUserAction} for other conditions required
      * to be satisfied for a silent install.
      */
     @ChangeId
-    @EnabledSince(targetSdkVersion = VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private static final long SILENT_INSTALL_ALLOWED = 420996962L;
+    @EnabledSince(targetSdkVersion = VERSION_CODES.VANILLA_ICE_CREAM)
+    private static final long SILENT_INSTALL_ALLOWED = 438044300L;
 
     /**
      * The system supports pre-approval and update ownership features from
