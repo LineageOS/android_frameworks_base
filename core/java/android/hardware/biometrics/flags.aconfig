@@ -58,13 +58,6 @@ flag {
 }
 
 flag {
-  name: "private_space_bp"
-  namespace: "biometrics_framework"
-  description: "Feature flag for biometric prompt improvements in private space"
-  bug: "365554098"
-}
-
-flag {
   name: "effective_user_bp"
   namespace: "biometrics_framework"
   description: "Feature flag for using effective user in biometric prompt"
