@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.data.model
 import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import com.android.internal.logging.InstanceId
+import com.android.systemui.notifications.content.shared.model.NotificationBriefContentModel
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import com.android.systemui.notifications.data.model.CallType
@@ -53,6 +54,7 @@ fun activeNotificationModel(
     callType: CallType = CallType.None,
     requestedPromotion: Boolean = false,
     promotedContent: PromotedNotificationContentModels? = null,
+    briefContent: NotificationBriefContentModel? = null,
     notifStyle: NotifStyle? = null,
     isScreenShareNotification: Boolean = false,
 ) =
@@ -82,6 +84,7 @@ fun activeNotificationModel(
         callType = callType,
         requestedPromotion = requestedPromotion,
         promotedContent = promotedContent,
+        briefContent = briefContent,
         style = notifStyle,
         isScreenShareNotification = isScreenShareNotification,
     )

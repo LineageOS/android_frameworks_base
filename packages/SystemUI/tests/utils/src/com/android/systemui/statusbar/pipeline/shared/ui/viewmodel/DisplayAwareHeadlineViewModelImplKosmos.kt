@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import android.content.testableContext
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.notificationBriefsInteractor
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedDisplaysStatusBarNotificationIconViewStoreFactory
 
 val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl by
@@ -28,6 +29,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
             headlineItemsAdapter,
             connectedDisplaysStatusBarNotificationIconViewStoreFactory,
             mutableHeadlineViewModelImpl,
+            notificationBriefsInteractor,
         )
     }
 

@@ -40,6 +40,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.NotificationMediaManager
 import com.android.systemui.media.dialog.MediaOutputDialogManager
 import com.android.systemui.notifications.content.icon.FakeNotificationPackage
+import com.android.systemui.notifications.visualalerts.briefs.domain.notificationBriefContentExtractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.plugins.statusbar.statusBarStateController
@@ -218,6 +219,7 @@ class ExpandableNotificationRowBuilder(
                 notifLayoutInflaterFactoryProvider,
                 mHeadsUpStyleProvider,
                 kosmos.promotedNotificationContentExtractor,
+                kosmos.notificationBriefContentExtractor,
                 kosmos.notificationRowContentBinderLogger,
             )
         mContentBinder.setInflateSynchronously(true)

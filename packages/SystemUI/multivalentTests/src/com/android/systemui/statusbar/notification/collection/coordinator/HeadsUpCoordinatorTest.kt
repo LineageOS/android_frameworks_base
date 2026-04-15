@@ -29,8 +29,11 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.log.logcatLogBuffer
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.notificationBriefsInteractor
 import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.SbnBuilder
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
@@ -102,6 +105,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
             visualInterruptionDecisionProvider,
             remoteInputManager,
             mockNotificationActionClickManager,
+            notificationBriefsInteractor,
             launchFullScreenIntentProvider,
             statusBarNotificationChipsInteractor,
             statusBarChipsUiEventLogger,
@@ -175,6 +179,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun setUp() =
         kosmos.run {
             coordinator.attach(notifPipeline)
+            runCurrent()
 
             // capture arguments:
             collectionListener = withArgCaptor {
@@ -672,6 +677,66 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
             // THEN HUN is hidden and it's hidden immediately
             verify(headsUpManager)
                 .removeNotification(eq(entry.key), /* releaseImmediately= */ eq(true), any())
+        }
+
+    @Test
+    fun onNotificationBriefTapEvent_shownAsHUN() =
+        kosmos.runTest {
+            whenever(notifCollection.getEntry(entry.key)).thenReturn(entry)
+
+            // WHEN brief tapped
+            notificationBriefsInteractor.requestBriefToHeadsUp(
+                ActiveNotificationsStore.Key.Individual(entry.key)
+            )
+            executor.advanceClockToLast()
+            executor.runAllReady()
+            beforeFinalizeFilterListener.onBeforeFinalizeFilter(listOf(entry))
+
+            // THEN HUN is shown
+            finishBind(entry)
+            verify(headsUpManager).showNotification(entry, isFromUserOpenAction = true)
+        }
+
+    @Test
+    fun onNotificationBriefTapEvent_noNotifEntry_noHUN() =
+        kosmos.runTest {
+            whenever(notifCollection.getEntry(entry.key)).thenReturn(null)
+
+            // WHEN brief is tapped
+            notificationBriefsInteractor.requestBriefToHeadsUp(
+                ActiveNotificationsStore.Key.Individual(entry.key)
+            )
+            executor.advanceClockToLast()
+            executor.runAllReady()
+            beforeFinalizeFilterListener.onBeforeFinalizeFilter(listOf(entry))
+
+            // THEN nothing happens
+            verify(headsUpViewBinder, never()).bindHeadsUpView(eq(entry), any(), any())
+            verify(headsUpManager, never()).showNotification(eq(entry), any())
+        }
+
+    @Test
+    fun onNotificationBriefTapEvent_shownAsHUNEvenIfEntryShouldNot() =
+        kosmos.runTest {
+            whenever(notifCollection.getEntry(entry.key)).thenReturn(entry)
+
+            // First, add the entry as shouldn't HUN
+            setShouldHeadsUp(entry, false)
+            collectionListener.onEntryAdded(entry)
+            beforeTransformGroupsListener.onBeforeTransformGroups(listOf(entry))
+            beforeFinalizeFilterListener.onBeforeFinalizeFilter(listOf(entry))
+
+            // WHEN that entry becomes a brief and is tapped
+            notificationBriefsInteractor.requestBriefToHeadsUp(
+                ActiveNotificationsStore.Key.Individual(entry.key)
+            )
+            executor.advanceClockToLast()
+            executor.runAllReady()
+            beforeFinalizeFilterListener.onBeforeFinalizeFilter(listOf(entry))
+
+            // THEN it's still shown as heads up
+            finishBind(entry)
+            verify(headsUpManager).showNotification(entry, isFromUserOpenAction = true)
         }
 
     @Test

@@ -32,6 +32,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
 import com.android.internal.logging.InstanceId
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.notifications.content.shared.model.NotificationBriefContentModel
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.notifications.data.model.ActiveBundleModel
 import com.android.systemui.notifications.data.model.ActiveNotificationEntryModel
@@ -222,6 +223,7 @@ private class ActiveNotificationsStoreBuilder(
             bucket = bucket,
             callType = sbn.toCallType(),
             promotedContent = promotedNotificationContentModels,
+            briefContent = notificationBriefContentModel,
             requestedPromotion = sbn.notification.isRequestPromotedOngoing,
             isScreenShareNotification = sbn.notification.isScreenShareNotification(),
             notifStyle = notifStyle(sbn.notification),
@@ -258,6 +260,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
     bucket: Int,
     callType: CallType,
     promotedContent: PromotedNotificationContentModels?,
+    briefContent: NotificationBriefContentModel?,
     requestedPromotion: Boolean,
     isScreenShareNotification: Boolean,
     notifStyle: NotifStyle?,
@@ -288,6 +291,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             bucket = bucket,
             callType = callType,
             promotedContent = promotedContent,
+            briefContent = briefContent,
             requestedPromotion = requestedPromotion,
             isScreenShareNotification = isScreenShareNotification,
             style = notifStyle,
@@ -318,6 +322,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             bucket = bucket,
             callType = callType,
             promotedContent = promotedContent,
+            briefContent = briefContent,
             requestedPromotion = requestedPromotion,
             isScreenShareNotification = isScreenShareNotification,
             style = notifStyle,
@@ -349,6 +354,7 @@ private fun ActiveNotificationModel.isCurrent(
     bucket: Int,
     callType: CallType,
     promotedContent: PromotedNotificationContentModels?,
+    briefContent: NotificationBriefContentModel?,
     requestedPromotion: Boolean,
     isScreenShareNotification: Boolean,
     style: NotifStyle?,
@@ -380,6 +386,7 @@ private fun ActiveNotificationModel.isCurrent(
         // QQQ: Do we need to do the same `isCurrent` thing within the content model to avoid
         // recreating the active notification model constantly?
         promotedContent != this.promotedContent -> false
+        briefContent != this.briefContent -> false
         requestedPromotion != this.requestedPromotion -> false
         isScreenShareNotification != this.isScreenShareNotification -> false
         style != this.style -> false

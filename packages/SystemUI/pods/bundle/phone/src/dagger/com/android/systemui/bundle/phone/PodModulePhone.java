@@ -20,6 +20,7 @@ import com.android.systemui.brightness.BrightnessModule;
 import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryModule;
+import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractorModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
 import com.android.systemui.retail.impl.RetailModeModule;
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.impl.AirplaneModeDataLayerModule;
@@ -34,17 +35,20 @@ import dagger.Module;
 // skip the slower kotlin compilation process for this module.
 
 @Module(includes = {
+        // go/keep-sorted start
         ActiveNotificationListRepositoryModule.class,
         AirplaneModeDataLayerModule.class,
         AirplaneModeSharedModule.class,
         BrightnessModule.class,
         HeadlineModule.class,
         ImageLoaderModule.class,
+        NotificationBriefsInteractorModule.class,
         PanelsUIModule.class,
         PolicyRestrictionModule.class,
         RetailModeModule.class,
         SelectedUserInteractorModule.class,
         SettingsUtilModule.class,
+        // go/keep-sorted end
 })
 public interface PodModulePhone {
     // Leave this empty

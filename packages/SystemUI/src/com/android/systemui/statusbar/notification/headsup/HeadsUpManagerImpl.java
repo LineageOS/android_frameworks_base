@@ -37,9 +37,10 @@ import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.EventLogTags;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository;
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -394,7 +395,7 @@ public class HeadsUpManagerImpl
             // with the groupmanager
             return;
         }
-        if (requestedPinnedStatus.isPinned()) {
+        if (requestedPinnedStatus != PinnedStatus.NotPinned) {
             headsUpEntry.updateEntry(true /* updatePostTime */, "updateNotification");
             PinnedStatus pinnedStatus =
                     getNewPinnedStatusForEntry(headsUpEntry, requestedPinnedStatus);
@@ -586,13 +587,13 @@ public class HeadsUpManagerImpl
 
     /**
      * Manager-specific logic that should occur when an entry is added.
+     *
      * @param headsUpEntry entry added
      */
     @VisibleForTesting
-     void onEntryAdded(HeadsUpEntry headsUpEntry, PinnedStatus requestedPinnedStatus) {
+    void onEntryAdded(HeadsUpEntry headsUpEntry, PinnedStatus requestedPinnedStatus) {
         NotificationEntry entry = headsUpEntry.mEntry;
         entry.setHeadsUp(true);
-
         PinnedStatus pinnedStatus = getNewPinnedStatusForEntry(headsUpEntry, requestedPinnedStatus);
         setEntryPinned(headsUpEntry, pinnedStatus, "onEntryAdded");
         EventLogTags.writeSysuiHeadsUpStatus(entry.getKey(), 1 /* visible */);
@@ -608,19 +609,41 @@ public class HeadsUpManagerImpl
     private PinnedStatus getNewPinnedStatusForEntry(
             HeadsUpEntry headsUpEntry, PinnedStatus requestedPinnedStatus) {
         NotificationEntry entry = headsUpEntry.mEntry;
-        if (entry == null) {
-            return PinnedStatus.NotPinned;
-        }
-        boolean shouldBecomePinned = shouldHeadsUpBecomePinned(entry);
-        if (!shouldBecomePinned) {
-            return PinnedStatus.NotPinned;
-        }
+        if (NotificationBriefs.isEnabled()) {
+            if (SceneContainerFlag.isEnabled() && mIsQsFullscreen) {
+                return requestedPinnedStatus;
+            } else if (mBypassController.getBypassEnabled()
+                    && mStatusBarState == StatusBarState.KEYGUARD) {
+                return requestedPinnedStatus;
+            } else if (hasFullScreenIntent(entry) && !headsUpEntry.mWasUnpinned) {
+                return requestedPinnedStatus;
+            } else if (mStatusBarState == StatusBarState.SHADE && !mIsShadeOrQsExpanded) {
+                if (requestedPinnedStatus == PinnedStatus.PinnedBySystem) {
+                    // downgrade to brief
+                    return PinnedStatus.Briefing;
+                } else {
+                    return requestedPinnedStatus;
+                }
+            } else {
+                // downgrade to unpinned
+                return PinnedStatus.NotPinned;
+            }
+        } else {
+            if (entry == null) {
+                return PinnedStatus.NotPinned;
+            }
+            boolean shouldBecomePinned = shouldHeadsUpBecomePinned(entry);
+            if (!shouldBecomePinned) {
+                return PinnedStatus.NotPinned;
+            }
 
-        return requestedPinnedStatus;
+            return requestedPinnedStatus;
+        }
     }
 
     /**
      * Remove a notification from the alerting entries.
+     *
      * @param key key of notification to remove
      */
     private void removeEntry(@NonNull String key, String reason) {

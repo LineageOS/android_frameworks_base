@@ -22,7 +22,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState

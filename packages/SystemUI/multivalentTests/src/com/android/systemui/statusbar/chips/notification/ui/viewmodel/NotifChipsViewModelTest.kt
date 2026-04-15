@@ -47,7 +47,7 @@ import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.ui.model.Chronometer

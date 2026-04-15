@@ -16,10 +16,14 @@
 
 package com.android.systemui.statusbar.notification.row.shared
 
+import com.android.systemui.notifications.content.shared.model.NotificationBriefContentModel
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewModel
 
 data class NotificationContentModel(
     val headsUpStatusBarModel: HeadsUpStatusBarModel,
     val singleLineViewModel: SingleLineViewModel? = null,
     val publicSingleLineViewModel: SingleLineViewModel? = null,
+    val promotedContent: PromotedNotificationContentModels? = null,
+    val briefContent: NotificationBriefContentModel? = null,
 )

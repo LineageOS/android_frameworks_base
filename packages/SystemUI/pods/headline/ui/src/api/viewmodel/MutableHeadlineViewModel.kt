@@ -20,18 +20,18 @@ package com.android.systemui.headline.ui.viewmodel
 public interface MutableHeadlineViewModel : HeadlineViewModel {
 
     /**
-     * Updates the [HeadlineViewModel.chips] list with the new [chips] list.
+     * Updates the [HeadlineViewModel.chips] list with the [newChips] list.
      *
      * Important: This is not guaranteed to immediately update the items provided by the viewmodel,
      * see [HeadlineViewModel.chips] for details.
      */
-    fun updateChips(chips: List<HeadlineItemViewModel.HeadlineChipItemViewModel>)
+    fun updateChips(newChips: List<HeadlineItemViewModel.HeadlineChipItemViewModel>)
 
     /**
-     * Updates the [HeadlineViewModel.briefs] list with the new [briefs] list.
+     * Updates the [HeadlineViewModel.briefs] list with the [newBriefs] list.
      *
      * Important: This is not guaranteed to immediately update the items provided by the viewmodel,
      * see [HeadlineViewModel.briefs] for details.
      */
-    fun updateBriefs(briefs: List<HeadlineItemViewModel.HeadlineBriefItemViewModel>)
+    fun updateBriefs(newBriefs: List<HeadlineItemViewModel.HeadlineBriefItemViewModel>)
 }

@@ -178,4 +178,22 @@ class HeadsUpCoordinatorLogger(private val buffer: LogBuffer, private val verbos
             { "NotificationEntry mismatch in $str1 for key $str2" },
         )
     }
+
+    fun logShowNotificationHeadsUpFromBrief(key: String) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { str1 = key },
+            { "requesting brief entry to show heads up: $str1" },
+        )
+    }
+
+    fun logNotificationBriefForHeadsUpNotFound(key: String) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { str1 = key },
+            { "could not find briefing entry, so not showing heads up: $str1" },
+        )
+    }
 }

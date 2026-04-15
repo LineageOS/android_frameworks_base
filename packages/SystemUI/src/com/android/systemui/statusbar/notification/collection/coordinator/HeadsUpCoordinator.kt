@@ -24,7 +24,8 @@ import com.android.systemui.Flags.extendHunsPinnedByUser
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.notifications.stack.shared.BUCKET_HEADS_UP
-import com.android.systemui.notifications.visualalerts.headsup.shared.PinnedStatus
+import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
@@ -92,6 +93,7 @@ constructor(
     private val mVisualInterruptionDecisionProvider: VisualInterruptionDecisionProvider,
     private val mRemoteInputManager: NotificationRemoteInputManager,
     private val notificationActionClickManager: NotificationActionClickManager,
+    private val notificationBriefsInteractor: NotificationBriefsInteractor,
     private val mLaunchFullScreenIntentProvider: LaunchFullScreenIntentProvider,
     private val statusBarNotificationChipsInteractor: StatusBarNotificationChipsInteractor,
     private val statusBarChipsUiEventLogger: StatusBarChipsUiEventLogger,
@@ -126,8 +128,15 @@ constructor(
         notificationActionClickManager.addActionClickListener(mActionPressListener)
 
         applicationScope.launch {
-            statusBarNotificationChipsInteractor.promotedNotificationChipTapEvent.collect {
-                onPromotedNotificationChipTapEvent(it)
+            launch {
+                statusBarNotificationChipsInteractor.promotedNotificationChipTapEvent.collect {
+                    onPromotedNotificationChipTapEvent(it)
+                }
+            }
+            launch {
+                notificationBriefsInteractor.briefClicked.collect {
+                    onNotificationBriefTapEvent(it)
+                }
             }
         }
     }
@@ -180,6 +189,43 @@ constructor(
         mExecutor.execute {
             mPostedEntries[entry.key] = posted
             mNotifPromoter.invalidateList("onPromotedNotificationChipTapEvent: ${entry.logKey}")
+        }
+    }
+
+    /**
+     * Updates the heads-up state based on which notification brief with the given [key] was tapped.
+     *
+     * Must be run on the main thread.
+     */
+    private fun onNotificationBriefTapEvent(key: String) {
+        val entry = notifCollection.getEntry(key)
+        if (entry == null) {
+            mLogger.logNotificationBriefForHeadsUpNotFound(key)
+            return
+        }
+
+        val isCurrentlyHeadsUp = mHeadsUpManager.isHeadsUpEntry(entry.key)
+        val isPinnedByUser = mHeadsUpManager.isPinnedByUser(entry.key)
+
+        // TODO(b/492209301): add metrics logging (see onPromotedNotificationChipTapEvent)
+        mLogger.logShowNotificationHeadsUpFromBrief(key)
+
+        val posted =
+            PostedEntry(
+                entry,
+                wasAdded = false,
+                wasUpdatedBy = null,
+                shouldHeadsUpEver = true,
+                shouldHeadsUpAgain = true,
+                isFromUserAction = true,
+                isHeadsUpEntry = isCurrentlyHeadsUp,
+                isPinnedByUser = isPinnedByUser,
+                isBinding = isEntryBinding(entry),
+            )
+
+        mExecutor.execute {
+            mPostedEntries[entry.key] = posted
+            mNotifPromoter.invalidateList("onNotificationBriefTapEvent: ${entry.logKey}")
         }
     }
 

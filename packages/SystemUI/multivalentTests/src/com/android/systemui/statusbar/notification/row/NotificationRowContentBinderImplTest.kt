@@ -25,7 +25,6 @@ import android.os.AsyncTask
 import android.os.Build
 import android.os.CancellationSignal
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import android.util.TypedValue
@@ -37,6 +36,7 @@ import android.widget.TextView
 import androidx.test.filters.SmallTest
 import com.android.server.notification.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -148,6 +148,7 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
                 layoutInflaterFactoryProvider,
                 mock<HeadsUpStyleProvider>(),
                 promotedNotificationContentExtractor,
+                NotificationBriefContentExtractor(),
                 mock(),
             )
     }
@@ -215,7 +216,6 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
                 rowImageInflater = RowImageInflater.newInstance(null, reinflating = false),
                 remoteViews = NewRemoteViews(),
                 contentModel = NotificationContentModel(headsUpStatusBarModel),
-                promotedContent = null,
             )
         val countDownLatch = CountDownLatch(1)
         NotificationRowContentBinderImpl.applyRemoteView(
