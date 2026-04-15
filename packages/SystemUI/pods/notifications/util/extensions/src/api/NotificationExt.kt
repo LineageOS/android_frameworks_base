@@ -23,6 +23,7 @@ import android.app.Notification.CallStyle
 import android.app.Notification.EXTRA_BIG_TEXT
 import android.app.Notification.EXTRA_CALL_PERSON
 import android.app.Notification.EXTRA_CHRONOMETER_COUNT_DOWN
+import android.app.Notification.EXTRA_MESSAGES
 import android.app.Notification.EXTRA_PREFER_SMALL_ICON
 import android.app.Notification.EXTRA_SUB_TEXT
 import android.app.Notification.EXTRA_TEXT
@@ -31,9 +32,12 @@ import android.app.Notification.EXTRA_TITLE_BIG
 import android.app.Notification.EXTRA_VERIFICATION_ICON
 import android.app.Notification.EXTRA_VERIFICATION_TEXT
 import android.app.Notification.InboxStyle
+import android.app.Notification.MessagingStyle.Message.getMessagesFromBundleArray
 import android.app.Notification.MetricStyle
 import android.app.Person
 import android.graphics.drawable.Icon
+import android.net.Uri
+import android.os.Parcelable
 
 private fun Notification.titleExtra(): CharSequence? = getCharSequenceExtraUnlessEmpty(EXTRA_TITLE)
 
@@ -85,6 +89,15 @@ public fun Notification.chronometerCountDown(): Boolean =
 
 public fun Notification.preferSmallIcon(): Boolean =
     extras?.getBoolean(EXTRA_PREFER_SMALL_ICON) ?: false
+
+public fun Notification.messages(): List<Notification.MessagingStyle.Message>? =
+    extras
+        .getParcelableArray(EXTRA_MESSAGES, Parcelable::class.java)
+        ?.takeIf { notificationStyle == Notification.MessagingStyle::class.java }
+        ?.let { getMessagesFromBundleArray(it) }
+
+public fun Notification.MessagingStyle.Message.getImageUri(): Uri? =
+    dataUri?.takeIf { dataMimeType?.startsWith("image/") == true }
 
 private fun Notification.getCharSequenceExtraUnlessEmpty(key: String): CharSequence? =
     extras?.getCharSequence(key)?.takeUnlessEmpty()

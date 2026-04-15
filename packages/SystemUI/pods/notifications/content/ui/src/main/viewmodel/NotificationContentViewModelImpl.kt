@@ -18,12 +18,17 @@ package com.android.systemui.notifications.content.ui.viewmodel
 
 import android.app.Notification
 import android.app.Notification.BigTextStyle
+import android.app.Notification.CallStyle
+import android.app.Notification.MessagingStyle
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.service.notification.StatusBarNotification
+import com.android.internal.widget.ImageResolver
 import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
+import com.android.systemui.notifications.util.extensions.getImageUri
+import com.android.systemui.notifications.util.extensions.messages
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
@@ -40,6 +45,7 @@ constructor(
     private val context: Context,
     appIconProvider: AppIconProvider,
     iconStyleProvider: NotificationIconStyleProvider,
+    private val imageResolver: ImageResolver,
 ) : NotificationContentViewModel {
 
     private val notification = sbn.notification
@@ -63,8 +69,18 @@ constructor(
             )
         }
 
-    // TODO: Load asynchronously, handle scaling and other edge cases.
-    override val largeIcon: Drawable? = notification.getLargeIcon()?.loadDrawable(context)
+    // TODO: Load asynchronously and handle scaling.
+    override val largeIcon: Drawable? =
+        when (style) {
+            CallStyle::class.java -> null
+            MessagingStyle::class.java -> {
+                // If the last image is a message, display it as the large icon
+                // TODO: The image should only be displayed here when collapsed.
+                val lastMessage = notification?.messages()?.lastOrNull()
+                lastMessage?.getImageUri()?.let { uri -> imageResolver.loadImage(uri) }
+            }
+            else -> notification.getLargeIcon()?.loadDrawable(context)
+        }
 
     // Note: Caching values to avoid repeated calls to notificationStyle.
     private val titleExpanded = notification.title(expanded = true)?.toString()
@@ -104,8 +120,11 @@ constructor(
             if (expanded) 2 else 1
         }
 
-    // TODO: Check if this can vary.
-    override val maxLargeIconAspectRatio: Float = 16f / 9f
+    override val maxLargeIconAspectRatio: Float =
+        when (style) {
+            MessagingStyle::class.java -> 1.0f
+            else -> 16f / 9f
+        }
 
     @AssistedFactory
     interface Factory : NotificationContentViewModel.Factory {
