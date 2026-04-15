@@ -21,7 +21,10 @@ java_library {
     name: "com.android.systemui.notifications.visualalerts.briefs.shared_api",
     defaults: ["sysui_api"],
     libs: [
-        "com_android_systemui_flags_lib",
+        // go/keep-sorted start
         "com.android.systemui.flags_api",
+        "com.android.systemui.headline.shared_api",
+        "com_android_systemui_flags_lib",
+        // go/keep-sorted end
     ],
 }

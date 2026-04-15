@@ -17,22 +17,24 @@
 package com.android.systemui.notifications.visualalerts.briefs.shared
 
 import com.android.systemui.Flags
-import com.android.systemui.flags.FlagToken
 import com.android.systemui.flags.RefactorFlagUtils
+import com.android.systemui.headline.shared.StatusBarHeadline
 
 /** Helper for reading or using the notification briefs flag state. */
 @Suppress("NOTHING_TO_INLINE")
 object NotificationBriefs {
-    const val FLAG_NAME = Flags.FLAG_NOTIF_BRIEFS
 
-    /** A token used for dependency declaration */
-    val token: FlagToken
-        get() = FlagToken(FLAG_NAME, isEnabled)
+    /** List of all required flag names for notification briefs. */
+    val FLAG_NAMES =
+        listOf(
+            Flags.FLAG_NOTIF_BRIEFS,
+            StatusBarHeadline.FLAG_NAME,
+        )
 
-    /** Is the status bar headline enabled */
+    /** Are notification briefs enabled? */
     @JvmStatic
-    inline val isEnabled
-        get() = Flags.notifBriefs()
+    inline val isEnabled: Boolean
+        get() = Flags.notifBriefs() && StatusBarHeadline.isEnabled
 
     /**
      * Called to ensure code is only run when the flag is enabled. This protects users from the
@@ -41,7 +43,7 @@ object NotificationBriefs {
      */
     @JvmStatic
     inline fun isUnexpectedlyInLegacyMode() =
-        RefactorFlagUtils.isUnexpectedlyInLegacyMode(isEnabled, FLAG_NAME)
+        RefactorFlagUtils.isUnexpectedlyInLegacyMode(isEnabled, FLAG_NAMES)
 
     /**
      * Called to ensure code is only run when the flag is enabled. This will call Log.wtf if the
@@ -54,7 +56,7 @@ object NotificationBriefs {
      */
     @JvmStatic
     inline fun expectInNewMode() {
-        RefactorFlagUtils.isUnexpectedlyInLegacyMode(isEnabled, FLAG_NAME)
+        RefactorFlagUtils.isUnexpectedlyInLegacyMode(isEnabled, FLAG_NAMES)
     }
 
     /**
@@ -62,5 +64,7 @@ object NotificationBriefs {
      * the flag is enabled to ensure that the refactor author catches issues in testing.
      */
     @JvmStatic
-    inline fun assertInLegacyMode() = RefactorFlagUtils.assertInLegacyMode(isEnabled, FLAG_NAME)
+    inline fun assertInLegacyMode() {
+        RefactorFlagUtils.assertInLegacyMode(isEnabled, FLAG_NAMES)
+    }
 }
