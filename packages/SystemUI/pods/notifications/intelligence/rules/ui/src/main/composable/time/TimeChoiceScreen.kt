@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.ui.composable.time
 
-import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,10 +51,11 @@ import com.android.systemui.notifications.intelligence.rules.ui.composable.Float
 import com.android.systemui.notifications.intelligence.rules.ui.composable.Header
 import com.android.systemui.notifications.intelligence.rules.ui.composable.SelectedItems
 import com.android.systemui.notifications.intelligence.rules.ui.composable.SelectionHandler
+import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RuleTimesTextHelper.createDaysOfWeekListText
+import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RuleTimesTextHelper.toFormattedTime
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RulesScreenViewState
 import com.android.systemui.res.R
 import java.time.DayOfWeek
-import java.time.format.TextStyle
 
 /** A screen that allows the user to select one or more time periods for a notification rule. */
 @Composable
@@ -65,7 +65,12 @@ fun TimeChoiceScreen(
     modifier: Modifier = Modifier,
 ) {
     // TODO: b/478225883 - Support non-recurring times.
-    val selectedTimePeriods = remember(viewState) { mutableStateListOf<TimeModel.Recurring>() }
+    val initialSelection =
+        viewState.viewModel.rule.conditions.times.filterIsInstance<TimeModel.Recurring>()
+    val selectedTimePeriods =
+        remember(viewState, initialSelection) {
+            mutableStateListOf<TimeModel.Recurring>().apply { this.addAll(initialSelection) }
+        }
     val selectionHandler =
         SelectionHandler<TimeModel.Recurring> { timePeriod, isSelected ->
             if (isSelected) {
@@ -257,10 +262,6 @@ private fun SelectedTimePeriods(
     onClearSelection: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val listFormatter =
-        remember(locale) {
-            ListFormatter.getInstance(locale, ListFormatter.Type.AND, ListFormatter.Width.SHORT)
-        }
 
     SelectedItems(
         currentSelection = selectedTimePeriods,
@@ -268,14 +269,12 @@ private fun SelectedTimePeriods(
         onClearSelection = onClearSelection,
         uniqueId = { it.toString() },
         icon = null,
-        itemTitle = { timePeriod ->
-            listFormatter.format(timePeriod.days.map { it.getDisplayName(TextStyle.SHORT, locale) })
-        },
+        itemTitle = { timePeriod -> createDaysOfWeekListText(timePeriod.days, locale) },
         itemSubtitle = { timePeriod ->
             stringResource(
                 R.string.notification_rules_time_range,
-                timePeriod.startTime.toFormattedTime(),
-                timePeriod.endTime.toFormattedTime(),
+                timePeriod.startTime.toFormattedTime(locale),
+                timePeriod.endTime.toFormattedTime(locale),
             )
         },
     )

@@ -66,7 +66,10 @@ sealed interface RulesScreenViewState {
         ) : EditField
 
         /** The list of times for a particular rule is being edited. */
-        data class Time(val onTimesSaved: (List<TimeModel>) -> Unit) : EditField
+        data class Time(
+            val viewModel: NotificationRuleEditViewModel,
+            val onTimesSaved: (List<TimeModel>) -> Unit,
+        ) : EditField
     }
 
     // TODO: b/478225883 - Add more edit types.

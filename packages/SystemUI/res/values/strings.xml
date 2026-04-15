@@ -2741,7 +2741,7 @@
     <string name="notification_rules_modify_action" translatable="false">Modify action</string>
 
     <!-- The full text for a notification rule. Includes substrings for particular parts of the rule, like what apps are part of the rule or what people are part of the rule. [CHAR LIMIT=NONE] -->
-    <string name="notification_rules_full_text" translatable="false">Notifications<xliff:g id="appsSubstring">%1$s</xliff:g><xliff:g id="peopleSubstring">%2$s</xliff:g><xliff:g id="keywordsSubstring">%3$s</xliff:g><xliff:g id="bundleSubstring">%4$s</xliff:g></string>
+    <string name="notification_rules_full_text" translatable="false">Notifications<xliff:g id="appsSubstring">%1$s</xliff:g><xliff:g id="peopleSubstring">%2$s</xliff:g><xliff:g id="keywordsSubstring">%3$s</xliff:g><xliff:g id="timesSubstring">%4$s</xliff:g><xliff:g id="bundleSubstring">%5$s</xliff:g></string>
 
     <!-- Text explaining what items the notification rule applies to. For example, "from Phone" explains that the rule applies to just notifications from the 'Phone' app and "from Phone +3 more" explains that the rule applies to the 'Phone' app and 3 additional apps.
          The "valueField" annotation specifies that 'Phone' is the item value. When the user taps on 'Phone', they will be able to change which items(s) are selected. [CHAR LIMIT=NONE]-->
@@ -2790,6 +2790,13 @@
     <string name="notification_rules_time_range" translatable="false"><xliff:g id="startTime">%1$s</xliff:g> - <xliff:g id="endTime">%2$s</xliff:g></string>
     <!-- Error message explaining that the time period could not be saved to the notification rule. [CHAR LIMIT=NONE]-->
     <string name="notification_rules_time_save_error" translatable="false">The time period could not be saved</string>
+    <!-- Text explaining that the notification rule will apply only at certain times of day. For example, "on Mon, Wed, & Fri from 12:00PM to 5:00PM" or "on Sat, Sun from 12:00PM to 5:00PM +2 more time periods".
+         The "valueField" annotation specifies that 'Mon, Wed, & Fri from 12:00PM to 5:00PM' is the item value. When the user taps on that region, they will be able to change the days and times. [CHAR LIMIT=NONE]
+    -->
+    <plurals name="notification_rules_recurring_day_and_time_items" translatable="false">
+        <item quantity="one">\u0020on <annotation valueField="true"><xliff:g id="days">^1</xliff:g> from <xliff:g id="startTime">^2</xliff:g> to <xliff:g id="endTime">^3</xliff:g></annotation></item>
+        <item quantity="other">\u0020on <annotation valueField="true"><xliff:g id="days">^1</xliff:g> from <xliff:g id="startTime">^2</xliff:g> to <xliff:g id="endTime">^3</xliff:g> +<xliff:g id="number">^4</xliff:g> more time periods</annotation></item>
+    </plurals>
 
     <!-- Subtitle explaining that a particular person is a contact. -->
     <string name="notification_rules_contact" translatable="false">Contact</string>

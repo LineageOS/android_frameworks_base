@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -96,10 +97,13 @@ private fun CurrentRule(
     onNavigateToEditScreen: (DraftRuleModel) -> Unit,
 ) {
     val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+
     var isExpanded by remember { mutableStateOf(false) }
 
     val textSize = textStyles.defaultStyle.fontSize
-    val ruleDisplay = remember(rule, resources) { screenViewModel.buildRuleText(rule, resources) }
+    val ruleDisplay =
+        remember(rule, resources, locale) { screenViewModel.buildRuleText(rule, resources, locale) }
     val text =
         remember(ruleDisplay.textChunks, textStyles) {
             buildAnnotatedString(ruleDisplay.textChunks, textStyles)

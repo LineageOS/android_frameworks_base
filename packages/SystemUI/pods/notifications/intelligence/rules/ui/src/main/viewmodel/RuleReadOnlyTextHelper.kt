@@ -24,6 +24,9 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.Keywor
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeModel
+import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RuleTimesTextHelper.createTimesFieldText
+import java.util.Locale
 
 /**
  * Transforms [rule] into a readable string. Because this is a read-only view, individual fields are
@@ -32,6 +35,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.RuleMo
 internal fun buildReadOnlyRuleText(
     rule: RuleModel,
     resources: Resources,
+    locale: Locale,
     logger: Logger,
 ): RuleDisplayModel {
     val appsText: TextModel.SingleFieldTextModel<AppModel>? =
@@ -57,12 +61,23 @@ internal fun buildReadOnlyRuleText(
             )
         }
 
+    val timesText: TextModel.SingleFieldTextModel<TimeModel>? =
+        rule.conditions?.times?.let {
+            createReadOnlyTimesText(
+                selectedTimes = it,
+                resources = resources,
+                locale = locale,
+                logger = logger,
+            )
+        }
+
     val bundleText = createBundleText(rule.action, resources = resources, logger = logger)
 
     return buildRuleText(
         appsText = appsText,
         peopleText = peopleText,
         keywordsText = keywordsText,
+        timesText = timesText,
         bundleText = bundleText,
         resources = resources,
     )
@@ -114,6 +129,21 @@ private fun createReadOnlyKeywordsText(
         onClick = null,
         itemTextString = ItemTextStringConstants.keywordString,
         resources = resources,
+        logger = logger,
+    )
+}
+
+private fun createReadOnlyTimesText(
+    selectedTimes: List<TimeModel>,
+    resources: Resources,
+    locale: Locale,
+    logger: Logger,
+): TextModel.SingleFieldTextModel<TimeModel> {
+    return createTimesFieldText(
+        times = selectedTimes,
+        onClick = null,
+        resources = resources,
+        locale = locale,
         logger = logger,
     )
 }

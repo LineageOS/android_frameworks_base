@@ -31,14 +31,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.android.systemui.notifications.intelligence.rules.shared.model.TimeOfDay
+import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RuleTimesTextHelper.toFormattedTime
 import com.android.systemui.res.R
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * Renders a picker that lets users edit a time.
@@ -52,10 +51,12 @@ fun TimeOfDayPicker(
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+
     var isTimePickerShowing by remember(time) { mutableStateOf(false) }
 
     Text(
-        text = time.toFormattedTime(),
+        text = time.toFormattedTime(locale),
         style = textStyle,
         modifier = modifier.clickable { isTimePickerShowing = true },
     )
@@ -107,10 +108,4 @@ private fun CustomTimePickerDialog(
     ) {
         TimePicker(state)
     }
-}
-
-/** Transforms the given time of day into a localized, formatted time. */
-fun TimeOfDay.toFormattedTime(): String {
-    return LocalTime.of(this.hour, this.minute)
-        .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 }
