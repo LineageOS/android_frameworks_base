@@ -216,8 +216,8 @@
     <string name="running_process_item_user_label" msgid="3988506293099805796">"Nutzer: <xliff:g id="USER_NAME">%1$s</xliff:g>"</string>
     <string name="launch_defaults_some" msgid="3631650616557252926">"Einige Standardeinstellungen festgelegt"</string>
     <string name="launch_defaults_none" msgid="8049374306261262709">"Keine Standardeinstellungen festgelegt"</string>
-    <string name="tts_settings" msgid="8130616705989351312">"Sprachausgabe"</string>
-    <string name="tts_settings_title" msgid="7602210956640483039">"Sprachausgabe"</string>
+    <string name="tts_settings" msgid="8130616705989351312">"Einstellungen für Text-zu-Sprache"</string>
+    <string name="tts_settings_title" msgid="7602210956640483039">"Text-zu-Sprache"</string>
     <string name="tts_default_rate_title" msgid="3964187817364304022">"Sprech­geschwindigkeit"</string>
     <string name="tts_default_rate_summary" msgid="3781937042151716987">"Geschwindigkeit, mit der der Text gesprochen wird"</string>
     <string name="tts_default_pitch_title" msgid="6988592215554485479">"Tonlage"</string>
@@ -231,7 +231,7 @@
     <string name="tts_install_data_title" msgid="1829942496472751703">"Sprachdaten installieren"</string>
     <string name="tts_install_data_summary" msgid="3608874324992243851">"Sprachdaten für Sprachsynthese installieren"</string>
     <string name="tts_engine_security_warning" msgid="3372432853837988146">"Dieses Sprachsynthesemodul kann den gesamten gesprochenen Text erfassen, einschließlich personenbezogener Daten wie Passwörter und Kreditkartennummern. Es ist Teil der App \"<xliff:g id="TTS_PLUGIN_ENGINE_NAME">%s</xliff:g>\". Möchtest du dieses Sprachsynthesemodul aktivieren?"</string>
-    <string name="tts_engine_network_required" msgid="8722087649733906851">"Die Sprachausgabe für diese Sprache ist nur bei einer aktiven Netzwerkverbindung möglich."</string>
+    <string name="tts_engine_network_required" msgid="8722087649733906851">"Text-zu-Sprache für diese Sprache ist nur bei einer aktiven Netzwerkverbindung möglich."</string>
     <string name="tts_default_sample_string" msgid="6388016028292967973">"Dies ist ein Beispiel für Sprachsynthese."</string>
     <string name="tts_status_title" msgid="8190784181389278640">"Status der Standardsprache"</string>
     <string name="tts_status_ok" msgid="8583076006537547379">"<xliff:g id="LOCALE">%1$s</xliff:g> wird vollständig unterstützt."</string>
