@@ -33,6 +33,7 @@ import static android.view.Display.INVALID_DISPLAY;
 import android.annotation.DurationMillisLong;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.annotation.UptimeMillisLong;
 import android.annotation.UserIdInt;
 import android.app.ActivityOptions;
@@ -272,34 +273,38 @@ final class InputMethodBindingController {
     /**
      * Binding flags used only while the binding controller is not {@link #mActive}.
      */
-    static final long IME_BACKGROUND_BIND_FLAGS =
-            Context.BIND_AUTO_CREATE
-                | Context.BIND_REDUCTION_FLAGS
-                | Context.BIND_ALLOW_FREEZE;
+    @SuppressLint("WrongConstant")
+    static final Context.BindServiceFlags IME_BACKGROUND_BIND_FLAGS =
+            Context.BindServiceFlags.of(Context.BIND_AUTO_CREATE
+                    | Context.BIND_REDUCTION_FLAGS
+                    | Context.BIND_ALLOW_FREEZE);
 
     /** The set of binding flags used for the {@link #mMainConnection} binding. */
+    @SuppressLint("WrongConstant")
     @VisibleForTesting
-    static final int IME_CONNECTION_BIND_FLAGS = Context.BIND_AUTO_CREATE
-            | Context.BIND_ALMOST_PERCEPTIBLE
-            | Context.BIND_IMPORTANT_BACKGROUND
-            | Context.BIND_SCHEDULE_LIKE_TOP_APP;
-
-    private final int mImeConnectionBindFlags;
+    static final Context.BindServiceFlags IME_CONNECTION_BIND_FLAGS =
+            Context.BindServiceFlags.of(Context.BIND_AUTO_CREATE
+                    | Context.BIND_ALMOST_PERCEPTIBLE
+                    | Context.BIND_IMPORTANT_BACKGROUND
+                    | Context.BIND_SCHEDULE_LIKE_TOP_APP);
 
     /** The set of binding flags used for the {@link #mVisibleConnection} binding. */
+    @SuppressLint("WrongConstant")
     @VisibleForTesting
-    static final int IME_VISIBLE_BIND_FLAGS =
-            Context.BIND_AUTO_CREATE
+    static final Context.BindServiceFlags IME_VISIBLE_BIND_FLAGS =
+            Context.BindServiceFlags.of(Context.BIND_AUTO_CREATE
                     | Context.BIND_TREAT_LIKE_ACTIVITY
                     | Context.BIND_FOREGROUND_SERVICE
                     | Context.BIND_INCLUDE_CAPABILITIES
-                    | Context.BIND_SHOWING_UI;
+                    | Context.BIND_SHOWING_UI);
 
-    private final long mImeBackgroundBindFlags;
+    @NonNull private final Context.BindServiceFlags mImeConnectionBindFlags;
+    @NonNull private final Context.BindServiceFlags mImeBackgroundBindFlags;
 
     InputMethodBindingController(@UserIdInt int userId,
-            @NonNull InputMethodManagerService service, int imeConnectionBindFlags,
-            long imeBackgroundBindFlags) {
+            @NonNull InputMethodManagerService service,
+            @NonNull Context.BindServiceFlags imeConnectionBindFlags,
+            @NonNull Context.BindServiceFlags imeBackgroundBindFlags) {
         mUserId = userId;
         mService = service;
         mContext = mService.mContext;
@@ -924,37 +929,14 @@ final class InputMethodBindingController {
      * @return whether the binding was successful.
      */
     @GuardedBy("ImfLock.class")
-    private boolean bindConnection(@NonNull ServiceConnection conn, int flags) {
+    private boolean bindConnection(@NonNull ServiceConnection conn,
+            @NonNull Context.BindServiceFlags flags) {
         if (mCurImeIntent == null) {
             Slog.e(TAG, "bindConnection failed, mCurImeIntent is null, conn: " + conn);
             return false;
         }
         final boolean hasBound = mContext.bindServiceAsUser(mCurImeIntent, conn, flags,
                 UserHandle.of(mUserId));
-        if (!hasBound) {
-            Slog.e(TAG, "bindConnection failed, mCurImeIntent: " + mCurImeIntent + ", conn: "
-                    + conn);
-            // As per javadoc, unbind even if the binding failed.
-            mContext.unbindService(conn);
-        }
-        return hasBound;
-    }
-
-    /**
-     * Creates the binding on the given connection to the IME specified by {@link #mCurImeIntent}.
-     *
-     * @param conn  the connection to receive the IME binding on.
-     * @param flags the binding flags.
-     * @return whether the binding was successful.
-     */
-    @GuardedBy("ImfLock.class")
-    private boolean bindConnection(@NonNull ServiceConnection conn, long flags) {
-        if (mCurImeIntent == null) {
-            Slog.e(TAG, "bindConnection failed, mCurImeIntent is null, conn: " + conn);
-            return false;
-        }
-        final boolean hasBound = mContext.bindServiceAsUser(mCurImeIntent, conn,
-                Context.BindServiceFlags.of(flags), UserHandle.of(mUserId));
         if (!hasBound) {
             Slog.e(TAG, "bindConnection failed, mCurImeIntent: " + mCurImeIntent + ", conn: "
                     + conn);
