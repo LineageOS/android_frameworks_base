@@ -116,6 +116,7 @@ public class PackageStateMutator {
         for (int index = 0; index < mChangedStates.size(); index++) {
             mChangedStates.valueAt(index).onChanged();
         }
+        mChangedStates.clear();
     }
 
     @NonNull
