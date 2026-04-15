@@ -741,13 +741,11 @@ public final class DocumentsContract {
          * descendants. This flag is only valid when {@link #COLUMN_MIME_TYPE} is {@link
          * #MIME_TYPE_DIR}.
          *
-         * <p>For this flag to take effect, the parent root must also include {@link
-         * Root#FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE}. When both are set, the system will call
-         * {@link DocumentsProvider#querySearchDocuments(String, String[], Bundle,
-         * CancellationSignal)} when a user initiates a search within this document.
+         * <p>When set, the system will call {@link DocumentsProvider#querySearchDocuments(String,
+         * String[], Bundle, CancellationSignal)} when a user initiates a search within this
+         * document.
          *
          * @see #COLUMN_FLAGS
-         * @see Root#FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE
          * @see DocumentsContract#buildSearchDocumentsUri(Uri, String)
          * @see DocumentsProvider#querySearchDocuments(String, String[], Bundle, CancellationSignal)
          */
@@ -909,33 +907,9 @@ public final class DocumentsContract {
         public static final int FLAG_SUPPORTS_RECENTS = 1 << 2;
 
         /**
-         * Flag indicating this root supports root-level searching.
-         *
-         * <p>Set this flag to enable broad searches across the entire root hierarchy.
-         *
-         * <p>This flag interacts with {@link #FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE} to
-         * determine search availability and the specific {@link DocumentsProvider} methods called:
-         *
-         * <ul>
-         *   <li>If this flag is set but {@link #FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE} is not,
-         *       searching is available throughout the entire root. The system will default to
-         *       root-level searching by calling {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle)}.
-         *   <li>If both flags are set, searching is available at the root level via {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle)}, and in
-         *       directories that explicitly support subtree searching via {@link
-         *       Document#FLAG_SUPPORTS_SUBTREE_SEARCH} (calling {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle,
-         *       CancellationSignal)}). Searching will not be available in directories that do not
-         *       support subtree searching.
-         *   <li>If this flag is not set but {@link #FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE} is,
-         *       searching is only available in directories that explicitly support subtree
-         *       searching (calling {@link DocumentsProvider#querySearchDocuments(String, String[],
-         *       Bundle, CancellationSignal)}). Searching will not be available at the root level.
-         * </ul>
+         * Flag indicating that this root supports search.
          *
          * @see #COLUMN_FLAGS
-         * @see #FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE
          * @see DocumentsContract#buildSearchDocumentsUri(String, String, String)
          * @see DocumentsProvider#querySearchDocuments(String, String, String[])
          * @see DocumentsProvider#querySearchDocuments(String, String[], Bundle)
@@ -1066,39 +1040,6 @@ public final class DocumentsContract {
         @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
         public static final int FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE = 1 << 21;
 
-        /**
-         * Flag indicating this root supports searching within a specific document's subtree.
-         *
-         * <p>When set, directories that support searches in their subtree must also include {@link
-         * Document#FLAG_SUPPORTS_SUBTREE_SEARCH}.
-         *
-         * <p>This flag interacts with {@link #FLAG_SUPPORTS_SEARCH} to determine search
-         * availability and the specific {@link DocumentsProvider} methods called:
-         *
-         * <ul>
-         *   <li>If this flag is set but {@link #FLAG_SUPPORTS_SEARCH} is not, searching is only
-         *       available in directories that explicitly support subtree searching via {@link
-         *       Document#FLAG_SUPPORTS_SUBTREE_SEARCH} (calling {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle,
-         *       CancellationSignal)}). Searching will not be available at the root level.
-         *   <li>If both flags are set, searching is available at the root level via {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle)}, and in
-         *       directories that explicitly support subtree searching (calling {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle,
-         *       CancellationSignal)}). Searching will not be available in directories that do not
-         *       support subtree searching.
-         *   <li>If this flag is not set, the system falls back to root-level searching via {@link
-         *       #FLAG_SUPPORTS_SEARCH} (calling {@link
-         *       DocumentsProvider#querySearchDocuments(String, String[], Bundle)}), if set.
-         * </ul>
-         *
-         * @see #COLUMN_FLAGS
-         * @see DocumentsContract#buildSearchDocumentsUri(Uri, String)
-         * @see DocumentsProvider#querySearchDocuments(String, String, String[], CancellationSignal)
-         * @see DocumentsProvider#querySearchDocuments(String, String[], Bundle, CancellationSignal)
-         */
-        @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
-        public static final int FLAG_SUPPORTS_SEARCH_IN_DOCUMENT_SUBTREE = 1 << 22;
     }
 
     /**
