@@ -433,6 +433,7 @@ public class PackageArchiver {
             }
             ps.setArchiveState(/* archiveState= */ null, userId);
         }
+        clearDraftSession(ps.getPackageName(), userId);
         File iconsDir = getIconsDir(ps.getPackageName(), userId);
         if (!iconsDir.exists()) {
             if (DEBUG) {
@@ -448,6 +449,28 @@ public class PackageArchiver {
                 Slog.e(TAG, "Deleted icons at " + iconsDir.getAbsolutePath());
             }
         }
+    }
+
+    private void clearDraftSession(String packageName, int userId) {
+        Binder.withCleanCallingIdentity(() -> {
+            List<PackageInstaller.SessionInfo> sessions =
+                    mPm.mInstallerService.getAllSessions(userId).getList();
+            for (int idx = 0; idx < sessions.size(); idx++) {
+                PackageInstaller.SessionInfo sessionInfo = sessions.get(idx);
+                if (TextUtils.equals(sessionInfo.appPackageName, packageName)
+                        && sessionInfo.isUnarchival()) {
+                    PackageInstallerSession session = mPm.mInstallerService.getSession(
+                            sessionInfo.getSessionId());
+                    // Draft sessions are overwritten by normal INSTALL_UNARCHIVE sessions when the
+                    // installer claims them. Any remaining session with INSTALL_UNARCHIVE_DRAFT
+                    // is an orphaned draft that needs to be cleaned up.
+                    if (session != null
+                            && (session.getInstallFlags() & INSTALL_UNARCHIVE_DRAFT) != 0) {
+                        session.abandon();
+                    }
+                }
+            }
+        });
     }
 
     @Nullable
