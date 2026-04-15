@@ -418,6 +418,19 @@ public class AccessibilityServiceInfo implements Parcelable {
     public static final int FLAG_FORCE_DIRECT_BOOT_AWARE = 1 << 16;
 
     /**
+     * This flag requests that the system only start and bind the {@link AccessibilityService}
+     * when an associated shortcut is invoked.
+     * <p>
+     * If this flag is set, the service is expected to call
+     * {@link AccessibilityService#disableSelf()} when it is done with its task (e.g. after
+     * the user dismisses the UI).
+     * </p>
+     *
+     * @hide
+     */
+    public static final int FLAG_REQUIRE_SHORTCUT = 1 << 17;
+
+    /**
      * The event types an {@link AccessibilityService} is interested in.
      * <p>
      *   <strong>Can be dynamically set at runtime.</strong>
@@ -1635,6 +1648,8 @@ public class AccessibilityServiceInfo implements Parcelable {
                 return "FLAG_REQUEST_SHORTCUT_WARNING_DIALOG_SPOKEN_FEEDBACK";
             case FLAG_INPUT_METHOD_EDITOR:
                 return "FLAG_INPUT_METHOD_EDITOR";
+            case FLAG_REQUIRE_SHORTCUT:
+                return "FLAG_REQUIRE_SHORTCUT";
             default:
                 return null;
         }
