@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Slutade dela appen <xliff:g id="APP_NAME">%1$s</xliff:g>. Skärmen delas inte med någon."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Slutade dela fliken <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skärmen delas inte med någon."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Slutade dela skärmen <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skärmen delas inte med någon."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Knappen Stäng. Tryck på Retur för att stänga dialogrutan före delning."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Knappen Dela. Av. Välj app, flik eller skärm att dela."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Delning är på. <xliff:g id="ITEM">%1$s</xliff:g> har valts. Tryck på Retur för att börja dela."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Inte vald. Välj genom att trycka på Retur."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Aviseringar"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Google Assistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Tangentbord"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Välj inmatningsmetod"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Tangentbord"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Inställningar"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Språkinställningar"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"markera"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"stäng"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"<xliff:g id="NUMBER">%s</xliff:g> till"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Då kör vi"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Visa dina favoritskärmsläckare vid laddning"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Välj dröm"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Välj en skärmsläckare"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Välja en skärmsläckare"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Redigera <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Öppna <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Fler skärmsläckare"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Fler skärmsläckare"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Öppna menyn för drömval"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Byt användare"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"rullgardinsmeny"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Minst en enhet eller enhetspanel är tillgänglig"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Välj en standardapp för anteckningar om du vill använda genvägen för anteckningar"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Välj app"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Anteckningar kan vara synliga när enheten är låst\n\nVissa appar kan visa anteckningar och tillåta redigering eller radering när enheten är låst. Tänk på vilken information du inkluderar i dina anteckningar.\n\nDu kan inaktivera den här funktionen när som helst i inställningarna."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Samtyck"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Tryck länge på genvägen"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Avbryt"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Byt skärm nu"</string>

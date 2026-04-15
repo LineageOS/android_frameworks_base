@@ -163,7 +163,7 @@
     <string name="screen_record_single_app" msgid="7355880948574569290">"Один додаток"</string>
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Додаток для запису"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Один додаток (відкрийте потрібний)"</string>
-    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Записувати звук із пристрою"</string>
+    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Записувати звук пристрою"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Записувати з мікрофона"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Не можна змінити налаштування аудіо під час запису"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Показувати селфі-камеру"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Показ додатка <xliff:g id="APP_NAME">%1$s</xliff:g> зупинено. Екран ніхто не бачить."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Показ вкладки \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\" зупинено. Екран ніхто не бачить."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Показ екрана \"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>\" зупинено. Його ніхто не бачить."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Кнопка \"Закрити\". Щоб закрити вікно трансляції, натисніть клавішу Enter."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Кнопка \"Поділитися\". Вимкнено. Виберіть додаток, вкладку або екран, якими хочете поділитися."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Трансляцію ввімкнено. <xliff:g id="ITEM">%1$s</xliff:g> вибрано. Щоб поділитися, натисніть клавішу Enter."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Не вибрано. Щоб вибрати, натисніть клавішу Enter."</string>
@@ -423,7 +422,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Сповіщення"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Асистент"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Клавіатура"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Клавіатура"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"вибрати"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"закрити"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -703,10 +708,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Почати"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Показувати улюблені заставки під час заряджання"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Вибрати заставку"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Виберіть заставку"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Виберіть заставку"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Змінити заставку \"<xliff:g id="DREAM_NAME">%1$s</xliff:g>\""</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Перейти в додаток <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Більше заставок"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Більше заставок"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Відкрити меню вибору заставки"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Змінити користувача"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"спадне меню"</string>
@@ -1177,8 +1182,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Значок ліворуч"</string>
     <string name="right_icon" msgid="1103955040645237425">"Значок праворуч"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Виділіть плитки, щоб змінити їх порядок і розмір"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Перетягніть, щоб змінити порядок макетів"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Змінити"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Макет"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Натисніть, щоб розмістити плитку"</string>
@@ -1397,7 +1401,7 @@
     <string name="accessibility_floating_button_action_remove_menu" msgid="6730432848162552135">"Вилучити"</string>
     <string name="accessibility_floating_button_action_double_tap_to_toggle" msgid="7976492639670692037">"перемкнути"</string>
     <string name="accessibility_floating_button_action_edit" msgid="1688227814600463987">"Змінити"</string>
-    <string name="quick_controls_title" msgid="6839108006171302273">"Керування пристроями"</string>
+    <string name="quick_controls_title" msgid="6839108006171302273">"Керуван­ня пристроями"</string>
     <string name="controls_providers_title" msgid="6879775889857085056">"Виберіть, для якого додатка налаштувати елементи керування"</string>
     <string name="controls_number_of_favorites" msgid="4481806788981836355">"{count,plural, =1{Додано # елемент керування.}one{Додано # елемент керування.}few{Додано # елементи керування.}many{Додано # елементів керування.}other{Додано # елемента керування.}}"</string>
     <string name="controls_removed" msgid="3731789252222856959">"Вилучено"</string>
@@ -1625,6 +1629,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Доступний принаймні один пристрій або панель пристрою"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Виберіть стандартний додаток для нотаток, щоб створювати їх за допомогою ярлика"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Вибрати додаток"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Нотатки можуть бути видимі, коли пристрій заблоковано\n\nДеякі додатки можуть показувати нотатки, дозволяти їх редагувати або видаляти, коли пристрій заблоковано. Будьте уважні до інформації, яку додаєте в нотатки.\n\nЦю функцію можна будь-коли вимкнути в налаштуваннях."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Згода"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Натисніть і утримуйте ярлик"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Скасувати"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Використовувати інший екран"</string>
@@ -1642,7 +1648,7 @@
     <string name="stylus_battery_low_percentage" msgid="2564243323894629626">"Заряд акумулятора стилуса: <xliff:g id="PERCENTAGE">%s</xliff:g>"</string>
     <string name="stylus_battery_low_subtitle" msgid="3583843128908823273">"Підключіть стилус до зарядного пристрою"</string>
     <string name="stylus_battery_low" msgid="7134370101603167096">"Низький заряд акумулятора стилуса"</string>
-    <string name="video_camera" msgid="7654002575156149298">"Відеокамера"</string>
+    <string name="video_camera" msgid="7654002575156149298">"Відео­камера"</string>
     <string name="call_from_work_profile_title" msgid="5418253516453177114">"Не можна телефонувати з особистого додатка"</string>
     <string name="call_from_work_profile_text" msgid="2856337395968118274">"Ваша організація дозволяє телефонувати лише з робочих додатків"</string>
     <string name="call_from_work_profile_action" msgid="2937701298133010724">"Перейти в робочий профіль"</string>

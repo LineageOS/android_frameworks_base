@@ -160,7 +160,7 @@
     <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"Вы записываете экран приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"."</string>
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Остановить запись"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Весь экран"</string>
-    <string name="screen_record_single_app" msgid="7355880948574569290">"Отдельное приложение"</string>
+    <string name="screen_record_single_app" msgid="7355880948574569290">"Одно приложение"</string>
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Выбрать приложение"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Отдельное приложение (откройте его)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Записывать звук с устройства"</string>
@@ -168,7 +168,7 @@
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Сейчас нельзя менять настройки."</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Показывать селфи-камеру"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Показывать нажатия"</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Выберите приложение для записи"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Какое приложение записать?"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Показать следующее"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"Показать предыдущее"</string>
     <string name="screen_record_settings" msgid="2377267679200139285">"Настройки записи экрана"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Демонстрация приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" остановлена. Ваш экран никто не видит."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Демонстрация вкладки \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\" остановлена. Ваш экран никто не видит."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Демонстрация экрана \"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>\" остановлена. Его никто не видит."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Кнопка \"Закрыть\". Чтобы закрыть диалоговое окно, которое появляется перед показом контента, нажмите Ввод."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Кнопка для показа контента. Отключена. Выберите приложение, вкладку или экран, которые хотите показать."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Показ контента включен. Выбрано: <xliff:g id="ITEM">%1$s</xliff:g>. Чтобы начать показ, нажмите Ввод."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Не выбрано. Чтобы выбрать, нажмите Ввод."</string>
@@ -314,7 +313,7 @@
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Подтвердить другим способом"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Настроить проверку личности"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"Подробнее о проверке личности…"</string>
-    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Проверка личности включена. Для нее можно использовать только отпечаток пальца или распознавание лица. %1$s"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Проверка личности включена. Для нее можно использовать только отпечаток пальца или фейсконтроль. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Оценка риска…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Недоступно"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"PIN-код"</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Уведомления"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Ассистент"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Клавиатура"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Выберите способ ввода"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Клавиатура"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Настройки"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Языковые настройки"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"выбрать"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"закрыть"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Попробовать"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Показывать заставки во время зарядки"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Выбрать заставку"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Выберите заставку"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Выберите заставку"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Изменить заставку \"<xliff:g id="DREAM_NAME">%1$s</xliff:g>\""</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Перейти в \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Другие заставки"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Другие заставки"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Открыть меню выбора заставки"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Сменить пользователя."</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"раскрывающееся меню"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Доступно по крайней мере одно устройство или панель устройства."</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Выберите стандартное приложение для заметок, которое будет открываться при нажатии на ярлык."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Выбрать приложение"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Заметки могут быть видны, когда устройство заблокировано.\n\nНекоторые приложения могут показывать заметки, а также позволять редактировать или удалять их, даже если устройство заблокировано. Учитывайте это, когда создаете заметки.\n\nФункцию можно отключить в настройках в любое время."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Дать согласие"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Нажмите и удерживайте ярлык"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Отмена"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Переключиться на другой экран"</string>

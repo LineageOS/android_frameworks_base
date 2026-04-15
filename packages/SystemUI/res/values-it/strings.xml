@@ -134,7 +134,7 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Registra un\'app"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Registra questa schermata"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Registra %s"</string>
-    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Quando registri l\'intera schermata, tutto ciò che viene mostrato sullo schermo viene registrato. Presta quindi attenzione a password, dati di pagamento, messaggi, foto, audio e video."</string>
+    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Quando registri l\'intero schermo, tutto ciò che viene mostrato sullo schermo viene registrato. Presta quindi attenzione a password, dati di pagamento, messaggi, foto, audio e video."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Quando registri un\'app, tutto ciò che viene mostrato o riprodotto al suo interno viene registrato. Presta quindi attenzione a password, dati di pagamento, messaggi, foto, audio e video."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Registra schermo"</string>
     <string name="screenrecord_app_selector_title" msgid="3854492366333954736">"Scegli l\'app da registrare"</string>
@@ -163,7 +163,7 @@
     <string name="screen_record_single_app" msgid="7355880948574569290">"Singola app"</string>
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"App da registrare"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Singola app (aprine una)"</string>
-    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Registra audio del dispositivo"</string>
+    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Registra audio dispositivo"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Registra microfono"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Impossibile modificare le impostazioni audio durante la registrazione"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Mostra fotocamera selfie"</string>
@@ -195,10 +195,10 @@
     <string name="screen_capture_record_region_selection_button" msgid="3699353194755563053">"Registra l\'area selezionata"</string>
     <string name="screen_capture_toolbar_screenshot_button" msgid="5676585348709494125">"Screenshot"</string>
     <string name="screen_capture_toolbar_record_button" msgid="7533814143351870339">"Registra"</string>
-    <string name="screen_capture_region_box_top_left_handle_description" msgid="3619310281612042126">"Punto di manipolazione in alto a sinistra: usa i tasti freccia per ridimensionare"</string>
-    <string name="screen_capture_region_box_top_right_handle_description" msgid="7732373569053287436">"Punto di manipolazione in alto a destra: usa i tasti freccia per ridimensionare"</string>
-    <string name="screen_capture_region_box_bottom_right_handle_description" msgid="5444943380877006881">"Punto di manipolazione in basso a destra: usa i tasti freccia per ridimensionare"</string>
-    <string name="screen_capture_region_box_bottom_left_handle_description" msgid="6095764656409143184">"Punto di manipolazione in basso a sinistra: usa i tasti freccia per ridimensionare"</string>
+    <string name="screen_capture_region_box_top_left_handle_description" msgid="3619310281612042126">"Handle superiore sinistro: usa i tasti freccia per ridimensionare"</string>
+    <string name="screen_capture_region_box_top_right_handle_description" msgid="7732373569053287436">"Handle superiore destro: usa i tasti freccia per ridimensionare"</string>
+    <string name="screen_capture_region_box_bottom_right_handle_description" msgid="5444943380877006881">"Handle inferiore destro: usa i tasti freccia per ridimensionare"</string>
+    <string name="screen_capture_region_box_bottom_left_handle_description" msgid="6095764656409143184">"Handle inferiore sinistro: usa i tasti freccia per ridimensionare"</string>
     <string name="screen_share_toolbar_share_button" msgid="9182050596136815833">"Condividi"</string>
     <string name="screen_share_no_select_app_thumbnail" msgid="1886183147809224215">"Seleziona la finestra dell\'app da condividere"</string>
     <string name="screen_share_no_select_tab_thumbnail" msgid="677801966729809584">"Seleziona la scheda da condividere"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Condivisione dell\'app interrotta: <xliff:g id="APP_NAME">%1$s</xliff:g>. Schermo non condiviso con nessuno."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Condivisione della scheda interrotta: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Schermo non condiviso con nessuno."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Condivisione dello schermo interrotta: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Schermo non condiviso con nessuno."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Pulsante Chiudi. Premi Invio per chiudere la finestra di dialogo di pre-condivisione."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Pulsante Condividi. Off. Seleziona l\'app, la scheda o lo schermo da condividere."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Condivisione attiva. Elemento <xliff:g id="ITEM">%1$s</xliff:g> selezionato. Premi Invio per avviare la condivisione."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Non selezionato. Premi Invio per selezionare."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Notifiche"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistente"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Tastiera"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Scegli il metodo di immissione"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Tastiera"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Impostazioni"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Impostazioni della lingua"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"seleziona"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"chiudi"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,12 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Inizia"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Mostra i tuoi salvaschermo preferiti durante la ricarica"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Seleziona Sogno"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Scegli un salvaschermo"</string>
+    <!-- no translation found for dream_switcher_choose_screensaver (5619350468982740772) -->
+    <skip />
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Modifica <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Vai a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Altri salvaschermi"</string>
+    <!-- no translation found for dream_switcher_more_screensavers (7010250121178116609) -->
+    <skip />
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Apri il menu di selezione Sogno"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Cambio utente"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menu a discesa"</string>
@@ -1175,8 +1179,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Icona sinistra"</string>
     <string name="right_icon" msgid="1103955040645237425">"Icona destra"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Seleziona i riquadri per riorganizzarli e ridimensionarli"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Trascina per riordinare il layout"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Modifica"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Layout"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Tocca per posizionare il riquadro"</string>
@@ -1365,10 +1368,10 @@
     <string name="accessibility_resize" msgid="5733759136600611551">"Ridimensiona"</string>
     <string name="accessibility_change_magnification_type" msgid="666000085077432421">"Modifica il tipo di ingrandimento"</string>
     <string name="accessibility_magnification_end_resizing" msgid="4881690585800302628">"Termina ridimensionamento"</string>
-    <string name="accessibility_magnification_top_handle" msgid="2716851102182220718">"Punto di manipolazione superiore"</string>
-    <string name="accessibility_magnification_left_handle" msgid="6694953733271752950">"Punto di manipolazione sinistro"</string>
-    <string name="accessibility_magnification_right_handle" msgid="9055988237319397605">"Punto di manipolazione destro"</string>
-    <string name="accessibility_magnification_bottom_handle" msgid="6531646968813821258">"Punto di manipolazione inferiore"</string>
+    <string name="accessibility_magnification_top_handle" msgid="2716851102182220718">"Handle superiore"</string>
+    <string name="accessibility_magnification_left_handle" msgid="6694953733271752950">"Handle sinistro"</string>
+    <string name="accessibility_magnification_right_handle" msgid="9055988237319397605">"Handle destro"</string>
+    <string name="accessibility_magnification_bottom_handle" msgid="6531646968813821258">"Handle inferiore"</string>
     <string name="accessibility_magnification_settings_panel_description" msgid="8174187340747846953">"Impostazioni di ingrandimento"</string>
     <string name="accessibility_magnifier_size" msgid="3038755600030422334">"Dimensione ingrandimento"</string>
     <string name="accessibility_magnification_zoom" msgid="4222088982642063979">"Zoom"</string>
@@ -1623,6 +1626,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• È disponibile almeno un dispositivo o il riquadro di un dispositivo"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Seleziona un\'app per le note predefinita per usare la scorciatoia per l\'aggiunta di note"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Seleziona app"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Le note potrebbero essere visibili quando il dispositivo è bloccato\n\nAlcune app potrebbero mostrare le note e consentirne la modifica o l\'eliminazione quando il dispositivo è bloccato. Fai attenzione alle informazioni che includi nelle note.\n\nPuoi disattivare questa funzionalità in qualsiasi momento nelle Impostazioni."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Consenso"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Tocca scorciatoia/tieni premuto"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Annulla"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Cambia schermo ora"</string>

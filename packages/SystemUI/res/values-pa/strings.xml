@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"ਐਪ ਨੂੰ ਸਾਂਝਾ ਕਰਨਾ ਬੰਦ ਕੀਤਾ ਗਿਆ: <xliff:g id="APP_NAME">%1$s</xliff:g>. ਸਕ੍ਰੀਨ ਕਿਸੇ ਨਾਲ ਸਾਂਝੀ ਨਹੀਂ ਕੀਤੀ ਗਈ।"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ਟੈਬ ਨੂੰ ਸਾਂਝਾ ਕਰਨਾ ਬੰਦ ਕੀਤਾ ਗਿਆ: <xliff:g id="TAB_TITLE">%1$s</xliff:g>। ਸਕ੍ਰੀਨ ਕਿਸੇ ਨਾਲ ਸਾਂਝੀ ਨਹੀਂ ਕੀਤੀ ਗਈ।"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ਡਿਸਪਲੇ ਨੂੰ ਸਾਂਝਾ ਕਰਨਾ ਬੰਦ ਕੀਤਾ ਗਿਆ: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. ਸਕ੍ਰੀਨ ਕਿਸੇ ਨਾਲ ਸਾਂਝੀ ਨਹੀਂ ਕੀਤੀ ਗਈ।"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"\'ਬੰਦ ਕਰੋ\' ਬਟਨ। ਸਾਂਝਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਦਿਖਣ ਵਾਲੀ ਵਿੰਡੋ ਨੂੰ ਬੰਦ ਕਰਨ ਲਈ Enter ਦਬਾਓ।"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"\'ਸਾਂਝਾ ਕਰੋ\' ਬਟਨ। ਬੰਦ ਹੈ। ਸਾਂਝਾ ਕਰਨ ਲਈ ਐਪ, ਟੈਬ ਜਾਂ ਡਿਸਪਲੇ ਚੁਣੋ।"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"ਸਾਂਝਾਕਰਨ ਦੀ ਸੁਵਿਧਾ ਚਾਲੂ ਹੈ। <xliff:g id="ITEM">%1$s</xliff:g> ਨੂੰ ਚੁਣਿਆ ਗਿਆ। ਸਾਂਝਾਕਰਨ ਸ਼ੁਰੂ ਕਰਨ ਲਈ Enter ਦਬਾਓ।"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ। ਚੁਣਨ ਲਈ Enter ਦਬਾਓ।"</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"ਸੂਚਨਾਵਾਂ"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"ਕੀ-ਬੋਰਡ"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"ਕੀ-ਬੋਰਡ"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"ਚੁਣੋ"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ਖਾਰਜ ਕਰੋ"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"ਚਲੋ ਸ਼ੁਰੂ ਕਰੀਏ"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"ਚਾਰਜ ਕਰਦੇ ਸਮੇਂ ਆਪਣੇ ਮਨਪਸੰਦ ਸਕ੍ਰੀਨ-ਸੇਵਰ ਦਿਖਾਓ"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ਡ੍ਰੀਮ ਚੁਣੋ"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"ਸਕ੍ਰੀਨ-ਸੇਵਰ ਚੁਣੋ"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"ਸਕ੍ਰੀਨ ਸੇਵਰ ਚੁਣੋ"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> \'ਤੇ ਜਾਓ"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"ਹੋਰ ਸਕ੍ਰੀਨ-ਸੇਵਰ"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ਹੋਰ ਸਕ੍ਰੀਨ ਸੇਵਰ"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ਡ੍ਰੀਮ ਦੀ ਚੋਣ ਵਾਲਾ ਮੀਨੂ ਖੋਲ੍ਹੋ"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ਵਰਤੋਂਕਾਰ ਸਵਿੱਚ ਕਰੋ"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ਪੁੱਲਡਾਊਨ ਮੀਨੂ"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"ਖੱਬਾ ਪ੍ਰਤੀਕ"</string>
     <string name="right_icon" msgid="1103955040645237425">"ਸੱਜਾ ਪ੍ਰਤੀਕ"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"ਮੁੜ-ਵਿਵਸਥਿਤ ਕਰਨ ਅਤੇ ਆਕਾਰ ਬਦਲਣ ਲਈ ਟਾਇਲਾਂ ਨੂੰ ਚੁਣੋ"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"ਖਾਕੇ ਨੂੰ ਮੁੜ-ਕ੍ਰਮਬੱਧ ਕਰਨ ਲਈ ਘਸੀਟੋ"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ਸੰਪਾਦਨ ਕਰੋ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ਖਾਕਾ"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ਟਾਇਲ ਨੂੰ ਸਥਿਤੀ \'ਤੇ ਰੱਖਣ ਲਈ ਟੈਪ ਕਰੋ"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• ਘੱਟੋ-ਘੱਟ ਇੱਕ ਡੀਵਾਈਸ ਜਾਂ ਡੀਵਾਈਸ ਪੈਨਲ ਉਪਲਬਧ ਹੈ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ਨੋਟ ਬਣਾਉਣ ਵਾਲੇ ਸ਼ਾਰਟਕੱਟ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਨੋਟ ਐਪ ਚੁਣੋ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ਐਪ ਚੁਣੋ"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"ਡੀਵਾਈਸ ਲਾਕ ਹੋਣ \'ਤੇ ਨੋਟਸ ਦਿਖਾਈ ਦੇ ਸਕਦੇ ਹਨ\n\nਕੁਝ ਐਪਾਂ ਤੁਹਾਡਾ ਡੀਵਾਈਸ ਲਾਕ ਹੋਣ \'ਤੇ ਨੋਟਸ ਦਿਖਾ ਸਕਦੀਆਂ ਹਨ, ਸੰਪਾਦਨ ਕਰਨ ਜਾਂ ਮਿਟਾਉਣ ਦੀ ਆਗਿਆ ਦੇ ਸਕਦੀਆਂ ਹਨ। ਆਪਣੇ ਨੋਟਸ ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤੀ ਜਾਣਕਾਰੀ ਬਾਰੇ ਸੁਚੇਤ ਰਹੋ।\n\nਤੁਸੀਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਜਾ ਕੇ ਕਿਸੇ ਵੀ ਸਮੇਂ ਇਸ ਵਿਸ਼ੇਸ਼ਤਾ ਨੂੰ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"ਸਹਿਮਤੀ ਦਿਓ"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ਸ਼ਾਰਟਕੱਟ ਨੂੰ ਸਪਰਸ਼ ਕਰ ਕੇ ਰੱਖੋ"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"ਰੱਦ ਕਰੋ"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"ਹੁਣ ਸਕ੍ਰੀਨਾਂ ਨੂੰ ਸਵਿੱਚ ਕਰੋ"</string>

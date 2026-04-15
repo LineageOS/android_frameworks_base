@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്ന ആപ്പ് പങ്കിടുന്നത് നിർത്തി. സ്ക്രീൻ ആരുമായും പങ്കിട്ടിട്ടില്ല."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> എന്ന ടാബ് പങ്കിടുന്നത് നിർത്തി. സ്ക്രീൻ ആരുമായും പങ്കിട്ടിട്ടില്ല."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> എന്ന ഡിസ്പ്ലേ പങ്കിടുന്നത് നിർത്തി. സ്ക്രീൻ ആരുമായും പങ്കിട്ടിട്ടില്ല."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"\'അടയ്ക്കുക\' ബട്ടൺ. പങ്കിടുന്നതിന് മുമ്പുള്ള ഡയലോഗ് അടയ്ക്കാൻ Enter അമർത്തുക."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"പങ്കിടുക ബട്ടൺ. ഓഫാണ്. പങ്കിടാൻ ആപ്പ്, ടാബ് അല്ലെങ്കിൽ ഡിസ്പ്ലേ തിരഞ്ഞെടുക്കുക."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"പങ്കിടൽ ഓണാണ്. <xliff:g id="ITEM">%1$s</xliff:g> തിരഞ്ഞെടുത്തു. പങ്കിടൽ ആരംഭിക്കാൻ Enter അമർത്തുക."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. തിരഞ്ഞെടുത്തിട്ടില്ല. തിരഞ്ഞെടുക്കാൻ Enter അമർത്തുക."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"അറിയിപ്പുകൾ"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"കീബോർഡ്"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"കീബോർഡ്"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"തിരഞ്ഞെടുക്കുക"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ഡിസ്‌മിസ് ചെയ്യുക"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"തുടങ്ങാം"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"ചാർജ് ചെയ്യുമ്പോൾ നിങ്ങളുടെ പ്രിയപ്പെട്ട സ്ക്രീൻ സേവറുകൾ കാണിക്കുക"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ഡ്രീം തിരഞ്ഞെടുക്കുക"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"സ്ക്രീൻ സേവർ തിരഞ്ഞെടുക്കുക"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"സ്ക്രീൻ സേവർ തിരഞ്ഞെടുക്കുക"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> എഡിറ്റ് ചെയ്യുക"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്നതിലേക്ക് പോകുക"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"കൂടുതൽ സ്ക്രീൻ സേവറുകൾ"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"കൂടുതൽ സ്ക്രീൻ സേവറുകൾ"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ഡ്രീം സെലക്ഷൻ മെനു തുറക്കുക"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ഉപയോക്താവ് മാറുക"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"പുൾഡൗൺ മെനു"</string>
@@ -1622,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• കുറഞ്ഞത് ഒരു ഉപകരണമോ ഉപകരണ പാനലോ ലഭ്യമാണ്"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"കുറിപ്പ് രേഖപ്പെടുത്തൽ കുറുക്കുവഴി ഉപയോഗിക്കുന്നതിന് ഒരു ഡിഫോൾട്ട് കുറിപ്പ് ആപ്പ് തിരഞ്ഞെടുക്കുക"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ആപ്പ് തിരഞ്ഞെടുക്കുക"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"ഉപകരണം ലോക്ക് ചെയ്തിരിക്കുമ്പോൾ കുറിപ്പുകൾ ദൃശ്യമായേക്കാം\n\nനിങ്ങളുടെ ഉപകരണം ലോക്ക് ചെയ്തിരിക്കുമ്പോൾ ചില ആപ്പുകൾ കുറിപ്പുകൾ കാണിച്ചേക്കാം, എഡിറ്റ് ചെയ്യാനോ ഇല്ലാതാക്കാനോ അനുവദിച്ചേക്കാം. നിങ്ങളുടെ കുറിപ്പുകളിൽ ഉൾപ്പെടുത്തുന്ന വിവരങ്ങൾ ശ്രദ്ധിക്കുക.\n\nനിങ്ങൾക്ക് ഏതുസമയത്തും ക്രമീകരണത്തിൽ ഈ ഫീച്ചർ ഓഫാക്കാം."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"സമ്മതം"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"സ്പർശിച്ച് പിടിക്കുക കുറുക്കുവഴി"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"റദ്ദാക്കുക"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"ഇപ്പോൾ സ്ക്രീനുകൾ മാറുക"</string>

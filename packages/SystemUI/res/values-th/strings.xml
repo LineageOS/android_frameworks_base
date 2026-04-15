@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"หยุดแชร์แอปแล้ว: <xliff:g id="APP_NAME">%1$s</xliff:g> ไม่ได้แชร์หน้าจอกับใคร"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"หยุดแชร์แท็บ <xliff:g id="TAB_TITLE">%1$s</xliff:g> แล้ว ไม่ได้แชร์หน้าจอกับใคร"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"หยุดแชร์จอแสดงผลแล้ว: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> ไม่ได้แชร์หน้าจอกับใคร"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"ปุ่มปิด กด Enter เพื่อปิดกล่องโต้ตอบก่อนแชร์"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"ปุ่มแชร์ ปิดอยู่ เลือกแอป แท็บ หรือจอแสดงผลที่จะแชร์"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"การแชร์เปิดอยู่ เลือก <xliff:g id="ITEM">%1$s</xliff:g> อยู่ กด Enter เพื่อเริ่มแชร์"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> ไม่ได้เลือกไว้ กด Enter เพื่อเลือก"</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"การแจ้งเตือน"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"แป้นพิมพ์"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"เลือกวิธีการป้อนข้อมูล"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"แป้นพิมพ์"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"การตั้งค่า"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"การตั้งค่าภาษา"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"เลือก"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ปิด"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"มาเริ่มกันเลย"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"แสดงภาพพักหน้าจอโปรดขณะชาร์จ"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"เลือก Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"เลือกภาพพักหน้าจอ"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"เลือกภาพพักหน้าจอ"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"แก้ไข <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"ไปที่ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"ภาพพักหน้าจอเพิ่มเติม"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ภาพพักหน้าจอเพิ่มเติม"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"เปิดเมนูการเลือก Dream"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"สลับผู้ใช้"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"เมนูแบบเลื่อนลง"</string>
@@ -1175,8 +1177,7 @@
     <string name="left_icon" msgid="5036278531966897006">"ไอคอนทางซ้าย"</string>
     <string name="right_icon" msgid="1103955040645237425">"ไอคอนทางขวา"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"เลือกการ์ดเพื่อจัดเรียงใหม่และปรับขนาด"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"ลากเพื่อจัดเรียงเลย์เอาต์ใหม่"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"แก้ไข"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"เลย์เอาต์"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"แตะเพื่อกำหนดตำแหน่งการ์ด"</string>
@@ -1623,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• มีอุปกรณ์หรือแผงอุปกรณ์พร้อมใช้งานอย่างน้อย 1 รายการ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"เลือกแอปโน้ตเริ่มต้นเพื่อใช้ทางลัดการจดบันทึก"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"เลือกแอป"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"โน้ตอาจแสดงเมื่ออุปกรณ์ล็อกอยู่\n\nบางแอปอาจแสดงโน้ต อนุญาตให้แก้ไขหรือลบโน้ตเมื่ออุปกรณ์ล็อกอยู่ โปรดบันทึกข้อมูลในโน้ตอย่างระมัดระวัง\n\nคุณปิดฟีเจอร์นี้ได้ทุกเมื่อในการตั้งค่า"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"ให้ความยินยอม"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"แตะทางลัดค้างไว้"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"ยกเลิก"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"สลับหน้าจอเลย"</string>

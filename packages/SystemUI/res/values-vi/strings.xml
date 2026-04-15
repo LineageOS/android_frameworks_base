@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Đã dừng chia sẻ ứng dụng: <xliff:g id="APP_NAME">%1$s</xliff:g>. Màn hình không được chia sẻ với ai."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Đã dừng chia sẻ thẻ: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Màn hình không được chia sẻ với ai."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Đã dừng chia sẻ màn hình: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Màn hình không được chia sẻ với ai."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Nút đóng. Nhấn phím Enter để đóng hộp thoại trước khi chia sẻ."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Nút chia sẻ. Đang tắt. Chọn ứng dụng, thẻ hoặc màn hình để chia sẻ."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Nút chia sẻ đang bật. Đã chọn <xliff:g id="ITEM">%1$s</xliff:g>. Nhấn phím Enter để bắt đầu chia sẻ."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Chưa được chọn. Nhấn phím Enter để chọn."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Thông báo"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Trợ lý"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Bàn phím"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Bàn phím"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"chọn"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"đóng"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Bắt đầu"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Hiện trình bảo vệ màn hình bạn yêu thích trong khi sạc"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Chọn trình bảo vệ màn hình"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Chọn một trình bảo vệ màn hình"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Chọn một trình bảo vệ màn hình"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Chỉnh sửa <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Chuyển đến <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Trình bảo vệ màn hình khác"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Trình bảo vệ màn hình khác"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Mở trình đơn chọn trình bảo vệ màn hình"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Chuyển đổi người dùng"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"trình đơn kéo xuống"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Biểu tượng bên trái"</string>
     <string name="right_icon" msgid="1103955040645237425">"Biểu tượng bên phải"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Chọn ô để sắp xếp lại và thay đổi kích thước"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Kéo để sắp xếp lại bố cục"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Chỉnh sửa"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Bố cục"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Nhấn để đặt thẻ thông tin"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Ít nhất phải có một thiết bị hoặc bảng điều khiển thiết bị"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Chọn một ứng dụng ghi chú mặc định để dùng lối tắt ghi chú"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Chọn ứng dụng"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Ghi chú có thể hiển thị khi thiết bị bị khoá\n\nMột số ứng dụng có thể hiển thị ghi chú, cho phép chỉnh sửa hoặc xoá khi thiết bị của bạn bị khoá. Hãy lưu ý đến thông tin bạn đưa vào ghi chú.\n\nBạn có thể tắt tính năng này bất cứ lúc nào trong phần Cài đặt."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Sự đồng ý"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Chạm và giữ lối tắt"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Huỷ"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Chuyển đổi màn hình ngay"</string>

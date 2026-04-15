@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Deljenje aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g> je zaustavljeno. Ekran se ne deli ni sa kim."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Deljenje kartice <xliff:g id="TAB_TITLE">%1$s</xliff:g> je zaustavljeno. Ekran se ne deli ni sa kim."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Deljenje ekrana <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> je zaustavljeno. Ekran se ne deli ni sa kim."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Dugme Zatvori. Pritisnite Enter da biste zatvorili dijalog za deljenje unapred."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Dugme Deli. Isključeno. Izaberite aplikaciju, karticu ili ekran za deljenje."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Deljenje je uključeno. Izabrano: <xliff:g id="ITEM">%1$s</xliff:g>. Pritisnite Enter da biste počeli da delite."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Nije izabrano. Pritisnite Enter da biste izabrali."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Obaveštenja"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Pomoćnik"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Tastatura"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Tastatura"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"izaberi"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"odbaci"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"i još <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Idemo"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Prikazujte omiljene čuvare ekrana tokom punjenja"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Izaberite san"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Odaberite čuvar ekrana"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Odaberite čuvar ekrana"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Izmeni <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Idi na <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Još čuvara ekrana"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Još čuvara ekrana"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Otvori meni za izbor snova"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Zameni korisnika"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"padajući meni"</string>
@@ -1622,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Dostupan je bar jedan uređaj ili grupa uređaja"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Izaberite podrazumevanu aplikaciju za beleške da biste koristili prečicu za pravljenje beleški"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Izaberi aplikaciju"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Beleške mogu da budu vidljive kada je uređaj zaključan\n\nNeke aplikacije mogu da prikazuju beleške, dozvoljavaju izmenu ili brisanje kada je uređaj zaključan. Obratite pažnju na informacije koje uvrštavate u beleške.\n\nOvu funkciju možete da isključite u svakom trenutku u Podešavanjima."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Saglasan/na sam"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Dodirnite i zadržite prečicu"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Otkaži"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Zameni ekrane"</string>

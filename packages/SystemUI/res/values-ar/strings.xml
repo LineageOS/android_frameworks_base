@@ -134,7 +134,7 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"تسجيل شاشة تطبيق واحد"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"تسجيل محتوى هذه الشاشة"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"‏تسجيل محتوى \"%s\""</string>
-    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"أثناء تسجيل محتوى الشاشة بالكامل، يتم تسجيل كل المحتوى المعروض على شاشتك، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والمقاطع الصوتية والفيديوهات."</string>
+    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"سيتم تسجيل كل المحتوى المعروض أو المشغّل على الشاشة بكاملها، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والصوت والفيديوهات."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"سيتم تسجيل كل المحتوى المعروض أو المشغَّل على شاشة التطبيق، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والمقاطع الصوتية والفيديوهات."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"تسجيل الشاشة"</string>
     <string name="screenrecord_app_selector_title" msgid="3854492366333954736">"يُرجى اختيار تطبيق لتسجيل شاشته"</string>
@@ -159,9 +159,9 @@
     <string name="screenrecord_stop_dialog_message" msgid="6262768207331626817">"يتم حاليًا تسجيل محتوى الشاشة بأكمله"</string>
     <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"يتم حاليًا تسجيل محتوى \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"إيقاف التسجيل"</string>
-    <string name="screen_record_entire_screen" msgid="66944996337928170">"الشاشة بالكامل"</string>
+    <string name="screen_record_entire_screen" msgid="66944996337928170">"الشاشة بكاملها"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"تطبيق واحد"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"اختيار تطبيق لتسجيل الشاشة"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"التطبيق التي سيتم تسجيل شاشته"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"تطبيق واحد (يُرجى فتح أي تطبيق لاختياره)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"تسجيل صوت الجهاز"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"التسجيل من الميكروفون"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"تم إيقاف مشاركة محتوى التطبيق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\". ولم تتم مشاركة الشاشة مع أي مستخدم."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"تم إيقاف مشاركة علامة التبويب \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\". ولم تتم مشاركة الشاشة مع أي مستخدم."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"تم إيقاف مشاركة الشاشة \"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>\" ولم تتم مشاركتها مع أي مستخدم."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"‏زر الإغلاق: يُرجى الضغط على مفتاح Enter لإغلاق مربّع الحوار السابق للمشاركة."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"زرّ المشاركة غير مفعَّل. يُرجى اختيار تطبيق أو علامة تبويب أو شاشة لمشاركتها."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"‏المشاركة مفعّلة. تم اختيار \"<xliff:g id="ITEM">%1$s</xliff:g>\". يُرجى الضغط على مفتاح Enter لبدء المشاركة."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"‏لم يتم اختيار \"<xliff:g id="ITEM_NAME">%1$s</xliff:g>\". يُرجى الضغط على Enter للاختيار."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"الإشعارات"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"‏مساعد Google"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"لوحة المفاتيح"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"لوحة المفاتيح"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"اختيار"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"إغلاق"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"لنبدأ"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"سيتم عرض شاشات الاستراحة المفضَّلة أثناء شحن الجهاز"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"‏اختيار Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"يُرجى اختيار شاشة استراحة"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"يُرجى اختيار شاشة استراحة"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"تعديل \"<xliff:g id="DREAM_NAME">%1$s</xliff:g>\""</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"الانتقال إلى \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"المزيد من شاشات الاستراحة"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"المزيد من شاشات الاستراحة"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"‏فتح قائمة اختيار Dream"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"تبديل المستخدم"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"القائمة المنسدلة"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"رمز اليسار"</string>
     <string name="right_icon" msgid="1103955040645237425">"رمز اليمين"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"يمكنك اختيار المربّعات لإعادة ترتيبها وتغيير حجمها"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"يمكنك السحب لإعادة ترتيب التنسيق"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"تعديل"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"تنسيق المربّعات"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"عليك النقر لتحديد موضع المربّع"</string>
@@ -1303,7 +1307,7 @@
     <string name="mobile_data_enable_title" msgid="8259903353761259200">"هل المطلوب تفعيل بيانات الجوّال؟"</string>
     <string name="mobile_data_enable_message" msgid="2013861580086078913">"قد يتم تحصيل رسوم مقابل استخدام بيانات الجوّال حسب خطة خدمة الجوّال."</string>
     <string name="mobile_data_enable_turn_on" msgid="5577732543207882533">"تفعيل"</string>
-    <string name="mobile_data_disable_message" msgid="8604966027899770415">"‏لن تتمكّن من استخدام البيانات أو الإنترنت من خلال <xliff:g id="CARRIER">%s</xliff:g>. ولن يتوفر اتصال الإنترنت إلا عبر Wi-Fi."</string>
+    <string name="mobile_data_disable_message" msgid="8604966027899770415">"‏لن يكون بإمكانك استخدام البيانات أو الإنترنت من خلال <xliff:g id="CARRIER">%s</xliff:g>. ولن يتوفر اتصال الإنترنت إلا عبر Wi-Fi."</string>
     <string name="mobile_data_disable_message_default_carrier" msgid="6496033312431658238">"مشغّل شبكة الجوّال"</string>
     <string name="auto_data_switch_disable_title" msgid="5146527155665190652">"هل تريد التبديل مرة أخرى إلى \"<xliff:g id="CARRIER">%s</xliff:g>\"؟"</string>
     <string name="auto_data_switch_disable_message" msgid="5885533647399535852">"لن يتم تلقائيًا تبديل بيانات الجوّال بناءً على التوفّر."</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• توفُّر جهاز واحد أو لوحة جهاز واحدة على الأقل"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"اختَر تطبيقًا تلقائيًا لتدوين الملاحظات لاستخدام اختصار تدوين الملاحظات."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"اختيار تطبيق"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"قد تظهر الملاحظات عندما يكون الجهاز مقفلاً\n\nتعرض بعض التطبيقات الملاحظات أو تسمح بتعديلها أو حذفها عندما يكون جهازك مقفلاً. يُرجى الانتباه إلى المعلومات التي يتم تضمينها في ملاحظاتك.\n\nيمكنك إيقاف هذه الميزة في أي وقت من خلال \"الإعدادات\"."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"الموافقة"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"انقر مع الاستمرار على الاختصار"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"إلغاء"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"تبديل الشاشتَين الآن"</string>

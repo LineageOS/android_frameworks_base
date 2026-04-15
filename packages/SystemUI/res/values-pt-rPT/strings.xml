@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Parou de partilhar a app: <xliff:g id="APP_NAME">%1$s</xliff:g>. O ecrã não é partilhado com ninguém."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Parou de partilhar o separador: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. O ecrã não é partilhado com ninguém."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Parou de partilhar o ecrã: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. O ecrã não é partilhado com ninguém."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Botão Fechar. Prima Enter para fechar a caixa de diálogo de pré-partilha."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Botão Partilhar. Desativado. Selecione a app, o separador ou o ecrã a partilhar."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Partilha ativada. Item <xliff:g id="ITEM">%1$s</xliff:g> selecionado. Prima Enter para começar a partilhar."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"Item <xliff:g id="ITEM_NAME">%1$s</xliff:g>. Não selecionado. Prima Enter para selecionar."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Notificações"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistente"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Teclado"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Escolha o método de introdução"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Teclado"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Definições"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Definições de idioma"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"selecionar"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ignorar"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Começar"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Mostre as suas proteções de ecrã favoritas durante o carregamento"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Selecione o sonho"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Escolha uma proteção de ecrã"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Escolha uma proteção de ecrã"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Editar <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Aceder à app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Mais proteções de ecrã"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Mais proteções de ecrã"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Abrir menu de seleção do sonho"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Mudar utilizador"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menu pendente"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Está disponível, pelo menos, um dispositivo ou um painel de dispositivo"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecione uma app de notas predefinida para usar o atalho de anotação"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Selecionar app"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"As notas podem ser visíveis quando o dispositivo está bloqueado\n\nAlgumas apps podem mostrar notas, permitir a edição ou a eliminação quando o dispositivo está bloqueado. Tenha em atenção as informações que inclui nas suas notas.\n\nPode desativar esta funcionalidade em qualquer altura nas Definições."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Consentir"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Toque sem soltar no atalho"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Cancelar"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Mudar de ecrã agora"</string>

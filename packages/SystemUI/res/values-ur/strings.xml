@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"ایپ کا اشتراک بند کر دیا گیا: <xliff:g id="APP_NAME">%1$s</xliff:g>۔ اسکرین کا اشتراک کسی کے ساتھ نہیں کیا گیا۔"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ٹیب کا اشتراک بند کر دیا گیا: <xliff:g id="TAB_TITLE">%1$s</xliff:g>۔ اسکرین کا اشتراک کسی کے ساتھ نہیں کیا گیا۔"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ڈسپلے کا اشتراک بند کر دیا گیا: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>۔ اسکرین کا اشتراک کسی کے ساتھ نہیں کیا گیا۔"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"‏\'بند کریں\' بٹن۔ اشتراک سے پہلے کا ڈائیلاگ بند کرنے کے لیے Enter دبائیں۔"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"اشتراک کرنے کا بٹن۔ آف ہے۔ اشتراک کرنے کے لیے ایپ، ٹیب یا ڈسپلے منتخب کریں۔"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"‏اشتراک کی ترتیب آن ہے۔ ‫<xliff:g id="ITEM">%1$s</xliff:g> منتخب کیا گیا۔ اشتراک شروع کرنے کے لیے Enter دبائیں۔"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"‏‫<xliff:g id="ITEM_NAME">%1$s</xliff:g>: غیر منتخب کردہ۔ منتخب کرنے کے لیے Enter دبائیں۔"</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"اطلاعات"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"اسسٹنٹ"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"کی بورڈ"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"کی بورڈ"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"منتخب کریں"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"برخاست کریں"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"<xliff:g id="NUMBER">%s</xliff:g> +"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"آئیے شروع کریں"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"چارج کرتے وقت اپنے پسندیدہ اسکرین سیورز دکھائیں"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ڈریم منتخب کریں"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"اسکرین سیور منتخب کریں"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"اسکرین سیور منتخب کریں"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"‫<xliff:g id="DREAM_NAME">%1$s</xliff:g> میں ترمیم کریں"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> پر جائیں"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"مزید اسکرین سیورز"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"مزید اسکرین سیورز"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ڈریم کے انتخاب کا مینیو کھولیں"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"صارف سوئچ کریں"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"پل ڈاؤن مینیو"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"بائیں جانب کا آئیکن"</string>
     <string name="right_icon" msgid="1103955040645237425">"دائيں جانب کا آئيکن"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"سائز تبدیل کرنے اور دوبارہ ترتیب دینے کیلئے ٹائلز منتخب کریں"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"لے آؤٹ کو دوبارہ ترتیب دینے کے لیے گھسیٹیں"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ترمیم کریں"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"لے آؤٹ"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ٹائل کی وضع قائم کرنے کے لیے تھپتھپائیں"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• کم از کم ایک آلہ یا آلے کا پینل دستیاب ہے"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"نوٹ لینے والے شارٹ کٹ کا استعمال کرنے کے لیے ڈیفالٹ نوٹس ایپ منتخب کریں"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ایپ منتخب کریں"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"آلہ مقفل ہونے پر نوٹس نظر آ سکتے ہیں\n\nآپ کا آلہ مقفل ہونے پر کچھ ایپس نوٹس دکھا سکتی ہیں، ترمیم کرنے یا حذف کرنے کی اجازت دے سکتی ہیں۔ اپنے نوٹس میں شامل کردہ معلومات کا خیال رکھیں۔\n\nآپ ترتیبات میں کسی بھی وقت اس خصوصیت کو آف کر سکتے ہیں۔"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"منظوری دیں"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"شارٹ کٹ ٹچ کریں اور دبائے رکھیں"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"منسوخ کریں"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"اب اسکرینز سوئچ کریں"</string>

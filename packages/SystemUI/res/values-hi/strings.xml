@@ -167,7 +167,7 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"माइक्रोफ़ोन से ऑडियो रिकॉर्ड करें"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"रिकॉर्डिंग के दौरान, ऑडियो सेटिंग नहीं बदली जा सकतीं"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"सेल्फ़ी कैमरा दिखाएं"</string>
-    <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"टच करने से जुड़ी सेटिंग दिखाएं"</string>
+    <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"दिखाएं कि टच कहां किया जा रहा है"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"स्क्रीन रिकॉर्ड करने के लिए कोई ऐप्लिकेशन चुनें"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"अगला ऐप्लिकेशन दिखाएं"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"पिछला ऐप्लिकेशन दिखाएं"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"ऐप्लिकेशन शेयर करना बंद किया गया: <xliff:g id="APP_NAME">%1$s</xliff:g>. स्क्रीन किसी के साथ शेयर नहीं की गई."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"टैब शेयर करना बंद किया गया: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. स्क्रीन किसी के साथ शेयर नहीं की गई."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"डिसप्ले शेयर करना बंद किया गया: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. स्क्रीन किसी के साथ शेयर नहीं की गई."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"बंद करने का बटन. शेयर करने से पहले दिखने वाला डायलॉग बॉक्स बंद करने के लिए, Enter दबाएं."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"शेयर करने का बटन. बंद है. शेयर करने के लिए ऐप्लिकेशन, टैब या डिसप्ले चुनें."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"शेयर करने की सुविधा चालू है. <xliff:g id="ITEM">%1$s</xliff:g> को चुना गया. शेयर करने के लिए, Enter दबाएं."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. नहीं चुना गया. इसे चुनने के लिए, Enter दबाएं."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"सूचनाएं"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"कीबोर्ड"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"इनपुट का तरीका चुनें"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"कीबोर्ड"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"सेटिंग"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"भाषा की सेटिंग"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"चुनें"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"बंद करें"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"आइए शुरू करें"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"चार्ज करते समय अपने पसंदीदा स्क्रीन सेवर दिखाएं"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ड्रीम मोड की सेटिंग चुनें"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"कोई स्क्रीन सेवर चुनें"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"कोई स्क्रीन सेवर चुनें"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> में बदलाव करें"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> पर जाएं"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"अन्य स्क्रीन सेवर"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"अन्य स्क्रीन सेवर"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ड्रीम मोड की सेटिंग चुनने का मेन्यू खोलें"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"दूसरे खाते पर स्विच करें"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"पुलडाउन मेन्यू"</string>
@@ -1562,7 +1564,7 @@
     <string name="wifi_wont_autoconnect_for_now" msgid="5782282612749867762">"फ़िलहाल, वाई-फ़ाई अपने-आप कनेक्ट नहीं होगा"</string>
     <string name="see_all_networks" msgid="3773666844913168122">"सभी देखें"</string>
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"नेटवर्क बदलने के लिए, पहले ईथरनेट को डिसकनेक्ट करें"</string>
-    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"डिवाइस इस्तेमाल करने के अनुभव काे बेहतर बनाने के लिए, ऐप्लिकेशन और सेवाओं की मदद से, किसी भी समय वाई-फ़ाई नेटवर्क स्कैन किए जा सकते हैं. ऐसा वाई-फ़ाई बंद होने पर भी किया जा सकता है. वाई-फ़ाई स्कैनिंग की सेटिंग में जाकर, इसे बदला जा सकता है. "<annotation id="link">"बदलें"</annotation></string>
+    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"डिवाइस इस्तेमाल करने के अनुभव काे बेहतर बनाने के लिए, ऐप्लिकेशन और सेवाएं किसी भी समय वाई-फ़ाई नेटवर्क स्कैन कर सकती हैं. ऐसा वाई-फ़ाई बंद होने पर भी किया जा सकता है. इसे बदलने के लिए, वाई-फ़ाई स्कैनिंग की सेटिंग में जाएं. "<annotation id="link">"बदलें"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"फ़्लाइट मोड बंद करें"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> इस टाइल को \'फटाफट सेटिंग\' में जोड़ने के लिए अनुमति चाहता है"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g>, क्विक सेटिंग में एक टाइल जोड़ना चाहता है. जारी रखने के लिए, टाइल का कोई साइज़ चुनें."</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• कम से कम एक डिवाइस या डिवाइस पैनल उपलब्ध है"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"नोट लेने से जुड़ा शॉर्टकट इस्तेमाल करने के लिए, नोट लेने का डिफ़ॉल्ट ऐप्लिकेशन चुनें"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ऐप्लिकेशन चुनें"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"डिवाइस लॉक होने पर, नोट दिख सकते हैं\n\nऐसा हो सकता है कि डिवाइस लॉक होने पर भी, कुछ ऐप्लिकेशन नोट दिखाएं, उनमें बदलाव करने या उन्हें मिटाने की अनुमति दें. सोच-समझकर अपने नोट में जानकारी शामिल करें.\n\nसेटिंग में जाकर, इस सुविधा को किसी भी समय बंद किया जा सकता है."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"सहमति"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"शॉर्टकट को दबाकर रखें"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"रद्द करें"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"अब स्क्रीन स्विच करें"</string>

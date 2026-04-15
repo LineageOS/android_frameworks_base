@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"停止咗分享應用程式：<xliff:g id="APP_NAME">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"停止咗分享分頁：<xliff:g id="TAB_TITLE">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"停止咗分享螢幕畫面：<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"關閉掣。㩒 Enter 掣就可以閂預先分享對話框。"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"分享掣。閂咗。揀要分享嘅應用程式、分頁或者顯示屏。"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"分享功能開咗。揀咗「<xliff:g id="ITEM">%1$s</xliff:g>」。㩒 Enter 掣就可以開始分享。"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>。未揀。㩒 Enter 掣就可以揀。"</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"通知"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Google 助理"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"鍵盤"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"鍵盤"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"選取"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"關閉"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"立即開始"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"充電時顯示常用螢幕保護程式"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"選取 Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"選擇螢幕保護程式"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"選擇螢幕保護程式"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"編輯「<xliff:g id="DREAM_NAME">%1$s</xliff:g>」"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"前往「<xliff:g id="APP_NAME">%1$s</xliff:g>」"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"更多螢幕保護程式"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"更多螢幕保護程式"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"開啟 Dream 選單"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"切換使用者"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"下拉式選單"</string>
@@ -1622,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 至少要有一部可用裝置或一個裝置面板"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"選取預設的筆記應用程式，即可使用筆記捷徑"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"選取應用程式"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"裝置上鎖時可能會顯示附註\n\n部分應用程式可能會在裝置上鎖時顯示附註，以供編輯或刪除。因此，請留意附註所載的資料。\n\n你可隨時前往「設定」關閉此功能。"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"同意"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"輕觸並按住快速鍵"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"取消"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"立即切換螢幕"</string>

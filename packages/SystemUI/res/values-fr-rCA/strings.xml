@@ -160,15 +160,15 @@
     <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"Vous êtes en train d\'enregistrer <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Arrêter l\'enregistrement"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Écran entier"</string>
-    <string name="screen_record_single_app" msgid="7355880948574569290">"Appli unique"</string>
+    <string name="screen_record_single_app" msgid="7355880948574569290">"Une appli seulement"</string>
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Appli à enregistrer"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Appli unique (ouvrez une appli)"</string>
-    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Enregistrer le son de l\'appareil"</string>
+    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Enreg. le son de l\'appareil"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Enregistrer le microphone"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Modif. imposs. (audio, enregistr.)"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Afficher l\'appareil photo pour égoportrait"</string>
-    <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Afficher les éléments sélect."</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Choisissez une appli à enregistrer"</string>
+    <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Voir les éléments touchés"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Choisir une appli à enregistrer"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Afficher l\'appli suivante"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"Afficher l\'appli précédente"</string>
     <string name="screen_record_settings" msgid="2377267679200139285">"Paramètres d\'enregistrement d\'écran"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Arrêt du partage de l\'appli : <xliff:g id="APP_NAME">%1$s</xliff:g>. L\'écran n\'est partagé avec personne."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Arrêt du partage de l\'onglet : <xliff:g id="TAB_TITLE">%1$s</xliff:g>. L\'écran n\'est partagé avec personne."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Arrêt du partage de l\'écran : <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. L\'écran n\'est partagé avec personne."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Bouton Fermer. Appuyer sur Entrée pour fermer la boîte de dialogue de prépartage."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Bouton Partager. Désactivé. Sélectionner l\'appli, l\'onglet ou l\'écran à partager."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Partage activé. <xliff:g id="ITEM">%1$s</xliff:g> sélectionné. Appuyer sur Entrée pour commencer le partage."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Non sélectionné. Appuyer sur Entrée pour la sélectionner."</string>
@@ -314,7 +313,7 @@
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Confirmer d\'une autre façon"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Gérer la Vérification d\'identité"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"En savoir plus sur la Vérification d\'identité"</string>
-    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"La Vérification d\'identité est activée et ne peut vérifier votre identité qu\'à l\'aide de votre empreinte digitale ou de votre visage. %1$s"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"La Vérification d\'identité est activée et ne peut confirmer votre identité qu\'à l\'aide de votre empreinte digitale ou de votre visage. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Évaluation des risques en cours…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Non accessible"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Utiliser un NIP"</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Notifications"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Clavier"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Clavier"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"sélectionner"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ignorer"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Allons-y"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Affichez vos écrans de veille préférés pendant le chargement"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Sélectionner un écran de veille"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Choisir un écran de veille"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Choisissez un écran de veille"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Modifier <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Accéder à <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Plus d\'écrans de veille"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Plus d\'écrans de veille"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Ouvrir le menu de sélection d\'écran de veille"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Changer d\'utilisateur"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menu déroulant"</string>
@@ -987,7 +992,7 @@
     <string name="notification_alert_title" msgid="3656229781017543655">"Par défaut"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automatique"</string>
     <string name="notification_bridged_title" msgid="4213554380230273828">"Cette notification provient de votre <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
-    <string name="notification_channel_summary_low" msgid="4860617986908931158">"Aucun son ni vibration"</string>
+    <string name="notification_channel_summary_low" msgid="4860617986908931158">"Ni son ni vibration"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Pas de son ni de vibration, mais s\'affiche tout de même dans la section « conversations »"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Peut sonner ou vibrer, selon les paramètres de l\'appareil"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Peut sonner ou vibrer, selon les paramètres de l\'appareil. Conversations des bulles de <xliff:g id="APP_NAME">%1$s</xliff:g> par défaut."</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Icône à gauche"</string>
     <string name="right_icon" msgid="1103955040645237425">"Icône droite"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Sélectionnez les tuiles à réorganiser et à redimensionner"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Faire glisser pour réorganiser la mise en page"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Modifier"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Mise en page"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toucher pour positionner la tuile"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Au moins un appareil ou un panneau d\'appareils est accessible"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Sélectionnez une appli de prise de notes par défaut pour utiliser le raccourci de prise de notes"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Sélectionner l\'appli"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Les notes peuvent être visibles lorsque l\'appareil est verrouillé\n\nCertaines applis peuvent afficher des notes et en autoriser la modification ou la suppression lorsque votre appareil est verrouillé. Soyez attentif aux informations que vous incluez dans vos notes.\n\nVous pouvez désactiver cette fonctionnalité à tout moment dans les paramètres."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Consentir"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Maintenir le doigt sur raccourci"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Annuler"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Changer d\'écran maintenant"</string>

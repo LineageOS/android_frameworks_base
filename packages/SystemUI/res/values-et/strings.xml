@@ -160,8 +160,8 @@
     <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"Salvestate praegu rakendust <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Peata salvestamine"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Kogu ekraan"</string>
-    <string name="screen_record_single_app" msgid="7355880948574569290">"Üks rakendus"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Rakendus salvestamiseks"</string>
+    <string name="screen_record_single_app" msgid="7355880948574569290">"Kindel rakendus"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Salvestatav rakendus"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Üks rakendus (ava valimiseks äpp)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Salvesta seadme heli"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Salvesta mikrofoniheli"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Rakenduse <xliff:g id="APP_NAME">%1$s</xliff:g> jagamine on lõpetatud. Ekraani ei jagata kellegagi."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Vahelehe <xliff:g id="TAB_TITLE">%1$s</xliff:g> jagamine on lõpetatud. Ekraani ei jagata kellegagi."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Kuva <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> jagamine on lõpetatud: Ekraani ei jagata kellegagi."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Sulgemisnupp. Jagamiseelse dialoogi sulgemiseks vajutage sisestusklahvi."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Jagamisnupp. Väljas. Jagamiseks valige rakendus, vahekaart või ekraanikuva."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Jagamine on sisse lülitatud. Valitud on <xliff:g id="ITEM">%1$s</xliff:g>. Jagamise alustamiseks vajutage sisestusklahvi."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Pole valitud. Valimiseks vajutage sisestusklahvi."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Märguanded"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Klaviatuur"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Sisestusmeetodi valimine"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Klaviatuur"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Seaded"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Keeleseaded"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"vali"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"loobu"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Alustame"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Saate laadimise ajal kuvada oma lemmikekraanisäästjaid"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Unenäo valimine"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Valige ekraanisäästja"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Valige ekraanisäästja"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Muuda ekraanisäästjat <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Ava <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Veel ekraanisäästjaid"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Veel ekraanisäästjaid"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Unenäo valimise menüü avamine"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Kasutaja vahetamine"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"rippmenüü"</string>
@@ -1175,8 +1177,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Vasak ikoon"</string>
     <string name="right_icon" msgid="1103955040645237425">"Parem ikoon"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Valige ümberkorraldamiseks ja suuruse muutmiseks paanid."</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Paigutuse ümberjärjestamiseks lohistage"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Muuda"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Paigutus"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Paani paigutamiseks puudutage"</string>
@@ -1623,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Vähemalt üks seade või seadmepaneel on saadaval"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Valige märkmete tegemise vaikerakendus, et kasutada märkmete tegemise otseteed"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Valige rakendus"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Märkmed võivad olla nähtavad, kui seade on lukustatud\n\nMõned rakendused võivad märkmeid kuvada ning lubada neid muuta või kustutada, kui seade on lukustatud. Kaaluge hoolikalt, millist teavet märkmetesse lisate.\n\nSaate selle funktsiooni seadetes igal ajal välja lülitada."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Nõusolek"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Puudutage otseteed pikalt"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Tühista"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Vaheta ekraane kohe"</string>

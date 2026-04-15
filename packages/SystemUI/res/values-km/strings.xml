@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"បានឈប់ចែករំលែកកម្មវិធី៖ <xliff:g id="APP_NAME">%1$s</xliff:g>។ មិនបានបង្ហាញអេក្រង់ទៅនរណាម្នាក់ទេ។"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"បានឈប់ចែករំលែកផ្ទាំង៖ <xliff:g id="TAB_TITLE">%1$s</xliff:g>។ មិនបានបង្ហាញអេក្រង់ទៅនរណាម្នាក់ទេ។"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"បានឈប់បង្ហាញអេក្រង់៖ <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>។ មិនបានបង្ហាញអេក្រង់ទៅនរណាម្នាក់ទេ។"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"ប៊ូតុងបិទ។ ចុច enter ដើម្បីបិទប្រអប់មុនពេលបង្ហាញ។"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"ប៊ូតុងបង្ហាញ។ បិទ។ ជ្រើសរើសកម្មវិធី ផ្ទាំង ឬផ្ទាំងអេក្រង់ដើម្បីបង្ហាញ។"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"ការបង្ហាញត្រូវបានបើក។ បាន​ជ្រើសរើស <xliff:g id="ITEM">%1$s</xliff:g>។ ចុច enter ដើម្បីចាប់ផ្ដើមបង្ហាញ។"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>។ មិនបាន​ជ្រើសរើស។ ចុច enter ដើម្បីជ្រើសរើស។"</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"ការ​ជូនដំណឹង"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"ជំនួយការ"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"ក្ដារចុច"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"ក្ដារចុច"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"ជ្រើសរើស"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ច្រានចោល"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"ចាប់ផ្ដើម"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"បង្ហាញធាតុ​រក្សា​អេក្រង់សំណព្វរបស់អ្នក ពេលកំពុងសាកថ្ម"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ជ្រើសរើសមុខងារធាតុរក្សាអេក្រង់"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"ជ្រើសរើសធាតុ​រក្សា​អេក្រង់"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"ជ្រើសរើសធាតុរក្សាអេក្រង់"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"កែ <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"ចូលទៅកាន់ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"ធាតុ​រក្សា​អេក្រង់ច្រើនទៀត"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ធាតុ​រក្សា​អេក្រង់ច្រើនទៀត"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"បើកម៉ឺនុយជ្រើសរើសមុខងារធាតុរក្សាអេក្រង់"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ប្ដូរ​អ្នក​ប្រើប្រាស់"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ម៉ឺនុយ​ទាញចុះ"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"រូបតំណាង​ខាង​ឆ្វេង"</string>
     <string name="right_icon" msgid="1103955040645237425">"រូបតំណាង​ខាង​ស្ដាំ"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"ជ្រើសរើសប្រអប់ ដើម្បីតម្រៀបឡើងវិញ និងប្ដូរទំហំ"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"អូសដើម្បីតម្រៀបប្លង់ឡើងវិញ"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"កែ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ប្លង់​"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ចុចដើម្បីកំណត់ទីតាំងប្រអប់"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• យ៉ាងហោចអាចប្រើឧបករណ៍ ឬផ្ទាំងឧបករណ៍មួយបាន"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ជ្រើសរើសកម្មវិធីកំណត់ចំណាំលំនាំដើម ដើម្បីប្រើផ្លូវកាត់សម្រាប់ការកត់ចំណាំ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ជ្រើសរើសកម្មវិធី"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"អាចមើលឃើញកំណត់ចំណាំ នៅពេលឧបករណ៍ត្រូវបានចាក់សោ\n\nកម្មវិធីមួយចំនួនអាចបង្ហាញកំណត់ចំណាំ អនុញ្ញាតឱ្យកែ ឬលុប នៅពេលឧបករណ៍របស់អ្នកត្រូវបានចាក់សោ។ សូមប្រុងប្រយ័ត្នចំពោះព័ត៌មានដែលអ្នករួមបញ្ចូលនៅក្នុងកំណត់ចំណាំរបស់អ្នក។\n\nអ្នកអាចបិទមុខងារនេះនៅពេលណាក៏បាននៅក្នុងការកំណត់។"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"ការយល់ព្រម"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ចុចឱ្យជាប់លើផ្លូវកាត់"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"បោះបង់"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"ប្ដូរអេក្រង់ឥឡូវនេះ"</string>

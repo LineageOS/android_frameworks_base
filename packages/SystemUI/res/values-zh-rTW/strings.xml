@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"已停止分享應用程式：<xliff:g id="APP_NAME">%1$s</xliff:g>。螢幕畫面未與任何人分享。"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"已停止分享分頁：<xliff:g id="TAB_TITLE">%1$s</xliff:g>。螢幕畫面未與任何人分享。"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"已停止分享螢幕畫面：<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>。螢幕畫面未與任何人分享。"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"關閉按鈕。按下 Enter 鍵即可關閉分享前的對話方塊。"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"分享按鈕。關閉。選取要分享的應用程式、分頁或畫面。"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"已開啟分享功能。已選取「<xliff:g id="ITEM">%1$s</xliff:g>」。按下 Enter 鍵即可開始分享。"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"未選取「<xliff:g id="ITEM_NAME">%1$s</xliff:g>」。按下 Enter 鍵即可選取。"</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"通知"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Google 助理"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"鍵盤"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"鍵盤"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"選取"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"關閉"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"開始使用"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"在充電時顯示你最愛的螢幕保護程式"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"選取 Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"選擇螢幕保護程式"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"選擇螢幕保護程式"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"編輯「<xliff:g id="DREAM_NAME">%1$s</xliff:g>」"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"前往 <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"更多螢幕保護程式"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"更多螢幕保護程式"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"開啟 Dream 選取選單"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"切換使用者"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"下拉式選單"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"向左圖示"</string>
     <string name="right_icon" msgid="1103955040645237425">"向右圖示"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"選取要重新排列及調整大小的設定方塊"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"拖曳即可重新排序版面配置"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"編輯"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"版面配置"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"輕觸即可調整設定方塊的位置"</string>
@@ -1563,7 +1567,7 @@
     <string name="wifi_wont_autoconnect_for_now" msgid="5782282612749867762">"目前不會自動連上 Wi-Fi"</string>
     <string name="see_all_networks" msgid="3773666844913168122">"查看全部"</string>
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"如要切換網路，請中斷乙太網路連線"</string>
-    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"為提升裝置的使用體驗，應用程式和服務仍可隨時掃描 Wi‑Fi 網路，即使 Wi-Fi 連線功能處於關閉狀態時亦然。你可以前往「掃描 Wi-Fi」設定進行變更。"<annotation id="link">"變更"</annotation></string>
+    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"為提升裝置的使用體驗，應用程式和服務仍可隨時掃描 Wi‑Fi 網路，即使 Wi-Fi 連線功能關閉時也一樣。你可以前往「掃描 Wi-Fi」設定進行變更。"<annotation id="link">"變更"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"關閉飛航模式"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"「<xliff:g id="APPNAME">%1$s</xliff:g>」想在快速設定選單新增以下設定方塊"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"「<xliff:g id="APPNAME">%1$s</xliff:g>」想在快速設定新增設定方塊，選取方塊大小即可繼續操作。"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 至少要有一部可用裝置或一個裝置面板"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"選取預設的記事應用程式，即可使用筆記捷徑"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"選取應用程式"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"裝置鎖定時可能會顯示記事\n\n部分應用程式可能會在裝置鎖定時顯示記事，或允許編輯/刪除記事。請留意你在記事中加入的資訊。\n\n你隨時可以前往「設定」關閉這項功能。"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"同意聲明"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"按住快速鍵"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"取消"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"立即切換螢幕"</string>

@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"অ্যাপ শেয়ার করা বন্ধ করা হয়েছে: <xliff:g id="APP_NAME">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ট্যাব শেয়ারিং বন্ধ করা হয়েছে: <xliff:g id="TAB_TITLE">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ডিসপ্লে শেয়ারিং বন্ধ করা হয়েছে: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"\'বন্ধ করুন\' বোতাম। প্রি-শেয়ার ডায়ালগ বন্ধ করতে Enter প্রেস করুন।"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"\'শেয়ার করুন\' বোতাম বন্ধ আছে। শেয়ার করার জন্য অ্যাপ, ট্যাব বা ডিসপ্লে বেছে নিন।"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"শেয়ারিং করা চালু আছে <xliff:g id="ITEM">%1$s</xliff:g> বেছে নেওয়া হয়েছে। শেয়ার করা শুরু করতে Enter প্রেস করুন।"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. বেছে নেওয়া হয়নি। বেছে নিতে Enter প্রেস করুন।"</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"বিজ্ঞপ্তি"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"অ্যাসিস্ট্যান্ট"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"কীবোর্ড"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"ইনপুট পদ্ধতি বেছে নিন"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"কীবোর্ড"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"সেটিংস"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"ভাষা সেটিংস"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"বেছে নিন"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"বাতিল করুন"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>টি"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"শুরু করা যাক"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"চার্জিংয়ের সময় আপনার পছন্দের স্ক্রিন সেভার দেখুন"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ড্রিম বেছে নিন"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"স্ক্রিন সেভার বেছে নিন"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"স্ক্রিন সেভার বেছে নিন"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> এডিট করুন"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g>-এ যান"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"আরও স্ক্রিন সেভার"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"আরও স্ক্রিন সেভার"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"স্বপ্নের তালিকা বেছে নেওয়ার মেনু খুলুন"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ব্যবহারকারী পাল্টে দিন"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"পুলডাউন মেনু"</string>
@@ -1175,8 +1177,7 @@
     <string name="left_icon" msgid="5036278531966897006">"বাঁ দিকের আইকন"</string>
     <string name="right_icon" msgid="1103955040645237425">"ডানদিকের আইকন"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"আবার সাজাতে এবং ছোট বড় করতে টাইল বেছে নিন"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"লেআউট আবার সাজাতে টেনে আনুন"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"এডিট করুন"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"লেআউট"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"টাইল সঠিক জায়গায় রাখার জন্য ট্যাপ করুন"</string>
@@ -1623,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• কমপক্ষে একটি ডিভাইস বা ডিভাইস প্যানেল উপলভ্য আছে"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"নোট নেওয়ার শর্টকাট ব্যবহার করতে, ডিফল্ট কোনও নোট অ্যাপ বেছে নিন"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"অ্যাপ বেছে নিন"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"ডিভাইস লক করা থাকলেও নোট দেখা যেতে পারে\n\nডিভাইস লক করা থাকলেও, কিছু অ্যাপ নোট দেখাতে পারে ও এডিট করা বা মুছে দেওয়ার অনুমতি দিতে পারে। আপনার নোটে কোন কোন তথ্য যোগ করবেন তার ব্যাপারে সতর্ক থাকুন।\n\nআপনি সেটিংস থেকে যেকোনও সময় এই ফিচার বন্ধ করে দিতে পারবেন।"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"সম্মতি"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"শর্টকাট টাচ করে ধরে রাখুন"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"বাতিল করুন"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"এখন স্ক্রিন পাল্টান"</string>

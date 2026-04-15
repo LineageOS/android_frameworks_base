@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Колдонмону бөлүшүү токтотулду: <xliff:g id="APP_NAME">%1$s</xliff:g>. Экран эч ким менен бөлүшүлгөн жок."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Өтмөктү бөлүшүү токтотулду: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Экран эч ким менен бөлүшүлгөн жок."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Экранды бөлүшүү токтотулду: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Экран эч ким менен бөлүшүлгөн жок."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Жабуу баскычы. Бөлүшүү алдындагы диалогду жабуу үчүн киргизүү баскычын басыңыз."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Бөлүшүү баскычы. Өчүк. Бөлүшүү үчүн колдонмону, өтмөктү же экранды тандаңыз."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Бөлүшүү күйүк. <xliff:g id="ITEM">%1$s</xliff:g> тандалды. Бөлүшүп баштоо үчүн киргизүү баскычын басыңыз."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Тандалган жок. Тандоо үчүн киргизүү баскычын басыңыз."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Билдирмелер"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Жардамчы"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Баскычтоп"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Маалымат киргизүү ыкмасын тандаңыз"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Баскычтоп"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Параметрлер"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Тил параметрлери"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"тандоо"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"жабуу"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Кеттик!"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Кубаттап жатканда жактырган көшөгөлөрдү көрсөтүңүз"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Көшөгө тандоо"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Көшөгө тандаңыз"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Көшөгөнү тандаңыз"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> көшөгөсүн түзөтүү"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосуна өтүү"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Дагы көшөгөлөр"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Дагы башка көшөгөлөр"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Көшөгө тандоо менюсун ачуу"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Колдонуучуну которуу"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ылдый түшүүчү меню"</string>
@@ -1175,8 +1177,7 @@
     <string name="left_icon" msgid="5036278531966897006">"¨Солго¨ сүрөтчөсү"</string>
     <string name="right_icon" msgid="1103955040645237425">"¨Оңго¨ сүрөтчөсү"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Иреттештирүү жана өлчөмүн өзгөртүү үчүн карталарды тандаңыз"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Калыптын иретин өзгөртүү үчүн сүйрөңүз"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Түзөтүү"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Калып"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Картаны жайгаштыруу үчүн басыңыз"</string>
@@ -1623,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Кеминде бир түзмөк же түзмөктүн панели жеткиликтүү"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Эскертме жазуу ыкчам баскычын колдонуу үчүн демейки эскертме жазуу колдонмосун тандаңыз"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Колдонмо тандоо"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Түзмөк кулпуланганда кыска жазуулар көрүнүшү мүмкүн\n\nТүзмөгүңүз кулпуланып турганда айрым колдонмолор кыска жазууларды көрсөтүп, түзөтүүгө же өчүрүүгө уруксат бериши мүмкүн. Эскертмелериңизге кошкон маалыматка көңүл буруңуз.\n\nБул функцияны каалаган убакта Параметрлерден өчүрө аласыз."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Макул болуу"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Ыкчам баскычты басып туруңуз"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Токтотуу"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Экрандарды азыр которуштуруу"</string>

@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Stopped sharing app: <xliff:g id="APP_NAME">%1$s</xliff:g>. Screen not shared with anyone."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Stopped sharing tab: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Screen not shared with anyone."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Stopped sharing display: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Screen not shared with anyone."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Close button. Press enter to close pre-share dialog."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Share button. Off. Select app, tab, or display to share."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Sharing on. <xliff:g id="ITEM">%1$s</xliff:g> selected. Press enter to start sharing."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Not selected. Press enter to select."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Notifications"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Keyboard"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Choose input method"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Keyboard"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Settings"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Language Settings"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"select"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"dismiss"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Let’s go"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Show your favorite screensavers while charging"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Select Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Choose a screensaver"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Choose a screen saver"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Edit <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Go to <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"More screensavers"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"More screen savers"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Open dream selection menu"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Switch user"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"pulldown menu"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• At least one device or device panel are available"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Select a default notes app to use the notetaking shortcut"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Select app"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Notes may be visible when device is locked\n\nSome apps may show notes, allow editing or deleting when your device is locked. Be mindful of the information you include in your notes.\n\nYou can turn off this feature at any time in Settings."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Consent"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Touch and hold shortcut"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Cancel"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Switch screens now"</string>

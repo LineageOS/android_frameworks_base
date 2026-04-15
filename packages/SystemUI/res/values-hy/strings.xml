@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» հավելվածի հասանելիությունը կանգնեցվել է։ Էկրանը ոչ ոք չի տեսնում։"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"«<xliff:g id="TAB_TITLE">%1$s</xliff:g>» ներդիրի հասանելիությունը կանգնեցվել է։ Էկրանը ոչ ոք չի տեսնում։"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"«<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>» էկրանի ցուցադրումը կանգնեցվել է։ Էկրանը ոչ ոք չի տեսնում։"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"«Փակել» կոճակ։ Սեղմեք Enter, որպեսզի փակեք երկխոսության պատուհանը, որը հայտնվում է բովանդակության ցուցադրումից առաջ։"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Բովանդակությունը ցուցադրելու կոճակ։ Անջատված է։ Ընտրեք այն հավելվածը, ներդիրը կամ էկրանը, որը ցանկանում եք ցուցադրել։"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Բովանդակության ցուցադրումը միացված է։ Ընտրված է <xliff:g id="ITEM">%1$s</xliff:g> տարրը։ Սեղմեք Enter՝ ցուցադրումը սկսելու համար։"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>։ Ընտրված չէ։ Ընտրելու համար սեղմեք Enter։"</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Ծանուցումներ"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Օգնական"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Ստեղնաշար"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Ընտրեք ներածման եղանակը"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Ստեղնաշար"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Կարգավորումներ"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Լեզվի կարգավորումներ"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"ընտրել"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"փակել"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Սկսել"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Ցուցադրել էկրանապահներ լիցքավորման ժամանակ"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Ընտրեք էկրանապահ"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Ընտրեք էկրանապահ"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Ընտրեք էկրանապահ"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Փոփոխել «<xliff:g id="DREAM_NAME">%1$s</xliff:g>» էկրանապահը"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Անցնել <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Այլ էկրանապահներ"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Այլ էկրանապահներ"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Բացել էկրանապահի ընտրության ընտրացանկը"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Անջատել օգտվողին"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"իջնող ընտրացանկ"</string>
@@ -1175,8 +1177,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Ձախ պատկերակ"</string>
     <string name="right_icon" msgid="1103955040645237425">"Աջ պատկերակ"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Ընտրեք սալիկներ՝ վերադասավորելու և չափը փոխելու համար"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Քաշեք՝ դասավորությունը փոխելու համար"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Փոփոխել"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Դասավորություն"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Հպեք՝ սալիկը տեղադրելու համար"</string>
@@ -1623,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Հասանելի է առնվազն մեկ սարք կամ սարքի վահանակ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Ընտրեք նշումների կանխադրված հավելված՝ նշումների ստեղծման դյուրանցումն օգտագործելու համար"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Ընտրել հավելված"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Նշումները կարող են տեսանելի լինել, երբ սարքը կողպված է\n\nՈրոշ հավելվածներ կարող են ցույց տալ նշումներ, թույլ տալ խմբագրել կամ ջնջել դրանք, երբ ձեր սարքը կողպված է։ Հիշեք, որ ձեր նշումները պետք է համապատասխանեն մեր կանոններին։\n\nԴուք ցանկացած պահի կարող եք անջատել այս գործառույթը Կարգավորումներում։"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Համաձայնել"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Հպեք դյուրանցմանը և պահեք"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Չեղարկել"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Փոխել էկրանը հիմա"</string>

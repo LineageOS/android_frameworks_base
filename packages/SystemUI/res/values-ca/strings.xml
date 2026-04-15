@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"S\'ha deixat de compartir l\'aplicació <xliff:g id="APP_NAME">%1$s</xliff:g>. La pantalla no s\'ha compartit amb ningú."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"S\'ha deixat de compartir la pestanya <xliff:g id="TAB_TITLE">%1$s</xliff:g>. La pantalla no s\'ha compartit amb ningú."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"S\'ha deixat de compartir la pantalla <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. La pantalla no s\'ha compartit amb ningú."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Botó Tanca. Prem Retorn per tancar el quadre de diàleg previ a la compartició."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Botó Comparteix. Desactivat. Selecciona l\'aplicació, la pestanya o la pantalla que vols compartir."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Compartició activada. S\'ha seleccionat <xliff:g id="ITEM">%1$s</xliff:g>. Prem Retorn per començar a compartir."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. No s\'ha seleccionat. Prem Retorn per seleccionar."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Notificacions"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Teclat"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Teclat"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"selecciona"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ignora"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Som-hi"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Mostra els teus estalvis de pantalla preferits durant la càrrega"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Selecciona un somni"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Tria un estalvi de pantalla"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Tria un estalvi de pantalla"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Edita <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Ves a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Més estalvis de pantalla"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Més estalvis de pantalla"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Obre el menú de selecció de somnis"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Canvia d\'usuari"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menú desplegable"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Icona de l\'esquerra"</string>
     <string name="right_icon" msgid="1103955040645237425">"Icona de la dreta"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Selecciona les icones per canviar-les d\'ordre i de mida"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Arrossega per reordenar el disseny"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edita"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Disseny"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toca per col·locar la icona"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Almenys un dispositiu o tauler de dispositius estan disponibles"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecciona una aplicació de notes predeterminada per utilitzar la drecera de presa de notes"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Selecciona una aplicació"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"És possible que les notes siguin visibles quan el dispositiu estigui bloquejat\n\nÉs possible que algunes aplicacions mostrin notes i permetin editar-les o suprimir-les quan el dispositiu estigui bloquejat. Tingues en compte la informació que inclous a les notes.\n\nPots desactivar aquesta funció en qualsevol moment a Configuració."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Consentiment"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Mantén premuda la drecera"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Cancel·la"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Canvia de pantalla ara"</string>
