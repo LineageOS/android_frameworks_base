@@ -159,11 +159,7 @@ constructor(
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            dimensionResource(R.dimen.smartspace_padding_vertical),
-                            Alignment.CenterVertically,
-                        ),
+                    verticalArrangement = Arrangement.Center,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 ) {
                     with(LocalDensity.current) {
