@@ -35,7 +35,8 @@ constructor(
         QSTileState.build(resources, theme, config.uiConfig) {
             contentDescription = label
             activationState = QSTileState.ActivationState.INACTIVE
-            supportedActions = setOf(QSTileState.UserAction.CLICK)
+            supportedActions =
+                setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK)
             expandedAccessibilityClass = Button::class
         }
 }
