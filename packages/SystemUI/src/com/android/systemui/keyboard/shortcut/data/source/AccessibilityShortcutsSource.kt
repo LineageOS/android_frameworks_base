@@ -30,7 +30,6 @@ import android.view.KeyEvent.META_META_ON
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures
-import com.android.hardware.input.Flags.enableTalkbackKeyGestures
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
 import com.android.systemui.res.R
@@ -86,15 +85,13 @@ class AccessibilityShortcutsSource @Inject constructor(@Main private val resourc
             }
         )
 
-        if (enableTalkbackKeyGestures()) {
-            shortcuts.add(
-                // Toggle talkback:
-                //  - Meta + Alt + T
-                shortcutInfo(resources.getString(R.string.group_accessibility_toggle_talkback)) {
-                    command(META_META_ON or META_ALT_ON, KEYCODE_T)
-                }
-            )
-        }
+        shortcuts.add(
+            // Toggle talkback:
+            //  - Meta + Alt + T
+            shortcutInfo(resources.getString(R.string.group_accessibility_toggle_talkback)) {
+                command(META_META_ON or META_ALT_ON, KEYCODE_T)
+            }
+        )
 
         shortcuts.add(
             // Toggle magnification:

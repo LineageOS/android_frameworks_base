@@ -26,7 +26,6 @@ import static com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
 import static com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
-import static com.android.hardware.input.Flags.enableTalkbackKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 
 import android.annotation.NonNull;
@@ -241,14 +240,12 @@ final class InputGestureManager {
                         KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION,
                         /* allowCaptureByFocusedWindow = */true
                 ));
-        if (enableTalkbackKeyGestures()) {
-            systemShortcuts.add(
-                    createKeyGesture(KeyEvent.KEYCODE_T,
-                            KeyEvent.META_META_ON | KeyEvent.META_ALT_ON,
-                            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER,
-                            /* allowCaptureByFocusedWindow = */true
-                    ));
-        }
+        systemShortcuts.add(
+                createKeyGesture(KeyEvent.KEYCODE_T,
+                        KeyEvent.META_META_ON | KeyEvent.META_ALT_ON,
+                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER,
+                        /* allowCaptureByFocusedWindow = */true
+                ));
         systemShortcuts.add(
                 createKeyGesture(
                         KeyEvent.KEYCODE_V,
