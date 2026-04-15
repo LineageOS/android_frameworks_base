@@ -28,12 +28,10 @@ import android.os.Bundle
 import android.util.Log
 import android.view.MotionEvent
 import android.view.WindowManager
-import android.window.DesktopExperienceFlags
 import androidx.activity.addCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
-import com.android.window.flags.Flags
 
 /**
  * A transparent activity used in the desktop mode to show the wallpaper under the freeform windows.
@@ -133,10 +131,7 @@ class DesktopWallpaperActivity : FragmentActivity() {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (
-            Flags.changeDisplayFocusOnWallpaperTouch() &&
-                event.actionMasked == MotionEvent.ACTION_DOWN
-        ) {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             Log.d(TAG, "onTouchEvent: " + event)
             val intent = Intent(ACTION_WALLPAPER_TOUCH)
             intent.putExtra(WALLPAPER_TOUCH_EXTRA_DISPLAY_ID, displayId)

@@ -410,13 +410,11 @@ class DesktopTasksController(
         }
         shellCommandHandler.addDumpCallback(this::dump, this)
         shellController.addUserChangeListener(this)
-        if (Flags.changeDisplayFocusOnWallpaperTouch()) {
-            context.registerReceiver(
-                wallpaperTouchReceiver,
-                IntentFilter(DesktopWallpaperActivity.ACTION_WALLPAPER_TOUCH),
-                Context.RECEIVER_EXPORTED,
-            )
-        }
+        context.registerReceiver(
+            wallpaperTouchReceiver,
+            IntentFilter(DesktopWallpaperActivity.ACTION_WALLPAPER_TOUCH),
+            Context.RECEIVER_EXPORTED,
+        )
         // Update the current user id again because it might be updated between init and onInit().
         updateCurrentUser(ActivityManager.getCurrentUser())
         desktopFullscreenRequestHandler.desktopTasksController = this
