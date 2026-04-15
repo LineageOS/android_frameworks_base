@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -311,6 +312,7 @@ private fun <T> SinglePageSearchResults(
         horizontalAlignment = Alignment.CenterHorizontally,
         // fillMaxSize ensures that the FloatingSaveButton is always at the bottom.
         modifier = modifier.fillMaxSize().padding(top = 8.dp),
+        contentPadding = PaddingValues(bottom = EditScreen.Dimensions.FloatingButtonClearance),
     ) {
         item(key = "Search results") {
             Text(
