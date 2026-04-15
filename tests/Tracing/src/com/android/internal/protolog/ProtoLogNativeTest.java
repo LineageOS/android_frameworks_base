@@ -387,18 +387,19 @@ public class ProtoLogNativeTest {
     }
 
     @Test
-    public void testLogString_invalidFormatSpecifier_isLogged() throws IOException {
+    public void testLogString_invalidFormatSpecifier_throwsException() {
         final String format = "Invalid specifier: %z";
-        final String expectedMessage = "Invalid specifier: %z";
 
-        ProtoLogTrace trace = logAndReadTrace(() -> {
-            Object[] args = {};
-            ProtoLogNative.log(ProtoLogNative.PROTO_LOG_LEVEL_WARN, "TEST_TAG", format, args);
-        });
+        IllegalArgumentException thrown = assertThrows(
+                IllegalArgumentException.class,
+                () -> logAndReadTrace(() -> {
+                    Object[] args = {};
+                    ProtoLogNative.log(
+                            ProtoLogNative.PROTO_LOG_LEVEL_WARN, "TEST_TAG", format, args);
+                })
+        );
 
-        assertWithMessage("Trace should contain the message with the invalid specifier intact")
-                .that(trace.messages.stream().map(ProtoLogMessage::getMessage))
-                .contains(expectedMessage);
+        Truth.assertThat(thrown).hasMessageThat().contains("unknown format specifier 'z'");
     }
 
     @Test
