@@ -30,7 +30,7 @@ private const val TAG = "SysUI_Volume"
 
 /** Logs general System UI volume events. */
 @SysUISingleton
-class VolumeLogger @Inject constructor(@VolumeLog private val logBuffer: LogBuffer) :
+class VolumeLogger @Inject constructor(@param:VolumeLog private val logBuffer: LogBuffer) :
     AudioLogger, AudioSharingLogger {
 
     override fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {

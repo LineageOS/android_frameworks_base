@@ -28,7 +28,7 @@ private const val GENERIC_TAG = "DeviceEntryLogger"
 
 /** Helper class for logging for the DeviceEntryInteractor */
 @SysUISingleton
-class DeviceEntryLogger @Inject constructor(@DeviceEntryLog private val logBuffer: LogBuffer) {
+class DeviceEntryLogger @Inject constructor(@param:DeviceEntryLog private val logBuffer: LogBuffer) {
     fun d(@CompileTimeConstant msg: String) = log(msg, DEBUG)
 
     fun log(@CompileTimeConstant msg: String, level: LogLevel) =

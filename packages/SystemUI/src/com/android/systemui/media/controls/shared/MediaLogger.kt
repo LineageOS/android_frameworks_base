@@ -47,7 +47,7 @@ interface MediaLogger {
 
 /** A buffered log for media loading events. */
 @SysUISingleton
-class MediaLoggerImpl @Inject constructor(@MediaLog private val buffer: LogBuffer) : MediaLogger {
+class MediaLoggerImpl @Inject constructor(@param:MediaLog private val buffer: LogBuffer) : MediaLogger {
 
     override fun logMediaNotificationEnteredPipeline(packageName: String, title: CharSequence?) {
         buffer.log(

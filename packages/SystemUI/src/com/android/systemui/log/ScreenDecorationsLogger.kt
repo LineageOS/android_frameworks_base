@@ -43,7 +43,7 @@ private const val TAG = "ScreenDecorationsLog"
 class ScreenDecorationsLogger
 @Inject
 constructor(
-    @ScreenDecorationsLog private val logBuffer: LogBuffer,
+    @param:ScreenDecorationsLog private val logBuffer: LogBuffer,
 ) {
     fun cameraProtectionBoundsForScanningOverlay(bounds: Rect) {
         logBuffer.log(

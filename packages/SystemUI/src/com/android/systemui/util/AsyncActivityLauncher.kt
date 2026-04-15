@@ -35,8 +35,8 @@ import javax.inject.Inject
 class AsyncActivityLauncher @Inject constructor(
     private val context: Context,
     private val activityTaskManager: IActivityTaskManager,
-    @UiBackground private val backgroundExecutor: Executor,
-    @Main private val mainExecutor: Executor
+    @param:UiBackground private val backgroundExecutor: Executor,
+    @param:Main private val mainExecutor: Executor
 ) {
 
     private var pendingCallback: ((WaitResult) -> Unit)? = null

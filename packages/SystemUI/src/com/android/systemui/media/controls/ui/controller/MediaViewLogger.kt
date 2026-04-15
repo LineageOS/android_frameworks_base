@@ -26,7 +26,7 @@ private const val TAG = "MediaView"
 
 /** A buffered log for media view events that are too noisy for regular logging */
 @SysUISingleton
-class MediaViewLogger @Inject constructor(@MediaViewLog private val buffer: LogBuffer) {
+class MediaViewLogger @Inject constructor(@param:MediaViewLog private val buffer: LogBuffer) {
     fun logMediaSize(reason: String, width: Int, height: Int) {
         buffer.log(
             TAG,

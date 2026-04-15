@@ -9,7 +9,7 @@ import javax.inject.Inject
 private const val TAG = "GutsCoordinator"
 
 class GutsCoordinatorLogger @Inject constructor(
-    @NotificationLog private val buffer: LogBuffer
+    @param:NotificationLog private val buffer: LogBuffer
 ) {
 
     fun logGutsOpened(key: String, guts: NotificationGuts) {

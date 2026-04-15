@@ -26,7 +26,7 @@ import com.android.systemui.window.shared.model.BlurEffect
 import javax.inject.Inject
 
 @SysUISingleton
-class BlurLogger @Inject constructor(@WindowBackgroundBlurLog private val buffer: LogBuffer) {
+class BlurLogger @Inject constructor(@param:WindowBackgroundBlurLog private val buffer: LogBuffer) {
     fun logRequestWindowBackgroundBlur(
         currentScene: SceneKey,
         currentOverlays: Set<OverlayKey>,

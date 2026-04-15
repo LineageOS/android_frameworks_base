@@ -33,7 +33,7 @@ import javax.inject.Inject
 class ScrimLogger
 @Inject
 constructor(
-    @ScrimLog val buffer: LogBuffer,
+    @param:ScrimLog val buffer: LogBuffer,
 ) {
     companion object {
         val TAG = ScrimLogger::class.simpleName!!

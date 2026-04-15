@@ -32,7 +32,7 @@ import javax.inject.Inject
 @SysUISingleton
 class MobileViewLogger
 @Inject
-constructor(@MobileViewLog private val buffer: LogBuffer, dumpManager: DumpManager) : Dumpable {
+constructor(@param:MobileViewLog private val buffer: LogBuffer, dumpManager: DumpManager) : Dumpable {
     init {
         dumpManager.registerNormalDumpable(this)
     }

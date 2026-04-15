@@ -36,7 +36,7 @@ private fun getChangeString(model: PackageChangeModel) =
 
 /** A debug logger for [PackageChangeRepository]. */
 @SysUISingleton
-class PackageUpdateLogger @Inject constructor(@PackageChangeRepoLog private val buffer: LogBuffer) {
+class PackageUpdateLogger @Inject constructor(@param:PackageChangeRepoLog private val buffer: LogBuffer) {
 
     fun logChange(model: PackageChangeModel) {
         buffer.log(

@@ -35,7 +35,7 @@ import javax.inject.Inject
 class BatteryStateNotifier @Inject constructor(
     val controller: BatteryController,
     val noMan: NotificationManager,
-    @Background val delayableExecutor: DelayableExecutor,
+    @param:Background val delayableExecutor: DelayableExecutor,
     val context: Context
 ) : BatteryController.BatteryStateChangeCallback {
     var stateUnknown = false

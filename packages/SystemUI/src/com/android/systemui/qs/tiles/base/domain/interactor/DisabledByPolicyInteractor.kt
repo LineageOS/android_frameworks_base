@@ -106,7 +106,7 @@ constructor(
 
 /** Mockable proxy for [RestrictedLockUtilsInternal] static methods. */
 @VisibleForTesting
-class RestrictedLockProxy @Inject constructor(@ShadeDisplayAware private val context: Context) {
+class RestrictedLockProxy @Inject constructor(@param:ShadeDisplayAware private val context: Context) {
 
     @WorkerThread
     fun hasBaseUserRestriction(userId: Int, userRestriction: String?): Boolean =

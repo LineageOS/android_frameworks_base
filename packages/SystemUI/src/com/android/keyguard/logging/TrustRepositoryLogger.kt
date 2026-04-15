@@ -31,7 +31,7 @@ import javax.inject.Inject
 class TrustRepositoryLogger
 @Inject
 constructor(
-    @KeyguardUpdateMonitorLog private val logBuffer: LogBuffer,
+    @param:KeyguardUpdateMonitorLog private val logBuffer: LogBuffer,
 ) {
     fun onTrustChanged(
         enabled: Boolean,

@@ -30,7 +30,7 @@ import javax.inject.Inject
 private const val TAG = "SysUI_VolumePanel"
 
 /** Logs events related to the Volume Panel. */
-class VolumePanelLogger @Inject constructor(@VolumeLog private val logBuffer: LogBuffer) {
+class VolumePanelLogger @Inject constructor(@param:VolumeLog private val logBuffer: LogBuffer) {
 
     fun onVolumePanelStateChanged(state: VolumePanelState) {
         logBuffer.log(TAG, LogLevel.DEBUG, { str1 = state.toString() }, { "State changed: $str1" })

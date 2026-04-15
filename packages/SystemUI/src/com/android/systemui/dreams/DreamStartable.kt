@@ -56,13 +56,13 @@ import kotlinx.coroutines.launch
 class DreamStartable
 @Inject
 constructor(
-    @Application private val applicationScope: CoroutineScope,
+    @param:Application private val applicationScope: CoroutineScope,
     private val sceneInteractor: SceneInteractor,
     private val sceneBackInteractor: SceneBackInteractor,
     private val dreamManager: DreamManager,
     private val keyguardInteractor: KeyguardInteractor,
     private val authenticationInteractor: AuthenticationInteractor,
-    @DreamLog private val logBuffer: LogBuffer,
+    @param:DreamLog private val logBuffer: LogBuffer,
     private val sceneFamilyResolvers: Lazy<Map<SceneKey, @JvmSuppressWildcards SceneResolver>>,
 ) : CoreStartable {
 

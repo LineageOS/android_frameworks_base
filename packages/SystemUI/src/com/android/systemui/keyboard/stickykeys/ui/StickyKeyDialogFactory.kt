@@ -36,7 +36,7 @@ import com.android.systemui.res.R
 import javax.inject.Inject
 
 @SysUISingleton
-class StickyKeyDialogFactory @Inject constructor(@Application val context: Context) {
+class StickyKeyDialogFactory @Inject constructor(@param:Application val context: Context) {
 
     fun create(display: Display, viewModel: StickyKeysIndicatorViewModel): Dialog {
         return createStickyKeyIndicator(display, viewModel)

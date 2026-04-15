@@ -39,7 +39,7 @@ import javax.inject.Inject
 @VisibleForTesting
 open class ControlsBindingControllerImpl @Inject constructor(
     private val context: Context,
-    @Background private val backgroundExecutor: DelayableExecutor,
+    @param:Background private val backgroundExecutor: DelayableExecutor,
     private val lazyController: Lazy<ControlsController>,
     private val packageUpdateMonitorFactory: PackageUpdateMonitor.Factory,
     userTracker: UserTracker,

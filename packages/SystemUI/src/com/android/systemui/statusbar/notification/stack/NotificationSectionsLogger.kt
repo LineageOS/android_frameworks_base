@@ -26,7 +26,7 @@ private const val TAG = "NotifSections"
 
 @SysUISingleton
 class NotificationSectionsLogger @Inject constructor(
-    @NotificationSectionLog private val logBuffer: LogBuffer
+    @param:NotificationSectionLog private val logBuffer: LogBuffer
 ) {
 
     fun logStartSectionUpdate(reason: String) = logBuffer.log(

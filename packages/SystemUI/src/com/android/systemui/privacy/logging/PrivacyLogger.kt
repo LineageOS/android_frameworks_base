@@ -31,7 +31,7 @@ import javax.inject.Inject
 private const val TAG = "PrivacyLog"
 private val DATE_FORMAT = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
 class PrivacyLogger @Inject constructor(
-    @PrivacyLog private val buffer: LogBuffer
+    @param:PrivacyLog private val buffer: LogBuffer
 ) {
 
     fun logUpdatedItemFromAppOps(code: Int, uid: Int, packageName: String, active: Boolean) {

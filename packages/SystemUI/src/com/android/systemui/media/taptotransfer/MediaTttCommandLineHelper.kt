@@ -42,7 +42,7 @@ import javax.inject.Inject
 class MediaTttCommandLineHelper @Inject constructor(
     private val commandRegistry: CommandRegistry,
     private val context: Context,
-    @Main private val mainExecutor: Executor
+    @param:Main private val mainExecutor: Executor
 ) : CoreStartable {
 
     /** All commands for the sender device. */

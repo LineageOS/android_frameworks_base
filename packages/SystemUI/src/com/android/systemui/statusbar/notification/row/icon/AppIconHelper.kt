@@ -36,7 +36,7 @@ interface AppIconHelper {
 }
 
 @SysUISingleton
-class AppIconHelperImpl @Inject constructor(@ShadeDisplayAware private val sysuiContext: Context) :
+class AppIconHelperImpl @Inject constructor(@param:ShadeDisplayAware private val sysuiContext: Context) :
     AppIconHelper {
 
     override fun getUnbadgedIcon(packageName: String, userHandle: UserHandle): Drawable? {

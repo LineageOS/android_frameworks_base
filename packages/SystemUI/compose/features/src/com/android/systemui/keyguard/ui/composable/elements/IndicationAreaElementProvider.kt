@@ -43,7 +43,7 @@ import kotlinx.coroutines.DisposableHandle
 class IndicationAreaElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val indicationAreaViewModel: KeyguardIndicationAreaViewModel,
     private val indicationController: KeyguardIndicationController,
 ) : LockscreenElementProvider {

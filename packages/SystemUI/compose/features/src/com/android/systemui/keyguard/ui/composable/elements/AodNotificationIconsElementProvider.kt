@@ -59,13 +59,13 @@ import kotlinx.coroutines.launch
 class AodNotificationIconsElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val keyguardRootViewModel: KeyguardRootViewModel,
-    @ShadeDisplayAware private val configurationState: ConfigurationState,
+    @param:ShadeDisplayAware private val configurationState: ConfigurationState,
     private val iconBindingFailureTracker: StatusBarIconViewBindingFailureTracker,
     private val nicAodViewModel: NotificationIconContainerAlwaysOnDisplayViewModel,
     private val nicAodIconViewStore: AlwaysOnDisplayNotificationIconViewStore,
-    @ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
+    @param:ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
 ) : LockscreenElementProvider {
     override val elements: List<MovableLockscreenElement> by lazy {
         listOf(AodNotificationElement())

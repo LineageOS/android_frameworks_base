@@ -47,10 +47,10 @@ class DisableFlagsRepositoryImpl
 @Inject
 constructor(
     commandQueue: CommandQueue,
-    @DisplayAware private val thisDisplayId: Int,
+    @param:DisplayAware private val thisDisplayId: Int,
     @DisplayAware scope: CoroutineScope,
     remoteInputQuickSettingsDisabler: RemoteInputQuickSettingsDisabler,
-    @DisableFlagsRepositoryLog private val logBuffer: LogBuffer,
+    @param:DisableFlagsRepositoryLog private val logBuffer: LogBuffer,
     private val disableFlagsLogger: DisableFlagsLogger,
 ) : DisableFlagsRepository {
     override val disableFlags: StateFlow<DisableFlagsModel> =

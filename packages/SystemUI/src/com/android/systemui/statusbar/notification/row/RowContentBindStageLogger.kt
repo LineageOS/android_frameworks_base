@@ -24,7 +24,7 @@ import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
 class RowContentBindStageLogger @Inject constructor(
-    @NotifInflationLog private val buffer: LogBuffer
+    @param:NotifInflationLog private val buffer: LogBuffer
 ) {
     fun logExecutingStage(entry: NotificationEntry, stageParams: RowContentBindParams) {
         buffer.log(TAG, INFO, {

@@ -38,7 +38,7 @@ class SmartspaceInteractionHandler
 constructor(
     private val activityStarter: ActivityStarter,
     communalSceneInteractor: CommunalSceneInteractor,
-    @CommunalLog val logBuffer: LogBuffer,
+    @param:CommunalLog val logBuffer: LogBuffer,
     controllerFactory: CommunalTransitionAnimatorController.Factory,
 ) : RemoteViews.InteractionHandler {
 

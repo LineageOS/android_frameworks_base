@@ -27,7 +27,7 @@ import javax.inject.Inject
 @SysUISingleton
 class MediaCarouselControllerLogger
 @Inject
-constructor(@MediaCarouselControllerLog private val buffer: LogBuffer) {
+constructor(@param:MediaCarouselControllerLog private val buffer: LogBuffer) {
     /**
      * Log that there might be a potential memory leak for the [MediaControlPanel] and/or
      * [MediaViewController] related to [key].

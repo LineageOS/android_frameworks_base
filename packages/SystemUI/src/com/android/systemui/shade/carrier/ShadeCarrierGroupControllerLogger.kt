@@ -26,7 +26,7 @@ import javax.inject.Inject
 @SysUISingleton
 class ShadeCarrierGroupControllerLogger
 @Inject
-constructor(@ShadeCarrierGroupControllerLog val buffer: LogBuffer) {
+constructor(@param:ShadeCarrierGroupControllerLog val buffer: LogBuffer) {
     /** De-structures the info object so that we don't have to generate new strings */
     fun logHandleUpdateCarrierInfo(info: CarrierTextManager.CarrierTextCallbackInfo) {
         buffer.log(

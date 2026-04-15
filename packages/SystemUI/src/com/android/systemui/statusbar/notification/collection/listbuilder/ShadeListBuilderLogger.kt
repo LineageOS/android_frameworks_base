@@ -38,7 +38,7 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.plugga
 import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
-class ShadeListBuilderLogger @Inject constructor(@NotificationLog private val buffer: LogBuffer) {
+class ShadeListBuilderLogger @Inject constructor(@param:NotificationLog private val buffer: LogBuffer) {
     fun logOnBuildList(reason: String?) {
         buffer.log(
             TAG,

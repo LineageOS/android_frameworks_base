@@ -23,7 +23,7 @@ import javax.inject.Inject
 
 /** Helper class for logging for camera operations in com.android.systemui */
 @SysUISingleton
-class CameraLogger @Inject constructor(@CameraLog private val buffer: LogBuffer) {
+class CameraLogger @Inject constructor(@param:CameraLog private val buffer: LogBuffer) {
     companion object {
         private const val TAG = "CameraLog"
     }

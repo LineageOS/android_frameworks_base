@@ -7,7 +7,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
-class HeadsUpViewBinderLogger @Inject constructor(@NotificationHeadsUpLog val buffer: LogBuffer) {
+class HeadsUpViewBinderLogger @Inject constructor(@param:NotificationHeadsUpLog val buffer: LogBuffer) {
     fun startBindingHun(entry: NotificationEntry, isFromUserOpenAction: Boolean) {
         buffer.log(
             TAG,

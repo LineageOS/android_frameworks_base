@@ -27,7 +27,7 @@ import javax.inject.Inject
 
 /** Repository for keeping track of the set of allowed tiles for the headless system user (hsu). */
 @SysUISingleton
-class HsuTilesRepository @Inject constructor(@ShadeDisplayAware private val resources: Resources) {
+class HsuTilesRepository @Inject constructor(@param:ShadeDisplayAware private val resources: Resources) {
 
     /** Set of allowed tiles for the headless system user. */
     val allowedTiles: AllowedTiles

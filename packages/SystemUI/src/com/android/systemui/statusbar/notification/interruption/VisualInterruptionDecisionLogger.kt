@@ -30,7 +30,7 @@ import javax.inject.Inject
 
 class VisualInterruptionDecisionLogger
 @Inject
-constructor(@NotificationInterruptLog val buffer: LogBuffer) {
+constructor(@param:NotificationInterruptLog val buffer: LogBuffer) {
 
     val spew: Boolean = Compile.IS_DEBUG && Log.isLoggable(TAG, Log.VERBOSE)
 

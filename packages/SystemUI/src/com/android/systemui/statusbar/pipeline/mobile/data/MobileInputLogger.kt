@@ -34,7 +34,7 @@ import javax.inject.Inject
 
 /** Logs for inputs into the mobile pipeline. */
 @SysUISingleton
-class MobileInputLogger @Inject constructor(@MobileInputLog private val buffer: LogBuffer) {
+class MobileInputLogger @Inject constructor(@param:MobileInputLog private val buffer: LogBuffer) {
     fun logOnServiceStateChanged(serviceState: ServiceState, subId: Int) {
         buffer.log(
             TAG,

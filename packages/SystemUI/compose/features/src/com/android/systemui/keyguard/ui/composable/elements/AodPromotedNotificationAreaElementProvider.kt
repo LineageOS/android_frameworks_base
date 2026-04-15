@@ -51,7 +51,7 @@ import javax.inject.Inject
 class AodPromotedNotificationAreaElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
+    @param:ShadeDisplayAware private val context: Context,
     private val keyguardRootViewModel: KeyguardRootViewModel,
     private val aodPromotedNotificationViewModelFactory: AODPromotedNotificationViewModel.Factory,
 ) : LockscreenElementProvider {

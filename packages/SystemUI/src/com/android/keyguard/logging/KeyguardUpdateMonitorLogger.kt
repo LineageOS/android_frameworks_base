@@ -44,7 +44,7 @@ private const val FP_LOG_TAG = "KeyguardFingerprintLog"
 /** Helper class for logging for [com.android.keyguard.KeyguardUpdateMonitor] */
 class KeyguardUpdateMonitorLogger
 @Inject
-constructor(@KeyguardUpdateMonitorLog private val logBuffer: LogBuffer) {
+constructor(@param:KeyguardUpdateMonitorLog private val logBuffer: LogBuffer) {
     fun d(@CompileTimeConstant msg: String) = log(msg, DEBUG)
 
     fun e(@CompileTimeConstant msg: String) = log(msg, ERROR)

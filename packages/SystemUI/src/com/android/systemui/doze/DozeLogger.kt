@@ -34,7 +34,7 @@ import java.util.Locale
 import javax.inject.Inject
 
 /** Interface for logging messages to the [DozeLog]. */
-class DozeLogger @Inject constructor(@DozeLog private val buffer: LogBuffer) {
+class DozeLogger @Inject constructor(@param:DozeLog private val buffer: LogBuffer) {
     fun logPickupWakeup(isWithinVibrationThreshold: Boolean) {
         buffer.log(
             TAG,

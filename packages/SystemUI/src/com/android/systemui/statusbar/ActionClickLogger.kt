@@ -27,7 +27,7 @@ import javax.inject.Inject
  * Logger class for events related to the user clicking on notification actions
  */
 class ActionClickLogger @Inject constructor(
-    @NotifInteractionLog private val buffer: LogBuffer
+    @param:NotifInteractionLog private val buffer: LogBuffer
 ) {
     fun logInitialClick(
         entry: String?,
