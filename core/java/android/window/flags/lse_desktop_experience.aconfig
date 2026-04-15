@@ -398,16 +398,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_ime_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables bugfix to handle IME interactions in desktop windowing."
-    bug: "388570293"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_mode_through_dev_option"
     namespace: "lse_desktop_experience"
     description: "Enables support for desktop mode through developer options for devices eligible for desktop mode."
