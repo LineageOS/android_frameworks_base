@@ -86,7 +86,7 @@
     <string name="kg_face_locked_out" msgid="2751559491287575">"Error de desbloqueo con rostro. Demasiados intentos."</string>
     <string name="kg_fp_locked_out" msgid="6228277682396768830">"Error de desbloqueo con huella. Demasiados intentos."</string>
     <string name="kg_trust_agent_disabled" msgid="5400691179958727891">"El agente de confianza no está disponible"</string>
-    <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Demasiados intentos con el PIN incorrecto"</string>
+    <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Demasiados intentos con un PIN incorrecto"</string>
     <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"Ya probaste ese PIN. Prueba con otro."</string>
     <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Ya probaste ese patrón. Prueba con uno diferente."</string>
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Ya probaste esa contraseña. Prueba con una diferente."</string>
@@ -96,7 +96,7 @@
     <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Demasiados intentos con el patrón incorrecto\nMás información en <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Demasiados intentos con la contraseña incorrecta\nMás información en <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{Vuelve a intentarlo en # segundo}many{Vuelve a intentarlo en # de segundos}other{Vuelve a intentarlo en # segundos}}"</string>
-    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{Vuelve a intentarlo en # segundo}many{Vuelve a intentarlo en # segundos}other{Vuelve a intentarlo en # de segundos}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{Vuelve a intentarlo en # segundo}many{Vuelve a intentarlo en # de segundos}other{Vuelve a intentarlo en # segundos}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{Vuelve a intentarlo en # minuto}many{Vuelve a intentarlo en # de minutos}other{Vuelve a intentarlo en # minutos}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_hours" msgid="4895375498917738857">"{count,plural, =1{Vuelve a intentarlo en # hora}many{Vuelve a intentarlo en # de horas}other{Vuelve a intentarlo en # horas}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_days" msgid="5427787465019979593">"{count,plural, =1{Vuelve a intentarlo dentro de # día}many{Vuelve a intentarlo dentro de # de días}other{Vuelve a intentarlo dentro de # días}}"</string>
