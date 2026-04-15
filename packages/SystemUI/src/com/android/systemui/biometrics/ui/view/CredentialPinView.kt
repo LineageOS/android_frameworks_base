@@ -19,6 +19,8 @@ package com.android.systemui.biometrics.ui.view
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +43,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -55,10 +58,10 @@ fun CredentialPinView(
     onPinPress: () -> Unit,
     isVisible: Boolean,
     error: String = "",
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     var pinText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val focusRequester = remember { FocusRequester() }
 
     val view = LocalView.current
     val context = LocalContext.current
@@ -78,6 +81,10 @@ fun CredentialPinView(
         modifier =
             Modifier.fillMaxWidth()
                 .focusRequester(focusRequester)
+                .focusable()
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { _ -> focusRequester.requestFocus() })
+                }
                 .testTag("cred_pin_pad")
                 .onPreviewKeyEvent { event ->
                     val digit = event.getDigitClicked()

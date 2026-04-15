@@ -56,11 +56,11 @@ fun CredentialPasswordView(
     isVisible: Boolean,
     error: String = "",
     userId: Int,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val state = remember { TextFieldState() }
 
     val scope = rememberCoroutineScope()
-    val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(isVisible) {
         if (isVisible) {
