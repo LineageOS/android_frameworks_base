@@ -20,6 +20,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.hardware.biometrics.PromptInfo
 import android.view.Surface
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -94,10 +95,22 @@ fun CredentialScreen(
             initialValue = BiometricPromptView.BIOMETRIC
         )
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle(initialValue = "")
+    val context = LocalContext.current
+    val accessibilityManager =
+        remember(context) {
+            context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE)
+                as AccessibilityManager
+        }
     LaunchedEffect(errorMessage) {
         if (errorMessage.isNotBlank()) {
-            // TODO: Pull this out and consider a11y
-            val maxErrorDuration = 3000L
+            val maxErrorDuration =
+                accessibilityManager
+                    .getRecommendedTimeoutMillis(
+                        3000,
+                        AccessibilityManager.FLAG_CONTENT_TEXT or
+                            AccessibilityManager.FLAG_CONTENT_CONTROLS,
+                    )
+                    .toLong()
             delay(maxErrorDuration)
             viewModel.resetErrorMessage()
         }
@@ -112,7 +125,6 @@ fun CredentialScreen(
         viewModel.fallbackOptions.collectAsStateWithLifecycle(initialValue = emptyList())
     val showFallback by
         viewModel.showFallbackButton.collectAsStateWithLifecycle(initialValue = false)
-    val context = LocalContext.current
     val (fallbackText, fallbackAction) =
         remember(fallbackOptions) {
             if (fallbackOptions.size > 1) {
@@ -436,7 +448,6 @@ private fun LandscapeCredentialLayout(
                 }
             }
 
-        // TODO: UX clarification on bio flip
         if (isReversed) {
             inputPane()
             headerPane()

@@ -171,7 +171,7 @@ fun CredentialPinPad(
 }
 
 @Composable
-fun PinDisplay(pinText: String, isError: Boolean = false, modifier: Modifier = Modifier) {
+fun PinDisplay(pinText: String, modifier: Modifier = Modifier) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,

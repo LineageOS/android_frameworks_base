@@ -63,6 +63,19 @@ fun CredentialPinView(
     var pinText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
+    val submitPin = {
+        if (pinText.isNotEmpty()) {
+            scope.launch {
+                val attestation = onVerify(pinText)
+                if (attestation != null) {
+                    onSuccess(attestation)
+                } else {
+                    pinText = ""
+                }
+            }
+        }
+    }
+
     val view = LocalView.current
     val context = LocalContext.current
     val accessibilityManager = remember(context) { AccessibilityManager.getInstance(context) }
@@ -112,17 +125,7 @@ fun CredentialPinView(
                     }
 
                     if (event.isEnter()) {
-                        // TODO: Pull this out
-                        if (pinText.isNotEmpty()) {
-                            scope.launch {
-                                val attestation = onVerify(pinText)
-                                if (attestation != null) {
-                                    onSuccess(attestation)
-                                } else {
-                                    pinText = ""
-                                }
-                            }
-                        }
+                        submitPin()
                         return@onPreviewKeyEvent true
                     }
 
@@ -158,14 +161,7 @@ fun CredentialPinView(
             onEnterClick = {
                 if (pinText.isNotEmpty()) {
                     onPinPress()
-                    scope.launch {
-                        val attestation = onVerify(pinText)
-                        if (attestation != null) {
-                            onSuccess(attestation)
-                        } else {
-                            pinText = ""
-                        }
-                    }
+                    submitPin()
                 }
             },
             isInputEnabled = isVisible,
@@ -175,7 +171,6 @@ fun CredentialPinView(
 }
 
 // Helper to extract digit string from a key event
-// TODO: Is there a better way?
 private fun KeyEvent.getDigitClicked(): String? {
     if (this.type != KeyEventType.KeyDown) return null
     val char = utf16CodePoint.toChar()
