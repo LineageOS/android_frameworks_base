@@ -98,7 +98,7 @@ sealed interface ChipHighlightModel {
 
     data object Transparent : ChipHighlightModel {
         override val backgroundColor: Color
-            @Composable get() = Color.Transparent
+            @Composable get() = foregroundColor.copy(alpha = 0f)
 
         override val foregroundColor: Color
             @Composable get() = MaterialTheme.colorScheme.onSurface
