@@ -416,8 +416,7 @@ public final class NavBarHelper implements
 
     /**
      * Updates the current accessibility button state. The accessibility button state is only
-     * used for {@link Secure#ACCESSIBILITY_BUTTON_MODE_NAVIGATION_BAR} and
-     * {@link Secure#ACCESSIBILITY_BUTTON_MODE_GESTURE}, otherwise it is reset to 0.
+     * used for {@link Secure#ACCESSIBILITY_BUTTON_MODE_NAVIGATION_BAR}, otherwise it is reset to 0.
      */
     @VisibleForTesting
     @SuppressLint("MissingPermission")
