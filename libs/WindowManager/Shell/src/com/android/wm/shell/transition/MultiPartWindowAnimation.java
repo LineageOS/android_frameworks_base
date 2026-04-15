@@ -40,10 +40,19 @@ class MultiPartWindowAnimation extends WindowAnimation {
     @ShellMainThread
     MultiPartWindowAnimation(@NonNull WindowAnimation main,
             @NonNull List<Animator> siblings) {
-        super(main.mChange, main.mCornerRadius, main.getAnimation(), main.getAnimator(),
-                main.mAnimatingSurfaceControl);
+        super(main.mChange, main.getCornerRadius(), main.getAnimation(), main.getAnimator(),
+                main.mAnimatingSurfaceControl, main.mAdapter);
         mAnimators.add(main.getAnimator());
         mAnimators.addAll(siblings);
+    }
+
+    @ShellAnimationThread
+    @Override
+    public void cancelRemoveListeners() {
+        for (int k = 0; k < mAnimators.size(); ++k) {
+            mAnimators.get(k).removeAllListeners();
+            mAnimators.get(k).cancel();
+        }
     }
 
     @ShellMainThread
@@ -78,13 +87,13 @@ class MultiPartWindowAnimation extends WindowAnimation {
 
     @ShellAnimationThread
     @Override
-    void start() {
+    public void start() {
         mAnimators.forEach(Animator::start);
     }
 
     @ShellAnimationThread
     @Override
-    void end() {
+    public void end() {
         for (int k = 0; k < mAnimators.size(); k++) {
             var anim = mAnimators.get(k);
             if (!mFinished.contains(anim)) {

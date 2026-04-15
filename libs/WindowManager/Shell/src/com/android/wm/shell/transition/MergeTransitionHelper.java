@@ -68,7 +68,7 @@ public class MergeTransitionHelper {
         for (int i = 0; i < runningTransitionAnimations.size(); ++i) {
             WindowAnimation windowAnimation = runningTransitionAnimations.get(i);
             WindowContainerToken animatingWindowToken =
-                    windowAnimation.mChange.getContainer();
+                    windowAnimation.getChange().getContainer();
             if (animatingWindowToken == null) {
                 continue;
             }

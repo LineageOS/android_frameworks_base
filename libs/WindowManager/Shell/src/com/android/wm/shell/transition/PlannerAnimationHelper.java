@@ -87,13 +87,12 @@ public class PlannerAnimationHelper {
                     change.getEndAbsBounds().width(), change.getEndAbsBounds().height());
         }
         a.restrictDuration(TransitionAnimation.MAX_ANIMATION_DURATION);
-
-        return DefaultSurfaceAnimator.buildWindowAnimation(
-                a, change, change.getLeash(),
-                (anim) -> { /* Hook managed natively by Mixpatcher start() override */ },
-                transactionPool, mainExecutor,
-                animRelOffset, cornerRadius, clipRect,
-                roundedContentBounds.forDisplay(change.getEndDisplayId()));
+        return WindowAnimation.Builder
+                .withAnimation(change, a, transactionPool, change.getLeash())
+                .setEndBounds(animRelOffset, clipRect)
+                .setCornerRadius(cornerRadius)
+                .setRoundedBounds(roundedContentBounds.forDisplay(change.getEndDisplayId()))
+                .build();
     }
 
     /**

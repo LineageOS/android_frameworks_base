@@ -23,7 +23,6 @@ import static android.view.WindowManagerPolicyConstants.SCREEN_FREEZE_LAYER_BASE
 
 import static com.android.internal.policy.TransitionAnimation.MAX_ANIMATION_DURATION;
 import static com.android.wm.shell.transition.DefaultSurfaceAnimator.buildSurfaceAnimation;
-import static com.android.wm.shell.transition.DefaultSurfaceAnimator.buildWindowAnimation;
 import static com.android.wm.shell.transition.DefaultSurfaceAnimator.createAnimator;
 import static com.android.wm.shell.transition.Transitions.TAG;
 
@@ -407,10 +406,9 @@ class ScreenRotationAnimation {
     }
 
     private WindowAnimation startDisplayRotation() {
-        return buildWindowAnimation(mRotateEnterAnimation, mChange,
-                getEnterSurface(), null /* finishCallback */, mTransactionPool,
-                null /* mainExecutor*/, null /* position */, 0 /* cornerRadius */,
-                null /* clipRect */, null /* roundedBounds */);
+        return WindowAnimation.Builder
+                .withAnimation(mChange, mRotateEnterAnimation, mTransactionPool, getEnterSurface())
+                .setCornerRadius(0).build();
     }
 
     private ValueAnimator startScreenshotRotationAnimation() {
