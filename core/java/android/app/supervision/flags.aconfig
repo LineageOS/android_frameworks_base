@@ -80,6 +80,17 @@ flag {
 }
 
 flag {
+  name: "update_supervision_delete_pin_color"
+  is_exported: false
+  namespace: "supervision"
+  description: "Updates the text color of the supervision delete PIN preference"
+  bug: "497053177"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
  name: "enable_confirm_supervision_approval_api"
  is_exported: false
  namespace: "supervision"
