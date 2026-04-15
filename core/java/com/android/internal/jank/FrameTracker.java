@@ -127,6 +127,7 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
         @JankType int jankTypeExperimental;
         long frameInterval;
         long presentDelay;
+        long actualPresentDelta;
         double jankScore;
         @RefreshRate int refreshRate = UNKNOWN_REFRESH_RATE;
 
@@ -149,6 +150,7 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
             }
             this.totalDurationNanos = jankStat.getActualAppFrameTimeNanos();
             this.presentDelay = jankStat.getPresentDelayNanos();
+            this.actualPresentDelta = jankStat.getActualPresentDeltaNanos();
             this.jankScore = jankStat.getJankScore();
             return this;
         }
@@ -583,7 +585,7 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
             int jankType = Flags.useNewJankClassificationForJps()
                     ? info.jankTypeExperimental : info.jankTypeLegacy;
             if ((jankType & (JANK_APPLICATION | JANK_COMPOSER)) != 0) {
-                totalAnimationTime += info.frameInterval + Math.max(info.presentDelay, 0);
+                totalAnimationTime += info.actualPresentDelta;
                 totalWeightedJank += info.jankScore;
                 if ((jankType & JANK_APPLICATION) != 0) {
                     appWeightedJank += info.jankScore;

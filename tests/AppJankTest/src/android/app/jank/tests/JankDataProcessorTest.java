@@ -326,6 +326,8 @@ public class JankDataProcessorTest {
                             NANOS_PER_MS * ((long) i),
                             NANOS_PER_MS * ((long) i),
                             /*delay*/ 0,
+                            /*actualPresentDelta*/
+                            NANOS_PER_MS * ((long) i),
                             /*score*/ 0.0));
         }
 
@@ -348,6 +350,8 @@ public class JankDataProcessorTest {
                             NANOS_PER_MS * ((long) i),
                             NANOS_PER_MS * ((long) i),
                             /*delay*/ 0,
+                            /*actualPresentDelta*/
+                            NANOS_PER_MS * ((long) i),
                             /*score*/ 0.0));
         }
 

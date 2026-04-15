@@ -780,16 +780,16 @@ public class FrameTrackerTest {
         mRunnableArgumentCaptor.getValue().run();
 
         // On time frame - legacy is janky, experimental is on time.
-        sendFrame(tracker, REGULAR_FT, 0.0, 0, 100, JANK_APP, JANK_NONE, FT_120Hz);
+        sendFrame(tracker, REGULAR_FT, 0.0, 0, FT_120Hz, 100, JANK_APP, JANK_NONE, FT_120Hz);
         // Janky frame - legacy is sf jank, experimental is app jank.
-        sendFrame(tracker, SEVERE_JANK_FT, 2.0, 3 * FT_120Hz, 101, JANK_SF,
+        sendFrame(tracker, SEVERE_JANK_FT, 2.0, 3 * FT_120Hz, 4 * FT_120Hz, 101, JANK_SF,
                 JANK_APP, FT_120Hz);
 
         // end the trace session
         when(mChoreographer.getVsyncId()).thenReturn(102L);
         tracker.end(FrameTracker.REASON_END_NORMAL);
         // On time frame - legacy is janky, experimental is on time.
-        sendFrame(tracker, REGULAR_FT, 0.0, 0, 102, JANK_APP, JANK_NONE, FT_120Hz);
+        sendFrame(tracker, REGULAR_FT, 0.0, 0, FT_120Hz, 102, JANK_APP, JANK_NONE, FT_120Hz);
 
         verify(tracker).removeObservers();
 
@@ -812,24 +812,68 @@ public class FrameTrackerTest {
                 eq(2.0f) /* appWeightedJank (using exp) */);
     }
 
+    @Test
+    public void testActualPresentDelta() {
+        FrameTracker tracker = spyFrameTracker(/* surfaceOnly= */ false);
+
+        when(mChoreographer.getVsyncId()).thenReturn(100L);
+        tracker.begin();
+        mRunnableArgumentCaptor.getValue().run();
+
+        sendOnTimeFrame(tracker, 100L);
+
+        // Send a janky frame where present delta is 2x frame interval
+        long actualPresentDeltaNs = 2 * FT_120Hz;
+        sendFrame(tracker, JANK_FT, 1.0, FT_120Hz, actualPresentDeltaNs, 101L, JANK_APP,
+                JANK_APP, FT_120Hz);
+
+        // end the trace session
+        when(mChoreographer.getVsyncId()).thenReturn(102L);
+        tracker.end(FrameTracker.REASON_END_NORMAL);
+        sendOnTimeFrame(tracker, 102L);
+
+        verify(tracker).removeObservers();
+        verify(mTrackerListener).triggerPerfetto(any());
+
+        // Verify StatsLog logic remains cohesive with existing calculations
+        // Currently totalAnimationTime sums frameInterval + max(presentDelay, 0) for janky frames.
+        // Frame 101 adds FT_120Hz + FT_120Hz = 2 * FT_120Hz.
+        // Frame 102 adds FT_120Hz.
+        // Total = 3 * FT_120Hz.
+        verify(mStatsLog).write(eq(UI_INTERACTION_FRAME_INFO_REPORTED),
+                eq(42), /* displayId */
+                eq(DisplayRefreshRate.REFRESH_RATE_120_HZ),
+                eq(Cuj.getStatsdInteractionType(CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE)),
+                eq(2L) /* totalFrames */,
+                eq(1L) /* missedFrames */,
+                eq(JANK_FT) /* maxFrameTimeNanos */,
+                eq(0L) /* missedSfFramesCount */,
+                eq(1L) /* missedAppFramesCount */,
+                eq(1L) /* maxSuccessiveMissedFramesCount */,
+                eq(3 * FT_120Hz) /* totalAnimationTime */,
+                eq(1.0f) /* weightedJank */,
+                eq(0.0f) /* sfWeightedJank */,
+                eq(1.0f) /* appWeightedJank */);
+    }
+
     private void sendJankyFirstWindowFrame(FrameTracker t, long vsyncId) {
-        sendFrame(t, JANK_FT, 1.0, FT_120Hz, vsyncId, JANK_APP, JANK_APP, FT_120Hz);
+        sendFrame(t, JANK_FT, 1.0, FT_120Hz, 2 * FT_120Hz, vsyncId, JANK_APP, JANK_APP, FT_120Hz);
     }
 
     private void sendJankyFrame(FrameTracker t, long vsyncId) {
-        sendFrame(t, JANK_FT, 1.0, FT_120Hz, vsyncId, JANK_APP, JANK_APP, FT_120Hz);
+        sendFrame(t, JANK_FT, 1.0, FT_120Hz, 2 * FT_120Hz, vsyncId, JANK_APP, JANK_APP, FT_120Hz);
     }
 
     private void sendSevereJankyFrame(FrameTracker t, long vsyncId) {
-        sendFrame(t, SEVERE_JANK_FT, 2.0, 3 * FT_120Hz, vsyncId, JANK_APP, JANK_APP, FT_120Hz);
+        sendFrame(t, SEVERE_JANK_FT, 2.0, 3 * FT_120Hz, 4 * FT_120Hz, vsyncId, JANK_APP, JANK_APP, FT_120Hz);
     }
 
     private void sendSfJankyFrame(FrameTracker t, long vsyncId) {
-        sendFrame(t, REGULAR_FT, 1.0, FT_120Hz, vsyncId, JANK_SF, JANK_SF, FT_120Hz);
+        sendFrame(t, REGULAR_FT, 1.0, FT_120Hz, 2 * FT_120Hz, vsyncId, JANK_SF, JANK_SF, FT_120Hz);
     }
 
     private void sendOnTimeFrame(FrameTracker t, long vsyncId) {
-        sendFrame(t, REGULAR_FT, 0.0, 0, vsyncId, JANK_NONE, JANK_NONE, FT_120Hz);
+        sendFrame(t, REGULAR_FT, 0.0, 0, FT_120Hz, vsyncId, JANK_NONE, JANK_NONE, FT_120Hz);
     }
 
     private void sendSurfaceOnlyFrame(FrameTracker tracker, @JankType int jankType, long vsyncId) {
@@ -842,7 +886,9 @@ public class FrameTrackerTest {
         assertThat(tracker.mSurfaceOnly).isTrue();
         double score = (jankType == JANK_NONE) ? 0.0 : 1.0;
         long delay = (jankType == JANK_NONE) ? 0 : FT_120Hz;
-        sendFrame(tracker, /* durationNs */ -1, score, delay, vsyncId, jankType, jankType,
+        long effectiveInterval = (frameInterval <= 0) ? FT_120Hz : frameInterval;
+        long actualPresentDelta = (jankType == JANK_NONE) ? effectiveInterval : effectiveInterval + delay;
+        sendFrame(tracker, /* durationNs */ -1, score, delay, actualPresentDelta, vsyncId, jankType, jankType,
                 frameInterval);
     }
 
@@ -851,18 +897,19 @@ public class FrameTrackerTest {
         long duration = janky ? JANK_60Hz_FT : REGULAR_60Hz_FT;
         double score = janky ? 1.5 : 0.0;
         long delay = janky ? FT_60Hz : 0;
+        long actualPresentDelta = janky ? 2 * FT_60Hz : FT_60Hz;
         int type = janky ? JANK_APP : JANK_NONE;
-        sendFrame(tracker, duration, score, delay, vsyncId, type, type, FT_60Hz);
+        sendFrame(tracker, duration, score, delay, actualPresentDelta, vsyncId, type, type, FT_60Hz);
     }
 
     private void sendFrame(FrameTracker tracker, long durationNs, double score, long delayNs,
-            long vsyncId, @JankType int jankTypeLegacy, @JankType int jankTypeExperimental,
-            long frameIntervalNanos) {
+            long actualPresentDeltaNs, long vsyncId, @JankType int jankTypeLegacy,
+            @JankType int jankTypeExperimental, long frameIntervalNanos) {
         final ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
         doNothing().when(tracker).postCallback(captor.capture());
         mListenerCapture.getValue().onJankDataAvailable(Arrays.asList(
             new JankData(vsyncId, jankTypeLegacy, jankTypeExperimental, frameIntervalNanos,
-                    frameIntervalNanos, durationNs, delayNs, score)));
+                    frameIntervalNanos, durationNs, delayNs, actualPresentDeltaNs, score)));
         captor.getValue().run();
     }
 }

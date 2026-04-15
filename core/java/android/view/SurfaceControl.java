@@ -569,6 +569,7 @@ public final class SurfaceControl implements Parcelable {
         private final @DurationNanosLong long mScheduledAppFrameTimeNs;
         private final @DurationNanosLong long mActualAppFrameTimeNs;
         private final @DurationNanosLong long mPresentDelayNs;
+        private final @DurationNanosLong long mActualPresentDeltaNs;
         private final double mJankScore;
 
         /**
@@ -577,7 +578,7 @@ public final class SurfaceControl implements Parcelable {
         public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
                 @JankType int jankTypeExperimental, long frameIntervalNs,
                 long scheduledAppFrameTimeNs, long actualAppFrameTimeNs,
-                long presentDelayNs, double jankScore) {
+                long presentDelayNs, long actualPresentDeltaNs, double jankScore) {
             mFrameVsyncId = frameVsyncId;
             mJankTypeLegacy = jankTypeLegacy;
             mJankTypeExperimental = jankTypeExperimental;
@@ -585,6 +586,7 @@ public final class SurfaceControl implements Parcelable {
             mScheduledAppFrameTimeNs = scheduledAppFrameTimeNs;
             mActualAppFrameTimeNs = actualAppFrameTimeNs;
             mPresentDelayNs = presentDelayNs;
+            mActualPresentDeltaNs = actualPresentDeltaNs;
             mJankScore = jankScore;
         }
 
@@ -675,6 +677,16 @@ public final class SurfaceControl implements Parcelable {
          */
         public @DurationNanosLong long getPresentDelayNanos() {
             return mPresentDelayNs;
+        }
+
+        /**
+         * Returns the time between actual present time of this frame and the previous frame.
+         *
+         * @return actual present delta in ns
+         * @hide
+         */
+        public @DurationNanosLong long getActualPresentDeltaNanos() {
+            return mActualPresentDeltaNs;
         }
 
         /**
