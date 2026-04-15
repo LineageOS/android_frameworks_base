@@ -335,6 +335,12 @@
       ]
     },
     {
+      "name": "FunctionalTestsDesktopMode-ime-AppMovesAboveImeTest",
+      "keywords": [
+        "desktop"
+      ]
+    },
+    {
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ActionTabSwitchToDesktopAppTest",
       "keywords": [
         "desktop"
