@@ -127,16 +127,6 @@ flag {
 }
 
 flag {
-  name: "context_menu_hide_unavailable_items"
-  namespace: "text"
-  description: "Hide rather than disable unavailable Editor context menu items."
-  bug: "345709107"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "typeface_redesign_readonly"
   namespace: "text"
   description: "Decouple variation settings, weight and style information from Typeface class"
