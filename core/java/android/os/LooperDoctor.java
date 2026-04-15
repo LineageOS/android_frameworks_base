@@ -221,8 +221,10 @@ public final class LooperDoctor {
             deadline = msg.enqueueTime;
         }
         if (now - deadline > mLateMessageThresholdMs) {
-            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
-                    PERFETTO_TRIGGER_WAIT_MS);
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
+                        PERFETTO_TRIGGER_WAIT_MS);
+            }
         }
     }
 
@@ -234,8 +236,10 @@ public final class LooperDoctor {
     public void checkMessageQueueLength(long count) {
         long maxQueueLength = (long) sMaxQueueLength.getOpaque(this);
         if (count > maxQueueLength) {
-            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
-                    PERFETTO_TRIGGER_WAIT_MS);
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
+                        PERFETTO_TRIGGER_WAIT_MS);
+            }
             // This is to keep from re-alerting on the same threshold breach.
             // We use cmpxchg to make sure concurrent threads don't multiply
             // this value multiple times. Error checking of the cmpxchg is not
@@ -356,12 +360,13 @@ public final class LooperDoctor {
                         continue;
                     }
                     if (alarmWhen <= now) {
-                        PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
-                                PERFETTO_TRIGGER_WAIT_MS);
-                        PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
-                                LOOPER_DOCTOR_EVENT_LATE_HANDLER,
-                                alarm.mLooperThread.getStackTrace()).emit();
-
+                        if (android.os.Flags.perfettoSdkTracingV3()) {
+                            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
+                                    PERFETTO_TRIGGER_WAIT_MS);
+                            PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
+                                    LOOPER_DOCTOR_EVENT_LATE_HANDLER,
+                                    alarm.mLooperThread.getStackTrace()).emit();
+                        }
                         // cmpxchg in case we race with the looper
                         // If this fails we can expect a new alarm was set.
                         // If we need to recheck this value the setter will have unparked our
