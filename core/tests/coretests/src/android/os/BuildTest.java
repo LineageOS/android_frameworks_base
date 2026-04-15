@@ -85,6 +85,7 @@ public class BuildTest {
         Assert.assertTrue("TIME", Build.TIME > 0);
         assertNotEmpty("USER", Build.USER);
         assertNotEmpty("HOST", Build.HOST);
+        assertNotEmpty("VBMETA_PUBLIC_KEY_DIGEST", Build.VBMETA_PUBLIC_KEY_DIGEST);
 
         // TODO: if any of the android.os.Build fields have additional constraints
         // (e.g., must be a C identifier, must be a valid filename, must not contain any spaces)
