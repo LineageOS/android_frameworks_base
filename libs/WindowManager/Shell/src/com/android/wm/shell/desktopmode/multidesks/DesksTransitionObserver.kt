@@ -23,7 +23,6 @@ import android.view.Display.INVALID_DISPLAY
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import android.window.WindowContainerTransaction
@@ -488,11 +487,7 @@ class DesksTransitionObserver(
             )
             when {
                 change.isToBack() -> {
-                    if (
-                        !hasSeenOpeningTask &&
-                            DesktopExperienceFlags.SKIP_DEACTIVATION_OF_DESK_WITH_NOTHING_IN_FRONT
-                                .isTrue
-                    ) {
+                    if (!hasSeenOpeningTask) {
                         // In cases such as minimizing the last app, where we want to remain
                         // in an empty desk, WM core may report BOTH the minimizing task and its
                         // (former) parent root as TO_BACK changes. However, the root will still

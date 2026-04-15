@@ -1288,16 +1288,6 @@ flag {
 }
 
 flag {
-    name: "skip_deactivation_of_desk_with_nothing_in_front"
-    namespace: "lse_desktop_experience"
-    description: "Keep the desk active on TO_BACK transitions without nothing else in front"
-    bug: "421124396"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "skip_incompatible_root_task_from_source"
     namespace: "lse_desktop_experience"
     description: "Avoid launching tasks into its source's organized root task when incompatible"
