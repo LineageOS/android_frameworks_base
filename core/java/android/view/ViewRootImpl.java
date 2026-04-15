@@ -137,6 +137,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static com.android.window.flags.Flags.alwaysSeqIdLayout;
 import static com.android.window.flags.Flags.alwaysSeqIdLayoutWear;
 import static com.android.window.flags.Flags.reduceChangedExclusionRectsMsgs;
+import static com.android.window.flags.Flags.canControlTouchModeApi;
 
 import android.Manifest;
 import android.accessibilityservice.AccessibilityService;
@@ -7786,6 +7787,16 @@ public final class ViewRootImpl implements ViewParent,
             mAttachInfo.mThreadedRenderer.notifyExpensiveFrame();
         }
 
+        if (canControlTouchModeApi()
+                && !mWindowAttributes.canControlTouchMode()
+                && mWindowAttributes.type == TYPE_INPUT_METHOD) {
+            if (DBG) {
+                Log.d("touchmode",
+                        "TouchMode toggling is prevented due to canControlTouchMode is false");
+            }
+            return false;
+        }
+
         // tell the window manager
         try {
             IWindowManager windowManager = WindowManagerGlobal.getWindowManagerService();
@@ -7807,6 +7818,16 @@ public final class ViewRootImpl implements ViewParent,
     private boolean ensureTouchModeLocally(boolean inTouchMode) {
         if (DBG) Log.d("touchmode", "ensureTouchModeLocally(" + inTouchMode + "), current "
                 + "touch mode is " + mAttachInfo.mInTouchMode);
+
+        if (canControlTouchModeApi()
+                && !mWindowAttributes.canControlTouchMode()
+                && mWindowAttributes.type == TYPE_INPUT_METHOD) {
+            if (DBG) {
+                Log.d("touchmode",
+                        "TouchMode toggling is prevented due to canControlTouchMode is false");
+            }
+            return false;
+        }
 
         if (mAttachInfo.mInTouchMode == inTouchMode) return false;
 

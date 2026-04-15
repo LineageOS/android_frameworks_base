@@ -233,3 +233,11 @@ flag {
     description: "Feature flag for Activity Start Interceptor Speedbumps"
     bug: "490962910"
 }
+
+flag {
+    namespace: "accessibility"
+    name: "can_control_touch_mode_api"
+    is_exported: true
+    description: "Feature flag for allowing IME windows to control the TouchMode state"
+    bug: "488083289"
+}

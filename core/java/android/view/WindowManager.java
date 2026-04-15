@@ -4988,6 +4988,23 @@ public interface WindowManager extends ViewManager {
         private boolean mWallpaperTouchEventsEnabled = true;
 
         /**
+         * Specifies whether the window can set the TouchMode state.
+         * If set to {@code true}: Allow Touchmode to be modified by user interactions
+         * (touch/mouse/keyboard/etc). This is the default system behavior.
+         *
+         * If set to {@code false}: Prevent any user interaction from modifying the Touchmode state.
+         *
+         * Note: This field is only relevant for windows of type
+         * {@link WindowManager.LayoutParams#TYPE_INPUT_METHOD}. For other window types, this
+         * value is ignored. Use {@link #canControlTouchMode()} to get the effective value, as it
+         * includes the window type check.
+         *
+         * @see #setCanControlTouchMode(boolean)
+         * @see #canControlTouchMode()
+         */
+        private boolean mCanControlTouchMode = true;
+
+        /**
          * Specifies types of insets that this window should avoid overlapping during layout.
          *
          * @param types which {@link WindowInsets.Type}s of insets that this window should avoid.
@@ -5095,6 +5112,63 @@ public interface WindowManager extends ViewManager {
          */
         public boolean areWallpaperTouchEventsEnabled() {
             return mWallpaperTouchEventsEnabled;
+        }
+
+        /**
+         * Sets the TouchMode state of the window. This is specifically for IMEs that want runtime
+         * control of Touchmode, will otherwise do a no-op for all other apps.
+         *
+         * <p>Note: This property is currently only supported for windows
+         * of type {@link WindowManager.LayoutParams#TYPE_INPUT_METHOD}. Setting this
+         * on other window types is a no-op.</p>
+         *
+         * <p>By default, this is set to {@code true} in which the window can set the TouchMode
+         * state through interactions (touch/mouse/touchpad). This is only necessary if this window
+         * was previously called with {@code false}.</p>
+         *
+         * <p>If set to {@code false}, user interactions within this window will not
+         * modify the system's current TouchMode state. This is particularly useful
+         * for accessibility on-screen keyboards that wish to avoid clearing the
+         * focus of the application they are interacting with.</p>
+         *
+         * <p>Recommended use case: IMEs with {@link WindowManager.LayoutParams#FLAG_NOT_FOCUSABLE}
+         * that do not receive any focus may want to set this to {@code false} to ensure that the
+         * application bound to the IME does not destroy its focus when interacting with the IME via
+         * touch/mouse/touchpad.</p>
+         *
+         * <p>Important: TouchMode is a global system synchronized state that applies to all
+         * windows. If this is set to {@code false}, TouchMode will no longer be a global
+         * synchronized state as this window no longer subscribes to TouchMode state changes until
+         * either the window is closed or this is set to {@code true}.</p>
+         *
+         * @see #canControlTouchMode() for more information on states.
+         *
+         * @param canControlTouchMode whether the window should control the TouchMode state.
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_CAN_CONTROL_TOUCH_MODE_API)
+        public void setCanControlTouchMode(boolean canControlTouchMode) {
+            if (type == TYPE_INPUT_METHOD) {
+                mCanControlTouchMode = canControlTouchMode;
+            }
+        }
+
+        /**
+         * Returns whether this window is allowed to control the global touch mode
+         * state.
+         *
+         * If the window is not {@link WindowManager.LayoutParams#TYPE_INPUT_METHOD}, this will
+         * always return {@code true} (default value).
+         *
+         * @return {@code true} if the window can control the touch mode, {@code false}
+         *         otherwise.
+         * @see #setCanControlTouchMode(boolean)
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_CAN_CONTROL_TOUCH_MODE_API)
+        public boolean canControlTouchMode() {
+            if (type == TYPE_INPUT_METHOD) {
+                return mCanControlTouchMode;
+            }
+            return true;
         }
 
         /**
@@ -5532,6 +5606,7 @@ public interface WindowManager extends ViewManager {
             out.writeBoolean(preferMinimalPostProcessing);
             out.writeInt(mBlurBehindRadius);
             out.writeBoolean(mWallpaperTouchEventsEnabled);
+            out.writeBoolean(canControlTouchMode());
             out.writeTypedArray(providedInsets, 0 /* parcelableFlags */);
             out.writeInt(forciblyShownTypes);
             checkNonRecursiveParams();
@@ -5611,6 +5686,7 @@ public interface WindowManager extends ViewManager {
             preferMinimalPostProcessing = in.readBoolean();
             mBlurBehindRadius = in.readInt();
             mWallpaperTouchEventsEnabled = in.readBoolean();
+            mCanControlTouchMode = in.readBoolean();
             providedInsets = in.createTypedArray(InsetsFrameProvider.CREATOR);
             forciblyShownTypes = in.readInt();
             paramsForRotation = in.createTypedArray(LayoutParams.CREATOR);
@@ -5966,6 +6042,11 @@ public interface WindowManager extends ViewManager {
 
             if (mWallpaperTouchEventsEnabled != o.mWallpaperTouchEventsEnabled) {
                 mWallpaperTouchEventsEnabled = o.mWallpaperTouchEventsEnabled;
+                changes |= LAYOUT_CHANGED;
+            }
+
+            if (mCanControlTouchMode != o.canControlTouchMode()) {
+                mCanControlTouchMode = o.canControlTouchMode();
                 changes |= LAYOUT_CHANGED;
             }
 
