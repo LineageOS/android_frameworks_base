@@ -1713,7 +1713,7 @@ class DesktopTasksController(
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                desktopAnimationConfiguration.toDesktopDuration.toInt()
+                desktopAnimationConfiguration.getToDesktopDuration(targetDisplayId).toInt()
             )
         }
         runOnTransitStart?.invoke(transition)
@@ -1778,7 +1778,7 @@ class DesktopTasksController(
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                desktopAnimationConfiguration.toDesktopDuration.toInt()
+                desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
             )
         }
         runOnTransitStart?.invoke(transition)
@@ -2620,7 +2620,7 @@ class DesktopTasksController(
             // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
             if (!desktopState.enableMultipleDesktops) {
                 desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                    desktopAnimationConfiguration.toDesktopDuration.toInt()
+                    desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
                 )
             }
         }
@@ -5903,7 +5903,9 @@ class DesktopTasksController(
             // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
             if (!desktopState.enableMultipleDesktops) {
                 desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                    desktopAnimationConfiguration.toDesktopDuration.toInt()
+                    desktopAnimationConfiguration
+                        .getToDesktopDuration(repository.getDisplayForDesk(deskId))
+                        .toInt()
                 )
             }
         }

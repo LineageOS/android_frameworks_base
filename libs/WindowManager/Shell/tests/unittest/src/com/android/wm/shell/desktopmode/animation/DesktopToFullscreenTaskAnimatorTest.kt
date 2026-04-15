@@ -26,6 +26,7 @@ import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.R
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
@@ -56,6 +57,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
     private val updateTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishCallback = mock<Transitions.TransitionFinishCallback>()
+    private val mockDisplayController = mock<DisplayController>()
 
     private lateinit var animator: DesktopToFullscreenTaskAnimator
 
@@ -69,7 +71,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
             )
         animator =
             DesktopToFullscreenTaskAnimator(
-                DesktopModeAnimationConfig(mContext),
+                DesktopModeAnimationConfig(mContext, mockDisplayController),
                 { updateTransaction },
                 onTaskResizeAnimationListener,
             )

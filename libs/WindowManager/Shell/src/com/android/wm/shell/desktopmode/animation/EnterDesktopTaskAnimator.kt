@@ -46,6 +46,7 @@ class EnterDesktopTaskAnimator(
         onAnimationEnd: (() -> Unit)? = null,
     ) {
         val taskId = change.taskInfo?.taskId ?: error("Expected non-null taskId")
+        val displayId = change.taskInfo?.displayId ?: error("Expected non-null displayId")
         val leash = change.leash
         val startBounds = change.startAbsBounds
         val endBounds = change.endAbsBounds
@@ -54,6 +55,7 @@ class EnterDesktopTaskAnimator(
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
+
         val startTransactionApplied =
             onTaskResizeAnimationListener?.onAnimationStart(
                 taskId = taskId,
@@ -66,7 +68,7 @@ class EnterDesktopTaskAnimator(
 
         val updateTransaction = transactionSupplier()
         ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
-            duration = animationConfig.toDesktopDuration
+            duration = animationConfig.getToDesktopDuration(displayId)
             addListener(
                 onEnd = {
                     finishTransaction

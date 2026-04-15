@@ -388,7 +388,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                     UserInfo(DEFAULT_USER_WORK_PROFILE_ID, "default_work", FLAG_PROFILE),
                 )
             )
-        whenever(desktopAnimationConfiguration.toDesktopDuration)
+        whenever(desktopAnimationConfiguration.getToDesktopDuration(anyInt()))
             .thenReturn(TO_DESKTOP_ANIM_DURATION.toLong())
 
         userRepositories =
