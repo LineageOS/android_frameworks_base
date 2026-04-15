@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
+import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
@@ -72,9 +73,11 @@ class SwipeDownToMediaTest : IntegrationTestBase() {
             // Start with the shade closed to properly test the swipe gesture.
             composeTestRule.setContent {
                 PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(shadeScene) {
-                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                    ObserveReadsRoot {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                            }
                         }
                     }
                 }
@@ -102,10 +105,12 @@ class SwipeDownToMediaTest : IntegrationTestBase() {
 
             // Start with the shade closed to properly test the swipe gesture.
             composeTestRule.setContent {
-                PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(shadeScene) {
-                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                ObserveReadsRoot {
+                    PlatformTheme {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                            }
                         }
                     }
                 }

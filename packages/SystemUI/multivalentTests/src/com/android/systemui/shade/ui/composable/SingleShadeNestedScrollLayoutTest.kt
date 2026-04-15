@@ -45,6 +45,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
+import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
@@ -369,34 +370,37 @@ class SingleShadeNestedScrollLayoutTest : SysuiTestCase() {
             val contentScrollState = rememberScrollState()
             val contentOverscrollEffect = rememberOffsetOverscrollEffect()
             TestContentScope {
-                SingleShadeNestedScrollLayout(
-                    modifier = Modifier.testTag(TAG_LAYOUT).size(LayoutSize),
-                    shadeSession = rememberShadeSession(),
-                    viewModel = kosmos.notificationsPlaceholderViewModel,
-                    contentScrollState = contentScrollState,
-                    scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect(),
-                    shortContentOverscrollEffect = rememberOffsetOverscrollEffect(),
-                    jankMonitor = kosmos.interactionJankMonitor,
-                    statusBarHeader = {
-                        Box(Modifier.testTag(TAG_SB).fillMaxWidth().height(StatusBarHeight))
-                    },
-                    mediaAndQqsHeader = {
-                        Box(Modifier.testTag(TAG_HEADER).fillMaxWidth().height(HeaderHeight))
-                    },
-                    scrollableScrim = { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean
-                        ->
-                        // This box must be scrollable, for the parent's NestedScrollConnection
-                        Box(
-                            Modifier.testTag(TAG_SCRIM)
-                                .fillMaxSize()
-                                .verticalScroll(contentScrollState, contentOverscrollEffect)
-                        ) {
-                            // Emulate the content structure of the real shade.
-                            scrollingContent(onHeightChanged, isScrimAtRest)
-                        }
-                    },
-                    cutoutInsetsProvider = { null },
-                )
+                ObserveReadsRoot {
+                    SingleShadeNestedScrollLayout(
+                        modifier = Modifier.testTag(TAG_LAYOUT).size(LayoutSize),
+                        shadeSession = rememberShadeSession(),
+                        viewModel = kosmos.notificationsPlaceholderViewModel,
+                        contentScrollState = contentScrollState,
+                        scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect(),
+                        shortContentOverscrollEffect = rememberOffsetOverscrollEffect(),
+                        jankMonitor = kosmos.interactionJankMonitor,
+                        statusBarHeader = {
+                            Box(Modifier.testTag(TAG_SB).fillMaxWidth().height(StatusBarHeight))
+                        },
+                        mediaAndQqsHeader = {
+                            Box(Modifier.testTag(TAG_HEADER).fillMaxWidth().height(HeaderHeight))
+                        },
+                        scrollableScrim = {
+                            onHeightChanged: (Int) -> Unit,
+                            isScrimAtRest: () -> Boolean ->
+                            // This box must be scrollable, for the parent's NestedScrollConnection
+                            Box(
+                                Modifier.testTag(TAG_SCRIM)
+                                    .fillMaxSize()
+                                    .verticalScroll(contentScrollState, contentOverscrollEffect)
+                            ) {
+                                // Emulate the content structure of the real shade.
+                                scrollingContent(onHeightChanged, isScrimAtRest)
+                            }
+                        },
+                        cutoutInsetsProvider = { null },
+                    )
+                }
             }
         }
         rule.waitForIdle()
