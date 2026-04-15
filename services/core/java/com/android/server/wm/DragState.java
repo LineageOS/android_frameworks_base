@@ -110,6 +110,8 @@ class DragState {
     int mUid;
     int mSourceUserId;
     boolean mCrossProfileCopyAllowed;
+    int mInputSource;
+    int mMetaState;
     ClipData mData;
     ClipDescription mDataDescription;
     boolean mDragResult;
@@ -166,13 +168,15 @@ class DragState {
     DragEvent mUnhandledDropEvent;
 
     DragState(WindowManagerService service, DragDropController controller, IBinder token,
-            SurfaceControl surface, int flags, IBinder localWin) {
+            SurfaceControl surface, int flags, IBinder localWin, int inputSource, int metaState) {
         mService = service;
         mDragDropController = controller;
         mToken = token;
         mSurfaceControl = surface;
         mFlags = flags;
         mLocalWin = localWin;
+        mInputSource = inputSource;
+        mMetaState = metaState;
         mNotifiedWindows = new ArrayList<>();
         mTransaction = service.mTransactionFactory.get();
     }
@@ -353,14 +357,20 @@ class DragState {
      *             coordinate space of the display where the drop occurred.
      * @param rawY The raw Y coordinate provided by the input system, specified in the
      *             coordinate space of the display where the drop occurred.
+     * @param metaState The state of the meta keys at the end of the drag event.
      */
     boolean reportDropWindowLock(IBinder token, float windowX, float windowY, float rawX,
-            float rawY) {
+            float rawY, int metaState) {
         if (mAnimator != null) {
             return false;
         }
         try {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "DragDropController#DROP");
+            // Update the meta key state captured at the very end of the drag event.
+            // This is needed because the meta state can change between the start of the drag and
+            // its end.
+            mMetaState = metaState;
+
             return reportDropWindowLockInner(token, windowX, windowY, rawX, rawY);
         } finally {
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
@@ -805,6 +815,7 @@ class DragState {
             IDragAndDropPermissions dragAndDropPermissions, boolean dragResult) {
         return DragEvent.obtain(action, x, y, mThumbOffsetX, mThumbOffsetY,
                 mCurrentDisplayContent.getDisplayId(), includeDragFlags ? mFlags : 0,
+                mInputSource, mMetaState,
                 null  /* localState */, description, data,
                 includeDragSurface ? mSurfaceControl : null, dragAndDropPermissions, dragResult);
     }

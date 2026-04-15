@@ -71,7 +71,23 @@ class GlobalDragListenerTest : ShellTestCase() {
     fun onUnhandledDrop_noListener_expectNotifyUnhandled() {
         // Simulate an unhandled drop
         val dropEvent =
-            DragEvent.obtain(ACTION_DROP, 0f, 0f, 0f, 0f, 0, 0, null, null, null, null, null, false)
+            DragEvent.obtain(
+                ACTION_DROP,
+                0f,
+                0f,
+                0f,
+                0f,
+                0,
+                0,
+                0,
+                0,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+            )
         val wmCallback = mock<IUnhandledDragCallback>()
         mController.onUnhandledDrop(dropEvent, wmCallback)
 
@@ -105,6 +121,8 @@ class GlobalDragListenerTest : ShellTestCase() {
                 0f,
                 0f,
                 0f,
+                0,
+                0,
                 0,
                 0,
                 null,

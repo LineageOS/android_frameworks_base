@@ -600,7 +600,9 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                     env->CallVoidMethod(receiverObj.get(), gInputEventReceiverClassInfo.onDragEvent,
                                         jboolean(dragEvent->isExiting()), dragEvent->getX(),
                                         dragEvent->getY(),
-                                        static_cast<jint>(dragEvent->getDisplayId().val()));
+                                        static_cast<jint>(dragEvent->getDisplayId().val()),
+                                        static_cast<jint>(dragEvent->getSource()),
+                                        static_cast<jint>(dragEvent->getMetaState()));
                     finishInputEvent(seq, /*handled=*/true);
                     continue;
                 }
@@ -860,7 +862,7 @@ int register_android_view_InputEventReceiver(JNIEnv* env) {
             GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onPointerCaptureEvent",
                              "(Z)V");
     gInputEventReceiverClassInfo.onDragEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onDragEvent", "(ZFFI)V");
+            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onDragEvent", "(ZFFIII)V");
     gInputEventReceiverClassInfo.onTouchModeChanged =
             GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onTouchModeChanged", "(Z)V");
     gInputEventReceiverClassInfo.onBatchedInputEventPending =

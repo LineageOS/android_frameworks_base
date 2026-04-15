@@ -477,7 +477,8 @@ public:
                           ui::LogicalDisplayId displayId) override;
     void onPointerDownOutsideFocus(const sp<IBinder>& touchedToken) override;
     void setPointerCapture(const PointerCaptureRequest& request) override;
-    void notifyDropWindow(const sp<IBinder>& token, vec2 location, vec2 rawLocation) override;
+    void notifyDropWindow(const sp<IBinder>& token, vec2 location, vec2 rawLocation,
+                          int32_t metaState) override;
     void notifyDeviceInteraction(int32_t deviceId, nsecs_t timestamp,
                                  const std::set<gui::Uid>& uids) override;
     void notifyFocusedDisplayChanged(ui::LogicalDisplayId displayId) override;
@@ -1423,8 +1424,8 @@ void NativeInputManager::notifyFocusChanged(const sp<IBinder>& oldToken,
     checkAndClearExceptionFromCallback(env, "notifyFocusChanged");
 }
 
-void NativeInputManager::notifyDropWindow(const sp<IBinder>& token, vec2 location,
-                                          vec2 rawLocation) {
+void NativeInputManager::notifyDropWindow(const sp<IBinder>& token, vec2 location, vec2 rawLocation,
+                                          int32_t metaState) {
 #if DEBUG_INPUT_DISPATCHER_POLICY
     ALOGD("notifyDropWindow");
 #endif
@@ -1435,7 +1436,7 @@ void NativeInputManager::notifyDropWindow(const sp<IBinder>& token, vec2 locatio
 
     jobject tokenObj = javaObjectForIBinder(env, token);
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyDropWindow, tokenObj, location.x,
-                        location.y, rawLocation.x, rawLocation.y);
+                        location.y, rawLocation.x, rawLocation.y, static_cast<jint>(metaState));
     checkAndClearExceptionFromCallback(env, "notifyDropWindow");
 }
 
@@ -3845,7 +3846,7 @@ int register_android_server_InputManager(JNIEnv* env) {
     GET_METHOD_ID(gServiceClassInfo.notifyFocusChanged, clazz,
             "notifyFocusChanged", "(Landroid/os/IBinder;Landroid/os/IBinder;)V");
     GET_METHOD_ID(gServiceClassInfo.notifyDropWindow, clazz, "notifyDropWindow",
-                  "(Landroid/os/IBinder;FFFF)V");
+                  "(Landroid/os/IBinder;FFFFI)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifySensorEvent, clazz, "notifySensorEvent", "(IIIJ[F)V");
 

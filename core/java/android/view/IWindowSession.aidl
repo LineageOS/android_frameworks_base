@@ -152,7 +152,8 @@ interface IWindowSession {
      * @param surface Surface containing drag shadow image
      * @param touchSource See {@code InputDevice#getSource()}
      * @param touchDeviceId device ID of last touch event
-     * @param pointerId pointer ID of last touch event
+     * @param touchPointerId pointer ID of last touch event
+     * @param metaState The state of the meta keys at the start of the drag.
      * @param touchX X coordinate of last touch point
      * @param touchY Y coordinate of last touch point
      * @param thumbCenterX X coordinate for the position within the shadow image that should be
@@ -163,8 +164,8 @@ interface IWindowSession {
      * @return Token of drag operation which will be passed to cancelDragAndDrop.
      */
     IBinder performDrag(IWindow window, int flags, in SurfaceControl surface, int touchSource,
-            int touchDeviceId, int touchPointerId, float touchX, float touchY, float thumbCenterX,
-            float thumbCenterY, in ClipData data);
+            int touchDeviceId, int touchPointerId, int metaState, float touchX, float touchY,
+            float thumbCenterX, float thumbCenterY, in ClipData data);
 
     /**
      * Drops the content of the current drag operation for accessibility

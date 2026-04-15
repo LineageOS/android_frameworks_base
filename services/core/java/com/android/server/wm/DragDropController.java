@@ -161,7 +161,8 @@ class DragDropController {
 
     IBinder performDrag(int callerPid, int callerUid, IWindow window, int flags,
             SurfaceControl surface, int touchSource, int touchDeviceId, int touchPointerId,
-            float touchX, float touchY, float thumbCenterX, float thumbCenterY, ClipData data) {
+            int metaState, float touchX, float touchY, float thumbCenterX, float thumbCenterY,
+            ClipData data) {
         if (DEBUG_DRAG) {
             Slog.d(TAG_WM, "perform drag: win=" + window + " surface=" + surface + " flags=0x" +
                     Integer.toHexString(flags) + " data=" + data + " touch(" + touchX + ","
@@ -215,7 +216,8 @@ class DragDropController {
                             DRAG_SHADOW_ALPHA_TRANSPARENT : 1;
                     final IBinder winBinder = window.asBinder();
                     IBinder token = new Binder();
-                    mDragState = new DragState(mService, this, token, surface, flags, winBinder);
+                    mDragState = new DragState(mService, this, token, surface, flags, winBinder,
+                            touchSource, metaState);
                     surface = null;
                     mDragState.mPid = callerPid;
                     mDragState.mUid = callerUid;
@@ -564,14 +566,15 @@ class DragDropController {
         mDragState = null;
     }
 
-    void reportDropWindow(IBinder token, float windowX, float windowY, float rawX, float rawY) {
+    void reportDropWindow(IBinder token, float windowX, float windowY, float rawX, float rawY,
+            int metaState) {
         if (mDragState == null) {
             Slog.w(TAG_WM, "Drag state is closed.");
             return;
         }
 
         synchronized (mService.mGlobalLock) {
-            mDragState.reportDropWindowLock(token, windowX, windowY, rawX, rawY);
+            mDragState.reportDropWindowLock(token, windowX, windowY, rawX, rawY, metaState);
         }
     }
 
@@ -590,7 +593,8 @@ class DragDropController {
                 IBinder token = winState.mInputChannelToken;
                 final float rawX = winState.getBounds().left + windowX;
                 final float rawY = winState.getBounds().top + windowY;
-                return mDragState.reportDropWindowLock(token, windowX, windowY, rawX, rawY);
+                return mDragState.reportDropWindowLock(token, windowX, windowY, rawX, rawY,
+                        mDragState.mMetaState);
             }
             return false;
         }

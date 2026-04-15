@@ -1046,6 +1046,7 @@ public final class ViewRootImpl implements ViewParent,
     volatile Object mLocalDragState;
     final PointF mDragPoint = new PointF();
     final PointF mLastTouchPoint = new PointF();
+    int mLastTouchMetaState;
     int mLastTouchSource;
     int mLastTouchDeviceId = KeyCharacterMap.VIRTUAL_KEYBOARD;
     int mLastTouchPointerId;
@@ -8526,6 +8527,7 @@ public final class ViewRootImpl implements ViewParent,
                 // Remember the touch position for possible drag-initiation.
                 mLastTouchPoint.x = event.getRawX();
                 mLastTouchPoint.y = event.getRawY();
+                mLastTouchMetaState = event.getMetaState();
                 mLastTouchSource = event.getSource();
                 mLastTouchDeviceId = event.getDeviceId();
                 mLastTouchPointerId = event.getPointerId(0);
@@ -9974,6 +9976,10 @@ public final class ViewRootImpl implements ViewParent,
 
     public int getLastTouchSource() {
         return mLastTouchSource;
+    }
+
+    public int getLastTouchMetaState() {
+        return mLastTouchMetaState;
     }
 
     public int getLastTouchDeviceId() {
@@ -11532,13 +11538,15 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         @Override
-        public void onDragEvent(boolean isExiting, float x, float y, int displayId) {
+        public void onDragEvent(boolean isExiting, float x, float y, int displayId, int inputSource,
+                int metaState) {
             // force DRAG_EXITED_EVENT if appropriate
             DragEvent event = DragEvent.obtain(
                     isExiting ? DragEvent.ACTION_DRAG_EXITED : DragEvent.ACTION_DRAG_LOCATION, x, y,
                     0 /* offsetX */, 0 /* offsetY */, displayId, 0 /* flags */,
-                    null/* localState */, null/* description */, null /* data */,
-                    null /* dragSurface */, null /* dragAndDropPermissions */, false /* result */);
+                    inputSource, metaState, null/* localState */,
+                    null/* description */, null /* data */, null /* dragSurface */,
+                    null /* dragAndDropPermissions */, false /* result */);
             dispatchDragEvent(event);
         }
 
