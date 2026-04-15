@@ -45,8 +45,6 @@ import static com.android.server.inputmethod.ImeProtoLogGroup.IMMS_DEBUG;
 import static com.android.server.inputmethod.ImeProtoLogGroup.IMMS_WITH_LOGCAT;
 import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeTargetWindowState;
 import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeVisibilityResult;
-import static com.android.server.inputmethod.InputMethodBindingController.IME_BACKGROUND_BIND_FLAGS;
-import static com.android.server.inputmethod.InputMethodBindingController.IME_CONNECTION_BIND_FLAGS;
 import static com.android.server.inputmethod.InputMethodSettings.INVALID_SUBTYPE_HASHCODE;
 import static com.android.server.inputmethod.InputMethodSubtypeSwitchingController.MODE_AUTO;
 import static com.android.server.inputmethod.InputMethodUtils.NOT_A_SUBTYPE_INDEX;
@@ -1294,8 +1292,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
             mCurrentImeUserId = mActivityManagerInternal.getCurrentUserId();
             final IntFunction<InputMethodBindingController> bindingControllerFactory = userId ->
-                    new InputMethodBindingController(userId, this, IME_CONNECTION_BIND_FLAGS,
-                            IME_BACKGROUND_BIND_FLAGS);
+                    new InputMethodBindingController(userId, this);
             final IntFunction<ImeVisibilityStateComputer> visibilityStateComputerFactory = userId ->
                     new ImeVisibilityStateComputer(this, userId);
             mUserDataRepository = new UserDataRepository(

@@ -266,7 +266,7 @@ final class InputMethodBindingController {
      * Binding flags used only while the binding controller is not {@link #mActive}.
      */
     @SuppressLint("WrongConstant")
-    static final Context.BindServiceFlags IME_BACKGROUND_BIND_FLAGS =
+    static final Context.BindServiceFlags BACKGROUND_BIND_FLAGS =
             Context.BindServiceFlags.of(Context.BIND_AUTO_CREATE
                     | Context.BIND_REDUCTION_FLAGS
                     | Context.BIND_ALLOW_FREEZE);
@@ -274,7 +274,7 @@ final class InputMethodBindingController {
     /** The set of binding flags used for the {@link #mMainConnection} binding. */
     @SuppressLint("WrongConstant")
     @VisibleForTesting
-    static final Context.BindServiceFlags IME_CONNECTION_BIND_FLAGS =
+    static final Context.BindServiceFlags CONNECTION_BIND_FLAGS =
             Context.BindServiceFlags.of(Context.BIND_AUTO_CREATE
                     | Context.BIND_ALMOST_PERCEPTIBLE
                     | Context.BIND_IMPORTANT_BACKGROUND
@@ -283,28 +283,21 @@ final class InputMethodBindingController {
     /** The set of binding flags used for the {@link #mVisibleConnection} binding. */
     @SuppressLint("WrongConstant")
     @VisibleForTesting
-    static final Context.BindServiceFlags IME_VISIBLE_BIND_FLAGS =
+    static final Context.BindServiceFlags VISIBLE_BIND_FLAGS =
             Context.BindServiceFlags.of(Context.BIND_AUTO_CREATE
                     | Context.BIND_TREAT_LIKE_ACTIVITY
                     | Context.BIND_FOREGROUND_SERVICE
                     | Context.BIND_INCLUDE_CAPABILITIES
                     | Context.BIND_SHOWING_UI);
 
-    @NonNull private final Context.BindServiceFlags mImeConnectionBindFlags;
-    @NonNull private final Context.BindServiceFlags mImeBackgroundBindFlags;
-
     InputMethodBindingController(@UserIdInt int userId,
-            @NonNull InputMethodManagerService service,
-            @NonNull Context.BindServiceFlags imeConnectionBindFlags,
-            @NonNull Context.BindServiceFlags imeBackgroundBindFlags) {
+            @NonNull InputMethodManagerService service) {
         mUserId = userId;
         mService = service;
         mContext = mService.mContext;
         mAutofillController = new AutofillSuggestionsController(this);
         mPackageManagerInternal = mService.mPackageManagerInternal;
         mWindowManagerInternal = mService.mWindowManagerInternal;
-        mImeConnectionBindFlags = imeConnectionBindFlags;
-        mImeBackgroundBindFlags = imeBackgroundBindFlags;
     }
 
     /**
@@ -828,7 +821,7 @@ final class InputMethodBindingController {
                 // Always bind the background connection together with the main connection.
                 // TODO(b/456469810): combine the three bindings into one.
                 final BackgroundConnection conn = new BackgroundConnection();
-                if (bindConnection(conn, mImeBackgroundBindFlags)) {
+                if (bindConnection(conn, BACKGROUND_BIND_FLAGS)) {
                     mBackgroundConnection = conn;
                 }
             }
@@ -942,7 +935,7 @@ final class InputMethodBindingController {
     @GuardedBy("ImfLock.class")
     private boolean bindMainConnection() {
         final MainConnection conn = new MainConnection();
-        if (bindConnection(conn, mImeConnectionBindFlags)) {
+        if (bindConnection(conn, CONNECTION_BIND_FLAGS)) {
             mMainConnection = conn;
             return true;
         }
@@ -968,7 +961,7 @@ final class InputMethodBindingController {
             }
             if (mVisibleConnection == null) {
                 final VisibleConnection conn = new VisibleConnection();
-                if (bindConnection(conn, IME_VISIBLE_BIND_FLAGS)) {
+                if (bindConnection(conn, VISIBLE_BIND_FLAGS)) {
                     mVisibleConnection = conn;
                 }
             }

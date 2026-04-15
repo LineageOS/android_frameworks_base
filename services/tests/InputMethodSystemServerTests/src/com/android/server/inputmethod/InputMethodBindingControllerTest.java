@@ -18,6 +18,10 @@ package com.android.server.inputmethod;
 
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 
+import static com.android.server.inputmethod.InputMethodBindingController.BACKGROUND_BIND_FLAGS;
+import static com.android.server.inputmethod.InputMethodBindingController.CONNECTION_BIND_FLAGS;
+import static com.android.server.inputmethod.InputMethodBindingController.VISIBLE_BIND_FLAGS;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertNotNull;
@@ -81,18 +85,6 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
     private InputMethodBindingController mBindingController;
     private Instrumentation mInstrumentation;
 
-    // Remove flag Context.BIND_SCHEDULE_LIKE_TOP_APP, Context.BIND_ALMOST_PERCEPTIBLE and
-    // Context.BIND_ALLOW_FREEZE because in tests we are not calling from system.
-    private static final Context.BindServiceFlags CONNECTION_BIND_FLAGS =
-            Context.BindServiceFlags.of(
-                    InputMethodBindingController.IME_CONNECTION_BIND_FLAGS.getValue()
-                            & ~Context.BIND_SCHEDULE_LIKE_TOP_APP
-                            & ~Context.BIND_ALMOST_PERCEPTIBLE);
-    private static final Context.BindServiceFlags BACKGROUND_BIND_FLAGS =
-            Context.BindServiceFlags.of(
-                    InputMethodBindingController.IME_BACKGROUND_BIND_FLAGS.getValue()
-                            & ~Context.BIND_ALLOW_FREEZE);
-
     private final DeviceFlagsValueProvider mFlagsValueProvider = new DeviceFlagsValueProvider();
 
     @Rule
@@ -107,14 +99,14 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
 
         synchronized (ImfLock.class) {
             mBindingController = new InputMethodBindingController(mUserId,
-                    mInputMethodManagerService, CONNECTION_BIND_FLAGS, BACKGROUND_BIND_FLAGS);
+                    mInputMethodManagerService);
         }
 
         doAnswer(invocation -> {
             final var flags = invocation.getArgument(2);
             if (flags.equals(CONNECTION_BIND_FLAGS)
                     || flags.equals(BACKGROUND_BIND_FLAGS)
-                    || flags.equals(InputMethodBindingController.IME_VISIBLE_BIND_FLAGS)) {
+                    || flags.equals(VISIBLE_BIND_FLAGS)) {
                 return true;
             }
             throw new IllegalArgumentException("Unexpected flags: " + flags);
@@ -375,8 +367,7 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             assertThat(result.result).isEqualTo(
                     InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING);
             verify(mContext, times(1)).bindServiceAsUser(any(Intent.class),
-                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS),
-                    any(UserHandle.class));
+                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
         }
     }
 
@@ -421,8 +412,7 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             mBindingController.setImeVisibleOrReconnect();
 
             verify(mContext, times(1)).bindServiceAsUser(any(Intent.class),
-                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS),
-                    any(UserHandle.class));
+                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
         }
     }
 
@@ -519,8 +509,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
                 verify(mContext, times(2)).unbindService(any(ServiceConnection.class));
                 // Binds main connection again.
                 verify(mContext, times(2)).bindServiceAsUser(
-                        any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                        eq(CONNECTION_BIND_FLAGS) /* flags */, any(UserHandle.class) /* user */);
+                        any(Intent.class), any(ServiceConnection.class),
+                        eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
                 // ImeToken is first set when bound, and set again when made active.
                 verify(mMockWindowManagerInternal, times(2)).setImeWindowToken(
                         eq(curToken), eq(mBindingController.getCurDisplayId()));
@@ -528,8 +518,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
                 verify(mContext, never()).unbindService(any(ServiceConnection.class));
                 // No further binds from setActive (just one from previous binding).
                 verify(mContext, times(1)).bindServiceAsUser(
-                        any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                        eq(CONNECTION_BIND_FLAGS) /* flags */, any(UserHandle.class) /* user */);
+                        any(Intent.class), any(ServiceConnection.class),
+                        eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
                 verify(mMockWindowManagerInternal, times(1)).setImeWindowToken(
                         eq(curToken), eq(mBindingController.getCurDisplayId()));
             }
@@ -607,14 +597,14 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
         final int numBinds = wasBound ? 2 : 1;
         ArgumentCaptor<ServiceConnection> connCaptor =
                 ArgumentCaptor.forClass(ServiceConnection.class);
-        verify(mContext, times(numBinds)).bindServiceAsUser(any(Intent.class) /* service */,
-                connCaptor.capture() /* conn */, eq(CONNECTION_BIND_FLAGS) /* flags */,
-                any(UserHandle.class) /* user */);
+        verify(mContext, times(numBinds)).bindServiceAsUser(any(Intent.class),
+                connCaptor.capture(), eq(CONNECTION_BIND_FLAGS),
+                any(UserHandle.class));
         if (!wasBound) {
             verify(mContext, times(1)).bindServiceAsUser(
                     argThat(intent -> intent.getComponent().equals(info.getComponent())),
-                    any(ServiceConnection.class) /* conn */, eq(CONNECTION_BIND_FLAGS) /* flags */,
-                    any(UserHandle.class) /* user */);
+                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS),
+                    any(UserHandle.class));
         }
         assertThat(result).isNotNull();
         assertThat(result.result).isEqualTo(InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING);
@@ -679,8 +669,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
         }
 
         verify(mContext, never()).bindServiceAsUser(
-                any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                eq(CONNECTION_BIND_FLAGS) /* flags */, any(UserHandle.class) /* user */);
+                any(Intent.class), any(ServiceConnection.class),
+                eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
         assertThat(result.result).isEqualTo(InputBindResult.ResultCode.ERROR_NO_IME);
         assertThat(result.id).isNull();
         synchronized (ImfLock.class) {
@@ -714,9 +704,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
         }
         // Bind input method with visible connection
         verify(mContext, times(1)).bindServiceAsUser(
-                any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                eq(InputMethodBindingController.IME_VISIBLE_BIND_FLAGS) /* flags */,
-                any(UserHandle.class) /* user */);
+                any(Intent.class), any(ServiceConnection.class),
+                eq(VISIBLE_BIND_FLAGS), any(UserHandle.class));
         synchronized (ImfLock.class) {
             assertThat(mBindingController.hasVisibleConnection()).isTrue();
         }
