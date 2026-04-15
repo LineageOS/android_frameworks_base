@@ -270,7 +270,8 @@ public class NotificationContentView extends FrameLayout implements Notification
         // height and icon height (when there's an icon).
         int iconHeight =
                 getResources()
-                        .getDimensionPixelSize(R.dimen.conversation_single_line_face_pile_size);
+                        .getDimensionPixelSize(
+                                R.dimen.notification_2025_single_line_face_pile_size);
         int textHeight =
                 getResources()
                         .getDimensionPixelSize(com.android.internal.R.dimen.notification_text_size);

@@ -61,7 +61,6 @@ import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
-import com.android.systemui.res.R;
 import com.android.systemui.scene.domain.interactor.WindowRootViewVisibilityInteractor;
 import com.android.systemui.settings.UserContextProvider;
 import com.android.systemui.shade.ShadeController;
@@ -585,10 +584,16 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 startAppNotificationSettingsActivity(packageName, appUid, channel, row);
             };
         }
-        ConversationIconFactory iconFactoryLoader = new ConversationIconFactory(mContext,
-                mLauncherApps, pmUser, IconDrawableFactory.newInstance(mContext, false),
-                mContext.getResources().getDimensionPixelSize(
-                        R.dimen.notification_guts_conversation_icon_size));
+        ConversationIconFactory iconFactoryLoader =
+                new ConversationIconFactory(
+                        mContext,
+                        mLauncherApps,
+                        pmUser,
+                        IconDrawableFactory.newInstance(mContext, false),
+                        mContext.getResources()
+                                .getDimensionPixelSize(
+                                        com.android.internal.R.dimen
+                                                .notification_2025_icon_circle_size));
 
         NotificationInfo.OnFeedbackClickListener onNasFeedbackClick = (View v, Intent intent) -> {
             guts.resetFalsingCheck();

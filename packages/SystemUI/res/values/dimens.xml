@@ -406,7 +406,6 @@
 
     <!-- Extra horizontal space for properly aligning guts buttons with the notification content -->
     <dimen name="notification_guts_button_side_margin">8dp</dimen>
-    <dimen name="notification_guts_conversation_icon_size">56dp</dimen>
     <!-- The vertical space between items in the alert selections in the inline settings -->
     <dimen name="notification_guts_option_vertical_padding">16dp</dimen>
 
@@ -820,12 +819,6 @@
 
     <!-- The height of the gap between adjacent notification sections on lockscreen. -->
     <dimen name="notification_section_divider_height_lockscreen">4dp</dimen>
-
-    <!-- Size of the face pile shown on one-line (children of a group) conversation notifications -->
-    <dimen name="conversation_single_line_face_pile_size">24dp</dimen>
-
-    <!-- Size of an avatar shown on one-line (children of a group) conversation notifications -->
-    <dimen name="conversation_single_line_avatar_size">24dp</dimen>
 
     <!-- Size of the face pile shown on one-line (children of a group) conversation notifications
          (2025 redesign version) -->
