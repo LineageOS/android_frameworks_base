@@ -38,8 +38,11 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Instrumentation;
+import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceCallback;
@@ -151,6 +154,7 @@ public class AudioManagerRouteControllerTest {
     private AudioManagerRouteController mControllerUnderTest;
     private AudioDeviceCallback mAudioDeviceCallback;
     private AudioProductStrategy mMediaAudioProductStrategy;
+    private BroadcastReceiver mLocaleChangeReceiver;
 
     @Before
     public void setUp() {
@@ -174,6 +178,16 @@ public class AudioManagerRouteControllerTest {
         mThread = new HandlerThread("AudioManagerRouteControllerTestThread");
         mThread.start();
         mLooperManager = mInstrumentation.acquireLooperManager(mThread.getLooper());
+
+        doAnswer(invocation -> {
+            BroadcastReceiver receiver = invocation.getArgument(0);
+            IntentFilter filter = invocation.getArgument(1);
+            if (filter != null && filter.hasAction(Intent.ACTION_LOCALE_CHANGED)) {
+                mLocaleChangeReceiver = receiver;
+            }
+            return null;
+        }).when(mMockContext).registerReceiver(any(), any(), any(), any(),
+                eq(Context.RECEIVER_EXPORTED));
 
         // Setup the initial state so that the route controller is created in a sensible state.
         mSelectedAudioDeviceInfo = FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER;
@@ -207,6 +221,21 @@ public class AudioManagerRouteControllerTest {
             mThread.quitSafely();
         }
         mInstrumentation.getUiAutomation().dropShellPermissionIdentity();
+    }
+
+    @Test
+    public void systemLocaleChange_notifiesUpdatedRoutes() {
+        assertThat(mLocaleChangeReceiver).isNotNull();
+        assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getType())
+                .isEqualTo(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+
+        mLocaleChangeReceiver.onReceive(mRealContext,
+                new Intent(Intent.ACTION_LOCALE_CHANGED));
+        mLooperManager.execute(mLooperManager.next());
+
+        verify(mEventListener).onDeviceRouteChanged();
+        assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getType())
+                .isEqualTo(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
     }
 
     @Test

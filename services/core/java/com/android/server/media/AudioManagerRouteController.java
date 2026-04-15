@@ -27,7 +27,10 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
@@ -124,6 +127,20 @@ import java.util.concurrent.CopyOnWriteArrayList;
     @NonNull
     private final AudioManager.OnDevicesForAttributesChangedListener
             mOnDevicesForAttributesChangedListener = this::onDevicesForAttributesChangedListener;
+
+    @NonNull
+    private final BroadcastReceiver mLocaleChangeReceiver =
+            new BroadcastReceiver() {
+                @RequiresPermission(
+                        anyOf = {
+                                Manifest.permission.MODIFY_AUDIO_ROUTING,
+                                Manifest.permission.QUERY_AUDIO_STATE
+                        })
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    mHandler.post(() -> rebuildAvailableRoutesAndNotify());
+                }
+            };
 
     /**
      * Whether there's active routing policy (set using {@link
@@ -265,6 +282,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
                 AudioRoutingUtils.ATTRIBUTES_MEDIA,
                 new HandlerExecutor(mHandler),
                 mOnDevicesForAttributesChangedListener);
+        mContext.registerReceiver(
+                mLocaleChangeReceiver,
+                new IntentFilter(Intent.ACTION_LOCALE_CHANGED),
+                /* broadcastPermission= */ null,
+                mHandler,
+                Context.RECEIVER_EXPORTED);
     }
 
     @RequiresPermission(
@@ -282,6 +305,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
         mAudioManager.removeOnDevicesForAttributesChangedListener(
                 mOnDevicesForAttributesChangedListener);
         mAudioManager.unregisterAudioDeviceCallback(mAudioDeviceCallbackOnHandler);
+        mContext.unregisterReceiver(mLocaleChangeReceiver);
         mBluetoothRouteController.stop();
         mHandler.removeCallbacksAndMessages(/* token= */ null);
     }
@@ -812,7 +836,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
             return null;
         }
         CharSequence humanReadableName = deviceName;
-        if (mIsTv) {
+        if (TextUtils.isEmpty(humanReadableName) && mIsTv) {
             if (systemRouteInfo.mMediaRoute2InfoType == TYPE_BUILTIN_SPEAKER) {
                 humanReadableName = Build.MODEL;
             } else if (systemRouteInfo.mMediaRoute2InfoType == TYPE_HDMI) {
