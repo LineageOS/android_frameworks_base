@@ -956,9 +956,9 @@ java_library {
     name: "android_stubs_current_with_test_libs",
     static_libs: [
         "android_stubs_current_exportable",
-        "android.test.base.stubs",
-        "android.test.mock.stubs",
-        "android.test.runner.stubs",
+        "android.test.base.stubs.exportable",
+        "android.test.mock.stubs.exportable",
+        "android.test.runner.stubs.exportable",
     ],
     defaults: ["android.jar_defaults"],
     visibility: [
@@ -971,9 +971,9 @@ java_library {
     name: "android_system_stubs_current_with_test_libs",
     static_libs: [
         "android_system_stubs_current_exportable",
-        "android.test.base.stubs.system",
-        "android.test.mock.stubs.system",
-        "android.test.runner.stubs.system",
+        "android.test.base.stubs.exportable.system",
+        "android.test.mock.stubs.exportable.system",
+        "android.test.runner.stubs.exportable.system",
     ],
     defaults: ["android.jar_defaults"],
     visibility: [
@@ -986,9 +986,11 @@ java_library {
     name: "android_module_stubs_current_with_test_libs",
     static_libs: [
         "android_module_lib_stubs_current_exportable",
-        "android.test.base.stubs",
-        "android.test.mock.stubs",
-        "android.test.runner.stubs",
+        // This uses system as the test libs do not provide a module-lib API
+        // and module-lib extends system.
+        "android.test.base.stubs.exportable.system",
+        "android.test.mock.stubs.exportable.system",
+        "android.test.runner.stubs.exportable.system",
     ],
     defaults: ["android.jar_defaults"],
     visibility: [
@@ -1001,9 +1003,9 @@ java_library {
     name: "android_system_server_stubs_current_with_test_libs",
     static_libs: [
         "android_system_server_stubs_current_exportable",
-        "android.test.base.stubs.system",
-        "android.test.mock.stubs.system",
-        "android.test.runner.stubs.system",
+        "android.test.base.stubs.exportable.system",
+        "android.test.mock.stubs.exportable.system",
+        "android.test.runner.stubs.exportable.system",
     ],
     defaults: ["android.jar_defaults"],
     visibility: [
