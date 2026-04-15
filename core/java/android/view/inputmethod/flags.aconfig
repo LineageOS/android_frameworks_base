@@ -12,6 +12,14 @@ flag {
 }
 
 flag {
+  name: "annotate_nullable_input_connection_methods"
+  namespace: "input_method"
+  description: "Add @nullable annotations to InputConnection related methods"
+  bug: "502061551"
+  is_exported: true
+}
+
+flag {
   name: "back_disposition_controls_back_interception"
   namespace: "input_method"
   description: "Setting ADJUST_NOTHING as back disposition causes back events to bypass IME"
