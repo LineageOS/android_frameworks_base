@@ -477,9 +477,7 @@ public class AndroidKeyStoreProvider extends Provider {
                     keymasterAlgorithm, keymasterDigest);
         } else if (keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_RSA
                 || keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_EC
-                || keymasterAlgorithm == KeyProperties.KM_ALGORITHM_ML_DSA) {
-            // TODO(b/462036047): Replace KeyProperties.KM_ALGORITHM_ML_DSA with
-            // KeymasterDefs.KM_ALGORITHM_ML_DSA when KeyMint V5 is frozen.
+                || keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_ML_DSA) {
             return makeAndroidKeyStorePublicKeyFromKeyEntryResponse(descriptor, response.metadata,
                     new KeyStoreSecurityLevel(response.iSecurityLevel),
                     keymasterAlgorithm);

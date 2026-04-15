@@ -19,7 +19,6 @@ package android.security.keystore2;
 import static android.security.keystore2.AndroidKeyStoreCipherSpiBase.DEFAULT_MGF1_DIGEST;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.content.Context;
 import android.hardware.security.keymint.EcCurve;
@@ -62,7 +61,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidParameterException;
 import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.KeyPairGeneratorSpi;
 import java.security.ProviderException;
 import java.security.SecureRandom;
@@ -148,7 +146,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
     public static class MLDSA extends AndroidKeyStoreKeyPairGeneratorSpi {
         public MLDSA() {
             super(
-                    /* keymasterAlgorithm= */ KeyProperties.KM_ALGORITHM_ML_DSA,
+                    /* keymasterAlgorithm= */ KeymasterDefs.KM_ALGORITHM_ML_DSA,
                     /* mlDsaAlgorithmName= */ KeyProperties.KEY_ALGORITHM_ML_DSA);
         }
     }
@@ -156,7 +154,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
     public static class MLDSA65 extends AndroidKeyStoreKeyPairGeneratorSpi {
         public MLDSA65() {
             super(
-                    /* keymasterAlgorithm= */ KeyProperties.KM_ALGORITHM_ML_DSA,
+                    /* keymasterAlgorithm= */ KeymasterDefs.KM_ALGORITHM_ML_DSA,
                     /* mlDsaAlgorithmName= */ KeyProperties.KEY_ALGORITHM_ML_DSA_65);
         }
     }
@@ -164,7 +162,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
     public static class MLDSA87 extends AndroidKeyStoreKeyPairGeneratorSpi {
         public MLDSA87() {
             super(
-                    /* keymasterAlgorithm= */ KeyProperties.KM_ALGORITHM_ML_DSA,
+                    /* keymasterAlgorithm= */ KeymasterDefs.KM_ALGORITHM_ML_DSA,
                     /* mlDsaAlgorithmName= */ KeyProperties.KEY_ALGORITHM_ML_DSA_87);
         }
     }
@@ -262,19 +260,15 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
             int keymasterAlgorithm, @NonNull String mlDsaAlgorithmName) {
         mOriginalKeymasterAlgorithm = keymasterAlgorithm;
         mMlDsaAlgorithmName = mlDsaAlgorithmName;
-        mMlDsaVariantTag =
-                switch (mlDsaAlgorithmName) {
-                    case KeyProperties.KEY_ALGORITHM_ML_DSA_65 ->
-                            KeyProperties.KM_ML_DSA_VARIANT_65;
-                    case KeyProperties.KEY_ALGORITHM_ML_DSA_87 ->
-                            KeyProperties.KM_ML_DSA_VARIANT_87;
-                    // JEP 497 requires that KeyPairGenerator instances initialized with the family
-                    // name "ML-DSA" generate ML-DSA-65 keys.
-                    case KeyProperties.KEY_ALGORITHM_ML_DSA -> KeyProperties.KM_ML_DSA_VARIANT_65;
-                    default ->
-                            throw new IllegalArgumentException(
-                                    "Unsupported ML-DSA algorithm: " + mlDsaAlgorithmName);
-                };
+        mMlDsaVariantTag = switch (mlDsaAlgorithmName) {
+            case KeyProperties.KEY_ALGORITHM_ML_DSA_65 -> KeymasterDefs.KM_ML_DSA_VARIANT_65;
+            case KeyProperties.KEY_ALGORITHM_ML_DSA_87 -> KeymasterDefs.KM_ML_DSA_VARIANT_87;
+            // JEP 497 requires that KeyPairGenerator instances initialized with the family
+            // name "ML-DSA" generate ML-DSA-65 keys.
+            case KeyProperties.KEY_ALGORITHM_ML_DSA -> KeymasterDefs.KM_ML_DSA_VARIANT_65;
+            default -> throw new IllegalArgumentException(
+                    "Unsupported ML-DSA algorithm: " + mlDsaAlgorithmName);
+        };
     }
 
     private static @EcCurve int keySizeAndNameToEcCurve(int keySizeBits, String ecCurveName)
@@ -422,7 +416,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                 validateDigests();
                 if (spec.isDigestsSpecified()) {
                     mKeymasterDigests = KeyProperties.Digest.allToKeymaster(spec.getDigests());
-                } else if (mKeymasterAlgorithm == KeyProperties.KM_ALGORITHM_ML_DSA) {
+                } else if (mKeymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_ML_DSA) {
                     mKeymasterDigests =
                             KeyProperties.Digest.allToKeymaster(
                                     new String[] {KeyProperties.DIGEST_NONE});
@@ -640,8 +634,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                 // padding NONE above.
                 specBuilder.setRandomizedEncryptionRequired(false);
                 break;
-            // TODO(b/395069350): Use KeymasterDefs constant when KeyMint V5 is frozen.
-            case KeyProperties.KM_ALGORITHM_ML_DSA:
+            case KeymasterDefs.KM_ALGORITHM_ML_DSA:
                 specBuilder =
                         new KeyGenParameterSpec.Builder(
                                 legacySpec.getKeystoreAlias(),
@@ -755,8 +748,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                             "EC may only use ECGenParameterSpec");
                 }
                 break;
-            // TODO(b/462036047): Use KeymasterDefs constant when KeyMint V5 is frozen.
-            case KeyProperties.KM_ALGORITHM_ML_DSA:
+            case KeymasterDefs.KM_ALGORITHM_ML_DSA:
                 // An AlgorithmParameterSpec is not required for ML-DSA. However, if one is
                 // provided, it must be a NamedParameterSpec and it must be consistent with the
                 // algorithm name provided at initialization time.
@@ -984,7 +976,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
         // Ignore the key size since it has no meaning for ML-DSA and we don't
         // want it to appear as a key authorization, even if the caller set a
         // non-sentinel value.
-        if (mKeymasterAlgorithm != KeyProperties.KM_ALGORITHM_ML_DSA) {
+        if (mKeymasterAlgorithm != KeymasterDefs.KM_ALGORITHM_ML_DSA) {
             params.add(
                     KeyStore2ParameterUtils.makeInt(KeymasterDefs.KM_TAG_KEY_SIZE, mKeySizeBits));
         }
@@ -1125,11 +1117,10 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                 break;
             case KeymasterDefs.KM_ALGORITHM_EC:
                 break;
-            case KeyProperties.KM_ALGORITHM_ML_DSA:
-                // TODO(b/462036047): Use KeymasterDefs constants when KeyMint V5 is frozen.
+            case KeymasterDefs.KM_ALGORITHM_ML_DSA:
                 params.add(
                         KeyStore2ParameterUtils.makeEnum(
-                                KeyProperties.KM_TAG_ML_DSA_VARIANT, mMlDsaVariantTag));
+                                KeymasterDefs.KM_TAG_ML_DSA_VARIANT, mMlDsaVariantTag));
                 break;
             default:
                 throw new ProviderException("Unsupported algorithm: " + mKeymasterAlgorithm);
@@ -1142,8 +1133,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                 return EC_DEFAULT_KEY_SIZE;
             case KeymasterDefs.KM_ALGORITHM_RSA:
                 return RSA_DEFAULT_KEY_SIZE;
-            // TODO(b/462036047): Use KeymasterDefs constant when KeyMint V5 is frozen.
-            case KeyProperties.KM_ALGORITHM_ML_DSA:
+            case KeymasterDefs.KM_ALGORITHM_ML_DSA:
                 // Android Keystore and KeyMint do not use a key size for ML-DSA, so return an
                 // sentinel value.
                 return NO_KEY_SIZE;
@@ -1180,8 +1170,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                             + RSA_MIN_KEY_SIZE + " and <= " + RSA_MAX_KEY_SIZE);
                 }
                 break;
-            // TODO(b/462036047): Use KeymasterDefs constant when KeyMint V5 is frozen.
-            case KeyProperties.KM_ALGORITHM_ML_DSA:
+            case KeymasterDefs.KM_ALGORITHM_ML_DSA:
                 // Key size is not needed for ML-DSA, so the provided key size is ignored.
                 break;
             default:
@@ -1192,8 +1181,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
     private void validateDigests() throws InvalidAlgorithmParameterException {
         switch (mKeymasterAlgorithm) {
             case KeymasterDefs.KM_ALGORITHM_EC, KeymasterDefs.KM_ALGORITHM_RSA -> {}
-            case KeyProperties.KM_ALGORITHM_ML_DSA -> {
-                // TODO(b/462036047): Use KeymasterDefs constant when KeyMint V5 is frozen.
+            case KeymasterDefs.KM_ALGORITHM_ML_DSA -> {
                 if (mSpec.isDigestsSpecified()) {
                     // Digests don't need to be explicitly specified for ML-DSA. If digests are
                     // specified, check that there is exactly one and it's DIGEST_NONE.
