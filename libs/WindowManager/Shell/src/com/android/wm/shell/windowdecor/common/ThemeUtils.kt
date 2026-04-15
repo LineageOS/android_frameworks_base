@@ -26,8 +26,11 @@ import android.graphics.Color
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import com.android.internal.annotations.VisibleForTesting
 import com.android.window.flags.Flags
 import com.android.wm.shell.dagger.WMSingleton
+import com.android.wm.shell.startingsurface.StartingSurface
+import java.util.Optional
 import javax.inject.Inject
 
 /** The theme of a window decoration. */
@@ -59,9 +62,10 @@ const val OPACITY_65 = 166
 
 /** Utility class for determining themes based on system settings and app's [RunningTaskInfo]. */
 class DecorThemeUtil
-// TODO b/346528003: make this constructor private to use Factory instead.
-@Deprecated("Use DecorThemeUtil.Factory instead.")
-constructor(private val context: Context) {
+private constructor(
+    private val startingSurface: Optional<StartingSurface>,
+    private val context: Context,
+) {
     private val lightColors = dynamicLightColorScheme(context)
     private val darkColors = dynamicDarkColorScheme(context)
 
@@ -76,25 +80,36 @@ constructor(private val context: Context) {
                 Theme.LIGHT
             }
 
-    /** Returns the [Theme] used by the app with the given [RunningTaskInfo]. */
+    /**
+     * Returns the [Theme] used by the app with the given [RunningTaskInfo].
+     *
+     * The returned [Theme] is based on the background color of [task], or based on
+     * [startingSurface] if [task] isn't available. If neither is available we return the system
+     * theme.
+     */
     fun getAppTheme(task: RunningTaskInfo): Theme {
-        return task.taskDescription?.let { getAppTheme(it) } ?: systemTheme
+        val theme = task.taskDescription?.let { getThemeForColor(getBackgroundColor(it)) }
+        if (theme != null) return theme
+        if (startingSurface.isPresent() && Flags.appheaderLaunchColorBugfix()) {
+            val startingSurfaceTheme =
+                getThemeForColor(startingSurface.get().getBackgroundColor(task))
+            if (startingSurfaceTheme != null) return startingSurfaceTheme
+        }
+        return systemTheme
     }
 
-    /** Returns the [Theme] used by the app with the given [TaskDescription]. */
-    fun getAppTheme(description: TaskDescription): Theme {
-        // TODO: use app's uiMode to find its actual light/dark value. It needs to be added to the
-        //   TaskInfo/TaskDescription.
-        val backgroundColor =
-            if (Flags.useTopOpaqueBackgroundColorForCaption()) {
-                description.topOpaqueBackgroundColor
-            } else {
-                description.backgroundColor
-            }
-        if (backgroundColor == Color.TRANSPARENT) {
-            return systemTheme
+    private fun getBackgroundColor(description: TaskDescription) =
+        if (Flags.useTopOpaqueBackgroundColorForCaption()) {
+            description.topOpaqueBackgroundColor
+        } else {
+            description.backgroundColor
         }
-        return if (Color.valueOf(backgroundColor).luminance() < 0.5) {
+
+    private fun getThemeForColor(color: Int): Theme? {
+        if (color == Color.TRANSPARENT) {
+            return null
+        }
+        return if (Color.valueOf(color).luminance() < 0.5) {
             Theme.DARK
         } else {
             Theme.LIGHT
@@ -115,9 +130,12 @@ constructor(private val context: Context) {
         if (isDarkMode) darkColors else lightColors
 
     @WMSingleton
-    class Factory @Inject constructor() {
+    class Factory @Inject constructor(private val startingSurface: Optional<StartingSurface>) {
+
+        @VisibleForTesting constructor() : this(Optional.empty())
+
         fun create(context: Context): DecorThemeUtil {
-            return DecorThemeUtil(context)
+            return DecorThemeUtil(startingSurface, context)
         }
     }
 }

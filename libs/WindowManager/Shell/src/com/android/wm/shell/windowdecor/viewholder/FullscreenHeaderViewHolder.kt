@@ -80,6 +80,7 @@ class FullscreenHeaderViewHolder(
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val dimensions: HeaderDimensions,
     private val focusTransitionObserver: FocusTransitionObserver,
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) : WindowDecorationViewHolder<FullscreenHeaderViewHolder.HeaderData>() {
 
     data class HeaderData(
@@ -89,7 +90,7 @@ class FullscreenHeaderViewHolder(
         val isCaptionVisible: Boolean,
     ) : Data()
 
-    private val decorThemeUtil = DecorThemeUtil(context)
+    private val decorThemeUtil = decorThemeUtilFactory.create(context)
     private val lightColors = dynamicLightColorScheme(context)
     private val darkColors = dynamicDarkColorScheme(context)
 
@@ -674,6 +675,7 @@ class FullscreenHeaderViewHolder(
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
             dimensions: HeaderDimensions,
             focusTransitionObserver: FocusTransitionObserver,
+            decorThemeUtilFactory: DecorThemeUtil.Factory,
         ): FullscreenHeaderViewHolder
     }
 
@@ -689,6 +691,7 @@ class FullscreenHeaderViewHolder(
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
             dimensions: HeaderDimensions,
             focusTransitionObserver: FocusTransitionObserver,
+            decorThemeUtilFactory: DecorThemeUtil.Factory,
         ): FullscreenHeaderViewHolder =
             FullscreenHeaderViewHolder(
                 context,
@@ -700,6 +703,7 @@ class FullscreenHeaderViewHolder(
                 desktopModeUiEventLogger,
                 dimensions,
                 focusTransitionObserver,
+                decorThemeUtilFactory,
             )
     }
 }

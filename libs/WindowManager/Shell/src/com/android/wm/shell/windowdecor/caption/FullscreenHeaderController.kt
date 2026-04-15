@@ -573,6 +573,7 @@ class FullscreenHeaderController(
                 desktopModeUiEventLogger = desktopModeUiEventLogger,
                 dimensions = dimensions,
                 focusTransitionObserver = focusTransitionObserver,
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
 
         loadAppInfoJob =
