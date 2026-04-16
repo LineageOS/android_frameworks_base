@@ -166,16 +166,6 @@ flag {
 }
 
 flag {
-    name: "consolidate_collect_reachable"
-    namespace: "backstage_power"
-    description: "Consolidate collectReachable usage to one implementation."
-    bug: "364936739"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_long_method_tracing_on_anr_timer"
     namespace: "stability"
     description: "Enable Long Method Tracing for ANR Timer"

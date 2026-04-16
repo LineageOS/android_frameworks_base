@@ -179,7 +179,6 @@ import com.android.server.wm.WindowProcessController;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -365,8 +364,6 @@ public abstract class OomAdjuster {
     protected final ArrayList<ProcessRecordInternal> mTmpProcessList = new ArrayList<>();
     protected final ArrayList<UidRecordInternal> mTmpBecameIdle = new ArrayList<>();
     protected final ActiveUidsInternal mTmpUidRecords;
-    protected final ArrayDeque<ProcessRecordInternal> mTmpQueue;
-    protected final ArraySet<ProcessRecordInternal> mTmpProcessSet = new ArraySet<>();
     protected final ArraySet<ProcessRecordInternal> mPendingProcessSet = new ArraySet<>();
 
     /**
@@ -820,7 +817,6 @@ public abstract class OomAdjuster {
             return true;
         });
         mTmpUidRecords = new ActiveUidsInternal();
-        mTmpQueue = new ArrayDeque<>(mOomConstants.mCurMaxCachedProcesses << 1);
         mNumSlots = ((CACHED_APP_MAX_ADJ - CACHED_APP_MIN_ADJ + 1) >> 1)
                 / CACHED_APP_IMPORTANCE_LEVELS;
     }
@@ -950,131 +946,6 @@ public abstract class OomAdjuster {
     @GuardedBy({"mServiceLock", "mProcLock"})
     protected abstract void collectReachableProcessesLSP(
             @NonNull ArrayList<ProcessRecordInternal> reachables);
-
-    /**
-     * Collect the reachable processes from the given {@code apps}, the result will be
-     * returned in the given {@code processes}, which will include the processes from
-     * the given {@code apps}.
-     */
-    @GuardedBy("mServiceLock")
-    protected boolean collectReachableProcessesLocked(ArraySet<ProcessRecordInternal> apps,
-            ArrayList<ProcessRecordInternal> processes) {
-        final ActiveUidsInternal uids = mTmpUidRecords;
-        final ArrayDeque<ProcessRecordInternal> queue = mTmpQueue;
-        queue.clear();
-        processes.clear();
-        for (int i = 0, size = apps.size(); i < size; i++) {
-            final ProcessRecordInternal app = apps.valueAt(i);
-            app.setReachable(true);
-            queue.offer(app);
-        }
-
-        uids.clear();
-
-        // Track if any of them reachables could include a cycle
-        boolean containsCycle = false;
-        // Scan downstreams of the process record
-        while (!queue.isEmpty()) {
-            final ProcessRecordInternal pr = queue.poll();
-            processes.add(pr);
-            final UidRecordInternal uidRec = pr.getUidRecord();
-            if (uidRec != null) {
-                uids.put(uidRec.getUid(), uidRec);
-            }
-            final ProcessServiceRecordInternal psr = pr.getServices();
-            for (int i = psr.numberOfConnections() - 1; i >= 0; i--) {
-                final ConnectionRecordInternal cr = psr.getConnectionInternalAt(i);
-                ProcessRecordInternal service = cr.hasFlag(ServiceInfo.FLAG_ISOLATED_PROCESS)
-                        ? cr.getService().getIsolationHostProcess()
-                        : cr.getService().getHostProcessInternal();
-                if (service == null || service == pr
-                        || ((service.getMaxAdj() >= SYSTEM_ADJ)
-                                && (service.getMaxAdj() < FOREGROUND_APP_ADJ))) {
-                    continue;
-                }
-                containsCycle |= service.isReachable();
-                if (service.isReachable()) {
-                    continue;
-                }
-                if (cr.hasFlag(Context.BIND_WAIVE_PRIORITY)
-                        && cr.notHasFlag(Context.BIND_TREAT_LIKE_ACTIVITY
-                        | Context.BIND_ADJUST_WITH_ACTIVITY)) {
-                    continue;
-                }
-                queue.offer(service);
-                service.setReachable(true);
-            }
-            final ProcessProviderRecordInternal ppr = pr.getProviders();
-            for (int i = ppr.numberOfProviderConnections() - 1; i >= 0; i--) {
-                ContentProviderConnectionInternal cpc = ppr.getProviderConnectionInternalAt(i);
-                ProcessRecordInternal provider = cpc.getProvider().getHostProcess();
-                if (provider == null || provider == pr
-                        || ((provider.getMaxAdj() >= SYSTEM_ADJ)
-                                && (provider.getMaxAdj() < FOREGROUND_APP_ADJ))) {
-                    continue;
-                }
-                containsCycle |= provider.isReachable();
-                if (provider.isReachable()) {
-                    continue;
-                }
-                queue.offer(provider);
-                provider.setReachable(true);
-            }
-            // See if this process has any corresponding SDK sandbox processes running, and if so
-            // scan them as well.
-            final List<? extends ProcessRecordInternal> sdkSandboxes =
-                    mProcessList.getSdkSandboxProcessesForAppLocked(pr.uid);
-            final int numSdkSandboxes = sdkSandboxes != null ? sdkSandboxes.size() : 0;
-            for (int i = numSdkSandboxes - 1; i >= 0; i--) {
-                final ProcessRecordInternal sdkSandbox = sdkSandboxes.get(i);
-                containsCycle |= sdkSandbox.isReachable();
-                if (sdkSandbox.isReachable()) {
-                    continue;
-                }
-                queue.offer(sdkSandbox);
-                sdkSandbox.setReachable(true);
-            }
-            // If this process is a sandbox itself, also scan the app on whose behalf its running
-            if (pr.isSdkSandbox) {
-                for (int is = psr.numberOfRunningServices() - 1; is >= 0; is--) {
-                    ServiceRecordInternal s = psr.getRunningServiceInternalAt(is);
-                    for (int conni = s.getConnectionsSize() - 1; conni >= 0; conni--) {
-                        ArrayList<? extends ConnectionRecordInternal> clist =
-                                s.getConnectionAt(conni);
-                        for (int i = clist.size() - 1; i >= 0; i--) {
-                            final ConnectionRecordInternal cr = clist.get(i);
-                            final ProcessRecordInternal attributedApp = cr.getAttributedClient();
-                            if (attributedApp == null || attributedApp == pr
-                                    || ((attributedApp.getMaxAdj() >= SYSTEM_ADJ)
-                                    && (attributedApp.getMaxAdj() < FOREGROUND_APP_ADJ))) {
-                                continue;
-                            }
-                            if (attributedApp.isReachable()) {
-                                continue;
-                            }
-                            queue.offer(attributedApp);
-                            attributedApp.setReachable(true);
-                        }
-                    }
-                }
-            }
-        }
-
-        int size = processes.size();
-        if (size > 0) {
-            // Reverse the process list, since the updateOomAdjInnerLSP scans from the end of it.
-            for (int l = 0, r = size - 1; l < r; l++, r--) {
-                final ProcessRecordInternal t = processes.get(l);
-                final ProcessRecordInternal u = processes.get(r);
-                t.setReachable(false);
-                u.setReachable(false);
-                processes.set(l, u);
-                processes.set(r, t);
-            }
-        }
-
-        return containsCycle;
-    }
 
     /**
      * Enqueue the given process for a later oom adj update
@@ -2709,15 +2580,9 @@ public abstract class OomAdjuster {
     @GuardedBy("mServiceLock")
     public void populateAllReachableProcessesLocked(ProcessRecordInternal app,
             ArrayList<ProcessRecordInternal> processesOut) {
-        if (Flags.consolidateCollectReachable()) {
-            processesOut.add(app);
-            synchronized (mProcLock) {
-                collectReachableProcessesLSP(processesOut);
-            }
-        } else {
-            mTmpProcessSet.add(app);
-            collectReachableProcessesLocked(mTmpProcessSet, processesOut);
-            mTmpProcessSet.clear();
+        processesOut.add(app);
+        synchronized (mProcLock) {
+            collectReachableProcessesLSP(processesOut);
         }
     }
 
