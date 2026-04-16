@@ -26,6 +26,7 @@ import com.android.settingslib.bluetooth.BluetoothEventManager
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.settingslib.bluetooth.HapClientProfile
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT
+import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_MONO
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT
 import com.android.settingslib.bluetooth.LocalBluetoothManager
 import com.android.settingslib.bluetooth.LocalBluetoothProfile
@@ -41,6 +42,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
 class PresetUiControllerTest {
@@ -73,6 +75,7 @@ class PresetUiControllerTest {
     @Test
     fun loadDevice_deviceIsNull_presetUiGone() {
         controller.loadDevice(null)
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isVisible()).isEqualTo(false)
     }
@@ -85,6 +88,7 @@ class PresetUiControllerTest {
         }
 
         controller.loadDevice(mockCachedDevice)
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isVisible()).isEqualTo(false)
     }
@@ -115,6 +119,7 @@ class PresetUiControllerTest {
         mockCachedMemberDevice.stub { on { profiles } doReturn listOf() }
 
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isVisible()).isFalse()
     }
@@ -129,6 +134,7 @@ class PresetUiControllerTest {
 
         controller.setHideUiWhenHapDisconnected(false)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isVisible()).isTrue()
     }
@@ -143,6 +149,36 @@ class PresetUiControllerTest {
 
         controller.setHideUiWhenHapDisconnected(true)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
+
+        assertThat(presetUi.isVisible()).isFalse()
+    }
+
+    @Test
+    fun refresh_bandedDevice_hideUiWhenHapDisconnectedIsTrue_hapConnected_visibleTrue() {
+        prepareTestDevice(hasMember = false)
+        mockCachedDevice.stub {
+            on { deviceSide } doReturn SIDE_MONO
+        }
+
+        controller.loadDevice(mockCachedDevice)
+        controller.setHideUiWhenHapDisconnected(true)
+        controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
+
+        assertThat(presetUi.isVisible()).isTrue()
+    }
+
+    @Test
+    fun refresh_allPresetInfosEmpty_visibleFalse() {
+        prepareTestDevice(hasMember = true)
+        mockHapClientProfile.stub {
+            on { getAllPresetInfo(mockDevice) } doReturn emptyList()
+            on { getAllPresetInfo(mockMemberDevice) } doReturn emptyList()
+        }
+
+        controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isVisible()).isFalse()
     }
@@ -152,6 +188,7 @@ class PresetUiControllerTest {
         prepareTestDevice(hasMember = false)
 
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isControlExpanded()).isEqualTo(false)
     }
@@ -161,6 +198,7 @@ class PresetUiControllerTest {
         prepareTestDevice(hasMember = true, syncedInfos = true)
 
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isControlExpanded()).isEqualTo(false)
     }
@@ -171,20 +209,39 @@ class PresetUiControllerTest {
         controller.loadDevice(mockCachedDevice)
 
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.isControlExpanded()).isEqualTo(true)
+    }
+
+    @Test
+    fun refresh_differentPresetInfos_oneDisconnected_controlNotExpanded() {
+        prepareTestDevice(hasMember = true, syncedInfos = false)
+        mockHapClientProfile.stub {
+            on { getConnectionStatus(mockMemberDevice) } doReturn BluetoothProfile.STATE_DISCONNECTED
+        }
+
+        controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
+
+        assertThat(presetUi.isControlExpanded()).isEqualTo(false)
     }
 
     @Test
     fun onPresetChangedFromRemote_samePresetInfos_verifyUnifiedControlUpdate() {
         prepareTestDevice(hasMember = true, syncedInfos = true)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         val currentPreset = mockHapClientProfile.getActivePresetIndex(mockCachedDevice.device)
         val updatedPreset = currentPreset + 1
         assertThat(presetUi.getControlValue(SIDE_UNIFIED)).isEqualTo(currentPreset)
 
+        mockHapClientProfile.stub {
+            on { getActivePresetIndex(mockDevice) } doReturn updatedPreset
+        }
         controller.onPresetChangedFromRemote(mockCachedDevice.device, updatedPreset)
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.getControlValue(SIDE_UNIFIED)).isEqualTo(updatedPreset)
     }
@@ -193,12 +250,17 @@ class PresetUiControllerTest {
     fun onPresetChangedFromRemote_differentPresetInfos_verifySeparatedControlUpdate() {
         prepareTestDevice(hasMember = true, syncedInfos = false)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         val currentPreset = mockHapClientProfile.getActivePresetIndex(mockCachedDevice.device)
         val updatedPreset = currentPreset + 1
         assertThat(presetUi.getControlValue(mockCachedDevice.deviceSide)).isEqualTo(currentPreset)
 
+        mockHapClientProfile.stub {
+            on { getActivePresetIndex(mockDevice) } doReturn updatedPreset
+        }
         controller.onPresetChangedFromRemote(mockCachedDevice.device, updatedPreset)
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.getControlValue(mockCachedDevice.deviceSide)).isEqualTo(updatedPreset)
     }
@@ -207,9 +269,15 @@ class PresetUiControllerTest {
     fun onPresetInfoChangedFromRemote_samePresetInfos_verifyUnifiedControlUpdate() {
         prepareTestDevice(hasMember = true, syncedInfos = true)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         val updatedInfos = listOf(getTestPresetInfo(1))
+        mockHapClientProfile.stub {
+            on { getAllPresetInfo(mockDevice) } doReturn updatedInfos
+            on { getAllPresetInfo(mockMemberDevice) } doReturn updatedInfos
+        }
         controller.onPresetInfoChangedFromRemote(mockCachedDevice.device, updatedInfos)
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.getControlPresetList(SIDE_UNIFIED)).isEqualTo(updatedInfos)
     }
@@ -218,9 +286,14 @@ class PresetUiControllerTest {
     fun onPresetInfoChangedFromRemote_differentPresetInfos_verifySeparatedControlUpdate() {
         prepareTestDevice(hasMember = true, syncedInfos = false)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         val updatedInfos = listOf(getTestPresetInfo(1))
+        mockHapClientProfile.stub {
+            on { getAllPresetInfo(mockDevice) } doReturn updatedInfos
+        }
         controller.onPresetInfoChangedFromRemote(mockCachedDevice.device, updatedInfos)
+        ShadowLooper.shadowMainLooper().idle()
 
         assertThat(presetUi.getControlPresetList(mockCachedDevice.deviceSide)).isEqualTo(
             updatedInfos
@@ -231,8 +304,10 @@ class PresetUiControllerTest {
     fun onPresetGroupSelectionFailedFromRemote_verifySelectPresetForEachDevice() {
         prepareTestDevice(hasMember = true, syncedInfos = true)
         controller.refresh()
+        ShadowLooper.shadowMainLooper().idle()
 
         controller.onPresetGroupSelectionFailedFromRemote(TEST_HAP_GROUP_ID)
+        ShadowLooper.shadowMainLooper().idle()
 
         val currentPreset = presetUi.getControlValue(SIDE_UNIFIED)
         verify(mockHapClientProfile).selectPreset(mockDevice, currentPreset)

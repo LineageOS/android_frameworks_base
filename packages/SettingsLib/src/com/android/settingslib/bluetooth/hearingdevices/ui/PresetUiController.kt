@@ -29,7 +29,6 @@ import com.android.settingslib.bluetooth.BluetoothCallback
 import com.android.settingslib.bluetooth.BluetoothEventManager
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.settingslib.bluetooth.HapClientProfile
-import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_INVALID
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT
 import com.android.settingslib.bluetooth.LocalBluetoothManager
@@ -190,16 +189,21 @@ class PresetUiController(
      * control otherwise.
      */
     fun refresh() {
-        // Hide the UI if all device in the same set doesn't support HAP
-        if (cachedDevices.all { device -> device.profiles.none { p -> p is HapClientProfile }}) {
-            context.mainExecutor.execute { presetLayout.setVisible(false) }
+        // Capability check: Hide the UI if NO device in the set supports HAP
+        val hapSupportedDevices = cachedDevices.filter { device ->
+            device.profiles.any { p -> p is HapClientProfile }
+        }
+        if (hapSupportedDevices.isEmpty()) {
+            hideUi()
             return
         }
-        // Hide the UI if needed when all device in the same set doesn't connect to HAP
-        if (hideUiWhenHapDisconnected && sideToDeviceMap.values.none { device ->
-                presetController.isConnectedToHap(device)
-        }) {
-            context.mainExecutor.execute { presetLayout.setVisible(false) }
+
+        // Connectivity check: Hide if policy requires and NO device is connected to HAP
+        val connectedHapDevices = hapSupportedDevices.filter {
+            presetController.isConnectedToHap(it.device)
+        }
+        if (hideUiWhenHapDisconnected && connectedHapDevices.isEmpty()) {
+            hideUi()
             return
         }
 
@@ -207,27 +211,35 @@ class PresetUiController(
         val rightDevice: BluetoothDevice? = sideToDeviceMap[SIDE_RIGHT]
         val leftList: List<BluetoothHapPresetInfo> = presetController.getPresetInfos(leftDevice)
         val rightList: List<BluetoothHapPresetInfo> = presetController.getPresetInfos(rightDevice)
+        val mainList: List<BluetoothHapPresetInfo> =
+            presetController.getPresetInfos(cachedDevice?.device)
+        // Availability check: Hide if there are no presets to show
+        if (leftList.isEmpty() && rightList.isEmpty() && mainList.isEmpty()) {
+            hideUi()
+            return
+        }
 
         context.mainExecutor.execute {
-            if (leftList.isEmpty() && rightList.isEmpty()) {
-                presetLayout.setVisible(false)
-                return@execute
-            }
             presetLayout.setVisible(true)
-            if (leftDevice != null && rightDevice != null && isDifferentPresetList(
-                    leftList,
-                    rightList
-                )
-            ) {
+
+            val leftConnected = leftDevice?.let { presetController.isConnectedToHap(it) } ?: false
+            val rightConnected = rightDevice?.let { presetController.isConnectedToHap(it) } ?: false
+            val requiresSeparatedControls = leftConnected && rightConnected
+                    && isDifferentPresetList(leftList, rightList)
+            if (requiresSeparatedControls) {
                 loadDataToControl(SIDE_LEFT, leftDevice, leftList)
                 loadDataToControl(SIDE_RIGHT, rightDevice, rightList)
             } else {
-                val device = cachedDevice?.device
-                if (device != null) {
-                    loadDataToControl(SIDE_UNIFIED, device, null)
-                }
+                val deviceToUse = leftDevice.takeIf { leftConnected }
+                    ?: rightDevice.takeIf { rightConnected }
+                    ?: cachedDevice?.device
+                deviceToUse?.let { loadDataToControl(SIDE_UNIFIED, it, null) }
             }
         }
+    }
+
+    private fun hideUi() {
+        context.mainExecutor.execute { presetLayout.setVisible(false) }
     }
 
     private fun loadDataToControl(
@@ -261,12 +273,7 @@ class PresetUiController(
 
     override fun onPresetChangedFromRemote(device: BluetoothDevice, presetIndex: Int) {
         if (sideToDeviceMap.containsValue(device)) {
-            val side = if (presetLayout.isControlExpanded()) {
-                sideToDeviceMap.inverse().getOrDefault(device, SIDE_INVALID)
-            } else {
-                SIDE_UNIFIED
-            }
-            context.mainExecutor.execute { presetLayout.setControlValue(side, presetIndex) }
+            refresh()
         }
     }
 
@@ -275,12 +282,7 @@ class PresetUiController(
         presetInfos: List<BluetoothHapPresetInfo>
     ) {
         if (sideToDeviceMap.containsValue(device)) {
-            val side = if (presetLayout.isControlExpanded()) {
-                sideToDeviceMap.inverse().getOrDefault(device, SIDE_INVALID)
-            } else {
-                SIDE_UNIFIED
-            }
-            context.mainExecutor.execute { presetLayout.setControlList(side, presetInfos) }
+            refresh()
         }
     }
 
