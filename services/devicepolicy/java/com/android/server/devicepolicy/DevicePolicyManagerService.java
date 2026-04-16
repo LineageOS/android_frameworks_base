@@ -16877,7 +16877,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             String action, String packageName, @Nullable ComponentName componentName, int userId) {
         if (Flags.multiUserManagementDeviceProvisioning()
                 && ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE.equals(action)) {
-            return checkMultiuserManagedDeviceProvisioningPreCondition(packageName, userId);
+            return checkMultiuserManagedDeviceProvisioningPreCondition(packageName);
         }
         if (Flags.multiUserManagementUserProvisioning()
                 && DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER.equals(action)) {
@@ -17163,29 +17163,41 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
     }
 
-    private int checkMultiuserManagedDeviceProvisioningPreCondition(
-            @Nullable String packageName, @UserIdInt int callingUserId) {
-        synchronized (getLockObject()) {
-            // Device needs to support multiuser management.
-            if (!isMultiuserManagementEnabledUnchecked()) {
-                return STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED;
-            }
-            if (!mInjector.userManagerIsHeadlessSystemUserMode()) {
-                return STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED;
-            }
-            if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
-                    && hasNonDefaultDevicePolicyManagementRoleHolder()
-                    && !isPackageTestOnly(packageName)) {
-                return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
-            }
-            // There must be no users that have completed setup.
-            int userId = mDeviceAdmins.getUserWithSetupCompleted();
-            if (userId != UserHandle.USER_NULL) {
-                Slogf.d(LOG_TAG, "checkMultiuserManagedDeviceProvisioningPreCondition: User %d has "
-                        + "completed setup", userId);
-                return STATUS_USER_SETUP_COMPLETED;
-            }
+    private int checkMultiuserManagedProvisioningPreCondition(@Nullable String packageName) {
+        // Device needs to support multiuser management.
+        if (!isMultiuserManagementEnabledUnchecked()) {
+            return STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED;
         }
+        // Cannot provision non-HSUM.
+        if (!mInjector.userManagerIsHeadlessSystemUserMode()) {
+            return STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED;
+        }
+        // Cannot provision if there is a non-default DMRH, unless the package is test only.
+        if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
+                && hasNonDefaultDevicePolicyManagementRoleHolder()
+                && !isPackageTestOnly(packageName)) {
+            return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
+        }
+        // TODO(b/496461901): Background users are disabled.
+        // TODO(b/496461901): There is no main user.
+        // TODO(b/496461901): HSUM is interactive.
+        return STATUS_OK;
+    }
+
+    private int checkMultiuserManagedDeviceProvisioningPreCondition(@Nullable String packageName) {
+        final int code = checkMultiuserManagedProvisioningPreCondition(packageName);
+        if (code != STATUS_OK) {
+            return code;
+        }
+
+        // There must be no users that have completed setup.
+        int userId = mDeviceAdmins.getUserWithSetupCompleted();
+        if (userId != UserHandle.USER_NULL) {
+            Slogf.d(LOG_TAG, "checkMultiuserManagedDeviceProvisioningPreCondition: User %d has "
+                    + "completed setup", userId);
+            return STATUS_USER_SETUP_COMPLETED;
+        }
+
         return STATUS_OK;
     }
 
@@ -17247,14 +17259,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     private int checkMultiuserManagedUserProvisioningPreCondition(
             @Nullable String packageName, @UserIdInt int userId) {
-        // Device needs to support multiuser management.
-        if (!isMultiuserManagementEnabledUnchecked()) {
-            return STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED;
-        }
-
-        // Cannot provision non-HSUM.
-        if (!mInjector.userManagerIsHeadlessSystemUserMode()) {
-            return STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED;
+        final int code = checkMultiuserManagedProvisioningPreCondition(packageName);
+        if (code != STATUS_OK) {
+            return code;
         }
 
         // The user is not running, i.e. not the current user.
@@ -17275,12 +17282,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         // User already has PO.
         if (mDeviceAdmins.hasProfileOwner(userId)) {
             return STATUS_USER_HAS_PROFILE_OWNER;
-        }
-
-        if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
-                && hasNonDefaultDevicePolicyManagementRoleHolder()
-                && !isPackageTestOnly(packageName)) {
-            return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
         }
 
         UserInfo userInfo = mUserManager.getUserInfo(userId);
@@ -22162,7 +22163,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final long identity = Binder.clearCallingIdentity();
         try {
             int result = checkMultiuserManagedDeviceProvisioningPreCondition(
-                    provisioningParams.deviceControllerPackageName, caller.getUserId());
+                    provisioningParams.deviceControllerPackageName);
             if (result != STATUS_OK) {
                 Slogf.d(LOG_TAG, "provisionMultiuserManagedDevice("
                         + provisioningParams.deviceControllerPackageName
