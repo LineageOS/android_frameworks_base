@@ -117,6 +117,7 @@ object StringPolicy {
             /*resolutionMechanism=*/ ResolutionMechanismMetadata.MostRestrictive<String>(),
             /*emptyStringAllowed=*/ false,
             /*unprintableCharactersAllowed=*/ false,
+            /*pureWhitespaceAllowed=*/ false,
             /*maxLength=*/ Integer.MAX_VALUE,
         )
     val anyTransportValue: PolicyValueTransport = PolicyValueTransport.stringField("a string value")
@@ -139,6 +140,7 @@ fun StringPolicyMetadata.copy(
     allowedDpcTypes: Set<Int>? = null,
     emptyStringAllowed: Boolean? = null,
     unprintableCharactersAllowed: Boolean? = null,
+    pureWhitespaceAllowed: Boolean? = null,
     maxLength: Int? = null,
 ) =
     StringPolicyMetadata(
@@ -151,6 +153,7 @@ fun StringPolicyMetadata.copy(
         this.resolutionMechanism,
         emptyStringAllowed ?: this.isEmptyStringAllowed,
         unprintableCharactersAllowed ?: this.isUnprintableCharactersAllowed,
+        pureWhitespaceAllowed ?: this.isPureWhitespaceAllowed,
         maxLength ?: this.maxLength,
     )
 
@@ -170,6 +173,7 @@ object ListOfStringPolicy {
                 /* resolutionMechanism= */ null,
                 /* emptyStringAllowed= */ false,
                 /* unprintableCharactersAllowed= */ false,
+                /* pureWhitespaceAllowed= */ false,
                 /* maxLength= */ Integer.MAX_VALUE,
             ),
             /* resolutionMechanism= */ null,
@@ -196,6 +200,7 @@ fun ListPolicyMetadata<String>.copy(
     allowedDpcTypes: Set<Int>? = null,
     emptyStringAllowed: Boolean? = null,
     unprintableCharactersAllowed: Boolean? = null,
+    pureWhitespaceAllowed: Boolean? = null,
     maxStringLength: Int? = null,
     emptyListAllowed: Boolean? = null,
     resolutionMechanism: ResolutionMechanismMetadata<List<String>>? = null,
@@ -216,6 +221,8 @@ fun ListPolicyMetadata<String>.copy(
                 ?: (this.elementMetadata as StringPolicyMetadata).isEmptyStringAllowed,
             /* unprintableCharactersAllowed= */ unprintableCharactersAllowed
                 ?: (this.elementMetadata as StringPolicyMetadata).isUnprintableCharactersAllowed,
+            /* pureWhitespaceAllowed= */ pureWhitespaceAllowed
+                ?: (this.elementMetadata as StringPolicyMetadata).isPureWhitespaceAllowed,
             /* maxLength= */ maxStringLength
                 ?: (this.elementMetadata as StringPolicyMetadata).maxLength,
         ),

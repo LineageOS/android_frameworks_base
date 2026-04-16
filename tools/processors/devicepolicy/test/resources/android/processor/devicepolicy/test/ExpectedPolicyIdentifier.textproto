@@ -199,7 +199,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -222,7 +222,7 @@ policy_metadata {
       min_value: -100
       max_value: 100
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -243,7 +243,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -265,7 +265,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -287,7 +287,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -309,7 +309,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -331,7 +331,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -353,7 +353,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -376,7 +376,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -398,7 +398,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -421,7 +421,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -442,7 +442,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -467,7 +467,7 @@ policy_metadata {
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -532,7 +532,7 @@ policy_metadata {
   type_specific_metadata {
     long_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -555,7 +555,7 @@ policy_metadata {
       min_value: 10
       max_value: 100
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -576,7 +576,7 @@ policy_metadata {
   type_specific_metadata {
     string_metadata {
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -598,7 +598,7 @@ policy_metadata {
     string_metadata {
       unprintable_characters_allowed: true
       resolution_mechanism {
-            custom: true
+        custom: true
       }
     }
   }
@@ -619,6 +619,28 @@ policy_metadata {
   type_specific_metadata {
     string_metadata {
       max_length: 10
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_DEVICE_WIDE
+}
+policy_metadata {
+  identifier {
+    field_name: "SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "String"
+    package_name: "java.lang"
+  }
+  documentation: "Test policy verifying a string policy with pure whitespace allowed."
+  type_specific_metadata {
+    string_metadata {
+      pure_whitespace_allowed: true
       resolution_mechanism {
         custom: true
       }
@@ -694,6 +716,31 @@ policy_metadata {
       }
       resolution_mechanism {
         union: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_DEVICE_WIDE
+}
+policy_metadata {
+  identifier {
+    field_name: "STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "List<java.lang.String>"
+    package_name: "java.util"
+  }
+  documentation: "Test policy verifying a string list policy with pure whitespace allowed."
+  type_specific_metadata {
+    list_metadata {
+      string_metadata {
+        empty_string_allowed: true
+        pure_whitespace_allowed: true
+      }
+      resolution_mechanism {
+        custom: true
       }
     }
   }

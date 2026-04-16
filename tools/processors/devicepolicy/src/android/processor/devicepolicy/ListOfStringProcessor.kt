@@ -93,6 +93,7 @@ class ListOfStringProcessor(processingEnv: ProcessingEnvironment) :
             TypeSpecificPolicyMetadata.StringPolicyMetadata.newBuilder()
                 .setEmptyStringAllowed(annotation.emptyStringAllowed)
                 .setUnprintableCharactersAllowed(annotation.unprintableCharactersAllowed)
+                .setPureWhitespaceAllowed(annotation.pureWhitespaceAllowed)
         if (annotation.maxStringLength != Integer.MAX_VALUE) {
             builder.setMaxLength(annotation.maxStringLength)
         }
