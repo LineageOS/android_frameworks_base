@@ -70,7 +70,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -565,9 +567,10 @@ fun RegionBox(
             Box(
                 modifier =
                     Modifier.graphicsLayer(
-                        translationX = currentRect.left,
-                        translationY = currentRect.top,
-                    )
+                            translationX = currentRect.left,
+                            translationY = currentRect.top,
+                        )
+                        .semantics { isTraversalGroup = true }
             ) {
                 val boxWidthDp = with(density) { currentRect.width.toDp() }
                 val boxHeightDp = with(density) { currentRect.height.toDp() }
@@ -703,6 +706,90 @@ fun RegionBox(
                             }
                         }
 
+                    val selectionBoxPlaceable =
+                        subcompose("selectionBox") {
+                                Box(
+                                    modifier =
+                                        Modifier.size(boxWidthDp, boxHeightDp)
+                                            .focusRequester(focusRequester)
+                                            .focusTarget()
+                                            .border(
+                                                width = 2.dp,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                )
+                            }
+                            .first()
+                            .measure(constraints)
+
+                    val (topLeftHandle, topRightHandle, bottomRightHandle, bottomLeftHandle) =
+                        subcompose("resizeHandles") {
+                                fun handleResize(zone: ResizeZone, offset: Offset) {
+                                    state.adjustZone(zone, offset)
+                                    notifyRegionSelected()
+                                }
+
+                                // Top left
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 1f },
+                                    rotation = 0f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_top_left_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(zone = ResizeZone.Corner.TopLeft, offset = it)
+                                    },
+                                )
+                                // Top right
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 2f },
+                                    rotation = 90f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_top_right_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(zone = ResizeZone.Corner.TopRight, offset = it)
+                                    },
+                                )
+                                // Bottom right
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 3f },
+                                    rotation = 180f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_bottom_right_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(
+                                            zone = ResizeZone.Corner.BottomRight,
+                                            offset = it,
+                                        )
+                                    },
+                                )
+                                // Bottom left
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 4f },
+                                    rotation = 270f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_bottom_left_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(
+                                            zone = ResizeZone.Corner.BottomLeft,
+                                            offset = it,
+                                        )
+                                    },
+                                )
+                            }
+                            .map { it.measure(constraints) }
+
                     // Now that we have the correct placement, subcompose the button again to be
                     // placed.
                     val captureButtonPlaceable =
@@ -755,9 +842,10 @@ fun RegionBox(
                                 PrimaryButton(
                                     modifier =
                                         Modifier.graphicsLayer {
-                                            translationX = targetTranslationX
-                                            translationY = targetTranslationY
-                                        },
+                                                translationX = targetTranslationX
+                                                translationY = targetTranslationY
+                                            }
+                                            .semantics { traversalIndex = 5f },
                                     text = buttonText,
                                     icon = buttonIcon,
                                     onClick = onCaptureClick,
@@ -765,86 +853,6 @@ fun RegionBox(
                             }
                             .first()
                             .measure(constraints)
-
-                    val selectionBoxPlaceable =
-                        subcompose("selectionBox") {
-                                Box(
-                                    modifier =
-                                        Modifier.size(boxWidthDp, boxHeightDp)
-                                            .focusRequester(focusRequester)
-                                            .focusTarget()
-                                            .border(
-                                                width = 2.dp,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
-                                )
-                            }
-                            .first()
-                            .measure(constraints)
-
-                    val (topLeftHandle, topRightHandle, bottomLeftHandle, bottomRightHandle) =
-                        subcompose("resizeHandles") {
-                                fun handleResize(zone: ResizeZone, offset: Offset) {
-                                    state.adjustZone(zone, offset)
-                                    notifyRegionSelected()
-                                }
-
-                                // Top left
-                                ResizeHandle(
-                                    rotation = 0f,
-                                    contentDescription =
-                                        stringResource(
-                                            R.string
-                                                .screen_capture_region_box_top_left_handle_description
-                                        ),
-                                    onResize = {
-                                        handleResize(zone = ResizeZone.Corner.TopLeft, offset = it)
-                                    },
-                                )
-                                // Top right
-                                ResizeHandle(
-                                    rotation = 90f,
-                                    contentDescription =
-                                        stringResource(
-                                            R.string
-                                                .screen_capture_region_box_top_right_handle_description
-                                        ),
-                                    onResize = {
-                                        handleResize(zone = ResizeZone.Corner.TopRight, offset = it)
-                                    },
-                                )
-                                // Bottom left
-                                ResizeHandle(
-                                    rotation = 270f,
-                                    contentDescription =
-                                        stringResource(
-                                            R.string
-                                                .screen_capture_region_box_bottom_left_handle_description
-                                        ),
-                                    onResize = {
-                                        handleResize(
-                                            zone = ResizeZone.Corner.BottomLeft,
-                                            offset = it,
-                                        )
-                                    },
-                                )
-                                // Bottom right
-                                ResizeHandle(
-                                    rotation = 180f,
-                                    contentDescription =
-                                        stringResource(
-                                            R.string
-                                                .screen_capture_region_box_bottom_right_handle_description
-                                        ),
-                                    onResize = {
-                                        handleResize(
-                                            zone = ResizeZone.Corner.BottomRight,
-                                            offset = it,
-                                        )
-                                    },
-                                )
-                            }
-                            .map { it.measure(constraints) }
 
                     layout(constraints.maxWidth, constraints.maxHeight) {
                         // Place the following placeables at (0,0) within the SubcomposeLayout.
