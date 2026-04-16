@@ -78,17 +78,6 @@ flag {
     bug: "407669465"
 }
 
-
-flag {
-    namespace: "aaos_core_contrib"
-    name: "home_activity_always_present"
-    description: "Ensure home activity is always present in the system."
-    bug: "445954436"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
 flag {
     namespace: "windowing_sdk"
     name: "virtual_gamepad_override"

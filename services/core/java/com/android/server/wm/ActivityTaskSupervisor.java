@@ -2916,14 +2916,9 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                 } break;
                 case START_HOME_MSG: {
                     mHandler.removeMessages(START_HOME_MSG);
-                    if (com.android.window.flags.Flags.homeActivityAlwaysPresent()) {
-                        // Start home activities on displays with no home or a different home
-                        // package.
-                        mRootWindowContainer.startHomeOnDisplaysIfNeeded((String) msg.obj);
-                    } else {
-                        // Start home activities on displays with no activities.
-                        mRootWindowContainer.startHomeOnEmptyDisplays((String) msg.obj);
-                    }
+                    // Start home activities on displays with no home or a different home
+                    // package.
+                    mRootWindowContainer.startHomeOnDisplaysIfNeeded((String) msg.obj);
                 } break;
                 case TOP_RESUMED_STATE_LOSS_TIMEOUT_MSG: {
                     final ActivityRecord r = (ActivityRecord) msg.obj;

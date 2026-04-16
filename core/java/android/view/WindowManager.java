@@ -1611,7 +1611,6 @@ public interface WindowManager extends ViewManager {
      *
      * @hide
      */
-    @FlaggedApi(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     String ALLOW_HOME_ACTIVITY_ALWAYS_PRESENT = "android.window.ALLOW_HOME_ACTIVITY_ALWAYS_PRESENT";
 
     /**
