@@ -558,21 +558,18 @@ public final class TextClassificationManagerService extends ITextClassifierServi
                 }
                 consumeServiceNoExceptLocked(textClassifierServiceConsumer, serviceState.mService);
             } else {
-                if (com.android.server.textclassifier.Flags
-                        .textclassifierPendingRequestTimeoutEnabled()) {
-                    if (!serviceState.mBinding && serviceState.mLastDisconnectTime == 0) {
-                        serviceState.mLastDisconnectTime = SystemClock.elapsedRealtime();
-                    }
-                    if (serviceState.mLastDisconnectTime > 0
-                            && (SystemClock.elapsedRealtime() - serviceState.mLastDisconnectTime)
-                            > serviceState.PENDING_REQUEST_TIMEOUT_MS) {
-                        Slog.w(
-                                LOG_TAG, serviceState.mPackageName
-                                + " has been disconnected for too long. Failing request.");
-                        serviceState.handlePendingRequestsLocked();
-                        callback.onFailure();
-                        return;
-                    }
+                if (!serviceState.mBinding && serviceState.mLastDisconnectTime == 0) {
+                    serviceState.mLastDisconnectTime = SystemClock.elapsedRealtime();
+                }
+                if (serviceState.mLastDisconnectTime > 0
+                        && (SystemClock.elapsedRealtime() - serviceState.mLastDisconnectTime)
+                        > serviceState.PENDING_REQUEST_TIMEOUT_MS) {
+                    Slog.w(
+                            LOG_TAG, serviceState.mPackageName
+                            + " has been disconnected for too long. Failing request.");
+                    serviceState.handlePendingRequestsLocked();
+                    callback.onFailure();
+                    return;
                 }
                 serviceState.mPendingRequests.add(
                         new PendingRequest(
