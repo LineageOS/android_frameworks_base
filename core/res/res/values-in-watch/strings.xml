@@ -24,5 +24,4 @@
     <string name="global_action_emergency" msgid="2097576936362874627">"Darurat SOS"</string>
     <string name="reboot_to_update_prepare" msgid="4129802024411268230">"Mempersiapkan update"</string>
     <string name="reboot_to_update_title" msgid="8043761242418682803">"Update sistem Wear OS"</string>
-    <string name="select_input_method" msgid="1285150113084396451">"Pilih input"</string>
 </resources>
