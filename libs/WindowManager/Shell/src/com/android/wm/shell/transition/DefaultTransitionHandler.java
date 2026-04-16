@@ -539,6 +539,13 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                 continue;
             }
 
+            // Prevent default minimize animation for tasks changing displays that are
+            // being moved to the back.
+            if (change.isCrossDisplay() && mode == TRANSIT_TO_BACK) {
+                startTransaction.hide(change.getLeash());
+                continue;
+            }
+
             // Don't animate anything that isn't independent.
             if (!TransitionInfo.isIndependent(change, info)) continue;
 
