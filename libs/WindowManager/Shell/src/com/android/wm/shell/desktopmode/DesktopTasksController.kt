@@ -4645,6 +4645,14 @@ class DesktopTasksController(
         when {
             // Moving to a new or different desk
             sourceDeskId != targetDeskId -> desksOrganizer.moveTaskToDesk(wct, targetDeskId, task)
+            // The tracked source desk is the same as the target desk, but the actual desk is
+            // different. This can happen when the existing task is relaunched when another desk is
+            // active.
+            // TODO: b/503116024 - Remove this workaround.
+            Flags.enableTaskInAnotherDeskRelaunchBugfix() &&
+                deskIdFromOrganizer != targetDeskId -> {
+                desksOrganizer.moveTaskToDesk(wct, targetDeskId, task)
+            }
             // Already in target desk, but minimized. Expand it.
             bringTaskToFront && repository.isMinimizedTask(task.taskId) -> {
                 if (desksOrganizer.isTaskInDesk(task.taskId, targetDeskId)) {

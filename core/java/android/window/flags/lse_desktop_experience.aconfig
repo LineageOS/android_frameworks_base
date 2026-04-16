@@ -948,6 +948,16 @@ flag {
 }
 
 flag {
+    name: "enable_task_in_another_desk_relaunch_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables a bugfix to relaunch a task in a desk when another desk is active."
+    bug: "499880615"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_task_positioner_refactor"
     namespace: "lse_desktop_experience"
     description: "Enables refactoring the TaskPositioner to separate task move and resize."

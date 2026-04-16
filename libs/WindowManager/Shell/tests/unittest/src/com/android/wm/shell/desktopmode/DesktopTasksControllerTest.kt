@@ -10660,6 +10660,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_IN_ANOTHER_DESK_RELAUNCH_BUGFIX)
+    fun handleFreeformTaskPlacement_sameSourceAndTargetDesk_actualDeskDifferent_movesTaskToDesk() {
+        val deskId = 1
+        val differentDeskId = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)
+
+        // Task already in deskId according to repository
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = deskId)
+
+        // But according to organizer, it's in a different desk (e.g. it was relaunched)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(task)).thenReturn(differentDeskId)
+
+        controller.handleFreeformTaskPlacement(
+            task = task,
+            transition = Binder(),
+            targetDisplayId = DEFAULT_DISPLAY,
+            suggestedTargetDeskId = null,
+            requestedTaskBounds = null,
+            requestType = TRANSIT_TO_FRONT,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        // Should move to deskId because deskIdFromOrganizer != targetDeskId
+        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task), anyBoolean())
+    }
+
+    @Test
     fun handleFreeformTaskPlacement_switchDesks_addsPendingSwitchTransition() {
         val activeDeskId = 1
         val targetDeskId = 2
