@@ -564,6 +564,60 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "ASSIST_CONTENT"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether assist content is allowed or disallowed.\nDisallowing assist content prevents screenshots and information about an app\nfrom being sent to a privileged app such as the Assistant app."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.AssistContentValue"
+      documentation: "Possible values for {@link #ASSIST_CONTENT}.\n\n@hide"
+      values {
+        field_name {
+          field_name: "ASSIST_CONTENT_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Assist content is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "ASSIST_CONTENT_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Assist content is allowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  flag: "android.app.admin.flags.policy_streamlining_assist_content"
+}
+policy_metadata {
+  identifier {
     field_name: "LOCKSCREEN_MESSAGE"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"

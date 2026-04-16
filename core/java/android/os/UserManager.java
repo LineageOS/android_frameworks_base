@@ -2128,7 +2128,11 @@ public class UserManager {
      * <p>This restriction can only be set by a device owner or a profile owner. When it is set
      * by a device owner, it disables the assist contextual data on the entire device. When it is
      * set by a profile owner, it disables assist content on the profile.
-     *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.PolicyIdentifier#ASSIST_CONTENT}. Using both simultaneously will
+     * cause undefined behavior.
+     * }}
      * <p>Default is <code>false</code>.
      *
      * <p>Key for user restrictions.

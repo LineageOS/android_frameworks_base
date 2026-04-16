@@ -743,3 +743,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "policy_streamlining_assist_content"
+  namespace: "enterprise"
+  description: "Policy streamlining for the ASSIST_CONTENT API."
+  bug: "491048428"
+  is_exported: true
+}

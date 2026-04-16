@@ -907,6 +907,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         /* trueValue= */ PolicyIdentifier.APP_UNINSTALL_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.APP_UNINSTALL_ALLOWED));
 
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.ASSIST_CONTENT,
+                        dpms.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_ASSIST_CONTENT),
+                        /* trueValue= */ PolicyIdentifier.ASSIST_CONTENT_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.ASSIST_CONTENT_ALLOWED));
+
         // EASTER_EGGS is mapped to the DISALLOW_FUN user restriction which expects inverted values
         // (DISALLOW_FUN = false is equal to EASTER_EGGS_ALLOWED and vice versa); that's why
         // DISALLOWED is the `true` value here.

@@ -19,6 +19,7 @@ package android.app.admin;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_RESTRICTION_APPS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
@@ -36,6 +37,7 @@ import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_INSTALL;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_UNINSTALL;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ASSIST_CONTENT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
@@ -740,6 +742,60 @@ public final class PolicyIdentifier<T> {
                             }))
     public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
             new PolicyIdentifier<>("UNIVERSAL_CLIPBOARD");
+
+    /** Assist content is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
+    public static final int ASSIST_CONTENT_DISALLOWED = 1;
+
+    /** Assist content is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
+    public static final int ASSIST_CONTENT_ALLOWED = 2;
+
+    /**
+     * Possible values for {@link #ASSIST_CONTENT}.
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"ASSIST_CONTENT_"},
+            value = {
+                ASSIST_CONTENT_DISALLOWED,
+                ASSIST_CONTENT_ALLOWED,
+            })
+    public @interface AssistContentValue {}
+
+    /**
+     * Policy that controls whether assist content is allowed or disallowed. Disallowing assist
+     * content prevents screenshots and information about an app from being sent to a privileged app
+     * such as the Assistant app.
+     *
+     * <p>Note: This policy shares internal state with
+     * {@link android.os.UserManager#DISALLOW_ASSIST_CONTENT}. Using both simultaneously will cause
+     * undefined behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_ASSIST_CONTENT,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            unaffiliatedFullUserProfileOwner = ALLOWED)),
+            intDef = AssistContentValue.class,
+            defaultValue = ASSIST_CONTENT_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {ASSIST_CONTENT_DISALLOWED, ASSIST_CONTENT_ALLOWED}))
+    public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
+            new PolicyIdentifier<>("ASSIST_CONTENT");
 
     // Make sure to update the policy metadata file when updating the definitions above by running
     // the following commands:
