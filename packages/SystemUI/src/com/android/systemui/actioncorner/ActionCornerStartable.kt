@@ -20,7 +20,6 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.actioncorner.domain.interactor.ActionCornerInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.shared.Flags.cursorHotCorner
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -35,10 +34,6 @@ constructor(
 ) : CoreStartable {
 
     override fun start() {
-        if (!cursorHotCorner()) {
-            return
-        }
-
         scope.launch { interactor.get().activate() }
     }
 }
