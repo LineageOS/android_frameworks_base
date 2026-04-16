@@ -2336,7 +2336,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         // Make home visible to trigger desktop-first policy.
         final Task homeTask = createHomeTask(dc);
         homeTask.setVisibleRequested(true);
-        final Task launchingTask = createStandardTask(dc, WINDOWING_MODE_FULLSCREEN);
+        final Task launchingTask = createStandardTask(dc, WINDOWING_MODE_UNDEFINED);
         assertEquals(RESULT_DONE,
                 new CalculateRequestBuilder().setTask(launchingTask).calculate());
         assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
@@ -2504,7 +2504,8 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
+    @DisableFlags({Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX,
+            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_FULLSCREEN_REFOCUS_BUGFIX})
     public void testCalculate_desktopFirstPolicy_fullscreenSourceTask_forcesFreeform() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
