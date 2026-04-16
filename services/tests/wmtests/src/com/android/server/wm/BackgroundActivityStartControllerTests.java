@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 
+import static com.android.window.flags.Flags.FLAG_DIFFERENT_DISPLAY_LAUNCH_FOCUS_RESTRICTION;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERMISSION;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_VISIBLE_WINDOW;
@@ -39,6 +40,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.os.Process;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.DeviceConfig;
@@ -144,6 +146,11 @@ public class BackgroundActivityStartControllerTests {
         TestableBackgroundActivityStartController(ActivityTaskManagerService service,
                 ActivityTaskSupervisor supervisor) {
             super(service, supervisor);
+        }
+
+        TestableBackgroundActivityStartController(ActivityTaskManagerService service,
+                ActivityTaskSupervisor supervisor, DifferentDisplayLaunchCheck check) {
+            super(service, supervisor, check);
         }
 
         @Override
@@ -775,5 +782,76 @@ public class BackgroundActivityStartControllerTests {
         // WHEN checking the background activity start
         // THEN the logged activity name should be "noComponent"
         checkAndAssertLoggedActivityName(intent, "noComponent");
+    }
+
+    @Test
+    @EnableFlags(FLAG_DIFFERENT_DISPLAY_LAUNCH_FOCUS_RESTRICTION)
+    public void testPendingIntent_creatorBlockedByDifferentDisplay_senderAllowed_isAllowed() {
+        DifferentDisplayLaunchCheck mockCheck = Mockito.mock(DifferentDisplayLaunchCheck.class);
+        mController = new TestableBackgroundActivityStartController(
+                mService, mSupervisor, mockCheck);
+
+        BalVerdict realCallerVerdict = new BalVerdict(
+                BAL_ALLOW_VISIBLE_WINDOW, "RealCallerIsVisible");
+        mController.setRealCallerVerdict(realCallerVerdict);
+
+        // Mock DifferentDisplayLaunchCheck to block for creator
+        Mockito.when(mockCheck.shouldBeBlocked(any(), eq(REGULAR_UID_1), any(), any()))
+                .thenReturn(true);
+
+        int callingUid = REGULAR_UID_1; // Creator
+        int callingPid = REGULAR_PID_1;
+        final String callingPackage = REGULAR_PACKAGE_1;
+        int realCallingUid = REGULAR_UID_2; // Sender
+        int realCallingPid = REGULAR_PID_2;
+        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
+        boolean allowBalExemptionForSystemProcess = false;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+
+        BalVerdict verdict = mController.checkBackgroundActivityStart(callingUid, callingPid,
+                callingPackage, realCallingUid, realCallingPid, mCallerApp,
+                originatingPendingIntent, allowBalExemptionForSystemProcess, mResultRecord, intent,
+                checkedOptions);
+
+        assertThat(verdict).isEqualTo(realCallerVerdict);
+        assertThat(verdict.isBasedOnRealCaller()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_DIFFERENT_DISPLAY_LAUNCH_FOCUS_RESTRICTION)
+    public void testPendingIntent_creatorAllowed_senderBlockedByDifferentDisplay_isAllowed() {
+        DifferentDisplayLaunchCheck mockCheck = Mockito.mock(DifferentDisplayLaunchCheck.class);
+        mController = new TestableBackgroundActivityStartController(
+                mService, mSupervisor, mockCheck);
+
+        BalVerdict callerVerdict = new BalVerdict(
+                BAL_ALLOW_VISIBLE_WINDOW, "CallerIsVisible");
+        mController.setCallerVerdict(callerVerdict);
+
+        // Mock DifferentDisplayLaunchCheck to block for sender
+        Mockito.when(mockCheck.shouldBeBlocked(any(), eq(REGULAR_UID_2), any(), any()))
+                .thenReturn(true);
+
+        int callingUid = REGULAR_UID_1; // Creator
+        int callingPid = REGULAR_PID_1;
+        final String callingPackage = REGULAR_PACKAGE_1;
+        int realCallingUid = REGULAR_UID_2; // Sender
+        int realCallingPid = REGULAR_PID_2;
+        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
+        boolean allowBalExemptionForSystemProcess = false;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = ActivityOptions.makeBasic()
+                .setPendingIntentCreatorBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+
+        BalVerdict verdict = mController.checkBackgroundActivityStart(callingUid, callingPid,
+                callingPackage, realCallingUid, realCallingPid, mCallerApp,
+                originatingPendingIntent, allowBalExemptionForSystemProcess, mResultRecord, intent,
+                checkedOptions);
+
+        assertThat(verdict).isEqualTo(callerVerdict);
     }
 }
