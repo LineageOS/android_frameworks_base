@@ -1400,7 +1400,7 @@ public class AuthController implements
     }
 
     private boolean shouldUseExternalDisplay() {
-        return Flags.largeScreenBp() && android.hardware.biometrics.Flags.externalBp()
+        return Flags.largeScreenBp()
                 && mContext.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_PC);
     }

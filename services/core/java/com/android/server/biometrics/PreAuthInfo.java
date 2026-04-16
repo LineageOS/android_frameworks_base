@@ -16,7 +16,6 @@
 
 package com.android.server.biometrics;
 
-import static android.hardware.biometrics.BiometricAuthenticator.TYPE_ANY_BIOMETRIC;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_CREDENTIAL;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FINGERPRINT;
@@ -461,10 +460,7 @@ class PreAuthInfo {
             cameraPrivacyEnabled = mBiometricCameraManager.isCameraPrivacyEnabled();
         }
 
-        if (!Flags.externalBp() && isExternalDisplay()) {
-            status = BIOMETRIC_HARDWARE_NOT_DETECTED;
-            modality = TYPE_ANY_BIOMETRIC | TYPE_CREDENTIAL;
-        } else if (mBiometricRequested && credentialRequested) {
+        if (mBiometricRequested && credentialRequested) {
             if (credentialAvailable || !eligibleSensors.isEmpty()) {
                 for (BiometricSensor sensor : eligibleSensors) {
                     modality |= sensor.modality;

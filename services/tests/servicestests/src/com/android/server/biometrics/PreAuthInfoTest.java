@@ -17,8 +17,6 @@
 package com.android.server.biometrics;
 
 import static android.app.admin.DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_NONE;
-import static android.hardware.biometrics.BiometricAuthenticator.TYPE_ANY_BIOMETRIC;
-import static android.hardware.biometrics.BiometricAuthenticator.TYPE_CREDENTIAL;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FINGERPRINT;
 import static android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE;
@@ -155,19 +153,9 @@ public class PreAuthInfoTest {
                 mBiometricCameraManager, mUserManager, mVirtualDeviceManagerInternal);
         final Pair<Integer, Integer> preAuthenticateStatus = preAuthInfo.getPreAuthenticateStatus();
 
-        if (Flags.externalBp()) {
-            assertThat(preAuthInfo.eligibleSensors).hasSize(2);
-            assertThat(preAuthInfo.getCanAuthenticateResult()).isEqualTo(BIOMETRIC_SUCCESS);
-            assertThat(preAuthenticateStatus.second).isEqualTo(BIOMETRIC_SUCCESS);
-        } else {
-            //Should return hardware unavailable even if there are eligible sensors
-            assertThat(preAuthInfo.eligibleSensors).hasSize(2);
-            assertThat(preAuthInfo.getCanAuthenticateResult()).isEqualTo(
-                    BIOMETRIC_ERROR_HW_UNAVAILABLE);
-            assertThat(preAuthenticateStatus.first).isEqualTo(
-                    TYPE_ANY_BIOMETRIC | TYPE_CREDENTIAL);
-            assertThat(preAuthenticateStatus.second).isEqualTo(BIOMETRIC_ERROR_HW_UNAVAILABLE);
-        }
+        assertThat(preAuthInfo.eligibleSensors).hasSize(2);
+        assertThat(preAuthInfo.getCanAuthenticateResult()).isEqualTo(BIOMETRIC_SUCCESS);
+        assertThat(preAuthenticateStatus.second).isEqualTo(BIOMETRIC_SUCCESS);
     }
 
     @Test
