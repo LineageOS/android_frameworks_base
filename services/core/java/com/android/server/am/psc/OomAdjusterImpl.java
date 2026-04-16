@@ -1109,11 +1109,6 @@ public class OomAdjusterImpl extends OomAdjuster {
      */
     private static boolean allowSkipForBindScheduleLikeTopApp(ConnectionRecordInternal cr,
             ProcessRecordInternal host) {
-        // If feature flag for optionally blocking skipping is disabled. Always allow skipping.
-        if (!Flags.notSkipConnectionRecomputeForBindScheduleLikeTopApp()) {
-            return true;
-        }
-
         // Need to check shouldScheduleLikeTopApp otherwise, there will be too many recompute which
         // leads to OOM.
         return !(cr.hasFlag(Context.BIND_SCHEDULE_LIKE_TOP_APP) && !host.getScheduleLikeTopApp());

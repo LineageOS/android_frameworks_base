@@ -4541,36 +4541,9 @@ public class MockingOomAdjusterTests {
 
     @SuppressWarnings("GuardedBy")
     @Test
-    @DisableFlags(Flags.FLAG_NOT_SKIP_CONNECTION_RECOMPUTE_FOR_BIND_SCHEDULE_LIKE_TOP_APP)
-    public void testUpdateOomAdj_bindScheduleLikeTopApp_systemClient_hostPrivileged_skipConnectionCompute_hostNotGetTopSchedGroup() {
-        // Similar to testUpdateOomAdj_bindScheduleLikeTopApp_systemClient_hostGetsTopSchedGroup,
-        // but now the host process is already marked as privileged(see
-        // OomAdjusterImpl#isHighPriorityProcess for detail). In this case, connection evaluation
-        // will be skipped, as a result, the scheduling group stays default.
-        ProcessRecord host = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
-                MOCKAPP_PACKAGENAME, true);
-        mProcessStateController.setMaxAdj(host, PERSISTENT_SERVICE_ADJ);
-        ProcessRecord client = makeDefaultProcessRecord(MOCKAPP2_PID, MOCKAPP2_UID,
-                MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, false);
-        mProcessStateController.setMaxAdj(client, SYSTEM_ADJ);
-
-        bindService(host, client, null, null, Context.BIND_SCHEDULE_LIKE_TOP_APP,
-                mock(IBinder.class));
-        updateOomAdj(client);
-
-        // The update for host by its client connection evaluation is skipped.
-        assertFalse(host.getScheduleLikeTopApp());
-        assertNotEquals(SCHED_GROUP_TOP_APP, host.getSetSchedGroup());
-    }
-
-    @SuppressWarnings("GuardedBy")
-    @Test
-    @EnableFlags(Flags.FLAG_NOT_SKIP_CONNECTION_RECOMPUTE_FOR_BIND_SCHEDULE_LIKE_TOP_APP)
     public void testUpdateOomAdj_bindScheduleLikeTopApp_systemClient_hostPrivileged_notSkipConnectionCompute_hostGetsTopSchedGroup() {
-        // Similar to its counter-part "withoutFlag" but when the feature flag
-        // "not_skip_connection_recompute_for_bind_schedule_like_top_app" is enabled, the evaluation
-        // of connection with BIND_SCHEDULE_LIKE_TOP_APP will not be skipped if the corresponding
-        // flag has not yet been set.
+        // The evaluation of connection with BIND_SCHEDULE_LIKE_TOP_APP will not be skipped even if
+        // the host process is already marked as privileged.
         ProcessRecord host = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
                 MOCKAPP_PACKAGENAME, true);
         mProcessStateController.setMaxAdj(host, PERSISTENT_SERVICE_ADJ);
