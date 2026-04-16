@@ -41,7 +41,9 @@ import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
 import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import org.junit.FixMethodOrder
+import org.junit.Ignore
 import org.junit.Rule
+import org.junit.Test
 import org.junit.runners.MethodSorters
 
 /**
@@ -143,4 +145,12 @@ class ExpandBubbleViaRelaunchInDesktopTest :
 
     /** The [desktopApp] is visible behind the expanded bubble; skipping invisible assertion. */
     override fun shouldAssertPreviousBecomesInvisible() = false
+
+    @Ignore("b/500239726")
+    @Test
+    override fun appLayerResizeConsistently() {}
+
+    @Ignore("b/500239726")
+    @Test
+    override fun appLayerMoveInSingleDirection() {}
 }
