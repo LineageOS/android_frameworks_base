@@ -46,7 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -84,7 +84,6 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
-import com.android.systemui.notifications.ui.composable.notificationHoleClip
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.ui.compose.EditMode
@@ -222,14 +221,26 @@ private fun ContentScope.QuickSettingsScene(
         }
     val animatedBlurRadiusPx: Float by
         animateFloatAsState(targetValue = targetBlur, label = "QS-blurRadius")
-    Box(modifier.fillMaxSize().blur { animatedBlurRadiusPx }) {
+    val onlyPunchHolesInThisScene: Boolean by
+        remember(layoutState) {
+            derivedStateOf {
+                layoutState.isTransitioningBetween(Scenes.Gone, Scenes.QuickSettings) ||
+                    layoutState.isTransitioningBetween(Scenes.Lockscreen, Scenes.QuickSettings)
+            }
+        }
+    Box(
+        modifier
+            .fillMaxSize()
+            .blur { animatedBlurRadiusPx }
+            .graphicsLayer {
+                if (onlyPunchHolesInThisScene) {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+            }
+    ) {
         // This is the background for the whole scene, as the elements don't necessarily provide
         // a background that extends to the edges.
-        ShadePanelScrim(
-            viewModel.isTransparencyEnabled,
-            modifier =
-                Modifier.notificationHoleClip(notificationsPlaceholderViewModel.scrimBoundsTracker),
-        )
+        ShadePanelScrim(viewModel.isTransparencyEnabled)
 
         val sceneState =
             rememberMutableSceneTransitionLayoutState(
@@ -262,9 +273,7 @@ private fun ContentScope.QuickSettingsScene(
         NestedSceneTransitionLayout(
             state = sceneState,
             debugName = "QuickSettingsScene",
-            modifier =
-                Modifier.notificationHoleClip(notificationsPlaceholderViewModel.scrimBoundsTracker)
-                    .fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             scene(QS) {
                 Element(QS.rootElementKey, Modifier) {
