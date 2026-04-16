@@ -17,6 +17,7 @@
 package com.android.systemui.haptics.msdl.qs
 
 import android.content.ComponentName
+import android.util.Log
 import android.view.ViewGroup
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.DialogCuj
@@ -116,6 +117,7 @@ fun Expandable.withStateAwareness(
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): Expandable {
+    Log.d("ACUL", "withStateAwareness expandable=$this")
     val delegate = this
     return if (TransitionAnimator.dynamicTargetResolutionEnabled()) {
         /*
@@ -132,10 +134,10 @@ fun Expandable.withStateAwareness(
                 private val originalSet = delegate.transitionSources
 
                 override val size: Int
-                    get() = originalSet.size
+                    get() = originalSet.value.size
 
                 override fun iterator(): Iterator<TransitionSource> {
-                    val originalIterator = originalSet.iterator()
+                    val originalIterator = originalSet.value.iterator()
 
                     return object : Iterator<TransitionSource> {
                         override fun hasNext(): Boolean = originalIterator.hasNext()
@@ -156,7 +158,7 @@ fun Expandable.withStateAwareness(
         Expandable(liveWrappingSet)
     } else {
         val transitionSources =
-            delegate.transitionSources.mapTo(mutableSetOf()) { source ->
+            delegate.transitionSources.value.mapTo(mutableSetOf()) { source ->
                 source.stateAwareTransitionSource(
                     onDialogDrawingStart,
                     onDialogDrawingEnd,

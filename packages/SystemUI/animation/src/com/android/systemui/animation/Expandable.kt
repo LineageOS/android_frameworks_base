@@ -20,9 +20,9 @@ import android.content.ComponentName
 import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 
 /**
@@ -40,10 +40,10 @@ class Expandable(
     // TODO(b/412899675) remove this once flag rolls out.
     transitionSources: Set<TransitionSource> = setOf()
 ) {
-    private val _transitionSources =
-        mutableStateSetOf<TransitionSource>().apply { addAll(transitionSources) }
-    val transitionSources: Set<TransitionSource>
-        get() = _transitionSources.toSet()
+    // This is accessed during composition, which could create race conditions with snapshot
+    // creation, so it needs to be a flow.
+    private val _transitionSources = MutableStateFlow(transitionSources)
+    val transitionSources = _transitionSources.asStateFlow()
 
     // Hide the source if the associated launch is visible.
     private var isSourceVisible: Boolean = true
@@ -53,14 +53,15 @@ class Expandable(
     constructor(transitionSource: TransitionSource) : this(setOf(transitionSource))
 
     private fun setTransitionSources(sources: Set<TransitionSource>) {
-        if (_transitionSources == sources) return
-        _transitionSources.clear()
-        _transitionSources.addAll(sources)
+        if (_transitionSources.value == sources) return
+        // Make a copy to ensure that the flow emits, in case the updated set is the same object
+        // as the previous with different elements inside.
+        _transitionSources.value = sources.toSet()
     }
 
     private fun updateSourceVisibility(sourceVisible: Boolean) {
         isSourceVisible = sourceVisible
-        transitionSources.forEach { source -> source.isSourceVisible = sourceVisible }
+        transitionSources.value.forEach { source -> source.isSourceVisible = sourceVisible }
     }
 
     /**
@@ -98,7 +99,7 @@ class Expandable(
     fun addSource(source: TransitionSource) {
         source.isSourceVisible = isSourceVisible
         source.onSourceVisibilityChanged = this::updateSourceVisibility
-        _transitionSources.add(source)
+        setTransitionSources(transitionSources.value + source)
     }
 
     /**
@@ -109,11 +110,11 @@ class Expandable(
      * @param source The [TransitionSource] to remove.
      */
     fun removeSource(source: TransitionSource) {
-        _transitionSources.remove(source)
+        setTransitionSources(transitionSources.value - source)
     }
 
     private fun requiredTransitionSource(): TransitionSource? {
-        val source = transitionSources.firstOrNull()
+        val source = transitionSources.value.firstOrNull()
 
         // Assuming one 'transitionSource' is always available when dynamic resolution is off
         if (!TransitionAnimator.dynamicTargetResolutionEnabled() && source == null) {
@@ -193,7 +194,7 @@ class Expandable(
         if (isTarget) shouldBeInvisibleForAnimation = true
         shouldBePresentForAnimation = true
 
-        val source = snapshotFlow { transitionSources }.first { it.isNotEmpty() }.first()
+        val source = transitionSources.first { it.isNotEmpty() }.first()
         return source.containerTransitionController()?.let { containerController ->
             object : SharedContainerTransitionAnimator.Controller by containerController {
                 override fun createTransitionController(): TransitionAnimator.Controller {
