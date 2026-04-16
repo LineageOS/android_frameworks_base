@@ -30,4 +30,8 @@
 </xliff:g>Se parar a tarefa agora, pode perder o seu progresso. Para reiniciar, abra a app <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Parar tarefa e abrir app"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Fechar"</string>
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Ação necessária"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="6369097499526355638">"Não é possível continuar a sua tarefa porque a app <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> precisa da sua entrada."</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Abrir <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
+    <string name="automated_app_launch_action_needed_stop_task_button" msgid="8972736040105409841">"Parar tarefa e abrir app"</string>
 </resources>

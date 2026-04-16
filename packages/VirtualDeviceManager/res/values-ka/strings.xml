@@ -30,4 +30,8 @@
 </xliff:g>თუ დავალებას ახლა შეაჩერებთ, შესაძლოა პროგრესი დაკარგოთ. გადასატვირთად გახსენით <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> აპი."</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"ამოცანის შეჩერება და აპის გახსნა"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"დახურვა"</string>
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"საჭიროა მოქმედება"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="6369097499526355638">"თქვენი ამოცანის გაგრძელება შეუძლებელია, რადგან <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>-ს თქვენი მხრიდან მოქმედება სჭირდება."</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>-ის გახსნა"</string>
+    <string name="automated_app_launch_action_needed_stop_task_button" msgid="8972736040105409841">"ამოცანის შეჩერება და აპის გახსნა"</string>
 </resources>

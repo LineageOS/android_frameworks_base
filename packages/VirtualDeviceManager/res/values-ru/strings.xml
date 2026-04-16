@@ -18,8 +18,8 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Диспетчер виртуальных устройств"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="1970509993635617382">"Разрешить сервису &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; автоматич. действия?"</string>
-    <string name="request_computer_control_access_per_app_consent_dialog_title" msgid="8118885324223570680">"Разрешить сервису &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; автом. действия (&lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;)?"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="1970509993635617382">"Разрешить сервису &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; автоматические действия?"</string>
+    <string name="request_computer_control_access_per_app_consent_dialog_title" msgid="8118885324223570680">"Разрешить сервису &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; автоматические действия (&lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;)?"</string>
     <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Этот сервис сможет просматривать содержимое экрана и взаимодействовать с ним в других приложениях, чтобы помогать вам выполнять задачи, даже когда приложения работают в фоновом режиме."</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Только в этот раз"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Запретить"</string>
@@ -30,4 +30,12 @@
 </xliff:g>Если вы остановите задачу сейчас, то можете потерять прогресс. Чтобы перезапустить ее, перейдите в приложение \"<xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>\"."</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Остановить задачу и открыть приложение"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Закрыть"</string>
+    <!-- no translation found for automated_app_launch_action_needed_title (1179063158602474582) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_description (6369097499526355638) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_open_button (628019383469753232) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_stop_task_button (8972736040105409841) -->
+    <skip />
 </resources>

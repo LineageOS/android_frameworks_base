@@ -30,4 +30,12 @@
 </xliff:g>Si detienes la tarea ahora, puedes perder el progreso. Para reiniciar, abre la aplicación <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Detener tarea y abrir aplicación"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Cerrar"</string>
+    <!-- no translation found for automated_app_launch_action_needed_title (1179063158602474582) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_description (6369097499526355638) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_open_button (628019383469753232) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_action_needed_stop_task_button (8972736040105409841) -->
+    <skip />
 </resources>
