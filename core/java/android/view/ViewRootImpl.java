@@ -122,6 +122,7 @@ import static android.view.accessibility.Flags.reduceWindowContentChangedEventTh
 import static android.view.flags.Flags.atomicTraversalBarrier;
 import static android.view.flags.Flags.disableDrawWakeLock;
 import static android.view.flags.Flags.enableWindowlessWindowFocusNavigation;
+import static android.view.flags.Flags.holdbackAtomicTraversalBarrier;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 import static android.view.flags.Flags.sensitiveContentPrematureProtectionRemovedFix;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
@@ -772,7 +773,8 @@ public final class ViewRootImpl implements ViewParent,
      */
     private final AtomicLong mTraversalBarrierAtomic = new AtomicLong(UNSET_TRAVERSAL_BARRIER);
 
-    private final boolean mAtomicTraversalBarrier = atomicTraversalBarrier();
+    private final boolean mAtomicTraversalBarrier =
+            atomicTraversalBarrier() && !holdbackAtomicTraversalBarrier();
 
     boolean mWillDrawSoon;
     /** Set to true while in performTraversals for detecting when die(true) is called from internal

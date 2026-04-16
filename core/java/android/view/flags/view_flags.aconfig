@@ -210,6 +210,13 @@ flag {
 }
 
 flag {
+    name: "holdback_atomic_traversal_barrier"
+    namespace: "system_performance"
+    description: "Holdback study for atomic_traversal_barrier feature."
+    bug: "503416899"
+}
+
+flag {
   name: "called_from_wrong_thread_listener_api"
   is_exported: true
   namespace: "system_performance"
