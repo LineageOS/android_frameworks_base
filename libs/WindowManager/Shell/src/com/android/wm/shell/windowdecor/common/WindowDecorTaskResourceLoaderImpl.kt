@@ -143,7 +143,8 @@ class WindowDecorTaskResourceLoaderImpl(
         val localeListActiveOnCacheTime = localeListOnCache[taskInfo.taskId]
         if (
             cachedResources != null &&
-                taskInfo.getConfiguration().getLocales().equals(localeListActiveOnCacheTime)
+                taskInfo.getConfiguration().getLocales() == localeListActiveOnCacheTime &&
+                cachedResources.densityDpi == taskInfo.configuration.densityDpi
         ) {
             callback(cachedResources.appName, cachedResources.appIcon)
             return
@@ -163,7 +164,10 @@ class WindowDecorTaskResourceLoaderImpl(
         withContext(mainImmediateDispatcher) {
             checkWindowDecorExists(taskInfo)
             val cachedResources = taskToResourceCache[taskInfo.taskId]
-            if (cachedResources != null) {
+            if (
+                cachedResources != null &&
+                    taskInfo.configuration.densityDpi == cachedResources.densityDpi
+            ) {
                 return@withContext cachedResources.veilIcon
             }
             val resources = loadAppResources(taskInfo)
@@ -195,13 +199,16 @@ class WindowDecorTaskResourceLoaderImpl(
     private suspend fun loadAppResources(taskInfo: RunningTaskInfo): AppResources =
         withContext(bgDispatcher) {
             Trace.beginSection("$TAG#loadAppResources")
+            val userProfileContext = userProfilesContexts.getOrCreate(taskInfo.userId)
+            val taskContext = userProfileContext.createConfigurationContext(taskInfo.configuration)
+            val pm = taskContext.packageManager
+            val densityDpi = taskInfo.configuration.densityDpi
             try {
-                val pm = userProfilesContexts.getOrCreate(taskInfo.userId).packageManager
                 val activityInfo = getActivityInfo(taskInfo, pm)
                 val appName =
                     if (Flags.useBaseIntentLabelForAppHeaderTitle()) activityInfo.loadLabel(pm)
                     else pm.getApplicationLabel(activityInfo.applicationInfo)
-                val appIconDrawable = iconProvider.getIcon(activityInfo)
+                val appIconDrawable = iconProvider.getIcon(activityInfo, densityDpi)
                 val badgedAppIconDrawable =
                     pm.getUserBadgedIcon(appIconDrawable, taskInfo.userHandle())
                 val appIcon =
@@ -211,11 +218,11 @@ class WindowDecorTaskResourceLoaderImpl(
                     appName = appName,
                     appIcon = appIcon,
                     veilIcon = veilIcon,
+                    densityDpi = densityDpi,
                     shouldCacheResult = true,
                 )
-            } catch (e: NameNotFoundException) {
+            } catch (_: NameNotFoundException) {
                 Slog.e(TAG, "Failed to get app resources")
-                val pm = userProfilesContexts.getOrCreate(taskInfo.userId).packageManager
                 val defaultIconDrawable = pm.getDefaultActivityIcon()
                 val appIcon =
                     headerIconFactory.createIconBitmap(defaultIconDrawable, /* scale= */ 1f)
@@ -225,6 +232,7 @@ class WindowDecorTaskResourceLoaderImpl(
                     appName = "",
                     appIcon = appIcon,
                     veilIcon = veilIcon,
+                    densityDpi = densityDpi,
                     shouldCacheResult = false,
                 )
             } finally {
@@ -248,6 +256,7 @@ class WindowDecorTaskResourceLoaderImpl(
         val appName: CharSequence,
         val appIcon: Bitmap,
         val veilIcon: Bitmap,
+        val densityDpi: Int,
         val shouldCacheResult: Boolean,
     )
 
