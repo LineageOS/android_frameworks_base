@@ -29,6 +29,7 @@ import com.android.systemui.qs.panels.domain.interactor.EditTilesResetInteractor
 import com.android.systemui.qs.panels.domain.interactor.SizedTilesResetInteractor
 import com.android.systemui.qs.panels.domain.startable.QSLargeSpecsCommand
 import com.android.systemui.qs.panels.domain.startable.QSPanelsCoreStartable
+import com.android.systemui.qs.panels.domain.startable.QSShadeComponentsCommand
 import com.android.systemui.qs.panels.shared.model.GridLayoutType
 import com.android.systemui.qs.panels.shared.model.InfiniteGridLayoutType
 import com.android.systemui.qs.panels.shared.model.PaginatedGridLayoutType
@@ -72,6 +73,11 @@ interface PanelsModuleBase {
     @IntoMap
     @ClassKey(QSLargeSpecsCommand::class)
     fun bindQSLargeSpecsCommand(impl: QSLargeSpecsCommand): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(QSShadeComponentsCommand::class)
+    fun bindQSShadeComponentsCommand(impl: QSShadeComponentsCommand): CoreStartable
 
     @Binds
     fun bindsAppIconRepositoryFactory(
