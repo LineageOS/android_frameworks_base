@@ -123,6 +123,7 @@ test_module_config {
         "com.android.wm.shell.functional.fundamentals.switching.SwitchFocusBetweenAppsTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToHomeFromDesktopTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToOverviewFromDesktopTest",
+        "com.android.wm.shell.functional.ime.AppMovesAboveImeTest",
         "com.android.wm.shell.functional.immersive.EnterImmersiveViaHeaderMenuTest",
         "com.android.wm.shell.functional.keyboardshortcuts.ActionTabSwitchToDesktopAppTest",
         "com.android.wm.shell.functional.keyboardshortcuts.AltTabSwitchInDesktopModeTest",
@@ -898,4 +899,11 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.unlock.UnlockIntoDesktopFromLockScreenTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-ime-AppMovesAboveImeTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.ime.AppMovesAboveImeTest"],
 }
