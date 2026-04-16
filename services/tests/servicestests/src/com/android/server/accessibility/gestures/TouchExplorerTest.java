@@ -37,6 +37,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -78,6 +79,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.reflect.Field;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,6 +111,7 @@ public class TouchExplorerTest {
     private MotionEvent mLastEvent;
     private TestHandler mHandler;
     private TouchExplorer mTouchExplorer;
+    private EventDispatcher mMockDispatcher;
     private Context mContext;
     private int mTouchSlop;
     private long mLastDownTime = Integer.MIN_VALUE;
@@ -153,7 +156,7 @@ public class TouchExplorerTest {
     }
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         if (Looper.myLooper() == null) {
             Looper.prepare();
@@ -165,6 +168,13 @@ public class TouchExplorerTest {
         mHandler = new TestHandler();
         mTouchExplorer = new TouchExplorer(mContext, mMockAms, null, mHandler);
         mTouchExplorer.setNext(mCaptor);
+
+        // Inject spy for EventDispatcher to verify accessibility events.
+        Field dispatcherField = TouchExplorer.class.getDeclaredField("mDispatcher");
+        dispatcherField.setAccessible(true);
+        EventDispatcher realDispatcher = (EventDispatcher) dispatcherField.get(mTouchExplorer);
+        mMockDispatcher = spy(realDispatcher);
+        dispatcherField.set(mTouchExplorer, mMockDispatcher);
     }
 
     @Test
@@ -276,6 +286,12 @@ public class TouchExplorerTest {
         // The state should immediately revert to CLEAR and AMS should be notified.
         assertState(STATE_CLEAR);
         verify(mMockAms).onTouchInteractionEnd();
+
+        // Verify that the missing "END" accessibility events are dispatched.
+        verify(mMockDispatcher).sendAccessibilityEvent(
+                AccessibilityEvent.TYPE_TOUCH_EXPLORATION_GESTURE_END);
+        verify(mMockDispatcher).sendAccessibilityEvent(
+                AccessibilityEvent.TYPE_TOUCH_INTERACTION_END);
 
         // Verify that the event stream is closed with a hover exit event.
         assertCapturedEvents(ACTION_HOVER_ENTER, ACTION_HOVER_EXIT);
