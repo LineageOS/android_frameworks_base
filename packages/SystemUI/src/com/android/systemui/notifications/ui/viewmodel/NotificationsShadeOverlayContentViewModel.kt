@@ -120,12 +120,13 @@ constructor(
      * render a fully-opaque shade container (`false`).
      */
     val isTransparencyEnabled: Boolean by
-        if (Flags.notificationShadeBlur()) {
-                windowRootViewBlurInteractor.isBlurCurrentlySupported
-            } else {
-                MutableStateFlow(false)
-            }
-            .hydratedStateOf()
+        windowRootViewBlurInteractor.isBlurCurrentlySupported
+            .map { it && windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported }
+            .hydratedStateOf(
+                initialValue =
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                        windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+            )
 
     /**
      * The horizontal alignment of the notifications shade panel. Ignored on narrow screens, where

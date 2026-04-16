@@ -265,9 +265,39 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, false)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            assertThat(underTest.isTransparencyEnabled).isFalse()
+        }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            assertThat(underTest.isTransparencyEnabled).isTrue()
+        }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperSupported_blurUnsupported_isDisabled() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+
+            assertThat(underTest.isTransparencyEnabled).isFalse()
+        }
+
+    @Test
     @DisableFlags(FLAG_DUAL_SHADE)
     fun isBlurred_whenBouncerOverlayShowingOverShadeAndBlurSupported_isTrue() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+
             assertThat(
                     underTest.calculateBlur(
                         transitionState =

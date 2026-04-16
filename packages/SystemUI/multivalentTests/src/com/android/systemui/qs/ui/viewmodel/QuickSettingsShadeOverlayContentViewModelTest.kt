@@ -215,38 +215,39 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun transparencyEnabled_shadeBlurFlagOff_isDisabled() =
+    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, false)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
             assertThat(underTest.isTransparencyEnabled).isFalse()
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun transparencyEnabled_shadeBlurFlagOn_blurSupported_isEnabled() =
+    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
             assertThat(underTest.isTransparencyEnabled).isTrue()
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun transparencyEnabled_shadeBlurFlagOn_blurUnsupported_isDisabled() =
+    fun transparencyEnabled_blurredWallpaperSupported_blurUnsupported_isDisabled() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = false
 
             assertThat(underTest.isTransparencyEnabled).isFalse()
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
     fun calculateTargetBlurRadius() =
         kosmos.runTest {
-            // Only bouncer shown: no blur.
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
+
+            // Only bouncer shown: no blur.
             assertThat(
                     underTest.calculateTargetBlurRadius(
                         transitionState =
@@ -299,10 +300,10 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun calculateTargetBlurRadius_shadeBlurFlagOff_stillBlurOnBouncer() =
+    fun calculateTargetBlurRadius_noBlurredWallpaper_stillBlurOnBouncer() =
         // Quick Settings shade and bouncer shown: apply blur.
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, false)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
             assertThat(
                     underTest.calculateTargetBlurRadius(
