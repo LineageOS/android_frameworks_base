@@ -29,6 +29,7 @@ import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockIconElem
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockscreenLowerRegionElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockscreenRootElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockscreenUpperRegionElementProvider
+import com.android.systemui.keyguard.ui.lockscreen.elementproviders.mediaElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.settingsMenuElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.statusBarElementProvider
 import com.android.systemui.keyguard.ui.viewmodel.keyguardClockViewModelWithImpl
@@ -76,6 +77,7 @@ val Kosmos.lockscreenContent by
                             settingsMenuElementProvider,
                             clockRegionElementProvider,
                             defaultClockFaceLayout,
+                            mediaElementProvider,
                         )
                     },
                     blueprintLog = logBuffer,

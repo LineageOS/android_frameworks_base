@@ -31,3 +31,9 @@ val Kosmos.lockscreenUserActionsViewModel by Fixture {
         shadeModeInteractor = shadeModeInteractor,
     )
 }
+
+val Kosmos.lockscreenUserActionsViewModelFactory by Fixture {
+    object : LockscreenUserActionsViewModel.Factory {
+        override fun create() = lockscreenUserActionsViewModel
+    }
+}
