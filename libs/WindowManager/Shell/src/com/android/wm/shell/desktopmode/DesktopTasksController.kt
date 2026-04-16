@@ -133,6 +133,7 @@ import com.android.wm.shell.desktopmode.DesktopTransitionUtils.getToFrontTransit
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.Companion.DRAG_TO_DESKTOP_FINISH_ANIM_DURATION_MS
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.DragToDesktopStateListener
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler.FULLSCREEN_ANIMATION_DURATION
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.IDesktopMode
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
@@ -224,7 +225,7 @@ fun interface RunOnTransitStart {
 /** Handles moving tasks in and out of desktop */
 class DesktopTasksController(
     private val context: Context,
-    private val desktopAnimationConfiguration: DesktopAnimationConfiguration,
+    private val desktopAnimationConfiguration: DesktopModeAnimationConfig,
     shellInit: ShellInit,
     private val shellCommandHandler: ShellCommandHandler,
     private val shellController: ShellController,
@@ -1712,7 +1713,7 @@ class DesktopTasksController(
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                desktopAnimationConfiguration.toDesktopAnimationDurationMs
+                desktopAnimationConfiguration.toDesktopDuration.toInt()
             )
         }
         runOnTransitStart?.invoke(transition)
@@ -1777,7 +1778,7 @@ class DesktopTasksController(
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                desktopAnimationConfiguration.toDesktopAnimationDurationMs
+                desktopAnimationConfiguration.toDesktopDuration.toInt()
             )
         }
         runOnTransitStart?.invoke(transition)
@@ -2619,7 +2620,7 @@ class DesktopTasksController(
             // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
             if (!desktopState.enableMultipleDesktops) {
                 desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                    desktopAnimationConfiguration.toDesktopAnimationDurationMs
+                    desktopAnimationConfiguration.toDesktopDuration.toInt()
                 )
             }
         }
@@ -5902,7 +5903,7 @@ class DesktopTasksController(
             // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
             if (!desktopState.enableMultipleDesktops) {
                 desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                    desktopAnimationConfiguration.toDesktopAnimationDurationMs
+                    desktopAnimationConfiguration.toDesktopDuration.toInt()
                 )
             }
         }
