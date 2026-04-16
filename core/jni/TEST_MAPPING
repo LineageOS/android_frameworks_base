@@ -1,6 +1,10 @@
 {
   "presubmit": [
     {
+      "name": "TracingTests",
+      "file_patterns": ["protolog"]
+    },
+    {
       "name": "FrameworksCoreTests_util_data_charset",
       "file_patterns": ["CharsetUtils|FastData"]
     },
