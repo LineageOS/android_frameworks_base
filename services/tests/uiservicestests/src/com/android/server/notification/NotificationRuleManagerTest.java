@@ -29,6 +29,8 @@ import static android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT_AND_ALERT;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_LOW;
+import static android.app.NotificationRule.Filter.APP_STORE_CATEGORY_ENTERTAINMENT;
+import static android.app.NotificationRule.Filter.APP_STORE_CATEGORY_GAMES;
 import static android.app.NotificationRule.Filter.CONVERSATION_LEVEL_PRIORITY;
 import static android.app.NotificationRule.Filter.MESSAGE_TYPE_DIRECT;
 import static android.app.NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS;
@@ -200,6 +202,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         int messageType = MESSAGE_TYPE_DIRECT;
         LocalDateTime oneTimeStart = LocalDateTime.now();
         LocalDateTime oneTimeEnd = oneTimeStart.plusHours(2);
+        List<Integer> appStoreCategories = List.of(APP_STORE_CATEGORY_GAMES,
+                APP_STORE_CATEGORY_ENTERTAINMENT);
 
         return new NotificationRule.Builder(id,
                 new NotificationRule.Action.Builder(primaryAction)
@@ -229,6 +233,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                         .setStaticBundleTypes(staticBundleTypes)
                         .setUsers(userHandles)
                         .setMessageType(messageType)
+                        .setAppStoreCategories(appStoreCategories)
                         .build()))
                 .setCanBeDisabled(false)
                 .setEditIntentAction(editAction)
