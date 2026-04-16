@@ -77,6 +77,10 @@ open class ContainerProperties(
     val activityType: Int
         get() = config.windowConfiguration.activityType
 
+    // Convenience property
+    val alwaysOnTop: Boolean
+        get() = config.windowConfiguration.isAlwaysOnTop
+
     /**
      * Updates properties given the transition change. This is primarily used for containers that
      * have corresponding containers in the WM hierarchy.
@@ -158,8 +162,9 @@ open class ContainerProperties(
         val rotDegress = HierarchyDebugUtils.rotationToDegrees(rotation)
         val rotStr = if (rotation != config.windowConfiguration.displayRotation) " rot=$rotDegress"
                 else ""
+        val aotStr = if (alwaysOnTop) " alwaysOnTop" else ""
         return "u$userId vis=$visibleRequested winMode=$winMode actType=$actType " +
-                "bounds=${bounds.toShortString()}$rotStr"
+                "bounds=${bounds.toShortString()}${rotStr}${aotStr}"
     }
 
     /**

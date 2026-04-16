@@ -18,8 +18,10 @@ package com.android.wm.shell.hierarchy.containers
 import android.content.res.Configuration
 import android.graphics.RectF
 import android.view.SurfaceControl
+import android.view.WindowManager
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.properties.ActivityContainerProperties
 import com.android.wm.shell.hierarchy.properties.ContainerProperties
@@ -31,6 +33,7 @@ import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.properties.WallpaperContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils.Companion.tokenToString
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 
 val NULL_SURFACE = SurfaceControl()
 
@@ -86,7 +89,7 @@ open class Container(
             field?.children?.add(this)
         }
 
-    // The children of this container in the hierarchy
+    // The children of this container in the hierarchy. The last index is top-most.
     val children = mutableListOf<Container>()
 
     // Describes a container that exists during a transition, but is not organized and will be
@@ -96,18 +99,54 @@ open class Container(
     var isTemporaryAnimatingContainer = false
 
     /**
-     * Reorders a child of the container to the top or bottom of the list.
+     * Reorders a child of the container to the top or bottom of the list, accounting for whether
+     * it is always-on-top or not. This also reorders ancestors accordingly as well.
      */
     fun reorderChild(child: Container, toTop: Boolean) {
         if (child.parent != this) {
             throw IllegalArgumentException("Reorder failed, not a child={$child.token}")
         }
+        val prevChildIdx = children.indexOf(child)
         children.remove(child)
         if (toTop) {
-            children.add(child)
+            if (child.props.alwaysOnTop) {
+                // Add to the "top" of the always-on-top containers
+                children.add(child)
+            } else {
+                // Add to the "top" of the non-always-to-top containers
+                val firstAlwaysOnTopIndex = children.indexOfFirst { it.props.alwaysOnTop }
+                if (firstAlwaysOnTopIndex != -1) {
+                    children.add(firstAlwaysOnTopIndex, child)
+                } else {
+                    children.add(child)
+                }
+            }
         } else {
-            children.add(0, child)
+            if (child.props.alwaysOnTop) {
+                // Add to the "bottom" of the always-on-top containers
+                val firstAlwaysOnTopIndex = children.indexOfFirst { it.props.alwaysOnTop }
+                if (firstAlwaysOnTopIndex != -1) {
+                    children.add(firstAlwaysOnTopIndex, child)
+                } else {
+                    children.add(child)
+                }
+            } else {
+                // Add to the "bottom" of the non-always-to-top containers
+                children.add(0, child)
+            }
         }
+        val curChildIndex = children.indexOf(child)
+        if (curChildIndex != prevChildIdx) {
+            ProtoLog.v(
+                WM_SHELL_MODES,
+                "Moving %s (alwaysOnTop=%b) to index %d",
+                child.name,
+                child.props.alwaysOnTop,
+                curChildIndex
+            )
+        }
+        // Reorder ancestors
+        parent?.reorderChild(this, toTop)
     }
 
     /**
@@ -122,11 +161,25 @@ open class Container(
         root: Container,
         change: TransitionInfo.Change,
     ) {
+        val wasAlwaysOnTop = props.alwaysOnTop
         props.updateFromWindowChange(change)
+
         // Only update the parent after the other properties have been updated since those
         // properties affect how the parent is resolved
         parent =
             HierarchyUtils.resolveParentForContainer(root, this, change.parent, change.endDisplayId)
+
+        // Update the position of the child in the parent given the change
+        val moveToFront = (change.mode == WindowManager.TRANSIT_TO_FRONT)
+                || (change.flags and TransitionInfo.FLAG_MOVED_TO_TOP) != 0
+                // The transitions that affect always-on-top are not always OPEN or TO_TOP/FRONT
+                || (!wasAlwaysOnTop && props.alwaysOnTop)
+        val moveToBack = (change.mode == WindowManager.TRANSIT_TO_BACK)
+        if (parent != null && (moveToFront || moveToBack)) {
+            // Only reorder the child in the parent if necessary
+            parent?.reorderChild(this, moveToFront)
+        }
+
         updateSurfaceFromPropertyChanges()
         // Update the leash
         leash = change.leash

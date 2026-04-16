@@ -47,9 +47,7 @@ class InitialHierarchyPopulator(
     shellInit: ShellInit,
 ) {
     init {
-        if (Flags.enableShellModes()) {
-            shellInit.addInitCallback(this::onInit, this)
-        }
+        shellInit.addInitCallback(this::onInit, this)
     }
 
     @VisibleForTesting
@@ -91,6 +89,7 @@ class InitialHierarchyPopulator(
             )
             container.leash = da.second
             container.parent = hierarchy.getDisplay(daInfo.displayId)
+            container.parent?.reorderChild(container, true)
         }
     }
 
@@ -120,6 +119,7 @@ class InitialHierarchyPopulator(
             val displayId = container.taskProps().taskInfo.displayId
             container.parent =
                 HierarchyUtils.resolveParentForContainer(hierarchy.root, container, null, displayId)
+            container.parent?.reorderChild(container, true)
         }
     }
 }
