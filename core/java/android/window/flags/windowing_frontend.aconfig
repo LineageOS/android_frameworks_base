@@ -458,16 +458,6 @@ flag {
 }
 
 flag {
-    name: "send_new_insets_state_with_rotation"
-    namespace: "windowing_frontend"
-    description: "Send the new InsetsState to the shell when the display rotates"
-    bug: "480967801"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "synced_insets_animation"
     namespace: "windowing_frontend"
     description: "Synchronize the applied insets to a view with the ongoing system insets animation."

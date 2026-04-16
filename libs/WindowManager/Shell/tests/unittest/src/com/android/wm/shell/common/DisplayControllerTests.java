@@ -54,7 +54,6 @@ import android.view.InsetsState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestSyncExecutor;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
@@ -327,7 +326,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SEND_NEW_INSETS_STATE_WITH_ROTATION)
     public void onDisplayChangeRequested_sendNewInsetsStateWithRotation_updatesInsets() {
         mController.onInit();
         mController.addDisplayWindowListener(mListener);
