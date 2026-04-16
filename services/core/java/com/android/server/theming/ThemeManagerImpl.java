@@ -120,51 +120,61 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
     @Override
     public FabricatedOverlayInternal generateDynamicColorOverlay(@UserIdInt int userId,
             @NonNull ThemeInfo options) {
-        ThemeInfo baseline = getUserThemeInfo(userId);
-        if (baseline == null) return null;
-
-        List<Color> newSeeds = Optional.ofNullable(options.seedColors).orElse(baseline.seedColors);
-        List<Integer> newSeedArbg = newSeeds.stream().map(Color::toArgb).toList();
-
-        @ThemeStyle.Type int newStyle = Optional.ofNullable(options.style).orElse(baseline.style);
-        float newContrast = Optional.ofNullable(options.contrast).orElse(baseline.contrast);
-
-        Platform platform;
-        SpecVersion specVersion;
-
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER,
+                "ThemeManager: generateDynamicColorOverlay");
         try {
-            platform = Platform.valueOf(baseline.platform);
-            if (options.platform != null) {
-                try {
-                    platform = Platform.valueOf(options.platform);
-                } catch (IllegalArgumentException e) {
-                    Slog.w(TAG, "Invalid platform: " + options.platform, e);
+            ThemeInfo baseline = getUserThemeInfo(userId);
+            if (baseline == null) return null;
+
+            List<Color> newSeeds = Optional.ofNullable(options.seedColors).orElse(
+                    baseline.seedColors);
+            List<Integer> newSeedArbg = newSeeds.stream().map(Color::toArgb).toList();
+
+            @ThemeStyle.Type int newStyle = Optional.ofNullable(options.style).orElse(
+                    baseline.style);
+            float newContrast = Optional.ofNullable(options.contrast).orElse(baseline.contrast);
+
+            Platform platform;
+            SpecVersion specVersion;
+
+            try {
+                platform = Platform.valueOf(baseline.platform);
+                if (options.platform != null) {
+                    try {
+                        platform = Platform.valueOf(options.platform);
+                    } catch (IllegalArgumentException e) {
+                        Slog.w(TAG, "Invalid platform: " + options.platform, e);
+                    }
                 }
+
+                specVersion = SpecVersion.valueOf(baseline.specVersion);
+                if (options.specVersion != null) {
+                    try {
+                        specVersion = SpecVersion.valueOf(options.specVersion);
+                    } catch (IllegalArgumentException e) {
+                        Slog.w(TAG, "Invalid specVersion: " + options.specVersion, e);
+                    }
+                }
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Invalid Baseline Object", e);
             }
 
-            specVersion = SpecVersion.valueOf(baseline.specVersion);
-            if (options.specVersion != null) {
-                try {
-                    specVersion = SpecVersion.valueOf(options.specVersion);
-                } catch (IllegalArgumentException e) {
-                    Slog.w(TAG, "Invalid specVersion: " + options.specVersion, e);
-                }
+            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: Monet Calculation");
+            ColorScheme newDarkScheme = new ColorScheme(newSeedArbg, true, newStyle, newContrast,
+                    specVersion, platform);
+            ColorScheme newLightScheme = new ColorScheme(newSeedArbg, false, newStyle, newContrast,
+                    specVersion, platform);
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+
+            if (mEnvironment.getConfig().platform() == Platform.WATCH) {
+                newLightScheme = newDarkScheme;
             }
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid Baseline Object", e);
+
+            return mOverlayHelper.createDynamicOverlay(newLightScheme, newDarkScheme, userId)
+                    .getInternal();
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
-
-        ColorScheme newDarkScheme = new ColorScheme(newSeedArbg, true, newStyle, newContrast,
-                specVersion, platform);
-        ColorScheme newLightScheme = new ColorScheme(newSeedArbg, false, newStyle, newContrast,
-                specVersion, platform);
-
-        if (mEnvironment.getConfig().platform() == Platform.WATCH) {
-            newLightScheme = newDarkScheme;
-        }
-
-        return mOverlayHelper.createDynamicOverlay(newLightScheme, newDarkScheme, userId)
-                .getInternal();
     }
 
     /**
@@ -292,16 +302,21 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      */
     @Override
     public boolean updateThemeSettings(@UserIdInt int userId, ThemeSettings newSettings) {
-        if (mEnvironment.shouldIgnoreEventForUser(userId, "updateThemeSettings")) return false;
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: updateThemeSettings");
+        try {
+            if (mEnvironment.shouldIgnoreEventForUser(userId, "updateThemeSettings")) return false;
 
-        ContentResolver resolver = mContext.createContextAsUser(UserHandle.of(userId),
-                Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
-        ThemeSettings oldSettings = mThemeSettingsManager.getSettings(userId, resolver);
-        boolean success = mThemeSettingsManager.setSettings(userId, resolver, newSettings);
-        if (success) {
-            notifySettingsChange(userId, oldSettings, newSettings);
+            ContentResolver resolver = mContext.createContextAsUser(UserHandle.of(userId),
+                    Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
+            ThemeSettings oldSettings = mThemeSettingsManager.getSettings(userId, resolver);
+            boolean success = mThemeSettingsManager.setSettings(userId, resolver, newSettings);
+            if (success) {
+                notifySettingsChange(userId, oldSettings, newSettings);
+            }
+            return success;
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
-        return success;
     }
 
     /**
@@ -326,9 +341,17 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      */
     @Override
     public ThemeSettings getThemeSettingsOrDefault(int userId) {
-        if (mEnvironment.shouldIgnoreEventForUser(userId, "getThemeSettingsOrDefault")) return null;
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: getThemeSettingsOrDefault");
+        try {
+            if (mEnvironment.shouldIgnoreEventForUser(userId, "getThemeSettingsOrDefault")) {
+                return null;
+            }
 
-        return mThemeSettingsManager.getSettingsOrDefault(userId, mContext.getContentResolver());
+            return mThemeSettingsManager.getSettingsOrDefault(userId,
+                    mContext.getContentResolver());
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     /**

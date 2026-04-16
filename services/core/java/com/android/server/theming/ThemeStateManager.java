@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.theming.ThemeStyle;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -424,56 +425,61 @@ public class ThemeStateManager {
     }
 
     private void applyUpdate(ThemeStatePair statePair) {
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: applyUpdate");
         Slog.d(TAG, "Updating user " + statePair.userId);
         long beginT = System.currentTimeMillis();
 
-        ThemeStatePair.OverlaySnapshot overlaySnapshot =
-                statePair.commitAndGetOverlayData();
-
-        if (overlaySnapshot == null) {
-            Slog.d(TAG, "Snapshot aborted for user " + statePair.userId);
-            statePair.clearTimer();
-            return;
-        }
-
-        // TODO: b/477901630 (Move this color spec to MCU)
-        ThemeStatePair.OverlaySnapshot effectiveSnapshot = overlaySnapshot;
-        if (mEnvironment.getConfig().platform() == Platform.WATCH) {
-            effectiveSnapshot = new ThemeStatePair.OverlaySnapshot(
-                    overlaySnapshot.userId(),
-                    overlaySnapshot.profiles(),
-                    overlaySnapshot.darkScheme(),
-                    overlaySnapshot.darkScheme(),
-                    overlaySnapshot.contentChanged()
-            );
-        }
-
-        int currentUserId;
-        synchronized (mLock) {
-            currentUserId = mCurrentUserId;
-        }
-
-        // Whether to update existing (register) overlays or just turn them on.
-        // We use contentChanged (which now includes forced updates) to drive registration.
-        // We also check if colors are already applied heuristic-wise as a fallback registration
-        // trigger.
-        boolean shouldRegister = overlaySnapshot.contentChanged()
-                || !mThemeOverlayHelper.isOverlayRegistered(statePair.userId)
-                || !mThemeOverlayHelper.isColorSchemeApplied(mContext, statePair.userId,
-                statePair.getDarkScheme(), statePair.getLightScheme());
-
         try {
-            mThemeOverlayHelper.applyCurrentStateOverlays(
-                    /*statePair     */ effectiveSnapshot,
-                    /*applyToSystem */ effectiveSnapshot.userId() == currentUserId,
-                    /*shouldRegister*/ shouldRegister);
-            Slog.d(TAG,
-                    "Overlay application for user " + statePair.userId + " completed in " + (
-                            System.currentTimeMillis() - beginT) + "ms");
-        } catch (java.util.concurrent.CancellationException e) {
-            Slog.d(TAG, "Overlay application cancelled for user " + statePair.userId);
+            ThemeStatePair.OverlaySnapshot overlaySnapshot =
+                    statePair.commitAndGetOverlayData();
+
+            if (overlaySnapshot == null) {
+                Slog.d(TAG, "Snapshot aborted for user " + statePair.userId);
+                statePair.clearTimer();
+                return;
+            }
+
+            // TODO: b/477901630 (Move this color spec to MCU)
+            ThemeStatePair.OverlaySnapshot effectiveSnapshot = overlaySnapshot;
+            if (mEnvironment.getConfig().platform() == Platform.WATCH) {
+                effectiveSnapshot = new ThemeStatePair.OverlaySnapshot(
+                        overlaySnapshot.userId(),
+                        overlaySnapshot.profiles(),
+                        overlaySnapshot.darkScheme(),
+                        overlaySnapshot.darkScheme(),
+                        overlaySnapshot.contentChanged()
+                );
+            }
+
+            int currentUserId;
+            synchronized (mLock) {
+                currentUserId = mCurrentUserId;
+            }
+
+            // Whether to update existing (register) overlays or just turn them on.
+            // We use contentChanged (which now includes forced updates) to drive registration.
+            // We also check if colors are already applied heuristic-wise as a fallback registration
+            // trigger.
+            boolean shouldRegister = overlaySnapshot.contentChanged()
+                    || !mThemeOverlayHelper.isOverlayRegistered(statePair.userId)
+                    || !mThemeOverlayHelper.isColorSchemeApplied(mContext, statePair.userId,
+                    statePair.getDarkScheme(), statePair.getLightScheme());
+
+            try {
+                mThemeOverlayHelper.applyCurrentStateOverlays(
+                        /*statePair     */ effectiveSnapshot,
+                        /*applyToSystem */ effectiveSnapshot.userId() == currentUserId,
+                        /*shouldRegister*/ shouldRegister);
+                Slog.d(TAG,
+                        "Overlay application for user " + statePair.userId + " completed in " + (
+                                System.currentTimeMillis() - beginT) + "ms");
+            } catch (java.util.concurrent.CancellationException e) {
+                Slog.d(TAG, "Overlay application cancelled for user " + statePair.userId);
+            } finally {
+                statePair.clearTimer();
+            }
         } finally {
-            statePair.clearTimer();
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
