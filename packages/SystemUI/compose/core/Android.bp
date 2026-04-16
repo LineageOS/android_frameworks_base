@@ -24,7 +24,6 @@ package {
 
 android_library {
     name: "PlatformComposeCore",
-    strict_deps: "error",
     manifest: "AndroidManifest.xml",
 
     srcs: [
