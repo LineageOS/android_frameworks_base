@@ -54,6 +54,7 @@ import android.util.FloatProperty;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.util.MathUtils;
+import android.util.SizeF;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -66,6 +67,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
+import android.view.animation.Interpolator;
 import android.widget.Chronometer;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -324,6 +326,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     private boolean mContainsAccessibilityFocus;
     private boolean mIsDismissButtonVisibleFromHover;
+    private boolean mKeepClippingDisabled;
+    private boolean mIsAppearing = false;
 
     private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
         @Override
@@ -375,6 +379,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mAutomationNotificationBackgroundProvider;
     // Automation-specific background for the notification.
     @Nullable private AutomationNotificationBackground mAutomationNotificationBackground = null;
+    @Nullable private AutomationAnimationParams mAutomationAnimationParams = null;
 
     /** It is added for unit testing purpose. Please do not use it for other purposes. */
     @VisibleForTesting
@@ -581,6 +586,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                     mAutomationNotificationBackground,
                     0,
                     new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            mAutomationAnimationParams =
+                    mAutomationNotificationBackground.getAppearAnimationParams();
         }
 
         // Make sure background visibility (for other backgrounds) is reevaluated.
@@ -3072,6 +3079,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setClipToActualHeight(boolean clipToActualHeight) {
+        if (mAutomationNotificationBackground != null && mKeepClippingDisabled) {
+            clipToActualHeight = false;
+        }
         super.setClipToActualHeight(clipToActualHeight || isUserSwipingToExpandRow());
         getShowingLayout().setClipToActualHeight(clipToActualHeight || isUserSwipingToExpandRow());
     }
@@ -3715,8 +3725,119 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void performAddAnimation(long delay, long duration, boolean isHeadsUpAppear,
             boolean isHeadsUpCycling, Runnable onFinishRunnable) {
         mLogger.logStartAppearAnimation(mLoggingKey, /* isAppear = */ true);
-        super.performAddAnimation(delay, duration, isHeadsUpAppear, isHeadsUpCycling,
-                onFinishRunnable);
+        long appearDuration;
+        if (mAutomationNotificationBackground != null && mAutomationAnimationParams != null) {
+            appearDuration = mAutomationAnimationParams.getTotalDurationMs();
+        } else {
+            appearDuration = duration;
+        }
+        super.performAddAnimation(
+                delay, appearDuration, isHeadsUpAppear, isHeadsUpCycling, onFinishRunnable);
+    }
+
+    @Override
+    protected Interpolator createAppearAnimationInterpolator(boolean isAppearing) {
+        mIsAppearing = isAppearing;
+        boolean isAutomationAppearing = isAppearing && mAutomationNotificationBackground != null;
+        if (isAutomationAppearing && mAutomationAnimationParams != null) {
+            return mAutomationAnimationParams.getHeightInterpolator();
+        } else {
+            return super.createAppearAnimationInterpolator(isAppearing);
+        }
+    }
+
+    @Override
+    protected void setAppearRectToClipSide(
+            ClipSide clipSide, int fullWidth, int fullHeight, float animatingHeight) {
+        boolean appearingFromAutomation =
+                mAutomationNotificationBackground != null
+                        && mIsAppearing
+                        && mAutomationAnimationParams != null;
+        if (appearingFromAutomation) {
+            long currentTime = getAppearAnimationTimeMs();
+            float appearFraction =
+                    (float) currentTime / mAutomationAnimationParams.getTotalDurationMs();
+
+            float heightFraction = getAppearAnimationFraction();
+            float widthFraction =
+                    mAutomationAnimationParams
+                            .getWidthInterpolator()
+                            .getInterpolation(appearFraction);
+
+            int halfWidth = fullWidth / 2;
+
+            // Calculate outline bounds
+            int left = (int) (halfWidth - widthFraction * halfWidth);
+            int right = (int) (halfWidth + widthFraction * halfWidth);
+            int targetTop = 0;
+
+            int top;
+            int bottom;
+            if (clipSide == ClipSide.BOTTOM) {
+                top = targetTop;
+                bottom = (int) (targetTop + heightFraction * (fullHeight - targetTop));
+            } else {
+                top = (int) (fullHeight - heightFraction * (fullHeight - targetTop));
+                bottom = fullHeight;
+            }
+
+            SizeF minSize = mAutomationAnimationParams.getMinSize();
+            float minWidth = minSize.getWidth();
+            float minHeight = minSize.getHeight();
+
+            int currentWidth = right - left;
+            if (currentWidth < minWidth) {
+                int centerX = (left + right) / 2;
+                left = (int) (centerX - minWidth / 2);
+                right = (int) (centerX + minWidth / 2);
+            }
+
+            int currentHeight = bottom - top;
+            if (currentHeight < minHeight) {
+                if (clipSide == ClipSide.BOTTOM) {
+                    bottom = (int) (targetTop + minHeight);
+                } else {
+                    top = (int) (fullHeight - minHeight);
+                }
+            }
+
+            mAutomationNotificationBackground.onAppearAnimationUpdate(
+                    appearFraction, left, top, right, bottom);
+            scaleAutomationContentWhenAppearing(widthFraction);
+            setOutlineRect(left, top, right, bottom);
+
+        } else {
+            super.setAppearRectToClipSide(clipSide, fullWidth, fullHeight, animatingHeight);
+        }
+    }
+
+    private void scaleAutomationContentWhenAppearing(float interpolatedFraction) {
+        if (mAutomationNotificationBackground != null) {
+            View content = getContentView();
+            if (content != null) {
+                content.setScaleX(interpolatedFraction);
+                content.setScaleY(interpolatedFraction);
+            }
+        }
+    }
+
+    @Override
+    protected void updateAppearAnimationAlpha() {
+        if (mAutomationNotificationBackground != null
+                && mAutomationAnimationParams != null
+                && isDrawingAppearAnimation()
+                && mIsAppearing) {
+            long currentTime = getAppearAnimationTimeMs();
+            float appearFraction =
+                    (float) currentTime / mAutomationAnimationParams.getTotalDurationMs();
+            float alpha =
+                    mAutomationAnimationParams
+                            .getContentAlphaInterpolator()
+                            .getInterpolation(appearFraction);
+            setContentAlpha(alpha);
+        } else {
+            super.updateAppearAnimationAlpha();
+        }
     }
 
     @Override
@@ -3754,29 +3875,52 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     protected void onAppearAnimationStarted(boolean isAppear, ClipSide clipSide) {
+        mIsAppearing = isAppear;
         mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
         if (isAppear && mAutomationNotificationBackground != null) {
+            onAutomationAppearAnimationChange(true);
             mAutomationNotificationBackground.onAppearAnimationStart(
                     getWidth(), getIntrinsicHeight(), clipSide);
         }
         super.onAppearAnimationStarted(isAppear, clipSide);
     }
 
+    private void onAutomationAppearAnimationChange(boolean automationOn) {
+        mKeepClippingDisabled = automationOn;
+        if (automationOn) {
+            // Automation is enabled and we need to disable all clipping temporarily
+            setClipToActualHeight(false);
+            setClipToOutline(false);
+        } else {
+            // Regular behavior
+            setClipToActualHeight(true);
+            setClipToOutline(getResources().getBoolean(R.bool.config_clipNotificationsToOutline));
+        }
+    }
+
     @Override
     protected void onAppearAnimationSkipped(boolean isAppear) {
         mLogger.logAppearAnimationSkipped(mLoggingKey,  /* isAppear = */ isAppear);
         super.onAppearAnimationSkipped(isAppear);
+        if (isAppear && mAutomationNotificationBackground != null) {
+            onAutomationAppearAnimationChange(false);
+        }
     }
 
     @Override
     protected void onAppearAnimationFinished(boolean wasAppearing, boolean cancelled) {
+        mIsAppearing = false;
         mLogger.logAppearAnimationFinished(
                 /* entry = */ mLoggingKey,
                 /* isAppear = */ wasAppearing,
                 /* cancelled = */ cancelled
         );
         super.onAppearAnimationFinished(wasAppearing, cancelled);
+        if (mAutomationNotificationBackground != null) {
+            mAutomationNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
+        }
         if (wasAppearing) {
+            onAutomationAppearAnimationChange(false);
             // During the animation the visible view might have changed, so let's make sure all
             // alphas are reset
             resetAllContentAlphas();
@@ -3794,6 +3938,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void cancelAppearDrawing() {
         mLogger.logCancelAppearDrawing(mLoggingKey, isDrawingAppearAnimation());
         super.cancelAppearDrawing();
+        if (mAutomationNotificationBackground != null) {
+            onAutomationAppearAnimationChange(false);
+        }
     }
 
     @Override
@@ -3907,9 +4054,32 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @Override
+    public void setFinalActualHeight(int childHeight) {
+        if (mAutomationNotificationBackground != null
+                && isDrawingAppearAnimation()
+                && mIsAppearing) {
+            // Ignore layout height updates during appear animation to prevent stutter on HUNs
+            return;
+        }
+        super.setFinalActualHeight(childHeight);
+    }
+
+    @Override
     public void setActualHeight(int height, boolean notifyListeners) {
+        if (mAutomationNotificationBackground != null
+                && isDrawingAppearAnimation()
+                && mIsAppearing) {
+            // Ignore layout height updates during appear animation to prevent stutter on HUNs
+            return;
+        }
         boolean changed = height != getActualHeight();
         super.setActualHeight(height, notifyListeners);
+        if (mAutomationNotificationBackground != null
+                && !isDrawingAppearAnimation()
+                && !mIsAppearing) {
+            mAutomationNotificationBackground.setActualHeight(height);
+            mAutomationNotificationBackground.onAppearAnimationFinished(false, false);
+        }
         if (changed && isRemoved()) {
             // TODO: remove this once we found the gfx bug for this.
             // This is a hack since a removed view sometimes would just stay blank. it occured
