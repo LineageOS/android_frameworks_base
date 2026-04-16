@@ -85,7 +85,6 @@ import static com.android.media.audio.Flags.alarmMinVolumeZero;
 import static com.android.media.audio.Flags.audioStreamBtScoCleanup;
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.cameraShutterSound;
-import static com.android.media.audio.Flags.deferWearPermissionUpdates;
 import static com.android.media.audio.Flags.disablePrescaleAbsoluteVolume;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
 import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
@@ -17637,8 +17636,7 @@ public class AudioService extends IAudioService.Stub
 
     private boolean isAudioPermissionUpdatesAddtionallyDelayed() {
         //  Additional delays on low core devices in order to optimize app launch latencies
-        return deferWearPermissionUpdates()
-            && mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+        return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
     }
 
     //====================
