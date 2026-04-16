@@ -990,3 +990,20 @@ flag {
   description: "Redirect set/isNetworkLoggingEnabled to the generic set/getPolicy APIs."
   bug: "491048428"
 }
+
+flag {
+  name: "policy_streamlining_disallow_usb_file_transfer"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the DISALLOW_USB_FILE_TRANSFER API."
+  bug: "491048428"
+}
+
+flag {
+  name: "policy_streamlining_usb_data_signaling"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the USB_DATA_SIGNALING API."
+  bug: "491048428"
+}
+

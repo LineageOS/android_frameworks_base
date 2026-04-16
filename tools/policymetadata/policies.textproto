@@ -883,6 +883,116 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "USB_DATA_SIGNALING"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether USB data signaling is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_DATA_SIGNALING_DISALLOWED}), data signaling over USB is\ndisabled. This typically disables data transfer but may still allow charging.\n\n<p>Note: Disabling USB data signaling will effectively block file transfer over USB as well,\nregardless of the state of the {@link #USB_FILE_TRANSFER} policy."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbDataSignalingValue"
+      documentation: "Possible values of {@link USB_DATA_SIGNALING}"
+      values {
+        field_name {
+          field_name: "USB_DATA_SIGNALING_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "USB data signaling is allowed."
+      }
+      values {
+        field_name {
+          field_name: "USB_DATA_SIGNALING_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "USB data signaling is disallowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_usb_data_signaling"
+}
+policy_metadata {
+  identifier {
+    field_name: "USB_FILE_TRANSFER"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether USB file transfer is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is\nblocked.\n\n<p>Note: This restriction shares internal state with the policy\n{@link android.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously\nwill cause undefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbFileTransferValue"
+      documentation: "Possible values of {@link USB_FILE_TRANSFER}"
+      values {
+        field_name {
+          field_name: "USB_FILE_TRANSFER_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "USB file transfer is allowed."
+      }
+      values {
+        field_name {
+          field_name: "USB_FILE_TRANSFER_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "USB file transfer is disallowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer"
+}
+policy_metadata {
+  identifier {
     field_name: "USER_CONFIGURED_VPN"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"

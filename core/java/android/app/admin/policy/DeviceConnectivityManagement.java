@@ -17,10 +17,16 @@
 package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
+import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_PHYSICAL_SIM_POLICY;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
@@ -93,4 +99,121 @@ public class DeviceConnectivityManagement {
                             mostRestrictive = {PHYSICAL_SIM_DISALLOWED, PHYSICAL_SIM_ALLOWED}))
     public static final PolicyIdentifier<Integer> PHYSICAL_SIM =
             new PolicyIdentifier<>("PHYSICAL_SIM");
+
+    /** USB file transfer is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)
+    public static final int USB_FILE_TRANSFER_ALLOWED = 1;
+
+    /** USB file transfer is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)
+    public static final int USB_FILE_TRANSFER_DISALLOWED = 2;
+
+    /**
+     * Possible values of {@link USB_FILE_TRANSFER}
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"USB_FILE_TRANSFER_"},
+            value = {
+                USB_FILE_TRANSFER_ALLOWED,
+                USB_FILE_TRANSFER_DISALLOWED,
+            })
+    public @interface UsbFileTransferValue {}
+
+    /**
+     * Policy that controls whether USB file transfer is allowed or disallowed.
+     *
+     * <p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is
+     * blocked.
+     *
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously
+     * will cause undefined behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = UsbFileTransferValue.class,
+            defaultValue = USB_FILE_TRANSFER_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                USB_FILE_TRANSFER_DISALLOWED,
+                                USB_FILE_TRANSFER_ALLOWED
+                            }))
+    public static final PolicyIdentifier<Integer> USB_FILE_TRANSFER =
+            new PolicyIdentifier<>("USB_FILE_TRANSFER");
+
+    /** USB data signaling is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING)
+    public static final int USB_DATA_SIGNALING_ALLOWED = 1;
+
+    /** USB data signaling is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING)
+    public static final int USB_DATA_SIGNALING_DISALLOWED = 2;
+
+    /**
+     * Possible values of {@link USB_DATA_SIGNALING}
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"USB_DATA_SIGNALING_"},
+            value = {
+                USB_DATA_SIGNALING_ALLOWED,
+                USB_DATA_SIGNALING_DISALLOWED,
+            })
+    public @interface UsbDataSignalingValue {}
+
+    /**
+     * Policy that controls whether USB data signaling is allowed or disallowed.
+     *
+     * <p>When disallowed ({@link #USB_DATA_SIGNALING_DISALLOWED}), data signaling over USB is
+     * disabled. This typically disables data transfer but may still allow charging.
+     *
+     * <p>Note: Disabling USB data signaling will effectively block file transfer over USB as well,
+     * regardless of the state of the {@link #USB_FILE_TRANSFER} policy.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = UsbDataSignalingValue.class,
+            defaultValue = USB_DATA_SIGNALING_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                USB_DATA_SIGNALING_DISALLOWED,
+                                USB_DATA_SIGNALING_ALLOWED
+                            }))
+    public static final PolicyIdentifier<Integer> USB_DATA_SIGNALING =
+            new PolicyIdentifier<>("USB_DATA_SIGNALING");
 }
