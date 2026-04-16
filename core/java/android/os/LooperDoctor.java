@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.NonNull;
 import android.util.Log;
 
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
@@ -48,6 +49,7 @@ import java.util.concurrent.locks.LockSupport;
  *
  * @hide
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class LooperDoctor {
     private static final String TAG = "LooperDoctor";
     private static final boolean DEBUG = false;
@@ -140,6 +142,20 @@ public final class LooperDoctor {
         }
     }
 
+    private static final LooperDoctor sLooperDoctor = new LooperDoctor.Builder().build();
+
+    /**
+     * Convenience function to install LooperDoctor on the Looper of a HandlerThread.
+     *
+     * @param thread The HandlerThread whose Looper we should install
+     *                a LooperDoctor onto.
+     */
+    public static void install(@NonNull HandlerThread thread) {
+        if (Flags.messageQueueMonitoringEnabled()) {
+            thread.getLooper().setLooperDoctor(sLooperDoctor);
+        }
+    }
+
     // Give the user one second to start a trace in case one is not running yet.
     // This does not block LooperDoctor.
     private static final int PERFETTO_TRIGGER_WAIT_MS = 1000;
@@ -206,8 +222,10 @@ public final class LooperDoctor {
             deadline = msg.enqueueTime;
         }
         if (now - deadline > mLateMessageThresholdMs) {
-            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
-                    PERFETTO_TRIGGER_WAIT_MS);
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
+                        PERFETTO_TRIGGER_WAIT_MS);
+            }
         }
     }
 
@@ -219,8 +237,10 @@ public final class LooperDoctor {
     public void checkMessageQueueLength(long count) {
         long maxQueueLength = (long) sMaxQueueLength.getOpaque(this);
         if (count > maxQueueLength) {
-            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
-                    PERFETTO_TRIGGER_WAIT_MS);
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
+                        PERFETTO_TRIGGER_WAIT_MS);
+            }
             // This is to keep from re-alerting on the same threshold breach.
             // We use cmpxchg to make sure concurrent threads don't multiply
             // this value multiple times. Error checking of the cmpxchg is not
@@ -341,12 +361,13 @@ public final class LooperDoctor {
                         continue;
                     }
                     if (alarmWhen <= now) {
-                        PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
-                                PERFETTO_TRIGGER_WAIT_MS);
-                        PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
-                                LOOPER_DOCTOR_EVENT_LATE_HANDLER,
-                                alarm.mLooperThread.getStackTrace()).emit();
-
+                        if (android.os.Flags.perfettoSdkTracingV3()) {
+                            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
+                                    PERFETTO_TRIGGER_WAIT_MS);
+                            PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
+                                    LOOPER_DOCTOR_EVENT_LATE_HANDLER,
+                                    alarm.mLooperThread.getStackTrace()).emit();
+                        }
                         // cmpxchg in case we race with the looper
                         // If this fails we can expect a new alarm was set.
                         // If we need to recheck this value the setter will have unparked our

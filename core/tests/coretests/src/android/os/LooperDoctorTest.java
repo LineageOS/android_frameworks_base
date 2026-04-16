@@ -26,10 +26,8 @@ import static android.os.LooperDoctor.LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH;
 import android.content.Context;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -54,8 +52,7 @@ import perfetto.protos.TracePacketOuterClass;
 import perfetto.protos.TrackEventConfigOuterClass;
 import perfetto.protos.TriggerOuterClass;
 
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -64,27 +61,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 
-@RunWith(ParameterizedAndroidJunit4.class)
+@RunWith(AndroidJUnit4.class)
 @DisabledOnRavenwood()
 public class LooperDoctorTest {
     static final String TAG = "LooperDoctorTest";
 
     @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-    @Rule
     public final TestName mTestName = new TestName();
-
-    @Parameters(name = "{0}")
-    public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(
-                android.os.Flags.FLAG_PERFETTO_SDK_TRACING_V3);
-    }
-
-    @Rule public SetFlagsRule mSetFlagsRule;
-
-    public LooperDoctorTest(FlagsParameterization flags) {
-        mSetFlagsRule = new SetFlagsRule(flags);
-    }
 
     @BeforeClass
     public static void setUpClass() {
@@ -197,7 +180,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testBadMessageQueueLength() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -213,7 +196,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testMultipleBadMessageQueueLength() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -237,7 +220,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testGoodMessageQueueLength() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -253,7 +236,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testLateImmediateMessage() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -274,7 +257,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testLateMessage() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -295,7 +278,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testOnTimeMessage() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -316,7 +299,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testOnTimeHandler() throws Exception {
         setupLooperAndLooperDoctor();
         final Handler handler = mThread.getThreadHandler();
@@ -339,7 +322,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testLateHandler() throws Exception {
         setupLooperAndLooperDoctor();
         final Handler handler = mThread.getThreadHandler();
@@ -460,7 +443,7 @@ public class LooperDoctorTest {
     static final int NUM_MESSAGES_PER_THREAD   = 100;
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testStressManyLoopers() throws Exception {
         setupLooperAndLooperDoctorArray(MAX_LOOPER_DOCTOR_THREADS);
 
@@ -498,7 +481,7 @@ public class LooperDoctorTest {
     static final int LOOPER_STARTUP_NUM_PASSES = 1000;
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testStressLooperStartup() throws Exception {
         for (int i = 0; i < LOOPER_STARTUP_NUM_PASSES; i++) {
             setupLooperAndLooperDoctorArray(NUM_LOOPER_STARTUPS_PER_PASS);
@@ -513,7 +496,7 @@ public class LooperDoctorTest {
     static final int NUM_STRESS_TEST_THREADS = 10;
 
     @Test
-    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
     public void testStressThreadedLooperStartup() throws Exception {
         LooperDoctor.sDropThreadRefOnExit = true;
         CountDownLatch threadsStarted = new CountDownLatch(1);
