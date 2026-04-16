@@ -110,7 +110,7 @@ import android.net.NetworkPolicyManager;
 import android.os.BatteryManager;
 import android.os.BatteryManagerInternal;
 import android.os.BatteryManagerInternal.ChargingPolicyChangeListener;
-import android.os.Looper;
+import android.os.HandlerThread;
 import android.os.Parcel;
 import android.os.ParcelDuration;
 import android.os.PersistableBundle;
@@ -149,6 +149,7 @@ import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
@@ -172,6 +173,7 @@ public class JobSchedulerServiceTest {
     private static final ComponentName TEST_PCC_COMPONENT =
             new ComponentName(TEST_PCC_PACKAGE, "PccJobService");
     private static final int TEST_MAX_PROXIED_JOBS_PER_APP = 2;
+    private static final long THREAD_JOIN_TIMEOUT_MS = 2000L;
 
     @ClassRule
     public static final SetFlagsRule.ClassRule sSetFlagsClassRule = new SetFlagsRule.ClassRule();
@@ -198,9 +200,12 @@ public class JobSchedulerServiceTest {
 
     private ChargingPolicyChangeListener mChargingPolicyChangeListener;
 
+    private HandlerThread mTestHandlerThread;
+
     private int mSourceUid;
 
-    @Mock
+    // Use RETURNS_SELF to automatically return the mock instance for builder-like fluent methods.
+    @Mock(answer = Answers.RETURNS_SELF)
     private JobPerfettoTracer mMockPerfettoTracer;
 
     private class TestJobSchedulerService extends JobSchedulerService {
@@ -213,6 +218,9 @@ public class JobSchedulerServiceTest {
 
     @Before
     public void setUp() throws Exception {
+        mTestHandlerThread = new HandlerThread("JobSchedulerServiceTestThread");
+        mTestHandlerThread.start();
+
         mMockingSession = mockitoSession()
                 .initMocks(this)
                 .strictness(Strictness.LENIENT)
@@ -232,7 +240,9 @@ public class JobSchedulerServiceTest {
                 .getPackageUid(eq(SOURCE_PACKAGE), anyLong(), anyInt());
 
         // Called in JobSchedulerService constructor.
-        when(mContext.getMainLooper()).thenReturn(Looper.getMainLooper());
+        // Note: A TestLooperManager is not used here because we don't need to manually pump
+        // or assert on messages from the MainLooper. The HandlerThread is purely for isolation.
+        when(mContext.getMainLooper()).thenReturn(mTestHandlerThread.getLooper());
         doReturn(mActivityMangerInternal)
                 .when(() -> LocalServices.getService(ActivityManagerInternal.class));
         doReturn(mock(AppStandbyInternal.class))
@@ -297,14 +307,6 @@ public class JobSchedulerServiceTest {
         mJobStore = JobStore.initAndGetForTesting(mContext, mContext.getFilesDir());
         mService = new TestJobSchedulerService(mContext, TEST_MAX_JOBS_PER_APP, mJobStore,
                 mMockPerfettoTracer);
-        when(mMockPerfettoTracer.startEvent(anyString())).thenReturn(mMockPerfettoTracer);
-        when(mMockPerfettoTracer.addField(anyLong(), anyInt())).thenReturn(mMockPerfettoTracer);
-        when(mMockPerfettoTracer.addField(anyLong(), anyLong())).thenReturn(mMockPerfettoTracer);
-        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
-            when(mMockPerfettoTracer.addFieldWithInterning(anyLong(), anyString(), anyLong()))
-                    .thenReturn(mMockPerfettoTracer);
-        }
-        doNothing().when(mMockPerfettoTracer).emit();
         mService.waitOnAsyncLoadingForTesting();
 
         verify(mBatteryManagerInternal).registerChargingPolicyChangeListener(
@@ -314,15 +316,33 @@ public class JobSchedulerServiceTest {
     }
 
     @After
-    public void tearDown() {
-        if (mService != null) {
-            mService.cancelJobsForUid(TEST_UID, true,
-                    JobParameters.STOP_REASON_UNDEFINED,
-                    JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
-                    "test cleanup");
-        }
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
+    public void tearDown() throws Exception {
+        try {
+            if (mService != null) {
+                mService.cancelJobsForUid(TEST_UID, true,
+                        JobParameters.STOP_REASON_UNDEFINED,
+                        JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
+                        "test cleanup");
+            }
+        } finally {
+            try {
+                if (mTestHandlerThread != null) {
+                    mTestHandlerThread.quit();
+                    // join() throws InterruptedException, which will bubble up and fail the test
+                    mTestHandlerThread.join(THREAD_JOIN_TIMEOUT_MS);
+                    if (mTestHandlerThread.isAlive()) {
+                        fail("Failed to join on Looper HandlerThread after "
+                                + THREAD_JOIN_TIMEOUT_MS + "ms");
+                    }
+                }
+            } finally {
+                // finishMocking must happen after joining the handler thread to avoid
+                // races where the handler thread tries to access the Mockito mocks after
+                // they've been torn down.
+                if (mMockingSession != null) {
+                    mMockingSession.finishMocking();
+                }
+            }
         }
     }
 

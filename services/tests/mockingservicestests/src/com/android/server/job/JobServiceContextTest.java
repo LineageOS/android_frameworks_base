@@ -50,6 +50,7 @@ import static com.android.server.job.Flags.FLAG_INCLUDE_JOB_NAME_IN_ANR_MESSAGE;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -70,6 +71,7 @@ import android.app.usage.UsageStatsManagerInternal;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -95,6 +97,7 @@ import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TestRule;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -141,11 +144,14 @@ public class JobServiceContextTest {
     private TestLooperManager mTestLooperManager;
     private Object mLock;
     private int mSourceUid;
-    @Mock
+    // Use RETURNS_SELF to automatically return the mock instance for builder-like fluent methods.
+    @Mock(answer = Answers.RETURNS_SELF)
     private JobPerfettoTracer mMockPerfettoTracer;
     private ComponentName mComponentName;
+    private HandlerThread mTestHandlerThread;
 
     private static final int TEST_JOB_ID = 456;
+    private static final long THREAD_JOIN_TIMEOUT_MS = 2000L;
     private static final int ABANDONED_JOB_ID = 123;
     @Before
     public void setUp() throws Exception {
@@ -172,7 +178,11 @@ public class JobServiceContextTest {
         doReturn(ActivityManager.PROCESS_STATE_TOP)
                 .when(mMockJobSchedulerService)
                 .getUidProcState(anyInt());
-        mTestLooperManager = new TestLooperManager(Looper.getMainLooper());
+        mTestHandlerThread = new HandlerThread("JobServiceContextTestThread");
+        mTestHandlerThread.start();
+        Looper localLooper = mTestHandlerThread.getLooper();
+
+        mTestLooperManager = new TestLooperManager(localLooper);
         mJobServiceContext =
                 new JobServiceContext(
                         mMockJobSchedulerService,
@@ -180,7 +190,7 @@ public class JobServiceContextTest {
                         mMockNotificationCoordinator,
                         mMockBatteryStats,
                         mMockJobPackageTracker,
-                        Looper.getMainLooper(),
+                        localLooper,
                         mMockPerfettoTracer);
         spyOn(mJobServiceContext);
         mJobServiceContext.setJobParamsLockedForTest(mMockJobParameters);
@@ -192,24 +202,33 @@ public class JobServiceContextTest {
         doReturn(true).when(mMockContext).bindServiceAsUser(any(), any(), any(), any());
         doReturn(0L).when(mMockJobSchedulerService).getMinJobExecutionGuaranteeMs(any());
         doReturn(0L).when(mMockJobSchedulerService).getMaxJobExecutionTimeMs(any());
-
-        when(mMockPerfettoTracer.startEvent(anyString())).thenReturn(mMockPerfettoTracer);
-        when(mMockPerfettoTracer.addField(anyLong(), anyInt())).thenReturn(mMockPerfettoTracer);
-        when(mMockPerfettoTracer.addField(anyLong(), anyLong())).thenReturn(mMockPerfettoTracer);
-        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
-            when(mMockPerfettoTracer.addFieldWithInterning(anyLong(), anyString(), anyLong()))
-                    .thenReturn(mMockPerfettoTracer);
-        }
-        doNothing().when(mMockPerfettoTracer).emit();
     }
 
     @After
     public void tearDown() throws Exception {
-        if (mTestLooperManager != null) {
-            mTestLooperManager.release();
-        }
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
+        try {
+            if (mTestLooperManager != null) {
+                mTestLooperManager.release();
+            }
+        } finally {
+            try {
+                if (mTestHandlerThread != null) {
+                    mTestHandlerThread.quit();
+                    // join() throws InterruptedException, which will bubble up and fail the test
+                    mTestHandlerThread.join(THREAD_JOIN_TIMEOUT_MS);
+                    if (mTestHandlerThread.isAlive()) {
+                        fail("Failed to join on Looper HandlerThread after "
+                                + THREAD_JOIN_TIMEOUT_MS + "ms");
+                    }
+                }
+            } finally {
+                // finishMocking must happen after joining the handler thread to avoid
+                // races where the handler thread tries to access the Mockito mocks after
+                // they've been torn down.
+                if (mMockingSession != null) {
+                    mMockingSession.finishMocking();
+                }
+            }
         }
     }
 
