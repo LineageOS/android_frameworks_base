@@ -73,6 +73,17 @@ public final class InputDataStore {
         if (persistedData == null) {
             return List.of();
         }
+        return loadData(userId, persistedData);
+    }
+
+    /**
+     * Reads from the local disk storage using the provided {@link PersistedData} configuration.
+     *
+     * @param userId The user id to fetch the data for.
+     * @param persistedData The persistent data configuration specifying the file to read.
+     * @return List of parsed data objects, or an empty list if the file is missing or invalid.
+     */
+    public <T> List<T> loadData(int userId, PersistedData<T> persistedData) {
         final String fileName = persistedData.getFileName();
         List<T> dataList;
         try (final InputStream inputStream = mFileInjector.openRead(userId, fileName)) {
@@ -106,11 +117,22 @@ public final class InputDataStore {
      */
     public <T> void saveData(int userId, @NonNull List<T> dataList, Class<T> dataType) {
         PersistedData<T> persistedData = getPersistedDataForType(dataType);
-        if (persistedData == null) {
-            return;
+        if (persistedData != null) {
+            saveData(userId, dataList, persistedData);
         }
-        FileOutputStream outputStream = null;
+    }
+
+    /**
+     * Writes data to the local disk storage using the provided {@link PersistedData} configuration.
+     *
+     * @param userId The user id to store the data list under.
+     * @param dataList The list of data objects to serialize and save.
+     * @param persistedData The persistent data configuration specifying the file to write to.
+     */
+    public <T> void saveData(int userId, List<T> dataList,
+                             PersistedData<T> persistedData) {
         final String fileName = persistedData.getFileName();
+        FileOutputStream outputStream = null;
         try {
             outputStream = mFileInjector.startWrite(userId, fileName);
             persistedData.writeData(outputStream, false, dataList);
