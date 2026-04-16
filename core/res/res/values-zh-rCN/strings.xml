@@ -1291,7 +1291,6 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"返回"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"切换输入法"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"打开输入法选择器"</string>
-    <string name="input_method_switcher_settings_button" msgid="5609835654697108485">"设置"</string>
     <string name="low_internal_storage_view_title" msgid="9024241779284783414">"存储空间不足"</string>
     <string name="low_internal_storage_view_text" msgid="8172166728369697835">"某些系统功能可能无法正常使用"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"系统存储空间不足。请确保您有250MB的可用空间，然后重新启动。"</string>
@@ -1539,8 +1538,6 @@
     <string name="share_remote_bugreport_notification_message_finished" msgid="7325635795739260135">"您的管理员希望获取错误报告，以便排查此设备的问题。报告可能会透露您设备上的应用和数据。"</string>
     <string name="share_remote_bugreport_action" msgid="7630880678785123682">"分享"</string>
     <string name="decline_remote_bugreport_action" msgid="4040894777519784346">"拒绝"</string>
-    <string name="select_input_method" msgid="3971267998568587025">"选择输入法"</string>
-    <string name="input_method_language_settings" msgid="8069089418056819437">"语言设置"</string>
     <string name="select_keyboard_layout_notification_title" msgid="5823199895322205589">"配置“<xliff:g id="DEVICE_NAME">%s</xliff:g>”"</string>
     <string name="select_multiple_keyboards_layout_notification_title" msgid="6999491025126641938">"配置物理键盘"</string>
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"点按即可选择语言和布局"</string>
@@ -2286,7 +2283,7 @@
     <string name="autofill_save_type_credit_card" msgid="3583795235862046693">"信用卡"</string>
     <string name="autofill_save_type_debit_card" msgid="3169397504133097468">"借记卡"</string>
     <string name="autofill_save_type_payment_card" msgid="6555012156728690856">"支付卡"</string>
-    <string name="autofill_save_type_generic_card" msgid="1019367283921448608">"卡片"</string>
+    <string name="autofill_save_type_generic_card" msgid="1019367283921448608">"卡"</string>
     <string name="autofill_save_type_username" msgid="1018816929884640882">"用户名"</string>
     <string name="autofill_save_type_email_address" msgid="1303262336895591924">"邮箱"</string>
     <string name="etws_primary_default_message_earthquake" msgid="8401079517718280669">"请保持冷静，并寻找附近的避难地点。"</string>
