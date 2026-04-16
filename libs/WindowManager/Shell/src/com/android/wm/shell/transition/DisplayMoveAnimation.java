@@ -126,15 +126,18 @@ class DisplayMoveAnimation {
 
         final ValueAnimator moveAnimation = ValueAnimator.ofFloat(0f, 1f);
         moveAnimation.setDuration(dstAnimationDelay + TRANSLATION_DURATION);
+
+        AnimatingSurfaceControl animatingSurfaceControl = new AnimatingSurfaceControl(
+                change.getLeash());
         moveAnimation.addUpdateListener(animation -> {
             final long playTime = animation.getCurrentPlayTime();
             final SurfaceControl.Transaction t = mTransactionPool.acquire();
             if (hasSrcAnimation) {
                 applyFadeOut(t, snapshotLeash, playTime);
             }
-            applyFadeIn(t, change.getLeash(), playTime, dstAnimationDelay);
-            applyTranslation(t, change.getLeash(), endPos, dstTranslationVector, playTime,
-                    dstAnimationDelay);
+            applyFadeIn(animatingSurfaceControl, playTime, dstAnimationDelay, t);
+            applyTranslation(animatingSurfaceControl, endPos, dstTranslationVector, playTime,
+                    dstAnimationDelay, t);
 
             t.apply();
             mTransactionPool.release(t);
@@ -152,8 +155,8 @@ class DisplayMoveAnimation {
             mainExecutor.execute(() -> finishCallback.accept(animation));
         };
 
-        final WindowAnimation winAnim = new WindowAnimation(change, cornerRadius, null,
-                moveAnimation);
+        final WindowAnimation winAnim = new WindowAnimation(change, cornerRadius,
+                moveAnimation, animatingSurfaceControl);
         winAnim.addFinishCallback(onFinish, mainExecutor);
         return Optional.of(winAnim);
     }
@@ -164,19 +167,20 @@ class DisplayMoveAnimation {
         t.setAlpha(snapshotLeash, 1f - fraction);
     }
 
-    private void applyFadeIn(SurfaceControl.Transaction t, SurfaceControl leash,
-            long playTime, int delay) {
+    private void applyFadeIn(AnimatingSurfaceControl asc, long playTime, int delay,
+            SurfaceControl.Transaction t) {
         float fraction = Math.clamp((float) (playTime - delay) / FADE_IN_DURATION, 0f, 1f);
-        t.setAlpha(leash, fraction);
+        asc.setAlpha(fraction, t);
     }
 
-    private void applyTranslation(SurfaceControl.Transaction t, SurfaceControl leash,
-            Point endPos, PointF translationVector, long playTime, int delay) {
+    private void applyTranslation(AnimatingSurfaceControl asc, Point endPos,
+            PointF translationVector, long playTime, int delay, SurfaceControl.Transaction t) {
         float fraction = Math.clamp((float) (playTime - delay) / TRANSLATION_DURATION, 0f, 1f);
         float interpolated = Interpolators.EMPHASIZED_DECELERATE.getInterpolation(fraction);
         float posFraction = 1f - interpolated;
-        t.setPosition(leash, endPos.x - translationVector.x * posFraction,
-                endPos.y - translationVector.y * posFraction);
+        asc.setPosition(endPos.x - translationVector.x * posFraction,
+                endPos.y - translationVector.y * posFraction, t);
+        asc.updateAnimationState(System.nanoTime());
     }
 
     private PointF calculateTranslationVector(TransitionInfo.Change change) {

@@ -33,4 +33,5 @@ parcelable WindowAnimationState {
     float bottomRightRadius;
     float bottomLeftRadius;
     PointF velocityPxPerMs;
+    float alpha;
 }

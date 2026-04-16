@@ -66,15 +66,38 @@ class WindowAnimation {
     private final ValueAnimator mAnimator;
     @Nullable
     private final Animation mAnimation;
+    @Nullable
+    final AnimatingSurfaceControl mAnimatingSurfaceControl;
 
-    @ShellMainThread
     WindowAnimation(@NonNull TransitionInfo.Change change, float cornerRadius,
-            @Nullable Animation animation,
+            @NonNull Animation animation,
             @NonNull ValueAnimator animator) {
         mChange = change;
         mCornerRadius = cornerRadius;
         mAnimation = animation;
         mAnimator = animator;
+        mAnimatingSurfaceControl = null;
+    }
+
+    WindowAnimation(@NonNull TransitionInfo.Change change, float cornerRadius,
+            @NonNull ValueAnimator animator,
+            @NonNull AnimatingSurfaceControl animatingSurfaceControl) {
+        mChange = change;
+        mCornerRadius = cornerRadius;
+        mAnimation = null;
+        mAnimator = animator;
+        mAnimatingSurfaceControl = animatingSurfaceControl;
+    }
+
+    protected WindowAnimation(@NonNull TransitionInfo.Change change, float cornerRadius,
+            @Nullable Animation animation,
+            @NonNull ValueAnimator animator,
+            @Nullable AnimatingSurfaceControl animatingSurfaceControl) {
+        mChange = change;
+        mCornerRadius = cornerRadius;
+        mAnimation = animation;
+        mAnimator = animator;
+        mAnimatingSurfaceControl = animatingSurfaceControl;
     }
 
     /**
@@ -132,6 +155,10 @@ class WindowAnimation {
      * animation.
      */
     WindowAnimationState getWindowAnimationState() {
+        if (mAnimation == null && mAnimatingSurfaceControl != null) {
+            return mAnimatingSurfaceControl.getState();
+        }
+
         final long currentPlayTime = Math.clamp(mAnimator.getCurrentPlayTime(), 0,
                 mAnimator.getDuration());
         Transformation currentTransformation = new Transformation();

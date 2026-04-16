@@ -40,7 +40,8 @@ class MultiPartWindowAnimation extends WindowAnimation {
     @ShellMainThread
     MultiPartWindowAnimation(@NonNull WindowAnimation main,
             @NonNull List<Animator> siblings) {
-        super(main.mChange, main.mCornerRadius, main.getAnimation(), main.getAnimator());
+        super(main.mChange, main.mCornerRadius, main.getAnimation(), main.getAnimator(),
+                main.mAnimatingSurfaceControl);
         mAnimators.add(main.getAnimator());
         mAnimators.addAll(siblings);
     }
