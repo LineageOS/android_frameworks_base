@@ -69,20 +69,21 @@ abstract class SettingsUpdateResolutionRefreshRate :
             pref.findObject(By.text(INITIAL_MODE_STRING)),
             "Resolution and refresh rate is not set to $INITIAL_MODE_STRING",
         )
-        pref.click()
+        pref.clickWithOffset()
 
         // Find and click the 2K resolution option
         waitForObj(By.text(MODE_2K_60.size.asString()), UIAUTOMATOR_TIMEOUT).click()
-
         waitForObj(By.res(APPLY_BUTTON_RES_ID), UIAUTOMATOR_TIMEOUT).click()
+        // A long-running animation on dialog will appear after apply button is clicked, so we
+        // shouldn't wait for idle here.
         waitForObj(By.text(CONFIRM_DIALOG_TEXT), UIAUTOMATOR_TIMEOUT).click()
-        wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
 
         WaitUtils.ensureThat(
+            timeout = UIAUTOMATOR_TIMEOUT,
             errorProvider = {
                 val display = displayManager.getDisplay(addedDisplayId)
                 "Failed to update mode for Display#$addedDisplayId, current mode is: ${display.mode}"
-            }
+            },
         ) {
             val display = displayManager.getDisplay(addedDisplayId)
             display.mode.physicalWidth == MODE_2K_60.size.width &&
@@ -103,21 +104,20 @@ abstract class SettingsUpdateResolutionRefreshRate :
             pref.findObject(By.text(INITIAL_MODE_STRING)),
             "Resolution and refresh rate is not set to $INITIAL_MODE_STRING",
         )
-        pref.click()
+        pref.clickWithOffset()
 
         // Find and click the 59.5 Hz refresh rate
         waitForObj(By.text(toRefreshRateString(MODE_1080P_59_5.refreshRate)), UIAUTOMATOR_TIMEOUT)
             .click()
-
         waitForObj(By.res(APPLY_BUTTON_RES_ID), UIAUTOMATOR_TIMEOUT).click()
         waitForObj(By.text(CONFIRM_DIALOG_TEXT), UIAUTOMATOR_TIMEOUT).click()
-        wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
 
         WaitUtils.ensureThat(
+            timeout = UIAUTOMATOR_TIMEOUT,
             errorProvider = {
                 val display = displayManager.getDisplay(addedDisplayId)
                 "Failed to update mode for Display#$addedDisplayId, current mode is: ${display.mode}"
-            }
+            },
         ) {
             val display = displayManager.getDisplay(addedDisplayId)
             abs(display.mode.refreshRate - MODE_1080P_59_5.refreshRate) < 0.01f
@@ -125,13 +125,10 @@ abstract class SettingsUpdateResolutionRefreshRate :
     }
 
     private fun getResolutionAndRefreshRatePreference(): UiObject2 {
-        return waitForObj(
+        return scrollAndFind(
             By.clazz("android.widget.RelativeLayout")
                 .hasDescendant(By.text(RESOLUTION_REFRESH_RATE_TEXT))
-        ) {
-            "Could not find the $RESOLUTION_REFRESH_RATE_TEXT preference, have" +
-                "`selectDisplay(displayId)` been  called and display is external display?"
-        }
+        )
     }
 
     companion object {

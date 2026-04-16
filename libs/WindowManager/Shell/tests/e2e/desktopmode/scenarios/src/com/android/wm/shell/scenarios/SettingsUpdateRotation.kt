@@ -17,10 +17,10 @@
 package com.android.wm.shell.scenarios
 
 import android.platform.uiautomatorhelpers.DeviceHelpers.waitForObj
+import android.platform.uiautomatorhelpers.WaitUtils
 import android.view.Display.INVALID_DISPLAY
 import androidx.test.uiautomator.By
 import com.google.common.truth.Truth.assertThat
-import kotlin.test.assertNotNull
 import org.junit.After
 import org.junit.Ignore
 import org.junit.Test
@@ -32,18 +32,20 @@ abstract class SettingsUpdateRotation : SettingsConnectedDisplayTestBase() {
     @Test
     fun updateRotation() {
         val rotationPreference = getRotationPreference()
-        rotationPreference.click()
 
+        // Open rotation change dialog and click on 90 degrees
+        rotationPreference.clickWithOffset()
         waitForObj(By.text(ROTATION_90_TEXT), UIAUTOMATOR_TIMEOUT) {
                 "Rotation selection dialog did not appear"
             }
             .click()
 
-        wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
-        assertNotNull(
-            rotationPreference.findObject(By.text(ROTATION_90_TEXT)),
-            "Rotation value did not update to 90°",
-        )
+        WaitUtils.ensureThat(
+            timeout = UIAUTOMATOR_TIMEOUT,
+            errorProvider = { "Rotation value did not update to 90°" },
+        ) {
+            getRotationPreference().findObject(By.text(ROTATION_90_TEXT)) != null
+        }
         assertThat(displayManager.getDisplay(addedDisplayId).rotation).isEqualTo(ROTATION_90_VAL)
     }
 
@@ -58,12 +60,9 @@ abstract class SettingsUpdateRotation : SettingsConnectedDisplayTestBase() {
     }
 
     private fun getRotationPreference() =
-        waitForObj(
+        scrollAndFind(
             By.clazz("android.widget.RelativeLayout").hasDescendant(By.text(ROTATION_TEXT))
-        ) {
-            "Could not find the 'Rotation' preference, have `selectDisplay(displayId)` been " +
-                "called and display is external display?"
-        }
+        )
 
     private companion object {
         const val ROTATION_TEXT = "Rotation"
