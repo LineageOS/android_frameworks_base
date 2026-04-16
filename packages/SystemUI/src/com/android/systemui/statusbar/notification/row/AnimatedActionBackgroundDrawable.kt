@@ -63,6 +63,10 @@ class AnimatedActionBackgroundDrawable(context: Context) :
             onAnimationCancelled,
         )
     }
+
+    override fun stop() {
+        (getDrawable(0) as? AnimatableActionBackground)?.stop()
+    }
 }
 
 class BaseBackgroundDrawable(private val context: Context) :
@@ -150,6 +154,10 @@ class BaseBackgroundDrawable(private val context: Context) :
                             onAnimationCancelled?.invoke()
                             clearCallbacks()
                         }
+
+                        override fun onAnimationStart(animation: Animator) {
+                            onAnimationStarted?.invoke()
+                        }
                     }
                 )
                 addUpdateListener { animator ->
@@ -167,13 +175,6 @@ class BaseBackgroundDrawable(private val context: Context) :
                     innerGlowAlpha = ((1 - progress) * 255).toInt() // Fade out inner glow
                     invalidateSelf()
                 }
-                addListener(
-                    object : AnimatorListenerAdapter() {
-                        override fun onAnimationStart(animation: Animator) {
-                            onAnimationStarted?.invoke()
-                        }
-                    }
-                )
             }
     }
 
@@ -187,6 +188,11 @@ class BaseBackgroundDrawable(private val context: Context) :
         this.onAnimationCancelled = onAnimationCancelled
         gradientAnimator.start()
         fadeAnimator?.start()
+    }
+
+    override fun stop() {
+        gradientAnimator.cancel()
+        fadeAnimator?.cancel()
     }
 
     private fun clearCallbacks() {
