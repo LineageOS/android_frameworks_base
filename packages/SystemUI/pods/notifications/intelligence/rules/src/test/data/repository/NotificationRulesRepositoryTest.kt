@@ -26,6 +26,7 @@ import android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT_AND_ALERT
 import android.app.NotificationRule.Action.PRIMARY_ACTION_LOW
 import android.app.notificationManager
 import android.graphics.drawable.Icon
+import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
@@ -376,9 +377,27 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             val filter =
                 NotificationRule.Filter.Builder()
                     .apply {
-                        addShortcutId(FAKE_CONVERSATION_ID_1)
-                        addShortcutId("unknownShortcutId")
-                        addShortcutId(FAKE_CONVERSATION_ID_2)
+                        addShortcutId(
+                            NotificationRule.PerUserPackageIdentifier(
+                                UserHandle.of(0),
+                                FAKE_APP.packageName,
+                                FAKE_CONVERSATION_ID_1,
+                            )
+                        )
+                        addShortcutId(
+                            NotificationRule.PerUserPackageIdentifier(
+                                UserHandle.of(0),
+                                FAKE_APP.packageName,
+                                "unknownShortcutId",
+                            )
+                        )
+                        addShortcutId(
+                            NotificationRule.PerUserPackageIdentifier(
+                                UserHandle.of(1),
+                                FAKE_APP.packageName,
+                                FAKE_CONVERSATION_ID_2,
+                            )
+                        )
                     }
                     .build()
             val rule =
@@ -407,8 +426,20 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             val filter =
                 NotificationRule.Filter.Builder()
                     .apply {
-                        addShortcutId(FAKE_CONVERSATION_ID_1)
-                        addShortcutId(FAKE_CONVERSATION_ID_2)
+                        addShortcutId(
+                            NotificationRule.PerUserPackageIdentifier(
+                                UserHandle.of(0),
+                                FAKE_APP.packageName,
+                                FAKE_CONVERSATION_ID_1,
+                            )
+                        )
+                        addShortcutId(
+                            NotificationRule.PerUserPackageIdentifier(
+                                UserHandle.of(0),
+                                FAKE_APP.packageName,
+                                FAKE_CONVERSATION_ID_2,
+                            )
+                        )
                         addContact(CONTACT_1_URI)
                     }
                     .build()
@@ -665,7 +696,13 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                         NotificationRule.Filter.Builder()
                             .addContact(CONTACT_1_URI)
                             .addContact(CONTACT_2_URI)
-                            .addShortcutId(FAKE_CONVERSATION_ID_1)
+                            .addShortcutId(
+                                NotificationRule.PerUserPackageIdentifier(
+                                    UserHandle.of(0),
+                                    FAKE_APP.packageName,
+                                    FAKE_CONVERSATION_ID_1,
+                                )
+                            )
                             .addIncludedPackageUid(FAKE_APP_UID)
                             .addKeyword("dog")
                             .build()
