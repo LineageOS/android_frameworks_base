@@ -24,7 +24,6 @@ import static org.junit.Assert.fail;
 
 import android.platform.test.annotations.LargeTest;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.host.HostFlagsValueProvider;
 
@@ -128,21 +127,6 @@ public final class BinaryTransparencyHostTest extends BaseHostJUnit4Test {
         } finally {
             // No need to wait until job complete, since we can't verifying very meaningfully.
             uninstallRebootlessApexThenReboot();
-        }
-    }
-
-    @RequiresFlagsDisabled(android.app.Flags.FLAG_BACKGROUND_INSTALL_CONTROL_CALLBACK_API)
-    @Test
-    public void testPreloadUpdateTriggersJobScheduling() throws Exception {
-        try {
-            updatePreloadApp();
-
-            // Verify
-            expectJobToBeScheduled();
-        } finally {
-            // No need to wait until job complete, since we can't verifying very meaningfully.
-            cancelPendingJob();
-            uninstallPackage("com.android.egg");
         }
     }
 
