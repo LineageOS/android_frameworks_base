@@ -399,7 +399,25 @@ public class ProtoLogNativeTest {
                 })
         );
 
-        Truth.assertThat(thrown).hasMessageThat().contains("unknown format specifier 'z'");
+        Truth.assertThat(thrown).hasMessageThat()
+                .contains("Unknown format specifier 'z' in format string 'Invalid specifier: %z'");
+    }
+
+    @Test
+    public void testLogString_trailingPercent_throwsException() {
+        final String format = "Trailing percent: %";
+
+        IllegalArgumentException thrown = assertThrows(
+                IllegalArgumentException.class,
+                () -> logAndReadTrace(() -> {
+                    Object[] args = {};
+                    ProtoLogNative.log(
+                            ProtoLogNative.PROTO_LOG_LEVEL_WARN, "TEST_TAG", format, args);
+                })
+        );
+
+        Truth.assertThat(thrown).hasMessageThat()
+                .contains("Invalid format string: trailing %");
     }
 
     @Test
