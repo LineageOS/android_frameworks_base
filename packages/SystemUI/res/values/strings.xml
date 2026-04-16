@@ -1369,6 +1369,9 @@
     <!-- QuickSettings: Notes tile. The label of a quick settings tile for launching the default notes taking app. [CHAR LIMIT=NONE] -->
     <string name="quick_settings_notes_label">Note</string>
 
+    <!-- QuickSettings: Keyboard tile. The label of a quick settings tile for showing a UI where users can switch input methods or keyboard layouts. [CHAR LIMIT=NONE] -->
+    <string name="quick_settings_keyboard_label">Keyboard</string>
+
     <!--- Title of dialog triggered if the microphone is disabled but an app tried to access it. [CHAR LIMIT=150] -->
     <string name="sensor_privacy_start_use_mic_dialog_title">Unblock device microphone?</string>
     <!--- Title of dialog triggered if the camera is disabled but an app tried to access it. [CHAR LIMIT=150] -->

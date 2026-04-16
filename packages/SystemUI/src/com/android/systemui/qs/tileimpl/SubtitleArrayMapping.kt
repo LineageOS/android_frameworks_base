@@ -57,6 +57,7 @@ object SubtitleArrayMapping {
         subtitleIdsMap["notes"] = R.array.tile_states_notes
         subtitleIdsMap["desktopeffects"] = R.array.tile_states_desktopeffects
         subtitleIdsMap["battery_charging"] = R.array.tile_states_battery_charging
+        subtitleIdsMap["ime"] = R.array.tile_states_ime
     }
 
     /** Get the subtitle resource id of the given tile */

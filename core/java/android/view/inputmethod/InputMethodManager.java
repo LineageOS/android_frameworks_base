@@ -438,6 +438,7 @@ public final class InputMethodManager {
     @IntDef({
         IM_PICKER_ENTRY_POINT_DEFAULT,
         IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+        IM_PICKER_ENTRY_POINT_QUICK_SETTINGS,
     })
     public @interface IMPickerEntryPoint {}
 
@@ -454,6 +455,13 @@ public final class InputMethodManager {
      * @hide
      */
     public static final int IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP = 1;
+
+    /**
+     * The entry point value used when the user opens the IME Switcher Menu by tapping the
+     * Keyboard tile in Quick Settings.
+     * @hide
+     */
+    public static final int IM_PICKER_ENTRY_POINT_QUICK_SETTINGS = 2;
 
     /**
      * Always return {@code true} when {@link #hideSoftInputFromWindow(IBinder, int)} and
