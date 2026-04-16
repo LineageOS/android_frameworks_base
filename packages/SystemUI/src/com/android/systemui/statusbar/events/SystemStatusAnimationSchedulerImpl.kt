@@ -155,11 +155,11 @@ constructor(
     }
 
     override fun stop() {
+        dumpManager.unregisterDumpable(dumpableName)
         mainExecutor.execute {
             coordinator.stopObserving()
             listeners.clear()
             chipAnimationController.stop()
-            dumpManager.unregisterDumpable(dumpableName)
         }
     }
 
