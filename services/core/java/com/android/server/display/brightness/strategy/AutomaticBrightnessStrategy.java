@@ -140,7 +140,8 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
         // TODO: b/484155543 - Refactor this method. Centralize Doze/Normal policy logic into
         // isDisplayPolicyValid and use it to update final auto-brightness states.
         final boolean shouldUseDozeMode =
-                mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)
+                mContext.getResources().getBoolean(
+                        com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy)
                         ? (!useNormalBrightnessForDoze && policy == POLICY_DOZE)
                                 || Display.isDozeState(targetDisplayState)
                         : Display.isDozeState(targetDisplayState);

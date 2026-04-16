@@ -2275,8 +2275,8 @@ public final class DisplayPowerControllerTest {
 
     @Test
     public void testManualBrightness_stateOnPolicyDozeUseNormalBrightnessForDozeFalse_brightnessDoze() {
-        when(mDisplayManagerFlagsMock.isNormalBrightnessForDozeParameterEnabled(
-                mContext)).thenReturn(true);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
         mHolder.dpc.setDisplayOffloadSession(mDisplayOffloadSession);
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.SCREEN_BRIGHTNESS_MODE,
@@ -2310,8 +2310,8 @@ public final class DisplayPowerControllerTest {
 
     @Test
     public void testManualBrightness_stateOnPolicyDozeUseNormalBrightnessForDozeTrue_brightnessNormal() {
-        when(mDisplayManagerFlagsMock.isNormalBrightnessForDozeParameterEnabled(
-                mContext)).thenReturn(true);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
         mHolder.dpc.setDisplayOffloadSession(mDisplayOffloadSession);
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.SCREEN_BRIGHTNESS_MODE,

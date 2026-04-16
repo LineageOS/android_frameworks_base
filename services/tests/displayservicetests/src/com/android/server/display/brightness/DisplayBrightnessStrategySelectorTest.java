@@ -201,7 +201,7 @@ public final class DisplayBrightnessStrategySelectorTest {
 
     @Test
     public void selectStrategyWhenValid_useNormalBrightnessForDozeFalse_SelectsDozeStrategy() {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
+        when(mResources.getBoolean(R.bool.config_allowNormalBrightnessForDozePolicy)).thenReturn(
                 true);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
@@ -220,7 +220,7 @@ public final class DisplayBrightnessStrategySelectorTest {
 
     @Test
     public void selectStrategy_useNormalBrightnessForDozeTrue_stateOn_doesNotSelectDozeStrategy() {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
+        when(mResources.getBoolean(R.bool.config_allowNormalBrightnessForDozePolicy)).thenReturn(
                 true);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
@@ -239,7 +239,7 @@ public final class DisplayBrightnessStrategySelectorTest {
 
     @Test
     public void selectStrategy_useNormalBrightnessForDozeTrue_stateDoze_selectsDozeStrategy() {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
+        when(mResources.getBoolean(R.bool.config_allowNormalBrightnessForDozePolicy)).thenReturn(
                 true);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
