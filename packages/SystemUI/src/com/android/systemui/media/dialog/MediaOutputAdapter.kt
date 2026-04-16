@@ -596,6 +596,7 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
             if (listener == null) {
                 mMainContent.isClickable = false // clickable is not removed automatically.
             }
+            mMainContent.isFocusable = mMainContent.isClickable
         }
 
         private fun updateContentStateDescription(connectionState: ConnectionState) {
