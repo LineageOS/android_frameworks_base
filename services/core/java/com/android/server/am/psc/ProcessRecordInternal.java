@@ -161,12 +161,6 @@ public abstract class ProcessRecordInternal {
         mHasActiveInstrumentation = value;
     }
 
-    /** Returns whether this process is frozen. */
-    public abstract boolean isFrozen();
-
-    /** Returns whether this process has been scheduled for freezing. */
-    public abstract boolean isPendingFreeze();
-
     /** Sets whether we would like to clean-up UI resources for this process. */
     public abstract void setPendingUiClean(boolean pendingUiClean);
 
@@ -206,14 +200,8 @@ public abstract class ProcessRecordInternal {
     /** Notifies the window process controller about a change in top process status. */
     public abstract void notifyTopProcChanged();
 
-    /** Returns an array of package names associated with this process. */
-    public abstract String[] getProcessPackageNames();
-
     /** Checks if this process hosts any packages that should be kept warm. */
     public abstract boolean shouldKeepWarm();
-
-    /** Returns a short string representation of the process. */
-    public abstract String toShortString();
 
     /** Returns the next scheduled time for PSS collection for this process. */
     public abstract long getNextPssTime();
