@@ -227,6 +227,31 @@ class BubbleBarExpandedViewDragControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun testOnUp_swipeDown_preservesTranslationAndClip() {
+        expandedView.initialize(
+            mockManager,
+            positioner,
+            FakeBubbleFeatureConfig(),
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+
+        sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
+        sendTouch(MotionEvent.ACTION_MOVE, 100f, 200f)
+
+        assertThat(expandedView.translationY).isEqualTo(100f)
+        assertThat(expandedView.swipeDownClip).isEqualTo(100)
+
+        getInstrumentation().runOnMainSync { sendTouch(MotionEvent.ACTION_UP, 100f, 200f) }
+
+        // Verify that translation and clip are NOT reset
+        assertThat(expandedView.translationY).isEqualTo(100f)
+        assertThat(expandedView.swipeDownClip).isEqualTo(100)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
     fun testOnUp_noDrag_swipeDownVelocity_triggersSwipeDown() {
         sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
         sendTouch(MotionEvent.ACTION_MOVE, 100f, 110f, eventTime = 10)

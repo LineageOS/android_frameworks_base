@@ -233,26 +233,35 @@ public class BubbleBarAnimationHelper {
         startNewAnimator(alphaAnim);
         PhysicsAnimator.getInstance(mExpandedViewContainerMatrix).cancel();
         PhysicsAnimator.getInstance(mExpandedViewContainerMatrix)
-                .spring(AnimatableScaleMatrix.SCALE_X,
+                .spring(
+                        AnimatableScaleMatrix.SCALE_X,
                         AnimatableScaleMatrix.getAnimatableValueForScaleFactor(
                                 EXPANDED_VIEW_ANIMATE_OUT_SCALE_AMOUNT),
                         mScaleOutSpringConfig)
-                .spring(AnimatableScaleMatrix.SCALE_Y,
+                .spring(
+                        AnimatableScaleMatrix.SCALE_Y,
                         AnimatableScaleMatrix.getAnimatableValueForScaleFactor(
                                 EXPANDED_VIEW_ANIMATE_OUT_SCALE_AMOUNT),
                         mScaleOutSpringConfig)
-                .addUpdateListener((target, values) -> {
-                    bbev.setAnimationMatrix(mExpandedViewContainerMatrix);
-                })
-                .withEndOrCancelActions(() -> {
-                    bbev.setAnimationMatrix(null);
-                    bbev.resetBottomClip();
-                    ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
-                            "BBAnimationHelper.animateCollapse.withEndOrCancelActions()");
-                    if (endRunnable != null) {
-                        endRunnable.run();
-                    }
-                })
+                .addUpdateListener(
+                        (target, values) -> {
+                            bbev.setAnimationMatrix(mExpandedViewContainerMatrix);
+                        })
+                .withEndOrCancelActions(
+                        () -> {
+                            bbev.setAnimationMatrix(null);
+                            bbev.resetBottomClip();
+                            if (Flags.enableBubbleSwipeDownToCollapse()) {
+                                bbev.setTranslationY(0);
+                                bbev.setSwipeDownClip(0);
+                            }
+                            ProtoLog.d(
+                                    WM_SHELL_BUBBLES_NOISY,
+                                    "BBAnimationHelper.animateCollapse.withEndOrCancelActions()");
+                            if (endRunnable != null) {
+                                endRunnable.run();
+                            }
+                        })
                 .start();
     }
 

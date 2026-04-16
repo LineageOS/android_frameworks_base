@@ -259,8 +259,6 @@ class BubbleBarExpandedViewDragController(
                     dy > expandedView.contentHeight * COLLAPSE_THRESHOLD_FRACTION
                 val isSwipeDownVelocity = velY > minFlingVelocity
                 if (dy > 0 && (isSwipeDownDistance || isSwipeDownVelocity)) {
-                    expandedView.translationY = expandedViewInitialTranslationY
-                    expandedView.setSwipeDownClip(0)
                     dragListener.onSwipeDown()
                 } else if (dy > 0) {
                     animationHelper.animateSwipeDownRestoration(
