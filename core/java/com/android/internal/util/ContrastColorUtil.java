@@ -796,9 +796,6 @@ public class ContrastColorUtil {
         private static final double XYZ_EPSILON = 0.008856;
         private static final double XYZ_KAPPA = 903.3;
 
-        private static final int MIN_ALPHA_SEARCH_MAX_ITERATIONS = 10;
-        private static final int MIN_ALPHA_SEARCH_PRECISION = 1;
-
         private static final ThreadLocal<double[]> TEMP_ARRAY = new ThreadLocal<>();
 
         private ColorUtilsFromCompat() {}
