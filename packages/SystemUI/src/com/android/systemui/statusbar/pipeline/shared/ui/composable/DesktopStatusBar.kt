@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -110,40 +111,46 @@ fun DesktopStatusBar(
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     modifier: Modifier = Modifier,
 ) {
-    if (largeScreenViewModel.isVisible) {
-        // TODO(433589833): Update padding values to match UX specs.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                // TODO(b/500271894): Move this padding to clickable Row below (after applying the
-                // clickable modifier), so it's included in the click target. Ref: b/494287030.
-                modifier
-                    .fillMaxSize()
-                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
-                    // Handle hover events using pointerInput
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                when (event.type) {
-                                    PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true)
-                                    PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false)
-                                }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            // TODO(b/500271894): Move this padding to clickable Row below (after applying the
+            // clickable modifier), so it's included in the click target. Ref: b/494287030.
+            modifier
+                .fillMaxSize()
+                .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val isVisible = largeScreenViewModel.isVisible
+                    layout(placeable.width, placeable.height) {
+                        if (isVisible) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }
+                }
+                // Handle hover events using pointerInput
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            when (event.type) {
+                                PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true)
+                                PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false)
                             }
                         }
-                    },
-        ) {
-            StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
+                    }
+                },
+    ) {
+        StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
 
-            Spacer(modifier = Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked))
+        Spacer(modifier = Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked))
 
-            EndSide(
-                viewModel = viewModel,
-                statusBarIconController = statusBarIconController,
-                iconManagerFactory = iconManagerFactory,
-                iconViewStore = iconViewStore,
-            )
-        }
+        EndSide(
+            viewModel = viewModel,
+            statusBarIconController = statusBarIconController,
+            iconManagerFactory = iconManagerFactory,
+            iconViewStore = iconViewStore,
+        )
     }
 }
 
