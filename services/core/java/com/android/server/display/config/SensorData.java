@@ -146,45 +146,33 @@ public class SensorData {
      * Loads proximity sensor data from DisplayConfiguration
      */
     @Nullable
-    public static SensorData loadProxSensorConfig(
-            DisplayManagerFlags flags, DisplayConfiguration config) {
+    public static SensorData loadProxSensorConfig(DisplayConfiguration config) {
         List<SensorDetails> sensorDetailsList = config.getProxSensor();
         if (sensorDetailsList.isEmpty()) {
             return UNSPECIFIED_SENSOR_DATA;
         }
 
-        SensorData selectedSensor = UNSPECIFIED_SENSOR_DATA;
-        // Prioritize flagged sensors.
+        SensorDetails selectedSensor = null;
         for (SensorDetails sensorDetails : sensorDetailsList) {
-            String flagStr = sensorDetails.getFeatureFlag();
-            if (flags.isUseFusionProxSensorEnabled() &&
-                flags.getUseFusionProxSensorFlagName().equals(flagStr)) {
-                selectedSensor = loadSensorData(sensorDetails);
-                break;
+            if (sensorDetails.getFeatureFlag() != null) {
+                // Ignore sensors with feature flags.
+                continue;
             }
+            selectedSensor = sensorDetails;
+            break;
         }
 
-        // Check for normal un-flagged sensor if a flagged one wasn't found.
-        if (UNSPECIFIED_SENSOR_DATA == selectedSensor) {
-            for (SensorDetails sensorDetails : sensorDetailsList) {
-                if (sensorDetails.getFeatureFlag() != null) {
-                    continue;
-                }
-                selectedSensor = loadSensorData(sensorDetails);
-                break;
-            }
+        if (selectedSensor == null) {
+            return UNSPECIFIED_SENSOR_DATA;
         }
 
-        // Check if we shouldn't use a sensor at all.
-        if (UNSPECIFIED_SENSOR_DATA != selectedSensor) {
-            if ("".equals(selectedSensor.name) && "".equals(selectedSensor.type)) {
-                // <proxSensor> with empty values to the config means no sensor should be used.
-                // See also {@link com.android.server.display.utils.SensorUtils}
-                selectedSensor = null;
-            }
+        // <proxSensor> with empty values to the config means no sensor should be used.
+        // See also {@link com.android.server.display.utils.SensorUtils}
+        if ("".equals(selectedSensor.getName()) && "".equals(selectedSensor.getType())) {
+            return null;
         }
 
-        return selectedSensor;
+        return loadSensorData(selectedSensor);
     }
 
     /**

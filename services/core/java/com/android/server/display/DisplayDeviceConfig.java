@@ -2035,7 +2035,7 @@ public class DisplayDeviceConfig {
                         mContext.getResources());
                 mScreenOffBrightnessSensor = SensorData.loadScreenOffBrightnessSensorConfig(config);
                 mColorSensor = SensorData.loadColorSensorConfig(config, mContext.getResources());
-                mProximitySensor = SensorData.loadProxSensorConfig(mFlags, config);
+                mProximitySensor = SensorData.loadProxSensorConfig(config);
                 mTempSensor = SensorData.loadTempSensorConfig(mFlags, config);
                 mRefreshRateData = RefreshRateData
                         .loadRefreshRateData(config, mContext.getResources());
