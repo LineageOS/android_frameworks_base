@@ -373,10 +373,12 @@ final class ProcessGraph {
             final ProcessProviderRecordInternal ppr = mProc.getProviders();
             for (int i = ppr.numberOfProviders() - 1; i >= 0; i--) {
                 final ContentProviderRecordInternal cpr = ppr.getProviderInternalAt(i);
+                // cpr.getHostProcess() == null if the provider has not been published yet.
+                if (cpr.getHostProcess() == null) continue;
                 for (int j = cpr.numberOfConnections() - 1; j >= 0; j--) {
                     final ProviderBindingEdge edge =
                             cpr.getConnectionsAt(j).getProviderBindingEdge();
-                    if (this == edge.getSource()) continue;
+                    if (edge.getTarget() == null || this == edge.getSource()) continue;
                     consumer.accept(edge);
                 }
             }

@@ -1,0 +1,118 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.am.psc;
+
+import static com.android.server.am.psc.ProcessGraph.GraphEdge;
+import static com.android.server.am.psc.ProcessGraph.ProcessEdge;
+import static com.android.server.am.psc.ProcessGraph.ProcessNode;
+import static com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
+
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import android.platform.test.annotations.Presubmit;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnitRunner;
+
+import java.util.function.Consumer;
+
+@Presubmit
+@RunWith(MockitoJUnitRunner.class)
+public final class ProcessNodeTest {
+    @Mock
+    private ProcessRecordInternal mProc;
+    @Mock
+    private ProcessProviderRecordInternal mPpr;
+    @Mock
+    private ProcessServiceRecordInternal mPsr;
+    @Mock
+    private Consumer<GraphEdge> mConsumer;
+
+    private ProcessNode mProcessNode;
+
+    @Before
+    public void setUp() {
+        when(mProc.getProviders()).thenReturn(mPpr);
+        when(mProc.getServices()).thenReturn(mPsr);
+        mProcessNode = new ProcessNode(mProc);
+        final ProcessEdge processEdge = new ProcessEdge(mProcessNode);
+        when(mProc.getProcessNode()).thenReturn(mProcessNode);
+        when(mProc.getProcessEdge()).thenReturn(processEdge);
+    }
+
+    @Test
+    public void testForEachIncomingEdge_PublishedProvider_AcceptsEdge() {
+        final ContentProviderRecordInternal cpr = mock(ContentProviderRecordInternal.class);
+        // Simulate a published provider by returning a non-null host process.
+        when(cpr.getHostProcess()).thenReturn(mProc);
+
+        when(mPsr.numberOfRunningServices()).thenReturn(0);
+        when(mPpr.numberOfProviders()).thenReturn(1);
+        when(mPpr.getProviderInternalAt(0)).thenReturn(cpr);
+
+        final ContentProviderConnectionInternal conn = mock(
+                ContentProviderConnectionInternal.class);
+        final ProviderBindingEdge edge = new ProviderBindingEdge(conn);
+        when(conn.getProviderBindingEdge()).thenReturn(edge);
+        when(conn.getProvider()).thenReturn(cpr);
+        // Ensure the edge's source is not the current ProcessNode to allow consumer.accept().
+        final ProcessRecordInternal client = mock(ProcessRecordInternal.class);
+        when(client.getProcessNode()).thenReturn(mock(ProcessNode.class));
+        when(conn.getClient()).thenReturn(client);
+
+        when(cpr.numberOfConnections()).thenReturn(1);
+        when(cpr.getConnectionsAt(0)).thenReturn(conn);
+
+        mProcessNode.forEachIncomingEdge(mConsumer);
+
+        // Verify that the consumer accepted the edge.
+        verify(mConsumer).accept(edge);
+    }
+
+    @Test
+    public void testForEachIncomingEdge_UnpublishedProvider_SkipsEdge() {
+        final ContentProviderRecordInternal cpr = mock(ContentProviderRecordInternal.class);
+        // Simulate an unpublished provider by returning a null host process.
+        when(cpr.getHostProcess()).thenReturn(null);
+
+        when(mPsr.numberOfRunningServices()).thenReturn(0);
+        when(mPpr.numberOfProviders()).thenReturn(1);
+        when(mPpr.getProviderInternalAt(0)).thenReturn(cpr);
+
+        // Even if there are connections, they should be skipped due to the unpublished provider.
+        final ContentProviderConnectionInternal conn = mock(
+                ContentProviderConnectionInternal.class);
+        final ProviderBindingEdge edge = new ProviderBindingEdge(conn);
+        when(conn.getProviderBindingEdge()).thenReturn(edge);
+        when(conn.getProvider()).thenReturn(cpr);
+
+        when(cpr.numberOfConnections()).thenReturn(1);
+        when(cpr.getConnectionsAt(0)).thenReturn(conn);
+
+        mProcessNode.forEachIncomingEdge(mConsumer);
+
+        // Verify that the consumer was never called with any ProviderBindingEdge.
+        verify(mConsumer, never()).accept(any(ProviderBindingEdge.class));
+    }
+}
