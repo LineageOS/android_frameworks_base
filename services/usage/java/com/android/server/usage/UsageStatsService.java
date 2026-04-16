@@ -56,7 +56,6 @@ import android.app.usage.AppStandbyInfo;
 import android.app.usage.BroadcastResponseStatsList;
 import android.app.usage.ConfigurationStats;
 import android.app.usage.EventStats;
-import android.app.usage.Flags;
 import android.app.usage.IUsageStatsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageEvents.Event;
@@ -1286,10 +1285,8 @@ public class UsageStatsService extends SystemService implements
     private void logAppUsageEventReportedAtomLocked(int eventType, int uid, String packageName) {
         FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_EVENT_OCCURRED, uid, packageName,
                 "", getAppUsageEventOccurredAtomEventType(eventType));
-        if (Flags.addReportEventMetrics()) {
-            FrameworkStatsLog.write(FrameworkStatsLog.USAGE_EVENT_REPORTED_STATS,
-                    getAppUsageEventReportedAtomEventType(eventType));
-        }
+        FrameworkStatsLog.write(FrameworkStatsLog.USAGE_EVENT_REPORTED_STATS,
+                getAppUsageEventReportedAtomEventType(eventType));
     }
 
     /** Make sure align with the EventType defined in the AppUsageEventOccurred atom. */
