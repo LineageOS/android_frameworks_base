@@ -26,6 +26,7 @@ import android.hardware.face.IFaceAuthenticatorsRegisteredCallback
 import android.util.Log
 import android.util.RotationUtils
 import android.util.Size
+import com.android.systemui.Flags
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.biometrics.shared.model.LockoutMode
 import com.android.systemui.biometrics.shared.model.toFaceSensorInfo
@@ -238,18 +239,20 @@ constructor(
         displaySize: Size,
         scaleForResolution: Float,
     ): Point? {
-        if (defaultLocation == null) {
-            return null
-        }
+        val naturalDisplayLocation =
+            if (defaultLocation != null) {
+                Point(
+                    (defaultLocation.x * scaleForResolution).toInt(),
+                    (defaultLocation.y * scaleForResolution).toInt(),
+                )
+            } else if (Flags.faceUnlockDefaultRippleLocationFix()) {
+                // top-center of the screen in its natural orientation
+                Point(displaySize.width / 2, 0)
+            } else {
+                return null
+            }
 
-        return rotateToCurrentOrientation(
-            Point(
-                (defaultLocation.x * scaleForResolution).toInt(),
-                (defaultLocation.y * scaleForResolution).toInt(),
-            ),
-            rotation,
-            displaySize,
-        )
+        return rotateToCurrentOrientation(naturalDisplayLocation, rotation, displaySize)
     }
 
     private fun rotateToCurrentOrientation(
