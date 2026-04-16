@@ -94,6 +94,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IUserRestrictionsListener;
 import android.os.Looper;
+import android.os.LooperDoctor;
 import android.os.Message;
 import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
@@ -438,6 +439,7 @@ public class SettingsProvider extends ContentProvider {
             mHandlerThread = new HandlerThread(LOG_TAG,
                     Process.THREAD_PRIORITY_BACKGROUND);
             mHandlerThread.start();
+            LooperDoctor.install(mHandlerThread);
             handler = new Handler(mHandlerThread.getLooper());
             mSettingsRegistry = new SettingsRegistry(mHandlerThread.getLooper());
         }
