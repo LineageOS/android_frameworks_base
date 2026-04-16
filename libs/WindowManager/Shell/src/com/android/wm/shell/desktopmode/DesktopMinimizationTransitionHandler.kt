@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.animation.Animator
+import android.content.Context
 import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
@@ -35,6 +36,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.MinimizeAnimator.create
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
 import java.time.Duration
 
 /**
@@ -69,7 +71,7 @@ class DesktopMinimizationTransitionHandler(
         info: TransitionInfo,
         startTransaction: Transaction,
         finishTransaction: Transaction,
-        finishCallback: Transitions.TransitionFinishCallback,
+        finishCallback: TransitionFinishCallback,
     ): Boolean {
         val shouldAnimate =
             TransitionUtil.isClosingType(info.type) ||
@@ -77,58 +79,71 @@ class DesktopMinimizationTransitionHandler(
                 info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
         if (!shouldAnimate) return false
 
-        val animations = mutableListOf<Animator>()
-        val onAnimFinish: (Animator) -> Unit = { animator ->
-            mainExecutor.execute {
-                // Animation completed
-                animations.remove(animator)
-                if (animations.isEmpty()) {
-                    // All animations completed, finish the transition
-                    finishCallback.onTransitionFinished(/* wct= */ null)
-                }
-            }
-        }
-
-        val checkChangeMode = { change: TransitionInfo.Change ->
-            change.mode == info.type ||
-                (info.type == Transitions.TRANSIT_MINIMIZE && change.mode == TRANSIT_TO_BACK) ||
-                (info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE &&
-                    change.mode == TRANSIT_TO_BACK)
-        }
-        val startAnimDelay =
-            if (info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE) {
-                TASK_LIMIT_ANIM_START_DELAY
-            } else {
-                Duration.ZERO
-            }
-        animations +=
+        val minimizeChanges =
             info.changes
-                .filter {
-                    // Check change mode without windowing mode freeform checks because minimizing
-                    // desktop tasks can be fullscreen too, such as in some back-nav cases where
-                    // the task is reparented out into a touch-first TDA before being forcibly put
-                    // back into a desk as a minimized task by [DesktopBackBavTransitionObserver].
-                    // Also, fullscreen-in-desktop tasks for immersive or fullscreen app requests.
-                    checkChangeMode(it)
-                }
-                .mapNotNull {
-                    createMinimizeAnimation(it, finishTransaction, onAnimFinish, startAnimDelay)
-                }
-        if (animations.isEmpty()) return false
+                .filter { isMinimizeChangeMode(info, it) }
+                .associateWith { getDisplayContext(it) }
+                .filter { it.value != null }
+
+        if (minimizeChanges.isEmpty()) return false
+
+        minimizeChanges.forEach { finishTransaction.hide(it.key.leash) }
+        createAndStartMinimizeAnimators(
+            getStartAnimationDelay(info),
+            finishCallback,
+            minimizeChanges,
+        )
         startTransaction.apply()
-        animExecutor.execute { animations.forEach(Animator::start) }
         return true
     }
 
-    private fun createMinimizeAnimation(
-        change: TransitionInfo.Change,
-        finishTransaction: Transaction,
-        onAnimFinish: (Animator) -> Unit,
+    private fun createAndStartMinimizeAnimators(
         startAnimDelay: Duration,
-    ): Animator? {
-        val t = Transaction()
-        val sc = change.leash
-        finishTransaction.hide(sc)
+        finishCallback: TransitionFinishCallback,
+        minimizeChanges: Map<TransitionInfo.Change, Context?>,
+    ) {
+        val animators = mutableListOf<Animator>()
+        val onAnimFinish = createAnimationFinishCallback(animators, finishCallback)
+        animators +=
+            minimizeChanges.map {
+                createMinimizeAnimation(it.key, it.value!!, onAnimFinish, startAnimDelay)
+            }
+        animExecutor.execute { animators.forEach(Animator::start) }
+    }
+
+    private fun createAnimationFinishCallback(
+        animations: MutableList<Animator>,
+        finishCallback: TransitionFinishCallback,
+    ): (Animator) -> Unit = { animator ->
+        mainExecutor.execute {
+            // Animation completed
+            animations.remove(animator)
+            if (animations.isEmpty()) {
+                // All animations completed, finish the transition
+                finishCallback.onTransitionFinished(/* wct= */ null)
+            }
+        }
+    }
+
+    // Check change mode without windowing mode freeform checks because minimizing
+    // desktop tasks can be fullscreen too, such as in some back-nav cases where
+    // the task is reparented out into a touch-first TDA before being forcibly put
+    // back into a desk as a minimized task by [DesktopBackBavTransitionObserver].
+    // Also, fullscreen-in-desktop tasks for immersive or fullscreen app requests.
+    private fun isMinimizeChangeMode(info: TransitionInfo, change: TransitionInfo.Change) =
+        change.mode == info.type ||
+            (info.type == Transitions.TRANSIT_MINIMIZE && change.mode == TRANSIT_TO_BACK) ||
+            (info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE &&
+                change.mode == TRANSIT_TO_BACK)
+
+    private fun getStartAnimationDelay(info: TransitionInfo) =
+        if (info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE) {
+            TASK_LIMIT_ANIM_START_DELAY
+        } else {
+            Duration.ZERO
+        }
+
+    private fun getDisplayContext(change: TransitionInfo.Change): Context? {
         val displayContext =
             change.taskInfo?.let { displayController.getDisplayContext(it.displayId) }
         if (displayContext == null) {
@@ -139,10 +154,19 @@ class DesktopMinimizationTransitionHandler(
             )
             return null
         }
+        return displayContext
+    }
+
+    private fun createMinimizeAnimation(
+        change: TransitionInfo.Change,
+        displayContext: Context,
+        onAnimFinish: (Animator) -> Unit,
+        startAnimDelay: Duration,
+    ): Animator {
         return create(
             displayContext,
             change,
-            t,
+            Transaction(),
             onAnimFinish,
             InteractionJankMonitor.getInstance(),
             animHandler,
