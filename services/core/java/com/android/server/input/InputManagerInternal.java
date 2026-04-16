@@ -301,6 +301,15 @@ public abstract class InputManagerInternal {
     public abstract boolean setKernelWakeEnabled(int deviceId, boolean enabled);
 
     /**
+     * Returns the kernel wakeup event count for the given device.
+     * Returns -1 if the device does not support wakeup or the file cannot be read.
+     *
+     * @param deviceId the device ID of the input device.
+     * @return the wakeup event count, or -1 if unavailable.
+     */
+    public abstract long getKernelWakeupEventCount(int deviceId);
+
+    /**
      * Retrieves the input backup payload data.
      *
      * @param userId the user ID of the backup data.

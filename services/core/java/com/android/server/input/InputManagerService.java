@@ -4299,6 +4299,11 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         @Override
+        public long getKernelWakeupEventCount(int deviceId) {
+            return mNative.getKernelWakeupEventCount(deviceId);
+        }
+
+        @Override
         public Map<Integer, byte[]> getBackupPayload(int userId) throws IOException {
             final Map<Integer, byte[]> payload = new HashMap<>();
             if (enableCustomizableInputGestures()) {
