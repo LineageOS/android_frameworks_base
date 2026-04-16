@@ -27,48 +27,86 @@
 #include "core_jni_helpers.h"
 #include "jni.h"
 
-// Structure to cache JNI classes and method IDs
-struct CachedJniIds {
-    jclass illegalArgumentExceptionClass = nullptr;
-
-    bool initialize(JNIEnv* env) {
-        // Find and create global references for classes
-        illegalArgumentExceptionClass =
-                findClassAsGlobalRef(env, "java/lang/IllegalArgumentException");
-
-        if (!illegalArgumentExceptionClass) {
-            return false; // Initialization failed
-        }
-        return true;
-    }
-
-    void cleanup(JNIEnv* env) {
-        if (illegalArgumentExceptionClass) env->DeleteGlobalRef(illegalArgumentExceptionClass);
-    }
-
-private:
-    jclass findClassAsGlobalRef(JNIEnv* env, const char* className) {
-        jclass localClass = env->FindClass(className);
-        if (!localClass) {
-            ALOGE("Failed to find class %s", className);
-            return nullptr;
-        }
-        jclass globalClass = (jclass)env->NewGlobalRef(localClass);
-        env->DeleteLocalRef(localClass);
-        if (!globalClass) {
-            ALOGE("Failed to create global ref for class %s", className);
-        }
-        return globalClass;
-    }
-};
-
-// Global instance - initialize this in JNI_OnLoad
-CachedJniIds gCachedIds;
-
 namespace android::protolog {
 
-static void com_android_internal_protolog_init() {
+static JavaVM* gVm = nullptr;
+static jclass gProtoLogNativeClass = nullptr;
+static jmethodID gOnTracingInstanceStartMethod = nullptr;
+static jmethodID gOnTracingInstanceStopMethod = nullptr;
+
+static void OnTracingInstanceStart(int inst_id, const void* config, size_t config_size) {
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    switch (gVm->GetEnv((void**)&env, JNI_VERSION_1_6)) {
+        case JNI_OK:
+            break;
+        case JNI_EDETACHED:
+            if (gVm->AttachCurrentThread(&env, nullptr) != 0) {
+                ALOGE("Failed to attach current thread");
+                return;
+            }
+            attached = true;
+            break;
+        case JNI_EVERSION:
+            ALOGE("Invalid JNI version");
+            return;
+    }
+
+    jbyteArray configArray = env->NewByteArray(config_size);
+    env->SetByteArrayRegion(configArray, 0, config_size, (const jbyte*)config);
+
+    env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStartMethod, inst_id,
+                              configArray);
+
+    env->DeleteLocalRef(configArray);
+
+    if (attached) {
+        gVm->DetachCurrentThread();
+    }
+}
+
+static void OnTracingInstanceStop(int inst_id, const void* config, size_t config_size) {
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    switch (gVm->GetEnv((void**)&env, JNI_VERSION_1_6)) {
+        case JNI_OK:
+            break;
+        case JNI_EDETACHED:
+            if (gVm->AttachCurrentThread(&env, nullptr) != 0) {
+                ALOGE("Failed to attach current thread");
+                return;
+            }
+            attached = true;
+            break;
+        case JNI_EVERSION:
+            ALOGE("Invalid JNI version");
+            return;
+    }
+
+    jbyteArray configArray = env->NewByteArray(config_size);
+    env->SetByteArrayRegion(configArray, 0, config_size, (const jbyte*)config);
+
+    env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStopMethod, inst_id,
+                              configArray);
+
+    env->DeleteLocalRef(configArray);
+
+    if (attached) {
+        gVm->DetachCurrentThread();
+    }
+}
+
+static void com_android_internal_protolog_init(JNIEnv* env, jclass clazz) {
     Initialize();
+
+    env->GetJavaVM(&gVm);
+    gProtoLogNativeClass = (jclass)env->NewGlobalRef(clazz);
+    gOnTracingInstanceStartMethod =
+            env->GetStaticMethodID(clazz, "onTracingInstanceStart", "(I[B)V");
+    gOnTracingInstanceStopMethod = env->GetStaticMethodID(clazz, "onTracingInstanceStop", "(I[B)V");
+
+    RegisterOnTracingInstanceStartCallback(OnTracingInstanceStart);
+    RegisterOnTracingInstanceStopCallback(OnTracingInstanceStop);
 }
 
 class JniArgumentProvider : public IArgumentProvider {
