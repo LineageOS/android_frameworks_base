@@ -19,5 +19,7 @@
         android:alpha="0.15"/>
     <item android:state_hovered="true" android:color="@color/materialColorOnSurface"
         android:alpha="0.11"/>
+    <item android:state_focused="true" android:color="@color/materialColorOnSurface"
+        android:alpha="0.11"/>
     <item android:color="@android:color/transparent" />
 </selector>
