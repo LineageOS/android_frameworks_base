@@ -53,6 +53,7 @@ import android.util.Slog;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.Flags;
 import android.widget.Toast;
 
 import com.android.internal.R;
@@ -310,7 +311,7 @@ public class AccessibilityShortcutController {
                 return;
             }
             if (!performTtsPrompt(mAlertDialog)) {
-                playNotificationTone();
+                playNotificationTone(userId);
             }
             Window w = mAlertDialog.getWindow();
             WindowManager.LayoutParams attr = w.getAttributes();
@@ -322,7 +323,7 @@ public class AccessibilityShortcutController {
                     userId);
         } else {
             enableDefaultHardwareShortcut(userId);
-            playNotificationTone();
+            playNotificationTone(userId);
             if (mAlertDialog != null) {
                 mAlertDialog.dismiss();
                 mAlertDialog = null;
@@ -510,7 +511,17 @@ public class AccessibilityShortcutController {
      * This method is public solely for testing purposes.
      */
     @VisibleForTesting
-    public void playNotificationTone() {
+    public void playNotificationTone(int userId) {
+        if (Flags.volumeShortcutSilentForMagnification()) {
+            final List<String> shortcutTargets = mFrameworkObjectProvider
+                    .getAccessibilityManagerInstance(mContext)
+                    .getAccessibilityShortcutTargets(HARDWARE, userId);
+            if (shortcutTargets.size() == 1
+                    && MAGNIFICATION_CONTROLLER_NAME.equals(shortcutTargets.getFirst())) {
+                return;
+            }
+        }
+
         if (mCurrentRingtone != null) {
             mCurrentRingtone.stop();
         }

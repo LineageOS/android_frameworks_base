@@ -344,3 +344,13 @@ flag {
     bug: "333784774"
     is_exported: true
 }
+
+flag {
+    name: "volume_shortcut_silent_for_magnification"
+    namespace: "accessibility"
+    description: "Makes the volume shortcut not play a sound when triggering Magnification"
+    bug: "435879533"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
