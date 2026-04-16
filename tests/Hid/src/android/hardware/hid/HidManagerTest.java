@@ -79,6 +79,7 @@ public class HidManagerTest {
         info.physicalAddress = "1-1.2";
         info.uniqueId = "serial123";
         info.reportDescriptor = new byte[]{0x05, 0x01}; // Dummy descriptor
+        info.hidrawPath = "/dev/hidraw0";
         infos.add(info);
 
         when(mService.getDevices()).thenReturn(infos);
