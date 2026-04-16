@@ -210,16 +210,6 @@ flag {
 }
 
 flag {
-    name: "computer_control_managed_profiles"
-    namespace: "virtual_devices"
-    description: "Improve computer control support for managed profiles."
-    bug: "440352486"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "virtual_camera_stream_close_device_close"
   namespace: "virtual_devices"
   description: "Call onStreamClosed when the virtual device or virtual camera is closed"
