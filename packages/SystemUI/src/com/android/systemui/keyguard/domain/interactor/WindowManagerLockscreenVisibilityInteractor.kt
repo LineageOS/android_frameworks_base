@@ -20,6 +20,7 @@ import android.util.Log
 import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.Flags.lockscreenGoneVisibilityRaceFix
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -217,6 +219,24 @@ constructor(
         }
 
     /**
+     * Lockscreen visibility during [Scenes.Lockscreen] -> [Scenes.Gone] transition.
+     *
+     * The lockscreen needs to remain hidden if waking up directly to GONE, such as when going from
+     * AOD -> GONE or DOZING -> GONE. Otherwise, if the device is awake and unlocking, the
+     * lockscreen should remain visible.
+     */
+    private val lockscreenToGoneLsVisibility: Flow<Pair<Boolean, String>> =
+        transitionInteractor.startedKeyguardTransitionStep
+            // Wait for the transition to UNDEFINED (which KTF uses to represent leaving the
+            // lockscreen). This ensures we read the correct 'from' state after
+            // LockscreenSceneTransitionInteractor has updated it.
+            .filter { step -> step.to == KeyguardState.UNDEFINED }
+            .map { step ->
+                val isAwakening = deviceIsAsleepInState(step.from, Scenes.Lockscreen)
+                !isAwakening to "Lockscreen -> Gone, isAwakening=$isAwakening from=${step.from}"
+            }
+
+    /**
      * WM lockscreen visibility during Gone -> Lockscreen.
      *
      * Lockscreen only needs to remain non-visible (unlocked app content visible) in order to play
@@ -301,6 +321,10 @@ constructor(
 
                                 is Transition.ChangeScene ->
                                     when {
+                                        lockscreenGoneVisibilityRaceFix() &&
+                                            it.fromScene == Scenes.Lockscreen &&
+                                            it.toScene == Scenes.Gone ->
+                                            lockscreenToGoneLsVisibility
                                         // If transitioning from Dream, report that the keyguard is
                                         // not visible if the device is unlocked. This allows the
                                         // dream to go directly to the gone state when dismissed.

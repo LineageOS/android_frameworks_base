@@ -920,6 +920,16 @@ flag {
 }
 
 flag {
+    name: "lockscreen_gone_visibility_race_fix"
+    namespace: "systemui"
+    description: "Fixes race condition where lockscreen visibility is prematurely set to false during Lockscreen -> Gone transition."
+    bug: "500699756"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "low_light_clock_dream"
   namespace: "systemui"
   description: "Enables low light clock dream experience on mobile phones"
