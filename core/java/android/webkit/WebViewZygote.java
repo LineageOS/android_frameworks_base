@@ -140,6 +140,12 @@ public class WebViewZygote {
                 Log.e(LOGTAG, "No library specified, cannot connect to Native WebView Zygote");
                 return;
             }
+            final long nativeReservedAddress = useNativeWebViewZygote
+                    ? WebViewLibraryLoader.getReservedAddress() : 0;
+            final long nativeReservedSize = useNativeWebViewZygote
+                    ? WebViewLibraryLoader.getReservedSize() : 0;
+            final String nativeLibraryRelroPath = useNativeWebViewZygote
+                    ? WebViewLibraryLoader.getRelroPath() : null;
 
             sZygote = zygoteProcess.startChildZygote(
                     "com.android.internal.os.WebViewZygoteInit",
@@ -156,7 +162,10 @@ public class WebViewZygote {
                     Integer.MAX_VALUE,  // TODO(b/123615476) deal with user-id ranges properly
                     sPackage.applicationInfo,
                     nativePreloadLibrary,
-                    null); // nativePreloadInit
+                    null, // nativePreloadInit
+                    nativeReservedAddress,
+                    nativeReservedSize,
+                    nativeLibraryRelroPath);
 
             if (useNativeWebViewZygote) {
                 ZygoteProcess.waitForConnectionToNativeZygote(

@@ -90,7 +90,8 @@ public class NativeZygoteProcess implements IZygoteProcess {
             FileDescriptor parentFd, int uid, int gid, String niceName, String seInfo,
             int targetSdkVersion, int runtimeFlags, String serverAddress, int uidRangeStart,
             int uidRangeEnd, String allowedLibPath, String librarySearchPaths, boolean isShared,
-            String zipPath, String nativeSharedLibPath, String libraryPath, String preloadFunc)
+            String zipPath, String nativeSharedLibPath, String libraryPath, String preloadFunc,
+            long nativeReservedAddress, long nativeReservedSize, String nativeLibraryRelroPath)
             throws IOException;
 
     @Override
@@ -150,7 +151,10 @@ public class NativeZygoteProcess implements IZygoteProcess {
                                                int uidRangeEnd,
                                                ApplicationInfo appInfo,
                                                String nativePreloadLibrary,
-                                               String nativePreloadInit) {
+                                               String nativePreloadInit,
+                                               long nativeReservedAddress,
+                                               long nativeReservedSize,
+                                               String nativeLibraryRelroPath) {
         // Create an unguessable address in the global abstract namespace.
         String serverAddress = processClass + "/" + UUID.randomUUID().toString();
         // The address of abstract socket should be prefixed with '@'.  LocalSocket.connect()
@@ -175,7 +179,10 @@ public class NativeZygoteProcess implements IZygoteProcess {
                     seInfo, appInfo.targetSdkVersion, runtimeFlags, serverAddressForNative,
                     uidRangeStart, uidRangeEnd, params.permittedLibsDir, params.libPath,
                     params.isShared, params.zipPath, params.nativeSharedLibs, nativePreloadLibrary,
-                    nativePreloadInit);
+                    nativePreloadInit,
+                    nativeReservedAddress,
+                    nativeReservedSize,
+                    nativeLibraryRelroPath);
             if (pid == -1) {
                 throw new RuntimeException("Failed to fork a Native Child Zygote process");
             }

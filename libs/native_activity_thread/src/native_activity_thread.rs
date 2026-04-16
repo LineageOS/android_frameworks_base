@@ -143,7 +143,9 @@ impl NativeActivityThread {
 
         // SAFETY: The application is responsible for implementing the initialization and
         // termination routines of the library safely.
-        let library = unsafe { LoadedLibrary::new(&req.library_name, &namespace)? };
+        let library = unsafe {
+            LoadedLibrary::new(&req.library_name, &namespace, /*relro_info=*/ None)?
+        };
         let create_func_addr = library.find_symbol(&req.base_symbol_name)?;
 
         // SAFETY:

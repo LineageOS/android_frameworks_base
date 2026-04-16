@@ -186,18 +186,26 @@ jint LoadWithRelroFile(JNIEnv* env, jclass, jstring lib, jstring relro,
   return ret;
 }
 
+jlong GetReservedAddress(JNIEnv*, jclass) {
+    return reinterpret_cast<jlong>(gReservedAddress);
+}
+
+jlong GetReservedSize(JNIEnv*, jclass) {
+    return static_cast<jlong>(gReservedSize);
+}
+
 const char kWebViewFactoryClassName[] = "android/webkit/WebViewFactory";
 const char kWebViewLibraryLoaderClassName[] =
     "android/webkit/WebViewLibraryLoader";
 const JNINativeMethod kJniMethods[] = {
-  { "nativeReserveAddressSpace", "(J)Z",
-      reinterpret_cast<void*>(ReserveAddressSpace) },
-  { "nativeCreateRelroFile",
-      "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)Z",
-      reinterpret_cast<void*>(CreateRelroFile) },
-  { "nativeLoadWithRelroFile",
-      "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)I",
-      reinterpret_cast<void*>(LoadWithRelroFile) },
+        {"nativeReserveAddressSpace", "(J)Z", reinterpret_cast<void*>(ReserveAddressSpace)},
+        {"nativeCreateRelroFile", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)Z",
+         reinterpret_cast<void*>(CreateRelroFile)},
+        {"nativeLoadWithRelroFile",
+         "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)I",
+         reinterpret_cast<void*>(LoadWithRelroFile)},
+        {"nativeGetReservedAddress", "()J", reinterpret_cast<void*>(GetReservedAddress)},
+        {"nativeGetReservedSize", "()J", reinterpret_cast<void*>(GetReservedSize)},
 };
 
 }  // namespace
