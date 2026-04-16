@@ -1415,15 +1415,17 @@ public class Transitions implements RemoteCallable<Transitions>,
         }
         final boolean isOccludingKeyguard = request.getType() == TRANSIT_KEYGUARD_OCCLUDE
                 || ((request.getFlags() & TRANSIT_FLAG_KEYGUARD_OCCLUDING) != 0);
-        if (isOccludingKeyguard && request.getTriggerTask() != null
-                && request.getTriggerTask().getWindowingMode() == WINDOWING_MODE_FREEFORM) {
-            // This freeform task is on top of keyguard, so its windowing mode should be changed to
-            // fullscreen.
-            if (wct == null) {
-                wct = new WindowContainerTransaction();
+        if (!com.android.window.flags.Flags.showWhenLockedDesktopBugfix()) {
+            if (isOccludingKeyguard && request.getTriggerTask() != null
+                    && request.getTriggerTask().getWindowingMode() == WINDOWING_MODE_FREEFORM) {
+                // This freeform task is on top of keyguard, so its windowing mode should be changed
+                // to fullscreen.
+                if (wct == null) {
+                    wct = new WindowContainerTransaction();
+                }
+                wct.setWindowingMode(request.getTriggerTask().token, WINDOWING_MODE_FULLSCREEN);
+                wct.setBounds(request.getTriggerTask().token, null);
             }
-            wct.setWindowingMode(request.getTriggerTask().token, WINDOWING_MODE_FULLSCREEN);
-            wct.setBounds(request.getTriggerTask().token, null);
         }
         if (com.android.window.flags.Flags.transitMixpatcherBase()) {
             mMixpatcher.startTransition(transitionToken, request.getType(), wct,

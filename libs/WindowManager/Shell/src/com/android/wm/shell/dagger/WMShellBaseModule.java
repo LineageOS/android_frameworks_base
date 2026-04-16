@@ -64,6 +64,7 @@ import com.android.wm.shell.common.DisplayInsetsController;
 import com.android.wm.shell.common.DisplayLayout;
 import com.android.wm.shell.common.DockStateReader;
 import com.android.wm.shell.common.FloatingContentCoordinator;
+import com.android.wm.shell.common.HomeIntentProvider;
 import com.android.wm.shell.common.LaunchAdjacentController;
 import com.android.wm.shell.common.MultiInstanceHelper;
 import com.android.wm.shell.common.ShellExecutor;
@@ -960,20 +961,26 @@ public abstract class WMShellBaseModule {
             ShellTaskOrganizer shellTaskOrganizer,
             DisplayController displayController,
             Transitions transitions,
+            Optional<DesktopTasksController> desktopTasksController,
+            Optional<HomeIntentProvider> homeIntentProvider,
             TaskStackListenerImpl taskStackListener,
             @ShellMainThread Handler mainHandler,
             @ShellMainThread ShellExecutor mainExecutor,
-            FocusTransitionObserver focusTransitionObserver) {
+            FocusTransitionObserver focusTransitionObserver,
+            DesktopState desktopState) {
         return new KeyguardTransitionHandler(
                 shellInit,
                 shellController,
                 shellTaskOrganizer,
                 displayController,
                 transitions,
+                desktopTasksController,
+                homeIntentProvider,
                 taskStackListener,
                 mainHandler,
                 mainExecutor,
-                focusTransitionObserver);
+                focusTransitionObserver,
+                desktopState);
     }
 
     @WMSingleton
@@ -982,6 +989,9 @@ public abstract class WMShellBaseModule {
             KeyguardTransitionHandler handler) {
         return handler.asKeyguardTransitions();
     }
+
+    @BindsOptionalOf
+    abstract HomeIntentProvider optionalHomeIntentProvider();
 
     //
     // Display areas

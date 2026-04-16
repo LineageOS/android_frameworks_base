@@ -31,6 +31,7 @@ import static android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_UNOCCLUDING;
 import static android.view.WindowManager.TRANSIT_SLEEP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
+import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.wm.shell.Flags.addOneOffHandlerLeashes;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
@@ -44,6 +45,7 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.window.IRemoteTransition;
@@ -58,17 +60,23 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.common.HomeIntentProvider;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.TaskStackListenerCallback;
 import com.android.wm.shell.common.TaskStackListenerImpl;
+import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.RunOnTransitStart;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.annotations.ExternalThread;
+import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback;
+
+import java.util.Optional;
 
 /**
  * The handler for Keyguard enter/exit and occlude/unocclude animations.
@@ -77,6 +85,7 @@ import com.android.wm.shell.transition.Transitions.TransitionFinishCallback;
  */
 public class KeyguardTransitionHandler
         implements Transitions.TransitionHandler,
+                ShellTaskOrganizer.KeyguardOccludingTaskListener,
                 KeyguardChangeListener,
                 TaskStackListenerCallback {
     private static final boolean ENABLE_NEW_KEYGUARD_SHELL_TRANSITIONS =
@@ -89,12 +98,15 @@ public class KeyguardTransitionHandler
     private final ShellController mShellController;
 
     private final DisplayController mDisplayController;
+    private final Optional<DesktopTasksController> mDesktopTasksController;
+    private final Optional<HomeIntentProvider> mHomeIntentProvider;
     private final Handler mMainHandler;
     private final ShellExecutor mMainExecutor;
 
     private final ArrayMap<IBinder, StartedTransition> mStartedTransitions = new ArrayMap<>();
     private final TaskStackListenerImpl mTaskStackListener;
     private final FocusTransitionObserver mFocusTransitionObserver;
+    private final DesktopState mDesktopState;
 
     /**
      * Local IRemoteTransition implementations registered by the keyguard service.
@@ -115,6 +127,10 @@ public class KeyguardTransitionHandler
     @Nullable
     private WindowContainerToken mDreamToken;
 
+    // Top task on each display requesting to show on keyguard. The index is display ID.
+    private final SparseArray<ActivityManager.RunningTaskInfo> mPendingOccludingTasks =
+            new SparseArray<>();
+
     private final class StartedTransition {
         final TransitionInfo mInfo;
         final SurfaceControl.Transaction mFinishT;
@@ -134,24 +150,31 @@ public class KeyguardTransitionHandler
             @NonNull ShellTaskOrganizer shellTaskOrganizer,
             @NonNull DisplayController displayController,
             @NonNull Transitions transitions,
+            @NonNull Optional<DesktopTasksController> desktopTasksController,
+            @NonNull Optional<HomeIntentProvider> homeIntentProvider,
             @NonNull TaskStackListenerImpl taskStackListener,
             @NonNull Handler mainHandler,
             @NonNull ShellExecutor mainExecutor,
-            @NonNull FocusTransitionObserver focusTransitionObserver) {
+            @NonNull FocusTransitionObserver focusTransitionObserver,
+            @NonNull DesktopState desktopState) {
         mTransitions = transitions;
         mShellController = shellController;
         mShellTaskOrganizer = shellTaskOrganizer;
         mDisplayController = displayController;
+        mDesktopTasksController = desktopTasksController;
+        mHomeIntentProvider = homeIntentProvider;
         mMainHandler = mainHandler;
         mMainExecutor = mainExecutor;
         mTaskStackListener = taskStackListener;
         shellInit.addInitCallback(this::onInit, this);
         mFocusTransitionObserver = focusTransitionObserver;
+        mDesktopState = desktopState;
     }
 
     private void onInit() {
         mTransitions.addHandler(this);
         mShellController.addKeyguardChangeListener(this);
+        mShellTaskOrganizer.addKeyguardOccludingTaskListener(this);
         if (dismissDreamOnKeyguardDismiss()) {
             mTaskStackListener.addListener(this);
         }
@@ -176,7 +199,78 @@ public class KeyguardTransitionHandler
     @Override
     public void onKeyguardVisibilityChanged(
             boolean visible, boolean occluded, boolean animatingDismiss) {
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                "onKeyguardVisibilityChanged: visible=%b occluded=%b", visible, occluded);
         mKeyguardShowing = visible;
+        handlePendingOcclusions();
+    }
+
+    @Override
+    public void onKeyguardOccludingTaskChanged(int displayId,
+            @Nullable ActivityManager.RunningTaskInfo taskInfo) {
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                "onKeyguardOccludingTaskChanged displayId=%d taskId=%d", displayId,
+                taskInfo != null ? taskInfo.taskId : -1);
+        if (taskInfo != null) {
+            mPendingOccludingTasks.put(displayId, taskInfo);
+        } else {
+            mPendingOccludingTasks.remove(displayId);
+        }
+        handlePendingOcclusions();
+    }
+
+    private void handlePendingOcclusions() {
+        if (!Flags.showWhenLockedDesktopBugfix()) {
+            return;
+        }
+        if (!mKeyguardShowing) {
+            return;
+        }
+        if (mPendingOccludingTasks.size() == 0) {
+            return;
+        }
+        if (!mDesktopTasksController.isPresent()) {
+            return;
+        }
+
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        boolean hasChanges = false;
+
+        // Show the first occluding task on the default display
+        final int displayIdOfTask = mPendingOccludingTasks.indexOfKey(DEFAULT_DISPLAY) >= 0
+                ? DEFAULT_DISPLAY : mPendingOccludingTasks.keyAt(0);
+        final ActivityManager.RunningTaskInfo taskInfo =
+                mPendingOccludingTasks.get(displayIdOfTask);
+        final DesktopTasksController c = mDesktopTasksController.get();
+        RunOnTransitStart deactivationRunnable = null;
+        if (c.isDesktopTask(taskInfo)) {
+            ProtoLog.d(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                    "handlePendingOcclusions show desktop task taskId=%d",
+                    taskInfo.taskId);
+            deactivationRunnable = c.onKeyguardOccludingTaskChanged(taskInfo, wct);
+            hasChanges = true;
+        }
+        // Launch home on each external display
+        if (mHomeIntentProvider.isPresent()) {
+            for (int i = 0; i < mPendingOccludingTasks.size(); i++) {
+                final int displayId = mPendingOccludingTasks.keyAt(i);
+                if (displayId == DEFAULT_DISPLAY) continue;
+                if (!mDesktopState.isDesktopModeSupportedOnDisplay(displayId)) continue;
+                ProtoLog.d(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                        "handlePendingOcclusions launchHome displayId=%d", displayId);
+                mHomeIntentProvider.get().addLaunchHomePendingIntent(wct, displayId, null);
+                hasChanges = true;
+            }
+        }
+
+        if (hasChanges) {
+            final IBinder transition = mTransitions.startTransition(TRANSIT_TO_BACK, wct, null);
+            if (deactivationRunnable != null) {
+                deactivationRunnable.invoke(transition);
+            }
+        }
+
+        mPendingOccludingTasks.clear();
     }
 
     public boolean isKeyguardShowing() {

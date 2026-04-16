@@ -7041,6 +7041,37 @@ class DesktopTasksController(
     fun setTaskbarIconPositionLocator(taskbarIconPositionLocator: ITaskbarIconPositionLocator?) =
         desktopMixedTransitionHandler.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
 
+    /**
+     * Called when keyguard occluded task changed.
+     *
+     * @return necessary actions needed before the transition start. That is necessary to ensure the
+     *   cleanup to exit a desktop is executed first.
+     */
+    fun onKeyguardOccludingTaskChanged(
+        taskInfo: RunningTaskInfo,
+        wct: WindowContainerTransaction,
+    ): RunOnTransitStart? {
+        logV(
+            "onKeyguardOccludingTaskChanged: displayId=%d taskId=%d",
+            taskInfo.displayId,
+            taskInfo.taskId,
+        )
+
+        val willExitDesktop =
+            willExitDesktop(
+                triggerTaskId = taskInfo.taskId,
+                displayId = taskInfo.displayId,
+                userId = taskInfo.userId,
+                forceExitDesktop = false,
+            )
+        return addMoveToFullscreenChanges(
+            wct = wct,
+            taskInfo = taskInfo,
+            willExitDesktop = willExitDesktop,
+            destinationDisplayId = DEFAULT_DISPLAY,
+        )
+    }
+
     /** The interface for calls from outside the host process. */
     @BinderThread
     private class IDesktopModeImpl(
