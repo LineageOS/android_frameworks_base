@@ -30,6 +30,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
 import com.android.wm.shell.windowdecor.viewholder.util.HeaderDimensions
 import org.junit.Before
@@ -59,6 +60,7 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
     private val mockFocusTransitionObserver = mock<FocusTransitionObserver>()
     private val mockTaskInfo = mock<RunningTaskInfo>()
     private val mockAppCompatTaskInfo = mock<AppCompatTaskInfo>()
+    private val decorThemeUtilFactory = DecorThemeUtil.Factory()
 
     @Before
     fun setup() {
@@ -91,6 +93,7 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
                 desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
                 dimensions = mockHeaderDimensions,
                 focusTransitionObserver = mockFocusTransitionObserver,
+                decorThemeUtilFactory = decorThemeUtilFactory,
             )
 
         viewHolder.bindData(

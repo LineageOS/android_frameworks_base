@@ -28,10 +28,15 @@ import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.startingsurface.StartingSurface
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 /**
  * Tests for [ThemeUtils].
@@ -43,12 +48,15 @@ import org.junit.runner.RunWith
 class ThemeUtilsTest : ShellTestCase() {
 
     private val configuration = Configuration().apply { uiMode = UI_MODE_NIGHT_YES }
+    private val startingSurface = mock<StartingSurface>()
 
     private lateinit var decorThemeUtil: DecorThemeUtil
+    private lateinit var decorThemeUtilNoStartingSurface: DecorThemeUtil
 
     @Before
     fun setUp() {
-        decorThemeUtil = DecorThemeUtil.Factory().create(mContext)
+        decorThemeUtil = DecorThemeUtil.Factory(Optional.of(startingSurface)).create(mContext)
+        decorThemeUtilNoStartingSurface = DecorThemeUtil.Factory(Optional.empty()).create(mContext)
         mContext.getOrCreateTestableResources().overrideConfiguration(configuration)
     }
 
@@ -67,7 +75,10 @@ class ThemeUtilsTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION)
+    @DisableFlags(
+        Flags.FLAG_APPHEADER_LAUNCH_COLOR_BUGFIX,
+        Flags.FLAG_USE_TOP_OPAQUE_BACKGROUND_COLOR_FOR_CAPTION,
+    )
     fun getAppTheme_transparentTaskBg_returnsSystemTheme() {
         val taskInfo = createTaskWithBgColor(Color.TRANSPARENT)
 
@@ -102,6 +113,24 @@ class ThemeUtilsTest : ShellTestCase() {
 
         setSystemTheme(isDark = false)
         assertThat(decorThemeUtil.getAppTheme(taskInfo).isLight()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APPHEADER_LAUNCH_COLOR_BUGFIX)
+    fun getAppTheme_transparentTaskBg_flagEnabled_returnsStartingSurfaceTheme() {
+        setSystemTheme(isDark = true)
+        whenever(startingSurface.getBackgroundColor(any())).thenReturn(COLOR_LIGHT)
+        val taskInfo = createTaskWithBgColor(Color.TRANSPARENT)
+
+        assertThat(decorThemeUtil.getAppTheme(taskInfo).isLight()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APPHEADER_LAUNCH_COLOR_BUGFIX)
+    fun getAppTheme_transparentTaskBg_startingSurfaceNull_returnsSystemTheme() {
+        setSystemTheme(isDark = true)
+        val taskInfo = createTaskWithBgColor(Color.TRANSPARENT)
+        assertThat(decorThemeUtilNoStartingSurface.getAppTheme(taskInfo).isDark()).isTrue()
     }
 
     private fun setSystemTheme(isDark: Boolean) {
