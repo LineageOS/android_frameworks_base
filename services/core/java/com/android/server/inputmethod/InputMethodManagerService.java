@@ -2923,10 +2923,14 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 // the back button should be in the default state (as if the IME is not shown).
                 backDisposition = InputMethodService.BACK_DISPOSITION_ADJUST_NOTHING;
             }
+
+            final boolean isImeSwitcherButtonInNavbarEnabled =
+                    !Flags.imeSwitcherButtonInNavbarSetting() || InputMethodSettingsRepository.get(
+                            userId).isImeSwitcherButtonInNavBarEnabled();
             final boolean showImeSwitcherButton = shouldShowImeSwitcherButtonLocked(userId);
             if (mStatusBarManagerInternal != null) {
                 mStatusBarManagerInternal.setImeWindowStatus(curDisplayId, vis, backDisposition,
-                        showImeSwitcherButton);
+                        showImeSwitcherButton && isImeSwitcherButtonInNavbarEnabled);
             }
         } finally {
             Binder.restoreCallingIdentity(ident);
