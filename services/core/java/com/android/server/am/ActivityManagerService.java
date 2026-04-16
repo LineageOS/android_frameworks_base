@@ -20580,6 +20580,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             final ProcessRecord app = (ProcessRecord) appInternal;
             mCachedAppOptimizer.onOomAdjustChanged(oldAdj, newAdj, app);
             app.setVerifiedAdj(INVALID_ADJ);
+            app.onOomAdjUpdated(newAdj);
         }
 
         @Override

@@ -1622,6 +1622,17 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mMemoryLimiter.onProcStateUpdated(newProcState);
     }
 
+    /**
+     * Called when the OOM adjustment of this process has changed.
+     *
+     * @param newAdj The new OOM adjustment value.
+     */
+    void onOomAdjUpdated(@OomAdjust int newAdj) {
+        if (Flags.encapsulateCurOomAdj()) {
+            mWindowProcessController.setCurrentAdj(newAdj);
+        }
+    }
+
     /*
      *  Delete all packages from list except the package indicated in info
      */
