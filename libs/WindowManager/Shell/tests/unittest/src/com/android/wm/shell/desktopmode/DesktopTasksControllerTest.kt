@@ -511,6 +511,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 fullscreenDisconnectHandler = Optional.of(fullscreenDisconnectHandler),
                 pinnedLayerController = Optional.of(pinnedLayerController),
                 pipDisplayDisconnectHandler = Optional.of(pipDisconnectHandler),
+                displayController = displayController
             )
 
         shellInit.init()

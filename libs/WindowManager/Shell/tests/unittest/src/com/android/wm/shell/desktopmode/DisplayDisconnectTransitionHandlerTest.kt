@@ -21,6 +21,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
+import android.view.Display
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.DisplayAreaInfo
@@ -33,6 +34,7 @@ import com.android.window.flags.Flags
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.splitscreen.SplitMultiDisplayProvider
@@ -70,6 +72,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     private val fullscreenDisconnectHandler = mock(FullscreenDisconnectHandler::class.java)
     private val pinnedLayerController = mock(PinnedLayerController::class.java)
     private val pipDisconnectHandler = mock(PipDisplayDisconnectHandler::class.java)
+    private val displayController = mock(DisplayController::class.java)
 
     private lateinit var disconnectTransitionHandler: DisplayDisconnectTransitionHandler
     private lateinit var splitScreenControllerOptional: Optional<SplitScreenController>
@@ -78,6 +81,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     private lateinit var pinnedLayerControllerOptional: Optional<PinnedLayerController>
     private lateinit var pipDisconnectHandlerOptional: Optional<PipDisplayDisconnectHandler>
     private val transition = Binder()
+    private val defaultDisplay = mock(Display::class.java)
 
     @Before
     fun setUp() {
@@ -95,9 +99,13 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 fullscreenDisconnectHandlerOptional,
                 pinnedLayerControllerOptional,
                 pipDisconnectHandlerOptional,
+                displayController,
             )
         whenever(splitScreenController.multiDisplayProvider)
             .thenReturn(FakeSplitMultiDisplayProvider())
+        whenever(displayController.getDisplay(DEFAULT_DISPLAY))
+            .thenReturn(defaultDisplay)
+        whenever(defaultDisplay.uniqueId).thenReturn(DEFAULT_DISPLAY_UNIQUE_ID)
     }
 
     @Test
@@ -255,6 +263,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 Optional.empty(), // No FullscreenDisconnectHandler
                 Optional.empty(), // No PinnedLayerController
                 Optional.empty(), // No PipDisplayDisconnectHandler
+                displayController,
             )
 
         val displayChange = createDisplayChange(SECOND_DISPLAY)
@@ -304,6 +313,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 Optional.empty(), // No FullscreenDisconnectHandler
                 Optional.empty(), // No PinnedLayerController
                 Optional.empty(), // No PipDisplayDisconnectHandler
+                displayController,
             )
 
         val displayChange = createDisplayChange(SECOND_DISPLAY)
@@ -540,5 +550,6 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     companion object {
         const val SECOND_DISPLAY = 2
         const val THIRD_DISPLAY = 3
+        const val DEFAULT_DISPLAY_UNIQUE_ID = "unique_id"
     }
 }
