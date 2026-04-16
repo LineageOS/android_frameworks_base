@@ -109,6 +109,7 @@ public class ActivityStartInterceptorTest {
             0 /* flags */);
     private static final String TEST_PACKAGE_NAME = "com.test.package";
     private static final int TEST_SOURCE_DISPLAY_ID = 99;
+    private static final int TEST_REQUEST_CODE = 100;
 
     @Rule
     public final DexmakerShareClassLoaderRule mDexmakerShareClassLoaderRule =
@@ -163,7 +164,7 @@ public class ActivityStartInterceptorTest {
         mInterceptor = new ActivityStartInterceptor(mService, mSupervisor, mContext);
         mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
                 TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
-                TEST_SOURCE_DISPLAY_ID);
+                TEST_SOURCE_DISPLAY_ID, TEST_REQUEST_CODE);
 
         // Mock ActivityManagerInternal
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
@@ -674,18 +675,50 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(new ActivityInfo());
 
         // WHEN the interceptor is run
-        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
 
         // THEN the launch is intercepted
-        assertTrue(intercepted);
-        assertEquals(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP,
-                mInterceptor.mIntent.getAction());
-        assertEquals("com.android.wellbeing", mInterceptor.mIntent.getPackage());
-        assertEquals(TEST_PACKAGE_NAME,
-                mInterceptor.mIntent.getStringExtra(Intent.EXTRA_PACKAGE_NAME));
-        assertTrue(mInterceptor.mIntent.hasExtra(Intent.EXTRA_INTENT));
-        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, mInterceptor.mIntent.getFlags());
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getAction())
+                .isEqualTo(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
+        assertThat(mInterceptor.mIntent.getPackage()).isEqualTo("com.android.wellbeing");
+        assertThat(mInterceptor.mIntent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+                .isEqualTo(TEST_PACKAGE_NAME);
+        assertThat(mInterceptor.mIntent.hasExtra(Intent.EXTRA_INTENT)).isTrue();
+        assertThat(mInterceptor.mIntent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted_noResult() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        // Set request code to -1
+        mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
+                TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
+                TEST_SOURCE_DISPLAY_ID, -1);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+
+        // THEN the launch is intercepted and has NEW_TASK flag
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
@@ -714,8 +747,8 @@ public class ActivityStartInterceptorTest {
                 TEST_PACKAGE_NAME, mPackageManagerInternal);
 
         // WHEN the interceptor is run
-        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -740,8 +773,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(null);
 
         // WHEN the interceptor is run
-        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -762,8 +795,8 @@ public class ActivityStartInterceptorTest {
         when(mockPm.getWellbeingPackageName()).thenReturn(null);
 
         // WHEN the interceptor is run
-        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -786,11 +819,11 @@ public class ActivityStartInterceptorTest {
 
         mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
                 0 /* startFlags */, TEST_CALLING_PACKAGE, null /* callingFeatureId */,
-                DEFAULT_DISPLAY /* sourceDisplayId */);
+                DEFAULT_DISPLAY /* sourceDisplayId */, TEST_REQUEST_CODE);
 
         // WHEN the interceptor is run
-        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
