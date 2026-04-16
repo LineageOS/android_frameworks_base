@@ -1489,7 +1489,7 @@ public class AppProfiler {
         while (mProcessesToGc.size() > 0) {
             final ProcessRecord proc = mProcessesToGc.remove(0);
             final ProcessProfileRecord profile = proc.mProfile;
-            if (profile.getCurRawAdj() > PERCEPTIBLE_APP_ADJ || profile.getReportLowMemory()) {
+            if (profile.getOomAdj() > PERCEPTIBLE_APP_ADJ || profile.getReportLowMemory()) {
                 if ((profile.getLastRequestedGc() + mService.mConstants.GC_MIN_INTERVAL)
                         <= SystemClock.uptimeMillis()) {
                     // To avoid spamming the system, we will GC processes one

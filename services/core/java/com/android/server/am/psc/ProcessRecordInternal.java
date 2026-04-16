@@ -886,7 +886,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public @OomAdjust int getMaxAdj() {
+    @OomAdjust int getMaxAdj() {
         return mMaxAdj;
     }
 
@@ -989,7 +989,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public @OomAdjust int getPrevSetRawAdj() {
+    @OomAdjust int getPrevSetRawAdj() {
         return mPrevSetRawAdj;
     }
 
@@ -1134,11 +1134,8 @@ public abstract class ProcessRecordInternal {
         return false;
     }
 
-    /**
-     * TODO: b/485394632 - Make this method package-private.
-     */
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @ProcessState int getCurRawProcState() {
+    @ProcessState int getCurRawProcState() {
         return mCurRawProcState;
     }
 
@@ -1193,7 +1190,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public int getSavedPriority() {
+    int getSavedPriority() {
         return mSavedPriority;
     }
 
@@ -1203,7 +1200,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public boolean isServiceB() {
+    boolean isServiceB() {
         return mServiceB;
     }
 
@@ -1282,7 +1279,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isRunningRemoteAnimation() {
+    boolean isRunningRemoteAnimation() {
         return mRunningRemoteAnimation;
     }
 
@@ -1317,7 +1314,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public int getCompletedAdjSeq() {
+    int getCompletedAdjSeq() {
         return mCompletedAdjSeq;
     }
 
@@ -1415,7 +1412,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isReachable() {
+    boolean isReachable() {
         return mReachable;
     }
 
@@ -1430,7 +1427,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public int getActivityStateFlags() {
+    int getActivityStateFlags() {
         return mActivityStateFlags;
     }
 
@@ -1440,7 +1437,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public long getPerceptibleTaskStoppedTimeMillis() {
+    long getPerceptibleTaskStoppedTimeMillis() {
         return mPerceptibleTaskStoppedTimeMillis;
     }
 
@@ -1466,19 +1463,19 @@ public abstract class ProcessRecordInternal {
 
     /** Returns whether the process has any activities. */
     @GuardedBy("mServiceLock")
-    public boolean getHasActivities() {
+    boolean getHasActivities() {
         return mHasActivities;
     }
 
     /** Returns whether the process has any visible activities. */
     @GuardedBy("mServiceLock")
-    public boolean getHasVisibleActivities() {
+    boolean getHasVisibleActivities() {
         return (mActivityStateFlags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0;
     }
 
     /** Returns whether the process is associated with any recent tasks. */
     @GuardedBy("mServiceLock")
-    public boolean getHasRecentTasks() {
+    boolean getHasRecentTasks() {
         return mHasRecentTask;
     }
 
@@ -1509,7 +1506,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean getCachedForegroundActivities() {
+    boolean getCachedForegroundActivities() {
         return mCachedForegroundActivities;
     }
 
@@ -1518,11 +1515,8 @@ public abstract class ProcessRecordInternal {
         mCachedForegroundActivities = cachedForegroundActivities;
     }
 
-    /**
-     * TODO: b/485394632 - Make this method package-private.
-     */
     @GuardedBy("mServiceLock")
-    public @ProcessState int getCachedProcState() {
+    @ProcessState int getCachedProcState() {
         return mCachedProcState;
     }
 
@@ -1532,7 +1526,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public @SchedGroup int getCachedSchedGroup() {
+    @SchedGroup int getCachedSchedGroup() {
         return mCachedSchedGroup;
     }
 
@@ -1542,7 +1536,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public String getCachedAdjType() {
+    String getCachedAdjType() {
         return mCachedAdjType;
     }
 
@@ -1562,7 +1556,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public long getFollowupUpdateUptimeMs() {
+    long getFollowupUpdateUptimeMs() {
         return mFollowupUpdateUptimeMs;
     }
 
@@ -1618,7 +1612,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isCurBoundByNonBgRestrictedApp() {
+    boolean isCurBoundByNonBgRestrictedApp() {
         return mCurBoundByNonBgRestrictedApp;
     }
 
@@ -1663,7 +1657,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    public boolean isSetCached() {
+    boolean isSetCached() {
         return mSetCached;
     }
 
@@ -1872,5 +1866,28 @@ public abstract class ProcessRecordInternal {
                 proto.write(ProcessOomProto.Detail.CAPABILITY_FLAGS, protoCapability);
             }
         }
+    }
+
+    /**
+     * Returns a string containing detailed information about the process, intended for logging
+     * when the {@link com.android.server.notification.Flags#allowFreezingIdleNls()} flag is
+     * disabled and an unexpected non-cached process is about to be frozen.
+     *
+     * TODO: b/344050265 - Remove this method when the flag is fully enabled.
+     */
+    public final String detailLogForAllowFreezingIdleNlsNotEnabled() {
+        final StringBuilder sb = new StringBuilder();
+        sb.append(" name: ").append(processName);
+        sb.append(" curRawAdj: ").append(getCurRawAdj());
+        sb.append(" maxAdj: ").append(getMaxAdj());
+        sb.append(" adjType: ").append(getAdjType());
+        sb.append(" adjTarget: ").append(getAdjTarget());
+        sb.append(" adjSource: ").append(getAdjSource());
+        sb.append(" adjSourcePrcState: ").append(getAdjSourceProcState());
+        sb.append(" serviceB: ").append(isServiceB());
+        sb.append(" procState: ").append(getProcState());
+        sb.append(" curRawProcState: ").append(getCurRawProcState());
+        sb.append(" curSchedGroup: ").append(getCurrentSchedulingGroup());
+        return sb.toString();
     }
 }
