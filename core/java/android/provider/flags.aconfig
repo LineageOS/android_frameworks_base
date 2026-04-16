@@ -97,6 +97,14 @@ flag {
     bug: "330326187"
 }
 
+# OWNER = zhenf
+flag {
+    name: "enable_people_contract"
+    namespace: "contacts"
+    description: "Enable the People Contract"
+    bug: "325567389"
+}
+
 # OWNER=cassycc TARGET=26Q2
 flag {
     name: "enable_sync_state"
