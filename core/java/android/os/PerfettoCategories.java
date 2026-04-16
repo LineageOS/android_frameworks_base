@@ -85,6 +85,10 @@ public final class PerfettoCategories {
             new PerfettoTrace.Category("bitmap");
 
     @NonNull
+    public static final PerfettoTrace.Category DEBUG_RELAYOUT =
+            new PerfettoTrace.Category("debug.relayout");
+
+    @NonNull
     public static final List<PerfettoTrace.Category> ALL_CATEGORIES =
             Collections.unmodifiableList(Arrays.asList(
                     // go/keep-sorted start
@@ -93,6 +97,7 @@ public final class PerfettoCategories {
                     BITMAP_CATEGORY,
                     BROADCASTS_CATEGORY,
                     CC_CATEGORY,
+                    DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
                     GFX_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
