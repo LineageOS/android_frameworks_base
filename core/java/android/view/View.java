@@ -25385,10 +25385,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 mPrivateFlags &= ~PFLAG_DIRTY_MASK;
                 ((RecordingCanvas) canvas).drawRenderNode(renderNode);
             } else {
-                int saveCount = canvas.getSaveCount();
+                int saveCount = -1;
                 if (skipDrawingCacheForLayers() && mLayerPaint != null) {
                     // The layer bounds is taken from the clip bounds set previously
-                    canvas.saveLayer(null, mLayerPaint);
+                    saveCount = canvas.saveLayer(null, mLayerPaint);
                 }
                 // Fast path for layouts with no backgrounds
                 if ((mPrivateFlags & PFLAG_SKIP_DRAW) == PFLAG_SKIP_DRAW) {
@@ -25397,7 +25397,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 } else {
                     draw(canvas);
                 }
-                canvas.restoreToCount(saveCount);
+                if (saveCount != -1) {
+                    canvas.restoreToCount(saveCount);
+                }
             }
         } else if (cache != null) {
             mPrivateFlags &= ~PFLAG_DIRTY_MASK;
