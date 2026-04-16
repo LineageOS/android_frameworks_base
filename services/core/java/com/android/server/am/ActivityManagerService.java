@@ -1937,170 +1937,169 @@ public class ActivityManagerService extends IActivityManager.Stub
         @Override
         public void handleMessage(Message msg) {
             switch (msg.what) {
-            case GC_BACKGROUND_PROCESSES_MSG: {
-                synchronized (mGlobalLock) {
-                    mAppProfiler.performAppGcsIfAppropriateLocked();
-                }
-            } break;
-            case SERVICE_TIMEOUT_MSG: {
-                mServices.serviceTimeout((ProcessRecord) msg.obj);
-            } break;
-            case SERVICE_FOREGROUND_TIMEOUT_MSG: {
-                mServices.serviceForegroundTimeout((ServiceRecord) msg.obj);
-            } break;
-            case SERVICE_FOREGROUND_TIMEOUT_ANR_MSG: {
-                SomeArgs args = (SomeArgs) msg.obj;
-                mServices.serviceForegroundTimeoutANR((ProcessRecord) args.arg1,
-                        (TimeoutRecord) args.arg2);
-                args.recycle();
-            } break;
-            case SERVICE_FOREGROUND_TIMEOUT_ANR_WARNING_MSG: {
-                final SomeArgs args = (SomeArgs) msg.obj;
-                final ServiceRecord serviceRecord = (ServiceRecord) args.arg1;
-                final int anrId = args.argi1;
-                final long elapsedTimeMs = args.argl1;
-                args.recycle();
-                mServices.serviceForegroundAnrWarning(serviceRecord, anrId, elapsedTimeMs);
-            } break;
-            case SERVICE_TIMEOUT_WARNING_MSG: {
-                final SomeArgs args = (SomeArgs) msg.obj;
-                final ProcessRecord proc = (ProcessRecord) args.arg1;
-                final int anrId = args.argi1;
-                final long elapsedTimeMs = args.argl1;
-                args.recycle();
-                mServices.serviceTimeoutAnrWarning(proc, anrId, elapsedTimeMs);
-            } break;
-            case SERVICE_FOREGROUND_CRASH_MSG: {
-                SomeArgs args = (SomeArgs) msg.obj;
-                mServices.serviceForegroundCrash(
-                        (ProcessRecord) args.arg1,
-                        (String) args.arg2,
-                        (ComponentName) args.arg3);
-                args.recycle();
-            } break;
-            case UPDATE_TIME_ZONE: {
-                synchronized (mProcLock) {
-                    mProcessList.forEachLruProcessesLOSP(false, app -> {
-                        final IApplicationThread thread = app.getThread();
-                        if (thread != null) {
-                            try {
-                                thread.updateTimeZone();
-                            } catch (RemoteException ex) {
-                                Slog.w(TAG, "Failed to update time zone for: "
-                                        + app.info.processName);
-                            }
+                case GC_BACKGROUND_PROCESSES_MSG: {
+                    synchronized (mGlobalLock) {
+                        mAppProfiler.performAppGcsIfAppropriateLocked();
+                    }
+                } break;
+                case SERVICE_TIMEOUT_MSG: {
+                    mServices.serviceTimeout((ProcessRecord) msg.obj);
+                } break;
+                case SERVICE_FOREGROUND_TIMEOUT_MSG: {
+                    mServices.serviceForegroundTimeout((ServiceRecord) msg.obj);
+                } break;
+                case SERVICE_FOREGROUND_TIMEOUT_ANR_MSG: {
+                    SomeArgs args = (SomeArgs) msg.obj;
+                    mServices.serviceForegroundTimeoutANR((ProcessRecord) args.arg1,
+                            (TimeoutRecord) args.arg2);
+                    args.recycle();
+                } break;
+                case SERVICE_FOREGROUND_TIMEOUT_ANR_WARNING_MSG: {
+                    final SomeArgs args = (SomeArgs) msg.obj;
+                    final ServiceRecord serviceRecord = (ServiceRecord) args.arg1;
+                    final int anrId = args.argi1;
+                    final long elapsedTimeMs = args.argl1;
+                    args.recycle();
+                    mServices.serviceForegroundAnrWarning(serviceRecord, anrId, elapsedTimeMs);
+                } break;
+                case SERVICE_TIMEOUT_WARNING_MSG: {
+                    final SomeArgs args = (SomeArgs) msg.obj;
+                    final ProcessRecord proc = (ProcessRecord) args.arg1;
+                    final int anrId = args.argi1;
+                    final long elapsedTimeMs = args.argl1;
+                    args.recycle();
+                    mServices.serviceTimeoutAnrWarning(proc, anrId, elapsedTimeMs);
+                } break;
+                case SERVICE_FOREGROUND_CRASH_MSG: {
+                    SomeArgs args = (SomeArgs) msg.obj;
+                    mServices.serviceForegroundCrash(
+                            (ProcessRecord) args.arg1,
+                            (String) args.arg2,
+                            (ComponentName) args.arg3);
+                    args.recycle();
+                } break;
+                case UPDATE_TIME_ZONE: {
+                    synchronized (mProcLock) {
+                        mProcessList.forEachLruProcessesLOSP(false, app -> {
+                            final IApplicationThread thread = app.getThread();
+                            if (thread != null) {
+                                try {
+                                    thread.updateTimeZone();
+                                } catch (RemoteException ex) {
+                                    Slog.w(TAG, "Failed to update time zone for: "
+                                            + app.info.processName);
+                                }
                             }
                         });
                     }
-            } break;
-            case CLEAR_DNS_CACHE_MSG: {
-                synchronized (mProcLock) {
-                    mProcessList.clearAllDnsCacheLOSP();
-                }
-            } break;
-            case UPDATE_HTTP_PROXY_MSG: {
-                mProcessList.setAllHttpProxy();
-            } break;
-            case PROC_START_TIMEOUT_MSG: {
-                ProcessRecord app = (ProcessRecord) msg.obj;
-                synchronized (mGlobalLock) {
-                    handleProcessStartOrKillTimeoutLocked(app, /* isKillTimeout */ false);
-                }
-            } break;
-            case CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG: {
-                ProcessRecord app = (ProcessRecord) msg.obj;
-                synchronized (mGlobalLock) {
-                    mCpHelper.processContentProviderPublishTimedOutLocked(app);
-                }
-            } break;
-            case KILL_APPLICATION_MSG: {
-                synchronized (mGlobalLock) {
-                    final int appId = msg.arg1;
-                    final int userId = msg.arg2;
-                    SomeArgs args = (SomeArgs) msg.obj;
-                    String pkg = (String) args.arg1;
-                    String reason = (String) args.arg2;
-                    int exitInfoReason = (int) args.arg3;
-                    args.recycle();
-                    forceStopPackageLocked(pkg, appId, false, false, true, false,
-                            false, false, userId, reason, exitInfoReason);
-                }
-            } break;
-
+                } break;
+                case CLEAR_DNS_CACHE_MSG: {
+                    synchronized (mProcLock) {
+                        mProcessList.clearAllDnsCacheLOSP();
+                    }
+                } break;
+                case UPDATE_HTTP_PROXY_MSG: {
+                    mProcessList.setAllHttpProxy();
+                } break;
+                case PROC_START_TIMEOUT_MSG: {
+                    ProcessRecord app = (ProcessRecord) msg.obj;
+                    synchronized (mGlobalLock) {
+                        handleProcessStartOrKillTimeoutLocked(app, /* isKillTimeout */ false);
+                    }
+                } break;
+                case CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG: {
+                    ProcessRecord app = (ProcessRecord) msg.obj;
+                    synchronized (mGlobalLock) {
+                        mCpHelper.processContentProviderPublishTimedOutLocked(app);
+                    }
+                } break;
+                case KILL_APPLICATION_MSG: {
+                    synchronized (mGlobalLock) {
+                        final int appId = msg.arg1;
+                        final int userId = msg.arg2;
+                        SomeArgs args = (SomeArgs) msg.obj;
+                        String pkg = (String) args.arg1;
+                        String reason = (String) args.arg2;
+                        int exitInfoReason = (int) args.arg3;
+                        args.recycle();
+                        forceStopPackageLocked(pkg, appId, false, false, true, false,
+                                false, false, userId, reason, exitInfoReason);
+                    }
+                } break;
                 case KILL_APP_ZYGOTE_MSG: {
                     synchronized (mGlobalLock) {
                         final AppZygote appZygote = (AppZygote) msg.obj;
                         mProcessList.killAppZygoteIfNeededLocked(appZygote, false /* force */);
                     }
                 } break;
-            case CHECK_EXCESSIVE_POWER_USE_MSG: {
-                checkExcessivePowerUsage();
-                removeMessages(CHECK_EXCESSIVE_POWER_USE_MSG);
-                Message nmsg = obtainMessage(CHECK_EXCESSIVE_POWER_USE_MSG);
-                sendMessageDelayed(nmsg, mConstants.POWER_CHECK_INTERVAL);
-            } break;
-            case REPORT_MEM_USAGE_MSG: {
-                final ArrayList<ProcessMemInfo> memInfos = (ArrayList<ProcessMemInfo>) msg.obj;
-                Thread thread = new Thread() {
-                    @Override public void run() {
-                        mAppProfiler.reportMemUsage(memInfos);
-                    }
-                };
-                thread.start();
-                break;
-            }
-            case UPDATE_TIME_PREFERENCE_MSG: {
-                // The user's time format preference might have changed.
-                // For convenience we re-use the Intent extra values.
-                synchronized (mProcLock) {
-                    mProcessList.updateAllTimePrefsLOSP(msg.arg1);
+                case CHECK_EXCESSIVE_POWER_USE_MSG: {
+                    checkExcessivePowerUsage();
+                    removeMessages(CHECK_EXCESSIVE_POWER_USE_MSG);
+                    Message nmsg = obtainMessage(CHECK_EXCESSIVE_POWER_USE_MSG);
+                    sendMessageDelayed(nmsg, mConstants.POWER_CHECK_INTERVAL);
+                } break;
+                case REPORT_MEM_USAGE_MSG: {
+                    final ArrayList<ProcessMemInfo> memInfos = (ArrayList<ProcessMemInfo>) msg.obj;
+                    Thread thread = new Thread() {
+                        @Override public void run() {
+                            mAppProfiler.reportMemUsage(memInfos);
+                        }
+                    };
+                    thread.start();
+                    break;
                 }
-                break;
-            }
-            case NOTIFY_CLEARTEXT_NETWORK_MSG: {
-                final int uid = msg.arg1;
-                final byte[] firstPacket = (byte[]) msg.obj;
+                case UPDATE_TIME_PREFERENCE_MSG: {
+                    // The user's time format preference might have changed.
+                    // For convenience we re-use the Intent extra values.
+                    synchronized (mProcLock) {
+                        mProcessList.updateAllTimePrefsLOSP(msg.arg1);
+                    }
+                    break;
+                }
+                case NOTIFY_CLEARTEXT_NETWORK_MSG: {
+                    final int uid = msg.arg1;
+                    final byte[] firstPacket = (byte[]) msg.obj;
 
-                synchronized (mProcLock) {
-                    synchronized (mPidsSelfLocked) {
-                        for (int i = 0; i < mPidsSelfLocked.size(); i++) {
-                            final ProcessRecord p = mPidsSelfLocked.valueAt(i);
-                            final IApplicationThread thread = p.getThread();
-                            if (p.uid == uid && thread != null) {
-                                try {
-                                    thread.notifyCleartextNetwork(firstPacket);
-                                } catch (RemoteException ignored) {
+                    synchronized (mProcLock) {
+                        synchronized (mPidsSelfLocked) {
+                            for (int i = 0; i < mPidsSelfLocked.size(); i++) {
+                                final ProcessRecord p = mPidsSelfLocked.valueAt(i);
+                                final IApplicationThread thread = p.getThread();
+                                if (p.uid == uid && thread != null) {
+                                    try {
+                                        thread.notifyCleartextNetwork(firstPacket);
+                                    } catch (RemoteException ignored) {
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            } break;
-            case POST_DUMP_HEAP_NOTIFICATION_MSG: {
-                mAppProfiler.handlePostDumpHeapNotification();
-            } break;
-            case ABORT_DUMPHEAP_MSG: {
-                mAppProfiler.handleAbortDumpHeap((String) msg.obj);
-            } break;
-            case SHUTDOWN_UI_AUTOMATION_CONNECTION_MSG: {
-                IUiAutomationConnection connection = (IUiAutomationConnection) msg.obj;
-                try {
-                    connection.shutdown();
-                } catch (RemoteException e) {
-                    Slog.w(TAG, "Error shutting down UiAutomationConnection");
-                }
-                // Only a UiAutomation can set this flag and now that
-                // it is finished we make sure it is reset to its default.
-                mUserIsMonkey = false;
-            } break;
-            case IDLE_UIDS_MSG: {
-                idleUids();
-            } break;
-            case HANDLE_TRUST_STORAGE_UPDATE_MSG: {
-                synchronized (mProcLock) {
-                    mProcessList.handleAllTrustStorageUpdateLOSP();
-                }
-            } break;
+                } break;
+                case POST_DUMP_HEAP_NOTIFICATION_MSG: {
+                    mAppProfiler.handlePostDumpHeapNotification();
+                } break;
+                case ABORT_DUMPHEAP_MSG: {
+                    mAppProfiler.handleAbortDumpHeap((String) msg.obj);
+                } break;
+                case SHUTDOWN_UI_AUTOMATION_CONNECTION_MSG: {
+                    IUiAutomationConnection connection = (IUiAutomationConnection) msg.obj;
+                    try {
+                        connection.shutdown();
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, "Error shutting down UiAutomationConnection");
+                    }
+                    // Only a UiAutomation can set this flag and now that
+                    // it is finished we make sure it is reset to its default.
+                    mUserIsMonkey = false;
+                } break;
+                case IDLE_UIDS_MSG: {
+                    idleUids();
+                } break;
+                case HANDLE_TRUST_STORAGE_UPDATE_MSG: {
+                    synchronized (mProcLock) {
+                        mProcessList.handleAllTrustStorageUpdateLOSP();
+                    }
+                } break;
                 case BINDER_HEAVYHITTER_AUTOSAMPLER_TIMEOUT_MSG: {
                     handleBinderHeavyHitterAutoSamplerTimeOut();
                 } break;
