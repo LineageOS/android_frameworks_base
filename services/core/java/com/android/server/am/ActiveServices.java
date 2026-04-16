@@ -202,7 +202,6 @@ import android.content.pm.ServiceInfo;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
-import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.IBinder;
@@ -1377,101 +1376,100 @@ public final class ActiveServices {
             String callingPackage, @Nullable String callingFeatureId, int callingUid,
             Intent service, boolean callerFg, final int userId,
             final boolean isBinding, final IServiceConnection connection) {
-        if (mAm.getPackageManagerInternal().isPermissionsReviewRequired(
-                r.packageName, r.userId)) {
+        if (!mAm.getPackageManagerInternal().isPermissionsReviewRequired(r.packageName, r.userId)) {
+            // No need for review.
+            return true;
+        }
 
-            // Show a permission review UI only for starting/binding from a foreground app
-            if (!callerFg) {
-                Slog.w(TAG, "u" + r.userId
-                        + (isBinding ? " Binding" : " Starting") + " a service in package"
-                        + r.packageName + " requires a permissions review");
-                return false;
-            }
-
-            final Intent intent = new Intent(Intent.ACTION_REVIEW_PERMISSIONS);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-            intent.putExtra(Intent.EXTRA_PACKAGE_NAME, r.packageName);
-
-            if (isBinding) {
-                RemoteCallback callback = new RemoteCallback(
-                        new RemoteCallback.OnResultListener() {
-                            @Override
-                            public void onResult(Bundle result) {
-                                synchronized (mAm) {
-                                    final long identity = mAm.mInjector.clearCallingIdentity();
-                                    try {
-                                        if (!mPendingServices.contains(r)) {
-                                            return;
-                                        }
-                                        // If there is still a pending record, then the service
-                                        // binding request is still valid, so hook them up. We
-                                        // proceed only if the caller cleared the review requirement
-                                        // otherwise we unbind because the user didn't approve.
-                                        if (!mAm.getPackageManagerInternal()
-                                                .isPermissionsReviewRequired(r.packageName,
-                                                    r.userId)) {
-                                            try (var unused = mAm.mProcessStateController
-                                                    .startServiceBatchSession(
-                                                    OOM_ADJ_REASON_START_SERVICE)) {
-                                                bringUpServiceLocked(r,
-                                                        service.getFlags(),
-                                                        callerFg,
-                                                        false /* whileRestarting */,
-                                                        false /* permissionsReviewRequired */,
-                                                        false /* packageFrozen */,
-                                                        true /* enqueueOomAdj */,
-                                                        SERVICE_BIND_OOMADJ_POLICY_LEGACY);
-                                            } catch (RemoteException e) {
-                                                /* ignore - local call */
-                                            } finally {
-                                                if (Flags.pscBatchServiceUpdates()) {
-                                                    // Do nothing. The ProcessStateController
-                                                    // BatchSession close would have triggered
-                                                    // the update.
-                                                } else {
-                                                    /* Will be a no-op if nothing pending */
-                                                    mAm.updateOomAdjPendingTargetsLocked(
-                                                            OOM_ADJ_REASON_START_SERVICE);
-                                                }
-                                            }
-                                        } else {
-                                            unbindServiceLocked(connection);
-                                        }
-                                    } finally {
-                                        mAm.mInjector.restoreCallingIdentity(identity);
-                                    }
-                                }
-                            }
-                        });
-                intent.putExtra(Intent.EXTRA_REMOTE_CALLBACK, callback);
-            } else { // Starting a service
-                IIntentSender target = mAm.mPendingIntentController.getIntentSender(
-                        ActivityManager.INTENT_SENDER_SERVICE, callingPackage, callingFeatureId,
-                        callingUid, userId, null, null, 0, new Intent[]{service},
-                        new String[]{service.resolveType(mAm.mContext.getContentResolver())},
-                        PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT
-                        | PendingIntent.FLAG_IMMUTABLE, null);
-                intent.putExtra(Intent.EXTRA_INTENT, new IntentSender(target));
-            }
-
-            if (DEBUG_PERMISSIONS_REVIEW) {
-                Slog.i(TAG, "u" + r.userId + " Launching permission review for package "
-                        + r.packageName);
-            }
-
-            mAm.mHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    mAm.mContext.startActivityAsUser(intent, new UserHandle(userId));
-                }
-            });
-
+        // Show a permission review UI only for starting/binding from a foreground app
+        if (!callerFg) {
+            Slog.w(TAG, "u" + r.userId
+                    + (isBinding ? " Binding" : " Starting") + " a service in package"
+                    + r.packageName + " requires a permissions review");
             return false;
         }
 
-        return  true;
+        final Intent intent = new Intent(Intent.ACTION_REVIEW_PERMISSIONS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        intent.putExtra(Intent.EXTRA_PACKAGE_NAME, r.packageName);
+
+        if (isBinding) {
+            RemoteCallback callback = new RemoteCallback(
+                    result -> completeBindServicePermissionReview(r, service, callerFg,
+                            connection));
+            intent.putExtra(Intent.EXTRA_REMOTE_CALLBACK, callback);
+        } else { // Starting a service
+            IIntentSender target = mAm.mPendingIntentController.getIntentSender(
+                    ActivityManager.INTENT_SENDER_SERVICE, callingPackage, callingFeatureId,
+                    callingUid, userId, null, null, 0, new Intent[]{service},
+                    new String[]{service.resolveType(mAm.mContext.getContentResolver())},
+                    PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT
+                    | PendingIntent.FLAG_IMMUTABLE, null);
+            intent.putExtra(Intent.EXTRA_INTENT, new IntentSender(target));
+        }
+
+        if (DEBUG_PERMISSIONS_REVIEW) {
+            Slog.i(TAG, "u" + r.userId + " Launching permission review for package "
+                    + r.packageName);
+        }
+
+        mAm.mHandler.post(() -> mAm.mContext.startActivityAsUser(intent, new UserHandle(userId)));
+
+        return false;
+    }
+
+    /**
+     * Complete the binding to service after the user prompted permission review.
+     * If the permission review requirement has not been clear by user action, the binding will
+     * fail.
+     */
+    private void completeBindServicePermissionReview(ServiceRecord r, Intent service,
+            boolean callerFg, IServiceConnection connection) {
+        synchronized (mAm) {
+            final long identity = mAm.mInjector.clearCallingIdentity();
+            try {
+                if (!mPendingServices.contains(r)) {
+                    // Pending service record does not exist, service bind request no longer valid.
+                    return;
+                }
+                if (mAm.getPackageManagerInternal().isPermissionsReviewRequired(r.packageName,
+                        r.userId)) {
+                    // Review requirement not cleared, unbind because the user didn't approve.
+                    unbindServiceLocked(connection);
+                    return;
+                }
+
+                // Permission Review cleared, complete the service bind.
+                try (var unused = mAm.mProcessStateController
+                        .startServiceBatchSession(
+                        OOM_ADJ_REASON_START_SERVICE)) {
+                    bringUpServiceLocked(r,
+                            service.getFlags(),
+                            callerFg,
+                            false /* whileRestarting */,
+                            false /* permissionsReviewRequired */,
+                            false /* packageFrozen */,
+                            true /* enqueueOomAdj */,
+                            SERVICE_BIND_OOMADJ_POLICY_LEGACY);
+                } catch (RemoteException e) {
+                    /* ignore - local call */
+                } finally {
+                    if (Flags.pscBatchServiceUpdates()) {
+                        // Do nothing. The ProcessStateController
+                        // BatchSession close would have triggered
+                        // the update.
+                    } else {
+                        /* Will be a no-op if nothing pending */
+                        mAm.updateOomAdjPendingTargetsLocked(
+                                OOM_ADJ_REASON_START_SERVICE);
+                    }
+                }
+            } finally {
+                mAm.mInjector.restoreCallingIdentity(identity);
+            }
+        }
     }
 
     /**
