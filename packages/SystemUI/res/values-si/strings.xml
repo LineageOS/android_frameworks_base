@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"යෙදුම බෙදා ගැනීම නැවැත්වුවා: <xliff:g id="APP_NAME">%1$s</xliff:g>. තිරය ​​කිසිවෙකු සමග බෙදා නොගනී."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"පටිත්ත බෙදා ගැනීම නැවැත්තුවා: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. තිරය ​​කිසිවෙකු සමග බෙදා නොගනී."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"සංදර්ශකය බෙදා ගැනීම නැවැත්තුවා: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. තිරය ​​කිසිවෙකු සමග බෙදා නොගනී."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"වැසීමේ බොත්තම. පෙර බෙදා ගැනීමේ සංවාදය වැසීමට Enter ඔබන්න."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"බෙදා ගැනීමේ බොත්තම. ක්‍රියාවිරහිතයි. බෙදා ගැනීමට යෙදුම, පටිත්ත, හෝ සංදර්ශකය තෝරන්න."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"බෙදා ගැනීම ක්‍රියාත්මකයි. <xliff:g id="ITEM">%1$s</xliff:g> තෝරන ලදි. බෙදා ගැනීම ආරම්භ කිරීමට enter ඔබන්න."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. තෝරා නොමැත. තේරීමට enter ඔබන්න."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"දැනුම්දීම්"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"සහායක"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"යතුරු පුවරුව"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"යතුරු පුවරුව"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"තෝරන්න"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ඉවත ලන්න"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"යමු"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"ආරෝපණය කරන අතරතුර ඔබේ ප්‍රියතම තිර සුරැකුම් පෙන්වන්න"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"සිහිනය තෝරන්න"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"තිර සුරැකුමක් තෝරන්න"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"තිර සුරැකුමක් තෝරා ගන්න"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> සංස්කරණය"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> වෙත යන්න"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"තවත් තිර සුරැකුම්"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"තවත් තිර සුරැකුම්"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"සිහින තේරීම් මෙනුව විවෘත කරන්න"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"පරිශීලක මාරුව"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"නිපතන මෙනුව"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"වම් නිරූපකය"</string>
     <string name="right_icon" msgid="1103955040645237425">"දකුණු නිරූපකය"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"නැවත සකස් කිරීමට සහ ප්‍රමාණය වෙනස් කිරීමට ටයිල් තෝරන්න"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"පිරිසැලසුම නැවත සකස් කිරීමට අදින්න"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"සංස්කරණය කරන්න"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"පිරිසැලසුම"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ටයිල් ස්ථානගත කිරීමට තට්ටු කරන්න"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• අවම වශයෙන් එක් උපාංගයක් හෝ උපාංග පැනලයක් තිබේ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"සටහන් ගැනීමේ කෙටිමඟ භාවිතා කිරීමට පෙරනිමි සටහන් යෙදුමක් තෝරන්න"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"යෙදුම තෝරන්න"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"උපාංගය අගුළු දමා ඇති විට සටහන් දෘශ්‍යමාන විය හැක\n\nසමහර යෙදුම් ඔබේ උපාංගය අගුළු දමා ඇති විට සටහන් පෙන්විය හැක, සංස්කරණය කිරීමට හෝ මකා දැමීමට ඉඩ දෙන්න. ඔබ ඔබේ සටහන්වල ඇතුළත් කරන තොරතුරු ගැන සැලකිලිමත් වන්න.\n\nඔබට සැකසීම් තුළ ඕනෑම වේලාවක මෙම විශේෂාංගය ක්‍රියා විරහිත කළ හැක."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"අනුමත කරන්න"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ස්පර්ශ කර අල්ලා සිටීමේ කෙටිමඟ"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"අවලංගු කරන්න"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"දැන් තිර මාරු කරන්න"</string>

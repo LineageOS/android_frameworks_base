@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Споделувањето на апликацијата е сопрено: <xliff:g id="APP_NAME">%1$s</xliff:g>. Екранот не се споделува со никого."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Споделувањето на картичката е сопрено: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Екранот не се споделува со никого."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Споделувањето на екранот е сопрено: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Екранот не се споделува со никого."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Копче за затворање. Притиснете Enter за да го затворите дијалогот пред споделување."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Копче за споделување. Исклучено. Изберете апликација, картичка или екран за споделување."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Споделувањето е вклучено. Избрано: <xliff:g id="ITEM">%1$s</xliff:g>. Притиснете Enter за да започнете со споделувањето."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Не е избрано. Притиснете Enter за да изберете."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Известувања"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Помошник"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Тастатура"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Тастатура"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"избери"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"отфрли"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Ајде"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Прикажувајте ги омилените штедачи на екран при полнење"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Изберете Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Изберете штедач на екран"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Изберете штедач на екран"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Изменете  го <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Одете во <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Повеќе штедачи на екран"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Повеќе штедачи на екран"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Отворете го менито за избор на Dream"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Промени го корисникот"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"паѓачко мени"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Лева икона"</string>
     <string name="right_icon" msgid="1103955040645237425">"Десна икона"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Изберете плочки за преуредување и променување на големината"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Повлечете за да го промените редоследот на распоредот"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Изменете"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Распоред"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Допрете за да ја поставите плочката"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Достапен е најмалку еден уред или табла на уреди"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Изберете стандардна апликација за белешки за да ја користите кратенката за фаќање белешки"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Изберете апликација"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Белешките може да бидат видливи кога уредот е заклучен\n\nНекои апликации може да прикажуваат белешки, да дозволуваат изменување или бришење кога уредот е заклучен. Внимавајте на податоците што ги вклучувате во вашите белешки.\n\nФункцијава може да ја исклучите кога сакате во „Поставки“."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Се согласувам"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Допрете и задржете ја кратенката"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Откажи"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Променете го екранот сега"</string>
@@ -1869,7 +1875,7 @@
     <string name="av_live_captions" msgid="802763867449401889">"Автоматски титлови"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Назад"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Батерија: %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Л – батерија: %1$s   Д – батерија: %1$s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Л – батерија: %1$s   Д – батерија: %2$s"</string>
     <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"Л – батерија: %1$s"</string>
     <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Д – батерија: %1$s"</string>
     <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Статус на слушниот апарат"</string>

@@ -161,14 +161,14 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Ukončit nahrávání"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Celá obrazovka"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Jedna aplikace"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Aplikace k zaznamenání"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Nahrávaná aplikace"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Jedna aplikace (nějakou otevřete)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Nahrávat zvuk zařízení"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Nahrávat mikrofon"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Během nahrávání nelze nastavení zvuku změnit"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Zobrazit fotoaparát pro selfie"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Zobrazovat dotyky"</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Vyberte aplikaci pro nahrávání"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Vyberte aplikaci, která se bude nahrávat"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Zobrazit další"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"Zobrazit předchozí"</string>
     <string name="screen_record_settings" msgid="2377267679200139285">"Nastavení nahrávání obrazovky"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Sdílení aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> bylo ukončeno. Obrazovka není s nikým sdílena."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Sdílení karty <xliff:g id="TAB_TITLE">%1$s</xliff:g> bylo ukončeno. Obrazovka není s nikým sdílena."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Sdílení obrazovky <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> bylo ukončeno. Obrazovka není s nikým sdílena."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Tlačítko Zavřít. Dialogové okno před sdílením zavřete stisknutím klávesy Enter."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Tlačítko Sdílet. Vypnuto. Vyberte aplikaci, kartu nebo displej ke sdílení."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Sdílení je zapnuté. Vybráno: <xliff:g id="ITEM">%1$s</xliff:g>. Sdílení zahájíte stisknutím klávesy Enter."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Nevybráno. Vyberte stisknutím klávesy Enter."</string>
@@ -423,7 +422,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Oznámení"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Asistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Klávesnice"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Klávesnice"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"vybrat"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"zavřít"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"a ještě <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -703,10 +708,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Jdeme na to"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Během nabíjení zobrazovat oblíbené spořiče obrazovky"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Vyberte spořič obrazovky"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Vyberte spořič obrazovky"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Vyberte spořič obrazovky"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Upravit spořič obrazovky <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Přejít do aplikace <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Další spořiče obrazovky"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Další spořiče obrazovky"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Otevřít nabídku výběru spořiče obrazovky"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Přepnout uživatele"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"rozbalovací nabídka"</string>
@@ -1177,8 +1182,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Ikona vlevo"</string>
     <string name="right_icon" msgid="1103955040645237425">"Ikona vpravo"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Vyberte dlaždice, jejichž pozici a velikost chcete změnit."</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Přetažením změníte rozvržení"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Upravit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Rozvržení"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Klepnutím umístěte dlaždici"</string>
@@ -1625,6 +1629,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Je k dispozici alespoň jedno zařízení nebo panel zařízení"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Vyberte výchozí aplikaci k psaní poznámek, ke které přidružíte zkratku pro poznámky"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Vyberte aplikaci"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Poznámky můžou být viditelné, když je zařízení zamknuté\n\nNěkteré aplikace můžou zobrazovat poznámky, umožňovat jejich úpravy nebo mazání, když je zařízení zamknuté. Dávejte si pozor na informace, které do poznámek uvádíte.\n\nTuto funkci můžete v Nastavení kdykoli vypnout."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Souhlas"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Podržte zkratku"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Zrušit"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Přepnout obrazovky"</string>

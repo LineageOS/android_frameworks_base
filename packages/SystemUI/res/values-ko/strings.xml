@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> 탭 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> 디스플레이 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"닫기 버튼입니다. 공유 전 대화상자를 닫으려면 Enter 키를 누르세요."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"공유 버튼입니다. 사용 중지되어 있습니다. 공유할 앱, 탭 또는 디스플레이를 선택하세요."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"공유가 사용 설정되어 있습니다. <xliff:g id="ITEM">%1$s</xliff:g> 항목이 선택되었습니다. 공유를 시작하려면 Enter 키를 누르세요."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> 항목입니다. 선택되지 않았습니다. 선택하려면 Enter 키를 누르세요."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"알림"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"어시스턴트"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"키보드"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"키보드"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"선택"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"닫기"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"<xliff:g id="NUMBER">%s</xliff:g>개 더보기"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"시작"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"충전 중에 즐겨찾는 화면 보호기 표시"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"드림 선택"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"화면 보호기 선택"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"화면 보호기 선택"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> 수정"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱으로 이동"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"화면 보호기 더보기"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"화면 보호기 더보기"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"드림 선택 메뉴 열기"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"사용자 전환"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"풀다운 메뉴"</string>
@@ -1066,10 +1071,10 @@
     <string name="keyboard_shortcut_group_system_recents" msgid="8628108256824616927">"최근"</string>
     <string name="keyboard_shortcut_group_system_back" msgid="1055709713218453863">"뒤로"</string>
     <string name="keyboard_shortcut_group_system_notifications" msgid="3615971650562485878">"알림"</string>
-    <string name="keyboard_shortcut_group_system_shortcuts_helper" msgid="4856808328618265589">"단축키"</string>
+    <string name="keyboard_shortcut_group_system_shortcuts_helper" msgid="4856808328618265589">"키보드 단축키"</string>
     <string name="keyboard_shortcut_join" msgid="3578314570034512676">"또는"</string>
     <string name="keyboard_shortcut_clear_text" msgid="6631051796030377857">"검색어 삭제"</string>
-    <string name="keyboard_shortcut_search_list_title" msgid="4271769465397671138">"단축키"</string>
+    <string name="keyboard_shortcut_search_list_title" msgid="4271769465397671138">"키보드 단축키"</string>
     <string name="keyboard_shortcut_search_list_hint" msgid="5982623262974326746">"단축키 검색"</string>
     <string name="keyboard_shortcut_search_list_no_result" msgid="6819302191660875501">"단축키 없음"</string>
     <string name="keyboard_shortcut_search_category_system" msgid="1151182120757052669">"시스템"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"왼쪽 아이콘"</string>
     <string name="right_icon" msgid="1103955040645237425">"오른쪽 아이콘"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"타일을 선택하여 재정렬하고 크기를 조절합니다"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"드래그하여 레이아웃 재정렬"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"수정"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"레이아웃"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"탭하여 타일 위치 지정"</string>
@@ -1222,24 +1226,24 @@
     <string name="accessibility_quick_settings_power_menu_collapsed" msgid="5800930916550853776">"접힘"</string>
     <string name="accessibility_quick_settings_page" msgid="7506322631645550961">"<xliff:g id="ID_2">%2$d</xliff:g>페이지 중 <xliff:g id="ID_1">%1$d</xliff:g>페이지"</string>
     <string name="accessibility_key_gesture_dialog_title" msgid="7614965716626605518">"<xliff:g id="ID_1">%1$s</xliff:g> 기능을 사용 설정하시겠습니까?"</string>
-    <string name="accessibility_key_gesture_dialog_content" msgid="2409946187069273612">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 단축키입니다. <xliff:g id="ID_5">^5</xliff:g>"</string>
+    <string name="accessibility_key_gesture_dialog_content" msgid="2409946187069273612">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 키보드 단축키입니다. <xliff:g id="ID_5">^5</xliff:g>"</string>
     <string name="accessibility_key_gesture_dialog_screen_reader_tts" msgid="6466269887128043486">"<xliff:g id="ID_4">%4$s</xliff:g> 기능을 사용 설정하려면 <xliff:g id="ID_1">%1$s</xliff:g> + <xliff:g id="ID_2">%2$s</xliff:g> + <xliff:g id="ID_3">%3$s</xliff:g> 키를 다시 누르세요"</string>
-    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_dialog_title" msgid="5331043821287212071">"<xliff:g id="ID_1">%1$s</xliff:g> 단축키를 사용 설정하시겠습니까?"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_dialog_title" msgid="5331043821287212071">"<xliff:g id="ID_1">%1$s</xliff:g> 키보드 단축키를 사용 설정하시겠습니까?"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"사용 설정 안함"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"단축키 사용 설정"</string>
-    <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 색상 반전을 사용할 수 있는 단축키입니다. 색상 반전은 밝은 색상을 어두운 색상으로 바꿉니다. 어두운 화면을 밝게 바꾸기도 합니다."</string>
-    <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> 단축키 사용 설정됨"</string>
-    <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 접근성 기능인 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 단축키입니다. 이를 통해 화면을 빠르게 확대하여 콘텐츠를 더 크게 표시할 수 있습니다. 확대 기능이 사용 설정되면 <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> 키에 \'+\' 또는 \'-\'를 눌러 확대/축소 수준을 조정합니다."</string>
+    <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 색상 반전을 사용할 수 있는 키보드 단축키입니다. 색상 반전은 밝은 색상을 어두운 색상으로 바꿉니다. 어두운 화면을 밝게 바꾸기도 합니다."</string>
+    <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> 키보드 단축키 사용 설정됨"</string>
+    <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 접근성 기능인 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 키보드 단축키입니다. 이를 통해 화면을 빠르게 확대하여 콘텐츠를 더 크게 표시할 수 있습니다. 확대 기능이 사용 설정되면 <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> 키에 \'+\' 또는 \'-\'를 눌러 확대/축소 수준을 조정합니다."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"단축키 사용 중지"</string>
     <string name="accessibility_key_gesture_magnification_dialog_positive_button_text" msgid="895076240681888057">"계속 사용"</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 단축키입니다. <xliff:g id="ID_5">^4</xliff:g> 기능은 항목을 소리 내어 읽어 주는 스크린 리더로, 화면을 보기 어려운 사용자에게 유용할 수 있습니다. 이를 설정하면 기기 작동 방식이 달라질 수 있습니다."</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"단축키를 사용 설정하면 TalkBack에서 기기를 완전히 제어할 수 있게 됩니다."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 키보드 단축키입니다. <xliff:g id="ID_5">^4</xliff:g> 기능은 항목을 소리 내어 읽어 주는 스크린 리더로, 화면을 보기 어려운 사용자에게 유용할 수 있습니다. 이를 설정하면 기기 작동 방식이 달라질 수 있습니다."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"키보드 단축키를 사용 설정하면 TalkBack에서 기기를 완전히 제어할 수 있게 됩니다."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"완전한 제어권을 부여하는 것은 접근성 관련 지원을 제공하는 앱에는 적합하나, 대부분의 앱에는 적합하지 않습니다."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"화면 확인 및 제어"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"화면에 표시된 모든 콘텐츠를 읽고 다른 앱 위에 콘텐츠를 표시할 수 있습니다."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"작업 확인 및 실행"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"앱 또는 하드웨어 센서와의 상호작용을 추적할 수 있으며, 나를 대신해 앱과 상호작용할 수 있습니다."</string>
-    <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 단축키입니다. 이렇게 하면 글꼴과 간격을 맞춤설정하고 기기에서 바로 텍스트를 음성으로 들을 수 있습니다."</string>
+    <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 키보드 단축키입니다. 이렇게 하면 글꼴과 간격을 맞춤설정하고 기기에서 바로 텍스트를 음성으로 들을 수 있습니다."</string>
     <string name="accessibility_key_gesture_voice_access_dialog_content" msgid="8539054865187379687">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키를 누르면 접근성 기능인 <xliff:g id="ID_4">^4</xliff:g> 기능이 사용 설정됩니다. 이를 통해 핸즈프리로 기기를 제어할 수 있습니다."</string>
     <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_title" msgid="4659318395231105188">"접근성 키"</string>
     <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_content" msgid="7058726404278534674">"접근성 키를 눌러 접근성 기능을 사용할 수 있습니다."</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 1대 이상의 기기 또는 기기 패널을 사용할 수 있습니다"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"메모 바로가기를 사용하려면 기본 메모 앱을 선택합니다."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"앱 선택"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"기기가 잠겨 있을 때 메모가 표시될 수 있음\n\n기기가 잠겨 있을 때 일부 앱에서 메모를 표시하여 수정 또는 삭제하도록 허용할 수 있습니다. 메모에 기재하는 내용에 유의하세요.\n\n이 기능은 언제든지 설정에서 사용 중지할 수 있습니다."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"동의"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"바로가기를 길게 터치하세요."</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"취소"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"지금 화면 전환"</string>
@@ -1699,7 +1705,7 @@
     <string name="shortcut_helper_category_app_shortcuts" msgid="8010249408308587117">"앱 단축키"</string>
     <string name="shortcut_helper_category_current_app_shortcuts" msgid="4017840565974573628">"현재 앱"</string>
     <string name="shortcut_helper_category_a11y" msgid="6314444792641773464">"접근성"</string>
-    <string name="shortcut_helper_title" msgid="8567500639300970049">"단축키"</string>
+    <string name="shortcut_helper_title" msgid="8567500639300970049">"키보드 단축키"</string>
     <string name="shortcut_helper_customize_mode_title" msgid="8327297960035006036">"단축키 맞춤설정"</string>
     <string name="shortcut_customize_mode_remove_shortcut_dialog_title" msgid="7106420484940737208">"단축키를 삭제하시겠어요?"</string>
     <string name="shortcut_customize_mode_reset_shortcut_dialog_title" msgid="8131184731313717780">"기본값으로 재설정하시겠어요?"</string>
@@ -1734,11 +1740,11 @@
     <string name="shortcut_helper_app_custom_shortcut_limit_exceeded" msgid="7766416877791564255">"앱 맞춤 단축키 한도(10개)에 도달했습니다."</string>
     <string name="shortcut_helper_app_custom_shortcut_limit_exceeded_instruction" msgid="6146855266321804624">"새 단축키를 추가하려면 기존 단축키를 삭제하세요."</string>
     <string name="launch_keyboard_tutorial_notification_title" msgid="8849933155160522519">"키보드를 사용하여 이동"</string>
-    <string name="launch_keyboard_tutorial_notification_content" msgid="2131074100205028210">"단축키 알아보기"</string>
+    <string name="launch_keyboard_tutorial_notification_content" msgid="2131074100205028210">"키보드 단축키 알아보기"</string>
     <string name="launch_touchpad_tutorial_notification_title" msgid="2243780062772196901">"터치패드를 사용하여 이동"</string>
     <string name="launch_touchpad_tutorial_notification_content" msgid="7931085031240753226">"터치패드 동작을 알아보세요."</string>
     <string name="launch_keyboard_touchpad_tutorial_notification_title" msgid="1940023776496198762">"키보드와 터치패드를 사용하여 이동"</string>
-    <string name="launch_keyboard_touchpad_tutorial_notification_content" msgid="8557098239919786046">"터치패드 동작, 단축키 등 알아보기"</string>
+    <string name="launch_keyboard_touchpad_tutorial_notification_content" msgid="8557098239919786046">"터치패드 동작, 키보드 단축키 등 알아보기"</string>
     <string name="touchpad_tutorial_back_gesture_button" msgid="3104716365403620315">"뒤로 이동"</string>
     <string name="touchpad_tutorial_home_gesture_button" msgid="8023973153559885624">"홈으로 이동"</string>
     <string name="touchpad_tutorial_recent_apps_gesture_button" msgid="8919227647650347359">"최근 앱 보기"</string>

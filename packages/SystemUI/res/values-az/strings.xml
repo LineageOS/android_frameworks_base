@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Tətbiq paylaşımı dayandırıldı: <xliff:g id="APP_NAME">%1$s</xliff:g>. Ekran heç kimlə paylaşılmır."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Tab paylaşımı dayandırıldı: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Ekran heç kimlə paylaşılmır."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Displey paylaşımı dayandırıldı: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Ekran heç kimlə paylaşılmır."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Bağlama düyməsi. Paylaşmazdan əvvəlki dialoqu bağlamaq üçün enter düyməsinə basın."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Paylaşın düyməsi. Deaktivdir. Paylaşmaq üçün tətbiq, tab və ya displey seçin."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Paylaşım aktivdir. <xliff:g id="ITEM">%1$s</xliff:g> seçilib. Paylaşmağa başlamaq üçün enter düyməsinə basın."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Seçilməyib. Seçmək üçün enter düyməsinə basın."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Bildirişlər"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Klaviatura"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Klaviatura"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"seçin"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"bağlayın"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Başlayaq"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Şarj edilərkən sevimli ekran qoruyucularınızı göstərin"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Xəyal seçin"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Skrinseyver seçin"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Ekran qoruyucusu seçin"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Düzəliş edin: <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> tətbiqinə keçin"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Digər skrinseyverlər"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Daha çox ekran qoruyucusu"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Xəyal seçimi menyusunu açın"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Switch user"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"aşağı çəkilən menyu"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Sol ikona"</string>
     <string name="right_icon" msgid="1103955040645237425">"Sağ ikona"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Yenidən nizamlamaq və ölçüləndirmək üçün mozaikləri seçin"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Düzümü yenidən sıralamaq üçün sürüşdürün"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Redaktə edin"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Düzüm"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Mozaiki yerləşdirmək üçün toxunun"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Ən az bir cihaz və ya cihaz paneli əlçatandır"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Qeydgötürmə qısayolu üçün defolt qeyd tətbiqi seçin"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Tətbiq seçin"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Cihaz kilidli olduqda qeydlər görünə bilər\n\nBəzi tətbiqlər cihaz kilidli olduqda qeydləri göstərə, redaktə etməyə və ya silməyə icazə verə bilər. Qeydlərinizə daxil etdiyiniz məlumatlara diqqət yetirin.\n\nBu funksiyanı istənilən vaxt Ayarlarda deaktiv edə bilərsiniz."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Razılıq"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Qısayola toxunub saxlayın"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Ləğv edin"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"İndi ekranları dəyişin"</string>

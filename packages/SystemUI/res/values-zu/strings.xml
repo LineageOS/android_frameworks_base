@@ -94,12 +94,8 @@
     <string name="screenshot_failed_title" msgid="3259148215671936891">"Ayikwazanga ukulondoloza isithombe-skrini"</string>
     <string name="screenshot_save_to" msgid="3294574417295882864">"Londoloza kokuthi"</string>
     <string name="screenshot_select_folder" msgid="4770537414396025502">"Khetha ifolda"</string>
-    <!-- String.format failed for translation -->
-    <!-- no translation found for screenshot_custom_uri_save_fail_title (1584124511048051054) -->
-    <skip />
-    <!-- String.format failed for translation -->
-    <!-- no translation found for screenshot_custom_uri_save_fail_message (8548656555271518389) -->
-    <skip />
+    <string name="screenshot_custom_uri_save_fail_title" msgid="1584124511048051054">"Kulondolozwe kufolda ethi %1$s"</string>
+    <string name="screenshot_custom_uri_save_fail_message" msgid="8548656555271518389">"Kukhona okungahambanga kahle. Ayikwazi ukulondoloza kufolda ethi \"%1$s\"."</string>
     <string name="screenshot_failed_external_display_indication" msgid="6555673132061101936">"Isiboniso Sangaphandle"</string>
     <string name="screenshot_failed_to_save_user_locked_text" msgid="6156607948256936920">"Idivayisi kufanele ivulwe ngaphambi kokuthi isithombe-skrini singalondolozwa"</string>
     <string name="screenshot_failed_to_save_unknown_text" msgid="1506621600548684129">"Zama ukuthatha isithombe-skrini futhi"</string>
@@ -222,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Kuyekile ukwabelana nge-app: <xliff:g id="APP_NAME">%1$s</xliff:g>. Isikrini asabelwe muntu."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Iyekile ukwabela ithebhu: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Isikrini asabelwe muntu."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Kuyekile ukwabela isibonisi: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Isikrini asabelwe muntu."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Inkinobho yokuvala. Cindezela u-enter ukuze uvale ukwabelana kusengaphambili idayalogi"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Inkinombo yokwabelana. Kuvaliwe. Khetha i-app, ithebhu, noma isibonisi ukuze wabelane."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Ukwabelana kuvuliwe. Kukhethwe i-<xliff:g id="ITEM">%1$s</xliff:g>. Cindezela u-enter ukuze uqale ukwabelana."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Okungakhethiwe. Cindezela u-enter ukuze ukhethe."</string>
@@ -425,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Izaziso"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Umsizi"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Ikhibhodi"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Ikhibhodi"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"khetha"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"chitha"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -705,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Asihambe"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Bonisa izigcini zesikrini zakho eziyintandokazi ngenkathi ishaja"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Khetha Iphupho"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Khetha isigcini sesikrini"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Khetha isigcini sesikrini"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Hlela i-<xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Iya ku-<xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Izigcini zesikrini ezengeziwe"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Izigcini zesikrini ezengeziwe"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Vula imenyu yokukhetha iphupho"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Shintsha umsebenzisi"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"imenyu yokudonsela phansi"</string>
@@ -1626,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Okungenani idivayisi eyodwa noma iphaneli yedivayisi iyatholakala"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Khetha i-app yamanothi azenzakalelayo ukuze usebenzise isinqamuleli sokubhala amanothi"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Khetha i-app"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Amanothi angase abonakale uma idivayisi ikhiyiwe\n\nAmanye ama-app angase abonise amanothi, avumele ukuhlela noma ukusula uma idivayisi yakho ikhiyiwe. Qaphela ulwazi olufaka kumanothi akho.\n\nUngavala lesi sakhi noma nini Kumasethingi."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Imvume"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Thinta futhi ubambe isinqamuleli"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Khansela"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Shintsha izikrini manje"</string>

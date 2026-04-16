@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"ಆ್ಯಪ್‌ ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: <xliff:g id="APP_NAME">%1$s</xliff:g>. ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಲಾಗಿಲ್ಲ."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ಟ್ಯಾಬ್‌ ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಲಾಗಿಲ್ಲ."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ಡಿಸ್‌ಪ್ಲೇ ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಲಾಗಿಲ್ಲ."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"ಮುಚ್ಚುವ ಬಟನ್‌. ಪೂರ್ವ-ಹಂಚಿಕೆ ಡೈಲಾಗ್‌ ಅನ್ನು ಮುಚ್ಚಲು Enter ಒತ್ತಿರಿ."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"ಹಂಚಿಕೆ ಬಟನ್‌. ಆಫ್ ಆಗಿದೆ. ಹಂಚಿಕೊಳ್ಳಲು ಆ್ಯಪ್‌, ಟ್ಯಾಬ್‌ ಅಥವಾ ಡಿಸ್‌ಪ್ಲೇ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"ಹಂಚಿಕೊಳ್ಳುವಿಕೆ ಆನ್‌ ಆಗಿದೆ. <xliff:g id="ITEM">%1$s</xliff:g> ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ. ಹಂಚಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ಪ್ರಾರಂಭಿಸಲು ಎಂಟರ್‌ ಅನ್ನು ಒತ್ತಿರಿ."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. ಆಯ್ಕೆಮಾಡಲಾಗಿಲ್ಲ. ಆಯ್ಕೆ ಮಾಡಲು Enter ಅನ್ನು ಒತ್ತಿರಿ."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"ನೋಟಿಫಿಕೇಶನ್‌ಗಳು"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"ಕೀಬೋರ್ಡ್"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"ಇನ್‌ಪುಟ್ ವಿಧಾನವನ್ನು ಆರಿಸಿ"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"ಕೀಬೋರ್ಡ್‌"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"ಭಾಷೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"ಆಯ್ಕೆಮಾಡಿ"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ವಜಾಗೊಳಿಸಿ"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"ಪ್ರಾರಂಭಿಸೋಣ"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"ಚಾರ್ಜ್ ಮಾಡುವಾಗ ನಿಮ್ಮ ನೆಚ್ಚಿನ ಸ್ಕ್ರೀನ್‌ಸೇವರ್‌ಗಳನ್ನು ತೋರಿಸಿ"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ಡ್ರೀಮ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"ಸ್ಕ್ರೀನ್‌ ಸೇವರ್ ಆಯ್ಕೆಮಾಡಿ"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> ಅನ್ನು ಎಡಿಟ್ ಮಾಡಿ"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಗೆ ಹೋಗಿ"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"ಇನ್ನಷ್ಟು ಸ್ಕ್ರೀನ್‌ಸೇವರ್‌ಗಳು"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ಇನ್ನಷ್ಟು ಸ್ಕ್ರೀನ್‌ಸೇವರ್‌ಗಳು"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ಡ್ರೀಮ್ ಆಯ್ಕೆ ಮೆನುವನ್ನು ತೆರೆಯಿರಿ"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ಬಳಕೆದಾರರನ್ನು ಬದಲಿಸಿ"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ಪುಲ್‌ಡೌನ್ ಮೆನು"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• ಕನಿಷ್ಠ ಒಂದು ಸಾಧನ ಅಥವಾ ಸಾಧನದ ಪ್ಯಾನೆಲ್ ಲಭ್ಯವಿದೆ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ನೋಟ್ಸ್ ಮಾಡಿಕೊಳ್ಳುವಿಕೆ ಶಾರ್ಟ್‌ಕಟ್ ಅನ್ನು ಬಳಸಲು ಡೀಫಾಲ್ಟ್ ಟಿಪ್ಪಣಿಗಳ ಆ್ಯಪ್ ಆಯ್ಕೆಮಾಡಿ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ಆ್ಯಪ್‌ ಆಯ್ಕೆಮಾಡಿ"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"ಸಾಧನವು ಲಾಕ್ ಆಗಿರುವಾಗ ಟಿಪ್ಪಣಿಗಳು ಕಾಣಿಸಬಹುದು\n\nನಿಮ್ಮ ಸಾಧನವು ಲಾಕ್ ಆಗಿರುವಾಗ ಕೆಲವು ಆ್ಯಪ್‌ಗಳು ಟಿಪ್ಪಣಿಗಳನ್ನು ತೋರಿಸಬಹುದು, ಎಡಿಟ್ ಮಾಡಲು ಅಥವಾ ಅಳಿಸಲು ಅನುಮತಿಸಬಹುದು. ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ನೀವು ಸೇರಿಸುವ ಮಾಹಿತಿಯ ಬಗ್ಗೆ ಗಮನವಿರಲಿ.\n\nನೀವು ಈ ಫೀಚರ್ ಅನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಆಫ್ ಮಾಡಬಹುದು."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"ಸಮ್ಮತಿ"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ಸ್ಪರ್ಶಿಸಿ ಹೋಲ್ಡ್ ಮಾಡಿ ಶಾರ್ಟ್‌ಕಟ್"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"ರದ್ದುಗೊಳಿಸಿ"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"ಈಗ ಸ್ಕ್ರೀನ್‌ಗಳನ್ನು ಬದಲಿಸಿ"</string>

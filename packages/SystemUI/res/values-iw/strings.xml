@@ -187,7 +187,7 @@
     <string name="screen_record_mute" msgid="8111682249858638168">"השתקה"</string>
     <string name="screen_record_unmute" msgid="2207912659365156472">"ביטול ההשתקה"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"‫<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> מתוך <xliff:g id="DURATION">%2$s</xliff:g>"</string>
-    <string name="screen_record_selfie_hint" msgid="7176948583444196453">"כדי לשנות את מיקום הסלפי, סוגרים את האצבעות על גבי המסך, גוררים ולוחצים על הסלפי"</string>
+    <string name="screen_record_selfie_hint" msgid="7176948583444196453">"אפשר לגרור את הסלפי במסך, להגדיל/להקטין אותו בשתי אצבעות וללחוץ עליו לעוד אפשרויות"</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"‏צילום המסך חסום על ידי האדמין ממחלקת IT"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"צילום מסך של כל המסך"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"הקלטה של כל המסך"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"הופסק השיתוף של האפליקציה: <xliff:g id="APP_NAME">%1$s</xliff:g>. תוכן המסך לא משותף עם אף אחד."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"הופסק השיתוף של הכרטיסייה: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. תוכן המסך לא משותף עם אף אחד."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"הופסק השיתוף של המסך: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. תוכן המסך לא משותף עם אף אחד."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"‏כפתור סגירה. כדי לסגור את תיבת הדו-שיח שלפני השיתוף, צריך להקיש על Enter."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"כפתור שיתוף. מושבת. צריך לבחור אפליקציה, כרטיסייה או מסך לשיתוף."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"‏השיתוף מופעל. הפריט <xliff:g id="ITEM">%1$s</xliff:g> נבחר. כדי להתחיל לשתף, צריך להקיש על Enter."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"‏הפריט <xliff:g id="ITEM_NAME">%1$s</xliff:g> לא נבחר. כדי לבחור אותו, צריך להקיש על Enter."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"התראות"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"מקלדת"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"מקלדת"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"צריך לבחור"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"סגירה"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"שנתחיל?"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"בחירת שומרי המסך שיוצגו בזמן הטעינה"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"‏בחירת Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"בחירת שומר מסך"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"צריך לבחור שומר מסך"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"עריכת <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"כניסה אל <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"שומרי מסך נוספים"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"שומרי מסך נוספים"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"‏פתיחת התפריט לבחירת Dream"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"החלפת משתמש"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"תפריט במשיכה למטה"</string>
@@ -1175,8 +1180,7 @@
     <string name="left_icon" msgid="5036278531966897006">"סמל שמאלי"</string>
     <string name="right_icon" msgid="1103955040645237425">"סמל ימני"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"כדי לשנות את הסדר והגודל של כפתור, צריך ללחוץ עליו"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"אפשר לגרור כדי לסדר מחדש את הפריסה"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"עריכה"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"פריסה"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"יש להקיש כדי למקם את המשבצת"</string>
@@ -1623,6 +1627,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• יש לפחות מכשיר אחד או פאנל מכשיר אחד זמינים"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"צריך לבחור אפליקציית פתקים שתיפתח כברירת מחדל כשייעשה שימוש במקש הקיצור לכתיבת פתקים"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"בחירת אפליקציה"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"יכול להיות שההערות יוצגו כשהמכשיר נעול\n\nיכול להיות שאפליקציות מסוימות יציגו הערות או יאפשרו עריכה או מחיקה שלהן כשהמכשיר נעול. חשוב לשים לב לפרטים שכללת בהערות.\n\nאפשר להשבית את התכונה הזו בכל שלב בהגדרות."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"הסכמה"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"צריך ללחוץ לחיצה ארוכה על הלחצן"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"ביטול"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"כן, אני רוצה להחליף בין המסכים"</string>

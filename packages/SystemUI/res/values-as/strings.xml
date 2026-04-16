@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"এপ্‌টো শ্বেয়াৰ কৰাটো বন্ধ কৰা হৈছে: <xliff:g id="APP_NAME">%1$s</xliff:g>। স্ক্ৰীনখন কাৰো সৈতে শ্বেয়াৰ কৰা হোৱা নাই।"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"টেব শ্বেয়াৰ কৰাটো বন্ধ কৰা হৈছে: <xliff:g id="TAB_TITLE">%1$s</xliff:g>। স্ক্ৰীনখন কাৰো সৈতে শ্বেয়াৰ কৰা হোৱা নাই।"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ডিছপ্লে’ শ্বেয়াৰ কৰা বন্ধ কৰা হৈছে: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>। স্ক্ৰীনখন কাৰো সৈতে শ্বেয়াৰ কৰা হোৱা নাই।"</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"বন্ধ কৰাৰ বুটাম। শ্বেয়াৰ কৰাৰ আগৰ ডায়লগ বন্ধ কৰিবলৈ এণ্টাৰ টিপক।"</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"শ্বেয়াৰ কৰাৰ বুটাম। অফ আছে। শ্বেয়াৰ কৰিবলৈ এপ্‌, টেব বা ডিছপ্লে’ বাছনি কৰক।"</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"শ্বেয়াৰ কৰি থকা হৈছে। <xliff:g id="ITEM">%1$s</xliff:g> বাছনি কৰা হৈছে। শ্বেয়াৰ কৰা আৰম্ভ কৰিবলৈ এণ্টাৰ টিপক।"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>। বাছনি কৰা হোৱা নাই। বাছনি কৰিবলৈ এণ্টাৰ টিপক।"</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"জাননী"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"কীব’ৰ্ড"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"ইনপুট পদ্ধতি বাছনি কৰক"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"কীব’ৰ্ড"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"ছেটিং"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"ভাষাৰ ছেটিং"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"বাছনি কৰক"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"অগ্ৰাহ্য কৰক"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"আৰম্ভ কৰোঁ আহক"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"চাৰ্জ কৰাৰ সময়ত আপোনাৰ প্ৰিয় স্ক্ৰীনছেভাৰ দেখুৱাওক"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ড্ৰীম বাছনি কৰক"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"এটা স্ক্ৰীনছেভাৰ বাছনি কৰক"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"কোনো স্ক্ৰীন ছেভাৰ বাছনি কৰক"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> সম্পাদনা কৰক"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g>লৈ যাওক"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"অধিক স্ক্ৰীনছেভাৰ"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"অধিক স্ক্ৰীনছেভাৰ"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ড্ৰীম বাছনি কৰাৰ মেনু খোলক"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ব্যৱহাৰকাৰী সলনি কৰক"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"পুল-ডাউনৰ মেনু"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• অতি কমেও এটা ডিভাইচ বা ডিভাইচৰ পেনেল উপলব্ধ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"টোকা গ্ৰহণৰ শ্বৰ্টকাটটো ব্যৱহাৰ কৰিবলৈ এটা ডিফ’ল্ট টোকা গ্ৰহণৰ এপ্‌ বাছনি কৰক"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"এপ্‌ বাছনি কৰক"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"ডিভাইচ লক হৈ থাকিলে টোকা দৃশ্যমান হ’ব পাৰে\n\nকিছুমান এপে আপোনাৰ ডিভাইচ লক হৈ থাকিলে টোকা দেখুৱাব পাৰে, সম্পাদনা কৰা বা মচাৰ অনুমতি দিব পাৰে। আপুনি আপোনাৰ টোকাত অন্তৰ্ভুক্ত কৰা তথ্যৰ ক্ষেত্ৰত সচেতন হওক।\n\nআপুনি যিকোনো সময়তে ছেটিঙত এই সুবিধাটো অফ কৰিব পাৰে।"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"সন্মতি দিয়ক"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"শ্বৰ্টকাটটোত স্পৰ্শ কৰি ধৰি ৰাখক"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"বাতিল কৰক"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"এতিয়াই স্ক্ৰীন সলনি কৰক"</string>

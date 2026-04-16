@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"<xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioa partekatzeari utzi diozu. Pantaila ez da partekatu inorekin."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> fitxa partekatzeari utzi diozu. Pantaila ez da partekatu inorekin."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> pantaila partekatzeari utzi diozu. Pantaila ez da partekatu inorekin."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Ixteko botoia. Partekatu aurreko leihoa ixteko, sakatu Sartu."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Partekatzeko botoia. Desaktibatuta. Hautatu partekatu nahi duzun aplikazioa, fitxa edo pantaila."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Partekatzeko aukera aktibatuta dago. <xliff:g id="ITEM">%1$s</xliff:g> hautatu duzu. Partekatzen hasteko, sakatu Sartu."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Hautatu gabe. Hautatzeko, sakatu Sartu."</string>
@@ -421,7 +420,13 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Jakinarazpenak"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Laguntzailea"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Teklatua"</string>
+    <!-- no translation found for select_input_method (1137838146207658135) -->
+    <skip />
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Teklatua"</string>
+    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
+    <skip />
+    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
+    <skip />
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"hautatu"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"baztertu"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +706,12 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Has gaitezen"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Bistaratu gogoko pantaila-babesleak kargatu bitartean"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Hautatu amets bat"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Aukeratu pantaila-babesle bat"</string>
+    <!-- no translation found for dream_switcher_choose_screensaver (5619350468982740772) -->
+    <skip />
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Editatu <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Joan hona: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Pantaila-babesle gehiago"</string>
+    <!-- no translation found for dream_switcher_more_screensavers (7010250121178116609) -->
+    <skip />
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Ireki ametsa hautatzeko menua"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Aldatu erabiltzailea"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"zabaldu menua"</string>
@@ -1175,8 +1182,7 @@
     <string name="left_icon" msgid="5036278531966897006">"Ezkerreko ikonoa"</string>
     <string name="right_icon" msgid="1103955040645237425">"Eskuineko ikonoa"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Hautatu lauzak tokiz aldatzeko eta haien tamaina aldatzeko"</string>
-    <!-- no translation found for drag_to_reorder (7513498847205344152) -->
-    <skip />
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Arrastatu diseinuaren ordena aldatzeko"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Editatu"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Diseinua"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Sakatu hau lauza kokatzeko"</string>
@@ -1623,6 +1629,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Gutxienez gailu bat edo gailu-panel bat erabilgarri dago."</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Oharrak idazteko lasterbidea erabiltzeko, hautatu oharretarako aplikazio lehenetsia."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Hautatu aplikazioa"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Baliteke gailua blokeatuta dagoenean oharrak ikusgai egotea\n\nBaliteke aplikazio batzuek gailua blokeatuta dagoenean oharrak erakustea, edo oharrak editatzeko edo ezabatzeko aukera ematea. Kontuz ibili oharretan ematen duzun informazioarekin.\n\nEginbide hori desaktibatzeko, joan Ezarpenak atalera."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Baimendu"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Eduki sakatuta lasterbidea"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Utzi"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Aldatu pantaila batetik bestera"</string>

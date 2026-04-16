@@ -161,7 +161,7 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Hentikan rakaman"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Seluruh skrin"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Apl tunggal"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Apl untuk merakam"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Apl yang akan dirakam"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Apl tunggal (Buka apl utk dipilih)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Rakam audio peranti"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Rakam mikrofon"</string>
@@ -218,7 +218,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Perkongsian apl dihentikan: <xliff:g id="APP_NAME">%1$s</xliff:g>. Skrin tidak dikongsi dengan sesiapa."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Perkongsian tab dihentikan: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skrin tidak dikongsi dengan sesiapa."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Perkongsian paparan dihentikan: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skrin tidak dikongsi dengan sesiapa."</string>
-    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Butang tutup. Tekan kekunci Enter untuk menutup dialog prakongsi."</string>
     <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Butang kongsi. Dimatikan. Pilih apl, tab atau paparan untuk dikongsi."</string>
     <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Perkongsian dihidupkan. <xliff:g id="ITEM">%1$s</xliff:g> dipilih. Tekan kekunci Enter untuk memulakan perkongsian."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Tidak dipilih. Tekan kekunci Enter untuk memilih."</string>
@@ -421,7 +420,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Pemberitahuan"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Papan kekunci"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Pilih kaedah input"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Papan kekunci"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Tetapan"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Tetapan Bahasa"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"pilih"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ketepikan"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -701,10 +703,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Mari mulakan"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Paparkan penyelamat skrin kegemaran anda semasa pengecasan"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Pilih Dream"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Pilih penyelamat skrin"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Pilih penyelamat skrin"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Edit <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Akses <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="dream_switcher_more_screensavers" msgid="6672017768044989604">"Lagi penghias skrin"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Lagi penyelamat skrin"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Buka menu pilihan Dream"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Tukar pengguna"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menu tarik turun"</string>
@@ -1622,6 +1624,8 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Sekurang-kurangnya satu peranti atau panel peranti tersedia"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Pilih apl nota lalai untuk menggunakan pintasan pengambilan nota"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Pilih apl"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Nota mungkin kelihatan apabila peranti dikunci\n\nSesetengah apl mungkin memaparkan nota, membenarkan pengeditan atau pemadaman apabila peranti anda dikunci. Berhati-hati dengan maklumat yang anda sertakan dalam nota anda.\n\nAnda boleh mematikan ciri ini pada bila-bila masa dalam Tetapan."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Persetujuan"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Sentuh &amp; tahan pintasan"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Batal"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Tukar skrin sekarang"</string>
