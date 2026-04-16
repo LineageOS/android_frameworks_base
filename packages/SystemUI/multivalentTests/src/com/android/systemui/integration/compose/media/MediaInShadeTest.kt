@@ -16,6 +16,7 @@
 
 package com.android.systemui.media
 
+import android.content.pm.ActivityInfo
 import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper
 import androidx.compose.runtime.mutableStateListOf
@@ -51,6 +52,7 @@ import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -64,7 +66,13 @@ import platform.test.runner.parameterized.Parameters
 // TODO(b/494578600) Remove DisableFlags once fixed
 @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
 @SystemUiIntegrationTest
-class MediaInShadeTest(private val isSplitShade: Boolean) : IntegrationTestBase() {
+class MediaInShadeTest(private val isSplitShade: Boolean, private val orientation: Int) :
+    IntegrationTestBase() {
+
+    @Before
+    fun setUp() {
+        composeTestRule.activity.requestedOrientation = orientation
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
@@ -336,6 +344,14 @@ class MediaInShadeTest(private val isSplitShade: Boolean) : IntegrationTestBase(
         const val HIDE_BUTTON_TEXT = "Hide"
         const val CANCEL_BUTTON_TEXT = "Cancel"
 
-        @Parameters(name = "isSplitShade={0}") @JvmStatic fun getParams() = listOf(false, true)
+        @Parameters(name = "isSplitShade={0}, orientation={1}")
+        @JvmStatic
+        fun getParams() =
+            listOf(
+                arrayOf<Any>(true, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT),
+                arrayOf<Any>(true, ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE),
+                arrayOf<Any>(false, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT),
+                arrayOf<Any>(false, ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE),
+            )
     }
 }
