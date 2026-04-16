@@ -9,14 +9,6 @@ flag {
 }
 
 flag {
-    name: "load_aconfig_defaults"
-    namespace: "core_experiments_team_internal"
-    description: "When enabled, loads aconfig default values into DeviceConfig on boot."
-    bug: "311155098"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "use_new_storage_value"
     namespace: "core_experiments_team_internal"
     description: "When enabled, read the new storage value in aconfig codegen, and actually use it."
