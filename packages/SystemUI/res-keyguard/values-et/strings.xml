@@ -21,7 +21,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="keyguard_enter_your_pin" msgid="5429932527814874032">"Sisestage PIN-kood"</string>
-    <string name="keyguard_enter_pin" msgid="8114529922480276834">"Sisestage PIN-kood."</string>
+    <string name="keyguard_enter_pin" msgid="8114529922480276834">"Sisestage PIN-kood"</string>
     <string name="keyguard_enter_your_pattern" msgid="351503370332324745">"Sisestage muster"</string>
     <string name="keyguard_enter_pattern" msgid="7616595160901084119">"Joonistage muster"</string>
     <string name="keyguard_enter_your_password" msgid="7225626204122735501">"Sisestage parool"</string>
@@ -96,7 +96,7 @@
     <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Liiga palju vale mustriga katseid\nLisateave: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Liiga palju vale parooliga katseid\nLisateave: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{Proovige uuesti # sekundi pärast.}other{Proovige uuesti # sekundi pärast.}}"</string>
-    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{Proovige # sekundi pärast uuesti.}other{Proovige # sekundi pärast uuesti.}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{Proovige # sekundi pärast uuesti}other{Proovige # sekundi pärast uuesti}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{Proovige # minuti pärast uuesti.}other{Proovige # minuti pärast uuesti.}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_hours" msgid="4895375498917738857">"{count,plural, =1{Proovige # tunni pärast uuesti.}other{Proovige # tunni pärast uuesti.}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_days" msgid="5427787465019979593">"{count,plural, =1{Proovige # päeva pärast uuesti.}other{Proovige # päeva pärast uuesti.}}"</string>

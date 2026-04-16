@@ -87,7 +87,7 @@
     <string name="kg_fp_locked_out" msgid="6228277682396768830">"Avaus sormenjäljellä ei onnistu. Liikaa yrityksiä."</string>
     <string name="kg_trust_agent_disabled" msgid="5400691179958727891">"Luotettava taho ei ole käytettävissä"</string>
     <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Liian monta yritystä väärällä PIN-koodilla"</string>
-    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"Tätä PIN-koodia on jo kokeiltu. Kokeile toista."</string>
+    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"PIN-koodia on jo käytetty. Kokeile toista."</string>
     <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Tätä kuviota on jo kokeiltu. Kokeile toista."</string>
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Tätä salasanaa on jo kokeiltu. Kokeile toista."</string>
     <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Liian monta yritystä väärällä kuviolla"</string>
