@@ -61,9 +61,11 @@ public class RavenwoodCoreBasicTest {
         assertEquals("value2", System.getProperty("xxx-extra-runner-option"));
     }
 
-    @Test
+    @Test(expected = NoSuchMethodError.class)
     public void testClassPath() throws Exception {
-        // The mainline stub jar has this class too, but our own copy should be used at runtime.
-        assertEquals(42, AppSearchManager.foo());
+        // AppSearchManager is already included in the mainline stub, so our copy of
+        // AppSearchManager should be ignored. Since the AppSearchManager class in the mainline
+        // stub doesn't have this method, it should throw.
+        AppSearchManager.foo();
     }
 }

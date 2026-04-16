@@ -17,9 +17,6 @@ package android.app.appsearch;
 
 /**
  * Used by {@link com.android.ravenwoodtest.coretest.RavenwoodCoreBasicTest#testClassPath()}.
- *
- * This is to ensure that a ravenwood can contain a class to override a class with the
- * exact same qualified name in the mainline stub jar.
  */
 public class AppSearchManager {
     /** Dummy method */
