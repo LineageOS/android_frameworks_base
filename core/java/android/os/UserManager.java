@@ -3925,8 +3925,8 @@ public class UserManager {
      *
      * @hide
      */
-    // TODO(b/310249114): Rename to isVisibleBackgroundFullUsersSupported
-    @TestApi
+    @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API)
+    @SystemApi
     public boolean isVisibleBackgroundUsersSupported() {
         return isVisibleBackgroundUsersEnabled();
     }

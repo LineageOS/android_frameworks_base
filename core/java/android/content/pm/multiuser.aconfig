@@ -359,6 +359,14 @@ flag {
 }
 
 flag {
+    name: "is_vbusers_system_api"
+    is_exported: true
+    namespace: "aaos_core_contrib"
+    description: "Promote isVisibleBackgroundUsersSupported method from Test API to System API"
+    bug: "431194641"
+}
+
+flag {
     name: "check_permission_cmd_is_user_visible"
     namespace: "multiuser"
     description: "Checks caller has proper permission when caller cmd user is-user-visible"
