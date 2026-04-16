@@ -22030,9 +22030,23 @@ package android.hardware.input {
     method public int getSystemActionType();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.input.SystemAction> CREATOR;
-    field public static final int PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_DOWN = 1; // 0x1
-    field public static final int PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE = 3; // 0x3
-    field public static final int PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_UP = 2; // 0x2
+    field public static final int SYSTEM_ACTION_TYPE_BACK = 1; // 0x1
+    field public static final int SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN = 2; // 0x2
+    field public static final int SYSTEM_ACTION_TYPE_BRIGHTNESS_UP = 3; // 0x3
+    field public static final int SYSTEM_ACTION_TYPE_CALCULATOR = 4; // 0x4
+    field public static final int SYSTEM_ACTION_TYPE_DICTATION = 5; // 0x5
+    field public static final int SYSTEM_ACTION_TYPE_EMOJI_MENU = 6; // 0x6
+    field public static final int SYSTEM_ACTION_TYPE_FORWARD = 7; // 0x7
+    field public static final int SYSTEM_ACTION_TYPE_LOCK = 8; // 0x8
+    field public static final int SYSTEM_ACTION_TYPE_MEDIA_NEXT = 9; // 0x9
+    field public static final int SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE = 10; // 0xa
+    field public static final int SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS = 11; // 0xb
+    field public static final int SYSTEM_ACTION_TYPE_PRINT_SCREEN = 12; // 0xc
+    field public static final int SYSTEM_ACTION_TYPE_SCREEN_CAPTURE = 13; // 0xd
+    field public static final int SYSTEM_ACTION_TYPE_SHOW_DESKTOP = 14; // 0xe
+    field public static final int SYSTEM_ACTION_TYPE_VOLUME_DOWN = 15; // 0xf
+    field public static final int SYSTEM_ACTION_TYPE_VOLUME_MUTE = 16; // 0x10
+    field public static final int SYSTEM_ACTION_TYPE_VOLUME_UP = 17; // 0x11
   }
 
 }
