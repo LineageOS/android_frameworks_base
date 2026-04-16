@@ -83,7 +83,7 @@ import platform.test.screenshot.PathElementNoContext
 @MotionTest
 @RunWith(ParameterizedAndroidJunit4::class)
 @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
-class SwipeAnimationMotionTest(flags: FlagsParameterization) {
+class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
 
     companion object {
         @JvmStatic

@@ -1522,6 +1522,56 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
                 .consumedAllAvailableVelocity()
         }
 
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_flingBackwardsDuringOverscroll_flingVelocityDoesNotAffectTargetContent() =
+        runSwipeTest {
+            assumeTrue(useOverscroll)
+            var touchSlop = 0f
+            val layoutState = layoutState()
+            setContentWithRecordingOverscrollFactory {
+                touchSlop = LocalViewConfiguration.current.touchSlop
+                TestContent(layoutState)
+            }
+
+            onRoot().performTouchInput { down(middle) }
+            onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+            assertThat(layoutState.transitionState).isSceneTransition().also {
+                assertThat(it).hasToScene(SceneC)
+            }
+
+            // Massively overdrag
+            onRoot().performTouchInput { moveBy(Offset(0f, 2 * LayoutHeight.toPx())) }
+
+            val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+            val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+            // swipe half the screen but slowly, for the velocity threshold not to kick in
+            val verticalGestureEndVelocity =
+                endOngoingGestureWithVerticalSwipe(
+                    flingDistance = with(rule.density) { -LayoutHeight.toPx() } / 2,
+                    flingFrames = 4,
+                )
+
+            assertThat(layoutState.transitionState).isIdle().also {
+                // Must have ended on scene C, despite the high fling velocity
+                assertThat(it).hasCurrentScene(SceneC)
+            }
+
+            // direction is upwards
+            assertThat(verticalGestureEndVelocity).isLessThan(0)
+
+            // C performFling did not receive (and consume) any velocity
+            assertThat(overscrollC).hasSinglePerformFlingInvocationThat().also {
+                it.availableVelocity().isZero()
+                it.consumedVelocity().isZero()
+            }
+
+            assertThat(overscrollA)
+                .hasSinglePerformFlingInvocationThat()
+                .consumedAllAvailableVelocity()
+        }
+
     /** Utility to end an ongoing gesture and return the vertical end velocity of it */
     private fun ComposeContentTestRule.endOngoingGestureWithVerticalSwipe(
         flingDistance: Float,

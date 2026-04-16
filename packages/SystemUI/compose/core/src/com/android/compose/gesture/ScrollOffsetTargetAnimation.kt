@@ -110,7 +110,14 @@ internal fun willDecayFasterThanAnimating(
     targetOffset: Float,
     initialVelocity: Float,
 ): Boolean {
+    if (initialVelocity == 0f) {
+        // Initial velocity is needed for the decay to work.
+        // Return early here, as the decayAnimation returns NaN when passing in
+        // initialOffset == targetOffset
+        return false
+    }
     if (initialOffset == targetOffset) {
+        // Always use decay to avoid the spring animating away the velocity.
         return true
     }
 
