@@ -235,3 +235,13 @@ flag {
     description: "Enables new 26Q3 keycodes"
     bug: "489468328"
 }
+
+flag {
+    name: "enable_close_window_meta_w_bugfix"
+    namespace: "input"
+    description: "Updates close window shortcut from Meta+Ctrl+W to Meta+W"
+    bug: "488116939"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
