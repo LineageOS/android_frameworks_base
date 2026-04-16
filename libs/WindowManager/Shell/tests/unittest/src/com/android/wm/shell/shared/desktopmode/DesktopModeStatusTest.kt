@@ -41,7 +41,6 @@ import org.mockito.kotlin.whenever
 /** Test class for [DesktopModeStatus]. */
 @SmallTest
 @Presubmit
-@EnableFlags(Flags.FLAG_SHOW_DESKTOP_WINDOWING_DEV_OPTION)
 class DesktopModeStatusTest : ShellTestCase() {
     @get:Rule val mSetFlagsRule = SetFlagsRule()
 

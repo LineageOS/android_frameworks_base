@@ -59,8 +59,7 @@ class DesktopStateImpl(context: Context) : DesktopState {
             desktopModeSupportedOnInternalDisplay || isDesktopModeDevOptionSupported
         }
 
-    override val canShowDesktopModeDevOption: Boolean =
-        isDeviceEligibleForDesktopModeDevOption && Flags.showDesktopWindowingDevOption()
+    override val canShowDesktopModeDevOption: Boolean = isDeviceEligibleForDesktopModeDevOption
 
     private val isDesktopModeEnabledByDevOption =
         DesktopModeFlags.isDesktopModeForcedEnabled() && canShowDesktopModeDevOption

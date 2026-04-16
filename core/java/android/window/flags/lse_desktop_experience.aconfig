@@ -1281,13 +1281,6 @@ flag {
 }
 
 flag {
-    name: "show_desktop_windowing_dev_option"
-    namespace: "lse_desktop_experience"
-    description: "Whether to show developer option for enabling desktop windowing mode"
-    bug: "348193756"
-}
-
-flag {
     name: "show_home_behind_desktop"
     namespace: "lse_desktop_experience"
     description: "Enables the home to be shown behind the desktop."

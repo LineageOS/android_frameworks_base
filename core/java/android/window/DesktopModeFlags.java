@@ -176,26 +176,22 @@ public enum DesktopModeFlags {
             return ToggleOverride.OVERRIDE_UNSET;
         }
 
-        if (Flags.showDesktopWindowingDevOption()) {
-            final Context context = DesktopExperienceFlags.getApplicationContext();
-            if (context == null) {
-                Log.w(TAG, "Could not get the current application.");
-                return ToggleOverride.OVERRIDE_UNSET;
-            }
-            final ContentResolver contentResolver = context.getContentResolver();
-            if (contentResolver == null) {
-                Log.w(TAG, "Could not get the content resolver for the application.");
-                return ToggleOverride.OVERRIDE_UNSET;
-            }
-            int settingValue = Settings.Global.getInt(
-                    contentResolver,
-                    Settings.Global.DEVELOPMENT_OVERRIDE_DESKTOP_MODE_FEATURES,
-                    ToggleOverride.OVERRIDE_UNSET.getSetting()
-            );
-            return ToggleOverride.fromSetting(settingValue, ToggleOverride.OVERRIDE_UNSET);
+        final Context context = DesktopExperienceFlags.getApplicationContext();
+        if (context == null) {
+            Log.w(TAG, "Could not get the current application.");
+            return ToggleOverride.OVERRIDE_UNSET;
         }
-
-        return ToggleOverride.OVERRIDE_UNSET;
+        final ContentResolver contentResolver = context.getContentResolver();
+        if (contentResolver == null) {
+            Log.w(TAG, "Could not get the content resolver for the application.");
+            return ToggleOverride.OVERRIDE_UNSET;
+        }
+        int settingValue = Settings.Global.getInt(
+                contentResolver,
+                Settings.Global.DEVELOPMENT_OVERRIDE_DESKTOP_MODE_FEATURES,
+                ToggleOverride.OVERRIDE_UNSET.getSetting()
+        );
+        return ToggleOverride.fromSetting(settingValue, ToggleOverride.OVERRIDE_UNSET);
     }
 
     /** Override state of desktop mode developer option toggle. */
