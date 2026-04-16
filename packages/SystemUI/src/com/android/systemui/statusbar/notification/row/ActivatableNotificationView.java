@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.row;
 
 import static com.android.systemui.Flags.lockscreenBlurForNotifications;
-import static com.android.systemui.Flags.notificationAppearNonlinear;
 import static com.android.systemui.Flags.notificationBackgroundTintOptimization;
 import static com.android.systemui.Flags.physicalNotificationMovement;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide.BOTTOM;
@@ -77,8 +76,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      * #ALPHA_APPEAR_START_FRACTION.
      */
 
-    private static final float ALPHA_APPEAR_START_FRACTION =
-            notificationAppearNonlinear() ? .55f : .7f;
+    private static final float ALPHA_APPEAR_START_FRACTION = .55f;
     /**
      * The content should show fully with progress at #ALPHA_APPEAR_END_FRACTION
      * The start of the animation is at #ALPHA_APPEAR_START_FRACTION
@@ -647,8 +645,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     private boolean useNonLinearAnimation() {
-        return notificationAppearNonlinear() && (!mIsHeadsUpCycling
-                || physicalNotificationMovement());
+        return !mIsHeadsUpCycling || physicalNotificationMovement();
     }
 
     private void updateAppearAnimationAlpha() {
@@ -656,7 +653,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                 mAppearAnimationFraction,
                 ALPHA_APPEAR_START_FRACTION,
                 ALPHA_APPEAR_END_FRACTION,
-                notificationAppearNonlinear() ? mCurrentAppearInterpolator : Interpolators.ALPHA_IN
+                mCurrentAppearInterpolator
         );
     }
 
