@@ -97,4 +97,8 @@ class FakeInputMethodRepository : InputMethodRepository {
         inputMethodPickerShownEntryPoint = null
         inputMethodPickerShownDisplayId = null
     }
+
+    override suspend fun getCurrentImeLanguageSettingsIntent(
+        user: UserHandle
+    ): android.content.Intent? = null
 }

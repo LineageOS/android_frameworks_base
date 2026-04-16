@@ -258,6 +258,48 @@ class InputMethodRepositoryTest : SysuiTestCase() {
             verify(inputMethodManager).hideInputMethodPickerFromSystem(eq(DISPLAY_ID))
         }
 
+    @Test
+    fun getCurrentImeLanguageSettingsIntent_returnsIntent() =
+        testScope.runTest {
+            val selectedImi =
+                mock<InputMethodInfo> {
+                    on { createImeLanguageSettingsActivityIntent() } doReturn
+                        android.content.Intent("test_intent")
+                }
+            inputMethodManager.stub {
+                on { getCurrentInputMethodInfoAsUser(eq(USER_HANDLE)) }.thenReturn(selectedImi)
+            }
+
+            val result = underTest.getCurrentImeLanguageSettingsIntent(USER_HANDLE)
+            assertThat(result?.action).isEqualTo("test_intent")
+        }
+
+    @Test
+    fun getCurrentImeLanguageSettingsIntent_returnsNull() =
+        testScope.runTest {
+            val selectedImi =
+                mock<InputMethodInfo> {
+                    on { createImeLanguageSettingsActivityIntent() } doReturn null
+                }
+            inputMethodManager.stub {
+                on { getCurrentInputMethodInfoAsUser(eq(USER_HANDLE)) }.thenReturn(selectedImi)
+            }
+
+            val result = underTest.getCurrentImeLanguageSettingsIntent(USER_HANDLE)
+            assertThat(result).isNull()
+        }
+
+    @Test
+    fun getCurrentImeLanguageSettingsIntent_returnsNullIfNoIme() =
+        testScope.runTest {
+            inputMethodManager.stub {
+                on { getCurrentInputMethodInfoAsUser(eq(USER_HANDLE)) }.thenReturn(null)
+            }
+
+            val result = underTest.getCurrentImeLanguageSettingsIntent(USER_HANDLE)
+            assertThat(result).isNull()
+        }
+
     companion object {
         private val USER_HANDLE = UserHandle.of(100)
         private val DISPLAY_ID = 7

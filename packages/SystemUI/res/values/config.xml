@@ -1096,6 +1096,15 @@
     <bool name="config_useDesktopStatusBar">false</bool>
 
     <!--
+    Whether to open IME Settings upon activating IME QuickSettings tile.
+
+    By default, open InputMethodPicker dialog.
+    -If true, open IME Settings upon activating IME QuickSettings tile.
+    -If false (default), open InputMethodPicker dialog upon activating IME QuickSettings tile.
+    -->
+    <bool name="config_openSettingsOnImeQuickSettingsTileActivation">false</bool>
+
+    <!--
     Whether to draw the BrightnessDialog at the end of the screen
 
     By default, the BrightnessDialog is drawn at the start

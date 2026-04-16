@@ -19,6 +19,7 @@ package com.android.systemui.qs.tiles
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.UserHandle
 import android.service.quicksettings.Tile
 import androidx.lifecycle.coroutineScope
 import com.android.internal.logging.MetricsLogger
@@ -84,7 +85,11 @@ constructor(
     }
 
     override fun handleClick(expandable: Expandable?) {
-        lifecycle.coroutineScope.launch { userActionInteractor.handleClick() }
+        lifecycle.coroutineScope.launch {
+            // TODO(b/501278779): Investigate & potentially improve user-profile handlings to
+            // address potential issues when there's work vs personal profiles.
+            userActionInteractor.handleClick(expandable, UserHandle.of(host.userId))
+        }
     }
 
     override fun getLongClickIntent(): Intent? = null
