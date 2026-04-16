@@ -47,6 +47,10 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Before
     fun setup() {
+        // Disable HUNs and dismiss any existing HUNs so they cannot steal touches
+        device.executeShellCommand("settings put global heads_up_notifications_enabled 0")
+        device.executeShellCommand("service call notification 1")
+
         // TODO: b/349075982 - Remove once launcher rotation and checks are stable.
         tapl.expectedRotationCheckEnabled = false
         tapl.setEnableRotation(true)
@@ -62,6 +66,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @After
     fun teardown() {
+        device.executeShellCommand("settings delete global heads_up_notifications_enabled")
         RecentTasksUtils.clearAllVisibleRecentTasks(instrumentation)
     }
 }
