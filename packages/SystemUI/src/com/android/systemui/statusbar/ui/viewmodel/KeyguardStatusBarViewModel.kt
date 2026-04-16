@@ -38,13 +38,10 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 
 /**
  * A view model for the status bar displayed on keyguard (lockscreen).
@@ -67,21 +64,20 @@ constructor(
     val statusBarIconBlockListInteractor: HomeStatusBarIconBlockListInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
     /** True if this view should be visible and false otherwise. */
-    val isVisible: StateFlow<Boolean> =
+    val isVisible: Flow<Boolean> =
         combine(
-                desktopInteractor.useDesktopStatusBar,
-                sceneInteractor.currentScene,
-                sceneInteractor.currentOverlays,
-                keyguardInteractor.isDozing,
-            ) { useDesktopStatusBar, currentScene, currentOverlays, isDozing ->
-                !useDesktopStatusBar &&
-                    (currentScene == Scenes.Lockscreen || currentScene == Scenes.Communal) &&
-                    Overlays.NotificationsShade !in currentOverlays &&
-                    Overlays.QuickSettingsShade !in currentOverlays &&
-                    Overlays.Bouncer !in currentOverlays &&
-                    !isDozing
-            }
-            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
+            desktopInteractor.useDesktopStatusBar,
+            sceneInteractor.currentScene,
+            sceneInteractor.currentOverlays,
+            keyguardInteractor.isDozing,
+        ) { useDesktopStatusBar, currentScene, currentOverlays, isDozing ->
+            !useDesktopStatusBar &&
+                (currentScene == Scenes.Lockscreen || currentScene == Scenes.Communal) &&
+                Overlays.NotificationsShade !in currentOverlays &&
+                Overlays.QuickSettingsShade !in currentOverlays &&
+                Overlays.Bouncer !in currentOverlays &&
+                !isDozing
+        }
 
     val isAreaDark: IsAreaDark by
         darkIconInteractor.isShadeAreaDark.hydratedStateOf(
