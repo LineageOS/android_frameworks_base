@@ -17,6 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.os.UserHandle;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.PublishedContextInsight;
 
@@ -28,10 +29,12 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 
 /** @hide */
 public class ContextLogger implements
@@ -56,6 +59,7 @@ public class ContextLogger implements
                 "Hint workflow %s started with %s hints", flowId, hints.size());
 
         flowTimeline.addHintListDetail(hints);
+        flowTimeline.addRenderTokenListDetail(hints);
 
         mActiveRefinerTimelines.put(flowId, flowTimeline);
     }
@@ -126,7 +130,7 @@ public class ContextLogger implements
     public void onRendererWorkflowStarted(long flowId, PublishedContextInsight insight) {
         final Timeline flowTimeline = new Timeline();
 
-        flowTimeline.addStringDetail("Render workflow %s started", flowId);
+        flowTimeline.addStringDetail("Insight workflow %s started", flowId);
 
         flowTimeline.addInsightDetail(insight);
 
@@ -140,7 +144,7 @@ public class ContextLogger implements
         Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
         if (flowTimeline == null) return;
 
-        flowTimeline.addStringDetail("Render workflow %s sent insight to renderer", flowId);
+        flowTimeline.addStringDetail("Insight workflow %s sent insight to renderer", flowId);
         flowTimeline.addComponentDetail(renderer);
     }
 
@@ -150,7 +154,7 @@ public class ContextLogger implements
         Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
         if (flowTimeline == null) return;
 
-        flowTimeline.addStringDetail("Render workflow %s finished", flowId);
+        flowTimeline.addStringDetail("Insight workflow %s finished", flowId);
 
         flushRendererWorkflowTimeline(flowId, flowTimeline);
     }
@@ -161,7 +165,7 @@ public class ContextLogger implements
         Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
         if (flowTimeline == null) return;
 
-        flowTimeline.addStringDetail("Render workflow %s failed", flowId);
+        flowTimeline.addStringDetail("Insight workflow %s failed", flowId);
         flowTimeline.addThrowableDetail(t);
 
         flushRendererWorkflowTimeline(flowId, flowTimeline);
@@ -195,21 +199,13 @@ public class ContextLogger implements
 
     /** Writes recent activity in a log format to the PrintWriter. */
     public void dump(PrintWriter fout) {
-        fout.write("Active Hint Workflows\n");
-        fout.write("=====================\n");
-        dumpTimelines(fout, mActiveRefinerTimelines.values());
-
         fout.write("Recent Hint Workflows\n");
         fout.write("=====================\n");
-        dumpTimelines(fout, mRecentRefinerTimelines);
+        dumpTimelines(fout, List.of(mRecentRefinerTimelines, mActiveRefinerTimelines.values()));
 
-        fout.write("Active Render Workflows\n");
-        fout.write("=======================\n");
-        dumpTimelines(fout, mActiveRendererTimelines.values());
-
-        fout.write("Recent Render Workflows\n");
-        fout.write("=======================\n");
-        dumpTimelines(fout, mRecentRendererTimelines);
+        fout.write("Recent Insight Workflows\n");
+        fout.write("========================\n");
+        dumpTimelines(fout, List.of(mRecentRendererTimelines, mActiveRendererTimelines.values()));
 
         fout.write("Recent Access Checks\n");
         fout.write("====================\n");
@@ -219,15 +215,17 @@ public class ContextLogger implements
         fout.write("\n");
     }
 
-    private void dumpTimelines(PrintWriter fout, Collection<Timeline> timelines) {
+    private void dumpTimelines(PrintWriter fout, Collection<Collection<Timeline>> timelineLists) {
         boolean first = true;
-        for (Timeline timeline : timelines) {
-            if (first) {
-                first = false;
-            } else {
-                fout.write("---------------------\n");
+        for (Collection<Timeline> timelines : timelineLists) {
+            for (Timeline timeline : timelines) {
+                if (first) {
+                    first = false;
+                } else {
+                    fout.write("---------------------\n");
+                }
+                timeline.dump(fout);
             }
-            timeline.dump(fout);
         }
         fout.write("\n");
     }
@@ -239,12 +237,27 @@ public class ContextLogger implements
             mDetails.add(String.format(pattern, args));
         }
 
+        public void addRenderTokenListDetail(Collection<PublishedContextHint> hints) {
+            final Set<RenderToken> renderTokens = new HashSet<>();
+            for (PublishedContextHint hint : hints) {
+                renderTokens.addAll(hint.getRenderTokens());
+            }
+
+            for (RenderToken renderToken : renderTokens) {
+                addStringDetail(
+                        "  RenderToken: %s - Renderer: %s",
+                        renderToken.getTokenId(),
+                        renderToken.getRendererComponentId());
+            }
+        }
+
         public void addHintListDetail(Collection<PublishedContextHint> hints) {
             for (PublishedContextHint hint : hints) {
                 addStringDetail(
-                        "  Hint: %s - %s",
+                        "  Hint: %s - %s (from %s)",
                         hint.getContextHint().getClass().getSimpleName(),
-                        hint.getContextHint().getHintId());
+                        hint.getContextHint().getHintId(),
+                        hint.getOriginatingPackage());
             }
         }
 
@@ -258,17 +271,18 @@ public class ContextLogger implements
 
         public void addInsightDetail(PublishedContextInsight insight) {
             addStringDetail(
-                    "  Insight: %s - %s (%s source hints)",
+                    "  Insight: %s - %s (from %s)",
                     insight.getClass().getSimpleName(),
                     insight.getInsight().getInsightId(),
-                    insight.getInsight().getOriginHints().size());
+                    insight.getPublisherComponentId());
 
             addHintListDetail(insight.getInsight().getOriginHints());
+            addRenderTokenListDetail(insight.getInsight().getOriginHints());
         }
 
         public void dump(PrintWriter fout) {
             for (String detail : mDetails) {
-                fout.write(detail + "\n");
+                fout.write("  " + detail + "\n");
             }
         }
     }
