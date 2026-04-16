@@ -597,13 +597,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                     imeTop.floatValue = screenHeight - coordinates.size.height
                                 }
                     )
-                    if (viewModel.isVisualDebuggingEnabled) {
-                        Text(
-                            text = "$tag.Nested",
-                            color = DEBUG_BOX_COLOR.copy(alpha = 0.7f),
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        )
-                    }
                 }
                 if (shouldIncludeHeadsUpSpace) {
                     HeadsUpNotificationPlaceholder(
@@ -618,6 +611,13 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     NotificationRulesEntryPoint(
                         notificationRulesParentViewModel = notificationRulesParentViewModel,
                         modifier = Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
+                    )
+                }
+                if (viewModel.isVisualDebuggingEnabled) {
+                    Text(
+                        text = "$tag.Nested",
+                        color = DEBUG_BOX_COLOR.copy(alpha = 0.7f),
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 }
             }
