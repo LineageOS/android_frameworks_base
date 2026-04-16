@@ -60,6 +60,7 @@ import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTarget
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shared.recents.ILauncherProxy
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_MASK
 import com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_ASLEEP
 import com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_AWAKE
@@ -67,6 +68,7 @@ import com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_GOING_TO
 import com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_WAKING
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.NotificationShadeWindowController
+import com.android.systemui.statusbar.phone.StatusBarWindowCallback
 import com.android.systemui.unfold.progress.UnfoldTransitionProgressForwarder
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserModeFake
 import com.android.systemui.util.mockito.mock
@@ -84,6 +86,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
@@ -347,6 +350,32 @@ class LauncherProxyServiceTest : SysuiTestCase() {
             verify(navBar0).updateSystemUiStateFlags()
             verify(navBar1).updateSystemUiStateFlags()
         }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    fun onStatusBarStateChanged_sceneContainerEnabled_notifiesWithPanelExpandedFlag() {
+        val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
+        verify(statusBarWinController).registerCallback(captor.capture())
+
+        clearInvocations(launcherProxy)
+
+        captor.value.onStateChanged(
+            /* keyguardShowing = */ false,
+            /* keyguardOccluded = */ false,
+            /* keyguardGoingAway = */ false,
+            /* bouncerShowing = */ false,
+            /* isDozing = */ false,
+            /* panelExpanded = */ true,
+            /* isDreaming = */ false,
+            /* communalShowing = */ false,
+        )
+
+        verify(launcherProxy)
+            .onSystemUiStateChanged(
+                longThat { (it and SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED) != 0L },
+                eq(Display.DEFAULT_DISPLAY),
+            )
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
