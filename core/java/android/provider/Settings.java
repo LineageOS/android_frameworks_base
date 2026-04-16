@@ -13929,6 +13929,24 @@ public final class Settings {
         public static final String STYLUS_POINTER_ICON_ENABLED = "stylus_pointer_icon_enabled";
 
         /**
+         * Whether the user can enable the contextual cursor via mouse entrypoint.
+         *
+         * @hide
+         */
+        @Readable
+        public static final String CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT =
+                "contextual_cursor_mouse_entrypoint";
+
+        /**
+         * Whether the user can enable the contextual cursor.
+         *
+         * @hide
+         */
+        @Readable
+        public static final String USE_CONTEXTUAL_CURSOR =
+                "use_contextual_cursor";
+
+        /**
          * Toggle for whether to redact OTP notification while connected to wifi. Defaults to
          * false/0.
          * @hide
