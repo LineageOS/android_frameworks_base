@@ -6628,4 +6628,7 @@
   <!-- ShareCast configuration -->
   <java-symbol type="string" name="config_shareCastPackage" />
   <java-symbol type="string" name="config_shareCastRouteId" />
-  </resources>
+
+  <!-- Whether to allow extended shutdown timeout -->
+  <java-symbol type="bool" name="config_allowExtendedShutdownBroadcastTimeout" />
+</resources>

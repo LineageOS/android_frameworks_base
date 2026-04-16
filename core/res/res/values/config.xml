@@ -8090,4 +8090,8 @@
     <string translatable="false" name="config_shareCastPackage"></string>
     <!-- meta-data label of the route id -->
     <string translatable="false" name="config_shareCastRouteId"></string>
+
+    <!-- Whether the device allows extending the ACTION_SHUTDOWN broadcast timeout.
+         When true, system services can dynamically change the timeout via PowerManagerInternal. -->
+    <bool name="config_allowExtendedShutdownBroadcastTimeout">false</bool>
 </resources>
