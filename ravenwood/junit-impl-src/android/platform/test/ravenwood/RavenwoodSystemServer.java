@@ -260,6 +260,7 @@ public class RavenwoodSystemServer {
                         case "addToDisplayAsUser",
                              "onRectangleOnScreenRequested",
                              "relayout",
+                             "relayoutAsync2",
                              "reportSystemGestureExclusionChanged",
                              "setOnBackInvokedCallbackInfo",
                              "updateRequestedVisibleTypes" ->
