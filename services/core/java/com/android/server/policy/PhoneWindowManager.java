@@ -4390,8 +4390,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
                 || event.isWakeKey();
         boolean isKeyGestureTriggered = (policyFlags & FLAG_KEY_GESTURE_TRIGGERED) != 0;
-        // Use top focused display as fallback, if the event is not associated with a display except
-        // for power keys, which are always targeted to event's associated or default display.
+        // Events with unknown target display should fallback to the top focused display, except
+        // power keys. Power keys are handled later in the stack.
         final int eventDisplayId = event.getDisplayId();
         final boolean isPowerKeyCode = keyCode == KeyEvent.KEYCODE_POWER
                     || keyCode == KeyEvent.KEYCODE_SLEEP || keyCode == KeyEvent.KEYCODE_WAKEUP;
