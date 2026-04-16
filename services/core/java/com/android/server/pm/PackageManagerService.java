@@ -145,6 +145,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.IRemoteCallback;
+import android.os.LooperDoctor;
 import android.os.Message;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
@@ -1740,6 +1741,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         backgroundThread.start();
         Handler backgroundHandler = new Handler(backgroundThread.getLooper(),
                 BACKGROUND_HANDLER_CALLBACK);
+        LooperDoctor.install(backgroundThread);
 
         PackageManagerServiceInjector injector = new PackageManagerServiceInjector(
                 context, lock, installer, installLock, new PackageAbiHelperImpl(),
@@ -1788,6 +1790,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     HandlerThread thread = new ServiceThread(TAG,
                             Process.THREAD_PRIORITY_DEFAULT, true /*allowIo*/);
                     thread.start();
+                    LooperDoctor.install(thread);
                     return new PackageHandler(thread.getLooper(), pm);
                 },
                 new DefaultSystemWrapper(),
