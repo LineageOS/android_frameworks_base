@@ -557,3 +557,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "separate_starting_window_records"
+    namespace: "windowing_frontend"
+    description: "Separate the tracking of standard and windowless starting windows."
+    bug: "503265109"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
