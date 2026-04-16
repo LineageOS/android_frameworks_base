@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
@@ -60,19 +61,27 @@ class ExpandableTest : SysuiTestCase() {
 
     @Test
     fun addSource_setsVisibilityAndCallback() {
-        expandable.addSource(source1)
+        kosmos.runTest {
+            expandable.addSource(source1)
 
-        verify(source1).isSourceVisible = true
-        verify(source1).onSourceVisibilityChanged = any()
-        assertThat(expandable.transitionSources).contains(source1)
+            val sources by collectLastValue(expandable.transitionSources)
+
+            verify(source1).isSourceVisible = true
+            verify(source1).onSourceVisibilityChanged = any()
+            assertThat(sources).contains(source1)
+        }
     }
 
     @Test
     fun removeSource_removesFromSet() {
-        expandable.addSource(source1)
-        expandable.removeSource(source1)
+        kosmos.runTest {
+            expandable.addSource(source1)
+            expandable.removeSource(source1)
 
-        assertThat(expandable.transitionSources).doesNotContain(source1)
+            val sources by collectLastValue(expandable.transitionSources)
+
+            assertThat(sources).doesNotContain(source1)
+        }
     }
 
     @Test
@@ -210,10 +219,14 @@ class ExpandableTest : SysuiTestCase() {
 
     @Test
     fun fromView_createsExpandableWithSource() {
-        val view = View(context)
-        val expandableFromView = Expandable.fromView(view)
+        kosmos.runTest {
+            val view = View(context)
+            val expandableFromView = Expandable.fromView(view)
 
-        assertThat(expandableFromView.transitionSources).hasSize(1)
+            val sources by collectLastValue(expandableFromView.transitionSources)
+
+            assertThat(sources).hasSize(1)
+        }
     }
 
     @Test
