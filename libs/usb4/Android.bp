@@ -67,6 +67,7 @@ rust_ffi_shared {
         "liblogger",
         "liblog_rust",
         "libusb4_policies",
+        "libusb_flags_lib_rust",
     ],
     compile_multilib: "first",
 }

@@ -56,6 +56,7 @@ struct ModeSelectorTask {
     sysfs_utils: SysfsUtils,
     policy_data: PolicySourceData,
     mode_preference: Vec<AlternateMode>,
+    enable_usb4_check: bool,
 }
 
 impl ModeSelectorTask {
@@ -157,6 +158,21 @@ impl ModeSelectorTask {
 
     /// Triggers a mode selection event in the kernel for a single port.
     fn trigger_mode_selection_for_port(&mut self, port: &str, retries: u32) {
+        if self.enable_usb4_check {
+            match self.sysfs_utils.is_usb4(port) {
+                Ok(true) => {
+                    info!("Typec {} is in usb4 mode, skipping mode selection", port);
+                    return;
+                }
+                Ok(false) => {
+                    // Proceed with mode selection.
+                }
+                Err(e) => {
+                    error!("Failed to check usb_mode for port {}: {}", port, e);
+                }
+            }
+        }
+
         let port_alt_modes = match self.sysfs_utils.get_alternate_modes(port) {
             Ok(modes) => modes,
             Err(e) => {
@@ -331,12 +347,12 @@ pub struct ModeSelector {
 
 impl ModeSelector {
     /// Creates a new `ModeSelector` with a default mode.
-    pub fn new() -> Self {
-        Self::with_sysfs_utils(SysfsUtils::new())
+    pub fn new(enable_usb4_check: bool) -> Self {
+        Self::with_sysfs_utils(SysfsUtils::new(), enable_usb4_check)
     }
 
     /// Creates a `ModeSelector` with a specific `SysfsUtils` instance.
-    pub fn with_sysfs_utils(sysfs_utils: SysfsUtils) -> Self {
+    pub fn with_sysfs_utils(sysfs_utils: SysfsUtils, enable_usb4_check: bool) -> Self {
         let (tx, rx) = mpsc::channel(MESSAGE_QUEUE_SIZE);
 
         let service = ModeSelectorTask {
@@ -345,6 +361,7 @@ impl ModeSelector {
             sysfs_utils,
             policy_data: PolicySourceData::new(),
             mode_preference: Vec::new(),
+            enable_usb4_check,
         };
         let service_task_handle = tokio::spawn(service.run());
 
@@ -361,12 +378,6 @@ impl ModeSelector {
                 error!("Event channel closed. Service might have crashed.");
             }
         }
-    }
-}
-
-impl Default for ModeSelector {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
