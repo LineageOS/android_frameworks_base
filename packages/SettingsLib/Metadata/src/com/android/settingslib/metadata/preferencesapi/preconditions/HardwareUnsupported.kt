@@ -18,7 +18,11 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import androidx.annotation.StringRes
 
-/** The getter is unavailable due to some hardware issue, the reason should give details. */
+/**
+ * The getter is unavailable due to some hardware issue, the reason should give details.
+ *
+ * @see DisabledByDeviceConfiguration
+ */
 class HardwareUnsupported : Disallowed {
     constructor(
         @StringRes reason: Int
