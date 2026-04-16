@@ -17,6 +17,9 @@
 package com.android.systemui.qs.ui.compose
 
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +51,25 @@ fun Modifier.borderOnFocus(
 ) =
     this then
         BorderOnFocusElement(color, cornerSize, strokeWidth, paddingHorizontal, paddingVertical)
+
+/**
+ * Provides a circular focus ring for buttons, using [MaterialTheme.colorScheme.secondary]. This is
+ * specifically for standard rounded buttons (capsules) and ensures the ring is not larger than the
+ * button itself.
+ *
+ * Note: This uses a default padding of `-2.dp` (inset) to keep the focus ring strictly within the
+ * view bounds, unlike the default `2.dp` padding in [borderOnFocus] which expands outward.
+ */
+@Composable
+@ReadOnlyComposable
+fun Modifier.roundBorderOnFocus(): Modifier {
+    return this.borderOnFocus(
+        color = MaterialTheme.colorScheme.secondary,
+        cornerSize = CornerSize(percent = 50),
+        paddingHorizontal = (-2).dp,
+        paddingVertical = (-2).dp
+    )
+}
 
 private class BorderOnFocusNode(
     var color: Color,

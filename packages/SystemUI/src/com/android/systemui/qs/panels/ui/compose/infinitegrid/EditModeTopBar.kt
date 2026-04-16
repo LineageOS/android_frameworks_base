@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -65,9 +64,8 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.common.ui.icons.MoreVert
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.editModeTopAppBarColors
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.menuItemColors
-import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.roundBorderOnFocus
 import com.android.systemui.qs.panels.ui.viewmodel.EditTopBarActionViewModel
-import com.android.systemui.qs.ui.compose.borderOnFocus
+import com.android.systemui.qs.ui.compose.roundBorderOnFocus
 import com.android.systemui.res.R
 
 /**
@@ -263,12 +261,6 @@ private object EditModeTopBarDefaults {
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             subtitleContentColor = MaterialTheme.colorScheme.onSurface,
         )
-    }
-
-    @ReadOnlyComposable
-    @Composable
-    fun Modifier.roundBorderOnFocus(): Modifier {
-        return this.borderOnFocus(MaterialTheme.colorScheme.secondary, CornerSize(percent = 50))
     }
 }
 
