@@ -302,3 +302,10 @@ flag {
     bug: "491436437"
     is_exported: true
 }
+
+flag {
+    name: "virtual_camera_yuv_target_extension_fallback"
+    namespace: "virtual_devices"
+    description: "Enable CPU-based color conversion fallback for devices lacking GL_EXT_YUV_target"
+    bug: "500649660"
+}
