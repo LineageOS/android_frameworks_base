@@ -23,6 +23,9 @@ python_binary_host {
     srcs: [
         "**/*.py",
     ],
+    data: [
+        "templates/*",
+    ],
     main: "sysui.py",
     stem: "sysui",
 }

@@ -64,6 +64,7 @@ class TestParseAll(unittest.TestCase):
                 Property(Identifier("name"), Variable("v")),
                 Property(Identifier("another_prop"), Bool(False))
             ]),
+            BlankLine(),
         ]
         self.assertEqual(result, expected)
 
@@ -82,7 +83,8 @@ class TestParseAll(unittest.TestCase):
             Module("rule", [
                 Property(Identifier("p"), Variable("b")),
                 Property(Identifier("u"), Variable("unresolved"))
-            ])
+            ]),
+            BlankLine(),
         ]
         self.assertEqual(result, expected)
 
@@ -111,8 +113,14 @@ class TestParseAll(unittest.TestCase):
                 Property(Identifier("str"), String(Addition([Variable("s"), String("c")]))),
                 Property(Identifier("int"), Integer(Addition([Variable("i"), Integer(3)]))),
                 Property(Identifier("lst"), List(Addition([Variable("l"), List([String("c")])]))),
-                Property(Identifier("map"), Map(Addition([Variable("m"), Map([Property(Identifier("e"), String("f"))])]))),
-            ])
+                Property(Identifier("map"), Map(
+                    Addition([
+                        Variable("m"),
+                        Map([Property(Identifier("e"), String("f"))])
+                    ])
+                )),
+            ]),
+            BlankLine(),
         ]
         self.assertEqual(result, expected)
 
@@ -159,7 +167,8 @@ class TestParseAll(unittest.TestCase):
                 ])),
             ]),
             BlankLine(),
-            EndComment("Final comment", col=1)
+            EndComment("Final comment", col=1),
+            BlankLine(),
         ]
         self.assertEqual(result, expected)
 

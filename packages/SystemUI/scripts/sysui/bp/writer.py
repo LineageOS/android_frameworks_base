@@ -69,13 +69,12 @@ class IndentedLineBuilder:
         return self
 
     def build(self):
-        self._current_line.append('\n')
-
         return "".join(("".join(chunks) for chunks in self._lines))
 
 class BpBuilder(IndentedLineBuilder):
     def _write(self, parser_data):
         for decl in parser_data:
+
             self.newLine()
             if isinstance(decl, Module):
                 self.append(f"{decl.module_type} {{")
@@ -94,8 +93,7 @@ class BpBuilder(IndentedLineBuilder):
             elif isinstance(decl, BlankLine):
                 pass
             else:
-                raise TypeError("Unknown or invalid declaration in parser_data: " + decl)
-
+                raise TypeError(f"Unknown or invalid declaration in parser_data: {decl}")
 
         return self
 
@@ -155,6 +153,8 @@ class BpBuilder(IndentedLineBuilder):
             for item in value:
                 self.newLine()._writeCollectionItem(item)
             self.decreaseIndent().newLine().append("}")
+        else:
+            raise TypeError(f"Unknown or invalid value type : {type(value)}")
 
         # Write comments after the value
         if isinstance(value, Primitive):

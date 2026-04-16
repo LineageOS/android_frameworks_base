@@ -416,7 +416,10 @@ class Parser:
                 while i < len(tokens) and tokens[i][0] == TokenKind.NL:
                     has_multiple_nl = True
                     i += 1
-                if has_multiple_nl:
+                # If there are multiple newlines or
+                # if this is the final token in the file,
+                # add a blank line
+                if has_multiple_nl or i == len(tokens):
                     filtered.append((TokenKind.BLANK_LINE, None, False, False, 1))
             else:
                 filtered.append((kind, value, before, after, col))

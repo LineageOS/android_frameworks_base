@@ -1,0 +1,55 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from .parser import Comment, Module, Property, String, Bool, Identifier, Integer, List, Map
+
+def composeModule(module_type, name, properties=None):
+    """
+    Creates a Module object with the given type, name, and properties.
+
+    Args:
+        module_type: The type of the module (e.g., 'android_app').
+        name: The name property of the module.
+        properties: A dictionary of additional properties.
+
+    Returns:
+        A parser.Module object.
+    """
+    items = []
+    items.append(Property(Identifier("name"), String(name)))
+
+    if properties:
+        for k, v in properties.items():
+            items.append(Property(Identifier(k), _to_bp_value(v)))
+
+    return Module(module_type, items)
+
+def _to_bp_value(v):
+    """Recursively converts Python types to bpparser types."""
+    if isinstance(v, str):
+        return String(v)
+    if isinstance(v, bool):
+        return Bool(v)
+    if isinstance(v, int):
+        return Integer(v)
+    if isinstance(v, list):
+        return List([_to_bp_value(item) for item in v])
+    if isinstance(v, dict):
+        props = []
+        for k, val in v.items():
+            props.append(Property(Identifier(k), _to_bp_value(val)))
+        return Map(props)
+    if isinstance(v, Comment):
+        return v
+    raise TypeError(f"Unsupported type: {type(v)}")
