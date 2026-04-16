@@ -299,6 +299,10 @@ import javax.security.auth.x500.X500Principal;
  * {@link java.security.spec.NamedParameterSpec#ML_DSA_65} is specified, or {@code "ML-DSA-87"} if
  * {@link java.security.spec.NamedParameterSpec#ML_DSA_87} is specified.
  *
+ * <p><b>Note:</b> ML-DSA support is only available on devices with a Trusted Execution Environment
+ * running KeyMint version >= 5. Support can be determined by checking that
+ * {@link android.content.pm.PackageManager#FEATURE_HARDWARE_KEYSTORE} has a value {@code >= 500}.
+ *
  * <p><h4>Case 1: ML-DSA-65</h4>
  * <pre> {@code
  * // KeyProperties.KEY_ALGORITHM_ML_DSA_65 can also be used here.
