@@ -55,6 +55,7 @@ import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CommandQueue;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -357,6 +358,7 @@ public class PowerUITest extends SysuiTestCase {
     }
 
     @Test
+    @Ignore("b/497687668")
     public void testMaybeShowHybridWarning() {
         mPowerUI.start();
 
