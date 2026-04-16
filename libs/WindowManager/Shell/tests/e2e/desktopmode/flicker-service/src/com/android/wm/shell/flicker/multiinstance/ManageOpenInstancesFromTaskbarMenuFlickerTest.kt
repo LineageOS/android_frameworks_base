@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.flicker.multiinstance
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.Postsubmit
 import android.platform.test.annotations.RequiresDesktopDevice
 import android.tools.NavBar
@@ -47,6 +48,7 @@ import org.junit.runners.Parameterized
 @Postsubmit
 @RunWith(Parameterized::class)
 @Parameterized.UseParametersRunnerFactory(FlickerParametersRunnerFactory::class)
+@DisableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
 class ManageOpenInstancesFromTaskbarMenuFlickerTest(flicker: FlickerTest) :
     DesktopModeBaseTest(flicker) {
     inner class ManageWindowsScenario : ManageOpenInstances(flicker.scenario.startRotation)
