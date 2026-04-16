@@ -41,6 +41,7 @@ import com.android.wm.shell.windowdecor.common.OPACITY_65
 import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
+import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
 import com.android.wm.shell.windowdecor.viewholder.AppPinnedViewHolder.AppPinnedData
 
 /**
@@ -87,11 +88,23 @@ class AppPinnedViewHolder(
             captionHandle.setOnTouchListener(onTouchListener)
         }
 
-        // TODO(b/498893727): implement click throttling for pinned window buttons
-        settingsButton.setOnClickListener {
-            getSettingsIntent()?.let { windowDecorationActions.onOpenIntent(taskInfo.taskId, it) }
+        if (Flags.useGestureInterceptorForPinnedWindows()) {
+            settingsButton.throttleFirstClicks(CLICK_DELAY) {
+                getSettingsIntent()?.let {
+                    windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
+                }
+            }
+            closeButton.throttleFirstClicks(CLICK_DELAY) {
+                windowDecorationActions.onClose(taskInfo)
+            }
+        } else {
+            settingsButton.setOnClickListener {
+                getSettingsIntent()?.let {
+                    windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
+                }
+            }
+            closeButton.setOnClickListener { windowDecorationActions.onClose(taskInfo) }
         }
-        closeButton.setOnClickListener { windowDecorationActions.onClose(taskInfo) }
     }
 
     override fun bindData(data: AppPinnedData) {
@@ -190,5 +203,6 @@ class AppPinnedViewHolder(
 
     private companion object {
         const val TAG = "AppPinnedViewHolder"
+        const val CLICK_DELAY = 500L
     }
 }
