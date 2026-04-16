@@ -61,7 +61,7 @@ public class InputMethodSubtypeArray {
             return;
         }
         List<InputMethodSubtype> list = subtypes;
-        if (Flags.limitSubtypeCount() && subtypes.size() > InputMethodInfo.MAX_SUBTYPES_PER_IME) {
+        if (subtypes.size() > InputMethodInfo.MAX_SUBTYPES_PER_IME) {
             Slog.e(TAG, "The number of subtypes is too large, truncating to "
                     + InputMethodInfo.MAX_SUBTYPES_PER_IME + " from " + subtypes.size());
             list = subtypes.subList(0, InputMethodInfo.MAX_SUBTYPES_PER_IME);
@@ -82,7 +82,7 @@ public class InputMethodSubtypeArray {
         if (mCount < 0) {
             throw new BadParcelableException("mCount must be non-negative.");
         }
-        if (Flags.limitSubtypeCount() && mCount > InputMethodInfo.MAX_SUBTYPES_PER_IME) {
+        if (mCount > InputMethodInfo.MAX_SUBTYPES_PER_IME) {
             throw new BadParcelableException("The number of subtypes is too large.");
         }
         if (mCount > 0) {

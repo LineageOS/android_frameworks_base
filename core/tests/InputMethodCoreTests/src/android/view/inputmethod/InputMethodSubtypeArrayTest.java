@@ -24,15 +24,12 @@ import static org.junit.Assert.assertThrows;
 
 import android.os.BadParcelableException;
 import android.os.Parcel;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.inputmethod.InputMethodSubtype.InputMethodSubtypeBuilder;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -44,9 +41,6 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 @Presubmit
 public class InputMethodSubtypeArrayTest {
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void testInstantiate() throws Exception {
@@ -105,7 +99,6 @@ public class InputMethodSubtypeArrayTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LIMIT_SUBTYPE_COUNT)
     public void testCountLimitExceeded() {
         final var largeList = new ArrayList<InputMethodSubtype>();
         for (int i = 0; i < InputMethodInfo.MAX_SUBTYPES_PER_IME + 10; ++i) {
@@ -119,7 +112,6 @@ public class InputMethodSubtypeArrayTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LIMIT_SUBTYPE_COUNT)
     public void testCountLimitExceededViaParcel() {
         final var p = Parcel.obtain();
         p.writeInt(InputMethodInfo.MAX_SUBTYPES_PER_IME + 1);
