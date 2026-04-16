@@ -58,6 +58,7 @@ import com.android.systemui.common.usagestats.data.CommonUsageStatsDataLayerModu
 import com.android.systemui.communal.dagger.CommunalModule;
 import com.android.systemui.complication.dagger.ComplicationComponent;
 import com.android.systemui.compose.ComposeModule;
+import com.android.systemui.contextualcursor.ContextualCursorLauncherModule;
 import com.android.systemui.controls.dagger.ControlsModule;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -313,6 +314,7 @@ import javax.inject.Named;
         LowLightClockModule.class,
         PerDisplayRepositoriesModule.class,
         InputDeviceModule.class,
+        ContextualCursorLauncherModule.class,
 },
         subcomponents = {
                 ComplicationComponent.class,

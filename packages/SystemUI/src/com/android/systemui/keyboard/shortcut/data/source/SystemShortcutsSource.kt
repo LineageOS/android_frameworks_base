@@ -271,7 +271,7 @@ constructor(
         // - Meta + G
         if (enableContextualCursorDesktopEntrypoints()) {
             add(
-                shortcutInfo(resources.getString(R.string.group_system_access_contextual_search)) {
+                shortcutInfo(resources.getString(R.string.group_system_access_contextual_cursor)) {
                     command(META_META_ON, KEYCODE_G)
                 }
             )

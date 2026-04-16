@@ -36,6 +36,8 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorLauncher
+import com.android.systemui.contextualcursor.domain.interactor.EntryPointType
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureKeyboardShortcutInteractor
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
@@ -43,6 +45,7 @@ import com.android.systemui.shared.recents.ILauncherProxy
 import com.android.systemui.statusbar.CommandQueue
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +76,9 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
     @Mock private lateinit var resources: Resources
     @Mock private lateinit var launcherProxyService: LauncherProxyService
     @Mock private lateinit var launcherProxy: ILauncherProxy
+
+    @Mock private lateinit var contextualCursorLauncher: ContextualCursorLauncher
+
     @Captor private lateinit var keyGestureEventsCaptor: ArgumentCaptor<List<Int>>
     @Captor
     private lateinit var keyGestureEventHandlerCaptor: ArgumentCaptor<KeyGestureEventHandler>
@@ -96,6 +102,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
                 shadeExpansionTargetDisplayInteractor,
                 screenCaptureKeyboardShortcutInteractor,
                 launcherProxyService,
+                Optional.of(contextualCursorLauncher),
             )
     }
 
@@ -252,7 +259,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
-    fun handleKeyGestureEvent_eventTypeContextualCursor_invokesContextualSearch() {
+    fun handleKeyGestureEvent_eventTypeContextualCursor_invokesContextualCursor() {
         underTest.start()
         verify(inputManager)
             .registerKeyGestureEventHandler(any(), keyGestureEventHandlerCaptor.capture())
@@ -264,11 +271,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
             /* focusedToken= */ null,
         )
 
-        verify(launcherProxy)
-            .invokeContextualSearch(
-                eq(ContextualSearchManager.ENTRYPOINT_KEYBOARD_SHORTCUT),
-                eq(null),
-            )
+        verify(contextualCursorLauncher).launch(eq(EntryPointType.KEYBOARD_SHORTCUT), any())
     }
 
     @Test

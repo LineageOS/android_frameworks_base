@@ -33,6 +33,8 @@ import com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut
 import com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut
 import com.android.systemui.CoreStartable
 import com.android.systemui.LauncherProxyService
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorLauncher
+import com.android.systemui.contextualcursor.domain.interactor.EntryPointType
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
@@ -41,6 +43,7 @@ import com.android.systemui.screencapture.domain.interactor.ScreenCaptureKeyboar
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
 import com.android.systemui.statusbar.CommandQueue
 import com.android.wm.shell.shared.desktopmode.DesktopState
+import java.util.Optional
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -60,6 +63,7 @@ constructor(
     private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
     private val screenCaptureKeyboardShortcutInteractor: ScreenCaptureKeyboardShortcutInteractor,
     private val launcherProxyService: LauncherProxyService,
+    private val optionalContextualCursorLauncher: Optional<ContextualCursorLauncher>,
 ) : CoreStartable {
     override fun start() {
         registerKeyGestureEventHandlers()
@@ -111,15 +115,16 @@ constructor(
                     }
                     commandQueue.toggleQuickSettingsPanel()
                 }
-                // TODO: b/484184229 - Temporarily mapping the contextual cursor
-                // shortcut to contextual search. A dedicated implementation for
-                // the contextual cursor will follow in a later iteration.
-                KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
                 KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH -> {
                     launcherProxyService.proxy?.invokeContextualSearch(
                         ContextualSearchManager.ENTRYPOINT_KEYBOARD_SHORTCUT,
                         /* config= */ null,
                     )
+                }
+                KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR -> {
+                    optionalContextualCursorLauncher.ifPresent {
+                        it.launch(EntryPointType.KEYBOARD_SHORTCUT)
+                    }
                 }
                 else ->
                     Slog.w(TAG, "Unsupported key gesture event handler: ${event.keyGestureType}")
