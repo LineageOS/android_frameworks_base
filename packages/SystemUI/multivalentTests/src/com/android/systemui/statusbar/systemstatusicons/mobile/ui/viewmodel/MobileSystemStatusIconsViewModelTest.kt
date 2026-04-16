@@ -17,9 +17,9 @@
 package com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel
 
 import android.content.testableContext
-import android.platform.test.annotations.DisableFlags
+import android.platform.test.flag.junit.FlagsParameterization
+import android.platform.test.flag.junit.SetFlagsRule
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.Flags
@@ -32,28 +32,41 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
+import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobileIconInteractor
+import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeMobileIconsInteractor
+import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractorKairos
+import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractorKairosWrapper
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @EnableSystemStatusIconsInCompose
-@DisableFlags(StatusBarMobileIconKairos.FLAG_NAME)
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class MobileSystemStatusIconsViewModelTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class MobileSystemStatusIconsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    @get:Rule val setFlagsRule = SetFlagsRule(flags)
 
     private val kosmos =
         testKosmos().useUnconfinedTestDispatcher().apply {
             featureFlagsClassic.fake.setDefault(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
+
+            if (StatusBarMobileIconKairos.isEnabled) {
+                mobileIconsInteractorKairos = mobileIconsInteractorKairosWrapper
+            }
         }
 
     private val Kosmos.underTest: MobileSystemStatusIconsViewModel by
         Kosmos.Fixture {
-            kosmos.mobileSystemStatusIconsViewModelFactory.create(kosmos.testableContext).apply {
-                activateIn(kosmos.testScope)
+            mobileSystemStatusIconsViewModelFactory.create(testableContext).apply {
+                activateIn(testScope)
             }
         }
 
@@ -62,22 +75,20 @@ class MobileSystemStatusIconsViewModelTest : SysuiTestCase() {
     @Test
     fun visible_whenSubsListIsPopulated_isTrue() =
         kosmos.runTest {
-            fakeMobileIconsInteractor.filteredSubscriptions.value = emptyList()
+            fakeMobileIconsInteractor.setIcons()
             assertThat(underTest.visible).isFalse()
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
-
+            fakeMobileIconsInteractor.setIcons(SUB_1)
             assertThat(underTest.visible).isTrue()
         }
 
     @Test
     fun visible_whenSubsListIsCleared_isFalse() =
         kosmos.runTest {
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
+            fakeMobileIconsInteractor.setIcons(SUB_1)
             assertThat(underTest.visible).isTrue()
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = emptyList()
-
+            fakeMobileIconsInteractor.setIcons()
             assertThat(underTest.visible).isFalse()
         }
 
@@ -86,20 +97,34 @@ class MobileSystemStatusIconsViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             assertThat(underTest.visible).isFalse()
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
+            fakeMobileIconsInteractor.setIcons(SUB_1, SUB_2)
             assertThat(underTest.visible).isTrue()
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1, SUB_2, SUB_3)
+            fakeMobileIconsInteractor.setIcons(SUB_1, SUB_2, SUB_3)
             assertThat(underTest.visible).isTrue()
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
+            fakeMobileIconsInteractor.setIcons(SUB_1)
             assertThat(underTest.visible).isTrue()
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = emptyList()
+            fakeMobileIconsInteractor.setIcons()
             assertThat(underTest.visible).isFalse()
         }
 
+    private fun FakeMobileIconsInteractor.setIcons(
+        vararg filteredSubscriptions: SubscriptionModel
+    ) {
+        this.filteredSubscriptions.value = filteredSubscriptions.toList()
+        icons.value =
+            List(filteredSubscriptions.size) { FakeMobileIconInteractor(tableLogBuffer = mock()) }
+    }
+
     companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(StatusBarMobileIconKairos.FLAG_NAME)
+        }
+
         private val SUB_1 =
             SubscriptionModel(
                 subscriptionId = 1,
