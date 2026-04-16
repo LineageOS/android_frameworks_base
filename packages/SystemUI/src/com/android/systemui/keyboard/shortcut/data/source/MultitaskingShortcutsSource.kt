@@ -27,6 +27,7 @@ import android.view.KeyEvent.KEYCODE_EQUALS
 import android.view.KeyEvent.KEYCODE_LEFT_BRACKET
 import android.view.KeyEvent.KEYCODE_MINUS
 import android.view.KeyEvent.KEYCODE_RIGHT_BRACKET
+import android.view.KeyEvent.KEYCODE_V
 import android.view.KeyEvent.KEYCODE_W
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
@@ -121,6 +122,13 @@ constructor(
             add(
                 shortcutInfo(resources.getString(R.string.system_desktop_mode_minimize_window)) {
                     command(META_META_ON, KEYCODE_MINUS)
+                }
+            )
+            // Toggle peeking the home screen:
+            //  - Meta + V
+            add(
+                shortcutInfo(resources.getString(R.string.system_desktop_mode_toggle_peek)) {
+                    command(META_META_ON, KEYCODE_V)
                 }
             )
             // Close focused task:

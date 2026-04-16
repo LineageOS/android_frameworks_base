@@ -2955,6 +2955,8 @@
     <!-- User visible title for the keyboard shortcut that closes a focused task
          [CHAR LIMIT=70 BACKUP_MESSAGE_ID=1506354809787837043] -->
     <string name="system_desktop_mode_close_window">Close current window</string>
+    <!-- User visible title for the keyboard shortcut that toggles peeking the home screen in desktop mode [CHAR LIMIT=70] -->
+    <string name="system_desktop_mode_toggle_peek">Peek/unpeek desktop</string>
     <!-- User visible title for the keyboard shortcut that switches between desktops in multiple desktop mode [CHAR LIMIT=70] -->
     <string name="system_multiple_desktop_mode_switch_between_desks">Move between desktops</string>
 

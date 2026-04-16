@@ -1302,13 +1302,15 @@ public abstract class WMShellModule {
             DesktopState desktopState,
             AccessibilityManager accessibilityManager,
             ShellController shellController,
-            KeyguardManager keyguardManager) {
+            KeyguardManager keyguardManager,
+            DesktopHomeScreenPeekController desktopHomeScreenPeekController) {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(new DesktopModeKeyGestureHandler(context,
                     desktopModeWindowDecorViewModel, desktopTasksController,
                     desktopUserRepositories, inputManager, shellTaskOrganizer,
                     focusTransitionObserver, mainExecutor, displayController, desktopState,
-                    accessibilityManager, shellController, keyguardManager));
+                    accessibilityManager, shellController, keyguardManager,
+                    desktopHomeScreenPeekController));
         }
         return Optional.empty();
     }

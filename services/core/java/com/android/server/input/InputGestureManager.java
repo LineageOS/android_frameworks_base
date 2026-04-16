@@ -28,6 +28,7 @@ import static com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.hardware.input.Flags.enableTalkbackKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
+import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -401,6 +402,15 @@ final class InputGestureManager {
                             KeyEvent.META_META_ON,
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
                             /* allowCaptureByFocusedWindow= */ true));
+        }
+        if (enableHomeScreenPeeking()) {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_V,
+                            KeyEvent.META_META_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK,
+                            /* allowCaptureByFocusedWindow = */ false
+                    ));
         }
         synchronized (mGestureLock) {
             for (InputGestureData systemShortcut : systemShortcuts) {

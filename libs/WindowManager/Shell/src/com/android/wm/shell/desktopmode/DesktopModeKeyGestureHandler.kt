@@ -38,6 +38,7 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.MinimizeReason
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
@@ -62,6 +63,7 @@ class DesktopModeKeyGestureHandler(
     private val accessibilityManager: AccessibilityManager,
     private val shellController: ShellController,
     private val keyguardManager: KeyguardManager,
+    private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
 ) : KeyGestureEventHandler {
     private val a11yAnnounceTextMinimizing: String =
         context.getString(R.string.desktop_mode_talkback_state_minimizing)
@@ -81,6 +83,7 @@ class DesktopModeKeyGestureHandler(
                     KeyGestureEvent.KEY_GESTURE_TYPE_SWITCH_TO_NEXT_DESK,
                     KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
                     KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN,
+                    KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK,
                 )
             inputManager.registerKeyGestureEventHandler(supportedGestures, this)
         }
@@ -218,6 +221,16 @@ class DesktopModeKeyGestureHandler(
                             userId = desktopUserRepositories.current.userId,
                             transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
                         )
+                }
+            }
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK -> {
+                logV("Key gesture TOGGLE_PEEK is handled")
+                mainExecutor.execute {
+                    if (desktopHomeScreenPeekController.isPeeking()) {
+                        desktopHomeScreenPeekController.unpeek()
+                    } else {
+                        desktopHomeScreenPeekController.peek()
+                    }
                 }
             }
         }
