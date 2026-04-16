@@ -118,7 +118,6 @@ import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.View;
 import android.view.WindowManager;
-import android.window.DesktopExperienceFlags;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -839,9 +838,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         }
 
         void setTemporaryDimAmount(float temporaryDimAmount) {
-            if (DesktopExperienceFlags.DIMMING_WALLPAPER_FOR_MAXIMIZED_AND_TILED.isTrue()) {
-                mTemporaryDimAmount = temporaryDimAmount;
-            }
+            mTemporaryDimAmount = temporaryDimAmount;
         }
 
         void applyDimming(float nonTemporaryDimAmount) {
@@ -2969,11 +2966,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
      */
     public void setWallpaperDimAmountForUid(int uid, float dimAmount, int displayId,
             boolean temporary) {
-        if (!DesktopExperienceFlags.DIMMING_WALLPAPER_FOR_MAXIMIZED_AND_TILED
-                .isTrue() && temporary) {
-            // Ignore the temporary dim request if the flag is not enabled.
-            return;
-        }
         checkPermission(android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT);
         final long ident = Binder.clearCallingIdentity();
         try {

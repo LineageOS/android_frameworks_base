@@ -106,7 +106,6 @@ import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
 import android.window.ClientWindowFrames;
-import android.window.DesktopExperienceFlags;
 import android.window.ScreenCaptureInternal;
 
 import com.android.internal.R;
@@ -985,11 +984,7 @@ public abstract class WallpaperService extends Service {
             try {
                 final WallpaperColors newColors = onComputeColors();
                 final WallpaperColors persistedColors;
-                if (DesktopExperienceFlags.DIMMING_WALLPAPER_FOR_MAXIMIZED_AND_TILED.isTrue()) {
-                    persistedColors = computeColorsWithDim(mCustomPersistedDimAmount);
-                } else {
-                    persistedColors = newColors;
-                }
+                persistedColors = computeColorsWithDim(mCustomPersistedDimAmount);
                 if (mConnection != null) {
                     mConnection.onWallpaperColorsChanged(newColors, mDisplay.getDisplayId(),
                             persistedColors);

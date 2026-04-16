@@ -116,16 +116,6 @@ flag {
 }
 
 flag {
-    name: "dimming_wallpaper_for_maximized_and_tiled"
-    namespace: "lse_desktop_experience"
-    description: "Dim the wallpaper to make maximized and tiled window looks immersive."
-    bug: "406869685"
-    metadata {
-       purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "disable_desktop_windowing_full_immersive"
     namespace: "lse_desktop_experience"
     description: "Disables the full-immersive windowing feature in WMShell."
