@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,7 +35,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.BundleInsight;
@@ -89,16 +93,11 @@ public class VisualizerRegistryTest {
     private final TestInjector mTestInjector = new TestInjector();
 
     private class TestInjector implements VisualizerRegistry.Injector {
-        private PackageMonitor mMonitor;
         private final Map<ComponentName, VisualizerConnection> mInstalledServices = new HashMap<>();
 
         public void addInstalledService(
                 ComponentName componentName, VisualizerConnection connection) {
             mInstalledServices.put(componentName, connection);
-        }
-
-        public PackageMonitor getPackageMonitor() {
-            return mMonitor;
         }
 
         @Override
@@ -119,12 +118,10 @@ public class VisualizerRegistryTest {
 
         @Override
         public void registerPackageMonitor(PackageMonitor monitor) {
-            mMonitor = monitor;
         }
 
         @Override
         public void unregisterPackageMonitor(PackageMonitor monitor) {
-            mMonitor = null;
         }
 
         @Override
@@ -166,7 +163,7 @@ public class VisualizerRegistryTest {
         final ComponentName componentName =
                 new ComponentName(VISUALIZER_PACKAGE_NAME, VISUALIZER_SERVICE_NAME);
         mTestInjector.addInstalledService(componentName, mVisualizerConnection);
-        mTestInjector.getPackageMonitor().onPackageAdded(VISUALIZER_PACKAGE_NAME, 0);
+        mVisualizerRegistry.getPackageMonitor().onPackageAdded(VISUALIZER_PACKAGE_NAME, 0);
         assertThat(mVisualizerRegistry.isEmpty()).isFalse();
     }
 
@@ -178,7 +175,7 @@ public class VisualizerRegistryTest {
         mVisualizerRegistry.startRegisteringVisualizers(mOnVisualizerDiedCallback);
         assertThat(mVisualizerRegistry.isEmpty()).isFalse();
 
-        mTestInjector.getPackageMonitor().onPackageRemoved(VISUALIZER_PACKAGE_NAME, 0);
+        mVisualizerRegistry.getPackageMonitor().onPackageRemoved(VISUALIZER_PACKAGE_NAME, 0);
         assertThat(mVisualizerRegistry.isEmpty()).isTrue();
         verify(mVisualizerConnection).onUnregistered();
     }
@@ -203,9 +200,57 @@ public class VisualizerRegistryTest {
         final TestInjector testInjectorSpy = spy(mTestInjector);
         final VisualizerRegistry visualizerRegistry = new VisualizerRegistry(testInjectorSpy);
         visualizerRegistry.startRegisteringVisualizers(mOnVisualizerDiedCallback);
+        visualizerRegistry.stopRegisteringVisualizers();
+
+        // No visualizer services exist at first.
+        assertThat(mVisualizerRegistry.isEmpty()).isTrue();
+
+        // Add a visualizer package.
+        final ComponentName componentName =
+                new ComponentName(VISUALIZER_PACKAGE_NAME, VISUALIZER_SERVICE_NAME);
+        mTestInjector.addInstalledService(componentName, mVisualizerConnection);
+        mVisualizerRegistry.getPackageMonitor().onPackageAdded(VISUALIZER_PACKAGE_NAME, 0);
+
+        // Make sure the registry does not register the visualizer.
+        assertThat(mVisualizerRegistry.isEmpty()).isTrue();
+    }
+
+    @DisableFlags(Flags.FLAG_USE_SHARED_PACKAGE_MONITOR_IN_EMBEDDED_RENDERER)
+    @Test
+    public void testStartRegisteringVisualizers_shareFlagDisabled_registersPackageMonitor() {
+        final TestInjector testInjectorSpy = spy(mTestInjector);
+        final VisualizerRegistry visualizerRegistry = new VisualizerRegistry(testInjectorSpy);
+        visualizerRegistry.startRegisteringVisualizers(mOnVisualizerDiedCallback);
         verify(testInjectorSpy).registerPackageMonitor(any(PackageMonitor.class));
-        visualizerRegistry.stopMonitoringPackagesForVisualizers();
+    }
+
+    @DisableFlags(Flags.FLAG_USE_SHARED_PACKAGE_MONITOR_IN_EMBEDDED_RENDERER)
+    @Test
+    public void testStopRegisteringVisualizers_shareFlagDisabled_unregistersPackageMonitor() {
+        final TestInjector testInjectorSpy = spy(mTestInjector);
+        final VisualizerRegistry visualizerRegistry = new VisualizerRegistry(testInjectorSpy);
+        visualizerRegistry.startRegisteringVisualizers(mOnVisualizerDiedCallback);
+        visualizerRegistry.stopRegisteringVisualizers();
         verify(testInjectorSpy).unregisterPackageMonitor(any(PackageMonitor.class));
+    }
+
+    @EnableFlags(Flags.FLAG_USE_SHARED_PACKAGE_MONITOR_IN_EMBEDDED_RENDERER)
+    @Test
+    public void testStartRegisteringVisualizers_shareFlagEnabled_doesNotRegisterPackageMonitor() {
+        final TestInjector testInjectorSpy = spy(mTestInjector);
+        final VisualizerRegistry visualizerRegistry = new VisualizerRegistry(testInjectorSpy);
+        visualizerRegistry.startRegisteringVisualizers(mOnVisualizerDiedCallback);
+        verify(testInjectorSpy, never()).registerPackageMonitor(any(PackageMonitor.class));
+    }
+
+    @EnableFlags(Flags.FLAG_USE_SHARED_PACKAGE_MONITOR_IN_EMBEDDED_RENDERER)
+    @Test
+    public void testStopRegisteringVisualizers_shareFlagEnabled_doesNotUnregisterPackageMonitor() {
+        final TestInjector testInjectorSpy = spy(mTestInjector);
+        final VisualizerRegistry visualizerRegistry = new VisualizerRegistry(testInjectorSpy);
+        visualizerRegistry.startRegisteringVisualizers(mOnVisualizerDiedCallback);
+        visualizerRegistry.stopRegisteringVisualizers();
+        verify(testInjectorSpy, never()).unregisterPackageMonitor(any(PackageMonitor.class));
     }
 
     private ServiceInfo createServiceInfo(String packageName, String serviceName) {
