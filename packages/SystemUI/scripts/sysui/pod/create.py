@@ -12,9 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import collections
+import dataclasses
 import datetime
 import os
 import pathlib
+import subprocess
 import sys
 
 from bp import composer
@@ -77,6 +79,20 @@ the pod in SystemUIGoogle. Other packages are not supported.
         help="""What modules or directories to create for the pod. Defaults to 'api' and 'main'."""
     )
 
+    create_parser.add_argument(
+        "-o", "--owners",
+        action="extend",
+        type=str,
+        nargs="*",
+        help="""Emails to add to the OWNERS file. Defaults to `git config get user.email`."""
+    )
+
+    create_parser.add_argument(
+        "-b", "--buganizer-component",
+        type=int,
+        help="""Buganizer Component Id. Required when creating (but not updating) a new pod."""
+    )
+
 def create(args):
     name = args.name
     if not any(name.startswith(p) for p in POD_DIRECTORIES.keys()):
@@ -102,22 +118,28 @@ def create(args):
     sub_package = name[len(base_package):]
 
     base_directory = POD_DIRECTORIES[base_package]
-    _create(base_directory, sub_package, name, modules)
+    pod_info = PodInfo(
+        base_directory=base_directory,
+        sub_package=sub_package,
+        name=name,
+        owners=args.owners,
+        buganizer_component=args.buganizer_component
+    )
+    _create(pod_info, modules)
 
-def _create(base_directory, sub_package, name, modules):
-    sub_directory = create_base(base_directory, sub_package)
-    android_bp = parser.parse(_bp_path(sub_directory))
+def _create(pod_info, modules):
+    android_bp = parser.parse(pod_info.bp_path)
 
     for m in modules:
-        if _has_module(name, m, android_bp):
+        if _has_module(pod_info.name, m, android_bp):
             continue
         match m:
             case "api":
-                create_api(name, android_bp)
+                create_api(pod_info.name, android_bp)
             case "main":
-                create_main(name, android_bp)
+                create_main(pod_info.name, android_bp)
             case "dagger":
-                create_dagger(name, android_bp)
+                create_dagger(pod_info.name, android_bp)
             case _:
                 print(f"Module type not yet implemented: {m}")
             # TODO support more module types
@@ -125,23 +147,51 @@ def _create(base_directory, sub_package, name, modules):
 
     # TODO: sort the android_bp
 
-    _bp_path(sub_directory).write_text(writer.write(android_bp))
+    pod_info.bp_path.write_text(writer.write(android_bp))
 
-def create_base(base_directory, sub_package):
-    p = pathlib.Path(base_directory + "/" + sub_package.replace('.', '/'))
+def create_base(pod_info):
+    p = pod_info.path
     p.mkdir(parents=True, exist_ok=True)
 
-    if not _bp_path(p).is_file():
-        _bp_path(p).write_text(
+    if not pod_info.bp_path.is_file():
+        pod_info.bp_path.write_text(
             _simple_template_fill("Android.bp.tpl", year=datetime.datetime.now().year)
         )
 
+    has_errors = False
+    owners = pod_info.owners
     if not (p / "OWNERS").is_file():
+        if pod_info.buganizer_component is None:
+            print("Must specify a buganizer-component when creating a new pod.",
+                  file=sys.stderr)
+            has_errors = True
+        if not owners:
+            result = subprocess.run(
+                ["git", "config", "get", "user.email"], text=True, capture_output=True)
+            if result.returncode != 0:
+                print(
+                    "Failed to obtain email for owners. Please specify one explicitly with -o",
+                    file=sys.stderr)
+                has_errors = True
+            else:
+                owners = [result.stdout.strip()]
         (p / "OWNERS").write_text(_simple_template_fill(
             "OWNERS.tpl",
-            bug_component_id=1234,
-            usernames="TODO"))
+            bug_component_id=pod_info.buganizer_component,
+            usernames="\n".join(owners)))
+    else:
+        if owners:
+            print("Can not specify owners when the file already exists. Please update it manually.",
+                  file=sys.stderr)
+            has_errors = True
+        if not pod_info.buganizer_component is None:
+            print("Can not specify buganizer-component when the file already exists. "
+                  "Please update it manually.",
+                  file=sys.stderr)
+            has_errors = True
 
+    if has_errors:
+        sys.exit(-1)
     return p
 
 def create_api(name, android_bp):
@@ -183,8 +233,21 @@ def create_dagger(name, android_bp):
 
     android_bp.append(dagger_module)
 
-def _bp_path(dir):
-    return dir / "Android.bp"
+@dataclasses
+class PodInfo:
+    base_directory: str
+    sub_package: str
+    name: str
+    owners: list
+    buganizer_component: int
+
+    @property
+    def path(self):
+        return pathlib.Path(self.base_directory + "/" + self.sub_package.replace('.', '/'))
+
+    @property
+    def bp_path(self):
+        return dir / "Android.bp"
 
 def _has_module(name, type, android_bp):
     for m in android_bp:
@@ -201,7 +264,6 @@ def _has_module(name, type, android_bp):
 
 def _module_name(name, type):
     return f"{name}_{type}"
-
 
 def _module_defaults(type):
     return f"sysui_{type}"
