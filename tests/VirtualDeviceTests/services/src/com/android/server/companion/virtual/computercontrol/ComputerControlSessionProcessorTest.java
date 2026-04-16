@@ -790,11 +790,7 @@ public class ComputerControlSessionProcessorTest {
     public void validateParams_copeDevice_policyAllowed_sessionCreated()
             throws RemoteException {
         when(mDevicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()).thenReturn(true);
-        UserInfo userInfo = new UserInfo(CALLING_USER_ID, "name", UserInfo.FLAG_MANAGED_PROFILE);
-        when(mUserManager.getUserInfo(CALLING_USER_ID)).thenReturn(userInfo);
-        DevicePolicyManager parentDpm = mock(DevicePolicyManager.class);
-        when(mDevicePolicyManager.getParentProfileInstance(userInfo)).thenReturn(parentDpm);
-        when(parentDpm.getNearbyAppStreamingPolicy())
+        when(mDevicePolicyManager.getNearbyAppStreamingPolicy(CALLING_USER_ID))
                 .thenReturn(DevicePolicyManager.NEARBY_STREAMING_ENABLED);
 
         mProcessor.processNewSessionRequest(
@@ -807,11 +803,7 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void validateParams_copeDevice_policyDisallowed_throwsSecurityException() {
         when(mDevicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()).thenReturn(true);
-        UserInfo userInfo = new UserInfo(CALLING_USER_ID, "name", UserInfo.FLAG_MANAGED_PROFILE);
-        when(mUserManager.getUserInfo(CALLING_USER_ID)).thenReturn(userInfo);
-        DevicePolicyManager parentDpm = mock(DevicePolicyManager.class);
-        when(mDevicePolicyManager.getParentProfileInstance(userInfo)).thenReturn(parentDpm);
-        when(parentDpm.getNearbyAppStreamingPolicy())
+        when(mDevicePolicyManager.getNearbyAppStreamingPolicy(CALLING_USER_ID))
                 .thenReturn(DevicePolicyManager.NEARBY_STREAMING_DISABLED);
 
         assertThrows(SecurityException.class, () ->
