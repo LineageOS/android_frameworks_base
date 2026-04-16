@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.desktopmode.animation
 
+import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
 import android.graphics.Point
@@ -55,6 +56,9 @@ class DesktopToFullscreenTaskAnimator(
         val startBounds =
             Rect(change.startAbsBounds).apply { offsetTo(startPosition.x, startPosition.y) }
 
+        val surfaceControlPropertyValuesHolder =
+            onTaskResizeAnimationListener?.onAnimationCreate(task.taskId, startBounds, endBounds)
+
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
@@ -69,15 +73,25 @@ class DesktopToFullscreenTaskAnimator(
         }
 
         val updateTransaction = transactionSupplier()
-        ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
+        val boundsHolder =
+            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+        val holders =
+            if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
+            else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
+        ValueAnimator.ofPropertyValuesHolder(*holders).apply {
             duration = animationConfig.getToFullscreenDuration(task.displayId)
             addUpdateListener { animation ->
-                val rect = animation.animatedValue as Rect
+                val rect = animation.getAnimatedValue(BOUNDS_PROPERTY) as Rect
                 updateTransaction
                     .setPosition(leash, rect.left.toFloat(), rect.top.toFloat())
                     .setWindowCrop(leash, rect.width(), rect.height())
                     .show(leash)
                     .setFrameTimeline(Choreographer.getInstance().vsyncId)
+                surfaceControlPropertyValuesHolder?.let {
+                    val propertyName = it.propertyValuesHolder.propertyName
+                    val value = animation.getAnimatedValue(propertyName)
+                    it.propertyUpdater.invoke(updateTransaction, propertyName, value)
+                }
                 val updateTransactionApplied =
                     onTaskResizeAnimationListener?.onBoundsChange(
                         taskId = task.taskId,
@@ -98,5 +112,9 @@ class DesktopToFullscreenTaskAnimator(
             )
             start()
         }
+    }
+
+    companion object {
+        private const val BOUNDS_PROPERTY = "bounds"
     }
 }

@@ -16,6 +16,8 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.animation.AnimatorTestRule
+import android.animation.PropertyValuesHolder
 import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -34,23 +36,30 @@ import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.shared.R
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import java.util.function.Supplier
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
 @TestableLooper.RunWithLooper
 @RunWith(AndroidTestingRunner::class)
 class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
+
+    @JvmField @Rule val animatorTestRule = AnimatorTestRule(this)
 
     private val transitions = mock<Transitions>()
     private val transaction = mock<SurfaceControl.Transaction>()
@@ -126,6 +135,40 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 .addChange(createTaskChange())
                 .build()
         assertThat(startAnimation(info)).isTrue()
+    }
+
+    @Test
+    fun startAnimation_onAnimationCreateReturnsHolder_animatesAdditionalProperty() {
+        val taskChange = createTaskChange()
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+        val taskId = taskChange.taskInfo!!.taskId
+        val startBounds = taskChange.startAbsBounds
+        val endBounds = taskChange.endAbsBounds
+
+        val propertyName = "testProperty"
+        val mockPropertyValuesHolder = PropertyValuesHolder.ofFloat(propertyName, 0f, 1f)
+        val mockPropertyUpdater = mock<(SurfaceControl.Transaction, String, Any) -> Unit>()
+        val holder =
+            SurfaceControlPropertyValuesHolder(mockPropertyValuesHolder, mockPropertyUpdater)
+
+        whenever(
+                onTaskResizeAnimationListener.onAnimationCreate(
+                    eq(taskId),
+                    eq(startBounds),
+                    eq(endBounds),
+                )
+            )
+            .thenReturn(holder)
+
+        startAnimation(info)
+
+        // Advance animation to a point where we can check updates
+        animatorTestRule.advanceTimeBy(DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS / 2L)
+
+        verify(onTaskResizeAnimationListener)
+            .onAnimationCreate(eq(taskId), eq(startBounds), eq(endBounds))
+        verify(mockPropertyUpdater, atLeastOnce()).invoke(any(), eq(propertyName), any())
     }
 
     private fun startAnimation(info: TransitionInfo) =
