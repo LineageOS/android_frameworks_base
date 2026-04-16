@@ -835,16 +835,6 @@ flag {
 }
 
 flag {
-    name: "enable_presentation_stops_top_task_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Fix the bug where the top task is sometimes not stopped below a presentation"
-    bug: "477099884"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_prevent_desktop_in_locktaskmode_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fix the bug to unexpectedly enter desktop mode when in lock task mode."
