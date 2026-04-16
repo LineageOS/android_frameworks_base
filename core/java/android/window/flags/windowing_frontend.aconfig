@@ -101,6 +101,16 @@ flag {
 }
 
 flag {
+  name: "init_transform_of_default_start_tx"
+  namespace: "windowing_frontend"
+  description: "Apply initial animation transformation to transition start transaction"
+  bug: "500605562"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "lite_task_description_changed"
   namespace: "windowing_frontend"
   description: "Optimize TaskDescription change events dispatching"

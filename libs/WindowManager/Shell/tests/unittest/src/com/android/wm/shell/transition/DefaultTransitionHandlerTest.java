@@ -50,6 +50,7 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.Log;
 import android.view.SurfaceControl;
@@ -131,6 +132,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         }, 1000L);
     }
 
+    // The flag is only used to verify the initial transformation.
+    @EnableFlags(com.android.window.flags.Flags.FLAG_INIT_TRANSFORM_OF_DEFAULT_START_TX)
     @Test
     public void testAnimationBackgroundCreatedForTaskTransition() {
         final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
@@ -148,6 +151,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
         mTransitionHandler.startAnimation(token, info, startT, finishT,
                 mock(Transitions.TransitionFinishCallback.class));
+
+        // DefaultSurfaceAnimator#buildWindowAnimation initialized the transformation.
+        verify(startT).setAlpha(eq(openTask.getLeash()), anyFloat());
+        verify(startT).setMatrix(eq(openTask.getLeash()), any(), any());
 
         mergeSync(mTransitionHandler, token);
         flushHandlers();
