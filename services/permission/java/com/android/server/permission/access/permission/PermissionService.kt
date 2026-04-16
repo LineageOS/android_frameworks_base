@@ -588,23 +588,40 @@ class PermissionService(private val service: AccessCheckingService) :
             }
         }
 
-        // PackageManagerInternal.getPackage(int) already checks package visibility and enforces
-        // that instant apps can't see shared UIDs. Note that on the contrary,
-        // PackageManagerInternal.getPackage(String) doesn't perform any checks.
-        val androidPackage = packageManagerInternal.getPackage(uid)
-        if (androidPackage != null) {
-            // Note that PackageManagerInternal.getPackageStateInternal() is not filtered.
-            val packageState =
-                packageManagerInternal.getPackageStateInternal(androidPackage.packageName)
-            if (packageState == null) {
-                Slog.e(
-                    LOG_TAG,
-                    "checkUidPermission: PackageState not found for AndroidPackage" +
-                        " $androidPackage",
-                )
-                return PackageManager.PERMISSION_DENIED
+        val packageState =
+            if (Flags.checkUidPermissionNonInstalledAppsEnabled()) {
+                val appId = UserHandle.getAppId(uid)
+                val packageNames = service.getState { state.externalState.appIdPackageNames[appId] }
+                val callingUid = Binder.getCallingUid()
+                packageManagerLocal.withFilteredSnapshot(callingUid, userId).use { snapshot ->
+                    packageNames?.firstNotNullOfOrNullIndexed { _, packageName ->
+                        snapshot.getPackageState(packageName)
+                    }
+                }
+            } else {
+                // PackageManagerInternal.getPackage(int) already checks package visibility and
+                // enforces that instant apps can't see shared UIDs. Note that on the contrary,
+                // PackageManagerInternal.getPackage(String) doesn't perform any checks.
+                val androidPackage = packageManagerInternal.getPackage(uid)
+                if (androidPackage != null) {
+                    // Note that PackageManagerInternal.getPackageStateInternal() is not filtered.
+                    val packageState =
+                        packageManagerInternal.getPackageStateInternal(androidPackage.packageName)
+                    if (packageState == null) {
+                        Slog.e(
+                            LOG_TAG,
+                            "checkUidPermission: PackageState not found for AndroidPackage" +
+                                " $androidPackage",
+                        )
+                        return PackageManager.PERMISSION_DENIED
+                    }
+                    packageState
+                } else {
+                    null
+                }
             }
 
+        if (packageState != null) {
             val isPermissionGranted =
                 service.getState {
                     isPermissionGranted(packageState, userId, permissionName, deviceId)
