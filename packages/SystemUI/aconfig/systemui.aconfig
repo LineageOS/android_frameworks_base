@@ -1631,16 +1631,6 @@ flag {
 }
 
 flag {
-    name: "spatial_model_bouncer_pushback"
-    namespace: "systemui"
-    description: "Implement the depth push scaling effect in and out of the bouncer."
-    bug: "404243461"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "spatial_model_pushback_in_shader"
     namespace: "systemui"
     description: "Change implementation of the depth push scaling effect on apps to use a fullscreen shader"

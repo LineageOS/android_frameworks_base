@@ -25,7 +25,6 @@ import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.systemui.Flags.spatialModelBouncerPushback
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -199,8 +198,7 @@ constructor(
                             (1f - state.progress) * BLUR_SCALE_COMMUNAL
                         else -> 0f
                     }
-                state is TransitionState.Transition.ShowOrHideOverlay &&
-                    spatialModelBouncerPushback() ->
+                state is TransitionState.Transition.ShowOrHideOverlay ->
                     when {
                         state.fromContent == Scenes.Lockscreen &&
                             state.toContent == Overlays.Bouncer ->
@@ -214,8 +212,7 @@ constructor(
                 state is TransitionState.Idle ->
                     when {
                         state.currentScene == Scenes.Communal -> BLUR_SCALE_COMMUNAL
-                        spatialModelBouncerPushback() &&
-                            state.currentScene == Scenes.Lockscreen &&
+                        state.currentScene == Scenes.Lockscreen &&
                             state.currentOverlays.contains(Overlays.Bouncer) -> BLUR_SCALE_BOUNCER
                         else -> 0f
                     }

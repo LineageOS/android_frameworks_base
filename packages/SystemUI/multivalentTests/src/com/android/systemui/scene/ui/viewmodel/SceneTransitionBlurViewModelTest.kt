@@ -16,13 +16,10 @@
 
 package com.android.systemui.scene.ui.viewmodel
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
@@ -131,21 +128,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
-    fun idleOnBouncerOnLockscreen_mapsToCorrectBlurValue() =
-        kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer)),
-                1f,
-            )
-
-            assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
-                .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 1f))
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
-    fun idleOnBouncerOnLockscreen_enableBouncerSpacialModel_correctBlurValue() =
+    fun idleOnBouncerOnLockscreen_correctBlurValue() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
                 TransitionState.Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer)),
@@ -344,7 +327,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
     fun lockscreen_bouncerOpen_correctBlurScale() =
         kosmos.runTest {
             val transitionProgress = 1f
@@ -364,7 +346,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
     fun lockscreen_bouncerClosed_startHasCorrectBlurScale() =
         kosmos.runTest {
             val transitionProgress = 0f
@@ -384,7 +365,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
     fun lockscreen_bouncerClosed_endHasCorrectBlurScale() =
         kosmos.runTest {
             val transitionProgress = 1f
@@ -404,7 +384,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
     fun bouncerClosed_unlocked_startHasCorrectBlurScale() =
         kosmos.runTest {
             val transitionProgress = 0f
@@ -424,7 +403,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPATIAL_MODEL_BOUNCER_PUSHBACK)
     fun bouncerClosed_unlocked_endHasCorrectBlurScale() =
         kosmos.runTest {
             val transitionProgress = 1f
