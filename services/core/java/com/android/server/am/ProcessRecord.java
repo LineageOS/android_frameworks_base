@@ -747,12 +747,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
 
     @Override
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    public boolean isProcessRunning() {
-        return mThread != null;
-    }
-
-    @Override
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
     public void setProcessStateToThread(int state) {
         if (mThread == null) {
             return;
@@ -774,6 +768,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     public void makeActive(ApplicationThreadDeferred thread, ProcessStatsService tracker) {
         mProfile.onProcessActive(thread, tracker);
         mThread = thread;
+        mService.mProcessStateController.setProcessRunning(this, true);
         if (mPid == Process.myPid()) {
             mOnewayThread = new SameProcessApplicationThread(mThread, FgThread.getHandler());
         } else {
@@ -788,6 +783,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy({"mService", "mProcLock"})
     public void makeInactive(ProcessStatsService tracker) {
         mThread = null;
+        mService.mProcessStateController.setProcessRunning(this, false);
         mOnewayThread = null;
         mWindowProcessController.setThread(null);
         if (mWindowProcessController.useFifoUiScheduling()) {

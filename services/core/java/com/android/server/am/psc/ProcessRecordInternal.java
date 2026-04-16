@@ -193,9 +193,6 @@ public abstract class ProcessRecordInternal {
     /** Returns the process ID. */
     public abstract int getPid();
 
-    /** Checks if the process is currently running (i.e. has an active thread). */
-    public abstract boolean isProcessRunning();
-
     /** Sends the given process state to the application thread. */
     public abstract void setProcessStateToThread(int state);
 
@@ -404,12 +401,16 @@ public abstract class ProcessRecordInternal {
     // The ActivityManagerGlobalLock object, which can only be used as a lock object.
     private final Object mProcLock;
 
+    /** True if the process is currently running (i.e. has an active thread). */
+    @CompositeRWLock({"mServiceLock", "mProcLock"})
+    private boolean mIsProcessRunning;
+
     /** True once we know the process has been killed. */
-    @CompositeRWLock({"mService", "mProcLock"})
+    @CompositeRWLock({"mServiceLock", "mProcLock"})
     private boolean mKilled;
 
     /** True when proc has been killed by activity manager, not for RAM. */
-    @CompositeRWLock({"mService", "mProcLock"})
+    @CompositeRWLock({"mServiceLock", "mProcLock"})
     private boolean mKilledByAm;
 
     /**
@@ -857,6 +858,16 @@ public abstract class ProcessRecordInternal {
         mObserver = observer;
         mStartedServiceObserver = startedServiceObserver;
         mLastStateTime = now;
+    }
+
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    public boolean isProcessRunning() {
+        return mIsProcessRunning;
+    }
+
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    void setProcessRunning(boolean running) {
+        mIsProcessRunning = running;
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
