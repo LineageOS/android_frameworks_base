@@ -21,23 +21,26 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.keyguard.data.repository.keyguardRepository
+import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation
 import com.android.systemui.statusbar.notification.data.repository.AnimationState
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.data.repository.summarizationAnimationRepository
-import com.android.systemui.util.mockito.mock
+import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.yield
 import org.junit.Before
 import org.junit.Test
@@ -47,13 +50,11 @@ import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.whenever
 
 @SmallTest
-@EnableSceneContainer
 @RunWith(AndroidJUnit4::class)
 class SummarizationInteractorTest : SysuiTestCase() {
 
-    private var kosmos = Kosmos()
+    private var kosmos = testKosmos()
     private val repository = kosmos.summarizationAnimationRepository
-    private val shadeInteractor = mock<ShadeInteractor>()
 
     private val Kosmos.underTest by Kosmos.Fixture { summarizationInteractor }
 
@@ -62,17 +63,16 @@ class SummarizationInteractorTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-        kosmos.shadeInteractor = shadeInteractor
         MockitoAnnotations.openMocks(this)
         whenever(entry.key).thenReturn("0")
     }
 
     @Test
+    @EnableSceneContainer
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
     fun animationReadyEntryKeys_whenShadeOpenAndNeedsAnimation_containsEntry() =
         kosmos.runTest {
-            whenever(shadeInteractor.isShadeFullyExpanded).thenReturn(flowOf(true))
-
+            fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
             val readyKeys by collectLastValue(underTest.animationReadyEntryKeys)
             val shadeAllowsAnimation by collectLastValue(underTest.shadeStateAllowsAnimation)
             val isShadeFullyExpanded by
@@ -81,6 +81,7 @@ class SummarizationInteractorTest : SysuiTestCase() {
             activeNotificationListRepository.setActiveNotifs(2) // with keys "0", "1"
             repository.animationHistory["0"] = AnimationState.NEEDS_ANIMATION
             repository.animationHistory["1"] = AnimationState.NEEDS_ANIMATION
+            shadeTestUtil.setLockscreenShadeExpansion(1.0f)
 
             yield()
 
@@ -92,27 +93,7 @@ class SummarizationInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun animationReadyEntryKeys_whenShadeClosedAndNeedsAnimation_empty() =
-        kosmos.runTest {
-            whenever(shadeInteractor.isShadeFullyExpanded).thenReturn(flowOf(false))
-
-            val readyKeys by collectLastValue(underTest.animationReadyEntryKeys)
-            val shadeAllowsAnimation by collectLastValue(underTest.shadeStateAllowsAnimation)
-            val isShadeFullyExpanded by
-                collectLastValue(kosmos.shadeInteractor.isShadeFullyExpanded)
-
-            activeNotificationListRepository.setActiveNotifs(2) // with keys "0", "1"
-            repository.animationHistory["0"] = AnimationState.NEEDS_ANIMATION
-            repository.animationHistory["1"] = AnimationState.NEEDS_ANIMATION
-
-            yield()
-
-            // Keys aren't queued in the ready flow until shade is open.
-            assertThat(readyKeys).isEmpty()
-        }
-
-    @Test
+    @EnableSceneContainer
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
     fun trackDecoratedEntry_addsToRepository() =
         kosmos.runTest {
@@ -123,6 +104,7 @@ class SummarizationInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableSceneContainer
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
     fun onTriggered_updatesHistory() =
         kosmos.runTest {
@@ -132,6 +114,7 @@ class SummarizationInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableSceneContainer
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
     fun cleanupEntry_removesEverything() =
         kosmos.runTest {
@@ -142,5 +125,85 @@ class SummarizationInteractorTest : SysuiTestCase() {
 
             assertThat(repository.drawables).isEmpty()
             assertThat(repository.animationHistory).isEmpty()
+        }
+
+    @kotlin.test.Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    @EnableSceneContainer
+    fun animationReadyEntryKeys_whenOnKeyguardButShadeClosed_containsEntry() =
+        kosmos.runTest {
+            // Shade closed, keyguard visible
+            fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
+
+            shadeTestUtil.setLockscreenShadeExpansion(0.0f)
+
+            val readyKeys by collectLastValue(underTest.animationReadyEntryKeys)
+            val shadeAllowsAnimation by collectLastValue(underTest.shadeStateAllowsAnimation)
+
+            activeNotificationListRepository.setActiveNotifs(1)
+            repository.animationHistory["0"] = AnimationState.NEEDS_ANIMATION
+            yield()
+
+            // Allow icon animation
+            assertThat(shadeAllowsAnimation).isTrue()
+            assertThat(readyKeys).containsExactly("0")
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    @DisableSceneContainer
+    fun animationReadyEntryKeys_whenOnKeyguardButShadeClosed_containsEntry_noFlexi() =
+        kosmos.runTest {
+            shadeTestUtil.setLockscreenShadeExpansion(0.0f)
+
+            val readyKeys by collectLastValue(underTest.animationReadyEntryKeys)
+            val shadeAllowsAnimation by collectLastValue(underTest.shadeStateAllowsAnimation)
+
+            activeNotificationListRepository.setActiveNotifs(1)
+            repository.animationHistory["0"] = AnimationState.NEEDS_ANIMATION
+            yield()
+
+            // Allow icon animation
+            assertThat(shadeAllowsAnimation).isTrue()
+            assertThat(readyKeys).containsExactly("0")
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    @EnableSceneContainer
+    fun animationReadyEntryKeys_whenDozing_isEmpty() =
+        kosmos.runTest {
+            // Keyguard visible, but device in AOD/doze mode
+            fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
+            kosmos.keyguardRepository.setIsDozing(true)
+            val readyKeys by collectLastValue(underTest.animationReadyEntryKeys)
+            val shadeAllowsAnimation by collectLastValue(underTest.shadeStateAllowsAnimation)
+
+            activeNotificationListRepository.setActiveNotifs(1)
+            repository.animationHistory["0"] = AnimationState.NEEDS_ANIMATION
+            yield()
+
+            // No animations in aod/doze
+            assertThat(shadeAllowsAnimation).isFalse()
+            assertThat(readyKeys).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    @DisableSceneContainer
+    fun animationReadyEntryKeys_whenDozing_isEmpty_noFlexi() =
+        kosmos.runTest {
+            // Keyguard visible, but device in AOD/doze mode
+            kosmos.keyguardRepository.setIsDozing(true)
+            val readyKeys by collectLastValue(underTest.animationReadyEntryKeys)
+            val shadeAllowsAnimation by collectLastValue(underTest.shadeStateAllowsAnimation)
+
+            activeNotificationListRepository.setActiveNotifs(1)
+            repository.animationHistory["0"] = AnimationState.NEEDS_ANIMATION
+            yield()
+
+            // No animations in aod/doze
+            assertThat(shadeAllowsAnimation).isFalse()
+            assertThat(readyKeys).isEmpty()
         }
 }

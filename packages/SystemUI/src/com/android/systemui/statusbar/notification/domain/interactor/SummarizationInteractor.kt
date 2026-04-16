@@ -17,7 +17,14 @@
 package com.android.systemui.statusbar.notification.domain.interactor
 
 import android.graphics.drawable.AnimatedVectorDrawable
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
+import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation
@@ -37,6 +44,9 @@ constructor(
     val repository: SummarizationAnimationRepository,
     val shadeInteractor: ShadeInteractor,
     val activeNotificationsInteractor: ActiveNotificationsInteractor,
+    val keyguardInteractor: com.android.systemui.keyguard.domain.interactor.KeyguardInteractor,
+    val sceneInteractor: SceneInteractor,
+    val keyguardTransitionInteractor: KeyguardTransitionInteractor,
 ) {
 
     fun trackDecoratedEntry(entry: NotificationEntry, drawable: AnimatedVectorDrawable?) {
@@ -66,10 +76,31 @@ constructor(
         repository.animationHistory[entryKey] = AnimationState.HAS_ANIMATED
     }
 
+    private val isIdleOnValidScreen: Flow<Boolean> =
+        if (SceneContainerFlag.isEnabled) {
+                sceneInteractor.transitionStateFlow.map { state: ObservableTransitionState ->
+                    state.isIdle(Scenes.Lockscreen) or
+                        // Combined shade
+                        state.isIdle(Scenes.Shade) or
+                        // Dual-shade notification shade
+                        state.isIdle(Overlays.NotificationsShade)
+                }
+            } else {
+                combine(
+                    keyguardTransitionInteractor
+                        .transitionValue(Scenes.Lockscreen, KeyguardState.LOCKSCREEN)
+                        .map { it.equals(1f) },
+                    shadeInteractor.isShadeFullyExpanded,
+                ) { isLockscreen, isShadeExpanded ->
+                    isLockscreen or isShadeExpanded
+                }
+            }
+            .distinctUntilChanged()
+
     val shadeStateAllowsAnimation: Flow<Boolean> =
-        shadeInteractor.isShadeFullyExpanded
-            .map { isExpanded ->
-                isExpanded // TODO(b/486942439): flesh out logic for this condition
+        combine(isIdleOnValidScreen, keyguardInteractor.isDozing) { isIdleOnValidScreen, dozing ->
+                // Shade open or keyguard, but not AOD
+                !dozing && isIdleOnValidScreen
             }
             .distinctUntilChanged()
 

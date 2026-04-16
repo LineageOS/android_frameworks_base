@@ -16,7 +16,10 @@
 
 package com.android.systemui.statusbar.notification.domain.interactor
 
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notification.data.repository.summarizationAnimationRepository
 
@@ -26,5 +29,8 @@ val Kosmos.summarizationInteractor by
             repository = summarizationAnimationRepository,
             shadeInteractor = shadeInteractor,
             activeNotificationsInteractor = activeNotificationsInteractor,
+            keyguardInteractor = keyguardInteractor,
+            sceneInteractor = sceneInteractor,
+            keyguardTransitionInteractor = keyguardTransitionInteractor,
         )
     }
