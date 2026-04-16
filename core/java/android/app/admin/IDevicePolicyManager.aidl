@@ -159,8 +159,8 @@ interface IDevicePolicyManager {
     void setNearbyNotificationStreamingPolicy(int policy);
     int getNearbyNotificationStreamingPolicy(int userId);
 
-    void setNearbyAppStreamingPolicy(int policy);
-    int getNearbyAppStreamingPolicy(int userId);
+    void setNearbyAppStreamingPolicy(int policy, boolean parent);
+    int getNearbyAppStreamingPolicy(int userId, boolean parent);
 
     void setKeyguardDisabledFeatures(in ComponentName who, String callerPackageName, int which, boolean parent);
     int getKeyguardDisabledFeatures(in ComponentName who, int userHandle, boolean parent);

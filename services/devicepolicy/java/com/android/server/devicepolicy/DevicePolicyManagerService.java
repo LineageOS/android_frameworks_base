@@ -8532,27 +8532,47 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
-    public void setNearbyAppStreamingPolicy(int policy) {
+    public void setNearbyAppStreamingPolicy(int policy, boolean parent) {
         if (!mHasFeature) {
             return;
         }
 
         final CallerIdentity caller = getCallerIdentity();
+        final int userId = caller.getUserId();
+
         Preconditions.checkCallAuthorization(
                 mDeviceAdmins.isDefaultDeviceOwner(caller) || mDeviceAdmins.isProfileOwner(caller));
 
+        if (parent) {
+            if (!android.companion.virtualdevice.flags.Flags
+                    .nearbyAppStreamingPolicySupportParentProfile()) {
+                throw new SecurityException(
+                        "Nearby app streaming policy on parent is not supported");
+            }
+            Preconditions.checkCallAuthorization(
+                    mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller),
+                    "Profile Owner may not set nearby app streaming policy on the parent instance"
+                            + " unless it's organization-owned.");
+        }
+
         synchronized (getLockObject()) {
-            final ActiveAdmin admin =
-                    mDeviceAdmins.getProfileOwnerOrDeviceOwner(caller.getUserId());
+            ActiveAdmin admin = mDeviceAdmins.getProfileOwnerOrDeviceOwner(userId);
+            if (admin == null) {
+                Slogf.e(LOG_TAG, "Admin not found for user %d", userId);
+                return;
+            }
+            if (parent) {
+                admin = admin.getParentActiveAdmin();
+            }
             if (admin.mNearbyAppStreamingPolicy != policy) {
                 admin.mNearbyAppStreamingPolicy = policy;
-                saveSettingsLocked(caller.getUserId());
+                saveSettingsLocked(userId);
             }
         }
     }
 
     @Override
-    public int getNearbyAppStreamingPolicy(final int userId) {
+    public int getNearbyAppStreamingPolicy(final int userId, boolean parent) {
         if (!mHasFeature) {
             return NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY;
         }
@@ -8563,10 +8583,63 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         || hasCallingOrSelfPermission(permission.READ_NEARBY_STREAMING_POLICY));
         Preconditions.checkCallAuthorization(hasCrossUsersPermission(caller, userId));
 
+        if (parent) {
+            if (!android.companion.virtualdevice.flags.Flags
+                    .nearbyAppStreamingPolicySupportParentProfile()) {
+                throw new SecurityException(
+                        "Nearby app streaming policy on parent is not supported");
+            }
+            Preconditions.checkCallAuthorization(
+                    mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller),
+                    "Profile Owner may not query parent's nearby app streaming policy unless it's"
+                            + " organization-owned.");
+            Preconditions.checkArgument(caller.getUserId() == userId,
+                    "Cannot query parent policy for a different user.");
+
+            return getNearbyAppStreamingPolicyResolved(getProfileParentId(userId));
+        }
+
+        if (android.companion.virtualdevice.flags.Flags
+                .nearbyAppStreamingPolicySupportParentProfile()) {
+            return getNearbyAppStreamingPolicyResolved(userId);
+        }
+
         final ActiveAdmin admin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
         return admin != null
                 ? admin.mNearbyAppStreamingPolicy
                 : NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY;
+    }
+
+    private int getNearbyAppStreamingPolicyResolved(int userId) {
+        synchronized (getLockObject()) {
+            int rootId = getProfileParentId(userId);
+            List<Integer> policies = new ArrayList<>();
+            int[] profileIds = Binder.withCleanCallingIdentity(
+                    () -> mUserManager.getProfileIds(rootId, false));
+            for (int profileId : profileIds) {
+                ActiveAdmin admin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(profileId);
+                if (admin == null) continue;
+
+                if (profileId == userId || profileId == rootId) {
+                    policies.add(admin.mNearbyAppStreamingPolicy);
+                } else if (admin.hasParentActiveAdmin()) {
+                    policies.add(admin.getParentActiveAdmin().mNearbyAppStreamingPolicy);
+                }
+            }
+            // Unmanaged case: No policies applied
+            if (policies.isEmpty()) {
+                return DevicePolicyManager.NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY;
+            }
+            // Resolving all the applicable policies for the userId (i.e. user's policy, root
+            // user's policy, policy applied on parent instance by PO of managed profile)
+            if (policies.contains(DevicePolicyManager.NEARBY_STREAMING_DISABLED)) {
+                return DevicePolicyManager.NEARBY_STREAMING_DISABLED;
+            }
+            if (policies.contains(DevicePolicyManager.NEARBY_STREAMING_ENABLED)) {
+                return DevicePolicyManager.NEARBY_STREAMING_ENABLED;
+            }
+            return DevicePolicyManager.NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY;
+        }
     }
 
     /**
