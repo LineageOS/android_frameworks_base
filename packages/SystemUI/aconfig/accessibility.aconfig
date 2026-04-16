@@ -82,6 +82,16 @@ flag {
 }
 
 flag {
+    name: "magnification_fullscreen_border_fix_corners"
+    namespace: "accessibility"
+    description: "Fixes the thin corners observed in Magnification's fullscreen orange border"
+    bug: "503119660"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "privacy_dot_live_region"
     namespace: "accessibility"
     description: "Exposes the status bar privacy dot as a live region so it is announced when it appears."
