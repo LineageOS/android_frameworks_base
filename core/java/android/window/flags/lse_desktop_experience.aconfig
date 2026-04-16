@@ -553,6 +553,16 @@ flag {
 }
 
 flag {
+    name: "enable_display_disconnect_animation"
+    namespace: "lse_desktop_experience"
+    description: "Shows animations for desktop tasks that changed display on disconnect."
+    bug: "497701634"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_display_disconnect_fullscreen"
     namespace: "lse_desktop_experience"
     description: "Enables shell-handled disconnect transition for fullscreen tasks"
