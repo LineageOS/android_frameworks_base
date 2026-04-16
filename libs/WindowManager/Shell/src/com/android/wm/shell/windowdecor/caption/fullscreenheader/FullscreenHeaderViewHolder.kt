@@ -40,8 +40,10 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.postDelayed
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -150,8 +152,10 @@ class FullscreenHeaderViewHolder(
                 DesktopModeTransitionSource.FULLSCREEN_HEADER,
             )
         }
-        minimizeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
-            windowDecorationActions.onMinimize(currentTaskInfo)
+        if (Flags.enableHideMinimizeButtonInFullscreen()) {
+            minimizeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
+                windowDecorationActions.onMinimize(currentTaskInfo)
+            }
         }
         openMenuButton.throttleFirstClicks(CLICK_DELAY) { v ->
             windowDecorationActions.onOpenHandleMenu(currentTaskInfo.taskId)
@@ -164,18 +168,32 @@ class FullscreenHeaderViewHolder(
 
         openMenuButton.layoutParams =
             openMenuButton.layoutParams.apply { height = dimensions.windowControlButtonHeight }
-        listOf(minimizeWindowButton, closeWindowButton).forEach { button ->
-            button.layoutParams =
-                button.layoutParams.apply {
+        if (Flags.enableHideMinimizeButtonInFullscreen()) {
+            closeWindowButton.layoutParams =
+                closeWindowButton.layoutParams.apply {
                     width = dimensions.windowControlButtonWidth
                     height = dimensions.windowControlButtonHeight
                 }
-            button.setPadding(
+            closeWindowButton.setPadding(
                 dimensions.windowControlButtonPadding.left,
                 dimensions.windowControlButtonPadding.top,
                 dimensions.windowControlButtonPadding.right,
                 dimensions.windowControlButtonPadding.bottom,
             )
+        } else {
+            listOf(minimizeWindowButton, closeWindowButton).forEach { button ->
+                button.layoutParams =
+                    button.layoutParams.apply {
+                        width = dimensions.windowControlButtonWidth
+                        height = dimensions.windowControlButtonHeight
+                    }
+                button.setPadding(
+                    dimensions.windowControlButtonPadding.left,
+                    dimensions.windowControlButtonPadding.top,
+                    dimensions.windowControlButtonPadding.right,
+                    dimensions.windowControlButtonPadding.bottom,
+                )
+            }
         }
         exitFullscreenButtonView.setDimensions(
             dimensions.windowControlButtonWidth,
@@ -187,6 +205,10 @@ class FullscreenHeaderViewHolder(
                 dimensions.windowControlButtonPadding.bottom,
             ),
         )
+
+        if (Flags.enableHideMinimizeButtonInFullscreen()) {
+            minimizeWindowButton.isGone = true
+        }
 
         val a11yActionSnapLeft =
             AccessibilityAction(
