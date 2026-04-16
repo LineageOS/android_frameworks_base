@@ -16,12 +16,8 @@
 package com.android.wm.shell.windowdecor.viewholder
 
 import android.app.ActivityManager.RunningTaskInfo
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.net.Uri
-import android.provider.Settings
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageButton
@@ -90,18 +86,14 @@ class AppPinnedViewHolder(
 
         if (Flags.useGestureInterceptorForPinnedWindows()) {
             settingsButton.throttleFirstClicks(CLICK_DELAY) {
-                getSettingsIntent()?.let {
-                    windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
-                }
+                windowDecorationActions.onOpenPinnedSettings(taskInfo.taskId)
             }
             closeButton.throttleFirstClicks(CLICK_DELAY) {
                 windowDecorationActions.onClose(taskInfo)
             }
         } else {
             settingsButton.setOnClickListener {
-                getSettingsIntent()?.let {
-                    windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
-                }
+                windowDecorationActions.onOpenPinnedSettings(taskInfo.taskId)
             }
             closeButton.setOnClickListener { windowDecorationActions.onClose(taskInfo) }
         }
@@ -189,17 +181,6 @@ class AppPinnedViewHolder(
     override fun onHandleMenuClosed() = Unit
 
     override fun close() {}
-
-    private fun getSettingsIntent(): Intent? {
-        val packageName = taskInfo.baseActivity?.packageName
-        if (packageName == null) {
-            Log.e(TAG, "Unable to find package name for the current window!")
-            return null
-        }
-        return Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS)
-            .setData(Uri.fromParts("package", packageName, null))
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
 
     private companion object {
         const val TAG = "AppPinnedViewHolder"

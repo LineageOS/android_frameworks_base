@@ -60,6 +60,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.view.Choreographer;
@@ -966,15 +967,22 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     /**
-     * Opens the provided Intent as the current user.
+     * Opens the pinned settings for the task.
      */
-    private void openIntent(int taskId, Intent intent) {
+    private void openPinnedSettings(int taskId) {
         final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
         if (decoration == null) {
             return;
         }
-        final UserHandle userHandle = decoration.getUser();
-        mContext.startActivityAsUser(intent, userHandle);
+        final RunningTaskInfo taskInfo = decoration.getTaskInfo();
+        final String packageName = ComponentUtils.getPackageName(taskInfo);
+        if (packageName == null) {
+            return;
+        }
+        final Intent intent = new Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS)
+                .setData(Uri.fromParts("package", packageName, null))
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        mContext.startActivityAsUser(intent, decoration.getUser());
     }
 
     private void moveToDesktop(int taskId, DesktopModeTransitionSource source) {
@@ -2233,10 +2241,10 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         }
 
         @Override
-        public void onOpenIntent(int taskId, @NotNull Intent intent) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open intent=%s for task=%d",
-                    intent.toString(), taskId);
-            mViewModel.openIntent(taskId, intent);
+        public void onOpenPinnedSettings(int taskId) {
+            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open pinned settings for "
+                    + "task=%d", taskId);
+            mViewModel.openPinnedSettings(taskId);
         }
 
         @Override

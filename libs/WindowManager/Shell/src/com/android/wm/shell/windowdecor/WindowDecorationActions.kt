@@ -114,12 +114,8 @@ interface WindowDecorationActions {
     /** Opens the handle menu. */
     fun onOpenHandleMenu(taskId: Int)
 
-    /**
-     * Opens an arbitrary Intent.
-     *
-     * @param intent to be launched
-     */
-    fun onOpenIntent(taskId: Int, intent: Intent)
+    /** Opens the pinned settings for the task. */
+    fun onOpenPinnedSettings(taskId: Int)
 
     /** Notifies that the hover state of the caption has changed. */
     fun onCaptionHoveredChanged(taskId: Int)
