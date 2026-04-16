@@ -90,16 +90,20 @@ public class RavenwoodTestStats {
     }
 
     private static String getCaller(Throwable throwable) {
-        // Return the first frame that's not from RavenwoodExperimentalApiChecker.
         for (var frame : throwable.getStackTrace()) {
-            if (frame.getClassName().contains(".RavenwoodExperimentalApiChecker")) {
+            var className = frame.getClassName();
+            // Ignore all frames from RavenwoodExperimentalApiChecker
+            if (className.contains(".RavenwoodExperimentalApiChecker")) {
                 continue;
             }
-            return frame.getClassName() + "#" + frame.getMethodName();
+            // Ignore all Java SDK classes
+            if (className.startsWith("java.") || className.startsWith("jdk.")) {
+                continue;
+            }
+            return className + "#" + frame.getMethodName();
         }
-        // Fallback: just return the innermost frame.
-        var caller = throwable.getStackTrace()[0];
-        return caller.getClassName() + "#" + caller.getMethodName();
+        // Should never happen
+        return "";
     }
 
     record SourceLocation(Description testDescription, String filename, int line) {
@@ -128,35 +132,40 @@ public class RavenwoodTestStats {
         public String reason() {
             if (failure != null) {
                 var ex = failure.getException();
-                // Keep unwrapping the exception until we found
-                // unsupported API exception or the deepest cause.
+                // Keep unwrapping the exception until we found an exception that we know
+                // how to get a helpful result.
                 for (;;) {
                     if (ex instanceof RavenwoodUnsupportedApiException re) {
                         // The test hit a Ravenwood unsupported API
                         return re.getReason();
                     }
+                    if ("Stub!".equals(ex.getMessage())) {
+                        // The test hit a stub API
+                        return getCaller(ex);
+                    }
+                    if (ex instanceof AssertionError) {
+                        if (ex.getMessage() == null) {
+                            return "AssertionError: [No message]";
+                        } else {
+                            return "AssertionError: " + ex.getMessage();
+                        }
+                    }
+                    if (ex instanceof ExceptionInInitializerError error) {
+                        ex = getInstance().normalizeClassInitError(error);
+                    }
                     var cause = ex.getCause();
                     if (cause == null) {
-                        if (ex instanceof UnsatisfiedLinkError) {
+                        if (ex instanceof ClassNotFoundException) {
+                            return ex.getMessage();
+                        }
+                        if (ex instanceof NoClassDefFoundError) {
+                            return ex.getMessage().replace('/', '.');
+                        }
+                        if (ex instanceof UnsatisfiedLinkError
+                                || ex instanceof ExceptionInInitializerError) {
                             return getCaller(ex);
                         }
-                        if (ex instanceof ExceptionInInitializerError
-                                && (ex.getMessage().contains("RavenwoodUnsupportedApiException")
-                                || ex.getMessage().contains("Stub!"))) {
-                            // A static initializer hit a Ravenwood unsupported API or stub
-                            return getCaller(ex);
-                        }
-                        if ("Stub!".equals(ex.getMessage())) {
-                            // The test hit a stub API
-                            return getCaller(ex);
-                        }
-                        if (ex instanceof AssertionError) {
-                            if (ex.getMessage() == null) {
-                                return "AssertionError: [No message]";
-                            } else {
-                                return "AssertionError: " + ex.getMessage();
-                            }
-                        }
+
                         // We don't actually know what's up, just report the exception class name.
                         return ex.getClass().getName();
                     } else {
@@ -202,7 +211,10 @@ public class RavenwoodTestStats {
     private final String mTestModuleName;
     private final File mOutputSymlinkFile;
     private final PrintWriter mOutputWriter;
+    // Map: class -> method -> outcome
     private final Map<String, Map<String, Outcome>> mStats = new LinkedHashMap<>();
+    private final Map<String, ExceptionInInitializerError> mClassInitErrors =
+            new LinkedHashMap<>();
     private final Set<Class<?>> mDisabledClasses = new HashSet<>();
 
     /** Ctor */
@@ -525,6 +537,45 @@ public class RavenwoodTestStats {
         notifier.addListener(mRunListener);
     }
 
+    /**
+     * ExceptionInInitializerError will only contain the real reason the first time the
+     * class initializer was run. Subsequent throws are cached in the JVM with all information
+     * stripped out, losing valuable information we need to get an accurate view of failure
+     * reasons. So we cache our first encounter of any ExceptionInInitializerError caused by a
+     * single class, and always return that afterward.
+     */
+    private ExceptionInInitializerError normalizeClassInitError(ExceptionInInitializerError e) {
+        Throwable current = e;
+        while (current != null) {
+            for (StackTraceElement s : current.getStackTrace()) {
+                if ("<clinit>".equals(s.getMethodName())) {
+                    var previous = mClassInitErrors.get(s.getClassName());
+                    if (previous != null) {
+                        return previous;
+                    }
+                    mClassInitErrors.put(s.getClassName(), e);
+                    return e;
+                }
+            }
+            current = current.getCause();
+        }
+        return e;
+    }
+
+    /**
+     * @see #normalizeClassInitError(ExceptionInInitializerError)
+     */
+    private void cacheClassInitError(Throwable e) {
+        Throwable current = e;
+        while (current != null) {
+            if (current instanceof ExceptionInInitializerError error) {
+                normalizeClassInitError(error);
+                return;
+            }
+            current = current.getCause();
+        }
+    }
+
     private final RunListener mRunListener = new RunListener() {
         private Instant mStartTime;
 
@@ -611,6 +662,7 @@ public class RavenwoodTestStats {
         @Override
         public void testFailure(Failure failure) {
             var description = failure.getDescription();
+            cacheClassInitError(failure.getException());
             addResultWithLogging(description.getClassName(),
                     description.getMethodName(),
                     createOutcome(description, Result.Failed, failure),
