@@ -18,6 +18,7 @@ package com.android.systemui.contextualcursor.domain.interactor
 
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import android.view.Display
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -43,6 +44,7 @@ import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvision
 import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.util.settings.fakeSettings
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -74,6 +76,11 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
         kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
         kosmos.fakeUserRepository.setUserManagerLogoutEnabled(true)
         kosmos.fakeDisplayWindowPropertiesRepository.insert(createDisplayWindowProperties())
+        kosmos.fakeSettings.putIntForUser(
+            Settings.Secure.CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT,
+            1,
+            kosmos.fakeUserRepository.getSelectedUserInfo().id
+        )
         kosmos.underTest.start()
     }
 
@@ -112,6 +119,20 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             setDeviceEntered()
             fakeUserRepository.setUserManagerLogoutEnabled(false)
+
+            simulateShake()
+            verify(contextualCursorLauncher, never()).launch(any(), any())
+        }
+
+    @Test
+    fun notInvoke_whenMouseEntrypointDisabled() =
+        kosmos.runTest {
+            setDeviceEntered()
+            fakeSettings.putIntForUser(
+                Settings.Secure.CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT,
+                0,
+                fakeUserRepository.getSelectedUserInfo().id
+            )
 
             simulateShake()
             verify(contextualCursorLauncher, never()).launch(any(), any())

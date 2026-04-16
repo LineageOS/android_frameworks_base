@@ -16,6 +16,7 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
+import android.provider.Settings
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
@@ -24,11 +25,13 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import java.util.Optional
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @SysUISingleton
@@ -40,6 +43,7 @@ constructor(
     private val userLogoutInteractor: UserLogoutInteractor,
     private val userSetupInteractor: UserSetupInteractor,
     private val gestureDetectionInteractor: GestureDetectionInteractor,
+    private val secureSettingsRepository: SecureSettingsRepository,
     optionalContextualCursorLauncher: Optional<ContextualCursorLauncher>,
     @param:Background private val backgroundScope: CoroutineScope,
 ) : CoreStartable {
@@ -62,8 +66,11 @@ constructor(
                     userLogoutInteractor.isLogoutEnabled,
                     deviceProvisioningInteractor.isDeviceProvisioned,
                     deviceEntryInteractor.isDeviceEntered,
-                ) { isUserSetup, isLoggedIn, isDeviceProvisioned, isDeviceEntered ->
-                    isUserSetup && isLoggedIn && isDeviceProvisioned && isDeviceEntered
+                    secureSettingsRepository
+                        .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT, 0)
+                        .map { it == 1 },
+                ) { isUserSetup, isLoggedIn, isDeviceProvisioned, isDeviceEntered, isMouseEntrypointEnabled ->
+                    isUserSetup && isLoggedIn && isDeviceProvisioned && isDeviceEntered && isMouseEntrypointEnabled
                 }
                 .distinctUntilChanged()
                 .collect { shouldListen ->
