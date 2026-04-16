@@ -52,7 +52,6 @@ import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.row.ActivatableNotificationView;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism;
 import com.android.systemui.statusbar.notification.shelf.NotificationShelfBackgroundView;
 import com.android.systemui.statusbar.notification.shelf.NotificationShelfIconContainer;
 import com.android.systemui.statusbar.notification.stack.AmbientState;
@@ -321,9 +320,6 @@ public class NotificationShelf extends ActivatableNotificationView {
     @Override
     public void setBackgroundWidth(int width) {
         super.setBackgroundWidth(width);
-        if (!NotificationMinimalism.isEnabled()) {
-            return;
-        }
         if (mBackgroundNormal != null) {
             mBackgroundNormal.setAlignToEnd(isAlignedToEnd());
         }
@@ -333,8 +329,7 @@ public class NotificationShelf extends ActivatableNotificationView {
     public void getBoundsOnScreen(Rect outRect, boolean clipToParent) {
         super.getBoundsOnScreen(outRect, clipToParent);
         final int actualWidth = getActualWidth();
-        final boolean alignedToRight = NotificationMinimalism.isEnabled() ? isAlignedToRight() :
-                isLayoutRtl();
+        final boolean alignedToRight = isAlignedToRight();
         if (alignedToRight) {
             outRect.left = outRect.right - actualWidth;
         } else {
@@ -383,15 +378,8 @@ public class NotificationShelf extends ActivatableNotificationView {
     public boolean pointInView(float localX, float localY, float slop) {
         final float left, right;
 
-        if (NotificationMinimalism.isEnabled()) {
-            left = getShelfLeftBound();
-            right = getShelfRightBound();
-        } else {
-            final float containerWidth = getWidth();
-            final float shelfWidth = getActualWidth();
-            left = isLayoutRtl() ? containerWidth - shelfWidth : 0;
-            right = isLayoutRtl() ? containerWidth : shelfWidth;
-        }
+        left = getShelfLeftBound();
+        right = getShelfRightBound();
 
         final float top = Math.max(mClipTopAmount, mTopOverlap);
         final float bottom = getActualHeight();
@@ -436,9 +424,7 @@ public class NotificationShelf extends ActivatableNotificationView {
      */
     @VisibleForTesting
     public boolean isAlignedToEnd() {
-        if (!NotificationMinimalism.isEnabled()) {
-            return false;
-        } else if (SceneContainerFlag.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             return mAlignedToEnd;
         } else {
             return mAmbientState.getUseSplitShade();

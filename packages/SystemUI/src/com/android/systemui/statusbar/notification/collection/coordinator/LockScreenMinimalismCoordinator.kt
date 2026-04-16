@@ -42,7 +42,6 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.plugga
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -78,9 +77,6 @@ constructor(
     private var minimalismEnabled = false
 
     override fun attach(pipeline: NotifPipeline) {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) {
-            return
-        }
         pipeline.addPromoter(unseenNotifPromoter)
         pipeline.addOnBeforeTransformGroupsListener(::pickOutTopUnseenNotifs)
         pipeline.addCollectionListener(collectionListener)
@@ -175,7 +171,6 @@ constructor(
         }
 
     private fun pickOutTopUnseenNotifs(list: List<PipelineEntry>) {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return
         if (!minimalismEnabled) return
         // Only ever elevate a top unseen notification on keyguard, not even locked shade
         if (statusBarStateController.state != StatusBarState.KEYGUARD) {
@@ -213,7 +208,6 @@ constructor(
         object : NotifPromoter(TAG) {
             override fun shouldPromoteToTopLevel(child: NotificationEntry): Boolean =
                 when {
-                    NotificationMinimalism.isUnexpectedlyInLegacyMode() -> false
                     !minimalismEnabled -> false
                     seenNotificationsInteractor.isTopOngoingNotification(child) -> true
                     else -> false
@@ -223,7 +217,6 @@ constructor(
     val topOngoingSectioner =
         object : NotifSectioner("TopOngoing", BUCKET_TOP_ONGOING) {
             override fun isInSection(entry: PipelineEntry): Boolean {
-                if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return false
                 if (!minimalismEnabled) return false
                 if (BundleUtil.isClassified(entry)) return false
                 return entry.anyEntry { notificationEntry ->
@@ -235,7 +228,6 @@ constructor(
     val topUnseenSectioner =
         object : NotifSectioner("TopUnseen", BUCKET_TOP_UNSEEN) {
             override fun isInSection(entry: PipelineEntry): Boolean {
-                if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return false
                 if (!minimalismEnabled) return false
                 if (BundleUtil.isClassified(entry)) return false
                 return entry.anyEntry { notificationEntry ->

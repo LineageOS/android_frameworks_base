@@ -24,8 +24,6 @@ import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.shared.flag.DualShadeFlag
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import javax.inject.Inject
 
 /** A class in which engineers can define flag dependencies */
@@ -35,9 +33,6 @@ class FlagDependencies @Inject constructor(featureFlags: FeatureFlagsClassic, ha
     override fun defineDependencies() {
         // Internal notification backend dependencies
         vibrateWhileUnlockedToken dependsOn politeNotifications
-
-        // Internal notification frontend dependencies
-        NotificationMinimalism.token dependsOn NotificationThrottleHun.token
 
         // DualShade dependencies
         DualShadeFlag.token dependsOn sceneContainer

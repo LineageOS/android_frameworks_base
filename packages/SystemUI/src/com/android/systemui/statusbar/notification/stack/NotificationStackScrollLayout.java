@@ -127,7 +127,6 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.shared.NotificationHeadsUpCycling;
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism;
 import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun;
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
@@ -3155,8 +3154,7 @@ public class NotificationStackScrollLayout
         // notification which becomes a child notification
         ExpandableView expandableView = (ExpandableView) child;
         if (!mChildTransferInProgress) {
-            if (NotificationMinimalism.isEnabled()
-                    && mAmbientState.isOnKeyguard()
+            if (mAmbientState.isOnKeyguard()
                     && this.mOnKeyguardTopLevelNotificationRemovedRunnable != null
                     && expandableView instanceof ExpandableNotificationRow
             ) {

@@ -20,7 +20,6 @@ import android.content.Context
 import android.util.AttributeSet
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.statusbar.notification.row.NotificationBackgroundView
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 
 /** The background view for the NotificationShelf. */
 class NotificationShelfBackgroundView
@@ -34,9 +33,6 @@ constructor(context: Context, attrs: AttributeSet? = null) :
     /** @return whether the alignment of the notification shelf is right. */
     @VisibleForTesting
     public override fun isAlignedToRight(): Boolean {
-        if (!NotificationMinimalism.isEnabled) {
-            return super.isAlignedToRight()
-        }
         return alignToEnd xor isLayoutRtl
     }
 

@@ -20,7 +20,6 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import com.android.internal.annotations.VisibleForTesting
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 import com.android.systemui.statusbar.phone.NotificationIconContainer
 import kotlin.math.max
 
@@ -37,9 +36,6 @@ constructor(context: Context, attrs: AttributeSet? = null) :
      * @return The left boundary (not the RTL compatible start) of the area that icons can be added.
      */
     public override fun getLeftBound(): Float {
-        if (!NotificationMinimalism.isEnabled) {
-            return super.getLeftBound()
-        }
 
         if (isAlignedToRight) {
             return (max(width - actualWidth, 0) + actualPaddingStart)
@@ -52,9 +48,6 @@ constructor(context: Context, attrs: AttributeSet? = null) :
      */
     @VisibleForTesting
     public override fun getRightBound(): Float {
-        if (!NotificationMinimalism.isEnabled) {
-            return super.getRightBound()
-        }
 
         if (isAlignedToRight) {
             return width - actualPaddingEnd
@@ -68,9 +61,6 @@ constructor(context: Context, attrs: AttributeSet? = null) :
      * when RTL.
      */
     override fun getRtlIconTranslationX(iconState: IconState, iconView: View): Float {
-        if (!NotificationMinimalism.isEnabled) {
-            return super.getRtlIconTranslationX(iconState, iconView)
-        }
 
         if (!isLayoutRtl) {
             return iconState.xTranslation
@@ -84,10 +74,5 @@ constructor(context: Context, attrs: AttributeSet? = null) :
 
     @VisibleForTesting
     val isAlignedToRight: Boolean
-        get() {
-            if (!NotificationMinimalism.isEnabled) {
-                return isLayoutRtl
-            }
-            return alignToEnd xor isLayoutRtl
-        }
+        get() = alignToEnd xor isLayoutRtl
 }
