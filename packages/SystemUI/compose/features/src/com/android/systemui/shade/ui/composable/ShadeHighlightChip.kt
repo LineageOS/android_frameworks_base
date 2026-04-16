@@ -153,24 +153,26 @@ fun ShadeHighlightChip(
             modifier =
                 modifier
                     .align(Alignment.CenterStart)
-                    .clip(CircleShape)
-                    .indication(
-                        interactionSource = interactionSource,
-                        indication = ripple(color = rippleColor),
-                    )
-                    .drawBehind {
-                        val bgColor = animatedBackgroundColor.value
-                        if (bgColor != Color.Unspecified) {
-                            drawRoundRect(color = bgColor)
-                        }
-                    }
-                    .thenIf(backgroundColor != Color.Unspecified && includePadding) {
-                        Modifier.padding(
-                            horizontal = ChipPaddingHorizontal,
-                            vertical = ChipPaddingVertical,
-                        )
-                    }
-                    .hoverable(interactionSource = interactionSource),
+                    .thenIf(isClickable) {
+                        Modifier.clip(CircleShape)
+                            .indication(
+                                interactionSource = interactionSource,
+                                indication = ripple(color = rippleColor),
+                            )
+                            .drawBehind {
+                                val bgColor = animatedBackgroundColor.value
+                                if (bgColor != Color.Unspecified) {
+                                    drawRoundRect(color = bgColor)
+                                }
+                            }
+                            .thenIf(backgroundColor != Color.Unspecified && includePadding) {
+                                Modifier.padding(
+                                    horizontal = ChipPaddingHorizontal,
+                                    vertical = ChipPaddingVertical,
+                                )
+                            }
+                            .hoverable(interactionSource = interactionSource)
+                    },
             content = content,
         )
     }
