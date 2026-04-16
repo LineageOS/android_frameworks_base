@@ -35,6 +35,7 @@ import android.hardware.input.IVirtualGamepad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
 import android.hardware.input.KeyboardLayoutSelectionResult;
+import android.hardware.input.PeripheralCustomizationData;
 import android.hardware.input.TouchCalibration;
 import android.hardware.input.VirtualGamepadConfig;
 import android.hardware.input.VirtualKeyboardConfig;
@@ -390,4 +391,8 @@ interface IInputManager {
     PointF getCursorPositionInPhysicalDisplay(int displayId);
 
     PointF getCursorPositionInLogicalDisplay(int displayId);
+
+    void addPeripheralCustomization(in PeripheralCustomizationData customization);
+
+    boolean isKeyAllowedForCustomization(int vendorId, int productId, int keyCode);
 }

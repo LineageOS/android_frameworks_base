@@ -1,0 +1,256 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.server.input
+
+import android.content.Context
+import android.hardware.input.CustomizationTrigger
+import android.hardware.input.InputDeviceIdentifier
+import android.hardware.input.InputManager
+import android.hardware.input.PeripheralCustomizationData
+import android.hardware.input.SystemAction
+import android.os.Looper
+import android.os.TestLooperManager
+import android.os.UserHandle
+import android.platform.test.annotations.Presubmit
+import android.testing.TestableContext
+import android.view.InputDevice
+import android.view.KeyEvent
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.mockito.junit.MockitoJUnitRunner
+
+/** Build/Install/Run: atest PeripheralCustomizationControllerTest */
+@Presubmit
+@RunWith(MockitoJUnitRunner::class)
+class PeripheralCustomizationControllerTest {
+    companion object {
+        private const val TEST_VENDOR_ID = 0x1234
+        private const val TEST_PRODUCT_ID = 0x5678
+        private const val TEST_DEVICE_ID_1 = 1
+        private const val TEST_DEVICE_ID_2 = 2
+        private const val UNKNOWN_VENDOR_ID = 0x9999
+        private const val UNKNOWN_PRODUCT_ID = 0x9999
+    }
+
+    @get:Rule val mContext = TestableContext(ApplicationProvider.getApplicationContext())
+
+    @Mock private lateinit var mInputDeviceRemapper: InputDeviceRemapper
+    @Mock private lateinit var mInputManager: InputManager
+    @Mock private lateinit var mInputDevice1: InputDevice
+    @Mock private lateinit var mInputDevice2: InputDevice
+
+    private lateinit var mainLooperManager: TestLooperManager
+    private lateinit var mPeripheralCustomizationController: PeripheralCustomizationController
+
+    @Before
+    @Throws(Exception::class)
+    fun setUp() {
+        mContext.addMockSystemService(Context.INPUT_SERVICE, mInputManager)
+
+        mainLooperManager =
+            InstrumentationRegistry.getInstrumentation()
+                .acquireLooperManager(Looper.getMainLooper())
+
+        mPeripheralCustomizationController =
+            PeripheralCustomizationController(mContext, mInputDeviceRemapper)
+        mPeripheralCustomizationController.systemRunning()
+
+        `when`(mInputDevice1.vendorId).thenReturn(TEST_VENDOR_ID)
+        `when`(mInputDevice1.productId).thenReturn(TEST_PRODUCT_ID)
+        `when`(mInputDevice1.id).thenReturn(TEST_DEVICE_ID_1)
+        `when`(mInputDevice1.sources).thenReturn(InputDevice.SOURCE_KEYBOARD)
+        `when`(mInputDevice1.identifier)
+            .thenReturn(InputDeviceIdentifier("descriptor1", TEST_VENDOR_ID, TEST_PRODUCT_ID))
+
+        `when`(mInputManager.inputDeviceIds).thenReturn(intArrayOf(TEST_DEVICE_ID_1))
+        `when`(mInputManager.getInputDevice(TEST_DEVICE_ID_1)).thenReturn(mInputDevice1)
+    }
+
+    @After
+    fun tearDown() {
+        mainLooperManager.release()
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_keyToSystemAction() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1
+            )
+        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapKey(
+                eq(UserHandle.USER_SYSTEM),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_VOLUME_MUTE),
+            )
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_multipleDevicesWithSameVidPid() {
+        `when`(mInputDevice2.vendorId).thenReturn(TEST_VENDOR_ID)
+        `when`(mInputDevice2.productId).thenReturn(TEST_PRODUCT_ID)
+        `when`(mInputDevice2.id).thenReturn(TEST_DEVICE_ID_2)
+        `when`(mInputDevice2.sources).thenReturn(InputDevice.SOURCE_KEYBOARD)
+        `when`(mInputDevice2.identifier)
+            .thenReturn(InputDeviceIdentifier("descriptor2", TEST_VENDOR_ID, TEST_PRODUCT_ID))
+
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F2))).thenReturn(booleanArrayOf(true))
+        `when`(mInputDevice2.hasKeys(eq(KeyEvent.KEYCODE_F2))).thenReturn(booleanArrayOf(true))
+        `when`(mInputManager.inputDeviceIds)
+            .thenReturn(intArrayOf(TEST_DEVICE_ID_1, TEST_DEVICE_ID_2))
+        `when`(mInputManager.getInputDevice(TEST_DEVICE_ID_1)).thenReturn(mInputDevice1)
+        `when`(mInputManager.getInputDevice(TEST_DEVICE_ID_2)).thenReturn(mInputDevice2)
+
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F2
+            )
+        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_UP)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+        )
+
+        val identifier1 = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapKey(
+                eq(UserHandle.USER_SYSTEM),
+                eq(identifier1),
+                eq(KeyEvent.KEYCODE_F2),
+                eq(KeyEvent.KEYCODE_VOLUME_UP),
+            )
+        val identifier2 = mInputDevice2.identifier
+        verify(mInputDeviceRemapper)
+            .remapKey(
+                eq(UserHandle.USER_SYSTEM),
+                eq(identifier2),
+                eq(KeyEvent.KEYCODE_F2),
+                eq(KeyEvent.KEYCODE_VOLUME_UP),
+            )
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_deviceNotConnected_throwsException() {
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1
+            )
+        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            mPeripheralCustomizationController.addPeripheralCustomization(
+                PeripheralCustomizationData(UNKNOWN_VENDOR_ID, UNKNOWN_PRODUCT_ID, trigger, action)
+            )
+        }
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_unsupportedKeyTrigger_throwsException() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_A))).thenReturn(booleanArrayOf(true))
+        val trigger = CustomizationTrigger.createTriggerForKey(KeyEvent.KEYCODE_A)
+        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            mPeripheralCustomizationController.addPeripheralCustomization(
+                PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+            )
+        }
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_keyNotPresentOnDevice_throwsException() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(false))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1
+            )
+        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            mPeripheralCustomizationController.addPeripheralCustomization(
+                PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+            )
+        }
+    }
+
+    @Test
+    fun testIsKeyAllowedForCustomization_returnsTrueForAllowedKey() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val isAllowed =
+            mPeripheralCustomizationController.isKeyAllowedForCustomization(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1,
+            )
+        assertTrue(isAllowed)
+    }
+
+    @Test
+    fun testIsKeyAllowedForCustomization_returnsFalseForDisallowedKey() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_A))).thenReturn(booleanArrayOf(true))
+        val isAllowed =
+            mPeripheralCustomizationController.isKeyAllowedForCustomization(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                KeyEvent.KEYCODE_A,
+            )
+        assertFalse(isAllowed)
+    }
+
+    @Test
+    fun testIsKeyAllowedForCustomization_returnsFalseForAllowedKeyNotOnDevice() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(false))
+        val isAllowed =
+            mPeripheralCustomizationController.isKeyAllowedForCustomization(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1,
+            )
+        assertFalse(isAllowed)
+    }
+
+    @Test
+    fun testIsKeyAllowedForCustomization_deviceNotConnected_throwsException() {
+        assertThrows(IllegalArgumentException::class.java) {
+            mPeripheralCustomizationController.isKeyAllowedForCustomization(
+                UNKNOWN_VENDOR_ID,
+                UNKNOWN_PRODUCT_ID,
+                KeyEvent.KEYCODE_F1,
+            )
+        }
+    }
+}
