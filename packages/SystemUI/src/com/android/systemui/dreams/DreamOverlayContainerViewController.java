@@ -49,6 +49,7 @@ import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dreams.dagger.DreamOverlayComponent;
 import com.android.systemui.dreams.dagger.DreamOverlayModule;
+import com.android.systemui.dreams.domain.interactor.DreamInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
 import com.android.systemui.res.R;
@@ -108,6 +109,7 @@ public class DreamOverlayContainerViewController extends
     private final int mDreamOverlayMaxTranslationY;
     private final PrimaryBouncerCallbackInteractor mPrimaryBouncerCallbackInteractor;
     private final DreamManager mDreamManager;
+    private final DreamInteractor mDreamInteractor;
 
     private long mJitterStartTimeMillis;
 
@@ -212,7 +214,8 @@ public class DreamOverlayContainerViewController extends
             KeyguardTransitionInteractor keyguardTransitionInteractor,
             ShadeInteractor shadeInteractor,
             CommunalInteractor communalInteractor,
-            DreamManager dreamManager) {
+            DreamManager dreamManager,
+            DreamInteractor dreamInteractor) {
         super(containerView);
         mDreamOverlayContentView = contentView;
         mStatusBarViewController = statusBarViewController;
@@ -244,6 +247,7 @@ public class DreamOverlayContainerViewController extends
         mMillisUntilFullJitter = millisUntilFullJitter;
         mPrimaryBouncerCallbackInteractor = primaryBouncerCallbackInteractor;
         mDreamManager = dreamManager;
+        mDreamInteractor = dreamInteractor;
     }
 
     @Override
@@ -273,9 +277,18 @@ public class DreamOverlayContainerViewController extends
         mHandler.postDelayed(this::updateBurnInOffsets, mBurnInProtectionUpdateInterval);
         mPrimaryBouncerCallbackInteractor.addBouncerExpansionCallback(mBouncerExpansionCallback);
         mBouncerlessScrimController.addCallback(mBouncerlessExpansionCallback);
-        final Region emptyRegion = Region.obtain();
-        mView.getRootSurfaceControl().setTouchableRegion(emptyRegion);
-        emptyRegion.recycle();
+
+        final Region touchableRegion = Region.obtain();
+        if (mDreamInteractor.isDreamSwitcherEnabled()) {
+            // If the switcher is enabled, we need a non-empty touchable region so that
+            // accessibility services (like Switch Access) can "see" and focus on the
+            // window. We use a 1x1 pixel region to minimize interference with manual
+            // touches on the underlying dream.
+            touchableRegion.set(0, 0, 1, 1);
+        }
+
+        mView.getRootSurfaceControl().setTouchableRegion(touchableRegion);
+        touchableRegion.recycle();
 
         if (dreamHandlesBeingObscured()) {
             mFlowHandle = collectFlow(
