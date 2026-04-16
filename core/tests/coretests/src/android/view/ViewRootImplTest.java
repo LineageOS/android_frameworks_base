@@ -2076,6 +2076,10 @@ public class ViewRootImplTest {
         // 2. User animation ongoing
         WindowInsetsAnimation anim = new WindowInsetsAnimation(Type.statusBars(), null, 0);
         sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
             mViewRootImpl.dispatchWindowInsetsAnimationStart(anim,
                     new WindowInsetsAnimation.Bounds(Insets.NONE, Insets.NONE),
                     false /* isUserAnimation */,

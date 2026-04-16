@@ -79,14 +79,8 @@ public class ViewRootInsetsControllerHost implements InsetsController.Host {
     @Override
     public void dispatchWindowInsetsAnimationPrepare(@NonNull WindowInsetsAnimation animation,
             boolean isUserAnimation, boolean isResizeAnimation, boolean hasAnimationCallback) {
-        if (mViewRoot.mView == null) {
-            return;
-        }
-        if (com.android.window.flags.Flags.syncedInsetsAnimation()
-                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback) {
-            return;
-        }
-        mViewRoot.mView.dispatchWindowInsetsAnimationPrepare(animation);
+        mViewRoot.dispatchWindowInsetsAnimationPrepare(animation, isUserAnimation,
+                isResizeAnimation, hasAnimationCallback);
     }
 
     @Nullable
