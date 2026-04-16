@@ -59,7 +59,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Tests for {@link MediaRouter2} API interactions with {@link IMediaRouterService}. */
@@ -76,6 +78,7 @@ public class MediaRouter2Test {
     private MediaRouter2 mProxyMediaRouter2;
     private IMediaRouterService.Stub mMockService;
     private UiAutomation mUiAutomation;
+    private final Map<ScanToken, MediaRouter2> mScanTokens = new HashMap<>();
 
     @Before
     public void setup() throws Exception {
@@ -107,7 +110,15 @@ public class MediaRouter2Test {
 
     @After
     public void tearDown() throws Exception {
-        MediaRouter2.clearInstrumentation();
+        for (Map.Entry<ScanToken, MediaRouter2> entry : mScanTokens.entrySet()) {
+            entry.getValue().cancelScanRequest(entry.getKey());
+        }
+        mScanTokens.clear();
+        // We need to wait for the MediaRouter2 handler to process the scan request
+        // cancellations before we can reset the state. Otherwise, resetStateForTesting
+        // will throw an IllegalStateException because MediaRouter2 is still bound to the service.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        MediaRouter2.resetStateForTesting();
         mUiAutomation.dropShellPermissionIdentity();
     }
 
@@ -117,7 +128,7 @@ public class MediaRouter2Test {
             throws Exception {
         ScanRequest scanRequest = new ScanRequest.Builder().build();
 
-        mLocalMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, scanRequest);
 
         verify(mMockService).registerRouter2(any(), anyString());
         verify(mMockService)
@@ -129,7 +140,7 @@ public class MediaRouter2Test {
     public void requestScan_proxyRouter_callsUpdateScanningStateOnService() throws Exception {
         ScanRequest scanRequest = new ScanRequest.Builder().build();
 
-        mProxyMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
 
         verify(mMockService)
                 .updateScanningState(
@@ -142,7 +153,7 @@ public class MediaRouter2Test {
             throws Exception {
         ScanRequest scanRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
 
-        mProxyMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
 
         verify(mMockService)
                 .updateScanningState(
@@ -155,8 +166,8 @@ public class MediaRouter2Test {
             throws Exception {
         ScanRequest scanRequest = new ScanRequest.Builder().build();
 
-        mLocalMediaRouter2.requestScan(scanRequest);
-        mLocalMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, scanRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, scanRequest);
 
         verify(mMockService, times(1))
                 .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
@@ -168,8 +179,8 @@ public class MediaRouter2Test {
         ScanRequest screenOnRequest = new ScanRequest.Builder().build();
         ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
 
-        mLocalMediaRouter2.requestScan(screenOnRequest);
-        mLocalMediaRouter2.requestScan(screenOffRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, screenOnRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, screenOffRequest);
 
         verify(mMockService)
                 .updateScanningStateWithRouter2(any(), eq(SCANNING_STATE_WHILE_INTERACTIVE));
@@ -200,7 +211,7 @@ public class MediaRouter2Test {
             throws Exception {
         ScanRequest screenOnRequest = new ScanRequest.Builder().build();
         ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
-        mLocalMediaRouter2.requestScan(screenOnRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, screenOnRequest);
         ScanToken screenOffToken = mLocalMediaRouter2.requestScan(screenOffRequest);
         clearInvocations(mMockService);
 
@@ -228,8 +239,8 @@ public class MediaRouter2Test {
         ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
         ScanRequest screenOnRequest = new ScanRequest.Builder().build();
 
-        mLocalMediaRouter2.requestScan(screenOffRequest);
-        mLocalMediaRouter2.requestScan(screenOnRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, screenOffRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, screenOnRequest);
 
         verify(mMockService, times(1))
                 .updateScanningStateWithRouter2(
@@ -245,7 +256,7 @@ public class MediaRouter2Test {
                     throws Exception {
         ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
         ScanRequest screenOnRequest = new ScanRequest.Builder().build();
-        mLocalMediaRouter2.requestScan(screenOffRequest);
+        requestScanWithCleanup(mLocalMediaRouter2, screenOffRequest);
         ScanToken screenOnToken = mLocalMediaRouter2.requestScan(screenOnRequest);
         clearInvocations(mMockService);
 
@@ -260,8 +271,8 @@ public class MediaRouter2Test {
             throws Exception {
         ScanRequest scanRequest = new ScanRequest.Builder().build();
 
-        mProxyMediaRouter2.requestScan(scanRequest);
-        mProxyMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
 
         verify(mMockService, times(1))
                 .updateScanningState(
@@ -273,7 +284,7 @@ public class MediaRouter2Test {
     public void requestScan_callsUpdateScanningStateWithDefaultRoutingTypes() throws Exception {
         ScanRequest scanRequest = new ScanRequest.Builder().build();
 
-        mProxyMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
 
         verify(mMockService)
                 .updateScanningState(
@@ -292,7 +303,7 @@ public class MediaRouter2Test {
                         MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING);
         ScanRequest scanRequest = new ScanRequest.Builder().setRoutingTypes(routingTypes).build();
 
-        mProxyMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
 
         int[] expectedRoutingTypes =
                 new int[] {
@@ -314,7 +325,7 @@ public class MediaRouter2Test {
                         .addRoutingType(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING)
                         .build();
 
-        mProxyMediaRouter2.requestScan(scanRequest);
+        requestScanWithCleanup(mProxyMediaRouter2, scanRequest);
 
         int[] expectedRoutingTypes =
                 new int[] {
@@ -337,7 +348,8 @@ public class MediaRouter2Test {
         ScanRequest scanRequest = new ScanRequest.Builder().setRoutingTypes(routingTypes).build();
 
         assertThrows(
-                IllegalArgumentException.class, () -> mLocalMediaRouter2.requestScan(scanRequest));
+                IllegalArgumentException.class,
+                () -> requestScanWithCleanup(mLocalMediaRouter2, scanRequest));
     }
 
     @Test
@@ -353,8 +365,8 @@ public class MediaRouter2Test {
                         .setRoutingTypes(Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
                         .build();
 
-        mProxyMediaRouter2.requestScan(request1);
-        mProxyMediaRouter2.requestScan(request2);
+        requestScanWithCleanup(mProxyMediaRouter2, request1);
+        requestScanWithCleanup(mProxyMediaRouter2, request2);
 
         int[] expectedRoutingTypes =
                 new int[] {
@@ -380,7 +392,7 @@ public class MediaRouter2Test {
                         .setRoutingTypes(Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
                         .build();
         ScanToken token1 = mProxyMediaRouter2.requestScan(request1);
-        mProxyMediaRouter2.requestScan(request2);
+        requestScanWithCleanup(mProxyMediaRouter2, request2);
         clearInvocations(mMockService);
 
         mProxyMediaRouter2.cancelScanRequest(token1);
@@ -390,5 +402,11 @@ public class MediaRouter2Test {
                         any(),
                         eq(SCANNING_STATE_WHILE_INTERACTIVE),
                         aryEq(new int[] {MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING}));
+    }
+
+    /** Triggers a scan request and cancels the request during tear down. */
+    private void requestScanWithCleanup(MediaRouter2 router, ScanRequest request) {
+        ScanToken token = router.requestScan(request);
+        mScanTokens.put(token, router);
     }
 }
