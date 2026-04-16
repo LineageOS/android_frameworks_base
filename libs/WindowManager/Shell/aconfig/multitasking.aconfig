@@ -443,3 +443,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_bubble_bar_desktop_position_size"
+    namespace: "multitasking"
+    description: "Fixes bubble bar positioning and size in desktop mode"
+    bug: "335457839"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
