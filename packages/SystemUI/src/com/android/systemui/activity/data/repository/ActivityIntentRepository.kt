@@ -45,6 +45,12 @@ interface ActivityIntentRepository {
         callback: WouldPendingIntentShowOverLockscreenCallback<T>,
     )
 
+    /**
+     * @return null if there is no activity to handle [intent] for a specific [userId] and
+     *   [ResolveInfo] otherwise. This is somewhat similar to [Intent.resolveActivity]
+     */
+    suspend fun resolveActivity(intent: Intent, flags: Int, userId: Int): ResolveInfo?
+
     companion object {
         /** Returns true if the given activity info can show over lockscreen. */
         @JvmStatic

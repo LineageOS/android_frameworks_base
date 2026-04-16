@@ -218,6 +218,7 @@ constructor(
                         iconRes = R.drawable.ic_edit_square,
                         labelRes = R.string.screen_record_edit,
                         modifier = rowModifier,
+                        enabled = actionsViewModel.canEdit,
                     )
                     PostRecordButton(
                         onClick = {
@@ -235,6 +236,7 @@ constructor(
                             text = stringResource(R.string.screenrecord_share_label),
                             onClick = { actionsViewModel.share() },
                             modifier = rowModifier,
+                            enabled = actionsViewModel.canShare,
                         )
                     }
                 }
@@ -253,6 +255,7 @@ constructor(
                             Modifier.fillMaxWidth()
                                 .padding(horizontal = 24.dp, vertical = 16.dp)
                                 .height(56.dp),
+                        enabled = actionsViewModel.canShare,
                     )
                 }
             }

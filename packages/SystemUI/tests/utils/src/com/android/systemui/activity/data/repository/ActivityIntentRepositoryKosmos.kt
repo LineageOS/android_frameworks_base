@@ -17,7 +17,9 @@
 package com.android.systemui.activity.data.repository
 
 import android.app.PendingIntent
+import android.content.Intent
 import android.content.mockPackageManager
+import android.content.pm.ResolveInfo
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
@@ -36,6 +38,11 @@ val ActivityIntentRepository.fake
 
 class FakeActivityIntentRepository : ActivityIntentRepository {
     private var wouldPendingShowOverLockscreenResult: Boolean = false
+    private var resolveActivityResult: ResolveInfo? = null
+
+    fun setResolveActivityResult(resolveInfo: ResolveInfo?) {
+        resolveActivityResult = resolveInfo
+    }
 
     override fun <T> wouldPendingIntentShowOverLockscreen(
         intent: PendingIntent,
@@ -50,5 +57,9 @@ class FakeActivityIntentRepository : ActivityIntentRepository {
                 callbackParameters,
             )
         }
+    }
+
+    override suspend fun resolveActivity(intent: Intent, flags: Int, userId: Int): ResolveInfo? {
+        return resolveActivityResult
     }
 }

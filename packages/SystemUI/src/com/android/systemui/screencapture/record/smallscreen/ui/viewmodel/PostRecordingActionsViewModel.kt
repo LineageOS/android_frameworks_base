@@ -20,8 +20,8 @@ import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.view.Display
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,19 +29,19 @@ import com.android.internal.logging.UiEventLogger
 import com.android.systemui.broadcast.BroadcastSender
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.ActivityStarter
-import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
-import com.android.systemui.screencapture.record.largescreen.data.repository.ParentUriRepository
+import com.android.systemui.screencapture.record.domain.interactor.PostRecordingActionsInteractor
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.service.ActivityStartingReceiver
 import com.android.systemui.settings.UserTracker
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-
-private const val MIME_TYPE = "video/mp4"
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 class PostRecordingActionsViewModel
 @AssistedInject
@@ -53,16 +53,32 @@ constructor(
     private val userTracker: UserTracker,
     private val drawableLoaderViewModel: DrawableLoaderViewModel,
     private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
-    private val parentUriRepository: ParentUriRepository,
     private val uiEventLogger: UiEventLogger,
     private val activityStarter: ActivityStarter,
+    postRecordingActionsInteractorFactory: PostRecordingActionsInteractor.Factory,
 ) : HydratedActivatable(), DrawableLoaderViewModel by drawableLoaderViewModel {
 
-    var parentUri: Uri? by mutableStateOf(null)
-        private set
+    private val postRecordingActionsInteractor =
+        postRecordingActionsInteractorFactory.create(videoUri, userTracker.userHandle)
+
+    private var openInParentIntent: Intent? by mutableStateOf(null)
+    private var editIntent: Intent? by mutableStateOf(null)
+    private var viewIntent: Intent? by mutableStateOf(null)
+    private var shareIntent: Intent? by mutableStateOf(null)
+
+    val canOpenInParent: Boolean by derivedStateOf { openInParentIntent != null }
+    val canEdit: Boolean by derivedStateOf { editIntent != null }
+    val canShare: Boolean by derivedStateOf { shareIntent != null }
 
     override suspend fun onActivated() {
-        parentUri = parentUriRepository.getParentDirectoryUri(videoUri)
+        coroutineScope {
+            postRecordingActionsInteractor.openInParentIntent
+                .onEach { openInParentIntent = it }
+                .launchIn(this)
+            postRecordingActionsInteractor.shareIntent.onEach { shareIntent = it }.launchIn(this)
+            postRecordingActionsInteractor.viewIntent.onEach { viewIntent = it }.launchIn(this)
+            postRecordingActionsInteractor.editIntent.onEach { editIntent = it }.launchIn(this)
+        }
     }
 
     fun new() {
@@ -71,37 +87,25 @@ constructor(
     }
 
     fun edit() {
-        uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_EDIT)
-        startVideoActivity(
-            action = Intent.ACTION_EDIT,
-            label = context.getString(R.string.screen_record_edit),
-            shouldShowChooser = false,
-        )
-    }
-
-    fun view() {
-        startVideoActivity(action = Intent.ACTION_VIEW, label = null, shouldShowChooser = false)
-    }
-
-    fun openInFolder() {
-        parentUri?.let {
-            startVideoActivity(
-                action = Intent.ACTION_VIEW,
-                label = null,
-                shouldShowChooser = false,
-                mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
-                uri = it,
-            )
+        editIntent?.let {
+            uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_EDIT)
+            startVideoActivity(it)
         }
     }
 
+    fun view() {
+        viewIntent?.let { startVideoActivity(it) }
+    }
+
+    fun openInFolder() {
+        openInParentIntent?.let { startVideoActivity(it) }
+    }
+
     fun share() {
-        uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_SHARE)
-        startVideoActivity(
-            action = Intent.ACTION_SEND,
-            label = context.getString(R.string.screenrecord_share_label),
-            shouldShowChooser = true,
-        )
+        shareIntent?.let {
+            uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_SHARE)
+            startVideoActivity(it)
+        }
     }
 
     /** Executes a [runnable] after the keyguard is dismissed. */
@@ -115,44 +119,21 @@ constructor(
         )
     }
 
-    private fun startVideoActivity(
-        action: String,
-        label: String?,
-        shouldShowChooser: Boolean,
-        mimeType: String = MIME_TYPE,
-        uri: Uri = videoUri,
-    ) {
-        val intent =
-            Intent(action)
-                .setDataAndType(uri, mimeType)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                .putExtra(Intent.EXTRA_STREAM, videoUri)
-                .let { intent ->
-                    if (shouldShowChooser) {
-                        Intent.createChooser(intent, label)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                    } else {
-                        intent
-                    }
-                }
-
+    private fun startVideoActivity(videoIntent: Intent) {
         executeDismissingKeyguard {
             broadcastSender.sendBroadcastAsUser(
                 intent =
                     ActivityStartingReceiver.wrapIntent(
-                        context,
-                        intent,
-                        displayId
-                            .takeIf { it != Display.INVALID_DISPLAY }
-                            ?.let { validDisplayId ->
-                                ActivityOptions.makeBasic()
-                                    .apply { launchDisplayId = validDisplayId }
-                                    .toBundle()
-                            },
+                        context = context,
+                        intent = videoIntent,
+                        optionsBundle =
+                            displayId
+                                .takeIf { it != Display.INVALID_DISPLAY }
+                                ?.let { validDisplayId ->
+                                    ActivityOptions.makeBasic()
+                                        .apply { launchDisplayId = validDisplayId }
+                                        .toBundle()
+                                },
                     ),
                 userHandle = userTracker.userHandle,
             )

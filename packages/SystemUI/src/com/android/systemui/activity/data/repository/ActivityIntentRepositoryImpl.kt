@@ -18,6 +18,7 @@ package com.android.systemui.activity.data.repository
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -41,6 +42,13 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val packageManager: PackageManager,
 ) : ActivityIntentRepository {
+
+    override suspend fun resolveActivity(intent: Intent, flags: Int, userId: Int): ResolveInfo? {
+        return withContext(backgroundDispatcher) {
+            packageManager.resolveActivityAsUser(intent, flags, userId)
+        }
+    }
+
     override fun <T> wouldPendingIntentShowOverLockscreen(
         intent: PendingIntent,
         currentUserId: Int,
