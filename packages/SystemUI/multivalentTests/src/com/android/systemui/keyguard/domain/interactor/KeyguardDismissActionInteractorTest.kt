@@ -17,10 +17,13 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.DisableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
@@ -335,7 +338,8 @@ class KeyguardDismissActionInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun dismissAction_executesBeforeItsReset_sceneContainerOn_swipeAuth_fromQsScene() =
+    @DisableFlags(Flags.FLAG_DISMISS_ACTION_DOES_NOT_RUN_CANCEL_ACTION)
+    fun dismissAction_executesBeforeItsReset_sceneContainerOn_swipeAuth_fromQsScene_cancelAction() =
         kosmos.runTest {
             enableSingleShade()
             val canSwipeToEnter by collectLastValue(deviceEntryInteractor.canSwipeToEnter)
@@ -406,6 +410,83 @@ class KeyguardDismissActionInteractorTest : SysuiTestCase() {
 
             assertThat(wasDismissActionInvoked).isTrue()
             assertThat(wasCancelActionInvoked).isTrue()
+        }
+
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_DISMISS_ACTION_DOES_NOT_RUN_CANCEL_ACTION)
+    fun dismissAction_executesBeforeItsReset_sceneContainerOn_swipeAuth_fromQsScene() =
+        kosmos.runTest {
+            enableSingleShade()
+            val canSwipeToEnter by collectLastValue(deviceEntryInteractor.canSwipeToEnter)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val transitionState =
+                MutableStateFlow<ObservableTransitionState>(
+                    ObservableTransitionState.Idle(currentScene!!)
+                )
+            startInteractor()
+
+            sceneInteractor.setTransitionState(transitionState)
+            var wasDismissActionInvoked = false
+            var wasCancelActionInvoked = false
+            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+            assertThat(canSwipeToEnter).isTrue()
+            sceneInteractor.changeScene(Scenes.QuickSettings, "")
+            transitionState.value = ObservableTransitionState.Idle(Scenes.QuickSettings)
+            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
+
+            assertThat(wasDismissActionInvoked).isFalse()
+            assertThat(wasCancelActionInvoked).isFalse()
+
+            val dismissAction =
+                DismissAction.RunImmediately(
+                    onDismissAction = {
+                        wasDismissActionInvoked = true
+                        KeyguardDone.LATER
+                    },
+                    onCancelAction = { wasCancelActionInvoked = true },
+                    message = "message",
+                    willAnimateOnLockscreen = true,
+                )
+            underTest.setDismissAction(dismissAction)
+            // Should still not be run because the transition to Gone has not yet happened.
+            assertThat(wasDismissActionInvoked).isFalse()
+            assertThat(wasCancelActionInvoked).isFalse()
+
+            transitionState.value =
+                ObservableTransitionState.Transition.ChangeScene(
+                    fromScene = Scenes.QuickSettings,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.QuickSettings),
+                    currentOverlays = emptySet(),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            assertThat(wasDismissActionInvoked).isFalse()
+            assertThat(wasCancelActionInvoked).isFalse()
+
+            transitionState.value =
+                ObservableTransitionState.Transition.ChangeScene(
+                    fromScene = Scenes.QuickSettings,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.Gone),
+                    currentOverlays = emptySet(),
+                    progress = flowOf(1f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            sceneInteractor.changeScene(Scenes.Gone, "")
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+
+            assertThat(wasDismissActionInvoked).isTrue()
+            assertThat(wasCancelActionInvoked).isFalse()
         }
 
     @Test

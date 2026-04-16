@@ -298,6 +298,16 @@ flag {
 }
 
 flag {
+    name: "dismiss_action_does_not_run_cancel_action"
+    namespace: "systemui"
+    description: "Don't run the cancel action if the dismiss action is successfully run."
+    bug: "470853982"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "do_not_use_immediate_coroutine_dispatcher"
     namespace: "systemui"
     description: "Uses the Main coroutine dispatcher (not immediate) when enabled"
