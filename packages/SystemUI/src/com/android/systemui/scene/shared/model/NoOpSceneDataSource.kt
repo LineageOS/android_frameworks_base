@@ -16,6 +16,9 @@
 
 package com.android.systemui.scene.shared.model
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
@@ -25,25 +28,55 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 class NoOpSceneDataSource(initialSceneKey: SceneKey) : SceneDataSource {
-    override val currentScene: StateFlow<SceneKey> = MutableStateFlow(initialSceneKey).asStateFlow()
+    private val _currentScene = MutableStateFlow(initialSceneKey)
+    override val currentScene: StateFlow<SceneKey> = _currentScene.asStateFlow()
 
-    override val transitionState: TransitionState = TransitionState.Idle(initialSceneKey)
+    private val _currentOverlays = MutableStateFlow(emptySet<OverlayKey>())
+    override val currentOverlays: StateFlow<Set<OverlayKey>> = _currentOverlays.asStateFlow()
 
-    override val currentOverlays: StateFlow<Set<OverlayKey>> =
-        MutableStateFlow(emptySet<OverlayKey>()).asStateFlow()
+    override var transitionState by
+        mutableStateOf<TransitionState>(
+            TransitionState.Idle(_currentScene.value, _currentOverlays.value)
+        )
+        private set
 
-    override fun changeScene(toScene: SceneKey, transitionKey: TransitionKey?) = Unit
+    override fun changeScene(toScene: SceneKey, transitionKey: TransitionKey?) {
+        instantlyTransitionTo(scene = toScene)
+    }
 
-    override fun showOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) = Unit
+    override fun showOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) {
+        instantlyTransitionTo(overlays = _currentOverlays.value + overlay)
+    }
 
-    override fun hideOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) = Unit
+    override fun hideOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) {
+        instantlyTransitionTo(overlays = _currentOverlays.value - overlay)
+    }
 
-    override fun replaceOverlay(from: OverlayKey, to: OverlayKey, transitionKey: TransitionKey?) =
-        Unit
+    override fun replaceOverlay(from: OverlayKey, to: OverlayKey, transitionKey: TransitionKey?) {
+        val current = _currentOverlays.value
+        if (from !in current) {
+            throw IllegalStateException("Cannot replace overlay $from because it is not shown")
+        }
+        if (to in current) {
+            throw IllegalStateException(
+                "Cannot replace overlay with $to because it is already shown"
+            )
+        }
+        instantlyTransitionTo(overlays = current - from + to)
+    }
 
     override fun freezeAndAnimateToCurrentState() = Unit
 
-    override fun instantlyTransitionTo(scene: SceneKey?, overlays: Set<OverlayKey>?) = Unit
+    override fun instantlyTransitionTo(scene: SceneKey?, overlays: Set<OverlayKey>?) {
+        if (scene != null) {
+            _currentScene.value = scene
+        }
+        if (overlays != null) {
+            _currentOverlays.value = overlays
+        }
+
+        transitionState = TransitionState.Idle(_currentScene.value, _currentOverlays.value)
+    }
 
     override fun startTransitionImmediately(transition: TransitionState.Transition) = Unit
 }

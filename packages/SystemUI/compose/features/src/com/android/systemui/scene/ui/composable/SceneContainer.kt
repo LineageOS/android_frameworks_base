@@ -222,8 +222,12 @@ private fun InternalSceneContainer(
 
     DisposableEffect(state) {
         val dataSource = SceneTransitionLayoutDataSource(state, coroutineScope)
-        dataSourceDelegator.setDelegate(dataSource)
-        onDispose { dataSourceDelegator.setDelegate(null) }
+        dataSourceDelegator.setDelegate(
+            dataSource,
+            supportedScenes = sceneByKey.keys,
+            supportedOverlays = overlayByKey.keys,
+        )
+        onDispose { dataSourceDelegator.clearDelegate() }
     }
 
     DisposableEffect(viewModel, state) {

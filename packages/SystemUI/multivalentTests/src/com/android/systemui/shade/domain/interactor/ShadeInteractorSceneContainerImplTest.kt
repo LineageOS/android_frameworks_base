@@ -24,8 +24,6 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.OverlayKey
-import com.android.compose.animation.scene.SceneKey
-import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
@@ -35,11 +33,12 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.scene.data.repository.ShowOverlay
+import com.android.systemui.scene.data.repository.Transition as RepoTransition
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.shade.data.repository.shadeRepository
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
@@ -65,19 +64,16 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         kosmos.runTest {
             // WHEN transition state is partially to the scene
             enableSingleShade()
-            val transition =
-                FakeTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progress = .4f,
-                )
-            kosmos.fakeSceneDataSource.startTransitionImmediately(transition)
+            val progressFlow = MutableStateFlow(0.4f)
+            setSceneTransition(
+                RepoTransition(from = Scenes.Lockscreen, to = Scenes.Shade, progress = progressFlow)
+            )
 
             // THEN expansion matches the progress
             assertThat(underTest.shadeExpansion).isEqualTo(.4f)
 
             // WHEN progress changes
-            transition.progress = .7f
+            progressFlow.value = 0.7f
 
             // THEN expansion matches the progress
             assertThat(underTest.shadeExpansion).isEqualTo(.7f)
@@ -89,19 +85,20 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         kosmos.runTest {
             // WHEN transition state is partially to the scene
             enableSingleShade()
-            val transition =
-                FakeTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.QuickSettings,
-                    progress = .4f,
+            val progressFlow = MutableStateFlow(0.4f)
+            setSceneTransition(
+                RepoTransition(
+                    from = Scenes.Lockscreen,
+                    to = Scenes.QuickSettings,
+                    progress = progressFlow,
                 )
-            kosmos.fakeSceneDataSource.startTransitionImmediately(transition)
+            )
 
             // THEN expansion matches the progress
             assertThat(underTest.qsExpansion).isEqualTo(.4f)
 
             // WHEN progress changes
-            transition.progress = .7f
+            progressFlow.value = 0.7f
 
             // THEN expansion matches the progress
             assertThat(underTest.qsExpansion).isEqualTo(.7f)
@@ -115,15 +112,20 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             enableDualShade()
 
             // WHEN transitioning to the NotificationsShade overlay
-            val transition =
-                FakeOverlayTransition(overlay = Overlays.NotificationsShade, progress = 0.4f)
-            kosmos.fakeSceneDataSource.startTransitionImmediately(transition)
+            val progressFlow = MutableStateFlow(0.4f)
+            setSceneTransition(
+                ShowOverlay(
+                    overlay = Overlays.NotificationsShade,
+                    fromScene = Scenes.Lockscreen,
+                    progress = progressFlow,
+                )
+            )
 
             // THEN synchronous expansion state matches the transition progress
             assertThat(underTest.shadeExpansion).isEqualTo(0.4f)
 
             // WHEN progress advances
-            transition.progress = 0.7f
+            progressFlow.value = 0.7f
 
             // THEN synchronous expansion state evaluates the updated progress
             assertThat(underTest.shadeExpansion).isEqualTo(0.7f)
@@ -137,19 +139,18 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             enableDualShade()
 
             // WHEN Idle and the NotificationsShade overlay is present
-            kosmos.fakeSceneDataSource.instantlyTransitionTo(
-                scene = Scenes.Lockscreen,
-                overlays = setOf(Overlays.NotificationsShade),
+            setSceneTransition(
+                Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.NotificationsShade),
+                )
             )
 
             // THEN expansion evaluates to fully open
             assertThat(underTest.shadeExpansion).isEqualTo(1f)
 
             // WHEN Idle and the NotificationsShade overlay is NOT present
-            kosmos.fakeSceneDataSource.instantlyTransitionTo(
-                scene = Scenes.Lockscreen,
-                overlays = emptySet(),
-            )
+            setSceneTransition(Idle(currentScene = Scenes.Lockscreen, currentOverlays = emptySet()))
 
             // THEN expansion evaluates to fully closed
             assertThat(underTest.shadeExpansion).isEqualTo(0f)
@@ -163,15 +164,20 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             enableDualShade()
 
             // WHEN transitioning to the QuickSettingsShade overlay
-            val transition =
-                FakeOverlayTransition(overlay = Overlays.QuickSettingsShade, progress = 0.4f)
-            kosmos.fakeSceneDataSource.startTransitionImmediately(transition)
+            val progressFlow = MutableStateFlow(0.4f)
+            setSceneTransition(
+                ShowOverlay(
+                    overlay = Overlays.QuickSettingsShade,
+                    fromScene = Scenes.Lockscreen,
+                    progress = progressFlow,
+                )
+            )
 
             // THEN synchronous expansion state matches the transition progress
             assertThat(underTest.qsExpansion).isEqualTo(0.4f)
 
             // WHEN progress advances
-            transition.progress = 0.7f
+            progressFlow.value = 0.7f
 
             // THEN synchronous expansion state evaluates the updated progress
             assertThat(underTest.qsExpansion).isEqualTo(0.7f)
@@ -185,19 +191,25 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             enableDualShade()
 
             // WHEN Idle and the QuickSettingsShade overlay is present
-            kosmos.fakeSceneDataSource.instantlyTransitionTo(
-                scene = Scenes.Lockscreen,
-                overlays = setOf(Overlays.QuickSettingsShade),
+            setSceneTransition(
+                Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.QuickSettingsShade),
+                )
             )
 
             // THEN expansion evaluates to fully open
             assertThat(underTest.qsExpansion).isEqualTo(1f)
 
             // WHEN Idle and the QuickSettingsShade overlay is NOT present
-            kosmos.fakeSceneDataSource.instantlyTransitionTo(
-                scene = Scenes.Lockscreen,
-                overlays =
-                    setOf(Overlays.NotificationsShade), // Deliberately testing a different overlay
+            setSceneTransition(
+                Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays =
+                        setOf(
+                            Overlays.NotificationsShade
+                        ), // Deliberately testing a different overlay
+                )
             )
 
             // THEN expansion evaluates to fully closed
@@ -1354,50 +1366,5 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         )
         assertThat(currentScene).isEqualTo(initialScene)
         assertThat(sceneInteractor.transitionState.currentOverlays).contains(overlay)
-    }
-
-    private class FakeOverlayTransition(
-        overlay: OverlayKey,
-        override var progress: Float,
-        override var isUserInputOngoing: Boolean = false,
-        override var isInitiatedByUserInput: Boolean = false,
-    ) :
-        TransitionState.Transition.ShowOrHideOverlay(
-            overlay = overlay,
-            fromOrToScene = Scenes.Lockscreen,
-            fromContent = Scenes.Lockscreen,
-            toContent = overlay,
-        ) {
-        override val isEffectivelyShown: Boolean = true
-        override val progressVelocity: Float = 0f
-
-        init {
-            currentSceneWhenTransitionStarted = Scenes.Lockscreen
-            currentOverlaysWhenTransitionStarted = emptySet()
-        }
-
-        override suspend fun run() {}
-
-        override fun freezeAndAnimateToCurrentState() {}
-    }
-
-    private class FakeTransition(
-        fromScene: SceneKey,
-        toScene: SceneKey,
-        override var progress: Float,
-        override var isUserInputOngoing: Boolean = false,
-        override var isInitiatedByUserInput: Boolean = false,
-    ) : TransitionState.Transition.ChangeScene(fromScene, toScene) {
-        override val currentScene: SceneKey = toScene
-        override val progressVelocity: Float = 0f
-
-        init {
-            currentSceneWhenTransitionStarted = fromScene
-            currentOverlaysWhenTransitionStarted = emptySet()
-        }
-
-        override suspend fun run() {}
-
-        override fun freezeAndAnimateToCurrentState() {}
     }
 }
