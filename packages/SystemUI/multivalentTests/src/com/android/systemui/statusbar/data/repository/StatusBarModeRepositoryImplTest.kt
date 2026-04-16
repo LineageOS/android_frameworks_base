@@ -129,6 +129,15 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
+    fun onStatusBarViewDestroyed_removesListenerAndClearsProvider() {
+        val listener = statusBarBoundsChangeListener
+
+        underTest.onStatusBarViewDestroyed(homeStatusBarComponent)
+
+        verify(statusBarBoundsProvider).removeChangeListener(eq(listener))
+    }
+
+    @Test
     fun start_registersDumpable() {
         verify(kosmos.dumpManager).registerCriticalDumpable(any(), eq(underTest))
     }

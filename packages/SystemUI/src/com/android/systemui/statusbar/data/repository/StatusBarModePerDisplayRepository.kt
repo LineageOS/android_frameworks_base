@@ -227,6 +227,13 @@ constructor(
     private var statusBarBoundsProvider: StatusBarBoundsProvider? = null
     private var isStarted = false
 
+    private val boundsChangeListener =
+        object : StatusBarBoundsProvider.BoundsChangeListener {
+            override fun onStatusBarBoundsChanged(bounds: BoundsPair) {
+                _statusBarBounds.value = bounds
+            }
+        }
+
     private val dumpableName = "StatusBarModePerDisplayRepository(displayId=$thisDisplayId)"
 
     override fun start() {
@@ -251,17 +258,18 @@ constructor(
     private val _statusBarBounds = MutableStateFlow(BoundsPair(Rect(), Rect()))
 
     override fun onStatusBarViewInitialized(component: HomeStatusBarComponent) {
+        statusBarBoundsProvider?.removeChangeListener(boundsChangeListener)
+
         statusBarBoundsProvider = component.boundsProvider
-        val listener =
-            object : StatusBarBoundsProvider.BoundsChangeListener {
-                override fun onStatusBarBoundsChanged(bounds: BoundsPair) {
-                    _statusBarBounds.value = bounds
-                }
-            }
-        statusBarBoundsProvider?.addChangeListener(listener)
+        statusBarBoundsProvider?.addChangeListener(boundsChangeListener)
         if (isStarted) {
             statusBarBoundsProvider?.start()
         }
+    }
+
+    override fun onStatusBarViewDestroyed(component: HomeStatusBarComponent) {
+        statusBarBoundsProvider?.removeChangeListener(boundsChangeListener)
+        statusBarBoundsProvider = null
     }
 
     private val _ongoingProcessRequiresStatusBarVisible = MutableStateFlow(false)

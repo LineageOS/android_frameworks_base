@@ -52,6 +52,10 @@ constructor(
         listener.onStatusBarBoundsChanged(previousBounds)
     }
 
+    fun removeChangeListener(listener: BoundsChangeListener) {
+        changeListeners.remove(listener)
+    }
+
     private var previousBounds =
         BoundsPair(start = startSideContent.boundsOnScreen, end = endSideContent.boundsOnScreen)
 
