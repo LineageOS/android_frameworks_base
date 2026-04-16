@@ -187,8 +187,6 @@ class FakeHomeStatusBarViewModel(
 
     override val isSignOutButtonVisible: Boolean = false
 
-    override var statusBarAlpha: Float = 1f
-
     override fun onSignOut() {}
 
     override fun onStatusBarHoverChanged(isHovering: Boolean) {}

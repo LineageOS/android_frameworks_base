@@ -34,7 +34,6 @@ import android.view.View
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
-import com.android.compose.animation.scene.SceneKey
 import com.android.media.projection.flags.Flags.FLAG_SHOW_STOP_DIALOG_POST_CALL_END
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
@@ -76,7 +75,6 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.screenRecordRepository
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
@@ -1785,33 +1783,6 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(underTest.isNotificationsChipHighlighted).isFalse()
         }
 
-    @Test
-    @EnableFlags(FLAG_SCENE_CONTAINER)
-    fun statusBarAlpha_shadeExpansion_calculatedCorrectly() =
-        kosmos.runTest {
-            // When shade expansion is 0, alpha should be 1
-            kosmos.setSceneTransition(ObservableTransitionState.Idle(Scenes.Lockscreen))
-            assertThat(underTest.statusBarAlpha).isEqualTo(1f)
-
-            // When shade expansion is 0.2, alpha should be 0.5
-            val transition =
-                FakeTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progress = 0.2f,
-                )
-            kosmos.fakeSceneDataSource.startTransitionImmediately(transition)
-            assertThat(underTest.statusBarAlpha).isEqualTo(0.5f)
-
-            // When shade expansion is 0.4, alpha should be 0
-            transition.progress = 0.4f
-            assertThat(underTest.statusBarAlpha).isEqualTo(0f)
-
-            // When shade expansion is > 0.4, alpha should be 0
-            transition.progress = 0.6f
-            assertThat(underTest.statusBarAlpha).isEqualTo(0f)
-        }
-
     private fun activeNotificationsStore(notifications: List<ActiveNotificationModel>) =
         ActiveNotificationsStoreImpl.Builder()
             .apply { notifications.forEach(::addIndividualNotif) }
@@ -1833,30 +1804,6 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
     private val testNotifications by lazy {
         listOf(activeNotificationModel(key = "notif1"), activeNotificationModel(key = "notif2"))
-    }
-
-    private class FakeTransition(
-        fromScene: SceneKey,
-        toScene: SceneKey,
-        override var progress: Float,
-        override var isUserInputOngoing: Boolean = false,
-        override var isInitiatedByUserInput: Boolean = false,
-    ) :
-        com.android.compose.animation.scene.content.state.TransitionState.Transition.ChangeScene(
-            fromScene,
-            toScene,
-        ) {
-        override val currentScene: SceneKey = toScene
-        override val progressVelocity: Float = 0f
-
-        init {
-            currentSceneWhenTransitionStarted = fromScene
-            currentOverlaysWhenTransitionStarted = emptySet()
-        }
-
-        override fun freezeAndAnimateToCurrentState() {}
-
-        override suspend fun run() {}
     }
 
     companion object {

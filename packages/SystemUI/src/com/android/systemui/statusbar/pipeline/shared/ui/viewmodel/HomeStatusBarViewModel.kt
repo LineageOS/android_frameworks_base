@@ -260,9 +260,6 @@ interface HomeStatusBarViewModel : Activatable {
     /** True if the sign out button is currently visible. */
     val isSignOutButtonVisible: Boolean
 
-    /** The alpha value for the status bar based on shade expansion. */
-    val statusBarAlpha: Float
-
     /** Notifies that the current user should be signed out. */
     fun onSignOut()
 
@@ -394,9 +391,6 @@ constructor(
 
     override val useDesktopStatusBar: Boolean by
         desktopInteractor.useDesktopStatusBar.hydratedStateOf(initialValue = false)
-
-    override val statusBarAlpha: Float
-        get() = ((0.4f - shadeInteractor.shadeExpansion) / 0.4f).coerceIn(0f, 1f)
 
     override val isQuickSettingsChipHighlighted: Boolean by
         combine(
