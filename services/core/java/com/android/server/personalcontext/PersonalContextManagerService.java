@@ -1145,21 +1145,14 @@ public class PersonalContextManagerService extends SystemService {
             synchronized (service.mUserStates) {
                 for (int i = 0; i < service.mUserStates.size(); i++) {
                     int userId = service.mUserStates.keyAt(i);
-                    fout.println("User " + userId + ":");
-                    fout.println("isEnabled=" + service.isEnabledForUser(userId));
+                    fout.println("User " + userId);
+                    fout.println("Enabled: " + service.isEnabledForUser(userId));
+                    fout.println("Mode: " + service.mOperatingModeProviders.get(userId));
+                    fout.println("");
                     UserState userState = service.mUserStates.valueAt(i);
                     userState.componentManager().dump(fout);
                     userState.embeddedInsightRenderer().dump(fout);
                 }
-            }
-
-            fout.println("Operating modes:");
-            fout.println("================\n");
-            for (int i = 0; i <  service.mOperatingModeProviders.size(); ++i) {
-                int userId = service.mOperatingModeProviders.keyAt(i);
-                fout.println(
-                        "UserId:" + userId
-                                + " Mode:" + service.mOperatingModeProviders.get(userId));
             }
 
             service.mLogger.dump(fout);
