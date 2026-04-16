@@ -102,6 +102,7 @@ import com.android.server.LocalServices;
 import com.android.server.UiThread;
 import com.android.server.appinteraction.AppInteractionService;
 import com.android.server.companion.virtual.computercontrol.ComputerControlPowerSynchronizer.InteractionHandle;
+import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -731,7 +732,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             throw new IllegalArgumentException(
                     "Could not find launcher activity for " + packageName + "/" + className);
         }
-        if (!mAllowlistController.isPackageAutomatable(packageName, this)) {
+        if (!mAllowlistController.isPackageAutomatable(packageName, isTestSession(),
+                getOwnerPackageName(), getPackageManager(), getKeyguardManager())) {
             throw new IllegalArgumentException(
                     "Trying to launch " + packageName + " which is not allowlisted");
         }
@@ -1332,7 +1334,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         for (int i = 0; i < packagesToRequest.size(); i++) {
             String packageName = packagesToRequest.valueAt(i);
-            if (!mAllowlistController.isPackageAutomatable(packageName, this)) {
+            if (!mAllowlistController.isPackageAutomatable(packageName, isTestSession(),
+                    getOwnerPackageName(), getPackageManager(), getKeyguardManager())) {
                 Slog.e(TAG, "Cannot add package non-automatable " + packageName);
                 throw new IllegalArgumentException(
                         "Invalid target package for ComputerControl: " + packageName);

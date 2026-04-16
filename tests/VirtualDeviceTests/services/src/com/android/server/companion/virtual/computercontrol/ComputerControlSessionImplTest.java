@@ -44,6 +44,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -134,6 +135,7 @@ import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.os.IResultReceiver;
 import com.android.server.LocalServices;
 import com.android.server.appinteraction.AppInteractionService;
+import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -415,7 +417,8 @@ public class ComputerControlSessionImplTest {
                 mVirtualAudioDevice);
         when(mVirtualAudioDevice.startAudioCapture(any())).thenReturn(mAudioCapture);
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
-        when(mAllowlistController.isPackageAutomatable(anyString(), any())).thenReturn(true);
+        when(mAllowlistController.isPackageAutomatable(anyString(), anyBoolean(), anyString(),
+                any(), any())).thenReturn(true);
     }
 
     @After
@@ -778,7 +781,8 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         when(mOwnerPackageManager.queryIntentActivities(any(), any()))
                 .thenReturn(List.of(new ResolveInfo()));
-        when(mAllowlistController.isPackageAutomatable(anyString(), any())).thenReturn(false);
+        when(mAllowlistController.isPackageAutomatable(anyString(), anyBoolean(), anyString(),
+                any(), any())).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.launchApplication(TARGET_PACKAGE_1, TARGET_CLASS));
@@ -1260,7 +1264,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_success() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(eq(newPackage), eq(mSession)))
+        when(mAllowlistController.isPackageAutomatable(eq(newPackage), anyBoolean(), anyString(),
+                any(), any()))
                 .thenReturn(true);
         PendingIntent pendingIntent = Mockito.mock(PendingIntent.class);
         when(mPendingIntentFactory.create(any(), anyInt(), mIntentArgumentCaptor.capture()))
@@ -1303,7 +1308,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_nonAutomatable_throws() {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(eq(newPackage), eq(mSession)))
+        when(mAllowlistController.isPackageAutomatable(eq(newPackage), anyBoolean(), anyString(),
+                any(), any()))
                 .thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
