@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.icons.ui.compose
+package com.android.systemui.common.ui.compose
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
