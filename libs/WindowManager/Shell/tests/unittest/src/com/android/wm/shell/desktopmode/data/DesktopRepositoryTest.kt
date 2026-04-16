@@ -451,7 +451,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun updateTaskVisibility_multipleTasks_persistsAllOfRepository() =
         runTest(StandardTestDispatcher()) {
             repo.updateTask(
@@ -511,7 +510,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun leftTiledTask_addAndRemove_updatedInRepoAndPersisted() {
         runTest(StandardTestDispatcher()) {
             repo.addLeftTiledTaskToDesk(
@@ -553,7 +551,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun rightTiledTask_addAndRemove_updatedInRepoAndPersisted() {
         runTest(StandardTestDispatcher()) {
             repo.addRightTiledTaskToDesk(
@@ -998,7 +995,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun addTask_noTaskExists_persistenceEnabled_addsTasksToTop() =
         runTest(StandardTestDispatcher()) {
             val taskIdsToAdd = listOf(5, 6, 7)
@@ -1070,7 +1066,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun minimizeTask_repositoryBasedPersistenceEnabled_taskIsPersistedAsMinimized() =
         runTest(StandardTestDispatcher()) {
             val taskIdsToAdd = listOf(5, 6, 7)
@@ -1164,7 +1159,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun removeTask_validDisplay_repositoryBasedPersistenceEnabled_removesTaskFromFreeformTasks() {
         runTest(StandardTestDispatcher()) {
             repo.addTask(
@@ -1671,7 +1665,6 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     fun removeDesk_repositoryBasedPersistenceEnabled_removesFromPersistence() =
         runTest(StandardTestDispatcher()) {
             repo.addDesk(displayId = DEFAULT_DISPLAY, deskId = 2)

@@ -67,10 +67,6 @@ class DesktopRepositoryInitializerImpl(
     override fun initialize(userRepositories: DesktopUserRepositories) {
         val desktopSupportedOnDefaultDisplay =
             desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)
-        if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            _isInitialized.value = true
-            return
-        }
         //  TODO: b/365962554 - Handle the case that user moves to desktop before it's initialized
         mainCoroutineScope.launch {
             try {

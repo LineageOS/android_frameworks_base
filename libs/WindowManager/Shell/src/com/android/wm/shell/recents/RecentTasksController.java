@@ -710,8 +710,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
                     // If task has their app bounds set to null which happens after reboot, set the
                     // app bounds to persisted lastFullscreenBounds. Also set the position in parent
                     // to the top left of the bounds.
-                    if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue()
-                            && taskInfo.configuration.windowConfiguration.getAppBounds() == null
+                    if (taskInfo.configuration.windowConfiguration.getAppBounds() == null
                             && taskInfo.lastNonFullscreenBounds != null) {
                         taskInfo.configuration.windowConfiguration.setAppBounds(
                                 taskInfo.lastNonFullscreenBounds);

@@ -750,18 +750,14 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         }
         Integer leftTiledTaskId = taskRepository.getLeftTiledTask(deskId);
         Integer rightTiledTaskId = taskRepository.getRightTiledTask(deskId);
-        boolean tilingAndPersistenceEnabled =
-                DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue();
-        if (leftTiledTaskId != null && leftTiledTaskId == taskInfo.taskId
-                && tilingAndPersistenceEnabled) {
+        if (leftTiledTaskId != null && leftTiledTaskId == taskInfo.taskId) {
             snapPersistedTaskToHalfScreen(
                     taskInfo,
                     taskInfo.configuration.windowConfiguration.getBounds(),
                     SnapPosition.LEFT
             );
         }
-        if (rightTiledTaskId != null && rightTiledTaskId == taskInfo.taskId
-                && tilingAndPersistenceEnabled) {
+        if (rightTiledTaskId != null && rightTiledTaskId == taskInfo.taskId) {
             snapPersistedTaskToHalfScreen(
                     taskInfo,
                     taskInfo.configuration.windowConfiguration.getBounds(),
